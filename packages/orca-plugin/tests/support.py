@@ -41,11 +41,14 @@ def gcode_3mf(
     plates: dict[int, bytes],
     names: dict[int, str] | None = None,
     objects: dict[int, list[str]] | None = None,
+    filament_g: dict[int, list[float]] | None = None,
 ) -> str:
     """A `.gcode.3mf` with the gcode of each plate, as OrcaSlicer writes one for Send: the plate
-    names in `model_settings.config` and the objects of each plate in `slice_info.config`."""
+    names in `model_settings.config`, the objects of each plate and the grams of each filament it
+    uses in `slice_info.config`."""
     names = names or {}
     objects = objects or {}
+    filament_g = filament_g or {}
 
     def escape(value: str) -> str:
         return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
@@ -60,6 +63,10 @@ def gcode_3mf(
         + "".join(
             f'    <object identify_id="{i}" name="{escape(name)}" skipped="false"/>\n'
             for i, name in enumerate(objects.get(n, []))
+        )
+        + "".join(
+            f'    <filament id="{i + 1}" type="PLA" color="#FF8800" used_m="1.00" used_g="{grams:.2f}"/>\n'
+            for i, grams in enumerate(filament_g.get(n, []))
         )
         + "  </plate>\n"
         for n in plates
@@ -90,6 +97,10 @@ class FakeFarm:
         self.sessions: dict[str, dict] = {}
         self.plain_uploads: list[dict] = []
         self.can_confirm = False
+        # `canUpload` and `canStart` in `farm/info`; None leaves them out, as a farm before one-off
+        # files does.
+        self.can_upload: bool | None = None
+        self.can_start = False
         # What `farm/plate-links/lookup` answers; None makes it a farm without the route (404).
         self.lookup: dict | None = {"linked": None, "proposed": None, "plates": []}
         self.lookups: list[dict] = []
@@ -180,6 +191,11 @@ class FakeFarm:
                     "language": self.language,
                     "profile": {"id": "cat-tower", "name": "Cat Tower 0.4"},
                     "canConfirm": self.can_confirm,
+                    **(
+                        {}
+                        if self.can_upload is None
+                        else {"canUpload": self.can_upload, "canStart": self.can_start}
+                    ),
                     "partSizeBytes": self.part_bytes,
                     "maxPlainBytes": 400 * 1024 * 1024,
                 },

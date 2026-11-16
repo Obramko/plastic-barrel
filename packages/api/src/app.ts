@@ -813,11 +813,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });
+  // The starts of one-off files are made with the print starts, further down.
+  let lateOneOffStarts: OneOffStarts | null = null;
+  const oneOffStartsNow = () => {
+    if (lateOneOffStarts === null) throw new Error('The one-off starts have not started');
+    return lateOneOffStarts;
+  };
   slicerFarmRoutes(app, {
     ...deps,
     uploadService,
     uploadSessions,
     projects,
+    spoolman,
+    blocks,
+    power,
+    oneOffStarts: {
+      start: (request) => oneOffStartsNow().start(request),
+      printerRefusals: (printerId) => oneOffStartsNow().printerRefusals(printerId),
+    },
     slicerPlugin: deps.slicerPlugin === undefined ? loadSlicerPlugin() : deps.slicerPlugin,
   });
   slicerPlateLinkRoutes(app, deps);
@@ -1027,6 +1040,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onPrintStarts?.(printStarts);
   const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, writesAllowed, spoolman });
   deps.onOneOffStarts?.(oneOffStarts);
+  lateOneOffStarts = oneOffStarts;
   const repeats = new Repeats({
     ...deps,
     printStarts,

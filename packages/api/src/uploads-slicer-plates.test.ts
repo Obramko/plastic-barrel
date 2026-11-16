@@ -158,7 +158,12 @@ describe('a send to a plate the person picked', () => {
       );
       if (result.kind !== 'waiting') throw new Error(`answered ${result.kind}`);
       expect(result.upload.proposal.plateId).toBe(plate.id);
-      expect(result.upload.slicerPlate).toEqual({ ...KEY, remember: false, newPlateName: null });
+      expect(result.upload.slicerPlate).toEqual({
+        ...KEY,
+        remember: false,
+        newPlateName: null,
+        service: false,
+      });
     } finally {
       await t.settings.setFarm({ plateAutoVersion: 'off' }, t.clock.now());
     }

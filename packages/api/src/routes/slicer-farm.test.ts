@@ -157,6 +157,8 @@ describe('farm/info', () => {
       language: 'uk',
       profile: { id: catTower, name: 'Cat Tower 0.4' },
       canConfirm: false,
+      canStart: false,
+      canUpload: true,
       partSizeBytes: PART_BYTES,
       maxPlainBytes: 300 * 1024 * 1024,
     });

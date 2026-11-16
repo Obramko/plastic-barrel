@@ -19,6 +19,19 @@ export interface SlicerPlateLink extends SlicerPlateKey {
   updatedAt: Date;
 }
 
+/**
+ * A slicer plate remembered as printed once with no plate (plain printing 3.4): on a printer, or on
+ * the printer the farm picks.
+ */
+export interface SlicerOneOffLink extends SlicerPlateKey {
+  id: string;
+  /** The printer chosen; null for the farm's pick, and once the printer is deleted. */
+  printerId: string | null;
+  madeBy: string | null;
+  madeAt: Date;
+  updatedAt: Date;
+}
+
 type Db = Kysely<Database> | Transaction<Database>;
 
 function toLink(row: Selectable<SlicerPlateLinksTable> & { plate_name: string }): SlicerPlateLink {
@@ -36,9 +49,22 @@ function toLink(row: Selectable<SlicerPlateLinksTable> & { plate_name: string })
   };
 }
 
+function toOneOffLink(row: Selectable<SlicerPlateLinksTable>): SlicerOneOffLink {
+  return {
+    id: row.id,
+    printerProfileId: row.printer_profile_id,
+    projectName: row.project_name,
+    plateKey: row.plate_key,
+    printerId: row.one_off_printer_id,
+    madeBy: row.made_by,
+    madeAt: row.made_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 /**
- * Links of slicer plates to farm plates: one per profile, project and plate key. A link goes with its
- * plate or its profile and outlives the person who made it.
+ * Links of slicer plates to farm plates, or to printing them once: one per profile, project and plate
+ * key. A link goes with its plate or its profile and outlives the person who made it.
  */
 export class SlicerPlateLinkRepository {
   readonly #db: Kysely<Database>;
@@ -114,6 +140,54 @@ export class SlicerPlateLinkRepository {
     const link = await this.find(key, db);
     if (link === null) throw new Error('A slicer plate link vanished as it was made');
     return link;
+  }
+
+  /** The slicer plate's one-off link; null when it has none, or a link to a plate. */
+  async findOneOff(key: SlicerPlateKey): Promise<SlicerOneOffLink | null> {
+    const row = await this.#db
+      .selectFrom('slicer_plate_links')
+      .selectAll()
+      .where('kind', '=', 'one_off')
+      .where('printer_profile_id', '=', key.printerProfileId)
+      .where('project_name', '=', key.projectName)
+      .where('plate_key', '=', key.plateKey)
+      .executeTakeFirst();
+    return row === undefined ? null : toOneOffLink(row);
+  }
+
+  /**
+   * Remembers printing the slicer plate once on `printerId`, or on the farm's pick with null, and
+   * moves a one-off link there (plain printing 3.4). A slicer plate linked to a plate keeps its link,
+   * which wins: the answer is then null.
+   */
+  async putOneOff(
+    key: SlicerPlateKey,
+    printerId: string | null,
+    by: string | null,
+    at: Date,
+  ): Promise<SlicerOneOffLink | null> {
+    const row = await this.#db
+      .insertInto('slicer_plate_links')
+      .values({
+        printer_profile_id: key.printerProfileId,
+        project_name: key.projectName,
+        plate_key: key.plateKey,
+        plate_id: null,
+        kind: 'one_off',
+        one_off_printer_id: printerId,
+        made_by: by,
+        made_at: at,
+        updated_at: at,
+      })
+      .onConflict((conflict) =>
+        conflict
+          .columns(['printer_profile_id', 'project_name', 'plate_key'])
+          .doUpdateSet({ one_off_printer_id: printerId, made_by: by, updated_at: at })
+          .where('slicer_plate_links.kind', '=', 'one_off'),
+      )
+      .returningAll()
+      .executeTakeFirst();
+    return row === undefined ? null : toOneOffLink(row);
   }
 
   /** Removes a link; false when there was none. */

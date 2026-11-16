@@ -18,6 +18,11 @@ export interface UploadSlicerPlate {
   remember: boolean;
   /** The new plate the send asked for; null when it named none. */
   newPlateName: string | null;
+  /**
+   * The send asked for the new plate to be a service plate (plain printing 9.2); missing on uploads
+   * stored before it could.
+   */
+  service?: boolean;
 }
 
 /** An upload of M2b spec 2.1, as stored. */
@@ -239,6 +244,24 @@ export class PlateUploadRepository {
   }
 
   /**
+   * The oldest one-off upload of these bytes for the printer profile (null: for no known profile),
+   * so the same file printed once again stays one file (plain printing 2.1). A discarded one does not
+   * count.
+   */
+  async findOneOffBySha(sha256: string, profileId: string | null): Promise<PlateUpload | null> {
+    const profile = sql<string | null>`proposal->>'profileId'`;
+    const row = await this.#db
+      .selectFrom('plate_uploads')
+      .selectAll()
+      .where('sha256', '=', sha256)
+      .where('state', '=', 'one_off')
+      .where((eb) => (profileId === null ? eb(profile, 'is', null) : eb(profile, '=', profileId)))
+      .orderBy('created_at')
+      .executeTakeFirst();
+    return row === undefined ? null : toUpload(row);
+  }
+
+  /**
    * Records the version a confirmation made, in its transaction, and releases the upload's files;
    * the version holds them now. A one-off upload's runs and its files on printers belong to the
    * version from then on (plain printing 8.2); they keep their `upload_id`. Such a file holds the
@@ -274,8 +297,9 @@ export class PlateUploadRepository {
   }
 
   /**
-   * Gives a waiting upload its slicer project, replacing one it had, or takes it away with null; the
-   * replaced bytes go once nothing else uses them. One that is not waiting throws `UploadStateError`.
+   * Gives a waiting or one-off upload its slicer project, replacing one it had, or takes it away with
+   * null; the replaced bytes go once nothing else uses them. One that is confirmed or discarded throws
+   * `UploadStateError`.
    */
   async setProject(id: string, sha256: string | null): Promise<PlateUpload> {
     const { upload, released } = await this.#db.transaction().execute(async (trx) => {
@@ -286,7 +310,9 @@ export class PlateUploadRepository {
         .forUpdate()
         .executeTakeFirst();
       if (current === undefined) throw new UploadNotFoundError(id);
-      if (current.state !== 'waiting') throw new UploadStateError(current.state as UploadState);
+      if (current.state !== 'waiting' && current.state !== 'one_off') {
+        throw new UploadStateError(current.state as UploadState);
+      }
       const released = await this.#files.detach(trx, {
         consumer: CONSUMER,
         refId: id,

@@ -3122,7 +3122,7 @@ export interface paths {
                         "application/json": {
                             results: ({
                                 path: string;
-                                /** @description `waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made. */
+                                /** @description `waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made. */
                                 result: {
                                     /** @enum {string} */
                                     kind: "waiting";
@@ -3148,6 +3148,104 @@ export interface paths {
                                             /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                             remember: boolean;
                                             newPlateName: string | null;
+                                            /** @description Whether the send asked for the new plate to be a service plate. */
+                                            service: boolean;
+                                        } | null;
+                                        state: "waiting" | "confirmed" | "discarded" | "one_off";
+                                        reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
+                                        /** @description What reading the file found (M2b spec 2.2). */
+                                        analysis: {
+                                            slicer: {
+                                                /** @description `prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio. */
+                                                family: "prusa" | "unknown";
+                                                name: string | null;
+                                                version: string | null;
+                                            };
+                                            printTimeS: number | null;
+                                            printer: {
+                                                settingsId: string | null;
+                                                model: string | null;
+                                                variant: string | null;
+                                                nozzleDiametersMm: number[];
+                                            };
+                                            slots: {
+                                                slot: number;
+                                                profileName: string | null;
+                                                material: string | null;
+                                                grams: number | null;
+                                                firstLayerBedC: number | null;
+                                                nozzleC?: number | null;
+                                                feed: "tool" | "pause" | "unit";
+                                            }[];
+                                            pauseChanges: {
+                                                toSlot: number | null;
+                                                share: number | null;
+                                                position?: number | null;
+                                            }[];
+                                            objects: {
+                                                name: string;
+                                                outline: [
+                                                    number,
+                                                    number
+                                                ][] | null;
+                                            }[];
+                                            idexMode: ("copy" | "mirror") | null;
+                                            thumbnail: {
+                                                width: number;
+                                                height: number;
+                                                mediaType: "image/png" | "image/jpeg";
+                                            } | null;
+                                        };
+                                        /** @description The printer profile, plate and object map the manager proposes (M2b spec 2.3). */
+                                        proposal: {
+                                            profileId: string | null;
+                                            plateId: string | null;
+                                            newPlateName: string;
+                                            objectMap: {
+                                                object: string;
+                                                partId: string | null;
+                                                newPartName: string | null;
+                                            }[];
+                                            mismatch: {
+                                                slicedFor: string;
+                                                sentThrough: string;
+                                                /** @description The printer the file was imported from. */
+                                                takenFrom?: string;
+                                            } | null;
+                                        };
+                                        versionId: string | null;
+                                        /** Format: date-time */
+                                        createdAt: string;
+                                        decidedAt: string | null;
+                                        thumbnailUrl: string | null;
+                                    };
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "one_off";
+                                    upload: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        originalName: string;
+                                        source: "browser" | "api" | "slicer" | "printer";
+                                        sentBy: string | null;
+                                        sentByName: string | null;
+                                        slicerEndpointId: string | null;
+                                        sourcePrinterId: string | null;
+                                        sourcePath: string | null;
+                                        /** @description Whether the slicer asked to print it ("Upload and print"). */
+                                        printRequested: boolean;
+                                        /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
+                                        hasProject: boolean;
+                                        /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                        slicerPlate: {
+                                            projectName: string;
+                                            /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                            plateKey: string;
+                                            /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                            remember: boolean;
+                                            newPlateName: string | null;
+                                            /** @description Whether the send asked for the new plate to be a service plate. */
+                                            service: boolean;
                                         } | null;
                                         state: "waiting" | "confirmed" | "discarded" | "one_off";
                                         reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -3395,6 +3493,104 @@ export interface paths {
                                         /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                         remember: boolean;
                                         newPlateName: string | null;
+                                        /** @description Whether the send asked for the new plate to be a service plate. */
+                                        service: boolean;
+                                    } | null;
+                                    state: "waiting" | "confirmed" | "discarded" | "one_off";
+                                    reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
+                                    /** @description What reading the file found (M2b spec 2.2). */
+                                    analysis: {
+                                        slicer: {
+                                            /** @description `prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio. */
+                                            family: "prusa" | "unknown";
+                                            name: string | null;
+                                            version: string | null;
+                                        };
+                                        printTimeS: number | null;
+                                        printer: {
+                                            settingsId: string | null;
+                                            model: string | null;
+                                            variant: string | null;
+                                            nozzleDiametersMm: number[];
+                                        };
+                                        slots: {
+                                            slot: number;
+                                            profileName: string | null;
+                                            material: string | null;
+                                            grams: number | null;
+                                            firstLayerBedC: number | null;
+                                            nozzleC?: number | null;
+                                            feed: "tool" | "pause" | "unit";
+                                        }[];
+                                        pauseChanges: {
+                                            toSlot: number | null;
+                                            share: number | null;
+                                            position?: number | null;
+                                        }[];
+                                        objects: {
+                                            name: string;
+                                            outline: [
+                                                number,
+                                                number
+                                            ][] | null;
+                                        }[];
+                                        idexMode: ("copy" | "mirror") | null;
+                                        thumbnail: {
+                                            width: number;
+                                            height: number;
+                                            mediaType: "image/png" | "image/jpeg";
+                                        } | null;
+                                    };
+                                    /** @description The printer profile, plate and object map the manager proposes (M2b spec 2.3). */
+                                    proposal: {
+                                        profileId: string | null;
+                                        plateId: string | null;
+                                        newPlateName: string;
+                                        objectMap: {
+                                            object: string;
+                                            partId: string | null;
+                                            newPartName: string | null;
+                                        }[];
+                                        mismatch: {
+                                            slicedFor: string;
+                                            sentThrough: string;
+                                            /** @description The printer the file was imported from. */
+                                            takenFrom?: string;
+                                        } | null;
+                                    };
+                                    versionId: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    decidedAt: string | null;
+                                    thumbnailUrl: string | null;
+                                };
+                            } | {
+                                /** @enum {string} */
+                                kind: "one_off";
+                                upload: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    originalName: string;
+                                    source: "browser" | "api" | "slicer" | "printer";
+                                    sentBy: string | null;
+                                    sentByName: string | null;
+                                    slicerEndpointId: string | null;
+                                    sourcePrinterId: string | null;
+                                    sourcePath: string | null;
+                                    /** @description Whether the slicer asked to print it ("Upload and print"). */
+                                    printRequested: boolean;
+                                    /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
+                                    hasProject: boolean;
+                                    /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                    slicerPlate: {
+                                        projectName: string;
+                                        /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                        plateKey: string;
+                                        /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                        remember: boolean;
+                                        newPlateName: string | null;
+                                        /** @description Whether the send asked for the new plate to be a service plate. */
+                                        service: boolean;
                                     } | null;
                                     state: "waiting" | "confirmed" | "discarded" | "one_off";
                                     reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -9146,6 +9342,8 @@ export interface paths {
                                 /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                 remember: boolean;
                                 newPlateName: string | null;
+                                /** @description Whether the send asked for the new plate to be a service plate. */
+                                service: boolean;
                             } | null;
                             state: "waiting" | "confirmed" | "discarded" | "one_off";
                             reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -9247,7 +9445,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description `waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made. */
+                            /** @description `waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made. */
                             result: {
                                 /** @enum {string} */
                                 kind: "waiting";
@@ -9273,6 +9471,104 @@ export interface paths {
                                         /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                         remember: boolean;
                                         newPlateName: string | null;
+                                        /** @description Whether the send asked for the new plate to be a service plate. */
+                                        service: boolean;
+                                    } | null;
+                                    state: "waiting" | "confirmed" | "discarded" | "one_off";
+                                    reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
+                                    /** @description What reading the file found (M2b spec 2.2). */
+                                    analysis: {
+                                        slicer: {
+                                            /** @description `prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio. */
+                                            family: "prusa" | "unknown";
+                                            name: string | null;
+                                            version: string | null;
+                                        };
+                                        printTimeS: number | null;
+                                        printer: {
+                                            settingsId: string | null;
+                                            model: string | null;
+                                            variant: string | null;
+                                            nozzleDiametersMm: number[];
+                                        };
+                                        slots: {
+                                            slot: number;
+                                            profileName: string | null;
+                                            material: string | null;
+                                            grams: number | null;
+                                            firstLayerBedC: number | null;
+                                            nozzleC?: number | null;
+                                            feed: "tool" | "pause" | "unit";
+                                        }[];
+                                        pauseChanges: {
+                                            toSlot: number | null;
+                                            share: number | null;
+                                            position?: number | null;
+                                        }[];
+                                        objects: {
+                                            name: string;
+                                            outline: [
+                                                number,
+                                                number
+                                            ][] | null;
+                                        }[];
+                                        idexMode: ("copy" | "mirror") | null;
+                                        thumbnail: {
+                                            width: number;
+                                            height: number;
+                                            mediaType: "image/png" | "image/jpeg";
+                                        } | null;
+                                    };
+                                    /** @description The printer profile, plate and object map the manager proposes (M2b spec 2.3). */
+                                    proposal: {
+                                        profileId: string | null;
+                                        plateId: string | null;
+                                        newPlateName: string;
+                                        objectMap: {
+                                            object: string;
+                                            partId: string | null;
+                                            newPartName: string | null;
+                                        }[];
+                                        mismatch: {
+                                            slicedFor: string;
+                                            sentThrough: string;
+                                            /** @description The printer the file was imported from. */
+                                            takenFrom?: string;
+                                        } | null;
+                                    };
+                                    versionId: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    decidedAt: string | null;
+                                    thumbnailUrl: string | null;
+                                };
+                            } | {
+                                /** @enum {string} */
+                                kind: "one_off";
+                                upload: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    originalName: string;
+                                    source: "browser" | "api" | "slicer" | "printer";
+                                    sentBy: string | null;
+                                    sentByName: string | null;
+                                    slicerEndpointId: string | null;
+                                    sourcePrinterId: string | null;
+                                    sourcePath: string | null;
+                                    /** @description Whether the slicer asked to print it ("Upload and print"). */
+                                    printRequested: boolean;
+                                    /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
+                                    hasProject: boolean;
+                                    /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                    slicerPlate: {
+                                        projectName: string;
+                                        /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                        plateKey: string;
+                                        /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                        remember: boolean;
+                                        newPlateName: string | null;
+                                        /** @description Whether the send asked for the new plate to be a service plate. */
+                                        service: boolean;
                                     } | null;
                                     state: "waiting" | "confirmed" | "discarded" | "one_off";
                                     reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -9640,6 +9936,8 @@ export interface paths {
                                 /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                 remember: boolean;
                                 newPlateName: string | null;
+                                /** @description Whether the send asked for the new plate to be a service plate. */
+                                service: boolean;
                             } | null;
                             state: "waiting" | "confirmed" | "discarded" | "one_off";
                             reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -10138,6 +10436,8 @@ export interface paths {
                                 /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
                                 remember: boolean;
                                 newPlateName: string | null;
+                                /** @description Whether the send asked for the new plate to be a service plate. */
+                                service: boolean;
                             } | null;
                             state: "waiting" | "confirmed" | "discarded" | "one_off";
                             reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
@@ -12538,7 +12838,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`. */
+        /** @description What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, start prints and send files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`. */
         get: {
             parameters: {
                 query?: never;
@@ -12569,6 +12869,10 @@ export interface paths {
                             };
                             /** @description Whether the address owner holds `files.confirm`. */
                             canConfirm: boolean;
+                            /** @description Whether the address owner holds `prints.start`, which **Print once** on a printer needs. */
+                            canStart: boolean;
+                            /** @description Whether the address owner holds `files.upload`, which every send needs. */
+                            canUpload: boolean;
                             /** @description The part size to send a session in. */
                             partSizeBytes: number;
                             /** @description The largest plain gcode the farm takes: its `gcodeMaxMiB` in bytes. */
@@ -12612,7 +12916,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), and the active plates of the profile. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read. */
+        /** @description What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), the active plates of the profile, and for **Print once** the printers of the profile with what stops each and the slicer plate’s remembered one-off choice (plain printing 3). `filamentG`, the grams the file needs per slot, lets the farm warn of a spool with less left. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read. */
         post: {
             parameters: {
                 query?: never;
@@ -12629,6 +12933,10 @@ export interface paths {
                         plateKey: string;
                         fileName: string;
                         objects: string[];
+                        /** @description The grams of filament the file needs per slot, as the slicer counts them. */
+                        filamentG?: number[];
+                        /** @description The language of the plugin’s window, such as `en` or `uk`, for the farm’s words about printers and starts; the address owner’s language when left out or not one the farm has. */
+                        language?: string;
                     };
                 };
             };
@@ -12662,6 +12970,46 @@ export interface paths {
                                 name: string;
                                 newestVersion: number | null;
                             }[];
+                            /** @description The printers of the address’s profile, in the farm’s order, for **Print once**; empty when the owner lacks `prints.start`. */
+                            printers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @description Whether nothing stops a one-off file on it now. */
+                                canStart: boolean;
+                                /** @description What stops it now, before the file is known: a check, a plate to clear, the printer’s state, a print block. The file’s own checks (its profile, bed and tools) come at the finish. */
+                                refusals: {
+                                    /** @description A start refusal code, as `POST /api/printers/{id}/print` gives. */
+                                    code: string;
+                                    /** @description What it means, in the address owner’s language. */
+                                    words: string;
+                                    /** @description For `print_blocked`: when the block in force ends; null until someone lifts it. The words say it in the owner’s time zone. */
+                                    until?: string | null;
+                                }[];
+                                /** @description Its state: `offline`, `idle`, `heating`, `printing`, `paused`, `awaiting_clear` or `error`. */
+                                state: string;
+                                /** @description When the print on it should end; null without one. */
+                                endsAt: string | null;
+                                /** @description The filament loaded; null when the farm does not know it. */
+                                spool: {
+                                    material: string;
+                                    /** @description As the farm has it: a hex colour from Spoolman, or a word typed by hand. */
+                                    colour: string;
+                                    /** @description The Spoolman filament’s name; null for a filament entered by hand. */
+                                    name: string | null;
+                                    /** @description The low end of what is left; null when unknown. */
+                                    remainingG: number | null;
+                                } | null;
+                                /** @description Set when less is left on the spool than the file needs, all of `filamentG` together: the one loaded spool feeds every slot. A warning, never a refusal. */
+                                lowFilament: {
+                                    neededG: number;
+                                    remainingG: number;
+                                } | null;
+                            }[];
+                            /** @description The slicer plate remembered as printed once: on `printerId`, or on the farm’s pick with null; null when it is not. */
+                            oneOff: {
+                                printerId: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -12699,7 +13047,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion` and `remember` decide where it goes, and they are ignored otherwise. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
+        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
         post: {
             parameters: {
                 query?: never;
@@ -12731,8 +13079,17 @@ export interface paths {
                         };
                         /** @description With a target: make the version at once when the file fits the plate’s newest version, or make the new plate when every object finds its part. */
                         autoVersion?: boolean;
-                        /** @description With a target: link the slicer plate to it, or move its link there. */
+                        /** @description With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate. */
                         remember?: boolean;
+                        /** @description With a new plate’s name: make it a service plate, which yields no parts. It is made at once when the file was sliced for the address’s profile; otherwise the file waits with the name and the choice filled in. */
+                        servicePlate?: boolean;
+                        /** @description Print the file once with no plate (plain printing 3). `target` and `autoVersion` are then ignored. */
+                        oneOff?: {
+                            /** @description The printer to start it on; null to leave it to the farm. */
+                            printerId: string | null;
+                        };
+                        /** @description The language of the plugin’s window, such as `en` or `uk`, for the farm’s words about printers and starts; the address owner’s language when left out or not one the farm has. */
+                        language?: string;
                     };
                 };
             };
@@ -12900,13 +13257,30 @@ export interface paths {
                             expiresAt: string;
                         } & {
                             result: {
-                                kind: "waiting" | "version_added" | "already";
+                                kind: "waiting" | "version_added" | "already" | "one_off";
                                 /** Format: uuid */
                                 uploadId?: string;
                                 /** Format: uuid */
                                 versionId?: string;
                                 plateName?: string;
                                 versionNumber?: number;
+                                start?: {
+                                    printerId: string;
+                                    printerName: string | null;
+                                    /** @description The run that started; null when the printer refused the file. */
+                                    runId: string | null;
+                                    /** @description The run started but waits for its power source to have room before it heats; false when refused. */
+                                    waitingForPower: boolean;
+                                    /** @description Why it refused; empty once started. */
+                                    refusals: {
+                                        /** @description A start refusal code, as `POST /api/printers/{id}/print` gives. */
+                                        code: string;
+                                        /** @description What it means, in the address owner’s language. */
+                                        words: string;
+                                        /** @description For `print_blocked`: when the block in force ends; null until someone lifts it. The words say it in the owner’s time zone. */
+                                        until?: string | null;
+                                    }[];
+                                } | null;
                             } | {
                                 state: "attached" | "mismatch";
                                 /** @description What attaching the project would give (plate version project design). */
@@ -13407,7 +13781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Opens a session for the slicer project of a waiting upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does and as the address’s owner; confirming the upload moves the project to the version. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
+        /** @description Opens a session for the slicer project of a waiting or one-off upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does for a waiting one and as the address’s owner; confirming or linking the upload moves the project to the version. A one-off upload keeps the first project it gets. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 409 `project_exists` for a one-off upload with a project, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
         post: {
             parameters: {
                 query?: never;

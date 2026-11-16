@@ -21260,7 +21260,8 @@
                                                   "projectName",
                                                   "plateKey",
                                                   "remember",
-                                                  "newPlateName"
+                                                  "newPlateName",
+                                                  "service"
                                                 ],
                                                 "properties": {
                                                   "projectName": {
@@ -21284,6 +21285,755 @@
                                                         "type": "null"
                                                       }
                                                     ]
+                                                  },
+                                                  "service": {
+                                                    "type": "boolean",
+                                                    "description": "Whether the send asked for the new plate to be a service plate."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The slicer plate a farm plugin sent the file from; null for a file sent otherwise."
+                                          },
+                                          "state": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "waiting"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "confirmed"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "discarded"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "one_off"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          "reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "new_plate"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "profile_mismatch"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "changed_objects"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "changed_slots"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "unknown_slicer"
+                                                  ]
+                                                }
+                                              ],
+                                              "description": "Why it waits for a person."
+                                            }
+                                          },
+                                          "analysis": {
+                                            "type": "object",
+                                            "required": [
+                                              "slicer",
+                                              "printTimeS",
+                                              "printer",
+                                              "slots",
+                                              "pauseChanges",
+                                              "objects",
+                                              "idexMode",
+                                              "thumbnail"
+                                            ],
+                                            "properties": {
+                                              "slicer": {
+                                                "type": "object",
+                                                "required": [
+                                                  "family",
+                                                  "name",
+                                                  "version"
+                                                ],
+                                                "properties": {
+                                                  "family": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "prusa"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "unknown"
+                                                        ]
+                                                      }
+                                                    ],
+                                                    "description": "`prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio."
+                                                  },
+                                                  "name": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "version": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "printTimeS": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "printer": {
+                                                "type": "object",
+                                                "required": [
+                                                  "settingsId",
+                                                  "model",
+                                                  "variant",
+                                                  "nozzleDiametersMm"
+                                                ],
+                                                "properties": {
+                                                  "settingsId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "model": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "variant": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "nozzleDiametersMm": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "number"
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "slots": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "slot",
+                                                    "profileName",
+                                                    "material",
+                                                    "grams",
+                                                    "firstLayerBedC",
+                                                    "feed"
+                                                  ],
+                                                  "properties": {
+                                                    "slot": {
+                                                      "type": "integer"
+                                                    },
+                                                    "profileName": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "material": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "grams": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "firstLayerBedC": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "nozzleC": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number",
+                                                          "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "feed": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "tool"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "pause"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "unit"
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "pauseChanges": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "toSlot",
+                                                    "share"
+                                                  ],
+                                                  "properties": {
+                                                    "toSlot": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "share": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "position": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "objects": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "name",
+                                                    "outline"
+                                                  ],
+                                                  "properties": {
+                                                    "name": {
+                                                      "type": "string"
+                                                    },
+                                                    "outline": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "array",
+                                                            "additionalItems": false,
+                                                            "items": [
+                                                              {
+                                                                "type": "number"
+                                                              },
+                                                              {
+                                                                "type": "number"
+                                                              }
+                                                            ],
+                                                            "minItems": 2
+                                                          }
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "idexMode": {
+                                                "anyOf": [
+                                                  {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "copy"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "mirror"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "thumbnail": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "width",
+                                                      "height",
+                                                      "mediaType"
+                                                    ],
+                                                    "properties": {
+                                                      "width": {
+                                                        "type": "integer"
+                                                      },
+                                                      "height": {
+                                                        "type": "integer"
+                                                      },
+                                                      "mediaType": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "image/png"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "image/jpeg"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "description": "What reading the file found (M2b spec 2.2)."
+                                          },
+                                          "proposal": {
+                                            "type": "object",
+                                            "required": [
+                                              "profileId",
+                                              "plateId",
+                                              "newPlateName",
+                                              "objectMap",
+                                              "mismatch"
+                                            ],
+                                            "properties": {
+                                              "profileId": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "plateId": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "description": "Null proposes a new plate."
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "newPlateName": {
+                                                "type": "string"
+                                              },
+                                              "objectMap": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "object",
+                                                    "partId",
+                                                    "newPartName"
+                                                  ],
+                                                  "properties": {
+                                                    "object": {
+                                                      "type": "string"
+                                                    },
+                                                    "partId": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "format": "uuid"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "newPartName": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "description": "The name of a new part; null with no part is \"not a part\"."
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "mismatch": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "slicedFor",
+                                                      "sentThrough"
+                                                    ],
+                                                    "properties": {
+                                                      "slicedFor": {
+                                                        "type": "string"
+                                                      },
+                                                      "sentThrough": {
+                                                        "type": "string"
+                                                      },
+                                                      "takenFrom": {
+                                                        "type": "string",
+                                                        "description": "The printer the file was imported from."
+                                                      }
+                                                    },
+                                                    "description": "The printer the file names and the profile it came through, when they disagree."
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "description": "The printer profile, plate and object map the manager proposes (M2b spec 2.3)."
+                                          },
+                                          "versionId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          "decidedAt": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "date-time"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "thumbnailUrl": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "description": "Where its thumbnail is; null when it has none."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "kind",
+                                      "upload"
+                                    ],
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "one_off"
+                                        ]
+                                      },
+                                      "upload": {
+                                        "type": "object",
+                                        "required": [
+                                          "id",
+                                          "originalName",
+                                          "source",
+                                          "sentBy",
+                                          "sentByName",
+                                          "slicerEndpointId",
+                                          "sourcePrinterId",
+                                          "sourcePath",
+                                          "printRequested",
+                                          "hasProject",
+                                          "slicerPlate",
+                                          "state",
+                                          "reasons",
+                                          "analysis",
+                                          "proposal",
+                                          "versionId",
+                                          "createdAt",
+                                          "decidedAt",
+                                          "thumbnailUrl"
+                                        ],
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "originalName": {
+                                            "type": "string"
+                                          },
+                                          "source": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "browser"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "api"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "slicer"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "printer"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          "sentBy": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "sentByName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "description": "The username of the person who sent it."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "slicerEndpointId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "sourcePrinterId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "sourcePath": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "printRequested": {
+                                            "type": "boolean",
+                                            "description": "Whether the slicer asked to print it (\"Upload and print\")."
+                                          },
+                                          "hasProject": {
+                                            "type": "boolean",
+                                            "description": "Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version."
+                                          },
+                                          "slicerPlate": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "projectName",
+                                                  "plateKey",
+                                                  "remember",
+                                                  "newPlateName",
+                                                  "service"
+                                                ],
+                                                "properties": {
+                                                  "projectName": {
+                                                    "type": "string"
+                                                  },
+                                                  "plateKey": {
+                                                    "type": "string",
+                                                    "description": "The plate within the project: its name in the slicer, or its number as `#1`."
+                                                  },
+                                                  "remember": {
+                                                    "type": "boolean",
+                                                    "description": "Whether the send asked to link the slicer plate to the plate it goes to."
+                                                  },
+                                                  "newPlateName": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "description": "The new plate the send asked for."
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "service": {
+                                                    "type": "boolean",
+                                                    "description": "Whether the send asked for the new plate to be a service plate."
                                                   }
                                                 }
                                               },
@@ -22163,7 +22913,7 @@
                                     }
                                   }
                                 ],
-                                "description": "`waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
+                                "description": "`waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
                               }
                             }
                           },
@@ -22769,7 +23519,8 @@
                                               "projectName",
                                               "plateKey",
                                               "remember",
-                                              "newPlateName"
+                                              "newPlateName",
+                                              "service"
                                             ],
                                             "properties": {
                                               "projectName": {
@@ -22793,6 +23544,755 @@
                                                     "type": "null"
                                                   }
                                                 ]
+                                              },
+                                              "service": {
+                                                "type": "boolean",
+                                                "description": "Whether the send asked for the new plate to be a service plate."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The slicer plate a farm plugin sent the file from; null for a file sent otherwise."
+                                      },
+                                      "state": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "waiting"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "confirmed"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "discarded"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "one_off"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "reasons": {
+                                        "type": "array",
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "new_plate"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "profile_mismatch"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "changed_objects"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "changed_slots"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "unknown_slicer"
+                                              ]
+                                            }
+                                          ],
+                                          "description": "Why it waits for a person."
+                                        }
+                                      },
+                                      "analysis": {
+                                        "type": "object",
+                                        "required": [
+                                          "slicer",
+                                          "printTimeS",
+                                          "printer",
+                                          "slots",
+                                          "pauseChanges",
+                                          "objects",
+                                          "idexMode",
+                                          "thumbnail"
+                                        ],
+                                        "properties": {
+                                          "slicer": {
+                                            "type": "object",
+                                            "required": [
+                                              "family",
+                                              "name",
+                                              "version"
+                                            ],
+                                            "properties": {
+                                              "family": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "prusa"
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "unknown"
+                                                    ]
+                                                  }
+                                                ],
+                                                "description": "`prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio."
+                                              },
+                                              "name": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "version": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "printTimeS": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "printer": {
+                                            "type": "object",
+                                            "required": [
+                                              "settingsId",
+                                              "model",
+                                              "variant",
+                                              "nozzleDiametersMm"
+                                            ],
+                                            "properties": {
+                                              "settingsId": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "model": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "variant": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "nozzleDiametersMm": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "number"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "slots": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "slot",
+                                                "profileName",
+                                                "material",
+                                                "grams",
+                                                "firstLayerBedC",
+                                                "feed"
+                                              ],
+                                              "properties": {
+                                                "slot": {
+                                                  "type": "integer"
+                                                },
+                                                "profileName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "material": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "grams": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "firstLayerBedC": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "nozzleC": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number",
+                                                      "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "feed": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "tool"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "pause"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "unit"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "pauseChanges": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "toSlot",
+                                                "share"
+                                              ],
+                                              "properties": {
+                                                "toSlot": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "share": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "position": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "objects": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "name",
+                                                "outline"
+                                              ],
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "outline": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "array",
+                                                        "additionalItems": false,
+                                                        "items": [
+                                                          {
+                                                            "type": "number"
+                                                          },
+                                                          {
+                                                            "type": "number"
+                                                          }
+                                                        ],
+                                                        "minItems": 2
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "idexMode": {
+                                            "anyOf": [
+                                              {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "copy"
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "mirror"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "thumbnail": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "width",
+                                                  "height",
+                                                  "mediaType"
+                                                ],
+                                                "properties": {
+                                                  "width": {
+                                                    "type": "integer"
+                                                  },
+                                                  "height": {
+                                                    "type": "integer"
+                                                  },
+                                                  "mediaType": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "image/png"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "image/jpeg"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "description": "What reading the file found (M2b spec 2.2)."
+                                      },
+                                      "proposal": {
+                                        "type": "object",
+                                        "required": [
+                                          "profileId",
+                                          "plateId",
+                                          "newPlateName",
+                                          "objectMap",
+                                          "mismatch"
+                                        ],
+                                        "properties": {
+                                          "profileId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "plateId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "description": "Null proposes a new plate."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "newPlateName": {
+                                            "type": "string"
+                                          },
+                                          "objectMap": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "object",
+                                                "partId",
+                                                "newPartName"
+                                              ],
+                                              "properties": {
+                                                "object": {
+                                                  "type": "string"
+                                                },
+                                                "partId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "format": "uuid"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "newPartName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "description": "The name of a new part; null with no part is \"not a part\"."
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "mismatch": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "slicedFor",
+                                                  "sentThrough"
+                                                ],
+                                                "properties": {
+                                                  "slicedFor": {
+                                                    "type": "string"
+                                                  },
+                                                  "sentThrough": {
+                                                    "type": "string"
+                                                  },
+                                                  "takenFrom": {
+                                                    "type": "string",
+                                                    "description": "The printer the file was imported from."
+                                                  }
+                                                },
+                                                "description": "The printer the file names and the profile it came through, when they disagree."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "description": "The printer profile, plate and object map the manager proposes (M2b spec 2.3)."
+                                      },
+                                      "versionId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "createdAt": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "decidedAt": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "thumbnailUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "description": "Where its thumbnail is; null when it has none."
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "kind",
+                                  "upload"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "one_off"
+                                    ]
+                                  },
+                                  "upload": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "originalName",
+                                      "source",
+                                      "sentBy",
+                                      "sentByName",
+                                      "slicerEndpointId",
+                                      "sourcePrinterId",
+                                      "sourcePath",
+                                      "printRequested",
+                                      "hasProject",
+                                      "slicerPlate",
+                                      "state",
+                                      "reasons",
+                                      "analysis",
+                                      "proposal",
+                                      "versionId",
+                                      "createdAt",
+                                      "decidedAt",
+                                      "thumbnailUrl"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "originalName": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "browser"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "api"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "slicer"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "printer"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "sentBy": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "sentByName": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "description": "The username of the person who sent it."
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "slicerEndpointId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "sourcePrinterId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "sourcePath": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "printRequested": {
+                                        "type": "boolean",
+                                        "description": "Whether the slicer asked to print it (\"Upload and print\")."
+                                      },
+                                      "hasProject": {
+                                        "type": "boolean",
+                                        "description": "Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version."
+                                      },
+                                      "slicerPlate": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "projectName",
+                                              "plateKey",
+                                              "remember",
+                                              "newPlateName",
+                                              "service"
+                                            ],
+                                            "properties": {
+                                              "projectName": {
+                                                "type": "string"
+                                              },
+                                              "plateKey": {
+                                                "type": "string",
+                                                "description": "The plate within the project: its name in the slicer, or its number as `#1`."
+                                              },
+                                              "remember": {
+                                                "type": "boolean",
+                                                "description": "Whether the send asked to link the slicer plate to the plate it goes to."
+                                              },
+                                              "newPlateName": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "description": "The new plate the send asked for."
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "service": {
+                                                "type": "boolean",
+                                                "description": "Whether the send asked for the new plate to be a service plate."
                                               }
                                             }
                                           },
@@ -23672,7 +25172,7 @@
                                 }
                               }
                             ],
-                            "description": "`waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
+                            "description": "`waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
                           },
                           {
                             "type": "null"
@@ -63560,7 +65060,8 @@
                                         "projectName",
                                         "plateKey",
                                         "remember",
-                                        "newPlateName"
+                                        "newPlateName",
+                                        "service"
                                       ],
                                       "properties": {
                                         "projectName": {
@@ -63584,6 +65085,755 @@
                                               "type": "null"
                                             }
                                           ]
+                                        },
+                                        "service": {
+                                          "type": "boolean",
+                                          "description": "Whether the send asked for the new plate to be a service plate."
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The slicer plate a farm plugin sent the file from; null for a file sent otherwise."
+                                },
+                                "state": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "confirmed"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "discarded"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "one_off"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "reasons": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "new_plate"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "profile_mismatch"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "changed_objects"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "changed_slots"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown_slicer"
+                                        ]
+                                      }
+                                    ],
+                                    "description": "Why it waits for a person."
+                                  }
+                                },
+                                "analysis": {
+                                  "type": "object",
+                                  "required": [
+                                    "slicer",
+                                    "printTimeS",
+                                    "printer",
+                                    "slots",
+                                    "pauseChanges",
+                                    "objects",
+                                    "idexMode",
+                                    "thumbnail"
+                                  ],
+                                  "properties": {
+                                    "slicer": {
+                                      "type": "object",
+                                      "required": [
+                                        "family",
+                                        "name",
+                                        "version"
+                                      ],
+                                      "properties": {
+                                        "family": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "prusa"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "unknown"
+                                              ]
+                                            }
+                                          ],
+                                          "description": "`prusa` for OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu Studio."
+                                        },
+                                        "name": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "version": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "printTimeS": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "printer": {
+                                      "type": "object",
+                                      "required": [
+                                        "settingsId",
+                                        "model",
+                                        "variant",
+                                        "nozzleDiametersMm"
+                                      ],
+                                      "properties": {
+                                        "settingsId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "model": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "variant": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "nozzleDiametersMm": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "number"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "slots": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "slot",
+                                          "profileName",
+                                          "material",
+                                          "grams",
+                                          "firstLayerBedC",
+                                          "feed"
+                                        ],
+                                        "properties": {
+                                          "slot": {
+                                            "type": "integer"
+                                          },
+                                          "profileName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "material": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "grams": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "firstLayerBedC": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "nozzleC": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number",
+                                                "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "feed": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "tool"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "pause"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "unit"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "pauseChanges": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "toSlot",
+                                          "share"
+                                        ],
+                                        "properties": {
+                                          "toSlot": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "share": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "position": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "objects": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "outline"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "outline": {
+                                            "anyOf": [
+                                              {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "array",
+                                                  "additionalItems": false,
+                                                  "items": [
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    }
+                                                  ],
+                                                  "minItems": 2
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "idexMode": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "copy"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "mirror"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "thumbnail": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "width",
+                                            "height",
+                                            "mediaType"
+                                          ],
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer"
+                                            },
+                                            "height": {
+                                              "type": "integer"
+                                            },
+                                            "mediaType": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "image/png"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "image/jpeg"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "What reading the file found (M2b spec 2.2)."
+                                },
+                                "proposal": {
+                                  "type": "object",
+                                  "required": [
+                                    "profileId",
+                                    "plateId",
+                                    "newPlateName",
+                                    "objectMap",
+                                    "mismatch"
+                                  ],
+                                  "properties": {
+                                    "profileId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "plateId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "description": "Null proposes a new plate."
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "newPlateName": {
+                                      "type": "string"
+                                    },
+                                    "objectMap": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "object",
+                                          "partId",
+                                          "newPartName"
+                                        ],
+                                        "properties": {
+                                          "object": {
+                                            "type": "string"
+                                          },
+                                          "partId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "newPartName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "description": "The name of a new part; null with no part is \"not a part\"."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "mismatch": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "slicedFor",
+                                            "sentThrough"
+                                          ],
+                                          "properties": {
+                                            "slicedFor": {
+                                              "type": "string"
+                                            },
+                                            "sentThrough": {
+                                              "type": "string"
+                                            },
+                                            "takenFrom": {
+                                              "type": "string",
+                                              "description": "The printer the file was imported from."
+                                            }
+                                          },
+                                          "description": "The printer the file names and the profile it came through, when they disagree."
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "description": "The printer profile, plate and object map the manager proposes (M2b spec 2.3)."
+                                },
+                                "versionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "createdAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "decidedAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "thumbnailUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "Where its thumbnail is; null when it has none."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "upload"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "one_off"
+                              ]
+                            },
+                            "upload": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "originalName",
+                                "source",
+                                "sentBy",
+                                "sentByName",
+                                "slicerEndpointId",
+                                "sourcePrinterId",
+                                "sourcePath",
+                                "printRequested",
+                                "hasProject",
+                                "slicerPlate",
+                                "state",
+                                "reasons",
+                                "analysis",
+                                "proposal",
+                                "versionId",
+                                "createdAt",
+                                "decidedAt",
+                                "thumbnailUrl"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "originalName": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "browser"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "api"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "slicer"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "printer"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "sentBy": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sentByName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "The username of the person who sent it."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "slicerEndpointId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sourcePrinterId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sourcePath": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "printRequested": {
+                                  "type": "boolean",
+                                  "description": "Whether the slicer asked to print it (\"Upload and print\")."
+                                },
+                                "hasProject": {
+                                  "type": "boolean",
+                                  "description": "Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version."
+                                },
+                                "slicerPlate": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "projectName",
+                                        "plateKey",
+                                        "remember",
+                                        "newPlateName",
+                                        "service"
+                                      ],
+                                      "properties": {
+                                        "projectName": {
+                                          "type": "string"
+                                        },
+                                        "plateKey": {
+                                          "type": "string",
+                                          "description": "The plate within the project: its name in the slicer, or its number as `#1`."
+                                        },
+                                        "remember": {
+                                          "type": "boolean",
+                                          "description": "Whether the send asked to link the slicer plate to the plate it goes to."
+                                        },
+                                        "newPlateName": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "description": "The new plate the send asked for."
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "service": {
+                                          "type": "boolean",
+                                          "description": "Whether the send asked for the new plate to be a service plate."
                                         }
                                       }
                                     },
@@ -64463,7 +66713,7 @@
                           }
                         }
                       ],
-                      "description": "`waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
+                      "description": "`waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made."
                     }
                   }
                 }
@@ -65846,7 +68096,8 @@
                               "projectName",
                               "plateKey",
                               "remember",
-                              "newPlateName"
+                              "newPlateName",
+                              "service"
                             ],
                             "properties": {
                               "projectName": {
@@ -65870,6 +68121,10 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "service": {
+                                "type": "boolean",
+                                "description": "Whether the send asked for the new plate to be a service plate."
                               }
                             }
                           },
@@ -67650,7 +69905,8 @@
                                 "projectName",
                                 "plateKey",
                                 "remember",
-                                "newPlateName"
+                                "newPlateName",
+                                "service"
                               ],
                               "properties": {
                                 "projectName": {
@@ -67674,6 +69930,10 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "service": {
+                                  "type": "boolean",
+                                  "description": "Whether the send asked for the new plate to be a service plate."
                                 }
                               }
                             },
@@ -71413,7 +73673,8 @@
                             "projectName",
                             "plateKey",
                             "remember",
-                            "newPlateName"
+                            "newPlateName",
+                            "service"
                           ],
                           "properties": {
                             "projectName": {
@@ -71437,6 +73698,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "service": {
+                              "type": "boolean",
+                              "description": "Whether the send asked for the new plate to be a service plate."
                             }
                           }
                         },
@@ -92965,7 +95230,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`.",
+        "description": "What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, start prints and send files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`.",
         "parameters": [
           {
             "schema": {
@@ -92989,6 +95254,8 @@
                     "language",
                     "profile",
                     "canConfirm",
+                    "canStart",
+                    "canUpload",
                     "partSizeBytes",
                     "maxPlainBytes"
                   ],
@@ -93028,6 +95295,14 @@
                     "canConfirm": {
                       "type": "boolean",
                       "description": "Whether the address owner holds `files.confirm`."
+                    },
+                    "canStart": {
+                      "type": "boolean",
+                      "description": "Whether the address owner holds `prints.start`, which **Print once** on a printer needs."
+                    },
+                    "canUpload": {
+                      "type": "boolean",
+                      "description": "Whether the address owner holds `files.upload`, which every send needs."
                     },
                     "partSizeBytes": {
                       "type": "integer",
@@ -93351,7 +95626,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), and the active plates of the profile. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read.",
+        "description": "What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), the active plates of the profile, and for **Print once** the printers of the profile with what stops each and the slicer plate’s remembered one-off choice (plain printing 3). `filamentG`, the grams the file needs per slot, lets the farm warn of a spool with less left. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read.",
         "requestBody": {
           "required": true,
           "content": {
@@ -93386,6 +95661,20 @@
                       "maxLength": 255
                     },
                     "maxItems": 1000
+                  },
+                  "filamentG": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "maxItems": 64,
+                    "description": "The grams of filament the file needs per slot, as the slicer counts them."
+                  },
+                  "language": {
+                    "type": "string",
+                    "maxLength": 16,
+                    "description": "The language of the plugin’s window, such as `en` or `uk`, for the farm’s words about printers and starts; the address owner’s language when left out or not one the farm has."
                   }
                 }
               }
@@ -93413,7 +95702,9 @@
                   "required": [
                     "linked",
                     "proposed",
-                    "plates"
+                    "plates",
+                    "printers",
+                    "oneOff"
                   ],
                   "properties": {
                     "linked": {
@@ -93510,6 +95801,182 @@
                         }
                       },
                       "description": "The active plates of the address’s profile, by name."
+                    },
+                    "printers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "canStart",
+                          "refusals",
+                          "state",
+                          "endsAt",
+                          "spool",
+                          "lowFilament"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "canStart": {
+                            "type": "boolean",
+                            "description": "Whether nothing stops a one-off file on it now."
+                          },
+                          "refusals": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "code",
+                                "words"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "description": "A start refusal code, as `POST /api/printers/{id}/print` gives."
+                                },
+                                "words": {
+                                  "type": "string",
+                                  "description": "What it means, in the address owner’s language."
+                                },
+                                "until": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "For `print_blocked`: when the block in force ends; null until someone lifts it. The words say it in the owner’s time zone."
+                                }
+                              }
+                            },
+                            "description": "What stops it now, before the file is known: a check, a plate to clear, the printer’s state, a print block. The file’s own checks (its profile, bed and tools) come at the finish."
+                          },
+                          "state": {
+                            "type": "string",
+                            "description": "Its state: `offline`, `idle`, `heating`, `printing`, `paused`, `awaiting_clear` or `error`."
+                          },
+                          "endsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the print on it should end; null without one."
+                          },
+                          "spool": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "material",
+                                  "colour",
+                                  "name",
+                                  "remainingG"
+                                ],
+                                "properties": {
+                                  "material": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "string",
+                                    "description": "As the farm has it: a hex colour from Spoolman, or a word typed by hand."
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The Spoolman filament’s name; null for a filament entered by hand."
+                                  },
+                                  "remainingG": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The low end of what is left; null when unknown."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The filament loaded; null when the farm does not know it."
+                          },
+                          "lowFilament": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "neededG",
+                                  "remainingG"
+                                ],
+                                "properties": {
+                                  "neededG": {
+                                    "type": "number"
+                                  },
+                                  "remainingG": {
+                                    "type": "number"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set when less is left on the spool than the file needs, all of `filamentG` together: the one loaded spool feeds every slot. A warning, never a refusal."
+                          }
+                        }
+                      },
+                      "description": "The printers of the address’s profile, in the farm’s order, for **Print once**; empty when the owner lacks `prints.start`."
+                    },
+                    "oneOff": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "printerId"
+                          ],
+                          "properties": {
+                            "printerId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The slicer plate remembered as printed once: on `printerId`, or on the farm’s pick with null; null when it is not."
                     }
                   }
                 }
@@ -93825,7 +96292,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it \"Upload and print\" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion` and `remember` decide where it goes, and they are ignored otherwise. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
+        "description": "Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it \"Upload and print\" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
         "requestBody": {
           "required": true,
           "content": {
@@ -93928,7 +96395,37 @@
                   },
                   "remember": {
                     "type": "boolean",
-                    "description": "With a target: link the slicer plate to it, or move its link there."
+                    "description": "With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate."
+                  },
+                  "servicePlate": {
+                    "type": "boolean",
+                    "description": "With a new plate’s name: make it a service plate, which yields no parts. It is made at once when the file was sliced for the address’s profile; otherwise the file waits with the name and the choice filled in."
+                  },
+                  "oneOff": {
+                    "type": "object",
+                    "required": [
+                      "printerId"
+                    ],
+                    "properties": {
+                      "printerId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The printer to start it on; null to leave it to the farm."
+                      }
+                    },
+                    "description": "Print the file once with no plate (plain printing 3). `target` and `autoVersion` are then ignored."
+                  },
+                  "language": {
+                    "type": "string",
+                    "maxLength": 16,
+                    "description": "The language of the plugin’s window, such as `en` or `uk`, for the farm’s words about printers and starts; the address owner’s language when left out or not one the farm has."
                   }
                 }
               }
@@ -96001,6 +98498,12 @@
                                       "enum": [
                                         "already"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "one_off"
+                                      ]
                                     }
                                   ]
                                 },
@@ -96017,9 +98520,90 @@
                                 },
                                 "versionNumber": {
                                   "type": "integer"
+                                },
+                                "start": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "printerId",
+                                        "printerName",
+                                        "runId",
+                                        "waitingForPower",
+                                        "refusals"
+                                      ],
+                                      "properties": {
+                                        "printerId": {
+                                          "type": "string"
+                                        },
+                                        "printerName": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "runId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The run that started; null when the printer refused the file."
+                                        },
+                                        "waitingForPower": {
+                                          "type": "boolean",
+                                          "description": "The run started but waits for its power source to have room before it heats; false when refused."
+                                        },
+                                        "refusals": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "required": [
+                                              "code",
+                                              "words"
+                                            ],
+                                            "properties": {
+                                              "code": {
+                                                "type": "string",
+                                                "description": "A start refusal code, as `POST /api/printers/{id}/print` gives."
+                                              },
+                                              "words": {
+                                                "type": "string",
+                                                "description": "What it means, in the address owner’s language."
+                                              },
+                                              "until": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "For `print_blocked`: when the block in force ends; null until someone lifts it. The words say it in the owner’s time zone."
+                                              }
+                                            }
+                                          },
+                                          "description": "Why it refused; empty once started."
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
-                              "description": "What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `versionId`, `plateName` and `versionNumber`."
+                              "description": "What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `versionId`, `plateName` and `versionNumber`, or `one_off` with `uploadId` and `start`: the start on the printer chosen, or null when the farm picks one."
                             },
                             {
                               "type": "object",
@@ -102058,7 +104642,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Opens a session for the slicer project of a waiting upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does and as the address’s owner; confirming the upload moves the project to the version. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
+        "description": "Opens a session for the slicer project of a waiting or one-off upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does for a waiting one and as the address’s owner; confirming or linking the upload moves the project to the version. A one-off upload keeps the first project it gets. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 409 `project_exists` for a one-off upload with a project, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
         "requestBody": {
           "required": true,
           "content": {

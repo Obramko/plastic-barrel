@@ -253,6 +253,7 @@ describe('a session with a slicer plate', () => {
       plateKey: '#1',
       remember: false,
       newPlateName: null,
+      service: false,
     });
     expect(await t.slicerLinks.find(keyOf('Ginger'))).toMatchObject({ plateId: linked });
   });

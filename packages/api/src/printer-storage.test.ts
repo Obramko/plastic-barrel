@@ -60,6 +60,9 @@ async function printerWithDisk(name: string, totalMiB: number, otherMiB: number)
   });
   await t.farm.reload(printer.id);
   await until(`${name} online`, () => t.farm.view(printer.id)?.snapshot.connection === 'online');
+  // Coming online puts the farm's service files on the printer, which keeps space free first; let
+  // that finish now, or it would clean up at a moment of its own in the middle of a test.
+  await t.serviceFiles.sync(printer.id);
   return { id: printer.id, sim };
 }
 

@@ -290,6 +290,9 @@ export const UploadSchema = Type.Object({
           description: 'Whether the send asked to link the slicer plate to the plate it goes to.',
         }),
         newPlateName: Nullable(Type.String({ description: 'The new plate the send asked for.' })),
+        service: Type.Boolean({
+          description: 'Whether the send asked for the new plate to be a service plate.',
+        }),
       }),
       Type.Null(),
     ],
@@ -381,6 +384,7 @@ const VersionWithPlate = Type.Intersect([
 export const ReceiveResultSchema = Type.Union(
   [
     Type.Object({ kind: Type.Literal('waiting'), upload: UploadSchema }),
+    Type.Object({ kind: Type.Literal('one_off'), upload: UploadSchema }),
     Type.Object({
       kind: Type.Literal('version_added'),
       version: VersionSchema,
@@ -394,7 +398,7 @@ export const ReceiveResultSchema = Type.Union(
   ],
   {
     description:
-      '`waiting`: the upload waits for a person; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made.',
+      '`waiting`: the upload waits for a person; `one_off`: it was kept as a one-off file; `version_added`: it became the next version by itself; `already`: it is byte for byte that version’s file, and nothing was made.',
   },
 );
 
@@ -620,7 +624,10 @@ export function uploadOut(upload: PlateUpload, names: ReadonlyMap<string, string
     sourcePath: upload.sourcePath,
     printRequested: upload.printRequested,
     hasProject: upload.projectSha256 !== null,
-    slicerPlate: upload.slicerPlate,
+    slicerPlate:
+      upload.slicerPlate === null
+        ? null
+        : { ...upload.slicerPlate, service: upload.slicerPlate.service === true },
     state: upload.state,
     reasons: upload.reasons,
     analysis: upload.analysis,
@@ -645,6 +652,8 @@ export function resultOut(result: ReceiveResult, names: ReadonlyMap<string, stri
       };
     case 'already':
       return result;
+    case 'one_off':
+      return { kind: result.kind, upload: uploadOut(result.upload, names) };
   }
 }
 

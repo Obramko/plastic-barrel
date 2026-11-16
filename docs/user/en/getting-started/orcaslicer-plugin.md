@@ -11,8 +11,9 @@ then gets through a proxy that limits a request body, such as a Cloudflare tunne
 quarter of its size. After each file, OrcaSlicer tells you what the manager made of it.
 
 The plugin also asks which plate of the farm a slicer plate goes to and remembers the answer, so the next
-re-slice becomes the next version of that plate without a stop under **Files that need attention**. And it
-sends the open project with each plate, so the version has the 3MF it was sliced from.
+re-slice becomes the next version of that plate without a stop under **Files that need attention**. It
+sends the open project with each plate, so the version has the 3MF it was sliced from. And **Print once**
+prints a file on a printer you pick, with no plate and no parts.
 
 You need a slicer address for the printer profile first: see [Send files from a slicer](slicer-address.md).
 The plugin uses the same address and key, so there is nothing new to sign in with. PrusaSlicer, Bambu Studio
@@ -86,19 +87,21 @@ stopped, for up to ten tries in a row. **Cancel** stops between parts; the manag
 file an hour later.
 
 The plugin's words in OrcaSlicer (its settings, its device, the send progress and its notifications)
-follow OrcaSlicer's language: Ukrainian when OrcaSlicer is in Ukrainian, English otherwise.
+follow OrcaSlicer's language: Ukrainian when OrcaSlicer is in Ukrainian, English otherwise. The farm sends
+the reasons a printer cannot start in the same language.
 
 ## Where a plate goes
 
-When your account may confirm files (the `files.confirm` permission, which operators and admins have),
 **Send** first asks where the plate goes. Say you slice plate 1 of the project "Cat wand" for the first
 time. OrcaSlicer shows the window **Where does plate 1 of “Cat wand” go?** with these choices:
 
 - the plate the manager proposes, such as "Wand handles x4": one with the file's name, one whose newest
   version came from a file of that name, or the one plate whose newest version has the same objects;
 - **Another plate…**, with a list of the plates of "Cat Tower 0.4";
-- **New plate**, with a name field;
-- **Decide on the farm**: the file waits under **Files that need attention**, as without the plugin.
+- **New plate**, with a name field and the box **Service plate, no parts**;
+- **Decide on the farm**: the file waits under **Files that need attention**, as without the plugin;
+- **Print once**, under a line: no plate and no parts, the file stays on the farm among one-off files (see
+  [Print once](#print-once)).
 
 Below them are two boxes, both ticked:
 
@@ -118,11 +121,62 @@ until you pick another plate. Enter sends it. To try a variant without touching 
 handles x4" again.
 
 A plate you named in OrcaSlicer is known by its name, so "Feather clips" keeps its link when you move it to
-another place in the project. A renamed project or plate has no link yet, and the window asks again.
+another place in the project. A renamed project or plate has no link yet, and the window asks again. The
+link lives in the manager, so everyone who slices the same project file for the same printer profile
+shares it.
 
-When your account may upload files but not confirm them (a role with `files.upload` and without
-`files.confirm`), there is no window: the file waits as before, with the linked plate proposed. The link
-lives in the manager, so everyone who slices the same project file for the same printer profile shares it.
+**Service plate, no parts** makes the new plate a service plate: a plate whose print yields no parts, such
+as a nozzle wipe or a bed levelling pattern. The manager makes it at once when the file was sliced for
+"Cat Tower 0.4" and each slot's filament profile is found by name; otherwise the file waits with the name
+and the box filled in.
+
+### Print once
+
+**Print once** is for a file you print once and do not keep as a plate, such as a "Keychain cat" for a
+visitor. The file gets no plate and yields no parts. It stays on the farm among one-off files on the
+Plates page, where a person can print it again or link it to a plate later.
+
+Under **Print once** are the printers of "Cat Tower 0.4", the ones that can start now first, and
+**Pick on the farm** last:
+
+- A printer that can start is a choice, with its loaded spool and what is left on it: "Free · PLA orange,
+  about 640 g left" (the spool's name as the farm records it). When the spool holds less than the file needs, the line says so ("about 30 g left,
+  the file needs 45 g"), and the printer stays a choice.
+- A printer that cannot start is greyed, with the reason: "Plate not cleared", "Printing, until 18:40",
+  "Needs a check", "Offline", "Print block until 08:00".
+- **Pick on the farm**: the file waits among one-off files, and the people who start prints, and you,
+  get a notification to start it from there.
+
+The button names the printer: **Print on Tiger**. With **Pick on the farm** it says **Send**. The boxes
+**New version right away** and **Remember for this slicer plate** are hidden, since the window remembers
+**Print once** by itself.
+
+With a printer chosen, the manager starts the print as soon as the file arrives, in your name, with the
+spools loaded on the printer. OrcaSlicer cannot show the start dialog, so nothing is
+overridden: a print block in force refuses the start, a full power budget makes the print wait for power,
+and heaters left on with nothing behind them refuse it. The notification in OrcaSlicer says how it went,
+with **Open the farm**:
+
+- "Keychain cat.gcode: starting on Tiger";
+- "Keychain cat.gcode: starts on Tiger by itself when power is free";
+- "Tiger: plate not cleared. The file waits among one-off files." when Tiger stopped being free while the
+  file was on its way; start it from the Plates page once the plate is cleared;
+- "Keychain cat.gcode waits among one-off files" after **Pick on the farm**.
+
+The next send of plate 1 of "Keychain cat" opens on **Print once** with Tiger when Tiger can start,
+otherwise on the first printer that can, otherwise on **Pick on the farm**. A slicer plate linked to a
+farm plate opens on that plate instead.
+
+### Who sees what
+
+- The plate choices and **Service plate, no parts** need the `files.confirm` permission, which operators
+  and admins have.
+- The printers under **Print once** need `prints.start`.
+- **Decide on the farm** and **Print once** with **Pick on the farm** need only `files.upload`.
+
+So a person whose role has `files.upload` and nothing else gets the window with **Decide on the farm** and
+**Print once** with **Pick on the farm** only. A file they leave to the farm waits with the linked plate
+proposed.
 
 ## Linked plates in the manager
 
@@ -146,9 +200,10 @@ plate". Check the objects and slots and press **Create version 2**.
 ## The project goes along
 
 Each **Send** also saves a copy of the open project, unsaved changes included, and sends it after the
-gcode. It goes to the version the file became, or to the waiting upload, which hands it to the version
-when someone links the file (see the plate version's **Project**). OrcaSlicer's send window shows
-"Sending the project 40 %" after the gcode. A version that has a project already keeps it.
+gcode. It goes to the version the file became, or to the waiting upload or the one-off file, which hands
+it to the version when someone links the file (see the plate version's **Project**). OrcaSlicer's send
+window shows "Sending the project 40 %" after the gcode. A version or a one-off file that has a project
+already keeps it.
 
 When the copy cannot be saved or sent, the gcode stays as it is and a notification says "Sent the file;
 the project was not sent", with the reason. To send the gcode alone, untick **Send the project with each

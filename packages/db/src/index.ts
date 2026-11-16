@@ -302,6 +302,7 @@ export {
   SlicerEndpointRepository,
 } from './slicer-endpoints.ts';
 export {
+  type SlicerOneOffLink,
   type SlicerPlateKey,
   type SlicerPlateLink,
   SlicerPlateLinkRepository,

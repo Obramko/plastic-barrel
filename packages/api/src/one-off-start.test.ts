@@ -133,4 +133,15 @@ describe('starting a one-off file with nobody at the start dialog', () => {
       await farm.t.oneOffStarts.start({ printerId: id, uploadId, by: ginger, via: 'slicer' }),
     ).toEqual({ started: false, reasons: ['print_blocked'] });
   });
+
+  it('says what stops any one-off file on a printer before the file is known', async () => {
+    const { id } = await farm.addPrinter('Nibbles');
+    expect(await farm.t.oneOffStarts.printerRefusals(id)).toEqual([]);
+    await farm.t.farm.latchNeedsCheck(id, 'preheat_timeout');
+    expect(await farm.t.oneOffStarts.printerRefusals(id)).toEqual(['needs_check']);
+    await farm.t.farm.clearNeedsCheck([id], { userId: null, via: 'web' });
+    expect(
+      await farm.t.oneOffStarts.printerRefusals('00000000-0000-4000-8000-000000000000'),
+    ).toEqual(['printer_not_found']);
+  });
 });

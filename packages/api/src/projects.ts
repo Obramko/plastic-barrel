@@ -253,7 +253,10 @@ export class ProjectService {
     return { kind: 'attached', check };
   }
 
-  /** Attaches a project to a waiting upload; confirming the upload moves it to the version. */
+  /**
+   * Attaches a project to a waiting or one-off upload; confirming or linking the upload moves it to
+   * the version.
+   */
   async attachToUpload(
     uploadId: string,
     file: StoredFile,
@@ -261,7 +264,9 @@ export class ProjectService {
   ): Promise<AttachResult> {
     const upload = await this.#deps.uploads.get(uploadId);
     if (upload === null) throw new UploadNotFoundError(uploadId);
-    if (upload.state !== 'waiting') throw new UploadStateError(upload.state);
+    if (upload.state !== 'waiting' && upload.state !== 'one_off') {
+      throw new UploadStateError(upload.state);
+    }
     const reading = await readStoredProject(this.#deps.files, file);
     const { check } = checkProject(reading, this.uploadTarget(upload), options.plate);
     if (check.mismatch && !options.accept) return { kind: 'mismatch', check };

@@ -68,7 +68,9 @@ printer, does not work with it: the address stands for a printer profile, not fo
   not read. Someone with `files.confirm` links it to a plate or discards it.
 
 With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md#where-a-plate-goes), you pick the plate in
-OrcaSlicer before the file leaves it, and the manager remembers your choice for the next send.
+OrcaSlicer before the file leaves it, and the manager remembers your choice for the next send. The
+plugin's [Print once](orcaslicer-plugin.md#print-once) makes the file a one-off file instead: no plate and
+no parts. It starts on the printer you picked or waits among one-off files on the Plates page.
 
 A file sliced for another printer, such as "Kitten Mini 0.6" sent through the "Cat Tower 0.4" address,
 always waits, with the reason "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4".

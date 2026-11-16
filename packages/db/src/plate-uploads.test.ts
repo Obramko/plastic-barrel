@@ -345,6 +345,10 @@ describe('PlateUploadRepository', () => {
     await uploads.markDiscarded(created.id, whiskers);
     expect(await usesOf(created.id)).toEqual([]);
     await expect(uploads.setProject(created.id, second)).rejects.toBeInstanceOf(UploadStateError);
+    // A one-off file keeps a project for the version a link makes later (plain printing 2.1).
+    const once = await uploads.makeOneOff((await upload('; a keychain cat once\n')).id, whiskers);
+    expect((await uploads.setProject(once.id, first)).projectSha256).toBe(first);
+    expect((await usesOf(once.id)).map((use) => use.role)).toEqual(['original', 'project']);
   });
 
   it('a discarded upload’s file and thumbnail are deleted once the grace has passed', async () => {

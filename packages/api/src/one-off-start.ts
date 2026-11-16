@@ -2,6 +2,7 @@ import {
   type ActionVia,
   type Clock,
   type FarmRuntime,
+  fileStartRefusals,
   loadedSlots,
   type SpoolmanDirectory,
   spoolWarnings,
@@ -80,7 +81,7 @@ export class OneOffStarts {
   }
 
   async start(request: OneOffStartRequest): Promise<OneOffStartResult> {
-    const { farm, uploads, blocks, clock, colours, bookStore, printStarts } = this.#deps;
+    const { farm, uploads, colours, bookStore, printStarts } = this.#deps;
     const { printerId, uploadId, by, via } = request;
     const view = farm.view(printerId);
     if (view === null) return { started: false, reasons: ['printer_not_found'] };
@@ -88,9 +89,7 @@ export class OneOffStarts {
     if (upload?.state !== 'one_off') return { started: false, reasons: ['upload_not_one_off'] };
     const reasons: string[] = [...startHurdles(view)];
     reasons.push(...(await this.#checks.uploadRefusals(view, upload)).refusals);
-    if (blocks.schedule.at(printerId, clock.now()).blocking.length > 0) {
-      reasons.push('print_blocked');
-    }
+    if (this.#blocked(printerId)) reasons.push('print_blocked');
     const version = await oneOffReading(this.#deps, upload);
     const tools = severalTools(version);
     if (request.spoolChecks === true) {
@@ -138,5 +137,31 @@ export class OneOffStarts {
       }
       throw error;
     }
+  }
+
+  /**
+   * What stops any one-off file on the printer now, before the file is known (plain printing 3.2):
+   * the hurdles, the printer's own refusals and a print block in force, in the order `start` gives
+   * them; `printer_not_found` for no such printer. What the file itself needs (its profile, bed and
+   * tools) is checked at the start.
+   */
+  async printerRefusals(printerId: string): Promise<string[]> {
+    const view = this.#deps.farm.view(printerId);
+    if (view === null) return ['printer_not_found'];
+    const [open, writesAllowed] = await Promise.all([
+      this.#deps.runs.open(printerId),
+      this.#deps.writesAllowed(printerId),
+    ]);
+    const reasons: string[] = [
+      ...startHurdles(view),
+      ...fileStartRefusals({ view, openRun: open !== null, writesAllowed }),
+    ];
+    if (this.#blocked(printerId)) reasons.push('print_blocked');
+    return reasons;
+  }
+
+  #blocked(printerId: string): boolean {
+    const { blocks, clock } = this.#deps;
+    return blocks.schedule.at(printerId, clock.now()).blocking.length > 0;
   }
 }

@@ -4,8 +4,13 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
   effectiveSettings,
+  type FarmRuntime,
+  LANGUAGES,
+  type Language,
   matchPlate,
+  type PowerBudget,
   plateBaseName,
+  type SpoolmanDirectory,
   sameObjectBases,
 } from '@plastic-barrel/core';
 import {
@@ -26,9 +31,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import { sendFileError } from '../files.ts';
+import type { OneOffStarts } from '../one-off-start.ts';
+import type { PrintBlocks } from '../print-blocks.ts';
 import { type AttachResult, ProjectRefusedError, type ProjectService } from '../projects.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SlicerPlugin } from '../slicer-plugin.ts';
+import { blockEndText, startRefusalWords } from '../start-refusal-words.ts';
 import {
   PART_BYTES,
   type SessionCaller,
@@ -61,6 +69,13 @@ const FarmInfoSchema = Type.Object({
   canConfirm: Type.Boolean({
     description: 'Whether the address owner holds `files.confirm`.',
   }),
+  canStart: Type.Boolean({
+    description:
+      'Whether the address owner holds `prints.start`, which **Print once** on a printer needs.',
+  }),
+  canUpload: Type.Boolean({
+    description: 'Whether the address owner holds `files.upload`, which every send needs.',
+  }),
   partSizeBytes: Type.Integer({ description: 'The part size to send a session in.' }),
   maxPlainBytes: Type.Integer({
     description: 'The largest plain gcode the farm takes: its `gcodeMaxMiB` in bytes.',
@@ -70,6 +85,61 @@ const FarmInfoSchema = Type.Object({
 const PlateRef = Type.Object({
   plateId: Type.String({ format: 'uuid' }),
   plateName: Type.String(),
+});
+
+const Refusal = Type.Object({
+  code: Type.String({
+    description: 'A start refusal code, as `POST /api/printers/{id}/print` gives.',
+  }),
+  words: Type.String({ description: 'What it means, in the address owner’s language.' }),
+  until: Type.Optional(
+    Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+      description:
+        'For `print_blocked`: when the block in force ends; null until someone lifts it. The words say it in the owner’s time zone.',
+    }),
+  ),
+});
+
+const LookupPrinter = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String(),
+  canStart: Type.Boolean({ description: 'Whether nothing stops a one-off file on it now.' }),
+  refusals: Type.Array(Refusal, {
+    description:
+      'What stops it now, before the file is known: a check, a plate to clear, the printer’s state, a print block. The file’s own checks (its profile, bed and tools) come at the finish.',
+  }),
+  state: Type.String({
+    description:
+      'Its state: `offline`, `idle`, `heating`, `printing`, `paused`, `awaiting_clear` or `error`.',
+  }),
+  endsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'When the print on it should end; null without one.',
+  }),
+  spool: Type.Union(
+    [
+      Type.Object({
+        material: Type.String(),
+        colour: Type.String({
+          description: 'As the farm has it: a hex colour from Spoolman, or a word typed by hand.',
+        }),
+        name: Type.Union([Type.String(), Type.Null()], {
+          description: 'The Spoolman filament’s name; null for a filament entered by hand.',
+        }),
+        remainingG: Type.Union([Type.Number(), Type.Null()], {
+          description: 'The low end of what is left; null when unknown.',
+        }),
+      }),
+      Type.Null(),
+    ],
+    { description: 'The filament loaded; null when the farm does not know it.' },
+  ),
+  lowFilament: Type.Union(
+    [Type.Object({ neededG: Type.Number(), remainingG: Type.Number() }), Type.Null()],
+    {
+      description:
+        'Set when less is left on the spool than the file needs, all of `filamentG` together: the one loaded spool feeds every slot. A warning, never a refusal.',
+    },
+  ),
 });
 
 const LookupSchema = Type.Object({
@@ -91,6 +161,17 @@ const LookupSchema = Type.Object({
     }),
     { description: 'The active plates of the address’s profile, by name.' },
   ),
+  printers: Type.Array(LookupPrinter, {
+    description:
+      'The printers of the address’s profile, in the farm’s order, for **Print once**; empty when the owner lacks `prints.start`.',
+  }),
+  oneOff: Type.Union(
+    [Type.Object({ printerId: Type.Union([Type.String(), Type.Null()]) }), Type.Null()],
+    {
+      description:
+        'The slicer plate remembered as printed once: on `printerId`, or on the farm’s pick with null; null when it is not.',
+    },
+  ),
 });
 
 const SessionResultSchema = Type.Object(
@@ -99,15 +180,33 @@ const SessionResultSchema = Type.Object(
       Type.Literal('waiting'),
       Type.Literal('version_added'),
       Type.Literal('already'),
+      Type.Literal('one_off'),
     ]),
     uploadId: Type.Optional(Type.String({ format: 'uuid' })),
     versionId: Type.Optional(Type.String({ format: 'uuid' })),
     plateName: Type.Optional(Type.String()),
     versionNumber: Type.Optional(Type.Integer()),
+    start: Type.Optional(
+      Type.Union([
+        Type.Object({
+          printerId: Type.String(),
+          printerName: Type.Union([Type.String(), Type.Null()]),
+          runId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+            description: 'The run that started; null when the printer refused the file.',
+          }),
+          waitingForPower: Type.Boolean({
+            description:
+              'The run started but waits for its power source to have room before it heats; false when refused.',
+          }),
+          refusals: Type.Array(Refusal, { description: 'Why it refused; empty once started.' }),
+        }),
+        Type.Null(),
+      ]),
+    ),
   },
   {
     description:
-      'What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `versionId`, `plateName` and `versionNumber`.',
+      'What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `versionId`, `plateName` and `versionNumber`, or `one_off` with `uploadId` and `start`: the start on the printer chosen, or null when the farm picks one.',
   },
 );
 
@@ -130,6 +229,21 @@ const ProjectSessionBody = Type.Object({
 });
 
 const ZIP = [0x50, 0x4b, 0x03, 0x04];
+
+/** How the farm words what it tells a plugin: in its language and the owner's time zone. */
+interface Wording {
+  language: Language;
+  timeZone: string;
+}
+
+/** The plugin's own language, so the farm's words match the plugin's window. */
+const PluginLanguage = Type.Optional(
+  Type.String({
+    maxLength: 16,
+    description:
+      'The language of the plugin’s window, such as `en` or `uk`, for the farm’s words about printers and starts; the address owner’s language when left out or not one the farm has.',
+  }),
+);
 
 /** What a slicer reads in a finished session's `result`. */
 function farmResult(result: ReceiveResult) {
@@ -203,7 +317,12 @@ export function slicerFarmRoutes(
     plateFiles: Pick<PlateFileRepository, 'objects'>;
     uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
     projects: ProjectService;
-    slicerLinks: Pick<SlicerPlateLinkRepository, 'find'>;
+    slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'findOneOff' | 'putOneOff'>;
+    farm: Pick<FarmRuntime, 'views' | 'view'>;
+    spoolman: Pick<SpoolmanDirectory, 'filaments'>;
+    oneOffStarts: Pick<OneOffStarts, 'start' | 'printerRefusals'>;
+    blocks: Pick<PrintBlocks, 'schedule'>;
+    power: Pick<PowerBudget, 'fits'>;
     files: FileStore;
     uploadService: UploadService;
     uploadSessions: UploadSessions;
@@ -252,6 +371,120 @@ export function slicerFarmRoutes(
     };
   }
 
+  /**
+   * How the farm words what it says to a plugin: in the plugin's `asked` language when the farm has
+   * it, else in the owner's, with the owner's time zone.
+   */
+  async function wordingOf(ownerId: string, asked?: string): Promise<Wording> {
+    const { language, timeZone } = effectiveSettings(
+      await deps.settings.farm(),
+      await deps.settings.user(ownerId),
+    );
+    const known = LANGUAGES.find((candidate) => candidate === asked);
+    return { language: known ?? language, timeZone };
+  }
+
+  /**
+   * The refusals with their words; `print_blocked` also says when the block in force ends, as the
+   * start dialog does. A block lifted meanwhile leaves the plain words.
+   */
+  function refusalsOf(printerId: string, codes: string[], { language, timeZone }: Wording) {
+    return codes.map((code) => {
+      const block =
+        code === 'print_blocked'
+          ? deps.blocks.schedule.at(printerId, deps.clock.now()).blocking[0]
+          : undefined;
+      if (block === undefined) return { code, words: startRefusalWords(code, language) };
+      const blockEnd =
+        block.endsAt === null ? null : blockEndText(block.endsAt, deps.clock.now(), timeZone);
+      return {
+        code,
+        words: startRefusalWords(code, language, { blockEnd }),
+        until: block.endsAt?.toISOString() ?? null,
+      };
+    });
+  }
+
+  /**
+   * The printers of a profile for **Print once** (plain printing 3.2): the ones that can start first,
+   * then the others, each group by name as the farm lists them; what stops each now, its loaded
+   * filament, and a warning when `neededG`, what the file needs of the one loaded spool, is more than
+   * is left.
+   */
+  async function printersOf(profileId: string, neededG: number | null, wording: Wording) {
+    const views = deps.farm
+      .views()
+      .filter((view) => view.profileId === profileId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const filaments = views.some((view) => view.spool?.filamentId != null)
+      ? ((await deps.spoolman.filaments()) ?? [])
+      : [];
+    const printers = await Promise.all(
+      views.map(async (view) => {
+        const codes = await deps.oneOffStarts.printerRefusals(view.id);
+        const { spool } = view;
+        const left = spool?.remainingG ?? null;
+        return {
+          id: view.id,
+          name: view.name,
+          canStart: codes.length === 0,
+          refusals: refusalsOf(view.id, codes, wording),
+          state: view.state,
+          endsAt: view.endsAt?.toISOString() ?? null,
+          spool:
+            spool === null
+              ? null
+              : {
+                  material: spool.material,
+                  colour: spool.colour,
+                  name:
+                    filaments.find((filament) => filament.id === spool.filamentId)?.name ?? null,
+                  remainingG: spool.remainingG,
+                },
+          lowFilament:
+            neededG !== null && left !== null && left < neededG
+              ? { neededG, remainingG: left }
+              : null,
+        };
+      }),
+    );
+    // A stable sort keeps the name order within each group.
+    return printers.sort((a, b) => Number(b.canStart) - Number(a.canStart));
+  }
+
+  /**
+   * Starts a one-off file that arrived with a printer chosen, as the person who sent it (plain
+   * printing 3.5); a refusal leaves it waiting among one-off files and the plugin tells the person.
+   * With no printer the farm picks one, and the people who start prints are told it waits (4.5).
+   */
+  async function printOnce(
+    uploadId: string,
+    printerId: string | null,
+    by: string,
+    language: string | undefined,
+  ) {
+    if (printerId === null) {
+      await deps.uploadService.oneOffWaiting(uploadId);
+      return { kind: 'one_off' as const, uploadId, start: null };
+    }
+    // The start claims its power after the upload: whether the source has room now says if it waits.
+    const powerFree = deps.power.fits(printerId);
+    const started = await deps.oneOffStarts.start({ printerId, uploadId, by, via: 'slicer' });
+    return {
+      kind: 'one_off' as const,
+      uploadId,
+      start: {
+        printerId,
+        printerName: deps.farm.view(printerId)?.name ?? null,
+        runId: started.started ? started.runId : null,
+        waitingForPower: started.started && !powerFree,
+        refusals: started.started
+          ? []
+          : refusalsOf(printerId, started.reasons, await wordingOf(by, language)),
+      },
+    };
+  }
+
   api.get(
     '/slicer/:segment/farm/info',
     {
@@ -260,7 +493,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`.',
+          'What a farm plugin asks when it connects: the plugin version the farm serves, the address owner’s language, the address’s printer profile, whether the owner may confirm files, start prints and send files, the part size and the largest plain gcode the farm takes. Does not count as a file through the address. 403 `invalid_slicer_key` without the address’s key in `X-Api-Key`.',
         params: Params,
         response: { 200: FarmInfoSchema, 403: ErrorBody },
       },
@@ -275,6 +508,8 @@ export function slicerFarmRoutes(
         language: settings.language,
         profile: { id: endpoint.printerProfileId, name: profile?.name ?? '' },
         canConfirm: owner.permissions.includes('files.confirm'),
+        canStart: owner.permissions.includes('prints.start'),
+        canUpload: owner.permissions.includes('files.upload'),
         partSizeBytes: PART_BYTES,
         maxPlainBytes: effectiveSettings(farm, {}).gcodeMaxMiB * MIB,
       };
@@ -289,30 +524,36 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), and the active plates of the profile. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read.',
+          'What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), the active plates of the profile, and for **Print once** the printers of the profile with what stops each and the slicer plate’s remembered one-off choice (plain printing 3). `filamentG`, the grams the file needs per slot, lets the farm warn of a spool with less left. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read.',
         params: Params,
         body: Type.Object({
           projectName: Type.String({ minLength: 1, maxLength: 255 }),
           plateKey: Type.String({ minLength: 1, maxLength: 255 }),
           fileName: Type.String({ maxLength: 255 }),
           objects: Type.Array(Type.String({ maxLength: 255 }), { maxItems: 1000 }),
+          filamentG: Type.Optional(
+            Type.Array(Type.Number({ minimum: 0 }), {
+              maxItems: 64,
+              description:
+                'The grams of filament the file needs per slot, as the slicer counts them.',
+            }),
+          ),
+          language: PluginLanguage,
         }),
         response: { 200: LookupSchema, 403: ErrorBody },
       },
     },
     async (request) => {
-      const { endpoint } = addressOf(request);
-      const { projectName, plateKey, fileName, objects } = request.body;
+      const { endpoint, owner } = addressOf(request);
+      const { projectName, plateKey, fileName, objects, filamentG, language } = request.body;
       const profileId = endpoint.printerProfileId;
       const plates = (await deps.plates.list())
         .filter((plate) => !plate.archived && plate.printerProfileId === profileId)
         .sort((a, b) => a.name.localeCompare(b.name));
       const nameOf = (id: string) => plates.find((plate) => plate.id === id)?.name;
-      const link = await deps.slicerLinks.find({
-        printerProfileId: profileId,
-        projectName,
-        plateKey,
-      });
+      const key = { printerProfileId: profileId, projectName, plateKey };
+      const link = await deps.slicerLinks.find(key);
+      const oneOff = link === null ? await deps.slicerLinks.findOneOff(key) : null;
       const linkedName = link === null ? undefined : nameOf(link.plateId);
       let proposedId = matchPlate(
         plateBaseName(fileName),
@@ -345,6 +586,17 @@ export function slicerFarmRoutes(
           name: plate.name,
           newestVersion: plate.versions.at(-1)?.number ?? null,
         })),
+        // Printing on a printer needs the right to start prints (plain printing 3.3).
+        printers: owner.permissions.includes('prints.start')
+          ? await printersOf(
+              profileId,
+              filamentG === undefined || filamentG.length === 0
+                ? null
+                : filamentG.reduce((sum, grams) => sum + grams, 0),
+              await wordingOf(owner.id, language),
+            )
+          : [],
+        oneOff: oneOff === null ? null : { printerId: oneOff.printerId },
       };
     },
   );
@@ -357,7 +609,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion` and `remember` decide where it goes, and they are ignored otherwise. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
         params: Params,
         body: Type.Object({
           name: Type.String({ minLength: 1, maxLength: 255 }),
@@ -394,9 +646,30 @@ export function slicerFarmRoutes(
           ),
           remember: Type.Optional(
             Type.Boolean({
-              description: 'With a target: link the slicer plate to it, or move its link there.',
+              description:
+                'With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate.',
             }),
           ),
+          servicePlate: Type.Optional(
+            Type.Boolean({
+              description:
+                'With a new plate’s name: make it a service plate, which yields no parts. It is made at once when the file was sliced for the address’s profile; otherwise the file waits with the name and the choice filled in.',
+            }),
+          ),
+          oneOff: Type.Optional(
+            Type.Object(
+              {
+                printerId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+                  description: 'The printer to start it on; null to leave it to the farm.',
+                }),
+              },
+              {
+                description:
+                  'Print the file once with no plate (plain printing 3). `target` and `autoVersion` are then ignored.',
+              },
+            ),
+          ),
+          language: PluginLanguage,
         }),
         response: {
           201: UploadSessionSchema,
@@ -409,10 +682,11 @@ export function slicerFarmRoutes(
     },
     async (request, reply) => {
       const { endpoint, owner } = addressOf(request);
-      const { name, sizeBytes, plainSizeBytes, encoding, print, slicerPlate } = request.body;
+      const { name, sizeBytes, plainSizeBytes, encoding, print, slicerPlate, oneOff } =
+        request.body;
       // Picking the plate, the version and the link confirms a file: without that right the
-      // choice is ignored and the linked plate is only proposed.
-      const decides = owner.permissions.includes('files.confirm');
+      // choice is ignored and the linked plate is only proposed. Printing once needs no plate.
+      const decides = owner.permissions.includes('files.confirm') && oneOff === undefined;
       const sentFrom =
         slicerPlate === undefined
           ? {}
@@ -422,8 +696,13 @@ export function slicerFarmRoutes(
                 target: decides ? (request.body.target ?? null) : null,
                 autoVersion: decides && request.body.autoVersion === true,
                 remember: decides && request.body.remember === true,
+                service: decides && request.body.servicePlate === true,
               },
             };
+      // Without the right to start prints the printer is ignored and the farm picks one.
+      const printerId = owner.permissions.includes('prints.start')
+        ? (oneOff?.printerId ?? null)
+        : null;
       if (encoding === 'identity' && plainSizeBytes !== sizeBytes) {
         return reply
           .code(400)
@@ -459,9 +738,19 @@ export function slicerFarmRoutes(
               by: owner.id,
               endpoint: { id: endpoint.id, profileId: endpoint.printerProfileId },
               printRequested: print,
+              ...(oneOff === undefined ? {} : { oneOff: true }),
               ...sentFrom,
             });
-            return farmResult(result);
+            if (result.kind !== 'one_off') return farmResult(result);
+            if (slicerPlate !== undefined && request.body.remember === true) {
+              await deps.slicerLinks.putOneOff(
+                { printerProfileId: endpoint.printerProfileId, ...slicerPlate },
+                printerId,
+                owner.id,
+                deps.clock.now(),
+              );
+            }
+            return printOnce(result.upload.id, printerId, owner.id, request.body.language);
           },
         });
         return reply.code(201).send(sessionOut(opened));
@@ -682,7 +971,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'Opens a session for the slicer project of a waiting upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does and as the address’s owner; confirming the upload moves the project to the version. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+          'Opens a session for the slicer project of a waiting or one-off upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does for a waiting one and as the address’s owner; confirming or linking the upload moves the project to the version. A one-off upload keeps the first project it gets. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 409 `project_exists` for a one-off upload with a project, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
         params: VersionParams,
         body: ProjectSessionBody,
         response: {
@@ -701,10 +990,17 @@ export function slicerFarmRoutes(
       if (upload === null || upload.slicerEndpointId !== endpoint.id) {
         return reply.code(404).send(fail('upload_not_found', 'No such upload'));
       }
-      if (upload.state !== 'waiting') {
+      if (upload.state !== 'waiting' && upload.state !== 'one_off') {
         return reply
           .code(409)
           .send(fail('upload_decided', `The upload is ${upload.state} already`));
+      }
+      // Print once of the same bytes again finds the kept one-off file: it keeps its project, as a
+      // version does (plain printing 2.1).
+      if (upload.state === 'one_off' && upload.projectSha256 !== null) {
+        return reply
+          .code(409)
+          .send(fail('project_exists', 'The one-off file has a slicer project already'));
       }
       if (upload.projectSha256 !== null && !owner.permissions.includes('files.confirm')) {
         return reply

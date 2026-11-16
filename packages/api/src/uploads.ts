@@ -99,6 +99,8 @@ export interface ConfirmInput {
 
 export type ReceiveResult =
   | { kind: 'waiting'; upload: PlateUpload }
+  /** Kept as a one-off file, as `oneOff` asked. */
+  | { kind: 'one_off'; upload: PlateUpload }
   | { kind: 'version_added'; version: StoredPlateVersion; plateName: string }
   | { kind: 'already'; plateName: string; versionNumber: number; versionId: string };
 
@@ -110,6 +112,12 @@ export interface ReceiveMeta {
   /** The slicer endpoint it came through, with its printer profile; null for the browser and the API. */
   endpoint: { id: string | null; profileId: string } | null;
   printRequested?: boolean;
+  /**
+   * Keep the file as a one-off file rather than a plate's version (plain printing 2.2): no target,
+   * no version made and nobody told that it waits, even for the bytes of a version's file. The kept
+   * one-off upload of the same bytes for the endpoint's profile answers again.
+   */
+  oneOff?: boolean;
   /** The printer and path of a file imported from a printer, whose profile is the `endpoint`'s (R16). */
   printer?: { id: string; name: string; path: string };
   /**
@@ -126,6 +134,11 @@ export interface ReceiveMeta {
     autoVersion: boolean;
     /** Link the slicer plate to the target plate. */
     remember: boolean;
+    /**
+     * With a new plate's name: make it a service plate (plain printing 9.2), at once when the file
+     * was sliced for the endpoint's profile.
+     */
+    service?: boolean;
   };
 }
 
@@ -278,13 +291,21 @@ export class UploadService {
             projectName: slicer.projectName,
             plateKey: slicer.plateKey,
           };
-    const target = linkKey === null ? null : await this.#target(slicer?.target ?? null, linkKey);
+    const oneOff = meta.oneOff === true;
+    const target =
+      linkKey === null || oneOff ? null : await this.#target(slicer?.target ?? null, linkKey);
     // The send asked for the link, whatever becomes of the file.
     if (linkKey !== null && slicer?.remember === true && target !== null && 'plate' in target) {
       await slicerLinks.put(linkKey, target.plate.id, meta.by, this.#deps.clock.now());
     }
-    // The same bytes as a version's file are that version, whatever the file is called now.
-    const known = await plateFiles.versionOfOriginal(file.sha256);
+    if (oneOff) {
+      // The same file printed once again stays one one-off file.
+      const kept = await uploads.findOneOffBySha(file.sha256, meta.endpoint?.profileId ?? null);
+      if (kept !== null) return { kind: 'one_off', upload: kept };
+    }
+    // The same bytes as a version's file are that version, whatever the file is called now; a
+    // person who prints them once asked for no version (plain printing 3.5).
+    const known = oneOff ? null : await plateFiles.versionOfOriginal(file.sha256);
     if (known !== null) {
       // People send a file again to repair it. Storing it mended the original, and the marker gives
       // the same bytes each time, so writing the marked copy over mends what the printers get.
@@ -324,7 +345,11 @@ export class UploadService {
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
     const newPlateName = target !== null && 'newPlateName' in target ? target.newPlateName : null;
     const waiting = await uploads.findWaitingBySha(file.sha256);
-    if (waiting !== null) return { kind: 'waiting', upload: waiting };
+    if (waiting !== null) {
+      return oneOff
+        ? { kind: 'one_off', upload: await this.makeOneOff(waiting.id, meta.by) }
+        : { kind: 'waiting', upload: waiting };
+    }
 
     const newestVersion = plate?.versions.at(-1) ?? null;
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
@@ -365,11 +390,14 @@ export class UploadService {
               plateKey: slicer.plateKey,
               remember: slicer.remember,
               newPlateName,
+              service: newPlateName !== null && slicer.service === true,
             },
       analysis: uploadAnalysis(analysis),
       proposal,
       reasons,
     });
+
+    if (oneOff) return { kind: 'one_off', upload: await this.makeOneOff(upload.id, meta.by) };
 
     // A person who picked the target decided in the plugin's window; the farm's switch is for the rest.
     const settings = effectiveSettings(await this.#deps.settings.farm(), {});
@@ -377,8 +405,17 @@ export class UploadService {
       target === null
         ? meta.source === 'slicer' && settings.plateAutoVersion === 'on'
         : slicer?.autoVersion === true;
-    if (newPlateName !== null && autoVersion && profileId !== null && mismatch === null) {
-      const made = await this.#newPlate(upload, analysis, profileId, newPlateName, all);
+    // A service plate maps nothing to parts, so the window's choice is enough (plain printing 9.2).
+    const service = newPlateName !== null && slicer?.service === true;
+    if (
+      newPlateName !== null &&
+      (autoVersion || service) &&
+      profileId !== null &&
+      mismatch === null
+    ) {
+      const made = service
+        ? await this.#newServicePlate(upload, analysis, profileId, newPlateName, all)
+        : await this.#newPlate(upload, analysis, profileId, newPlateName, all);
       if (made !== null) {
         if (linkKey !== null && slicer?.remember === true) {
           await slicerLinks.put(linkKey, made.plateId, meta.by, this.#deps.clock.now());
@@ -727,21 +764,8 @@ export class UploadService {
     if (objectMap.some((entry) => entry.partId === null && objectBaseName(entry.object) === '')) {
       return null;
     }
-    const filaments = await this.#deps.colours.listProfiles({ printerProfileId: profileId });
-    const slots: ConfirmInput['slots'] = [];
-    for (const slot of analysis.slots) {
-      const named = filaments.filter(
-        (profile) => slot.profileName !== null && same(profile.name, slot.profileName),
-      );
-      const only = named.length === 1 ? named[0] : undefined;
-      if (only === undefined) return null;
-      slots.push({
-        slot: slot.slot,
-        filamentProfileId: only.id,
-        grams: slot.grams ?? 0,
-        feed: slot.feed,
-      });
-    }
+    const slots = await this.#slotsByName(analysis, profileId);
+    if (slots === null) return null;
     try {
       const version = await this.confirm(
         upload.id,
@@ -762,6 +786,73 @@ export class UploadService {
       if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
       throw error;
     }
+  }
+
+  /**
+   * Makes a new service plate and its version 1 from a send that named it (plain printing 9.2): every
+   * object is "not a part", and every slot finds exactly one filament profile of the profile by name.
+   * Null when a slot does not or an active plate of the profile has the name; the upload then waits.
+   */
+  async #newServicePlate(
+    upload: PlateUpload,
+    analysis: GcodeAnalysis,
+    profileId: string,
+    name: string,
+    plates: Array<{ name: string; printerProfileId: string; archived: boolean }>,
+  ): Promise<{ plateId: string; version: StoredPlateVersion } | null> {
+    if (plates.some((p) => !p.archived && p.printerProfileId === profileId && same(p.name, name))) {
+      return null;
+    }
+    const slots = await this.#slotsByName(analysis, profileId);
+    if (slots === null) return null;
+    try {
+      const version = await this.confirm(
+        upload.id,
+        {
+          profileId,
+          plate: { name, requiredTags: [] },
+          objects: analysis.objects.map((object) => ({ object: object.name, partId: null })),
+          slots,
+          durationS: analysis.printTimeS,
+          bedTempC: analysis.slots[0]?.firstLayerBedC ?? null,
+          service: true,
+        },
+        null,
+      );
+      const plateId = (await this.#deps.plates.version(version.id))?.plateId;
+      if (plateId === undefined) throw new Error('A version made from a send has no plate');
+      return { plateId, version };
+    } catch (error) {
+      if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
+      throw error;
+    }
+  }
+
+  /**
+   * The file's slots, each with the one filament profile of the printer profile that has its name;
+   * null when a slot finds none or several, or the file has no slots.
+   */
+  async #slotsByName(
+    analysis: GcodeAnalysis,
+    profileId: string,
+  ): Promise<ConfirmInput['slots'] | null> {
+    if (analysis.slots.length === 0) return null;
+    const filaments = await this.#deps.colours.listProfiles({ printerProfileId: profileId });
+    const slots: ConfirmInput['slots'] = [];
+    for (const slot of analysis.slots) {
+      const named = filaments.filter(
+        (profile) => slot.profileName !== null && same(profile.name, slot.profileName),
+      );
+      const only = named.length === 1 ? named[0] : undefined;
+      if (only === undefined) return null;
+      slots.push({
+        slot: slot.slot,
+        filamentProfileId: only.id,
+        grams: slot.grams ?? 0,
+        feed: slot.feed,
+      });
+    }
+    return slots;
   }
 
   /**

@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a plastic-barrel farm through your slicer address, compressed and in parts."
 # author = "plastic-barrel"
-# version = "1.3.0"
+# version = "1.4.0"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -28,11 +28,13 @@ version 3 only (AGPL-3.0-only).
 
 from __future__ import annotations
 
+import datetime
 import gzip
 import http.client
 import json
 import os
 import queue
+import re
 import shutil
 import threading
 import time
@@ -46,7 +48,7 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "plastic-barrel"
 
@@ -152,6 +154,21 @@ STRINGS: dict[str, dict[str, str]] = {
         "send": "Send",
         "cancel": "Cancel",
         "version": "version {number}",
+        "service_plate": "Service plate, no parts",
+        "print_once": "Print once",
+        "print_once_hint": "No plate and no parts. The file stays on the farm among one-off files.",
+        "pick_on_farm": "Pick on the farm",
+        "pick_on_farm_hint": "The file waits among one-off files. A person starts it from there.",
+        "print_on": "Print on {printer}",
+        "printer_free": "Free",
+        "filament_left": "about {left} g left",
+        "filament_low": "about {left} g left, the file needs {needed} g",
+        "printing_until": "Printing, until {time}",
+        "one_off_started": "{name}: starting on {printer}",
+        "one_off_power": "{name}: starts on {printer} by itself when power is free",
+        "one_off_refused": "{printer}: {reason}. The file waits among one-off files.",
+        "one_off_refused_alone": "{reason}. The file waits among one-off files.",
+        "one_off_waiting": "{name} waits among one-off files",
     },
     "uk": {
         "compressing": "Стискання",
@@ -221,6 +238,21 @@ STRINGS: dict[str, dict[str, str]] = {
         "send": "Надіслати",
         "cancel": "Скасувати",
         "version": "версія {number}",
+        "service_plate": "Сервісна плита, без деталей",
+        "print_once": "Надрукувати один раз",
+        "print_once_hint": "Без плити й деталей. Файл лишиться на фермі серед разових файлів.",
+        "pick_on_farm": "Вибрати на фермі",
+        "pick_on_farm_hint": "Файл чекатиме серед разових файлів, звідти його запустить людина.",
+        "print_on": "Надрукувати на {printer}",
+        "printer_free": "Вільний",
+        "filament_left": "лишилось близько {left} г",
+        "filament_low": "лишилось близько {left} г, файлу потрібно {needed} г",
+        "printing_until": "Друкує, до {time}",
+        "one_off_started": "{name}: запускається на {printer}",
+        "one_off_power": "{name}: друк на {printer} запуститься сам, коли буде живлення",
+        "one_off_refused": "{printer}: {reason}. Файл чекає серед разових файлів.",
+        "one_off_refused_alone": "{reason}. Файл чекає серед разових файлів.",
+        "one_off_waiting": "{name} чекає серед разових файлів",
     },
 }
 
@@ -433,6 +465,23 @@ def slicer_plate(archive: zipfile.ZipFile, plate: int) -> tuple[str, list[str]]:
             ]
             break
     return key, objects
+
+
+def plate_filament_g(archive: zipfile.ZipFile, plate: int) -> list[float] | None:
+    """The grams of each filament the plate uses, as the slicer counted them in
+    ``slice_info.config``; None when the file does not say."""
+    info = _config(archive, "Metadata/slice_info.config")
+    plates = [] if info is None else info.findall("plate")
+    for node in plates:
+        if _metadata(node).get("index") == str(plate) or len(plates) == 1:
+            grams = []
+            for filament in node.findall("filament"):
+                try:
+                    grams.append(float(filament.get("used_g", "")))
+                except ValueError:
+                    continue
+            return grams or None
+    return None
 
 
 def project_name(job_name: str, source_path: str) -> str:
@@ -706,7 +755,30 @@ def outcome_message(language: str, result: dict, name: str) -> str | None:
         return text(
             language, "already", plate=result.get("plateName", ""), number=result.get("versionNumber", "")
         )
+    if kind == "one_off":
+        start = result.get("start")
+        if not isinstance(start, dict):
+            return text(language, "one_off_waiting", name=name)
+        printer = start.get("printerName")
+        refusal = one_off_refusal(result)
+        if refusal is not None:
+            if isinstance(printer, str) and printer != "":
+                # "Tiger: plate not cleared." The farm's words start a sentence of their own.
+                return text(language, "one_off_refused", printer=printer, reason=refusal[:1].lower() + refusal[1:])
+            return text(language, "one_off_refused_alone", reason=refusal)
+        key = "one_off_power" if start.get("waitingForPower") is True else "one_off_started"
+        return text(language, key, name=name, printer=printer or "")
     return None
+
+
+def one_off_refusal(result: dict) -> str | None:
+    """The farm's words for why a one-off file did not start on the printer chosen in the window;
+    None when it started or no printer was chosen."""
+    start = result.get("start") if result.get("kind") == "one_off" else None
+    if not isinstance(start, dict) or (start.get("runId") is not None and not start.get("refusals")):
+        return None
+    refusals = start.get("refusals") or [{}]
+    return str(refusals[0].get("words") or "")
 
 
 def newer(farm_version: object, own: str = VERSION) -> bool:
@@ -728,9 +800,11 @@ h1{font-size:15px;margin:0 0 14px;}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
 label{display:flex;align-items:flex-start;gap:8px;padding:5px 0;cursor:pointer;}
 label input[type=radio],label input[type=checkbox]{margin:2px 0 0;accent-color:var(--orca-accent);}
+label.dim{opacity:.5;cursor:default;}
 .note{color:var(--orca-muted);font-size:12px;}
 .sub{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px;}
-.sub select,.sub input{width:100%;box-sizing:border-box;padding:5px 6px;}
+.sub select,.sub input[type=text]{width:100%;box-sizing:border-box;padding:5px 6px;}
+.rule{border-top:1px solid var(--orca-border);margin:8px 0 4px;}
 .boxes{border-top:1px solid var(--orca-border);margin-top:12px;padding-top:8px;}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
 button.quiet{background:transparent;color:var(--orca-fg);border-color:var(--orca-border);}
@@ -758,29 +832,48 @@ button.quiet{background:transparent;color:var(--orca-fg);border-color:var(--orca
   document.getElementById('auto-text').textContent = s.new_version;
   document.getElementById('auto-hint').textContent = s.new_version_hint;
   document.getElementById('remember-text').textContent = s.remember;
-  document.getElementById('send').textContent = s.send;
   document.getElementById('cancel').textContent = s.cancel;
   var choices = document.getElementById('choices');
-  function radio(value, title, note) {
-    var input = el('input', { type: 'radio', name: 'choice', value: value });
-    if (value === data.chosen) input.checked = true;
+  function option(parent, group, value, title, note, checked, disabled) {
+    var input = el('input', { type: 'radio', name: group, value: value });
+    if (checked) input.checked = true;
+    if (disabled) input.disabled = true;
     var words = el('span', {}, [el('span', { text: title })]);
     if (note) { words.appendChild(el('br')); words.appendChild(el('span', { 'class': 'note', text: note })); }
-    choices.appendChild(el('label', {}, [input, words]));
+    parent.appendChild(el('label', disabled ? { 'class': 'dim' } : {}, [input, words]));
     return input;
   }
-  data.offered.forEach(function (plate) { radio('plate:' + plate.plateId, plate.plateName, plate.note); });
-  radio('other', s.another_plate);
-  var select = el('select', { id: 'other-plate', 'aria-label': s.which_plate });
-  data.plates.forEach(function (plate) { select.appendChild(el('option', { value: plate.id, text: plate.label })); });
-  var other = el('div', { 'class': 'sub', id: 'other-sub' }, [select]);
-  choices.appendChild(other);
-  radio('new', s.new_plate);
-  var name = el('input', { type: 'text', id: 'new-name', 'aria-label': s.new_plate_name, placeholder: s.new_plate_name, value: data.newPlateName });
-  var fresh = el('div', { 'class': 'sub', id: 'new-sub' }, [name]);
-  choices.appendChild(fresh);
+  function radio(value, title, note) { return option(choices, 'choice', value, title, note, value === data.chosen, false); }
+  var select = null, name = null, service = null, other = null, fresh = null, once = null;
+  if (data.canConfirm) {
+    data.offered.forEach(function (plate) { radio('plate:' + plate.plateId, plate.plateName, plate.note); });
+    radio('other', s.another_plate);
+    select = el('select', { id: 'other-plate', 'aria-label': s.which_plate });
+    data.plates.forEach(function (plate) { select.appendChild(el('option', { value: plate.id, text: plate.label })); });
+    other = el('div', { 'class': 'sub', id: 'other-sub' }, [select]);
+    choices.appendChild(other);
+    radio('new', s.new_plate);
+    name = el('input', { type: 'text', id: 'new-name', 'aria-label': s.new_plate_name, placeholder: s.new_plate_name, value: data.newPlateName });
+    fresh = el('div', { 'class': 'sub', id: 'new-sub' }, [name]);
+    if (data.servicePlate) {
+      service = el('input', { type: 'checkbox', id: 'service' });
+      fresh.appendChild(el('label', { id: 'service-row' }, [service, el('span', { text: s.service_plate })]));
+    }
+    choices.appendChild(fresh);
+  }
   radio('farm', s.decide_on_farm, s.decide_on_farm_hint);
+  if (data.printOnce) {
+    choices.appendChild(el('div', { 'class': 'rule' }));
+    radio('once', s.print_once, s.print_once_hint);
+    once = el('div', { 'class': 'sub', id: 'once-sub' });
+    data.printers.forEach(function (printer) {
+      option(once, 'printer', printer.id, printer.name, printer.line, printer.id === data.chosenPrinter, !printer.enabled);
+    });
+    option(once, 'printer', 'pick', s.pick_on_farm, s.pick_on_farm_hint, data.chosenPrinter === 'pick', false);
+    choices.appendChild(once);
+  }
   function current() { var c = document.querySelector('input[name=choice]:checked'); return c ? c.value : 'farm'; }
+  function printer() { var p = document.querySelector('input[name=printer]:checked'); return p ? p.value : 'pick'; }
   function target() {
     var c = current();
     if (c.indexOf('plate:') === 0) return c.slice(6);
@@ -789,29 +882,42 @@ button.quiet{background:transparent;color:var(--orca-fg);border-color:var(--orca
   }
   function update() {
     var c = current();
-    other.hidden = c !== 'other';
-    fresh.hidden = c !== 'new';
-    document.getElementById('boxes').hidden = c === 'farm';
+    if (other) other.hidden = c !== 'other';
+    if (fresh) fresh.hidden = c !== 'new';
+    if (once) once.hidden = c !== 'once';
+    // Print once makes no version and keeps its own choice: the plate boxes have nothing to do.
+    document.getElementById('boxes').hidden = c === 'farm' || c === 'once';
     var linked = data.linked && target() === data.linked.plateId;
     document.getElementById('remember-row').hidden = !!linked;
-    document.getElementById('send').disabled = c === 'new' && name.value.trim() === '';
+    var send = document.getElementById('send');
+    var chosen = null;
+    if (c === 'once') data.printers.forEach(function (p) { if (p.id === printer()) chosen = p; });
+    send.textContent = chosen ? chosen.button : s.send;
+    send.disabled = c === 'new' && name.value.trim() === '';
   }
-  Array.prototype.forEach.call(document.querySelectorAll('input[name=choice]'), function (input) {
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=choice],input[name=printer]'), function (input) {
     input.addEventListener('change', update);
   });
-  select.addEventListener('change', update);
-  name.addEventListener('input', update);
+  if (select) select.addEventListener('change', update);
+  if (name) name.addEventListener('input', update);
   update();
   document.getElementById('cancel').addEventListener('click', function () { window.orca.close(); });
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') window.orca.close(); });
   document.getElementById('where').addEventListener('submit', function (event) {
     event.preventDefault();
     var c = current();
+    if (c === 'once') {
+      window.orca.submit({ choice: 'once', printerId: printer() === 'pick' ? null : printer() });
+      return;
+    }
     var answer = { choice: c === 'new' ? 'new' : c === 'farm' ? 'farm' : 'plate',
       autoVersion: document.getElementById('auto').checked,
       remember: document.getElementById('remember').checked };
     if (answer.choice === 'plate') answer.plateId = target();
-    if (answer.choice === 'new') answer.newPlateName = name.value;
+    if (answer.choice === 'new') {
+      answer.newPlateName = name.value;
+      answer.service = !!(service && service.checked);
+    }
     window.orca.submit(answer);
   });
   var first = document.querySelector('input[name=choice]:checked');
@@ -829,17 +935,111 @@ def plate_label(language: str, key: str) -> str:
     return text(language, "plate_named", name=key)
 
 
-def window_html(language: str, project: str, key: str, lookup: dict) -> str:
-    """The window that asks where a slicer plate goes, in OrcaSlicer's theme: the linked plate
-    chosen, else the farm's proposal, else **Decide on the farm**."""
-    linked = lookup.get("linked")
-    proposed = lookup.get("proposed")
+def _grams(value: object) -> int:
+    return int(float(value) + 0.5)  # type: ignore[arg-type]
+
+
+def _clock(iso: str, tz: datetime.tzinfo | None) -> str | None:
+    """An instant from the farm as the slicer's clock shows it: "18:40"."""
+    try:
+        return datetime.datetime.fromisoformat(iso).astimezone(tz).strftime("%H:%M")
+    except (TypeError, ValueError):
+        return None
+
+
+def spool_words(spool: dict) -> str:
+    """A loaded spool in a few words: "PLA orange" for a colour typed by hand, the filament's name
+    for a Spoolman spool, whose colour is a hex code nobody reads."""
+    material = str(spool.get("material") or "")
+    colour = str(spool.get("colour") or "")
+    hex_code = re.fullmatch(r"[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", colour) is not None
+    extra = colour if colour != "" and not hex_code else str(spool.get("name") or "")
+    if extra != "" and material.lower() in extra.lower():
+        return extra
+    return " ".join(part for part in (material, extra) if part != "")
+
+
+def printer_line(language: str, printer: dict, tz: datetime.tzinfo | None = None) -> str:
+    """What the window says under a printer of **Print once**: "Free · PLA orange, about 640 g
+    left" for one that can start, else why not in the farm's words, or "Printing, until 18:40" in
+    the window's own."""
+    refusals = printer.get("refusals") or []
+    if refusals or printer.get("canStart") is not True:
+        first = refusals[0] if refusals else {}
+        ends = printer.get("endsAt")
+        clock = _clock(ends, tz) if first.get("code") == "printing" and isinstance(ends, str) else None
+        if clock is not None:
+            return text(language, "printing_until", time=clock)
+        return str(first.get("words") or "")
+    parts = [text(language, "printer_free")]
+    spool = printer.get("spool")
+    if isinstance(spool, dict):
+        filament = spool_words(spool)
+        low = printer.get("lowFilament")
+        left = spool.get("remainingG")
+        if isinstance(low, dict):
+            # Too little for the file only warns: the printer stays a choice, as in the start dialog.
+            filament += ", " + text(
+                language, "filament_low", left=_grams(low.get("remainingG", 0)), needed=_grams(low.get("neededG", 0))
+            )
+        elif isinstance(left, (int, float)):
+            filament += ", " + text(language, "filament_left", left=_grams(left))
+        if filament != "":
+            parts.append(filament)
+    return " · ".join(parts)
+
+
+def window_html(
+    language: str,
+    project: str,
+    key: str,
+    lookup: dict,
+    can_confirm: bool = True,
+    can_upload: bool | None = None,
+    can_start: bool = False,
+    tz: datetime.tzinfo | None = None,
+) -> str:
+    """The window that asks where a slicer plate goes, in OrcaSlicer's theme. The plate choices
+    need `files.confirm`; **Print once** needs `files.upload` and a farm that keeps one-off files
+    (`can_upload` None for an older one), its printers `prints.start`. It opens on the linked
+    plate, else on a remembered **Print once**, else on the farm's proposal, else on **Decide on
+    the farm**."""
+    linked = lookup.get("linked") if can_confirm else None
+    proposed = lookup.get("proposed") if can_confirm else None
     offered = []
     if linked:
         offered.append({**linked, "note": text(language, "linked")})
     if proposed and (not linked or proposed.get("plateId") != linked.get("plateId")):
         offered.append({**proposed, "note": text(language, "proposed")})
-    chosen = f"plate:{offered[0]['plateId']}" if offered else "farm"
+    print_once = can_upload is True
+    printers = [
+        {
+            "id": printer.get("id"),
+            "name": printer.get("name", ""),
+            "line": printer_line(language, printer, tz),
+            "enabled": printer.get("canStart") is True,
+            "button": text(language, "print_on", printer=printer.get("name", "")),
+        }
+        for printer in (lookup.get("printers") or [] if print_once and can_start else [])
+    ]
+    free = [printer["id"] for printer in printers if printer["enabled"]]
+    chosen_printer = free[0] if free else "pick"
+    remembered = lookup.get("oneOff") if print_once else None
+    if linked:
+        chosen = f"plate:{linked.get('plateId')}"
+    elif isinstance(remembered, dict):
+        # The same printer when it can start, else the first that can, else Pick on the farm
+        # (plain printing 3.4); a remembered Pick on the farm stays.
+        chosen = "once"
+        printer_id = remembered.get("printerId")
+        if printer_id is None:
+            chosen_printer = "pick"
+        elif printer_id in free:
+            chosen_printer = printer_id
+    elif offered:
+        chosen = f"plate:{offered[0]['plateId']}"
+    else:
+        chosen = "farm"
     plates = [
         {
             "id": plate.get("id"),
@@ -855,12 +1055,18 @@ def window_html(language: str, project: str, key: str, lookup: dict) -> str:
     strings = STRINGS.get(language, STRINGS["en"])
     data = {
         "title": text(language, "window_title", plate=plate_label(language, key), project=project),
+        "canConfirm": can_confirm,
         "linked": linked,
         "offered": offered,
         "chosen": chosen,
         "showRemember": not linked or chosen != f"plate:{linked.get('plateId')}",
         "plates": plates,
         "newPlateName": project if key.startswith("#") else f"{project} {key}",
+        # A farm that keeps one-off files also makes service plates.
+        "servicePlate": can_confirm and can_upload is not None,
+        "printOnce": print_once,
+        "printers": printers,
+        "chosenPrinter": chosen_printer,
         "strings": {k: strings.get(k, STRINGS["en"][k]) for k in STRINGS["en"]},
     }
     # Inside a script element "</" would end it early.
@@ -985,11 +1191,12 @@ def device_id(address: Address | None) -> str:
 
 def project_route(result: dict) -> str | None:
     """Where the project of a send goes: the version the gcode became or already was, or the
-    waiting upload; None when the farm named neither."""
+    waiting or one-off upload, which hands it to the version it later becomes; None when the farm
+    named neither."""
     kind = result.get("kind")
     if kind in ("version_added", "already") and isinstance(result.get("versionId"), str):
         return f"farm/plate-versions/{result['versionId']}/project/sessions"
-    if kind == "waiting" and isinstance(result.get("uploadId"), str):
+    if kind in ("waiting", "one_off") and isinstance(result.get("uploadId"), str):
         return f"farm/uploads/{result['uploadId']}/project/sessions"
     return None
 
@@ -997,14 +1204,24 @@ def project_route(result: dict) -> str | None:
 def session_fields(answer: dict) -> dict:
     """The window's answer as the session's opening fields."""
     choice = answer.get("choice")
+    if choice == "once":
+        # The window remembers Print once with its printer on its own (plain printing 3.4).
+        printer_id = answer.get("printerId")
+        return {
+            "oneOff": {"printerId": printer_id if isinstance(printer_id, str) and printer_id != "" else None},
+            "remember": True,
+        }
     if choice == "plate" and isinstance(answer.get("plateId"), str) and answer["plateId"] != "":
         target = {"plateId": answer["plateId"]}
     elif choice == "new" and str(answer.get("newPlateName", "")).strip() != "":
         target = {"newPlateName": str(answer["newPlateName"]).strip()[:200]}
     else:
         return {}
+    fields: dict = {"target": target}
+    if choice == "new" and answer.get("service") is True:
+        fields["servicePlate"] = True
     return {
-        "target": target,
+        **fields,
         "autoVersion": bool(answer.get("autoVersion")),
         "remember": bool(answer.get("remember")),
     }
@@ -1576,7 +1793,11 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
             )
             message = outcome_message(self.language(), result, name)
             if message is not None:
-                self._notify("RegularNotificationLevel", message, link=result.get("kind") == "waiting")
+                self._notify(
+                    "RegularNotificationLevel" if one_off_refusal(result) is None else "WarningNotificationLevel",
+                    message,
+                    link=result.get("kind") in ("waiting", "one_off"),
+                )
             if sends_project:
                 self._send_project(sender, exported, result, project, progress, stop)
             return result
@@ -1656,27 +1877,48 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
     def _where(
         self, farm: Farm, source: str, plate: int, name: str, project: str, stop: threading.Event
     ) -> dict:
-        """The slicer plate the file comes from and, for someone who may confirm files, where the
-        window says it goes. Raises `Cancelled` when the person closes the window."""
+        """The slicer plate the file comes from and, for someone who has a choice besides
+        **Decide on the farm**, where the window says it goes: a plate with `files.confirm`,
+        **Print once** with `files.upload` on a farm that keeps one-off files. Raises `Cancelled`
+        when the person closes the window."""
         try:
             with zipfile.ZipFile(source) as archive:
                 key, objects = slicer_plate(archive, plate)
+                filament_g = plate_filament_g(archive, plate)
         except (OSError, zipfile.BadZipFile):
             return {}
         fields: dict = {"slicerPlate": {"projectName": project, "plateKey": key}}
-        if not (self.info or {}).get("canConfirm"):
+        info = self.info or {}
+        can_confirm = info.get("canConfirm") is True
+        # `canUpload` is missing on a farm from before one-off files.
+        can_upload = info.get("canUpload") if isinstance(info.get("canUpload"), bool) else None
+        if not can_confirm and can_upload is not True:
             return fields
+        body: dict = {"projectName": project, "plateKey": key, "fileName": name, "objects": objects}
+        # A farm that keeps one-off files words the printers and a start in the window's language.
+        wording = {} if can_upload is None else {"language": self.language()}
+        if can_upload is not None and filament_g is not None:
+            # The farm warns of a spool with less left than the file needs.
+            body["filamentG"] = filament_g
+        body.update(wording)
         try:
-            lookup = farm.lookup(
-                {"projectName": project, "plateKey": key, "fileName": name, "objects": objects}
-            )
+            lookup = farm.lookup(body)
         except FarmError as error:
             if error.status == 404:
                 # A farm without plate links: it keeps deciding as before.
                 return fields
             raise
-        answer = self._ask(window_html(self.language(), project, key, lookup), stop)
-        return {**fields, **session_fields(answer)}
+        page = window_html(
+            self.language(),
+            project,
+            key,
+            lookup,
+            can_confirm=can_confirm,
+            can_upload=can_upload,
+            can_start=info.get("canStart") is True,
+        )
+        answer = self._ask(page, stop)
+        return {**fields, **session_fields(answer), **wording}
 
     def _ask(self, page: str, stop: threading.Event) -> dict:
         """Shows the window as a modal OrcaSlicer dialog and waits for its answer; closing it, or
@@ -1697,7 +1939,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
                     page,
                     title=AGENT_NAME,
                     width=520,
-                    height=560,
+                    height=640,
                     on_close=done.set,
                     style=ui.WINDOW_MODAL,
                     on_submit=submitted,

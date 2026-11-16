@@ -200,6 +200,48 @@ describe('the project of a send', () => {
     expect(await t.versionProjects.get(version.id)).not.toBeNull();
   });
 
+  it('goes to a one-off file, which keeps the first one', async () => {
+    const plain = resliced('project one-off');
+    const result = await sendGcode(plain, { oneOff: { printerId: null } });
+    expect(result).toMatchObject({ kind: 'one_off', uploadId: expect.any(String) });
+    const { state } = await sendSession(
+      address,
+      `uploads/${result.uploadId}/project/sessions`,
+      { name: 'Cat wand.3mf', accept: 'mismatch' },
+      PROJECT,
+    );
+    expect(state).toMatchObject({ state: 'done', result: { state: 'attached' } });
+    const kept = (await t.uploads.get(result.uploadId))?.projectSha256;
+    expect(kept).not.toBeNull();
+    // The same bytes again are the same one-off file; its project stays.
+    const again = await sendGcode(plain, { oneOff: { printerId: null } });
+    expect(again.uploadId).toBe(result.uploadId);
+    const { opened } = await sendSession(
+      address,
+      `uploads/${again.uploadId}/project/sessions`,
+      { name: 'Other.3mf', accept: 'mismatch' },
+      buildProject(),
+    );
+    expect(opened.statusCode).toBe(409);
+    expect(opened.json().code).toBe('project_exists');
+    expect((await t.uploads.get(result.uploadId))?.projectSha256).toBe(kept);
+  });
+
+  it('is refused for an upload that was discarded', async () => {
+    const result = await sendGcode(resliced('project discarded'));
+    expect((await send('POST', `/api/uploads/${result.uploadId}/discard`, admin)).statusCode).toBe(
+      204,
+    );
+    const { opened } = await sendSession(
+      address,
+      `uploads/${result.uploadId}/project/sessions`,
+      { name: 'Cat wand.3mf', accept: 'mismatch' },
+      PROJECT,
+    );
+    expect(opened.statusCode).toBe(409);
+    expect(opened.json().code).toBe('upload_decided');
+  });
+
   it('leaves the project of a version that has one', async () => {
     const plate = await wandPlate('Kept project x4');
     const first = await sendGcode(resliced('kept 2'), {

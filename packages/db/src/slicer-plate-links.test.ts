@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto';
 import { rectangleBed } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { PlateRepository } from './plates.ts';
 import { PrinterModelRepository } from './printer-models.ts';
+import { PrinterRepository } from './printers.ts';
 import { SlicerPlateLinkRepository } from './slicer-plate-links.ts';
 import {
   createTestDatabase,
@@ -17,6 +19,7 @@ let plates: PlateRepository;
 let models: PrinterModelRepository;
 let accounts: AccountRepository;
 let links: SlicerPlateLinkRepository;
+let printers: PrinterRepository;
 let catTower: string;
 let whiskers: string;
 
@@ -30,6 +33,7 @@ beforeAll(async () => {
   models = new PrinterModelRepository(test.db, storage.files);
   accounts = new AccountRepository(test.db, () => []);
   links = new SlicerPlateLinkRepository(test.db);
+  printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
   const model = await models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
   catTower = (await models.createProfile({ modelId: model.id, name: 'Cat Tower 0.4' })).id;
@@ -111,5 +115,60 @@ describe('SlicerPlateLinkRepository', () => {
     await links.put(key, ball.id, tabby, AT);
     await accounts.deleteUser(tabby);
     expect(await links.find(key)).toMatchObject({ plateId: ball.id, madeBy: null });
+  });
+
+  describe('one-off links', () => {
+    const printer = async (name: string) =>
+      (
+        await printers.create({
+          name,
+          adapter: 'moonraker',
+          baseUrl: 'http://127.0.0.1:1',
+          apiKey: null,
+        })
+      ).id;
+
+    it('remembers printing a slicer plate once, on a printer or on the farm’s pick', async () => {
+      const tiger = await printer('Tiger');
+      const key = { printerProfileId: catTower, projectName: 'Keychain cat', plateKey: '#1' };
+      const made = await links.putOneOff(key, tiger, whiskers, AT);
+      expect(made).toMatchObject({ ...key, printerId: tiger, madeBy: whiskers, madeAt: AT });
+      expect(await links.findOneOff(key)).toMatchObject({ id: made?.id, printerId: tiger });
+      // A one-off link names no plate: the plate lookups do not see it.
+      expect(await links.find(key)).toBeNull();
+      const moved = await links.putOneOff(key, null, null, LATER);
+      expect(moved).toMatchObject({ id: made?.id, printerId: null, madeAt: AT, updatedAt: LATER });
+    });
+
+    it('leaves a link to a plate as it is', async () => {
+      const bell = await plate('Bell keychain');
+      const key = { printerProfileId: catTower, projectName: 'Bell keychain', plateKey: '#1' };
+      const linked = await links.put(key, bell.id, whiskers, AT);
+      expect(await links.putOneOff(key, null, null, LATER)).toBeNull();
+      expect(await links.find(key)).toMatchObject({
+        id: linked.id,
+        plateId: bell.id,
+        updatedAt: AT,
+      });
+      expect(await links.findOneOff(key)).toBeNull();
+    });
+
+    it('becomes a link to a plate when the slicer plate is linked', async () => {
+      const ears = await plate('Cat ears');
+      const key = { printerProfileId: catTower, projectName: 'Cat ears', plateKey: '#1' };
+      const made = await links.putOneOff(key, null, null, AT);
+      const linked = await links.put(key, ears.id, whiskers, LATER);
+      expect(linked).toMatchObject({ id: made?.id, plateId: ears.id });
+      expect(await links.findOneOff(key)).toBeNull();
+    });
+
+    it('forgets the printer when the printer goes', async () => {
+      const mittens = await printer('Mittens');
+      const key = { printerProfileId: catTower, projectName: 'Cat bell', plateKey: '#1' };
+      await links.putOneOff(key, mittens, null, AT);
+      await printers.archive(mittens, { at: AT });
+      expect(await printers.deleteArchived(mittens, AT)).toBe('deleted');
+      expect(await links.findOneOff(key)).toMatchObject({ printerId: null });
+    });
   });
 });
