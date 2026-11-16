@@ -847,6 +847,11 @@ does not grow by one per button.
 
 {13.2} Changing one's own presence and confirming a start need `printers.operate` (4.1, 5.4).
 
+{13.3} `scheduler.mode` switches the scheduler between `on` and `shadow` from the farm page. The admin
+and operator roles hold it by default; turning the scheduler off or back on from off stays a farm
+setting behind `settings.manage`. Added on 16 November 2026, see the scheduler switch design
+(`2026-11-16-scheduler-switch-design.md`).
+
 ## 14. Failure modes
 
 {14.1} ETA drift. Prints end late and miss their visit. The loop replans on every event and on the slow
