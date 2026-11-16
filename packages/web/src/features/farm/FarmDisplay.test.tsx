@@ -108,6 +108,36 @@ const loki = printer({
 });
 const all = [patches, biscuit, mochi, ginger, loki];
 
+/** A Spoolman filament of the farm, with the farm's name for its colour or none. */
+function spoolmanFilament(id: string, hex: string, named: string | null) {
+  return {
+    id,
+    name: `Whisker PETG ${id}`,
+    vendor: 'Whisker',
+    material: 'PETG',
+    colourHex: `#${hex}`,
+    multiColourHexes: null,
+    multiColourKind: null,
+    namedColour:
+      named === null ? null : { id: '00000000-0000-4000-8000-000000000101', name: named },
+  };
+}
+
+type Spool = NonNullable<PrinterView['spool']>;
+
+/** A Spoolman spool, whose colour the API carries as the raw hex code. */
+function spoolmanSpool(id: string, filamentId: string, material: string, hex: string): Spool {
+  return {
+    id,
+    filamentId,
+    material,
+    colour: hex,
+    remainingG: 640,
+    initialG: 1000,
+    source: 'spoolman',
+  };
+}
+
 function serve(
   options: {
     printers?: PrinterView[];
@@ -129,6 +159,19 @@ function serve(
     if (path === '/api/printer-models') return { status: 200, body: [model] };
     if (path === '/api/printer-profiles') return { status: 200, body: [profile] };
     if (path === '/api/settings') return { status: 200, body: body() };
+    if (path === '/api/spoolman/filaments') {
+      return {
+        status: 200,
+        body: {
+          spoolman: 'available',
+          total: 2,
+          filaments: [
+            spoolmanFilament('ginger', 'e07020', 'Ginger orange'),
+            spoolmanFilament('plain', '000000', null),
+          ],
+        },
+      };
+    }
     if (method === 'PUT' && path === '/api/settings/mine') {
       mine = { ...mine, ...(sent as Record<string, unknown>) };
       return { status: 200, body: body() };
@@ -394,6 +437,46 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       'aria-sort',
       'ascending',
     );
+  });
+
+  it('names the spool colour in the tall table the way the farm names it, never as its code', async () => {
+    const fetch = serve({
+      printers: [
+        { ...patches, spool: spoolmanSpool('42', 'ginger', 'PETG', 'E07020') },
+        { ...biscuit, spool: spoolmanSpool('43', 'plain', 'PLA', '000000') },
+        {
+          ...mochi,
+          spool: {
+            id: null,
+            filamentId: null,
+            material: 'ASA',
+            colour: 'Cream',
+            remainingG: 880,
+            initialG: 1000,
+            source: 'manual' as const,
+          },
+        },
+      ],
+      settings: { displayStyleComputer: 'tallTable' },
+    });
+    renderFarm(fetch);
+    const table = await within(await places()).findByRole('table');
+    const spoolOf = (name: string) =>
+      within(table)
+        .getByRole('row', { name: new RegExp(name) })
+        .querySelector('td:last-child');
+    await waitFor(() => expect(spoolOf('Patches')).toHaveTextContent('PETG, Ginger orange'));
+    expect(spoolOf('Mochi')).toHaveTextContent('ASA, Cream');
+    expect(spoolOf('Biscuit')).toHaveTextContent(/^PLA\d/);
+    expect(table).not.toHaveTextContent('E07020');
+    expect(table).not.toHaveTextContent('000000');
+  });
+
+  it('loads no Spoolman filaments while no printer holds a Spoolman spool', async () => {
+    const fetch = serve({ printers: all, settings: { displayStyleComputer: 'tallTable' } });
+    renderFarm(fetch);
+    await within(await places()).findByRole('table');
+    expect(fetch.calls.map((call) => call.path)).not.toContain('/api/spoolman/filaments');
   });
 
   it('says under the end time when the spool may run out, in a table and on large cards', async () => {

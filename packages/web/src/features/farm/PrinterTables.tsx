@@ -1,15 +1,18 @@
 import { ArrowDown, ArrowUp, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import { Button } from 'react-aria-components';
-import type { PrinterView } from '../../app/api.ts';
+import { type PrinterView, useApi } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
+import { spoolmanFilamentsQuery } from '../production/queries.ts';
+import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { jobThumbnailUrl } from './jobThumbnail.ts';
@@ -203,6 +206,13 @@ export function PrinterTable({
   const columns = useColumnTexts();
   const status = usePrinterStatus();
   const warningsOf = useWarningSummary();
+  const spoolTitle = useSpoolTitle();
+  // Only the tall table shows the spool, and only a Spoolman spool needs the filaments, for its
+  // colour's name.
+  const filaments = useQuery({
+    ...spoolmanFilamentsQuery(useApi()),
+    enabled: tall && printers.some((printer) => printer.spool?.filamentId != null),
+  });
   const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
   const headerText = (column: TableSortColumn) =>
     column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
@@ -321,9 +331,10 @@ export function PrinterTable({
                     {printer.spool !== null && (
                       <span className="flex min-w-0 items-baseline gap-2">
                         <span className="truncate">
-                          {printer.spool.colour === null
-                            ? printer.spool.material
-                            : `${printer.spool.material}, ${printer.spool.colour}`}
+                          {spoolTitle(
+                            printer.spool,
+                            filamentOf(printer.spool, filaments.data?.filaments),
+                          )}
                         </span>
                         {printer.spool.remainingG !== null && (
                           <span className="mono shrink-0 text-muted">
