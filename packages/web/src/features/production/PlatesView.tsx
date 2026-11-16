@@ -2,7 +2,7 @@ import { DocumentImport, Upload as UploadIcon } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { useMe } from '../../app/session.ts';
@@ -11,7 +11,8 @@ import { Button } from '../../ui/Button.tsx';
 import { FilesNeedingAttention } from '../files/FilesNeedingAttention.tsx';
 import { ImportFromPrinter } from '../files/ImportFromPrinter.tsx';
 import { LinkFileDialog } from '../files/LinkFileDialog.tsx';
-import { waitingUploadsQuery } from '../files/queries.ts';
+import { canPrintOnce, OneOffFiles } from '../files/OneOffFiles.tsx';
+import { type OneOffFile, oneOffFilesQuery, waitingUploadsQuery } from '../files/queries.ts';
 import {
   AlreadyDialog,
   FileDropZone,
@@ -19,6 +20,7 @@ import {
   UploadButton,
   useFileUploads,
 } from '../files/UploadButton.tsx';
+import { PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { PrintOnPrinter } from '../printing/PrintOnPrinter.tsx';
 import { Chip } from './bits.tsx';
 import { PlateBrowser } from './PlateBrowser.tsx';
@@ -32,18 +34,41 @@ export function yieldChips(yields: Record<string, number>, parts: readonly Part[
   });
 }
 
+/** Print once of a one-off file: the printers of its profile, then the start dialog. */
+function PrintOneOff({ file, onClose }: { file: OneOffFile; onClose: () => void }) {
+  const { t } = useLingui();
+  const name = file.originalName;
+  return (
+    <PrinterChooser
+      title={t`Print ${name} once`}
+      upload={{
+        id: file.id,
+        name,
+        thumbnailUrl: file.thumbnailUrl,
+        profileId: file.profile?.id ?? null,
+        profileName: file.profile?.name ?? null,
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
 /**
  * The plates screen (M2a spec 2.5, M2b spec 2.4): files sent here wait under "Files that need
- * attention" until someone links them to a plate; below, the plates in a folder per printer profile
+ * attention" until someone links them to a plate, and one-off files printed without a plate sit under
+ * "One-off files" (plain printing 4.1); below, the plates in a folder per printer profile
  * (`PlateBrowser`). A file chosen or dropped anywhere on the page opens "Link the file".
  */
 export function PlatesView({
   linkId = null,
   profileId = null,
+  printOnceId = null,
 }: {
   linkId?: string | null;
   /** The printer profile's folder open; null at the top. */
   profileId?: string | null;
+  /** A one-off file whose Print once opens with the page, as a notification's link asks. */
+  printOnceId?: string | null;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -65,6 +90,27 @@ export function PlatesView({
   const [printing, setPrinting] = useState<{ versionId: string; plateId: string } | null>(null);
   const plates = useQuery(platesQuery(api));
   const waiting = useQuery({ ...waitingUploadsQuery(api), enabled: canConfirm });
+  const oneOffs = useQuery(oneOffFilesQuery(api)).data;
+  const [printingOnce, setPrintingOnce] = useState<OneOffFile | null>(null);
+  /** Why a link's Print once did not open. */
+  const [printOnceNotice, setPrintOnceNotice] = useState<string | null>(null);
+
+  // A link to Print once opens it for that file, as the row's button would, then leaves the address
+  // as the page's own. A file that is gone, prints now or cannot start gets a line instead.
+  useEffect(() => {
+    if (printOnceId === null || oneOffs === undefined) return;
+    const file = oneOffs.find((entry) => entry.id === printOnceId);
+    if (file === undefined) setPrintOnceNotice(t`This one-off file is no longer on the farm.`);
+    else if (!canPrintOnce(file)) {
+      const name = file.originalName;
+      setPrintOnceNotice(t`${name} cannot be printed once now. Its row says why.`);
+    } else if (canPrint) setPrintingOnce(file);
+    void navigate({
+      to: '/plates',
+      search: profileId === null ? {} : { profile: profileId },
+      replace: true,
+    });
+  }, [printOnceId, oneOffs, canPrint, profileId, navigate, t]);
 
   return (
     <FileDropZone enabled={canUpload} onFiles={(files) => void uploads.send(files)}>
@@ -107,6 +153,13 @@ export function PlatesView({
         </Alert>
       )}
       <FilesNeedingAttention canConfirm={canConfirm} onLink={(upload) => openLink(upload.id)} />
+      {printOnceNotice !== null && <Alert tone="info">{printOnceNotice}</Alert>}
+      <OneOffFiles
+        canPrint={canPrint}
+        canConfirm={canConfirm}
+        onPrint={setPrintingOnce}
+        onLink={(file) => openLink(file.id)}
+      />
       <PlateBrowser plates={plates.data} failed={plates.isError} profileId={profileId} />
       {linkId !== null && canConfirm && (
         <LinkFileDialog
@@ -133,6 +186,9 @@ export function PlatesView({
             void navigate({ to: '/plates/$plateId', params: { plateId } });
           }}
         />
+      )}
+      {printingOnce !== null && (
+        <PrintOneOff file={printingOnce} onClose={() => setPrintingOnce(null)} />
       )}
       {importing && <ImportFromPrinter onClose={() => setImporting(false)} />}
       <AlreadyDialog

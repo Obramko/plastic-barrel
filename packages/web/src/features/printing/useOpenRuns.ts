@@ -6,6 +6,7 @@ import { type PrinterView, useApi } from '../../app/api.ts';
 import { useMe } from '../../app/session.ts';
 import type { StateLook } from '../farm/states.tsx';
 import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY, waitingRunsQuery } from './queries.ts';
+import { runFileTitle } from './runPlate.ts';
 import { useLoadText } from './runText.ts';
 import type { UploadReport } from './uploadRate.ts';
 
@@ -78,11 +79,12 @@ export function startUnderWay(run: PrintRun | undefined): run is PrintRun {
 
 /**
  * What a run prints, in a person's words: the plate's name, or for a print without a plate the
- * file's name without its folders. Null when the run names neither.
+ * file's name without its folders, and a one-off file's without `.gcode` (plain printing 5.6). Null
+ * when the run names neither.
  */
 export function runTitle(run: PrintRun): string | null {
   if (run.plate !== null) return run.plate.name;
-  return run.path === null ? null : (run.path.split('/').at(-1) ?? run.path);
+  return run.path === null ? null : runFileTitle(run);
 }
 
 /**

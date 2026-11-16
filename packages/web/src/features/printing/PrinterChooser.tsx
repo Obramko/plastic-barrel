@@ -2,9 +2,10 @@ import { CheckmarkOutline, MisuseOutline, WarningAlt } from '@carbon/icons-react
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { printableVersion } from '@plastic-barrel/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
-import { type PrinterView, useApi } from '../../app/api.ts';
+import { Radio, RadioGroup } from 'react-aria-components';
+import { ApiError, type PrinterView, retryQuery, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { printersQuery } from '../../app/printers.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -24,6 +25,7 @@ import {
   startPrint,
 } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
+import type { OneOffTarget } from './StartDialog.tsx';
 
 /** A plate a person may print, with the version a start would use. */
 export interface PlateChoice {
@@ -62,6 +64,51 @@ function Status({ tone, icon, children }: { tone: string; icon: ReactNode; child
   );
 }
 
+const isReady = (entry: PlatePrinter) => entry.refusals.length === 0 && entry.hurdles.length === 0;
+
+/**
+ * A printer's name, its place and one line: why it cannot start, what a person settles first, or
+ * `ready` with its filament when nothing stands in the way.
+ */
+function PrinterLabel({
+  entry,
+  view,
+  ready,
+  withFilament = true,
+}: {
+  entry: PlatePrinter;
+  view: PrinterView | undefined;
+  ready: string;
+  /** Adds the loaded filament to `ready`. */
+  withFilament?: boolean;
+}) {
+  const { t } = useLingui();
+  const refusalText = useRefusalText(entry.name);
+  const place = usePlaceLine()(view?.place);
+  const filament = withFilament ? (view?.spool?.material ?? null) : null;
+  const hurdles: Record<string, string> = {
+    needs_check: t`Needs a check`,
+    not_cleared: t`The plate is not cleared`,
+  };
+  const line =
+    entry.refusals.length > 0
+      ? refusalText(entry.refusals[0] ?? '', entry.bedOverrun)
+      : entry.hurdles.length > 0
+        ? entry.hurdles.map((hurdle) => hurdles[hurdle] ?? hurdle).join(', ')
+        : filament === null
+          ? ready
+          : `${ready}, ${filament}`;
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5 break-words">
+      <span className="flex flex-wrap gap-x-2">
+        <span className="font-medium">{entry.name}</span>
+        {place !== null && <span className="text-muted">{place}</span>}
+      </span>
+      <span className="text-meta text-muted">{line}</span>
+    </span>
+  );
+}
+
 function PrinterRow({
   entry,
   view,
@@ -81,38 +128,17 @@ function PrinterRow({
 }) {
   const { t } = useLingui();
   const refusalText = useRefusalText(entry.name);
-  const place = usePlaceLine()(view?.place);
-  const filament = view?.spool?.material ?? null;
-  const hurdles: Record<string, string> = {
-    needs_check: t`Needs a check`,
-    not_cleared: t`The plate is not cleared`,
-  };
   const file = entry.onPrinter ? t`The file is on the printer` : t`Gets the file at the start`;
-  const ready = entry.refusals.length === 0 && entry.hurdles.length === 0;
-  const line =
-    entry.refusals.length > 0
-      ? refusalText(entry.refusals[0] ?? '', entry.bedOverrun)
-      : entry.hurdles.length > 0
-        ? entry.hurdles.map((hurdle) => hurdles[hurdle] ?? hurdle).join(', ')
-        : filament === null
-          ? file
-          : `${file}, ${filament}`;
   const name = entry.name;
   return (
     <li className={`flex flex-col rounded-control px-2 ${ticked ? 'bg-brass-tint' : ''}`}>
       <Checkbox
         isSelected={ticked}
-        isDisabled={!ready || !canTick}
+        isDisabled={!isReady(entry) || !canTick}
         onChange={onTick}
         className="min-w-0 py-1"
       >
-        <span className="flex min-w-0 flex-col gap-0.5 break-words">
-          <span className="flex flex-wrap gap-x-2">
-            <span className="font-medium">{name}</span>
-            {place !== null && <span className="text-muted">{place}</span>}
-          </span>
-          <span className="text-meta text-muted">{line}</span>
-        </span>
+        <PrinterLabel entry={entry} view={view} ready={file} />
       </Checkbox>
       {outcome !== undefined && (
         <div className="flex flex-wrap items-center gap-x-2 pb-2 pl-7">
@@ -249,7 +275,7 @@ function ProfileSection({
   );
 }
 
-export interface PrinterChooserProps {
+export interface PlatesChooserProps {
   title: string;
   /** The plates to choose from, in the order the fields list them. */
   plates: readonly PlateChoice[];
@@ -264,13 +290,38 @@ export interface PrinterChooserProps {
   onClose: () => void;
 }
 
+/** A one-off file to print, with the printer profile whose printers may take it. */
+export interface OneOffChoice extends OneOffTarget {
+  /** Null for a file that came for no profile: no printer is offered. */
+  profileId: string | null;
+  /** The profile's name, as the file's list gives it; null with no profile. */
+  profileName: string | null;
+}
+
+export interface OneOffChooserProps {
+  title: string;
+  /** Prints this one-off file instead of a plate (plain printing 4.2). */
+  upload: OneOffChoice;
+  notice?: ReactNode;
+  onClose: () => void;
+}
+
+export type PrinterChooserProps = PlatesChooserProps | OneOffChooserProps;
+
 /**
  * Starts a plate on several printers at once (M2b spec 5.1): one section per printer profile with
  * its own plate, a tick for each printer that can print it now, then one Start for all. Each start
  * takes the preview's allocation and the spool on the printer; a printer whose spool does not match
  * the file waits for the usual start dialog.
+ *
+ * With `upload` it prints a one-off file instead (plain printing 4.2): the printers of the file's
+ * profile, one to choose, then the start dialog for it on that printer.
  */
-export function PrinterChooser({
+export function PrinterChooser(props: PrinterChooserProps) {
+  return 'upload' in props ? <OneOffChooser {...props} /> : <PlatesChooser {...props} />;
+}
+
+function PlatesChooser({
   title,
   plates,
   plateId: firstPlateId,
@@ -278,7 +329,7 @@ export function PrinterChooser({
   orderId,
   notice,
   onClose,
-}: PrinterChooserProps) {
+}: PlatesChooserProps) {
   const { t } = useLingui();
   const api = useApi();
   const client = useQueryClient();
@@ -431,6 +482,189 @@ export function PrinterChooser({
                     })}
               </Button>
             </>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** A printer of the one-off file's profile, as a choice: its line comes from the file's preview. */
+/** What the chooser knows of a printer's start of the one-off file. */
+type Check = 'checking' | 'failed' | 'done';
+
+/** A printer of the one-off file's profile, as a choice: its line comes from the file's preview. */
+function OneOffPrinter({
+  entry,
+  view,
+  check,
+}: {
+  entry: PlatePrinter;
+  view: PrinterView | undefined;
+  check: Check;
+}) {
+  const { t } = useLingui();
+  return (
+    <Radio
+      value={entry.id}
+      isDisabled={check !== 'done' || !isReady(entry)}
+      className="group flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control px-2 py-1 outline-none data-[disabled]:cursor-default data-[selected]:bg-brass-tint data-[disabled]:opacity-60"
+    >
+      <span
+        aria-hidden="true"
+        className="field inline-flex size-4.5 shrink-0 items-center justify-center rounded-full group-data-[selected]:border-brass group-data-[focus-visible]:outline-2 group-data-[focus-visible]:outline-brass-hi group-data-[focus-visible]:outline-offset-2"
+      >
+        <span className="hidden size-2.5 rounded-full bg-brass group-data-[selected]:block" />
+      </span>
+      <PrinterLabel
+        entry={entry}
+        view={view}
+        ready={
+          check === 'checking'
+            ? t`Checking…`
+            : check === 'failed'
+              ? t`Could not check this printer.`
+              : t({ message: 'Free', context: 'a printer' })
+        }
+        withFilament={check === 'done'}
+      />
+    </Radio>
+  );
+}
+
+/** Answers of a start preview that say the file is no longer a one-off file the farm keeps. */
+const GONE: ReadonlySet<string> = new Set(['upload_not_found', 'upload_not_one_off']);
+
+/**
+ * Print once of a one-off file (plain printing 4.2): the printers of its profile, those that can
+ * take it first, each with what stands in its way; the chosen one opens the start dialog.
+ */
+function OneOffChooser({ title, upload, notice, onClose }: OneOffChooserProps) {
+  const { t } = useLingui();
+  const api = useApi();
+  const headingId = useId();
+  const printers = useQuery(printersQuery(api));
+  const views = (printers.data ?? []).filter(
+    (view) => upload.profileId !== null && view.profileId === upload.profileId,
+  );
+  const previews = useQueries({
+    queries: views.map((view) => ({
+      ...startPreviewQuery(api, view.id, { uploadId: upload.id }),
+      // One more try for a passing hiccup, then the row says it could not check.
+      retry: (count: number, error: unknown) => count < 1 && retryQuery(count, error),
+      retryDelay: 500,
+    })),
+  });
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [starting, setStarting] = useState<string | null>(null);
+
+  if (starting !== null) {
+    return <PrintFlow printerId={starting} startWithUpload={upload} onClose={onClose} />;
+  }
+
+  const checks = previews.map(
+    (preview): Check =>
+      preview.data !== undefined ? 'done' : preview.isError ? 'failed' : 'checking',
+  );
+  const gone =
+    previews.length > 0 &&
+    previews.every(
+      (preview) =>
+        preview.error instanceof ApiError &&
+        preview.error.code !== null &&
+        GONE.has(preview.error.code),
+    );
+  const rows = views.map((view, at) => {
+    const preview = previews[at]?.data;
+    const entry: PlatePrinter = {
+      id: view.id,
+      name: view.name,
+      refusals: preview?.refusals ?? [],
+      hurdles: preview?.hurdles ?? [],
+      bedOverrun: preview?.bedOverrun ?? null,
+      onPrinter: false,
+    };
+    return { entry, view, check: checks[at] ?? 'checking' };
+  });
+  // Those that can take it first, then those a person settles something on, then the rest; the
+  // printers keep their order while any is still checking, so no row moves under the pointer.
+  const rank = ({ entry, check }: (typeof rows)[number]) =>
+    check !== 'done' ? 3 : entry.refusals.length > 0 ? 2 : entry.hurdles.length > 0 ? 1 : 0;
+  const entries = checks.includes('checking')
+    ? rows
+    : rows
+        .map((row, at) => ({ row, order: rank(row) * 1000 + at }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ row }) => row);
+  const picked = entries.find(
+    ({ entry, check }) => entry.id === chosen && check === 'done' && isReady(entry),
+  );
+  const profileName = upload.profileName;
+  const pickedName = picked?.entry.name ?? '';
+
+  return (
+    <Modal title={title} isOpen wide onOpenChange={(open) => !open && onClose()}>
+      <div className="flex min-w-0 flex-col gap-4">
+        {notice}
+        <section
+          {...(profileName === null
+            ? { 'aria-label': t`Printers` }
+            : { 'aria-labelledby': headingId })}
+          className="flex min-w-0 flex-col gap-2"
+        >
+          {profileName !== null && (
+            <h3 id={headingId} className="m-0 flex min-h-11 items-center font-semibold">
+              {profileName}
+            </h3>
+          )}
+          {upload.profileId === null ? (
+            <p className="m-0 text-muted">
+              <Trans>The farm cannot tell which printer profile this file is for.</Trans>
+            </p>
+          ) : printers.data === undefined ? (
+            <p role={printers.isError ? 'alert' : 'status'} className="m-0 text-muted">
+              {printers.isError ? (
+                <Trans>Could not load the printers.</Trans>
+              ) : (
+                <Trans>Loading the printers…</Trans>
+              )}
+            </p>
+          ) : gone ? (
+            <p role="alert" className="m-0 text-muted">
+              <Trans>This file is no longer on the farm.</Trans>
+            </p>
+          ) : entries.length === 0 ? (
+            <p className="m-0 text-muted">
+              <Trans>No printer has this file’s profile.</Trans>
+            </p>
+          ) : (
+            <RadioGroup
+              {...(profileName === null
+                ? { 'aria-label': t`Printers` }
+                : { 'aria-labelledby': headingId })}
+              value={chosen}
+              onChange={setChosen}
+              className="flex min-w-0 flex-col gap-1"
+            >
+              {entries.map(({ entry, view, check }) => (
+                <OneOffPrinter key={entry.id} entry={entry} view={view} check={check} />
+              ))}
+            </RadioGroup>
+          )}
+        </section>
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-rule border-t bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] desk:-mx-6 desk:-mb-6 desk:px-6 desk:pb-6">
+          <Button variant="quiet" onPress={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          {!gone && (
+            <Button
+              variant="brass"
+              className="grow desk:grow-0"
+              isDisabled={picked === undefined}
+              onPress={() => setStarting(picked?.entry.id ?? null)}
+            >
+              {picked === undefined ? t`Print` : t`Print on ${pickedName}`}
+            </Button>
           )}
         </div>
       </div>

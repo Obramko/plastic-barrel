@@ -10599,8 +10599,16 @@ export interface paths {
                                 /** Format: date-time */
                                 startedAt: string;
                             } | null;
+                            slicer: string | null;
                             /** @description Every run of the file, open or ended. */
                             runCount: number;
+                            /** @description The runs that ended complete; a cancelled or failed run is not counted. */
+                            printedCount: number;
+                            lastPrinted: {
+                                /** Format: date-time */
+                                endedAt: string;
+                                printerName: string;
+                            } | null;
                             lastRun: {
                                 /** Format: date-time */
                                 endedAt: string;
@@ -42213,6 +42221,8 @@ export interface paths {
                                 /** Format: uuid */
                                 plateId: string;
                                 plateName: string;
+                                /** @description A service plate: it yields no parts and no order needs it (plain printing 9). */
+                                service: boolean;
                                 /** Format: uuid */
                                 versionId: string;
                                 versionNumber: number;

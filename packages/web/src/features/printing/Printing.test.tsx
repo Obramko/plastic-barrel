@@ -53,6 +53,7 @@ const linked = { ...choice, plateName: 'Bell', versionId: LINKED, onPrinter: fal
 const previewOrders: Array<string | null> = [];
 /** The `versionId` of each start preview read. */
 const previewVersions: Array<string | null> = [];
+const previewUploads: Array<string | null> = [];
 
 const PICKER = { needs: [], visits: [], customers: [], withoutPlates: [], elsewhere: [] };
 
@@ -151,6 +152,7 @@ function open(
     if (path === `/api/printers/${LUNA}/start-preview`) {
       previewOrders.push(query.get('orderId'));
       previewVersions.push(query.get('versionId'));
+      previewUploads.push(query.get('uploadId'));
       return {
         status: 200,
         body:
@@ -222,6 +224,7 @@ const printBody = (fetch: ReturnType<typeof open>['fetch']) =>
 beforeEach(() => {
   localStorage.clear();
   previewVersions.length = 0;
+  previewUploads.length = 0;
 });
 
 const heater = (id: string, kind: 'bed' | 'extruder', target: number) => ({
@@ -460,6 +463,51 @@ describe('printing from a printer’s page', () => {
       ).toBeInTheDocument();
       await waitFor(() => expect(previewVersions).toContain(OLD));
       expect(printBody(fetch)).toBeUndefined();
+    });
+
+    it('offers a one-off file again while the farm keeps it', async () => {
+      const user = userEvent.setup();
+      const ONE_OFF = '00000000-0000-4000-8000-0000000f0001';
+      const keychain = printRun({
+        ...printed,
+        versionId: null,
+        plate: null,
+        uploadId: ONE_OFF,
+        uploadKept: true,
+        path: 'One-off/Keychain cat.gcode',
+      });
+      const { fetch } = open({
+        runs: [keychain],
+        preview: {
+          allocation: [],
+          batches: [],
+          oneOff: { durationS: 2700, bedTempC: 60, grams: 12.4 },
+        },
+      });
+      const last = await screen.findByRole('region', { name: 'Last print here' });
+      expect(last).toHaveTextContent('Keychain cat, no plate');
+      await user.click(within(last).getByRole('button', { name: 'Repeat' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Print Keychain cat.gcode once on Luna' }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(previewUploads).toContain(ONE_OFF));
+      expect(printBody(fetch)).toBeUndefined();
+    });
+
+    it('is left out for a one-off file the farm no longer keeps', async () => {
+      open({
+        runs: [
+          printRun({
+            ...printed,
+            versionId: null,
+            plate: null,
+            uploadId: '00000000-0000-4000-8000-0000000f0001',
+            uploadKept: false,
+          }),
+        ],
+      });
+      await screen.findByText('Bell');
+      expect(screen.queryByRole('region', { name: 'Last print here' })).toBeNull();
     });
 
     it('is left out when the last print has no plate', async () => {
@@ -891,6 +939,21 @@ describe('the print dialog', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Fits the spool on Luna' }));
     expect(await screen.findByText('The filters hide the plates of this order.')).toBeVisible();
     expect(screen.queryByText('No plate of this order prints on Luna.')).toBeNull();
+  });
+
+  it('lists service plates in a group of their own after what is needed', async () => {
+    const sweep = { ...choice, plateName: 'Bed sweep', plateId: 'sweep', parts: [], service: true };
+    open({ plates: { printable: [sweep, near], needs: [need] } });
+    const service = await screen.findByRole('heading', { name: /^Service/ });
+    const groups = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent ?? '');
+    expect(groups.findIndex((text) => text.startsWith('Cat wands, batch 2'))).toBeLessThan(
+      groups.indexOf(service.textContent ?? ''),
+    );
+    expect(
+      within(service.closest('section') as HTMLElement).getByRole('button', { name: /^Bed sweep/ }),
+    ).toBeVisible();
   });
 
   it('opens on products when nothing is needed', async () => {

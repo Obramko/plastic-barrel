@@ -74907,7 +74907,10 @@
                       "profile",
                       "createdAt",
                       "openRun",
+                      "slicer",
                       "runCount",
+                      "printedCount",
+                      "lastPrinted",
                       "lastRun",
                       "cannotStart",
                       "removeAt"
@@ -75055,9 +75058,48 @@
                           }
                         ]
                       },
+                      "slicer": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "The slicer that made the file, as the farm read it, such as `OrcaSlicer`; null when the file does not say."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "runCount": {
                         "type": "integer",
                         "description": "Every run of the file, open or ended."
+                      },
+                      "printedCount": {
+                        "type": "integer",
+                        "description": "The runs that ended complete; a cancelled or failed run is not counted."
+                      },
+                      "lastPrinted": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "endedAt",
+                              "printerName"
+                            ],
+                            "properties": {
+                              "endedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "printerName": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "The complete run that ended last."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "lastRun": {
                         "anyOf": [
@@ -279752,6 +279794,7 @@
                         "required": [
                           "plateId",
                           "plateName",
+                          "service",
                           "versionId",
                           "versionNumber",
                           "thumbnailUrl",
@@ -279773,6 +279816,10 @@
                           },
                           "plateName": {
                             "type": "string"
+                          },
+                          "service": {
+                            "type": "boolean",
+                            "description": "A service plate: it yields no parts and no order needs it (plain printing 9)."
                           },
                           "versionId": {
                             "type": "string",

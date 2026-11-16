@@ -53,6 +53,12 @@ export function Chip({
   );
 }
 
+/** The mark of a service plate (plain printing 9.3): it gives no parts. */
+export function ServiceMark() {
+  const { t } = useLingui();
+  return <Chip>{t({ message: 'Service', context: 'a service plate' })}</Chip>;
+}
+
 /**
  * A round swatch of a colour; several hexes split it into slices, and no hex draws an empty ring.
  * Always beside a name: the swatch only repeats it.

@@ -128,7 +128,16 @@ function NotificationLine({
   const line = 'flex min-h-14 items-start gap-3 px-1 py-2.5';
   return (
     <li className="border-rule border-t">
-      {latest.printerId === null ? (
+      {latest.kind === 'one_off_waiting' && latest.upload != null ? (
+        // The same place the bot's link leads: Print once of the file on the plates page.
+        <Link
+          to="/plates"
+          search={{ printOnce: latest.upload.uploadId }}
+          className={`${line} no-underline hover:bg-surface-hover`}
+        >
+          {content}
+        </Link>
+      ) : latest.printerId === null ? (
         <div className={line}>{content}</div>
       ) : isArchived ? (
         <Link

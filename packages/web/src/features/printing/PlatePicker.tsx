@@ -47,9 +47,9 @@ import {
 } from './plateGroups.ts';
 import { type PlateChoice, printerPlatesQuery, printerRunsQuery } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
-import { lastPrinted, runPlate } from './runPlate.ts';
+import { lastPrinted, runFileTitle, runOneOff, runPlate } from './runPlate.ts';
 import { useRunResult, useRunTime } from './runText.ts';
-import type { PlateTarget } from './StartDialog.tsx';
+import type { OneOffTarget, PlateTarget } from './StartDialog.tsx';
 import { useHeatingText } from './StrayHeat.tsx';
 import { useStrayHeat } from './useOpenRuns.ts';
 
@@ -65,6 +65,11 @@ function storedView(): 'list' | 'cards' {
   }
 }
 
+/** What "Last print here" starts again: a plate version, or a one-off file the farm keeps. */
+export type RepeatTarget =
+  | { kind: 'plate'; choice: PlateTarget }
+  | { kind: 'upload'; upload: OneOffTarget };
+
 export interface PlatePickerProps {
   printer: PrinterView;
   /** A plate picked under a batch names that batch's order, which the start then puts first. */
@@ -72,8 +77,8 @@ export interface PlatePickerProps {
   onPickPlate: (plateId: string) => void;
   onPrintOnce: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;
   onLinked: (versionId: string) => void;
-  /** Prints the plate this printer printed last again, through the start dialog. */
-  onRepeat: (target: PlateTarget) => void;
+  /** Prints the plate or the one-off file this printer printed last again, through the start dialog. */
+  onRepeat: (target: RepeatTarget) => void;
   onClose: () => void;
   /** Shown as a section of the printer's Print tab instead of a dialog; it has no Cancel then. */
   inline?: boolean;
@@ -292,7 +297,7 @@ function LastPrint({
   onRepeat,
 }: {
   printerId: string;
-  onRepeat: (target: PlateTarget) => void;
+  onRepeat: (target: RepeatTarget) => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -301,22 +306,36 @@ function LastPrint({
   const headingId = useId();
   const runs = useQuery(printerRunsQuery(api, printerId, LAST_RUNS)).data ?? [];
   const run = lastPrinted(runs);
-  const target = run === undefined ? null : runPlate(run);
+  const plate = run === undefined ? null : runPlate(run);
+  const oneOff = run === undefined ? null : runOneOff(run);
+  const target: RepeatTarget | null =
+    plate !== null
+      ? { kind: 'plate', choice: plate }
+      : oneOff !== null
+        ? { kind: 'upload', upload: oneOff }
+        : null;
   if (run === undefined || target === null) return null;
-  const { plateName, versionNumber } = target;
+  const what = (() => {
+    if (plate === null) {
+      const title = runFileTitle(run);
+      return t`${title}, no plate`;
+    }
+    const { plateName, versionNumber } = plate;
+    return t`${plateName}, version ${versionNumber}`;
+  })();
+  const thumbnailUrl =
+    plate !== null ? (plate.thumbnailUrl ?? null) : (oneOff?.thumbnailUrl ?? null);
   return (
     <section
       aria-labelledby={headingId}
       className="flex items-center gap-3 border-rule border-b pb-3"
     >
-      <PlatePicture url={target.thumbnailUrl ?? null} className="size-14" />
+      <PlatePicture url={thumbnailUrl} className="size-14" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h3 id={headingId} className="m-0 font-medium text-meta text-muted">
           <Trans>Last print here</Trans>
         </h3>
-        <span className="[overflow-wrap:anywhere] font-medium">
-          {t`${plateName}, version ${versionNumber}`}
-        </span>
+        <span className="[overflow-wrap:anywhere] font-medium">{what}</span>
         <span className="text-muted">
           {runTime(run)} · {result(run)}
         </span>
@@ -429,6 +448,7 @@ export function PlatePicker({
       const { orderName, batchNumber } = group.need;
       return t`${orderName}, batch ${batchNumber}`;
     }
+    if (group.service) return t({ message: 'Service', context: 'a group of service plates' });
     return group.title ?? (tab === 'products' ? t`No product` : t`No parts`);
   };
   const lacking = (group: PlateGroup) => {

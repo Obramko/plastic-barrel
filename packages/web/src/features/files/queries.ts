@@ -183,3 +183,22 @@ export async function sendFile(
   });
   return data === undefined ? { error } : { result: data.result as ReceiveResult };
 }
+
+/** A one-off file the farm keeps, as `GET /api/one-off-files` lists it (plain printing 4.1). */
+export type OneOffFile =
+  paths['/api/one-off-files']['get']['responses'][200]['content']['application/json'][number];
+
+/** One-off files read again on `upload_changed` (through `UPLOADS_KEY`) and on `run_changed`. */
+export const ONE_OFF_KEY = [...UPLOADS_KEY, 'one-off'] as const;
+
+/** One-off files, newest first. */
+export function oneOffFilesQuery(api: Api) {
+  return queryOptions({
+    queryKey: ONE_OFF_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/one-off-files');
+      if (data === undefined) throw new ApiError('GET /api/one-off-files', response.status);
+      return data;
+    },
+  });
+}

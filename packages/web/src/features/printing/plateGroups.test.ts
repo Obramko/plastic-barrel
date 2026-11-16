@@ -11,6 +11,7 @@ import type { PlateChoice, PrinterPlates } from './queries.ts';
 const choice = (name: string, change: Partial<PlateChoice> = {}): PlateChoice => ({
   plateId: name,
   plateName: name,
+  service: false,
   versionId: `v-${name}`,
   versionNumber: 1,
   thumbnailUrl: null,
@@ -150,6 +151,43 @@ describe('groupPlates', () => {
       ['Wand handle', 2],
       [null, 1],
     ]);
+  });
+});
+
+describe('service plates in the groups', () => {
+  const sweep = choice('Bed sweep', { service: true });
+  const plates = [handles, sweep, kitten];
+
+  it('come in a group of their own after the batches', () => {
+    const groups = groupPlates('need', plates, [need('Wands', 'handle')], all);
+    expect(groups.map((group) => [group.key, group.service, group.choices])).toEqual([
+      ['b-Wands', false, [handles]],
+      ['service', true, [sweep]],
+    ]);
+  });
+
+  it('come after the products and the plates of no product, not among them', () => {
+    const groups = groupPlates('products', plates, [], all);
+    expect(groups.map((group) => [group.key, group.choices])).toEqual([
+      ['wand', [handles]],
+      ['none', [kitten]],
+      ['service', [sweep]],
+    ]);
+  });
+
+  it('come after the parts too', () => {
+    const groups = groupPlates('parts', plates, [], all);
+    expect(groups.map((group) => group.key)).toEqual(['handle', 'none', 'service']);
+  });
+
+  it('stay in the one list of all plates', () => {
+    expect(groupPlates('all', plates, [], all)).toEqual([
+      { key: 'all', title: '', need: null, service: false, choices: plates },
+    ]);
+  });
+
+  it('make no group when there are none', () => {
+    expect(groupPlates('need', [handles], [], all)).toEqual([]);
   });
 });
 

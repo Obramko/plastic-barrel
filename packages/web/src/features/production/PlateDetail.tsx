@@ -21,7 +21,7 @@ import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
-import { BackLink, Chip, LoadState, ROW, TH, useHassleOptions } from './bits.tsx';
+import { BackLink, Chip, LoadState, ROW, ServiceMark, TH, useHassleOptions } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { ArchiveButton } from './PartDetail.tsx';
 import { yieldChips } from './PlatesView.tsx';
@@ -121,6 +121,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         title={plate.name}
         summary={
           <>
+            {plate.service && <ServiceMark />}
             {plate.archived && <Chip>{t`Archived`}</Chip>}
             <SlicerLinks plateId={plate.id} canRemove={confirmer} />
           </>

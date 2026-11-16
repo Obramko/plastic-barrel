@@ -14,6 +14,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { type OneOffChoice, PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { LoadState } from '../production/bits.tsx';
 import {
   FILAMENT_PROFILES_KEY,
@@ -49,6 +50,8 @@ import { SLICER_LINKS_KEY, useSlicerPlateLabel } from './SlicerLinks.tsx';
 import { UploadProjectField } from './VersionProjectLazy.tsx';
 
 const NEW = 'new';
+/** The plate choice that keeps the file as a one-off file, with no plate (plain printing 4.3). */
+const ONCE = 'once';
 const NONE = 'none';
 /** A group that is the new part of another group: `as:<group key>`. */
 const AS = 'as:';
@@ -188,6 +191,17 @@ export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
   const detail = useQuery(uploadQuery(api, uploadId));
   const plates = useQuery(platesQuery(api)).data;
   const [spreading, setSpreading] = useState<{ versionId: string; plateId: string } | null>(null);
+  const [printingOnce, setPrintingOnce] = useState<OneOffChoice | null>(null);
+  if (printingOnce !== null) {
+    const name = printingOnce.name;
+    return (
+      <PrinterChooser
+        title={t`Print ${name} once`}
+        upload={printingOnce}
+        onClose={() => onDone(null)}
+      />
+    );
+  }
   if (spreading !== null) {
     return (
       <DistributeChoice
@@ -204,7 +218,12 @@ export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
           <Trans>Loading the file…</Trans>
         </LoadState>
       ) : (
-        <LinkForm detail={detail.data} onDone={onDone} onSpread={setSpreading} />
+        <LinkForm
+          detail={detail.data}
+          onDone={onDone}
+          onSpread={setSpreading}
+          onPrintOnce={setPrintingOnce}
+        />
       )}
     </Modal>
   );
@@ -227,11 +246,14 @@ function LinkForm({
   detail,
   onDone,
   onSpread,
+  onPrintOnce,
 }: {
   detail: UploadDetail;
   onDone: LinkFileDialogProps['onDone'];
   /** Linked, and the person goes on to choose printers. */
   onSpread: (linked: { versionId: string; plateId: string }) => void;
+  /** Kept as a one-off file, and the person goes on to choose a printer. */
+  onPrintOnce: (file: OneOffChoice) => void;
 }) {
   const { t } = useLingui();
   const me = useMe().data;
@@ -247,6 +269,7 @@ function LinkForm({
   const plates = useQuery(platesQuery(api)).data;
   const allProducts = useQuery(productsQuery(api)).data;
   const canManage = me != null && can(me, 'catalog.manage');
+  const canStart = me != null && can(me, 'prints.start');
   const { analysis, proposal, candidates } = detail;
   const groups = useMemo(() => groupObjects(analysis.objects), [analysis.objects]);
   const [draft, setDraft] = useState<Draft>(() => initialDraft(detail, groups));
@@ -264,6 +287,11 @@ function LinkForm({
   const profile = candidates.profiles.find((p) => p.id === draft.profileId);
   const profileName = profile?.name ?? '';
   const plate = candidates.plates.find((p) => p.id === draft.plateId) ?? null;
+  const once = draft.plateId === ONCE;
+  // Ticked for a new plate as the send asked; a plate that exists stays what it was made as.
+  const [serviceWish, setServiceWish] = useState(detail.slicerPlate?.service === true);
+  /** A service plate yields no parts (plain printing 9), so nothing maps to a part or product. */
+  const service = draft.plateId === NEW ? serviceWish : plate?.service === true;
   const nextNumber = (plate?.newest?.number ?? 0) + 1;
   const filamentProfiles = candidates.filamentProfiles.filter(
     (p) => p.printerProfileId === draft.profileId,
@@ -299,7 +327,7 @@ function LinkForm({
 
   /** The colours of the parts the version will yield, each with the slot that prints it. */
   const colourRows = useMemo(() => {
-    if (draft.slots.length < 2) return [];
+    if (draft.slots.length < 2 || service) return [];
     const newest = plates?.find((p) => p.id === draft.plateId)?.versions.at(-1);
     const rows: Array<{ key: string; label: string; slot: number }> = [];
     const seen = new Set<string>();
@@ -327,9 +355,14 @@ function LinkForm({
       }
     }
     return rows.map((row) => ({ ...row, slot: draft.roles[row.key] ?? row.slot }));
-  }, [draft, parts, plates]);
+  }, [draft, parts, plates, service]);
 
   const objectEntries = (): ConfirmBody['objects'] => {
+    if (service) {
+      return groups.length === 0
+        ? []
+        : analysis.objects.map(({ name }) => ({ object: name, partId: null }));
+    }
     if (groups.length === 0) {
       const choice = draft.groups[''];
       if (choice === undefined || choice.value === NONE) return [];
@@ -349,14 +382,14 @@ function LinkForm({
     });
   };
 
-  const missingName = Object.values(draft.groups).some(
-    (g) => g.value === NEW && g.newName.trim() === '',
-  );
+  const missingName =
+    !service && Object.values(draft.groups).some((g) => g.value === NEW && g.newName.trim() === '');
   const missingProfile = draft.slots.some((s) => s.filamentProfileId === '');
 
   /** The parts the file prints, a part of several groups once with their counts added. */
   const fileParts = useMemo(() => {
     const found = new Map<string, FilePart>();
+    if (service) return [];
     const rows = groups.length === 0 ? [{ key: '', names: [''] }] : groups;
     for (const group of rows) {
       const raw = draft.groups[group.key];
@@ -379,7 +412,7 @@ function LinkForm({
       });
     }
     return [...found.values()];
-  }, [groups, draft.groups, candidates.parts]);
+  }, [groups, draft.groups, candidates.parts, service]);
   const products = useMemo<Product[]>(
     () => (allProducts ?? []).filter((product) => !product.archived),
     [allProducts],
@@ -409,10 +442,11 @@ function LinkForm({
   );
   const newParts = fileParts.some((part) => part.partId === null);
   const blocked =
-    draft.profileId === '' ||
-    missingName ||
-    missingProfile ||
-    (draft.plateId === NEW && pick.name.trim() === '');
+    !once &&
+    (draft.profileId === '' ||
+      missingName ||
+      missingProfile ||
+      (draft.plateId === NEW && pick.name.trim() === ''));
 
   async function removeLink(id: string) {
     setError(null);
@@ -435,8 +469,43 @@ function LinkForm({
     }
   }
 
+  /** Print once: the file stays as a one-off file, then its printers for a person who starts prints. */
+  async function keepOneOff() {
+    setPending(true);
+    try {
+      const { data, error: refused } = await api.POST('/api/uploads/{id}/one-off', {
+        params: { path: { id: detail.id } },
+      });
+      if (data === undefined) {
+        setError(errorMessage(refused) ?? t`Could not keep the file as a one-off file.`);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
+      if (!canStart) {
+        onDone(null);
+        return;
+      }
+      const profileId = data.proposal.profileId;
+      onPrintOnce({
+        id: data.id,
+        name: data.originalName,
+        thumbnailUrl: data.thumbnailUrl,
+        profileId,
+        profileName: candidates.profiles.find((p) => p.id === profileId)?.name ?? null,
+      });
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (once) {
+      await keepOneOff();
+      return;
+    }
     if (blocked) return;
     const toConfirm = confirmProducts(productDraft, fileParts, products);
     const body: ConfirmBody = {
@@ -465,7 +534,8 @@ function LinkForm({
                   },
             ),
           }),
-      ...(canManage && toConfirm.length > 0 ? { products: toConfirm } : {}),
+      ...(canManage && !service && toConfirm.length > 0 ? { products: toConfirm } : {}),
+      ...(draft.plateId === NEW && service ? { service: true } : {}),
       ...(detail.slicerPlate === null ? {} : { rememberSlicerPlate: remember }),
       slots: draft.slots,
       durationS:
@@ -510,6 +580,7 @@ function LinkForm({
     id: p.id,
     name: p.name,
     next: (p.newest?.number ?? 0) + 1,
+    ...(p.service ? { note: t`service, no parts` } : {}),
   });
   const plateSections: PlateSection[] = [
     {
@@ -523,9 +594,20 @@ function LinkForm({
       plates: ofProfile.filter((p) => !holdsParts(p)).map(asOption),
     },
     { id: 'fresh', title: '', plates: [{ id: NEW, name: t`A new plate`, next: null }] },
+    // Only a waiting file can become one-off.
+    ...(detail.state === 'waiting'
+      ? [
+          {
+            id: 'one-off',
+            title: '',
+            plates: [{ id: ONCE, name: t`Print once`, next: null, note: t`no plate, no parts` }],
+          },
+        ]
+      : []),
   ];
-  const plateLabel =
-    plate === null
+  const plateLabel = once
+    ? t`Print once`
+    : plate === null
       ? t`A new plate`
       : (() => {
           const name = plate.name;
@@ -539,11 +621,30 @@ function LinkForm({
         : proposal.profileId !== null && proposal.profileId === draft.profileId
           ? t`The only profile whose model and nozzle match the file.`
           : undefined;
+  /** What the plate field says under it: what the choice makes, and why it was proposed. */
+  const plateHint = (() => {
+    if (once) return t`No plate and no parts. The file stays on the farm among one-off files.`;
+    if (plate === null) {
+      return profileName === '' ? undefined : t`${profileName} has no plate with this name.`;
+    }
+    const version =
+      plate.id !== proposal.plateId
+        ? t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+        : detail.slicerPlate !== null
+          ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+          : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`;
+    // A service plate maps no part, so a slip of the choice would drop the part map unseen.
+    return plate.service
+      ? `${t`A service plate, so the file gives no parts.`} ${version}`
+      : version;
+  })();
   const previous = plate?.newest ?? null;
-  const creating = canManage
-    ? confirmProducts(productDraft, fileParts, products).filter(({ product }) => 'name' in product)
-        .length
-    : 0;
+  const creating =
+    canManage && !service
+      ? confirmProducts(productDraft, fileParts, products).filter(
+          ({ product }) => 'name' in product,
+        ).length
+      : 0;
 
   return (
     // Inside the dialog every field label takes the size of a group's, below the dialog's title.
@@ -609,350 +710,365 @@ function LinkForm({
         </div>
 
         <div className="grid gap-4 desk:grid-cols-2">
-          <Select
-            layout="stacked"
-            label={t`Printer profile`}
-            options={[
-              ...(draft.profileId === '' ? [{ id: '', label: t`Choose…` }] : []),
-              ...candidates.profiles.map((p) => ({ id: p.id, label: p.name })),
-            ]}
-            value={draft.profileId}
-            onChange={setProfile}
-            {...(profileHint === undefined ? {} : { description: profileHint })}
-          />
+          {/* A one-off file keeps the profile it came for: there is nothing to choose. */}
+          {!once && (
+            <Select
+              layout="stacked"
+              label={t`Printer profile`}
+              options={[
+                ...(draft.profileId === '' ? [{ id: '', label: t`Choose…` }] : []),
+                ...candidates.profiles.map((p) => ({ id: p.id, label: p.name })),
+              ]}
+              value={draft.profileId}
+              onChange={setProfile}
+              {...(profileHint === undefined ? {} : { description: profileHint })}
+            />
+          )}
           <PlateCombo
             label={t`Plate`}
             sections={plateSections}
             value={draft.plateId}
             selectedLabel={plateLabel}
             onChange={(plateId) => setDraft((d) => ({ ...d, plateId }))}
-            description={
-              plate !== null
-                ? plate.id === proposal.plateId
-                  ? detail.slicerPlate !== null
-                    ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-                    : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-                  : t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
-                : profileName === ''
-                  ? undefined
-                  : t`${profileName} has no plate with this name.`
-            }
+            description={plateHint}
           />
         </div>
-        {detail.slicerPlate !== null && (
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Checkbox isSelected={remember} onChange={setRemember}>
-                <Trans>Remember for this slicer plate</Trans>
-              </Checkbox>
-              {detail.slicerLink !== null && (
-                <Button
-                  variant="quiet"
-                  onPress={() => {
-                    if (detail.slicerLink !== null) void removeLink(detail.slicerLink.id);
-                  }}
-                >
-                  <Trans>Remove the link</Trans>
-                </Button>
-              )}
-            </div>
-            <p className="m-0 text-meta text-muted">
-              {detail.slicerLink !== null
-                ? (() => {
-                    const linked = detail.slicerLink.plateName;
-                    return t`Linked to ${linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked.`;
-                  })()
-                : t`The next send of this slicer plate goes to the plate you link the file to.`}
-            </p>
-          </div>
-        )}
-        {(analysis.printTimeS === null || bed === null) && (
-          <div className="grid gap-4 desk:grid-cols-2">
-            {analysis.printTimeS === null && (
-              <NumberField
-                label={t`Print time, minutes`}
-                minValue={0}
-                maxValue={100000}
-                incrementLabel={t`One minute more`}
-                decrementLabel={t`One minute less`}
-                value={draft.minutes}
-                placeholder="—"
-                onChange={(minutes: number | null) => setDraft((d) => ({ ...d, minutes }))}
-                description={t`Without it the scheduler cannot plan this plate.`}
-              />
-            )}
-            {bed === null && (
-              <NumberField
-                label={t`Bed temperature, first layer, °C`}
-                minValue={0}
-                maxValue={200}
-                incrementLabel={t`One degree more`}
-                decrementLabel={t`One degree less`}
-                value={draft.bedTempC}
-                placeholder="—"
-                onChange={(bedTempC: number | null) => setDraft((d) => ({ ...d, bedTempC }))}
-              />
-            )}
-          </div>
-        )}
-
-        <section className="flex flex-col gap-2">
-          <Heading>
-            <Trans>Which part is each object</Trans>
-          </Heading>
-          {(groups.length === 0
-            ? [{ key: '', label: t`The whole plate`, names: [] as string[] }]
-            : groups
-          ).map((group) => {
-            const choice = draft.groups[group.key] ?? { value: NONE, newName: '', count: 1 };
-            const count = group.names.length;
-            const before =
-              previous?.objects.filter((o) => groupObjects([o])[0]?.key === group.key) ?? [];
-            const version = previous?.number ?? 0;
-            const hint = choice.value.startsWith(AS)
-              ? /^\d+$/.test(group.key)
-                ? t`As the row above: the object’s name is only a number.`
-                : t`The new part of another row.`
-              : choice.value === NEW
-                ? t`Made when you link the file.`
-                : previous !== null && before.length > 0 && before.length !== count
-                  ? t`Version ${version} had ${before.length} of them. This file has ${count}.`
-                  : previous !== null &&
-                      before.length > 0 &&
-                      before[0]?.partId === (choice.value === NONE ? null : choice.value)
-                    ? t`As in version ${version}.`
-                    : undefined;
-            const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
-              key === group.key || other.value !== NEW || other.newName.trim() === ''
-                ? []
-                : [{ id: `${AS}${key}`, label: other.newName.trim() }],
-            );
-            const options = [
-              ...fresh,
-              ...candidates.parts.map((p) => ({
-                id: p.id,
-                label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
-              })),
-              { id: NEW, label: t`New part…` },
-              { id: NONE, label: t`Not a part` },
-            ];
-            return (
-              <div
-                key={group.key}
-                className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-start"
-              >
-                <div className="flex flex-col pt-2">
-                  <span className="mono break-all">{group.label}</span>
-                  {count > 1 && (
-                    <span className="text-meta text-muted">{t`${count} objects with the same name`}</span>
-                  )}
-                </div>
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                  className="mt-3.5 hidden text-muted desk:block"
-                />
-                <div className="flex flex-col gap-2">
-                  <Select
-                    layout="stacked"
-                    label={t`Part for ${group.label}`}
-                    labelHidden
-                    options={options}
-                    value={choice.value}
-                    onChange={(value) => setGroup(group.key, { value })}
-                    {...(hint === undefined ? {} : { description: hint })}
-                  />
-                  {choice.value === NEW && (
-                    <TextField
-                      label={t`Name of the new part`}
-                      value={choice.newName}
-                      onChange={(newName) => setGroup(group.key, { newName })}
-                      isRequired
-                    />
-                  )}
-                  {groups.length === 0 && choice.value !== NONE && (
-                    <NumberField
-                      label={t`How many one print gives`}
-                      minValue={1}
-                      maxValue={1000}
-                      incrementLabel={t`One more`}
-                      decrementLabel={t`One fewer`}
-                      value={choice.count}
-                      onChange={(value) => setGroup(group.key, { count: value })}
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </section>
-
-        {(draft.plateId === NEW || newParts) && allProducts !== undefined && (
-          <section className="flex flex-col gap-2">
-            <Heading>
-              <Trans>Products</Trans>
-            </Heading>
-            <ProductCards
-              parts={fileParts}
-              products={products}
-              draft={productDraft}
-              canManage={canManage}
-              onChange={setProducts}
-            />
-          </section>
-        )}
-
-        {draft.plateId === NEW && (
+        {!once && (
           <>
-            <PlateNameChoice
-              pick={pick}
-              label={t`Name of the plate`}
-              warning={
-                taken !== undefined && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Alert tone="warning">{t`${profileName} has a plate with this name.`}</Alert>
-                    <Button
-                      variant="plain"
-                      onPress={() => setDraft((d) => ({ ...d, plateId: taken.id }))}
-                    >
-                      {(() => {
-                        const next = (taken.newest?.number ?? 0) + 1;
-                        return t`Make it version ${next} of that plate`;
-                      })()}
-                    </Button>
-                  </div>
-                )
-              }
-            />
-            <TextField
-              label={t`Tags a printer must have`}
-              description={t`Separate tags with commas.`}
-              value={draft.tags}
-              onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
-            />
-          </>
-        )}
-
-        <section className="flex flex-col gap-2">
-          <Heading>
-            <Trans>Filament slots</Trans>
-          </Heading>
-          {draft.slots.map((slot, index) => {
-            const number = slot.slot + 1;
-            return (
-              <div
-                key={slot.slot}
-                className="grid grid-cols-2 items-end gap-2 desk:grid-cols-[auto_2fr_1fr_1.4fr]"
-              >
-                <span className="col-span-2 inline-flex h-8 w-fit items-center rounded-full border border-rule px-3 text-meta text-muted desk:col-span-1 desk:mb-1.5">
-                  {t`Slot ${number}`}
-                </span>
-                <Select
-                  layout="stacked"
-                  className="col-span-2 desk:col-span-1"
-                  labelSize="small"
-                  label={t`Filament profile`}
-                  options={[
-                    ...(slot.filamentProfileId === '' ? [{ id: '', label: t`Choose…` }] : []),
-                    ...filamentProfiles.map((p) => ({ id: p.id, label: p.name })),
-                  ]}
-                  value={slot.filamentProfileId}
-                  onChange={(filamentProfileId) => setSlot(index, { filamentProfileId })}
-                />
-                <NumberField
-                  labelSize="small"
-                  label={t`Grams`}
-                  minValue={0}
-                  maxValue={100000}
-                  step={0.1}
-                  incrementLabel={t`One gram more`}
-                  decrementLabel={t`One gram less`}
-                  value={slot.grams}
-                  onChange={(grams) => setSlot(index, { grams })}
-                />
-                <Select
-                  layout="stacked"
-                  labelSize="small"
-                  label={t`How it is fed`}
-                  options={[
-                    { id: 'tool', label: t`its own tool` },
-                    { id: 'pause', label: t`change at a pause` },
-                    { id: 'unit', label: t`multi-material unit` },
-                  ]}
-                  value={slot.feed}
-                  onChange={(feed) => setSlot(index, { feed: feed as SlotFeed })}
-                />
+            {draft.plateId === NEW && (
+              <div className="flex flex-col gap-1">
+                <Checkbox isSelected={serviceWish} onChange={setServiceWish}>
+                  <Trans>Service plate, no parts</Trans>
+                </Checkbox>
+                <p className="m-0 max-w-prose text-meta text-muted">
+                  <Trans>
+                    For a print that makes no parts, such as a pass that cleans the bed. The plate
+                    stays a service plate for good.
+                  </Trans>
+                </p>
               </div>
-            );
-          })}
-          {analysis.slots.length === 0 && (
-            <Button
-              variant="quiet"
-              className="self-start"
-              onPress={() =>
-                setDraft((d) => ({
-                  ...d,
-                  slots: [
-                    ...d.slots,
-                    { slot: d.slots.length, filamentProfileId: '', grams: 0, feed: 'tool' },
-                  ],
-                }))
-              }
-            >
-              <Trans>Add a slot</Trans>
-            </Button>
-          )}
-          {profileName !== '' && (
-            <p className="m-0 text-meta text-muted">
-              {missingProfile
-                ? t`Choose a filament profile of ${profileName} for each slot.`
-                : t`Read from the file. The filament profile belongs to ${profileName}.`}
-            </p>
-          )}
-        </section>
+            )}
+            {detail.slicerPlate !== null && (
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <Checkbox isSelected={remember} onChange={setRemember}>
+                    <Trans>Remember for this slicer plate</Trans>
+                  </Checkbox>
+                  {detail.slicerLink !== null && (
+                    <Button
+                      variant="quiet"
+                      onPress={() => {
+                        if (detail.slicerLink !== null) void removeLink(detail.slicerLink.id);
+                      }}
+                    >
+                      <Trans>Remove the link</Trans>
+                    </Button>
+                  )}
+                </div>
+                <p className="m-0 text-meta text-muted">
+                  {detail.slicerLink !== null
+                    ? (() => {
+                        const linked = detail.slicerLink.plateName;
+                        return t`Linked to ${linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked.`;
+                      })()
+                    : t`The next send of this slicer plate goes to the plate you link the file to.`}
+                </p>
+              </div>
+            )}
+            {(analysis.printTimeS === null || bed === null) && (
+              <div className="grid gap-4 desk:grid-cols-2">
+                {analysis.printTimeS === null && (
+                  <NumberField
+                    label={t`Print time, minutes`}
+                    minValue={0}
+                    maxValue={100000}
+                    incrementLabel={t`One minute more`}
+                    decrementLabel={t`One minute less`}
+                    value={draft.minutes}
+                    placeholder="—"
+                    onChange={(minutes: number | null) => setDraft((d) => ({ ...d, minutes }))}
+                    description={t`Without it the scheduler cannot plan this plate.`}
+                  />
+                )}
+                {bed === null && (
+                  <NumberField
+                    label={t`Bed temperature, first layer, °C`}
+                    minValue={0}
+                    maxValue={200}
+                    incrementLabel={t`One degree more`}
+                    decrementLabel={t`One degree less`}
+                    value={draft.bedTempC}
+                    placeholder="—"
+                    onChange={(bedTempC: number | null) => setDraft((d) => ({ ...d, bedTempC }))}
+                  />
+                )}
+              </div>
+            )}
 
-        {colourRows.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <Heading>
-              <Trans>Which slot prints which colour of the part</Trans>
-            </Heading>
-            {colourRows.map((row) => (
-              <div
-                key={row.key}
-                className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-center"
-              >
-                <span className="font-medium">{row.label}</span>
-                <ArrowRight size={16} aria-hidden="true" className="hidden text-muted desk:block" />
-                <Select
-                  layout="stacked"
-                  label={t`Slot for ${row.label}`}
-                  labelHidden
-                  options={draft.slots.map((s) => {
-                    const number = s.slot + 1;
-                    return { id: String(s.slot), label: t`Slot ${number}` };
-                  })}
-                  value={String(row.slot)}
-                  onChange={(value) =>
-                    setDraft((d) => ({ ...d, roles: { ...d.roles, [row.key]: Number(value) } }))
+            {!service && (
+              <section className="flex flex-col gap-2">
+                <Heading>
+                  <Trans>Which part is each object</Trans>
+                </Heading>
+                {(groups.length === 0
+                  ? [{ key: '', label: t`The whole plate`, names: [] as string[] }]
+                  : groups
+                ).map((group) => {
+                  const choice = draft.groups[group.key] ?? { value: NONE, newName: '', count: 1 };
+                  const count = group.names.length;
+                  const before =
+                    previous?.objects.filter((o) => groupObjects([o])[0]?.key === group.key) ?? [];
+                  const version = previous?.number ?? 0;
+                  const hint = choice.value.startsWith(AS)
+                    ? /^\d+$/.test(group.key)
+                      ? t`As the row above: the object’s name is only a number.`
+                      : t`The new part of another row.`
+                    : choice.value === NEW
+                      ? t`Made when you link the file.`
+                      : previous !== null && before.length > 0 && before.length !== count
+                        ? t`Version ${version} had ${before.length} of them. This file has ${count}.`
+                        : previous !== null &&
+                            before.length > 0 &&
+                            before[0]?.partId === (choice.value === NONE ? null : choice.value)
+                          ? t`As in version ${version}.`
+                          : undefined;
+                  const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
+                    key === group.key || other.value !== NEW || other.newName.trim() === ''
+                      ? []
+                      : [{ id: `${AS}${key}`, label: other.newName.trim() }],
+                  );
+                  const options = [
+                    ...fresh,
+                    ...candidates.parts.map((p) => ({
+                      id: p.id,
+                      label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
+                    })),
+                    { id: NEW, label: t`New part…` },
+                    { id: NONE, label: t`Not a part` },
+                  ];
+                  return (
+                    <div
+                      key={group.key}
+                      className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-start"
+                    >
+                      <div className="flex flex-col pt-2">
+                        <span className="mono break-all">{group.label}</span>
+                        {count > 1 && (
+                          <span className="text-meta text-muted">{t`${count} objects with the same name`}</span>
+                        )}
+                      </div>
+                      <ArrowRight
+                        size={16}
+                        aria-hidden="true"
+                        className="mt-3.5 hidden text-muted desk:block"
+                      />
+                      <div className="flex flex-col gap-2">
+                        <Select
+                          layout="stacked"
+                          label={t`Part for ${group.label}`}
+                          labelHidden
+                          options={options}
+                          value={choice.value}
+                          onChange={(value) => setGroup(group.key, { value })}
+                          {...(hint === undefined ? {} : { description: hint })}
+                        />
+                        {choice.value === NEW && (
+                          <TextField
+                            label={t`Name of the new part`}
+                            value={choice.newName}
+                            onChange={(newName) => setGroup(group.key, { newName })}
+                            isRequired
+                          />
+                        )}
+                        {groups.length === 0 && choice.value !== NONE && (
+                          <NumberField
+                            label={t`How many one print gives`}
+                            minValue={1}
+                            maxValue={1000}
+                            incrementLabel={t`One more`}
+                            decrementLabel={t`One fewer`}
+                            value={choice.count}
+                            onChange={(value) => setGroup(group.key, { count: value })}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+
+            {!service && (draft.plateId === NEW || newParts) && allProducts !== undefined && (
+              <section className="flex flex-col gap-2">
+                <Heading>
+                  <Trans>Products</Trans>
+                </Heading>
+                <ProductCards
+                  parts={fileParts}
+                  products={products}
+                  draft={productDraft}
+                  canManage={canManage}
+                  onChange={setProducts}
+                />
+              </section>
+            )}
+
+            {draft.plateId === NEW && (
+              <>
+                <PlateNameChoice
+                  pick={pick}
+                  label={t`Name of the plate`}
+                  warning={
+                    taken !== undefined && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Alert tone="warning">{t`${profileName} has a plate with this name.`}</Alert>
+                        <Button
+                          variant="plain"
+                          onPress={() => setDraft((d) => ({ ...d, plateId: taken.id }))}
+                        >
+                          {(() => {
+                            const next = (taken.newest?.number ?? 0) + 1;
+                            return t`Make it version ${next} of that plate`;
+                          })()}
+                        </Button>
+                      </div>
+                    )
                   }
                 />
-              </div>
-            ))}
-          </section>
+                <TextField
+                  label={t`Tags a printer must have`}
+                  description={t`Separate tags with commas.`}
+                  value={draft.tags}
+                  onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
+                />
+              </>
+            )}
+
+            <section className="flex flex-col gap-2">
+              <Heading>
+                <Trans>Filament slots</Trans>
+              </Heading>
+              {draft.slots.map((slot, index) => {
+                const number = slot.slot + 1;
+                return (
+                  <div
+                    key={slot.slot}
+                    className="grid grid-cols-2 items-end gap-2 desk:grid-cols-[auto_2fr_1fr_1.4fr]"
+                  >
+                    <span className="col-span-2 inline-flex h-8 w-fit items-center rounded-full border border-rule px-3 text-meta text-muted desk:col-span-1 desk:mb-1.5">
+                      {t`Slot ${number}`}
+                    </span>
+                    <Select
+                      layout="stacked"
+                      className="col-span-2 desk:col-span-1"
+                      labelSize="small"
+                      label={t`Filament profile`}
+                      options={[
+                        ...(slot.filamentProfileId === '' ? [{ id: '', label: t`Choose…` }] : []),
+                        ...filamentProfiles.map((p) => ({ id: p.id, label: p.name })),
+                      ]}
+                      value={slot.filamentProfileId}
+                      onChange={(filamentProfileId) => setSlot(index, { filamentProfileId })}
+                    />
+                    <NumberField
+                      labelSize="small"
+                      label={t`Grams`}
+                      minValue={0}
+                      maxValue={100000}
+                      step={0.1}
+                      incrementLabel={t`One gram more`}
+                      decrementLabel={t`One gram less`}
+                      value={slot.grams}
+                      onChange={(grams) => setSlot(index, { grams })}
+                    />
+                    <Select
+                      layout="stacked"
+                      labelSize="small"
+                      label={t`How it is fed`}
+                      options={[
+                        { id: 'tool', label: t`its own tool` },
+                        { id: 'pause', label: t`change at a pause` },
+                        { id: 'unit', label: t`multi-material unit` },
+                      ]}
+                      value={slot.feed}
+                      onChange={(feed) => setSlot(index, { feed: feed as SlotFeed })}
+                    />
+                  </div>
+                );
+              })}
+              {analysis.slots.length === 0 && (
+                <Button
+                  variant="quiet"
+                  className="self-start"
+                  onPress={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      slots: [
+                        ...d.slots,
+                        { slot: d.slots.length, filamentProfileId: '', grams: 0, feed: 'tool' },
+                      ],
+                    }))
+                  }
+                >
+                  <Trans>Add a slot</Trans>
+                </Button>
+              )}
+              {profileName !== '' && (
+                <p className="m-0 text-meta text-muted">
+                  {missingProfile
+                    ? t`Choose a filament profile of ${profileName} for each slot.`
+                    : t`Read from the file. The filament profile belongs to ${profileName}.`}
+                </p>
+              )}
+            </section>
+
+            {colourRows.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <Heading>
+                  <Trans>Which slot prints which colour of the part</Trans>
+                </Heading>
+                {colourRows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-center"
+                  >
+                    <span className="font-medium">{row.label}</span>
+                    <ArrowRight
+                      size={16}
+                      aria-hidden="true"
+                      className="hidden text-muted desk:block"
+                    />
+                    <Select
+                      layout="stacked"
+                      label={t`Slot for ${row.label}`}
+                      labelHidden
+                      options={draft.slots.map((s) => {
+                        const number = s.slot + 1;
+                        return { id: String(s.slot), label: t`Slot ${number}` };
+                      })}
+                      value={String(row.slot)}
+                      onChange={(value) =>
+                        setDraft((d) => ({ ...d, roles: { ...d.roles, [row.key]: Number(value) } }))
+                      }
+                    />
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <section className="flex flex-col gap-2">
+              <UploadProjectField
+                uploadId={detail.id}
+                attached={detail.hasProject}
+                onChange={() =>
+                  queryClient.invalidateQueries({ queryKey: [...UPLOADS_KEY, 'one', detail.id] })
+                }
+              />
+            </section>
+          </>
         )}
-
-        <section className="flex flex-col gap-2">
-          <UploadProjectField
-            uploadId={detail.id}
-            attached={detail.hasProject}
-            onChange={() =>
-              queryClient.invalidateQueries({ queryKey: [...UPLOADS_KEY, 'one', detail.id] })
-            }
-          />
-        </section>
-
         {error !== null && <Alert tone="error">{error}</Alert>}
-        {fromPrinter && (
+        {fromPrinter && !once && (
           <Alert tone="info">
             {autoDistribute
               ? t`The printer keeps its own file. The version goes to the other printers by itself.`
@@ -968,7 +1084,11 @@ function LinkForm({
             <Button variant="quiet" onPress={() => onDone(null)}>
               <Trans>Cancel</Trans>
             </Button>
-            {spreadChoice ? (
+            {once ? (
+              <Button type="submit" variant="brass" isPending={pending}>
+                {canStart ? t`Print once…` : t`Keep as a one-off file`}
+              </Button>
+            ) : spreadChoice ? (
               <>
                 <Button
                   type="submit"

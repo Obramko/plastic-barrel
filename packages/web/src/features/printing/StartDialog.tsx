@@ -8,6 +8,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
@@ -46,9 +47,18 @@ export type PlateTarget = Pick<
 > &
   Partial<Pick<PlateChoice, 'thumbnailUrl' | 'durationS' | 'historyS' | 'grams'>>;
 
+/** A one-off file the farm keeps (plain printing 4.2): printed with no plate and no parts. */
+export interface OneOffTarget {
+  id: string;
+  /** The file's name, such as "Keychain cat.gcode". */
+  name: string;
+  thumbnailUrl: string | null;
+}
+
 export type StartChoice =
   | { kind: 'plate'; choice: PlateTarget; orderId?: string }
-  | { kind: 'file'; file: OnceFile };
+  | { kind: 'file'; file: OnceFile }
+  | { kind: 'upload'; upload: OneOffTarget };
 
 export interface StartDialogProps {
   printer: PrinterView;
@@ -83,7 +93,9 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
             ...(target.orderId === undefined ? {} : { orderId: target.orderId }),
             ...(spoolsPicked === '' ? {} : { spools: spoolsPicked }),
           }
-        : { path: target.file.path },
+        : target.kind === 'upload'
+          ? { uploadId: target.upload.id, ...(spoolsPicked === '' ? {} : { spools: spoolsPicked }) }
+          : { path: target.file.path },
     ),
     placeholderData: keepPreviousData,
   });
@@ -116,9 +128,14 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const refusals = data?.refusals ?? [];
   const overHeat = ignoringHeat && stray && refusals.includes('heating');
   const refused = refusals.filter((refusal) => !(refusal === 'heating' && overHeat));
-  const isOnce = target.kind === 'file';
-  const name = isOnce ? target.file.path.slice(target.file.path.lastIndexOf('/') + 1) : '';
-  const plateName = isOnce ? '' : target.choice.plateName;
+  const isOnce = target.kind !== 'plate';
+  const name =
+    target.kind === 'file'
+      ? target.file.path.slice(target.file.path.lastIndexOf('/') + 1)
+      : target.kind === 'upload'
+        ? target.upload.name
+        : '';
+  const plateName = target.kind === 'plate' ? target.choice.plateName : '';
   const title = isOnce
     ? t`Print ${name} once on ${printerName}`
     : t`Print ${plateName} on ${printerName}`;
@@ -137,6 +154,15 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
       power,
       ...(overHeat ? { overrideHeat: true } : {}),
     };
+    const spools =
+      tools.length === 0
+        ? {}
+        : {
+            // A filament entered by hand has no spool to name; left out, the server keeps it.
+            spools: tools.flatMap(({ slot, spool: chosen }) =>
+              chosen?.source === 'manual' ? [] : [{ slot, spoolId: chosen?.id ?? null }],
+            ),
+          };
     try {
       const started = await startPrint(
         api,
@@ -145,17 +171,12 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
           ? {
               versionId: target.choice.versionId,
               allocation: lines ?? [],
-              ...(tools.length === 0
-                ? {}
-                : {
-                    // A filament entered by hand has no spool to name; left out, the server keeps it.
-                    spools: tools.flatMap(({ slot, spool: chosen }) =>
-                      chosen?.source === 'manual' ? [] : [{ slot, spoolId: chosen?.id ?? null }],
-                    ),
-                  }),
+              ...spools,
               ...shared,
             }
-          : { ...target.file, ...shared },
+          : target.kind === 'upload'
+            ? { uploadId: target.upload.id, ...spools, ...shared }
+            : { ...target.file, ...shared },
       );
       if ('refused' in started) {
         setAnswer(started.refused);
@@ -179,6 +200,12 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
           <Cameras printer={printer} compact />
           {target.kind === 'plate' ? (
             <PlateLine choice={target.choice} />
+          ) : target.kind === 'upload' ? (
+            <OneOffLine
+              upload={target.upload}
+              printerName={printerName}
+              reading={data?.oneOff ?? null}
+            />
           ) : (
             <p className="m-0 text-muted text-sm">
               <Trans>
@@ -367,6 +394,50 @@ function PlateLine({ choice }: { choice: PlateTarget }) {
           )}
         </span>
       </span>
+    </div>
+  );
+}
+
+/** A one-off file with the farm's reading of it: its time, filament and the bed it heats to. */
+function OneOffLine({
+  upload,
+  printerName,
+  reading,
+}: {
+  upload: OneOffTarget;
+  printerName: string;
+  reading: NonNullable<StartPreview['oneOff']> | null;
+}) {
+  const { t } = useLingui();
+  const duration = useDuration();
+  const grams = reading === null ? null : Math.round(reading.grams);
+  const time = reading?.durationS == null ? null : duration(reading.durationS);
+  const bed = reading?.bedTempC ?? null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <PlatePicture url={upload.thumbnailUrl} />
+        <span className="flex min-w-0 flex-col">
+          <span className="mono wrap-anywhere">{upload.name}</span>
+          {grams !== null && (
+            <span className="text-meta text-muted">
+              {time === null ? t`${grams} g` : t`${time}, ${grams} g`}
+            </span>
+          )}
+        </span>
+      </div>
+      <p className="m-0 text-meta text-muted">
+        {bed === null ? (
+          <Trans>
+            A one-off print: no plate and no parts. It shows in {printerName}’s history.
+          </Trans>
+        ) : (
+          <Trans>
+            A one-off print: no plate and no parts. It shows in {printerName}’s history. The bed
+            heats to {bed} °C before it starts.
+          </Trans>
+        )}
+      </p>
     </div>
   );
 }

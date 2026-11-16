@@ -169,6 +169,11 @@ msgstr "{0, plural, one {also in {list}} other {also in {list}}}"
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 
+#. placeholder {0}: file.printedCount
+#: src/features/files/OneOffFiles.tsx
+msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
+msgstr "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
+
 #. placeholder {0}: run.doneFiles
 #: src/features/settings/RepackPanel.tsx
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
@@ -706,6 +711,10 @@ msgstr "{dayName}, stretch {number}, to"
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
+msgstr "{days, plural, one {Removed in # day} other {Removed in # days}}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation} over the {limit} limit"
@@ -800,6 +809,10 @@ msgstr "{gives} per print · {0}"
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "{good} of {total} are good, {rejected} rejected."
 
+#: src/features/printing/StartDialog.tsx
+msgid "{grams} g"
+msgstr "{grams} g"
+
 #: src/features/condition/columns.tsx
 msgid "{h} h"
 msgstr "{h} h"
@@ -890,6 +903,10 @@ msgstr "{index} of {count}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{inLine} in line"
 msgstr "{inLine} in line"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
+msgstr "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -991,9 +1008,17 @@ msgstr "{mixed} turns"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "{more, plural, other {Show # more}}"
+msgstr "{more, plural, other {Show # more}}"
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
 msgstr "{name} acted on the printer"
+
+#: src/features/production/PlatesView.tsx
+msgid "{name} cannot be printed once now. Its row says why."
+msgstr "{name} cannot be printed once now. Its row says why."
 
 #: src/features/archive/RestoreDialog.tsx
 msgid "{name} comes back without a place and needs a check before it prints on its own."
@@ -1219,10 +1244,6 @@ msgstr "{name}, {place}: {full}"
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, colour of the part: {colours}"
-
-#: src/features/printing/RunHistory.tsx
-msgid "{name}, no plate"
-msgstr "{name}, no plate"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}, priority {priority}"
@@ -1696,6 +1717,10 @@ msgstr "{temperature} °C"
 msgid "{tickedCount} of {total} ticked"
 msgstr "{tickedCount} of {total} ticked"
 
+#: src/features/printing/StartDialog.tsx
+msgid "{time}, {grams} g"
+msgstr "{time}, {grams} g"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "{time}, {grams} g, version {versionNumber}"
 msgstr "{time}, {grams} g, version {versionNumber}"
@@ -1711,6 +1736,11 @@ msgstr "{title} · {printersText}, {needsText}"
 #: src/features/condition/columns.tsx
 msgid "{title} {left} g"
 msgstr "{title} {left} g"
+
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/RunHistory.tsx
+msgid "{title}, no plate"
+msgstr "{title}, no plate"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{total, plural, one {{have} of # printer} other {{have} of # printers}}"
@@ -1895,6 +1925,10 @@ msgstr "≈ {left} g left"
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} g left, needs {grams} g"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print."
+msgstr "0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print."
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "0 measures it cold."
 msgstr "0 measures it cold."
@@ -2014,11 +2048,13 @@ msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "A day less"
 msgstr "A day less"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "A day more"
 msgstr "A day more"
 
@@ -2301,6 +2337,14 @@ msgstr "A one-off file waits to be printed"
 msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
 msgstr "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
 
+#: src/features/printing/StartDialog.tsx
+msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history."
+msgstr "A one-off print: no plate and no parts. It shows in {printerName}’s history."
+
+#: src/features/printing/StartDialog.tsx
+msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history. The bed heats to {bed} °C before it starts."
+msgstr "A one-off print: no plate and no parts. It shows in {printerName}’s history. The bed heats to {bed} °C before it starts."
+
 #: src/features/printing/Recount.tsx
 #: src/features/printing/runParts.ts
 msgid "A part"
@@ -2578,6 +2622,10 @@ msgstr "A second more"
 #: src/app/api.ts
 msgid "A service plate yields no part."
 msgstr "A service plate yields no part."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "A service plate, so the file gives no parts."
+msgstr "A service plate, so the file gives no parts."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
@@ -4392,6 +4440,10 @@ msgstr "Checking the archive…"
 msgid "Checking who holds this role…"
 msgstr "Checking who holds this role…"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
 #: src/ui/ColourChooser.tsx
 msgid "Choose a colour"
 msgstr "Choose a colour"
@@ -5063,9 +5115,17 @@ msgstr "Correct the density of {correctingName}?"
 msgid "Corrected"
 msgstr "Corrected"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Could not check this printer."
+msgstr "Could not check this printer."
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not compare the versions."
 msgstr "Could not compare the versions."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Could not delete the file."
+msgstr "Could not delete the file."
 
 #: src/features/production/FilamentsView.tsx
 msgid "Could not delete the profile."
@@ -5087,6 +5147,10 @@ msgstr "Could not get a code. Try again in a moment."
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Could not import from {printerName}."
 msgstr "Could not import from {printerName}."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Could not keep the file as a one-off file."
+msgstr "Could not keep the file as a one-off file."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -5764,12 +5828,14 @@ msgstr "Delete {0}"
 msgid "Delete {deletedName}?"
 msgstr "Delete {deletedName}?"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Delete {deletingName}?"
 msgstr "Delete {deletingName}?"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/files/OneOffFiles.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -5853,6 +5919,10 @@ msgstr "Delete role"
 #: src/features/access/RolesPanel.tsx
 msgid "Delete role {label}?"
 msgstr "Delete role {label}?"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Delete the file"
+msgstr "Delete the file"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Delete the file of version {number}"
@@ -6703,6 +6773,10 @@ msgstr "Filament {id}"
 msgid "filament change at a pause"
 msgstr "filament change at a pause"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Filament changes at a pause need a plate"
+msgstr "Filament changes at a pause need a plate"
+
 #: src/app/api.ts
 #: src/features/printing/refusals.ts
 msgid "Filament changes at a pause need a plate."
@@ -6963,6 +7037,10 @@ msgstr "Floor"
 msgid "Folder"
 msgstr "Folder"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Folder for one-off files"
+msgstr "Folder for one-off files"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Folder of {name}"
 msgstr "Folder of {name}"
@@ -7038,6 +7116,10 @@ msgstr "For"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
+msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 
 #: src/app/SignIn.tsx
 msgid "For a shared screen at the farm"
@@ -7135,6 +7217,11 @@ msgstr "Found {found} of {total} spools"
 msgid "Free"
 msgstr "Free"
 
+#: src/features/printing/PrinterChooser.tsx
+msgctxt "a printer"
+msgid "Free"
+msgstr "Free"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "free {days} {hours}"
 msgstr "free {days} {hours}"
@@ -7217,6 +7304,14 @@ msgstr "From {name} {release} ({license})"
 msgid "From {raised} to {cleared}"
 msgstr "From {raised} to {cleared}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "from {slicer}"
+msgstr "from {slicer}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from a printer"
+msgstr "from a printer"
+
 #: src/features/production/FilamentDensity.tsx
 msgid "From history, g/cm³"
 msgstr "From history, g/cm³"
@@ -7224,6 +7319,10 @@ msgstr "From history, g/cm³"
 #: src/features/production/FilamentDensity.tsx
 msgid "From history, g/cm³:"
 msgstr "From history, g/cm³:"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from the browser"
+msgstr "from the browser"
 
 #: src/features/settings/inheritedLabel.ts
 msgid "from the farm"
@@ -7313,6 +7412,10 @@ msgstr "From the profile"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the profile: {command}"
 msgstr "From the profile: {command}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from the slicer"
+msgstr "from the slicer"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "From the slicer address the file came through."
@@ -8381,9 +8484,17 @@ msgstr "its start draws more than its power source can take"
 msgid "Keep {stored}"
 msgstr "Keep {stored}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Keep as a one-off file"
+msgstr "Keep as a one-off file"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Keep it open"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Keep one-off files (days)"
+msgstr "Keep one-off files (days)"
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Keep printer and user names and addresses in the file"
@@ -8908,6 +9019,7 @@ msgstr "Link only"
 msgid "Link the file"
 msgstr "Link the file"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Link to a plate…"
 msgstr "Link to a plate…"
@@ -9182,6 +9294,10 @@ msgstr "Loading the next visit…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Loading the one-off files…"
+msgstr "Loading the one-off files…"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
@@ -10715,6 +10831,10 @@ msgstr "No place"
 msgid "No places yet. Add the racks, tables and floor spots of the farm."
 msgstr "No places yet. Add the racks, tables and floor spots of the farm."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "No plate and no parts. The file stays on the farm among one-off files."
+msgstr "No plate and no parts. The file stays on the farm among one-off files."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate can print on {printerName} now."
 msgstr "No plate can print on {printerName} now."
@@ -10756,6 +10876,10 @@ msgstr "No plate of this order prints on {printerName}."
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "no plate, no parts"
+msgstr "no plate, no parts"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plates for {printerName}: {names}."
 msgstr "No plates for {printerName}: {names}."
@@ -10788,6 +10912,10 @@ msgstr "No print since the printer connected."
 #: src/features/printer/warningText.ts
 msgid "No print, but a heater or the motors are on"
 msgstr "No print, but a heater or the motors are on"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "No printer has this file’s profile."
+msgstr "No printer has this file’s profile."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "No printer has this plate’s profile yet."
@@ -11223,6 +11351,10 @@ msgstr "Not on the printer; stays listed until unticked"
 msgid "Not on this screen"
 msgstr "Not on this screen"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Not printed yet"
+msgstr "Not printed yet"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Not quiet now."
 msgstr "Not quiet now."
@@ -11653,6 +11785,10 @@ msgstr "On"
 msgid "on {0}"
 msgstr "on {0}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "on {date} at {time}"
+msgstr "on {date} at {time}"
+
 #: src/features/farm/NextVisit.tsx
 msgid "On a break until <0/>"
 msgstr "On a break until <0/>"
@@ -11877,6 +12013,11 @@ msgstr "One-off days that differ from {ownerName}’s week: a day off, or extra 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "One-off days that differ from your week: a day off, or extra hours."
 msgstr "One-off days that differ from your week: a day off, or extra hours."
+
+#: src/features/files/OneOffFiles.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "One-off files"
+msgstr "One-off files"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
@@ -12394,6 +12535,14 @@ msgstr "Paused at {progress}%"
 msgid "Paused it yourself, to look at the print?"
 msgstr "Paused it yourself, to look at the print?"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Paused on {printerName}"
+msgstr "Paused on {printerName}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Paused on {printerName}, {percent} %"
+msgstr "Paused on {printerName}, {percent} %"
+
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 msgid "Paused, filament stuck"
@@ -12838,6 +12987,7 @@ msgid "Previous printer: {name}"
 msgstr "Previous printer: {name}"
 
 #: src/features/control/PrintActions.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -12864,6 +13014,11 @@ msgstr "Print"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Print {name}"
 msgstr "Print {name}"
+
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Print {name} once"
+msgstr "Print {name} once"
 
 #: src/features/printing/StartDialog.tsx
 msgid "Print {name} once on {printerName}"
@@ -12995,6 +13150,10 @@ msgstr "Print in several colours"
 msgid "Print in several colours: {partName}"
 msgstr "Print in several colours: {partName}"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Print on {pickedName}"
+msgstr "Print on {pickedName}"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintFlow.tsx
 msgid "Print on {printerName}"
@@ -13004,9 +13163,15 @@ msgstr "Print on {printerName}"
 msgid "Print on which printer?"
 msgstr "Print on which printer?"
 
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/OneOffFiles.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Print once"
 msgstr "Print once"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Print once…"
+msgstr "Print once…"
 
 #: src/features/notifications/kinds.tsx
 msgid "Print paused"
@@ -13079,6 +13244,10 @@ msgstr "printed {printed}, for {where}"
 #: src/features/production/StockView.tsx
 msgid "Printed parts waiting for an order, and parts held for one"
 msgstr "Printed parts waiting for an order, and parts held for one"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printed without a plate or parts. The farm keeps them until you delete them."
+msgstr "Printed without a plate or parts. The farm keeps them until you delete them."
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13186,6 +13355,7 @@ msgstr "Printer’s value"
 
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Printers"
@@ -13273,6 +13443,14 @@ msgstr "Printing from the manager is off for this printer on this server."
 #: src/features/printing/runText.ts
 msgid "printing from the manager is off on this server"
 msgstr "printing from the manager is off on this server"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printing on {printerName}"
+msgstr "Printing on {printerName}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printing on {printerName}, {percent} %"
+msgstr "Printing on {printerName}, {percent} %"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, has version {older}"
@@ -13885,6 +14063,10 @@ msgstr "Remove the tag {tag}"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
 msgstr "Remove the token"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Removed within the hour"
+msgstr "Removed within the hour"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Removed:"
@@ -14711,6 +14893,16 @@ msgstr "Server"
 msgid "Serves"
 msgstr "Serves"
 
+#: src/features/printing/PlatePicker.tsx
+msgctxt "a group of service plates"
+msgid "Service"
+msgstr "Service"
+
+#: src/features/production/bits.tsx
+msgctxt "a service plate"
+msgid "Service"
+msgstr "Service"
+
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -14718,6 +14910,14 @@ msgstr "Serves"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Service files"
 msgstr "Service files"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Service plate, no parts"
+msgstr "Service plate, no parts"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "service, no parts"
+msgstr "service, no parts"
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/control/ControlTab.tsx
@@ -15027,6 +15227,10 @@ msgstr "Sliced for {slicedFor}, sent through {sentThrough}."
 #: src/features/files/describe.tsx
 msgid "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
 msgstr "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Sliced for another printer profile, so it starts on no printer"
+msgstr "Sliced for another printer profile, so it starts on no printer"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Slicer"
@@ -15551,6 +15755,10 @@ msgstr "Starting a print"
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Starting at"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Starting on {printerName}"
+msgstr "Starting on {printerName}"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Starting…"
@@ -16267,6 +16475,14 @@ msgstr "The end must be in the future."
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
 msgstr "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "The farm cannot tell which printer profile this file is for."
+msgstr "The farm cannot tell which printer profile this file is for."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
+msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "The farm does not know that these suit this profile. You can still use one."
@@ -16511,6 +16727,10 @@ msgstr "The first print ends at <0>{clock}</0>"
 #: src/features/printer/PrinterPathLine.tsx
 msgid "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
 msgstr "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "The folder on the printers for one-off files, such as {example}."
+msgstr "The folder on the printers for one-off files, such as {example}."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -18256,6 +18476,10 @@ msgstr "This farm’s colours"
 msgid "This file is no longer among one-off files. Reload the page."
 msgstr "This file is no longer among one-off files. Reload the page."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "This file is no longer on the farm."
+msgstr "This file is no longer on the farm."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This file is not a farm archive."
 msgstr "This file is not a farm archive."
@@ -18434,6 +18658,10 @@ msgstr "This nozzle has its own bed size"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "this one would idle less by"
 msgstr "this one would idle less by"
+
+#: src/features/production/PlatesView.tsx
+msgid "This one-off file is no longer on the farm."
+msgstr "This one-off file is no longer on the farm."
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "This page is for administrators. Open it on your own phone or computer."
@@ -18634,6 +18862,10 @@ msgstr "Threshold, min"
 msgid "through {through}"
 msgstr "through {through}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "through the API"
+msgstr "through the API"
+
 #: src/features/settings/CameraAccessField.tsx
 msgid "Through the server"
 msgstr "Through the server"
@@ -18747,9 +18979,14 @@ msgstr "today"
 msgid "Today"
 msgstr "Today"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/locations/LocationsPanel.tsx
 msgid "today {time}"
 msgstr "today {time}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "today at {time}"
+msgstr "today at {time}"
 
 #: src/features/settings/lightTexts.ts
 msgid "Together with the printer"
@@ -19955,9 +20192,14 @@ msgstr "Yes, the spool on {0} was replaced"
 msgid "Yesterday"
 msgstr "Yesterday"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/locations/LocationsPanel.tsx
 msgid "yesterday {time}"
 msgstr "yesterday {time}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "yesterday at {time}"
+msgstr "yesterday at {time}"
 
 #: src/features/production/PlateBrowser.tsx
 #: src/features/production/PlateDetail.tsx

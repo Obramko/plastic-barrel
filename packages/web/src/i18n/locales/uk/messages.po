@@ -169,6 +169,11 @@ msgstr "{0, plural, one {також у черзі {list}} few {також у ч�
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {І ще # філамент.} few {І ще # філаменти.} many {І ще # філаментів.} other {І ще # філаменту.}}"
 
+#. placeholder {0}: file.printedCount
+#: src/features/files/OneOffFiles.tsx
+msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
+msgstr "{0, plural, =1 {Надруковано один раз, на {printerName} {ended}} one {Надруковано # раз, востаннє на {printerName} {ended}} few {Надруковано # рази, востаннє на {printerName} {ended}} many {Надруковано # разів, востаннє на {printerName} {ended}} other {Надруковано # разу, востаннє на {printerName} {ended}}}"
+
 #. placeholder {0}: run.doneFiles
 #: src/features/settings/RepackPanel.tsx
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
@@ -706,6 +711,10 @@ msgstr "{dayName}, проміжок {number}, до"
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
+msgstr "{days, plural, one {Видалиться через # день} few {Видалиться через # дні} many {Видалиться через # днів} other {Видалиться через # дня}}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
@@ -800,6 +809,10 @@ msgstr "{gives} за друк · {0}"
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "Придатних: {good} з {total}, у брак: {rejected}."
 
+#: src/features/printing/StartDialog.tsx
+msgid "{grams} g"
+msgstr "{grams} г"
+
 #: src/features/condition/columns.tsx
 msgid "{h} h"
 msgstr "{h} год"
@@ -890,6 +903,10 @@ msgstr "{index} з {count}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{inLine} in line"
 msgstr "у черзі: {inLine}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "{keepDays, plural, one {Printed without a plate or parts. The farm keeps them for # day after the last print.} other {Printed without a plate or parts. The farm keeps them for # days after the last print.}}"
+msgstr "{keepDays, plural, one {Друкуються без плити й деталей. Ферма тримає їх # день після останнього друку.} few {Друкуються без плити й деталей. Ферма тримає їх # дні після останнього друку.} many {Друкуються без плити й деталей. Ферма тримає їх # днів після останнього друку.} other {Друкуються без плити й деталей. Ферма тримає їх # дня після останнього друку.}}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -991,9 +1008,17 @@ msgstr "{mixed} оберта"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "{more, plural, other {Show # more}}"
+msgstr "{more, plural, other {Показати ще #}}"
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
 msgstr "{name} — дія на принтері"
+
+#: src/features/production/PlatesView.tsx
+msgid "{name} cannot be printed once now. Its row says why."
+msgstr "{name} зараз не можна надрукувати один раз. Чому — сказано в його рядку."
 
 #: src/features/archive/RestoreDialog.tsx
 msgid "{name} comes back without a place and needs a check before it prints on its own."
@@ -1219,10 +1244,6 @@ msgstr "{name}, {place}: {full}"
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, колір деталі: {colours}"
-
-#: src/features/printing/RunHistory.tsx
-msgid "{name}, no plate"
-msgstr "{name}, без плити"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}, priority {priority}"
@@ -1696,6 +1717,10 @@ msgstr "{temperature} °C"
 msgid "{tickedCount} of {total} ticked"
 msgstr "позначено {tickedCount} з {total}"
 
+#: src/features/printing/StartDialog.tsx
+msgid "{time}, {grams} g"
+msgstr "{time}, {grams} г"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "{time}, {grams} g, version {versionNumber}"
 msgstr "{time}, {grams} г, версія {versionNumber}"
@@ -1711,6 +1736,11 @@ msgstr "{title} · {printersText}, {needsText}"
 #: src/features/condition/columns.tsx
 msgid "{title} {left} g"
 msgstr "{title} {left} г"
+
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/RunHistory.tsx
+msgid "{title}, no plate"
+msgstr "{title}, без плити"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{total, plural, one {{have} of # printer} other {{have} of # printers}}"
@@ -1895,6 +1925,10 @@ msgstr "≈ {left} г залишилось"
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} г, потрібно {grams} г"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print."
+msgstr "0: разові файли лишаються, доки хтось їх не видалить. 30: файл видаляється через 30 днів після останнього друку."
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "0 measures it cold."
 msgstr "0 означає міряти холодним."
@@ -2014,11 +2048,13 @@ msgstr "Копія, що потрапить у чужі руки, не відк�
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "A day less"
 msgstr "На день менше"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "A day more"
 msgstr "На день більше"
 
@@ -2299,7 +2335,15 @@ msgstr "Разовий файл чекає на друк"
 
 #: src/features/printing/StartDialog.tsx
 msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
-msgstr "Разовий друк: без плити й без деталей. Він зʼявиться в історії {printerName}, і в менеджер нічого не копіюється."
+msgstr "Разовий друк: без плити й без деталей. Він з’явиться в історії {printerName}, і в менеджер нічого не копіюється."
+
+#: src/features/printing/StartDialog.tsx
+msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history."
+msgstr "Разовий друк: без плити й без деталей. Він з’явиться в історії {printerName}."
+
+#: src/features/printing/StartDialog.tsx
+msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history. The bed heats to {bed} °C before it starts."
+msgstr "Разовий друк: без плити й без деталей. Він з’явиться в історії {printerName}. Перед стартом стіл нагріється до {bed} °C."
 
 #: src/features/printing/Recount.tsx
 #: src/features/printing/runParts.ts
@@ -2578,6 +2622,10 @@ msgstr "На секунду більше"
 #: src/app/api.ts
 msgid "A service plate yields no part."
 msgstr "Сервісна плита не дає жодної деталі."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "A service plate, so the file gives no parts."
+msgstr "Сервісна плита, тож файл не дає деталей."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
@@ -4392,6 +4440,10 @@ msgstr "Перевіряємо архів…"
 msgid "Checking who holds this role…"
 msgstr "Перевіряємо, хто має цю роль…"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Checking…"
+msgstr "Перевіряємо…"
+
 #: src/ui/ColourChooser.tsx
 msgid "Choose a colour"
 msgstr "Виберіть колір"
@@ -5063,9 +5115,17 @@ msgstr "Виправити густину {correctingName}?"
 msgid "Corrected"
 msgstr "Виправлено"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Could not check this printer."
+msgstr "Не вдалося перевірити цей принтер."
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not compare the versions."
 msgstr "Не вдалося порівняти версії."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Could not delete the file."
+msgstr "Не вдалося видалити файл."
 
 #: src/features/production/FilamentsView.tsx
 msgid "Could not delete the profile."
@@ -5087,6 +5147,10 @@ msgstr "Не вдалося отримати код. Спробуйте ще р�
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Could not import from {printerName}."
 msgstr "Не вдалося імпортувати з {printerName}."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Could not keep the file as a one-off file."
+msgstr "Не вдалося залишити файл як разовий."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -5764,12 +5828,14 @@ msgstr "Видалити {0}"
 msgid "Delete {deletedName}?"
 msgstr "Видалити {deletedName}?"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Delete {deletingName}?"
 msgstr "Видалити {deletingName}?"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/files/OneOffFiles.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -5853,6 +5919,10 @@ msgstr "Видалити роль"
 #: src/features/access/RolesPanel.tsx
 msgid "Delete role {label}?"
 msgstr "Видалити роль {label}?"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Delete the file"
+msgstr "Видалити файл"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Delete the file of version {number}"
@@ -6703,6 +6773,10 @@ msgstr "Філамент {id}"
 msgid "filament change at a pause"
 msgstr "зміна філаменту на паузі"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Filament changes at a pause need a plate"
+msgstr "Заміна філаменту на паузі потребує плити"
+
 #: src/app/api.ts
 #: src/features/printing/refusals.ts
 msgid "Filament changes at a pause need a plate."
@@ -6963,6 +7037,10 @@ msgstr "Підлога"
 msgid "Folder"
 msgstr "Тека"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Folder for one-off files"
+msgstr "Тека для разових файлів"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Folder of {name}"
 msgstr "Тека принтера {name}"
@@ -7038,6 +7116,10 @@ msgstr "Для"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "Для «Знято, повторити» з принтера, бота й застосунку. Увімкнено: коли на котушці лишилося 40 г, плита на 55 г не повторюється, а сповіщення пояснює чому. Вимкнено: плита повторюється, а котушку ви заміните, коли вона закінчиться. Будь-яка інша причина й далі зупиняє повтор."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
+msgstr "Для друку, що не дає деталей, як-от прохід, який чистить стіл. Плита лишається сервісною назавжди."
 
 #: src/app/SignIn.tsx
 msgid "For a shared screen at the farm"
@@ -7135,6 +7217,11 @@ msgstr "Знайдено {found} із {total} котушок"
 msgid "Free"
 msgstr "Вільні"
 
+#: src/features/printing/PrinterChooser.tsx
+msgctxt "a printer"
+msgid "Free"
+msgstr "Вільний"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "free {days} {hours}"
 msgstr "вільно {days} {hours}"
@@ -7217,6 +7304,14 @@ msgstr "З {name} {release} ({license})"
 msgid "From {raised} to {cleared}"
 msgstr "З {raised} до {cleared}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "from {slicer}"
+msgstr "з {slicer}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from a printer"
+msgstr "з принтера"
+
 #: src/features/production/FilamentDensity.tsx
 msgid "From history, g/cm³"
 msgstr "З історії, г/см³"
@@ -7224,6 +7319,10 @@ msgstr "З історії, г/см³"
 #: src/features/production/FilamentDensity.tsx
 msgid "From history, g/cm³:"
 msgstr "З історії, г/см³:"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from the browser"
+msgstr "з браузера"
 
 #: src/features/settings/inheritedLabel.ts
 msgid "from the farm"
@@ -7313,6 +7412,10 @@ msgstr "З профілю"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the profile: {command}"
 msgstr "З профілю: {command}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "from the slicer"
+msgstr "зі слайсера"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "From the slicer address the file came through."
@@ -8381,9 +8484,17 @@ msgstr "старт потребує більше, ніж дає його дже�
 msgid "Keep {stored}"
 msgstr "Залишити {stored}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Keep as a one-off file"
+msgstr "Залишити як разовий файл"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Лишити відкритою"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Keep one-off files (days)"
+msgstr "Тримати разові файли (днів)"
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Keep printer and user names and addresses in the file"
@@ -8908,6 +9019,7 @@ msgstr "Лише прив’язати"
 msgid "Link the file"
 msgstr "Прив’язати файл"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Link to a plate…"
 msgstr "Привʼязати до плити…"
@@ -9182,6 +9294,10 @@ msgstr "Завантаження наступного обходу…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Loading the one-off files…"
+msgstr "Завантажуємо разові файли…"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
@@ -10715,6 +10831,10 @@ msgstr "Без місця"
 msgid "No places yet. Add the racks, tables and floor spots of the farm."
 msgstr "Місць ще немає. Додайте стелажі, столи й місця на підлозі."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "No plate and no parts. The file stays on the farm among one-off files."
+msgstr "Без плити й деталей. Файл лишиться на фермі серед разових файлів."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate can print on {printerName} now."
 msgstr "Зараз жодна плита не може друкуватися на {printerName}."
@@ -10756,6 +10876,10 @@ msgstr "Жодна плита цього замовлення не друкує�
 msgid "No plate with this name yet."
 msgstr "Плити з такою назвою ще немає."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "no plate, no parts"
+msgstr "без плити й деталей"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plates for {printerName}: {names}."
 msgstr "Без плит для {printerName}: {names}."
@@ -10788,6 +10912,10 @@ msgstr "Відколи принтер під’єднано, друку не б�
 #: src/features/printer/warningText.ts
 msgid "No print, but a heater or the motors are on"
 msgstr "Немає друку, але ввімкнено нагрівач або мотори"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "No printer has this file’s profile."
+msgstr "Жоден принтер не має профілю цього файлу."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "No printer has this plate’s profile yet."
@@ -11223,6 +11351,10 @@ msgstr "Немає на принтері; лишиться в списку, до
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Not printed yet"
+msgstr "Ще не друкувався"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Not quiet now."
 msgstr "Зараз не тихо."
@@ -11653,6 +11785,10 @@ msgstr "Увімкнено"
 msgid "on {0}"
 msgstr "на {0}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "on {date} at {time}"
+msgstr "{date} {time}"
+
 #: src/features/farm/NextVisit.tsx
 msgid "On a break until <0/>"
 msgstr "На перерві до <0/>"
@@ -11877,6 +12013,11 @@ msgstr "Окремі дні, що відрізняються від тижня {
 #: src/features/schedule/ExceptionsList.tsx
 msgid "One-off days that differ from your week: a day off, or extra hours."
 msgstr "Окремі дні, що відрізняються від вашого тижня: вихідний або додаткові години."
+
+#: src/features/files/OneOffFiles.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "One-off files"
+msgstr "Разові файли"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
@@ -12394,6 +12535,14 @@ msgstr "На паузі на {progress}%"
 msgid "Paused it yourself, to look at the print?"
 msgstr "Поставили паузу самі, щоб глянути на друк?"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "Paused on {printerName}"
+msgstr "Призупинено на {printerName}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Paused on {printerName}, {percent} %"
+msgstr "Призупинено на {printerName}, {percent} %"
+
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 msgid "Paused, filament stuck"
@@ -12838,6 +12987,7 @@ msgid "Previous printer: {name}"
 msgstr "Попередній принтер: {name}"
 
 #: src/features/control/PrintActions.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -12864,6 +13014,11 @@ msgstr "Друк"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Print {name}"
 msgstr "Друкувати «{name}»"
+
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Print {name} once"
+msgstr "Надрукувати {name} один раз"
 
 #: src/features/printing/StartDialog.tsx
 msgid "Print {name} once on {printerName}"
@@ -12995,6 +13150,10 @@ msgstr "Друк у кількох кольорах"
 msgid "Print in several colours: {partName}"
 msgstr "Друк у кількох кольорах: {partName}"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Print on {pickedName}"
+msgstr "Друкувати на {pickedName}"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintFlow.tsx
 msgid "Print on {printerName}"
@@ -13004,9 +13163,15 @@ msgstr "Друкувати на {printerName}"
 msgid "Print on which printer?"
 msgstr "На якому принтері друкувати?"
 
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/OneOffFiles.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Print once"
 msgstr "Надрукувати один раз"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Print once…"
+msgstr "Надрукувати один раз…"
 
 #: src/features/notifications/kinds.tsx
 msgid "Print paused"
@@ -13079,6 +13244,10 @@ msgstr "надруковано {printed}, для {where}"
 #: src/features/production/StockView.tsx
 msgid "Printed parts waiting for an order, and parts held for one"
 msgstr "Надруковані деталі, що чекають на замовлення, і деталі, закріплені за ним"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printed without a plate or parts. The farm keeps them until you delete them."
+msgstr "Друкуються без плити й деталей. Ферма тримає їх, доки ви їх не видалите."
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13186,6 +13355,7 @@ msgstr "Значення принтера"
 
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Printers"
@@ -13273,6 +13443,14 @@ msgstr "Друк із менеджера для цього принтера ви
 #: src/features/printing/runText.ts
 msgid "printing from the manager is off on this server"
 msgstr "друк із менеджера вимкнено на цьому сервері"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printing on {printerName}"
+msgstr "Друкується на {printerName}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Printing on {printerName}, {percent} %"
+msgstr "Друкується на {printerName}, {percent} %"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, has version {older}"
@@ -13885,6 +14063,10 @@ msgstr "Прибрати тег {tag}"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
 msgstr "Видалити токен"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Removed within the hour"
+msgstr "Видалиться протягом години"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Removed:"
@@ -14711,6 +14893,16 @@ msgstr "Сервер"
 msgid "Serves"
 msgstr "Обслуговує"
 
+#: src/features/printing/PlatePicker.tsx
+msgctxt "a group of service plates"
+msgid "Service"
+msgstr "Сервісні"
+
+#: src/features/production/bits.tsx
+msgctxt "a service plate"
+msgid "Service"
+msgstr "Сервісна"
+
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -14718,6 +14910,14 @@ msgstr "Обслуговує"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Service files"
 msgstr "Службові файли"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Service plate, no parts"
+msgstr "Сервісна плита, без деталей"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "service, no parts"
+msgstr "сервісна, без деталей"
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/control/ControlTab.tsx
@@ -15027,6 +15227,10 @@ msgstr "Нарізано для {slicedFor}, надіслано через {sent
 #: src/features/files/describe.tsx
 msgid "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
 msgstr "Нарізано для {slicedFor}, взято з {takenFrom} ({sentThrough})."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Sliced for another printer profile, so it starts on no printer"
+msgstr "Нарізаний для іншого профілю принтера, тому не запуститься на жодному принтері"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Slicer"
@@ -15551,6 +15755,10 @@ msgstr "Запуск друку"
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Починаючи з"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "Starting on {printerName}"
+msgstr "Запускається на {printerName}"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Starting…"
@@ -16267,6 +16475,14 @@ msgstr "Завершення має бути в майбутньому."
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
 msgstr "Ферма вже має Spoolman. Номери філаментів і котушок двох екземплярів Spoolman збігаються, тому ферма працює з одним."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "The farm cannot tell which printer profile this file is for."
+msgstr "Ферма не може визначити, для якого профілю принтера цей файл."
+
+#: src/features/files/OneOffFiles.tsx
+msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
+msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
@@ -16511,6 +16727,10 @@ msgstr "Найближчий друк закінчиться о <0>{clock}</0>"
 #: src/features/printer/PrinterPathLine.tsx
 msgid "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
 msgstr "Тека спільна, принтери: {sharers}. Префікс шляху й назви файлів цього принтера діють і там."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "The folder on the printers for one-off files, such as {example}."
+msgstr "Тека на принтерах для разових файлів, наприклад {example}."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -18256,6 +18476,10 @@ msgstr "Кольори ферми"
 msgid "This file is no longer among one-off files. Reload the page."
 msgstr "Цього файлу вже немає серед разових файлів. Перезавантажте сторінку."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "This file is no longer on the farm."
+msgstr "Цього файлу вже немає на фермі."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This file is not a farm archive."
 msgstr "Цей файл не архів ферми."
@@ -18434,6 +18658,10 @@ msgstr "Для цього сопла свій розмір столу"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "this one would idle less by"
 msgstr "ця дала б менше простою на"
+
+#: src/features/production/PlatesView.tsx
+msgid "This one-off file is no longer on the farm."
+msgstr "Цього разового файлу вже немає на фермі."
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "This page is for administrators. Open it on your own phone or computer."
@@ -18634,6 +18862,10 @@ msgstr "Поріг, хв"
 msgid "through {through}"
 msgstr "через {through}"
 
+#: src/features/files/OneOffFiles.tsx
+msgid "through the API"
+msgstr "через API"
+
 #: src/features/settings/CameraAccessField.tsx
 msgid "Through the server"
 msgstr "Через сервер"
@@ -18747,8 +18979,13 @@ msgstr "сьогодні"
 msgid "Today"
 msgstr "Сьогодні"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/locations/LocationsPanel.tsx
 msgid "today {time}"
+msgstr "сьогодні {time}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "today at {time}"
 msgstr "сьогодні {time}"
 
 #: src/features/settings/lightTexts.ts
@@ -19955,8 +20192,13 @@ msgstr "Так, котушку на {0} замінено"
 msgid "Yesterday"
 msgstr "Учора"
 
+#: src/features/files/OneOffFiles.tsx
 #: src/features/locations/LocationsPanel.tsx
 msgid "yesterday {time}"
+msgstr "вчора {time}"
+
+#: src/features/files/OneOffFiles.tsx
+msgid "yesterday at {time}"
 msgstr "вчора {time}"
 
 #: src/features/production/PlateBrowser.tsx

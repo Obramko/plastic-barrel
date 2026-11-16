@@ -136,25 +136,30 @@ async function linkCatWand(farm: DocsFarm): Promise<void> {
   await farm.t.slicerLinks.put(key, farm.catalog.plates.handles, null, farm.now());
 }
 
-/**
- * Sends plate 1 of the slicer project "Cat wand" through the admin's slicer address, as the
- * OrcaSlicer plugin does when its window picks "Wand handles x4" with **Remember for this slicer
- * plate** ticked and **New version right away** not: the file waits with the plate picked.
- */
-async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
-  const printerProfileId = await catTower(farm);
-  const { endpoint, key } = (await farm.send('admin', 'POST', '/api/slicer-endpoints', {
-    printerProfileId,
-  })) as { endpoint: { segment: string }; key: string };
+/** A fixture gcode of the core package, with a last line that makes its bytes its own. */
+function fixtureGcode(name: string, note: string): Uint8Array {
   const fixture = join(
     import.meta.dirname,
     '..',
     '..',
-    'packages/core/src/printing/fixtures/orca-wand-handles-one-slot.gcode',
+    'packages/core/src/printing/fixtures',
+    name,
   );
-  const gcode = new Uint8Array(
-    Buffer.concat([readFileSync(fixture), Buffer.from('; re-sliced for the docs\n')]),
-  );
+  return new Uint8Array(Buffer.concat([readFileSync(fixture), Buffer.from(`; ${note}\n`)]));
+}
+
+/**
+ * Opens the admin's slicer address for "Cat Tower 0.4" and answers a function that sends a file
+ * through it as the OrcaSlicer plugin does: a session with these fields, the bytes, the finish. It
+ * waits until the farm has read the file and answers the upload it made.
+ */
+async function slicerAddress(
+  farm: DocsFarm,
+): Promise<(name: string, gcode: Uint8Array, fields: object) => Promise<string>> {
+  const printerProfileId = await catTower(farm);
+  const { endpoint, key } = (await farm.send('admin', 'POST', '/api/slicer-endpoints', {
+    printerProfileId,
+  })) as { endpoint: { segment: string }; key: string };
   const slicer = async (method: string, path: string, body?: Uint8Array | object) => {
     const bytes = body instanceof Uint8Array;
     const answer = await fetch(new URL(`/slicer/${endpoint.segment}/farm/${path}`, farm.baseUrl), {
@@ -168,24 +173,180 @@ async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
       ...(body === undefined ? {} : { body: bytes ? body : JSON.stringify(body) }),
     });
     if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`);
-    return (await answer.json()) as { id: string; state: string };
+    return (await answer.json()) as {
+      id: string;
+      state: string;
+      result?: { uploadId?: string } | null;
+    };
   };
-  const { id } = await slicer('POST', 'sessions', {
-    name: 'Cat wand.gcode',
-    sizeBytes: gcode.length,
-    plainSizeBytes: gcode.length,
-    encoding: 'identity',
-    print: false,
-    slicerPlate: { projectName: 'Cat wand', plateKey: '#1' },
-    target: { plateId: farm.catalog.plates.handles },
-    autoVersion: false,
-    remember: true,
+  return async (name, gcode, fields) => {
+    const { id } = await slicer('POST', 'sessions', {
+      name,
+      sizeBytes: gcode.length,
+      plainSizeBytes: gcode.length,
+      encoding: 'identity',
+      ...fields,
+    });
+    await slicer('PATCH', `sessions/${id}?offset=0`, gcode);
+    await slicer('POST', `sessions/${id}/finish`);
+    let uploadId: string | undefined;
+    await until('the farm to read the file', async () => {
+      const session = await slicer('GET', `sessions/${id}`);
+      uploadId = session.result?.uploadId;
+      return session.state !== 'processing';
+    });
+    return uploadId ?? '';
+  };
+}
+
+/**
+ * Sends plate 1 of the slicer project "Cat wand" through the admin's slicer address, as the
+ * OrcaSlicer plugin does when its window picks "Wand handles x4" with **Remember for this slicer
+ * plate** ticked and **New version right away** not: the file waits with the plate picked.
+ */
+async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
+  const send = await slicerAddress(farm);
+  await send(
+    'Cat wand.gcode',
+    fixtureGcode('orca-wand-handles-one-slot.gcode', 're-sliced for the docs'),
+    {
+      print: false,
+      slicerPlate: { projectName: 'Cat wand', plateKey: '#1' },
+      target: { plateId: farm.catalog.plates.handles },
+      autoVersion: false,
+      remember: true,
+    },
+  );
+}
+
+/** Uploads a gcode as the browser does, as the admin, and answers the waiting upload. */
+async function uploadFromBrowser(farm: DocsFarm, name: string, gcode: Uint8Array): Promise<string> {
+  const answer = await farm.api(`/api/uploads?source=browser&name=${encodeURIComponent(name)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: gcode,
   });
-  await slicer('PATCH', `sessions/${id}?offset=0`, gcode);
-  await slicer('POST', `sessions/${id}/finish`);
-  await until('the farm to read the file', async () => {
-    return (await slicer('GET', `sessions/${id}`)).state !== 'processing';
+  if (!answer.ok) throw new Error(`Upload of ${name} answered ${answer.status}`);
+  const { result } = (await answer.json()) as { result: { upload?: { id: string } } };
+  return result.upload?.id ?? '';
+}
+
+/** Moves the time an upload came in, which the database sets on its own clock. */
+async function arrivedAt(farm: DocsFarm, uploadId: string, hoursAgo: number): Promise<void> {
+  await farm.t.database.db
+    .updateTable('plate_uploads')
+    .set({ created_at: new Date(farm.now().getTime() - hoursAgo * 3600_000) })
+    .where('id', '=', uploadId)
+    .execute();
+}
+
+/**
+ * Four one-off files on the Plates page: "Keychain cat" printing on Ginger, a laser mouse that
+ * needs a filament change at a pause and so starts nowhere, a whisker comb not printed yet and a
+ * cat bookmark printed three times, last on Luna.
+ */
+async function oneOffFiles(farm: DocsFarm): Promise<void> {
+  const { t } = farm;
+  const send = await slicerAddress(farm);
+  const once = { print: false, oneOff: { printerId: null } };
+  const hours = (n: number) => new Date(farm.now().getTime() - n * 3600_000);
+
+  const bookmark = await send(
+    'Cat bookmark.gcode',
+    fixtureGcode('orca-wand-handles-one-slot.gcode', 'a cat bookmark'),
+    once,
+  );
+  await arrivedAt(farm, bookmark, 20);
+  // Printed three times: twice on Tom yesterday, and on Luna this morning.
+  for (const [printer, start, end] of [
+    ['Tom', 19, 17],
+    ['Tom', 16, 14],
+    ['Luna', 3, 5 / 6],
+  ] as const) {
+    await t.runs.create({
+      printerId: farm.printerIds[printer],
+      printerName: printer,
+      versionId: null,
+      uploadId: bookmark,
+      source: 'manager',
+      startedBy: null,
+      path: 'One-off/Cat bookmark.gcode',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: hours(start),
+      ended: { outcome: 'complete', at: hours(end), printedS: Math.round((start - end) * 3600) },
+    });
+  }
+
+  const comb = await uploadFromBrowser(
+    farm,
+    'Whisker comb.gcode',
+    fixtureGcode('orca-wand-handles-one-slot.gcode', 'a whisker comb'),
+  );
+  await farm.send('admin', 'POST', `/api/uploads/${comb}/one-off`);
+  await arrivedAt(farm, comb, 1.5);
+
+  const mouse = await send(
+    'Laser mouse two colours.gcode',
+    fixtureGcode('prusa-laser-mouse-pause-change.gcode', 'two colours'),
+    once,
+  );
+  await arrivedAt(farm, mouse, 0.75);
+
+  const keychain = await send(
+    'Keychain cat.gcode',
+    fixtureGcode('orca-wand-handles-one-slot.gcode', 'a keychain cat'),
+    once,
+  );
+  await arrivedAt(farm, keychain, 0.5);
+  // Printing on Ginger, 34 % of the way through (2448 s of two hours).
+  const printerId = farm.printerIds.Ginger;
+  const sim = farm.sims.Ginger;
+  const path = 'One-off/Keychain cat.gcode';
+  sim.files.put(path, new Uint8Array(4));
+  sim.setFileMetadata(path, { estimated_time: 2 * 3600 });
+  const run = await t.runs.create({
+    printerId,
+    printerName: 'Ginger',
+    versionId: null,
+    uploadId: keychain,
+    source: 'manager',
+    startedBy: null,
+    path,
+    state: 'starting',
+    yields: {},
+    allocation: [],
+    slots: [],
+    overrides: { block: null, overBudget: false },
+    at: t.clock.now(),
   });
+  await t.hooks.runChanged.promise({ runId: run.id, printerId });
+  sim.startPrint(path);
+  await until(
+    'the keychain to print',
+    async () => (await t.runs.get(run.id))?.state === 'printing',
+  );
+  sim.setStatus({
+    print_stats: { state: 'printing', filename: path, print_duration: 2448 },
+    heater_bed: { temperature: 60, target: 60, power: 0.3 },
+    extruder: { temperature: 215, target: 215, power: 0.4 },
+    virtual_sdcard: { progress: 0.34 },
+  });
+  await until('Ginger to be a third through', () => {
+    return t.farm.view(printerId)?.snapshot.job.printDurationS === 2448;
+  });
+}
+
+/** A file dropped in the browser that waits to be linked: a pass that cleans the bed. */
+async function bedSweepWaits(farm: DocsFarm): Promise<void> {
+  await uploadFromBrowser(
+    farm,
+    'Bed sweep.gcode',
+    fixtureGcode('orca-wand-handles-one-slot.gcode', 'a bed sweep'),
+  );
 }
 
 /** Clicks the button whose name matches, in either language, and waits for its menu. */
@@ -472,6 +633,38 @@ export const shots: readonly Shot[] = [
     crop: '[role="dialog"]',
     setUp: sendCatWandFromSlicer,
     prepare: press(/^(Link…|Прив’язати…)$/),
+  },
+
+  // Plain printing: one-off files and service plates.
+  {
+    name: 'one-off-files',
+    route: '/plates',
+    viewport: 'desktop',
+    crop: 'section:has(h2:text-matches("^(One-off files|Разові файли)$"))',
+    setUp: oneOffFiles,
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(Printing on Ginger|Друкується на Ginger)/).waitFor();
+    },
+  },
+  {
+    // A new plate with the service box ticked, and the list open on Print once below it.
+    name: 'link-file-print-once',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 1400,
+    crop: '[role="dialog"]',
+    setUp: bedSweepWaits,
+    prepare: async (farm, page) => {
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      // The button's name is its label and the field's: "Show the plates Plate".
+      const showPlates = page.getByRole('button', { name: /^(Show the plates|Показати плити)/ });
+      await showPlates.click();
+      await page.getByRole('option', { name: /^(A new plate|Нова плита)/ }).click();
+      // The box itself is hidden under its drawing; a person clicks its words.
+      await page.getByText(/^(Service plate, no parts|Сервісна плита, без деталей)$/).click();
+      await showPlates.click();
+      await page.getByRole('option', { name: /^(Print once|Надрукувати один раз)/ }).waitFor();
+    },
   },
 
   // The kiosk on the wall.

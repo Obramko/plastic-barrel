@@ -82,6 +82,10 @@ export interface OneOffUpload {
   } | null;
   /** The ended run that ended last; null when none has ended. */
   lastRun: { endedAt: Date; printerName: string } | null;
+  /** The runs that ended complete: a cancelled or failed run did not print the file. */
+  printedCount: number;
+  /** The complete run that ended last; null when none has. */
+  lastPrinted: { endedAt: Date; printerName: string } | null;
 }
 
 /** A decision on an upload that is no longer waiting. */
@@ -362,6 +366,7 @@ export class PlateUploadRepository {
         'printer_id',
         'printer_name',
         'state',
+        'outcome',
         'created_at',
         'reached_at',
       ])
@@ -376,6 +381,8 @@ export class PlateUploadRepository {
       const own = runs.filter((run) => run.upload_id === upload.id);
       const open = own.find((run) => run.state !== 'ended');
       let lastRun: OneOffUpload['lastRun'] = null;
+      let lastPrinted: OneOffUpload['lastPrinted'] = null;
+      let printedCount = 0;
       for (const run of own) {
         if (run.state !== 'ended') continue;
         const reached = (run.reached_at as Record<string, string>).ended;
@@ -383,10 +390,17 @@ export class PlateUploadRepository {
         if (lastRun === null || endedAt >= lastRun.endedAt) {
           lastRun = { endedAt, printerName: run.printer_name };
         }
+        if (run.outcome !== 'complete') continue;
+        printedCount += 1;
+        if (lastPrinted === null || endedAt >= lastPrinted.endedAt) {
+          lastPrinted = { endedAt, printerName: run.printer_name };
+        }
       }
       return {
         upload,
         runCount: own.length,
+        printedCount,
+        lastPrinted,
         openRun:
           open === undefined
             ? null

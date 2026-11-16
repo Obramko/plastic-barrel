@@ -22,6 +22,8 @@ export interface PlateOption {
   name: string;
   /** The version the file becomes; null for "A new plate". */
   next: number | null;
+  /** Said beside a choice that is no version, such as "no plate, no parts". */
+  note?: string;
 }
 
 export interface PlateSection {
@@ -80,11 +82,11 @@ export function PlateCombo({
         <Input
           spellCheck={false}
           autoComplete="off"
-          className="min-h-10 min-w-0 grow border-0 bg-transparent px-3 text-text outline-none"
+          className="min-h-11 min-w-0 grow border-0 bg-transparent px-3 text-label text-text outline-none desk:min-h-10 desk:text-body"
         />
         <Button
           aria-label={t`Show the plates`}
-          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted"
+          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted desk:size-10"
         >
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
@@ -104,6 +106,10 @@ export function PlateCombo({
               <Collection items={section.plates}>
                 {(plate) => {
                   const next = plate.next;
+                  const aside = [
+                    ...(plate.note === undefined ? [] : [plate.note]),
+                    ...(next === null ? [] : [t`becomes version ${next}`]),
+                  ].join(' · ');
                   return (
                     <ListBoxItem
                       id={plate.id}
@@ -111,8 +117,8 @@ export function PlateCombo({
                       className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-control px-3 py-1.5 text-text outline-none data-[focused]:bg-surface-hover data-[selected]:bg-brass-tint data-[selected]:text-brass-hi"
                     >
                       <span className="min-w-0 break-words font-medium">{plate.name}</span>
-                      {next !== null && (
-                        <span className="shrink-0 text-meta text-muted">{t`becomes version ${next}`}</span>
+                      {aside !== '' && (
+                        <span className="shrink-0 text-meta text-muted">{aside}</span>
                       )}
                     </ListBoxItem>
                   );

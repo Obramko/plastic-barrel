@@ -135,6 +135,9 @@ const Overrun = Nullable(
 const PlateChoice = Type.Object({
   plateId: Type.String({ format: 'uuid' }),
   plateName: Type.String(),
+  service: Type.Boolean({
+    description: 'A service plate: it yields no parts and no order needs it (plain printing 9).',
+  }),
   versionId: Type.String({ format: 'uuid' }),
   versionNumber: Type.Integer(),
   thumbnailUrl: Nullable(Type.String()),
@@ -739,6 +742,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         printable.push({
           plateId: plate.id,
           plateName: plate.name,
+          service: plate.service,
           versionId: version.id,
           versionNumber: version.number,
           thumbnailUrl:

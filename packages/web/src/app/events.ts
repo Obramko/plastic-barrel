@@ -7,7 +7,7 @@ import {
   type Receiving,
   withReport,
 } from '../features/files/distribution.ts';
-import { IMPORTS_KEY, UPLOADS_KEY } from '../features/files/queries.ts';
+import { IMPORTS_KEY, ONE_OFF_KEY, UPLOADS_KEY } from '../features/files/queries.ts';
 import {
   PRINT_RUNS_KEY,
   PRINT_START_KEY,
@@ -370,9 +370,11 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
         } else if (message.type === 'upload_changed') {
-          // A file came in, was linked or discarded: the list and the badge read again.
+          // A file came in, was linked or discarded: the list and the badge read again, and so do
+          // the runs, whose Repeat follows a one-off file and whose plate follows a link.
           void queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
           void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+          void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
         } else if (message.type === 'import_changed') {
           void queryClient.invalidateQueries({ queryKey: IMPORTS_KEY });
         } else if (message.type === 'distribution_changed') {
@@ -392,6 +394,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           if (upload === undefined) {
             void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
             void queryClient.invalidateQueries({ queryKey: PRINT_START_KEY });
+            // A one-off file's row says what its runs did.
+            void queryClient.invalidateQueries({ queryKey: ONE_OFF_KEY });
           } else {
             queryClient.setQueryData<UploadReports>(UPLOAD_REPORTS_KEY, (reports) => ({
               ...reports,

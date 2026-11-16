@@ -15,7 +15,7 @@ import { PlatePicture } from './PlatePicture.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
 import { usePartNames } from './runParts.ts';
-import { runPlate } from './runPlate.ts';
+import { runFileName, runFileTitle, runOneOff, runPlate, runThumbnail } from './runPlate.ts';
 import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
 
 const SHOWN = 10;
@@ -91,7 +91,8 @@ function RunRow({
   const [changing, setChanging] = useState(false);
   const [binding, setBinding] = useState(false);
   const [repeating, setRepeating] = useState(false);
-  const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
+  const name = runFileName(run);
+  const title = runFileTitle(run);
   const plateName = run.plate?.name ?? '';
   const versionNumber = run.plate?.versionNumber ?? 0;
   const when = runTime(run);
@@ -101,10 +102,12 @@ function RunRow({
   // What the run rejected, in the parts it landed: the numbers a person with no permission reads.
   const rejected = Object.entries(run.rejects).filter(([, count]) => count > 0);
   const what =
-    run.plate === null ? t`${name}, no plate` : t`${plateName}, version ${versionNumber}`;
+    run.plate === null ? t`${title}, no plate` : t`${plateName}, version ${versionNumber}`;
   const target = runPlate(run);
+  const oneOff = runOneOff(run);
   const { printerId } = run;
-  const repeat = onPrinter && canStart && target !== null && printerId !== null;
+  const repeat =
+    onPrinter && canStart && (target !== null || oneOff !== null) && printerId !== null;
   const binds = decide && canBind(run);
   const changes = decide && canChangeRejects(run);
   const places = onPrinter ? PLACES.printer : PLACES.list;
@@ -115,7 +118,7 @@ function RunRow({
       className={`grid gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${rowColumns(onPrinter, repeat, buttonColumn)}`}
     >
       {onPrinter && (
-        <PlatePicture url={target?.thumbnailUrl ?? null} className={`size-14 ${places.picture}`} />
+        <PlatePicture url={runThumbnail(run)} className={`size-14 ${places.picture}`} />
       )}
       <span className={`flex min-w-0 flex-col ${places.name}`}>
         <span className="[overflow-wrap:anywhere] font-medium">
@@ -205,10 +208,11 @@ function RunRow({
       )}
       {changing && <ChangeRejectsDialog run={run} onClose={() => setChanging(false)} />}
       {binding && <BindRunDialog run={run} onClose={() => setBinding(false)} />}
-      {repeating && target !== null && printerId !== null && (
+      {repeating && printerId !== null && (target !== null || oneOff !== null) && (
         <PrintFlow
           printerId={printerId}
-          startWithPlate={target}
+          {...(target !== null ? { startWithPlate: target } : {})}
+          {...(oneOff !== null ? { startWithUpload: oneOff } : {})}
           onClose={() => setRepeating(false)}
         />
       )}

@@ -30,10 +30,13 @@ export const UPLOAD_REPORTS_KEY = ['print-run-uploads'] as const;
 
 async function read<T>(
   request: string,
-  call: Promise<{ data?: T; response: Response }>,
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const { data, response } = await call;
-  if (data === undefined) throw new ApiError(request, response.status);
+  const { data, error, response } = await call;
+  if (data === undefined) {
+    const code = (error as { code?: unknown } | undefined)?.code;
+    throw new ApiError(request, response.status, typeof code === 'string' ? code : null);
+  }
   return data;
 }
 
@@ -48,11 +51,17 @@ export function printerPlatesQuery(api: Api, printerId: string) {
   });
 }
 
-/** The preview of a version (`versionId`) or of a file on the printer (`path`). */
+/**
+ * The preview of a version (`versionId`), of a file on the printer (`path`) or of a one-off file
+ * the farm keeps (`uploadId`).
+ */
 export function startPreviewQuery(
   api: Api,
   printerId: string,
-  target: { versionId: string; orderId?: string; spools?: string } | { path: string },
+  target:
+    | { versionId: string; orderId?: string; spools?: string }
+    | { path: string }
+    | { uploadId: string; spools?: string },
 ) {
   return queryOptions({
     queryKey: [...PRINT_START_KEY, printerId, 'preview', target],

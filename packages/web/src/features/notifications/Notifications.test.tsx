@@ -591,6 +591,32 @@ describe('notifications', () => {
     },
   );
 
+  it('leads from a one-off file that waits to its Print once on the plates page', async () => {
+    renderNotifications(
+      serve([
+        notification({
+          id: idFor(9, 4),
+          kind: 'one_off_waiting',
+          printerId: null,
+          printerName: '',
+          upload: {
+            uploadId: 'u7',
+            fileName: 'Keychain cat.gcode',
+            plateId: null,
+            plateName: null,
+            versionNumber: null,
+            slicer: 'OrcaSlicer',
+            reasons: [],
+            mismatch: null,
+            printRequested: false,
+          },
+        }),
+      ]),
+    );
+    const link = await screen.findByRole('link', { name: /Keychain cat\.gcode waits/ });
+    expect(link).toHaveAttribute('href', '/plates?printOnce=u7');
+  });
+
   it('names the day of a hold end that is not today', async () => {
     renderNotifications(
       serve([

@@ -23,6 +23,8 @@ export interface PlateGroup {
   /** Null for the plates of no product, and for a batch, which `need` names. */
   title: string | null;
   need: Need | null;
+  /** The service plates, which yield nothing and come after the plates that are needed. */
+  service: boolean;
   choices: PlateChoice[];
 }
 
@@ -70,9 +72,29 @@ export function sortChoices(
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
-/** The groups of a tab; "all" is one group without a heading. */
+/**
+ * The groups of a tab; "all" is one group without a heading. Service plates (plain printing 9.3) give
+ * no part, so every other tab lists them last, in a group of their own.
+ */
 export function groupPlates(
   tab: PlateTab,
+  all: readonly PlateChoice[],
+  needs: readonly Need[],
+  filters: Filters,
+): PlateGroup[] {
+  if (tab === 'all')
+    return [{ key: 'all', title: '', need: null, service: false, choices: [...all] }];
+  const choices = all.filter((choice) => !choice.service);
+  const service = all.filter((choice) => choice.service);
+  const serviceGroup: PlateGroup[] =
+    service.length === 0
+      ? []
+      : [{ key: 'service', title: null, need: null, service: true, choices: service }];
+  return [...neededGroups(tab, choices, needs, filters), ...serviceGroup];
+}
+
+function neededGroups(
+  tab: Exclude<PlateTab, 'all'>,
   choices: readonly PlateChoice[],
   needs: readonly Need[],
   filters: Filters,
@@ -88,12 +110,12 @@ export function groupPlates(
         key: need.batchId,
         title: null,
         need,
+        service: false,
         choices: choices.filter((choice) =>
           choice.parts.some((part) => need.parts.some((entry) => entry.partId === part.partId)),
         ),
       }));
   }
-  if (tab === 'all') return [{ key: 'all', title: '', need: null, choices: [...choices] }];
   const entries = (choice: PlateChoice) =>
     tab === 'products'
       ? choice.products
@@ -103,12 +125,13 @@ export function groupPlates(
     key: entry.id,
     title: entry.name as string | null,
     need: null,
+    service: false,
     choices: choices.filter((choice) => entries(choice).some((own) => own.id === entry.id)),
   }));
   const rest = choices.filter((choice) => entries(choice).length === 0);
   return rest.length === 0
     ? groups
-    : [...groups, { key: 'none', title: null, need: null, choices: rest }];
+    : [...groups, { key: 'none', title: null, need: null, service: false, choices: rest }];
 }
 
 const has = (text: string, needle: string) => text.toLocaleLowerCase().includes(needle);

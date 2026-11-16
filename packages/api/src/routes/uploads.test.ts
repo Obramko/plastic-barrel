@@ -423,6 +423,7 @@ describe('upload routes', () => {
           upload_id: uploadId,
           path: 'One-off/file.gcode',
           state,
+          outcome: state === 'ended' ? (name === 'Luna' ? 'cancelled' : 'complete') : null,
           yields: '{}',
           reached_at: JSON.stringify(endedAt === undefined ? {} : { ended: endedAt }),
           created_at: new Date('2026-11-05T09:00:00Z'),
@@ -451,17 +452,23 @@ describe('upload routes', () => {
       sentByName: 'mittens',
       profile: { id: catTower, name: 'Cat Tower 0.4' },
       thumbnailUrl: `/api/uploads/${never}/thumbnail`,
+      slicer: 'OrcaSlicer',
       runCount: 0,
+      printedCount: 0,
+      lastPrinted: null,
       openRun: null,
       lastRun: null,
       cannotStart: null,
       removeAt: null,
     });
     expect(item(never).createdAt).toEqual(expect.any(String));
+    // The run on Luna was cancelled: it ran, but did not print.
     expect(item(printed)).toMatchObject({
       runCount: 2,
+      printedCount: 1,
       openRun: null,
       lastRun: { endedAt: '2026-11-09T08:00:00.000Z', printerName: 'Luna' },
+      lastPrinted: { endedAt: '2026-11-07T08:00:00.000Z', printerName: 'Mittens' },
     });
     expect(item(open)).toMatchObject({
       runCount: 1,

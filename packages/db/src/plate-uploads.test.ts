@@ -131,7 +131,13 @@ async function usesOf(id: string) {
 /** A run of an upload (or of none), written straight in: starting a one-off print is not this file's job. */
 async function addRun(
   uploadId: string | null,
-  run: { state: string; printerName?: string; path?: string; endedAt?: string },
+  run: {
+    state: string;
+    printerName?: string;
+    path?: string;
+    endedAt?: string;
+    outcome?: 'complete' | 'cancelled' | 'error';
+  },
 ): Promise<string> {
   const row = await test.db
     .insertInto('print_runs')
@@ -143,6 +149,7 @@ async function addRun(
       upload_id: uploadId,
       path: run.path ?? 'One-off/file.gcode',
       state: run.state,
+      outcome: run.outcome ?? null,
       yields: '{}',
       reached_at: JSON.stringify(run.endedAt === undefined ? {} : { ended: run.endedAt }),
       created_at: new Date('2026-11-05T09:00:00Z'),
@@ -310,6 +317,47 @@ describe('PlateUploadRepository', () => {
       runCount: 1,
       lastRun: null,
       openRun: { id: openRun, printerName: 'Tiger', state: 'printing' },
+    });
+  });
+
+  it('counts only the complete runs of a one-off file as printed', async () => {
+    const tried = await uploads.makeOneOff(
+      (await upload('; printed once, cancelled after\n', { originalName: 'Tried.gcode' })).id,
+      whiskers,
+    );
+    const failed = await uploads.makeOneOff(
+      (await upload('; never printed through\n', { originalName: 'Failed.gcode' })).id,
+      whiskers,
+    );
+    await addRun(tried.id, {
+      state: 'ended',
+      outcome: 'complete',
+      printerName: 'Mittens',
+      endedAt: '2026-11-07T08:00:00Z',
+    });
+    await addRun(tried.id, {
+      state: 'ended',
+      outcome: 'cancelled',
+      printerName: 'Luna',
+      endedAt: '2026-11-09T08:00:00Z',
+    });
+    await addRun(failed.id, {
+      state: 'ended',
+      outcome: 'error',
+      printerName: 'Tiger',
+      endedAt: '2026-11-08T08:00:00Z',
+    });
+    const byId = new Map((await uploads.listOneOff()).map((item) => [item.upload.id, item]));
+    expect(byId.get(tried.id)).toMatchObject({
+      runCount: 2,
+      printedCount: 1,
+      lastRun: { printerName: 'Luna' },
+      lastPrinted: { endedAt: new Date('2026-11-07T08:00:00Z'), printerName: 'Mittens' },
+    });
+    expect(byId.get(failed.id)).toMatchObject({
+      runCount: 1,
+      printedCount: 0,
+      lastPrinted: null,
     });
   });
 

@@ -48,11 +48,15 @@ export function ProductPage() {
 }
 
 export function PlatesPage() {
-  const { link, profile } = useSearch({ from: '/plates' });
+  const { link, profile, printOnce } = useSearch({ from: '/plates' });
   const { t } = useLingui();
   return (
     <RequireView permission="catalog.view" title={t`Plates`}>
-      <PlatesView linkId={link ?? null} profileId={profile ?? null} />
+      <PlatesView
+        linkId={link ?? null}
+        profileId={profile ?? null}
+        printOnceId={printOnce ?? null}
+      />
     </RequireView>
   );
 }

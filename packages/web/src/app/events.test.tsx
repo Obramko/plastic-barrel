@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DETAILS_COUNT_KEY, DETAILS_KEY } from '../features/printing/queries.ts';
+import { ONE_OFF_KEY } from '../features/files/queries.ts';
+import { DETAILS_COUNT_KEY, DETAILS_KEY, PRINT_RUNS_KEY } from '../features/printing/queries.ts';
 import { ORDERS_KEY } from '../features/production/queries.ts';
 import { SCHEDULER_DECISIONS_KEY, SCHEDULER_MODE_KEY } from '../features/scheduler/queries.ts';
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
@@ -391,6 +392,25 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(DETAILS_COUNT_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
+  });
+
+  it('makes the one-off files stale when a run changes or a file comes or goes', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(ONE_OFF_KEY, []);
+    act(() => sockets[0]?.send({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
+    expect(queryClient.getQueryState(ONE_OFF_KEY)?.isInvalidated).toBe(true);
+    queryClient.setQueryData(ONE_OFF_KEY, []);
+    act(() => sockets[0]?.send({ type: 'upload_changed', waiting: 0 }));
+    expect(queryClient.getQueryState(ONE_OFF_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('makes the runs stale when a file is linked or deleted, so Repeat follows its file', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData([...PRINT_RUNS_KEY, 'printer-1'], []);
+    act(() => sockets[0]?.send({ type: 'upload_changed', waiting: 0 }));
+    expect(queryClient.getQueryState([...PRINT_RUNS_KEY, 'printer-1'])?.isInvalidated).toBe(true);
   });
 
   it('makes the lights of the printers a light serves stale, and no others', () => {

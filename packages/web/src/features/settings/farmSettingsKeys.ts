@@ -61,6 +61,8 @@ export const FILES_TAB_KEYS = [
   'printerPathTemplate',
   'printerPathPrefix',
   'sharedFolderName',
+  'oneOffKeepDays',
+  'oneOffFolderName',
   'plateAutoVersion',
   'plateNameModel',
   'plateNameProfile',

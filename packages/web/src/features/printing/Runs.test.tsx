@@ -302,6 +302,48 @@ describe('a run on the printer’s page', () => {
     expect(await screen.findByText('calibration-cube.gcode, no plate')).toBeInTheDocument();
   });
 
+  describe('a one-off file', () => {
+    const ONE_OFF = '00000000-0000-4000-8000-0000000f0001';
+    const once = (change: Partial<PrintRun> = {}) =>
+      run({
+        versionId: null,
+        uploadId: ONE_OFF,
+        uploadKept: true,
+        plate: null,
+        allocation: [],
+        path: 'One-off/Keychain cat.gcode',
+        state: 'ended',
+        outcome: 'complete',
+        ...change,
+      });
+
+    it('is named by its file without .gcode, with no plate, and its picture', async () => {
+      renderInApp(<RunHistory printerId={LUNA} />, { fetch: serve([], [once()]), clock: clock() });
+      expect(await screen.findByText('Keychain cat, no plate')).toBeInTheDocument();
+      expect(screen.getByText('no parts')).toBeInTheDocument();
+      expect(document.querySelector('img')).toHaveAttribute(
+        'src',
+        `/api/uploads/${ONE_OFF}/thumbnail`,
+      );
+    });
+
+    it('offers Repeat while the farm keeps the file', async () => {
+      renderInApp(<RunHistory printerId={LUNA} />, { fetch: serve([], [once()]), clock: clock() });
+      expect(
+        await screen.findByRole('button', { name: /^Repeat Keychain cat, no plate/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the row without Repeat once the file is gone', async () => {
+      renderInApp(<RunHistory printerId={LUNA} />, {
+        fetch: serve([], [once({ uploadKept: false })]),
+        clock: clock(),
+      });
+      expect(await screen.findByText('Keychain cat, no plate')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Repeat/ })).toBeNull();
+    });
+  });
+
   it('the table shows Heating the bed 48/60 °C as the tile does', async () => {
     renderInApp(
       <PrinterTable

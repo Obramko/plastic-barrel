@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import type { SchedulerPlate } from '@plastic-barrel/core';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fixture, type PrintFarm, printFarm, until } from '../print-test-support.ts';
 
@@ -111,6 +113,36 @@ describe('start routes', () => {
       }),
     ]);
     expect(answer.json().hurdles).toEqual([]);
+  });
+
+  it('the plates of a printer say which are service plates', async () => {
+    const { id } = await farm.addPrinter('Cleaner');
+    const sweep = await farm.t.plates.create({
+      name: 'Bed sweep',
+      printerProfileId: farm.catTower,
+      requiredTags: [],
+      service: true,
+    });
+    const version = await farm.t.plates.addVersion(sweep.id, {
+      yields: {},
+      slots: [{ slot: 0, filamentProfileId: farm.pla, grams: 3 }],
+      bedTempC: 60,
+      durationS: 300,
+    });
+    const stored = await farm.t.files.put(
+      Readable.from([fixture('orca-wand-handles-one-slot.gcode')]),
+      GCODE_KIND,
+    );
+    await farm.t.bookStore.database.transaction().execute(async (trx) => {
+      await farm.t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
+    });
+    const answer = await send('GET', `/api/printers/${id}/plates`, operator);
+    expect(answer.json().printable).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ plateName: 'Wand handles x4', service: false }),
+        expect.objectContaining({ plateName: 'Bed sweep', service: true, parts: [] }),
+      ]),
+    );
   });
 
   it('a start preview proposes lines and shows no refusal on a free printer', async () => {

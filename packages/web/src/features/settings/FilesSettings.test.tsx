@@ -11,6 +11,8 @@ const FARM = {
   printerPathTemplate: '{customer}/{plate} v{version}',
   printerPathPrefix: '',
   sharedFolderName: 'Shared',
+  oneOffKeepDays: 0,
+  oneOffFolderName: 'One-off',
   plateAutoVersion: 'on',
   filesAutoDistribute: 'off',
   printerUploadConcurrency: 2,
@@ -31,6 +33,7 @@ function open() {
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/auth/me')
       return { status: 200, body: me({ permissions: ['settings.manage'] }) };
+    if (path === '/api/one-off-files') return { status: 200, body: [] };
     if (path === '/api/files/repack') {
       return {
         status: 200,
@@ -57,6 +60,7 @@ describe('the Files settings', () => {
     for (const section of [
       'Paths on printers',
       'New files',
+      'One-off files',
       'Sending to printers',
       'Storage',
       'Compression',
@@ -95,6 +99,48 @@ describe('the Files settings', () => {
         path: '/api/settings/farm',
         body: { fileBackendImage: 'database', fileBackendGcode: 'database', fileReserveMiB: 512 },
       }),
+    );
+  });
+
+  it('sets how long one-off files stay and their folder on printers', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'One-off files' }));
+    const days = screen.getByRole('textbox', { name: 'Keep one-off files (days)' });
+    expect(days).toHaveValue('0');
+    expect(days).toHaveAccessibleDescription(
+      '0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print.',
+    );
+    const folder = screen.getByRole('textbox', { name: 'Folder for one-off files' });
+    expect(folder).toHaveAccessibleDescription(
+      'The folder on the printers for one-off files, such as One-off/Keychain cat.gcode.',
+    );
+    await user.clear(days);
+    await user.type(days, '30');
+    await user.clear(folder);
+    await user.type(folder, 'Once');
+    expect(folder).toHaveAccessibleDescription(
+      'The folder on the printers for one-off files, such as Once/Keychain cat.gcode.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { oneOffKeepDays: 30, oneOffFolderName: 'Once' },
+      }),
+    );
+  });
+
+  it('shows the folder as the printers get it, a slash made a dash', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: 'One-off files' }));
+    const folder = screen.getByRole('textbox', { name: 'Folder for one-off files' });
+    await user.clear(folder);
+    await user.type(folder, 'Cats/Once');
+    expect(folder).toHaveAccessibleDescription(
+      'The folder on the printers for one-off files, such as Cats-Once/Keychain cat.gcode.',
     );
   });
 

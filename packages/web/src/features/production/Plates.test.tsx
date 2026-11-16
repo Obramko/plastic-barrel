@@ -183,10 +183,34 @@ function kittenPlate() {
   };
 }
 
-function serve(user: Me = manager, options: { kitten?: boolean; orders?: unknown[] } = {}) {
-  let list: Array<ReturnType<typeof plates>[number] | ReturnType<typeof kittenPlate>> = [
+const SWEEP = '00000000-0000-4000-8000-00000000c004';
+
+/** A service plate: a pass that cleans the bed, which gives no part. */
+function sweepPlate() {
+  return {
+    ...kittenPlate(),
+    id: SWEEP,
+    name: 'Bed sweep',
+    printerProfileId: CAT_PRINTER.id,
+    service: true,
+    versions: [
+      version(1, { yields: {}, slots: [[1, 3]], roles: [], hasFile: true, durationS: 300 }),
+    ],
+  };
+}
+
+function serve(
+  user: Me = manager,
+  options: { kitten?: boolean; orders?: unknown[]; sweep?: boolean } = {},
+) {
+  let list: Array<
+    | ReturnType<typeof plates>[number]
+    | ReturnType<typeof kittenPlate>
+    | ReturnType<typeof sweepPlate>
+  > = [
     ...plates(),
     ...(options.kitten === true ? [kittenPlate()] : []),
+    ...(options.sweep === true ? [sweepPlate()] : []),
   ];
   const settings = {
     farm: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
@@ -282,6 +306,26 @@ describe('plate screens', () => {
     expect(mice).toHaveTextContent('Hassle');
     expect(mice).toHaveTextContent('colour without a slot');
     expect(screen.queryByRole('list', { name: 'Printer profiles' })).toBeNull();
+  });
+
+  it('marks a service plate in the cards, the list and on its page', async () => {
+    const user = userEvent.setup();
+    renderAt('/plates', serve(manager, { sweep: true }));
+    const cards = await screen.findByRole('list', { name: 'Plates' }, { timeout: 10_000 });
+    expect(within(cards).getByRole('link', { name: /Bed sweep/ })).toHaveTextContent('Service');
+    expect(within(cards).getByRole('link', { name: /Laser mice/ })).not.toHaveTextContent(
+      'Service',
+    );
+    await user.click(screen.getByRole('radio', { name: 'List' }));
+    const table = await screen.findByRole('table', { name: 'Plates' });
+    expect(
+      within(table)
+        .getByRole('link', { name: /Bed sweep/ })
+        .closest('tr'),
+    ).toHaveTextContent('Service');
+    await user.click(within(table).getByRole('link', { name: /Bed sweep/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Bed sweep' });
+    expect(screen.getByText('Service', { selector: 'header *' })).toBeVisible();
   });
 
   it('the list view is a table with what plates yield, the time and the last print, and is remembered', async () => {

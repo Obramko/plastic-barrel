@@ -18,6 +18,9 @@ check the proposed plate, parts and filament, and confirm. That makes a plate ve
 of the same plate with the same objects and slots becomes the next version by itself, unless the farm
 setting **Make a new version by itself** is off.
 
+The **Plate** field in **Link the file** has two more choices below the plates: **A new plate**, and
+**Print once** for a file you do not want as a plate (see [One-off files](#one-off-files)).
+
 With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md), you link the file in OrcaSlicer as you send it:
 a plate you picked there gets the new version at once when the objects and slots match its newest version
 and **New version right away** is ticked, as it is by default.
@@ -41,6 +44,104 @@ belongs to the printer, and you stop it on the printer.
 To print a file that is already on the printer and belongs to no plate, such as a calibration cube, open
 **Files on Luna** in the picker or the **Files** tab and press **Print once**. It goes through the same
 start, without a plate and without parts.
+
+## One-off files
+
+A one-off file is a file the farm keeps and prints without a plate, such as a "Keychain cat" made once
+for a visitor. It has no plate version and yields no parts. The farm read it, so its start gets the same
+checks and the same start dialog as a plate's. Its prints count for the printer's mileage and spool use.
+
+A file becomes one-off in two ways:
+
+- In OrcaSlicer, with **Print once** in [the plugin's window](orcaslicer-plugin.md#print-once).
+- In **Link the file**, with **Print once** in the **Plate** field. This works for a file that waits
+  under **Files that need attention**: one you dropped in the browser, sent from a plain slicer or
+  imported from a printer. The button at the bottom then says **Print once…** and opens the printer
+  picker. Without the `prints.start` permission it says **Keep as a one-off file**, and the file waits
+  among the one-off files. This choice needs `files.confirm` (operators and admins have it).
+
+![One-off files on the Plates page: Keychain cat printing on Ginger, a laser mouse that needs a plate for its filament changes at a pause, a whisker comb not printed yet and a cat bookmark printed 3 times](../../screenshots/en/one-off-files.png)
+
+One-off files have their own section, **One-off files**, on the Plates page, below **Files that need
+attention**. The section shows only when there is at least one. The newest file is on top. Ten show at
+first, and a button such as **Show 14 more** shows the rest. Each row has the picture and the file name,
+then who sent it, from where, for which printer profile and when, then what became of it:
+
+- "Printing on Tiger, 34 %";
+- "Printed 3 times, last on Luna today at 08:40";
+- "Not printed yet";
+- a reason it cannot start. "Sliced for another printer profile, so it starts on no printer" means the
+  file was sliced for a profile other than the one it came through; slice it again for the right one.
+  "Filament changes at a pause need a plate" means only a plate version can plan those changes; link the
+  file to a plate to print it.
+
+The row has three buttons:
+
+- **Print once** opens the printer picker with the printers of the file's profile, such as Luna,
+  Mittens and Tiger for "Cat Tower 0.4". Pick one, and the start dialog opens as for a plate: the camera,
+  the spools, the warnings and the pre-heat. It has no **Where the parts go** and says that the print has
+  no plate and no parts. You need `prints.start`. The button is missing while the file prints and when it
+  cannot start.
+- **Link to a plate…** opens **Link the file**; see [From a one-off file to a plate](#from-a-one-off-file-to-a-plate).
+- The bin icon deletes the file. It asks once. The file's prints stay in the printers' history, but
+  **Repeat** no longer offers it.
+
+**Link to a plate…** and the bin need `files.confirm`.
+
+The scheduler never starts a one-off file. A person starts it. While it prints, the scheduler counts the
+printer as busy until the print should end.
+
+A print of a one-off file shows like any other print: on the printer page, on the farm, in the history,
+in the bot and in notifications. Its title is the file name without `.gcode`, and the history says "no
+plate". The printer's **History** tab offers **Repeat** for it while the farm keeps the file. When the
+print is done, clear the plate with **Cleared** as usual.
+
+### How long the farm keeps them
+
+By default the farm keeps a one-off file until someone deletes it. An admin can change that in **Farm
+settings → Files → One-off files** (`settings.manage`, admins have it):
+
+- **Keep one-off files (days)** (`oneOffKeepDays`). 0, the default, keeps the files until someone deletes
+  them. A number, such as 30, removes a file 30 days after its last print ended, or 30 days after it
+  arrived if it never printed. A file is never removed while it prints. Each row then says when it goes,
+  such as "Removed in 12 days". The farm checks once an hour. The prints stay in the history.
+- **Folder for one-off files** (`oneOffFolderName`), `One-off` by default. When a one-off file starts,
+  the farm copies it to this folder on the printer, after the printer's **Path prefix**:
+  `One-off/Keychain cat.gcode`. If someone starts that copy from the printer's screen, the farm counts it
+  as a print of the one-off file. When the file is deleted, the farm clears its copies off the printers
+  like any other file it no longer uses.
+
+### From a one-off file to a plate
+
+Sometimes a one-off file turns out to be worth keeping, for example when the "Keychain cat" starts to
+sell. Press **Link to a plate…** on its row. **Link the file** opens with the same choices as for a waiting
+file, the service plate box included. Confirm, and the file becomes a plate version.
+
+All earlier prints of the file then belong to that version. The history names the plate and the version,
+and the version's real print time counts the complete prints. No parts land for those prints, because
+nobody counted them when they were made. If the keychains are on a shelf, add them to stock by hand.
+
+## Service plates
+
+A service plate is a plate that yields no parts. Use one for a print the farm runs again and again but
+that makes nothing to count, such as a "Bed sweep": a single layer over the whole bed that cleans it. A
+service plate has versions, files, a picture, a real print time and a history like any other plate. Its
+versions map filament slots to filament profiles. There are no objects to map to parts and no products.
+
+![Link the file for "Bed sweep.gcode" with A new plate chosen, Service plate, no parts ticked, and the Plate list open with Print once at the bottom](../../screenshots/en/link-file-print-once.png)
+
+To make one, in **Link the file** choose **A new plate** in the **Plate** field and tick **Service plate,
+no parts**. The parts and products leave the dialog, and the button says **Create the plate**. The plugin
+for OrcaSlicer has the same box under **New plate**. A plate is a service plate, or not, from the moment
+it is made. You cannot change that later.
+
+A service plate has the mark **Service** in the plates list and on its page. In the plate picker of a
+printer page, service plates come last, in a group **Service**, after the plates the orders need now.
+Order, part and product pages never offer them.
+
+Only a person starts a service plate. The scheduler never picks one, because no order needs it. Its print
+delivers nothing. Clear the plate with **Cleared** as usual: the film of a cleaning pass still has to come
+off.
 
 ## Printers that share a folder
 
@@ -131,7 +232,7 @@ nothing starts on it before that.
 
 The parts count as running for their batch from the moment the run is created. When a complete print's
 plate is cleared, every part lands as good in its batch. A cancelled or failed print delivers nothing,
-and so does a print started with **Print once**.
+and so does a print started with **Print once**, of a one-off file or of a service plate.
 
 Each printer's page lists its last runs under **Prints from the manager**.
 

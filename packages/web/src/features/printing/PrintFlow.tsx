@@ -10,13 +10,21 @@ import { CheckWindow } from './CheckWindow.tsx';
 import { PlatePicker } from './PlatePicker.tsx';
 import { PRINT_START_KEY, printerPlatesQuery, type RefusedPlate } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
-import { type OnceFile, type PlateTarget, type StartChoice, StartDialog } from './StartDialog.tsx';
+import {
+  type OnceFile,
+  type OneOffTarget,
+  type PlateTarget,
+  type StartChoice,
+  StartDialog,
+} from './StartDialog.tsx';
 
 export interface PrintFlowProps {
   printerId: string;
   onClose: () => void;
   /** Goes straight to this file's start dialog: "Print once" on the Files tab. */
   startWithFile?: OnceFile;
+  /** Goes straight to the start dialog of a one-off file the farm keeps (plain printing 4.2). */
+  startWithUpload?: OneOffTarget;
   /** Goes straight to this version's start dialog, as after linking a file. */
   startWithVersion?: string;
   /**
@@ -77,6 +85,7 @@ export function PrintFlow({
   printerId,
   onClose,
   startWithFile,
+  startWithUpload,
   startWithVersion,
   startWithPlate,
   orderId,
@@ -89,9 +98,11 @@ export function PrintFlow({
   const [target, setTarget] = useState<StartChoice | null>(
     startWithFile !== undefined
       ? { kind: 'file', file: startWithFile }
-      : startWithPlate !== undefined
-        ? { kind: 'plate', choice: startWithPlate }
-        : null,
+      : startWithUpload !== undefined
+        ? { kind: 'upload', upload: startWithUpload }
+        : startWithPlate !== undefined
+          ? { kind: 'plate', choice: startWithPlate }
+          : null,
   );
   const [wanted, setWanted] = useState<{ versionId?: string; plateId?: string } | null>(
     startWithVersion === undefined ? null : { versionId: startWithVersion },
@@ -174,9 +185,9 @@ export function PrintFlow({
           setWanted(null);
           setTarget({ kind: 'file', file });
         }}
-        onRepeat={(choice) => {
+        onRepeat={(again) => {
           setWanted(null);
-          setTarget({ kind: 'plate', choice });
+          setTarget(again);
         }}
         onLinked={(versionId) => {
           setWanted({ versionId });

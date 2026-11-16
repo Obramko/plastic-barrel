@@ -4,6 +4,7 @@ import {
   checkPathTemplate,
   checkThumbnailList,
   type FileBackend,
+  oneOffPath,
 } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -18,6 +19,7 @@ import { SectionList } from '../../ui/SectionList.tsx';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { oneOffFilesQuery } from '../files/queries.ts';
 import { FILES_TAB_KEYS } from './farmSettingsKeys.ts';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
 import { PrinterSpaceFields } from './PrinterSpaceFields.tsx';
@@ -32,6 +34,7 @@ type FarmSettings = SettingsBody['farm'];
 type Section =
   | 'paths'
   | 'new'
+  | 'oneOff'
   | 'sending'
   | 'space'
   | 'service'
@@ -70,6 +73,53 @@ function PathPreview({ template, prefix }: { template: string; prefix: string })
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Where a one-off file lands on a printer, for the folder's description, cleaned as the server cleans
+ * it: the newest one-off file of the farm, or a made-up name while there is none.
+ */
+function useOneOffExample(prefix: string, folder: string): string {
+  const api = useApi();
+  const newest = useQuery(oneOffFilesQuery(api)).data?.[0]?.originalName;
+  return oneOffPath(prefix, folder, newest ?? 'Keychain cat.gcode', true);
+}
+
+/** One-off files (plain printing 6.1, 7.1): how long the farm keeps them and their folder on printers. */
+function OneOffFields({
+  keepDays,
+  folder,
+  prefix,
+  onKeepDays,
+  onFolder,
+}: {
+  keepDays: number;
+  folder: string;
+  prefix: string;
+  onKeepDays: (days: number) => void;
+  onFolder: (folder: string) => void;
+}) {
+  const { t } = useLingui();
+  const example = useOneOffExample(prefix, folder);
+  return (
+    <>
+      <NumberField
+        label={t`Keep one-off files (days)`}
+        value={keepDays}
+        onChange={onKeepDays}
+        {...bounds('oneOffKeepDays')}
+        incrementLabel={t`A day more`}
+        decrementLabel={t`A day less`}
+        description={t`0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print.`}
+      />
+      <TextField
+        label={t`Folder for one-off files`}
+        value={folder}
+        onChange={onFolder}
+        description={t`The folder on the printers for one-off files, such as ${example}.`}
+      />
+    </>
   );
 }
 
@@ -125,6 +175,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
       sections={[
         { id: 'paths', label: t`Paths on printers` },
         { id: 'new', label: t`New files` },
+        { id: 'oneOff', label: t`One-off files` },
         { id: 'sending', label: t`Sending to printers` },
         { id: 'space', label: t`Space on printers` },
         { id: 'service', label: t`Service files` },
@@ -219,6 +270,15 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               decrementLabel={t`A mebibyte less`}
             />
           </>
+        )}
+        {section === 'oneOff' && (
+          <OneOffFields
+            keepDays={draft.oneOffKeepDays}
+            folder={draft.oneOffFolderName}
+            prefix={draft.printerPathPrefix}
+            onKeepDays={(days) => set('oneOffKeepDays', days)}
+            onFolder={(folder) => set('oneOffFolderName', folder)}
+          />
         )}
         {section === 'space' && (
           <PrinterSpaceFields

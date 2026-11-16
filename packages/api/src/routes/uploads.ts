@@ -530,7 +530,22 @@ const OneOffFileSchema = Type.Object(
         },
       ),
     ),
+    slicer: Nullable(
+      Type.String({
+        description:
+          'The slicer that made the file, as the farm read it, such as `OrcaSlicer`; null when the file does not say.',
+      }),
+    ),
     runCount: Type.Integer({ description: 'Every run of the file, open or ended.' }),
+    printedCount: Type.Integer({
+      description: 'The runs that ended complete; a cancelled or failed run is not counted.',
+    }),
+    lastPrinted: Nullable(
+      Type.Object(
+        { endedAt: Type.String({ format: 'date-time' }), printerName: Type.String() },
+        { description: 'The complete run that ended last.' },
+      ),
+    ),
     lastRun: Nullable(
       Type.Object(
         { endedAt: Type.String({ format: 'date-time' }), printerName: Type.String() },
@@ -582,7 +597,16 @@ export function oneOffFileOut(
       item.openRun === null
         ? null
         : { ...item.openRun, startedAt: item.openRun.startedAt.toISOString() },
+    slicer: upload.analysis.slicer.name,
     runCount: item.runCount,
+    printedCount: item.printedCount,
+    lastPrinted:
+      item.lastPrinted === null
+        ? null
+        : {
+            endedAt: item.lastPrinted.endedAt.toISOString(),
+            printerName: item.lastPrinted.printerName,
+          },
     lastRun:
       item.lastRun === null
         ? null

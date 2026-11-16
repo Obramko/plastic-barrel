@@ -30,6 +30,8 @@ function external(id: string, createdAt: string, overrides: Partial<PrintRun> = 
     printerId: MITTENS,
     printerName: 'Mittens',
     versionId: null,
+    uploadId: null,
+    uploadKept: false,
     plate: null,
     source: 'external',
     startedBy: null,
