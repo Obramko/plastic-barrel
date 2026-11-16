@@ -2023,7 +2023,11 @@ URL. Raised by the owner on 5 November 2026, in the M2b screen review.
 
 {12.4bi} "Upload and print once": a file from the browser or a slicer printed once without becoming a
 plate, kept for a while and then removed, offered as a third choice in "Link the file". M2b prints only a
-file that is already on a printer once (M2b design 5.1). Raised by the owner on 5 November 2026.
+file that is already on a printer once (M2b design 5.1). Raised by the owner on 5 November 2026. Designed on
+16 November 2026 as one-off files, together with service plates that yield no parts (F175,
+`2026-11-16-plain-printing-design.md`): the OrcaSlicer plugin's window starts a one-off file on a chosen
+printer or leaves it on the farm, the Plates page lists one-off files, and a one-off file can become a
+plate later.
 
 {12.4bj} Picking objects on a picture of the bed in "Link the file", numbered on the bed and with the file's
 thumbnail beside it, for plates whose object names do not say what they are. M2b groups objects by name
@@ -2090,6 +2094,11 @@ shows how far and which way to turn each one on a picture of the bed, until ever
 tolerance. Raised by the owner on 16 November 2026 and designed the same day in
 `2026-11-16-bed-screws-design.md`. Left for later: the paper test for printers without a probe
 (`[bed_screws]`) and measuring several printers at once.
+
+{12.4bx} Service plates on a rule. A service plate (`2026-11-16-plain-printing-design.md`, section 9), such as
+a single layer that cleans the bed, started by the scheduler on a rule: after every N prints of a printer,
+or before its first print of the day. Raised by the owner on 16 November 2026; the design starts service
+plates by hand only.
 
 {12.5} Doubtful: a customer portal.
 
