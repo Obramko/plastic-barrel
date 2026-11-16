@@ -1804,6 +1804,10 @@ msgstr "{variant} mm nozzle"
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# plate version} other {# plate versions}}"
 
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "{visits, plural, one {# visit} other {# visits}}"
+msgstr "{visits, plural, one {# visit} other {# visits}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
 msgstr "{waiting, plural, one {# needs attention} other {# need attention}}"
@@ -3206,6 +3210,10 @@ msgstr "Another light here already has this name."
 msgid "another order"
 msgstr "another order"
 
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "another plate"
+msgstr "another plate"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Another plate"
 msgstr "Another plate"
@@ -4429,6 +4437,14 @@ msgstr "Choosing the plate"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen"
 msgstr "Chosen"
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Chosen for the farm as a whole instead of {own}: {count} until {until} instead of {visitsBefore}."
+msgstr "Chosen for the farm as a whole instead of {own}: {count} until {until} instead of {visitsBefore}."
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Chosen for the farm as a whole instead of {own}: the printers wait {saved} less until {until}."
+msgstr "Chosen for the farm as a whole instead of {own}: the printers wait {saved} less until {until}."
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -8317,6 +8333,10 @@ msgstr "Keep the screen on"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Keep your hands off the bed while the printer measures."
 msgstr "Keep your hands off the bed while the printer measures."
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Kept for the farm as a whole instead of {own}: no other plan saves enough to replace the reserved plates."
+msgstr "Kept for the farm as a whole instead of {own}: no other plan saves enough to replace the reserved plates."
 
 #: src/features/production/VersionSettings.tsx
 msgid "Key"
@@ -17295,6 +17315,10 @@ msgstr "The scheduler is off, so it plans no next plate."
 msgid "The scheduler never reads it."
 msgstr "The scheduler never reads it."
 
+#: src/features/settings/texts.ts
+msgid "The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free."
+msgstr "The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "The scheduler then assumes there is enough."
 msgstr "The scheduler then assumes there is enough."
@@ -18996,6 +19020,10 @@ msgstr "Use the farm’s value"
 msgid "Use the farm’s visit tolerance"
 msgstr "Use the farm’s visit tolerance"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s worth of a visit"
+msgstr "Use the farm’s worth of a visit"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Use the model’s list again"
 msgstr "Use the model’s list again"
@@ -19384,6 +19412,10 @@ msgstr "Went offline"
 #: src/features/settings/FilesSettings.tsx
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
+
+#: src/features/settings/texts.ts
+msgid "What a visit is worth (minutes of idle time)"
+msgstr "What a visit is worth (minutes of idle time)"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"

@@ -9,6 +9,7 @@ import {
   View,
   WarningAlt,
 } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
@@ -97,6 +98,22 @@ function useRuleLines(): (start: StartDecision, awaits: boolean) => string[] {
         break;
       case 'kept_reservation':
         lines.push(t`The reserved plate stays: no other saves enough idle time to replace it.`);
+        break;
+      case 'farm_plan':
+        if (start.farmPlan !== null) {
+          const { visits, visitsBefore } = start.farmPlan;
+          const own = start.farmPlan.plateName ?? t`another plate`;
+          const until = at(start.farmPlan.until);
+          const saved = span(start.farmPlan.savedS);
+          const count = t({ message: plural(visits, { one: '# visit', other: '# visits' }) });
+          lines.push(
+            visits < visitsBefore
+              ? t`Chosen for the farm as a whole instead of ${own}: ${count} until ${until} instead of ${visitsBefore}.`
+              : start.farmPlan.savedS >= 60
+                ? t`Chosen for the farm as a whole instead of ${own}: the printers wait ${saved} less until ${until}.`
+                : t`Kept for the farm as a whole instead of ${own}: no other plan saves enough to replace the reserved plates.`,
+          );
+        }
         break;
       case 'frozen':
         if (start.confirmation !== null) {

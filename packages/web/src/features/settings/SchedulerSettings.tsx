@@ -207,6 +207,15 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
               description={texts.idleHelp}
             />
             <NumberField
+              label={texts.visitCostLabel}
+              labelAside={levels('visitCostMin')}
+              value={draft.visitCostMin}
+              onChange={(value) => set('visitCostMin', value)}
+              {...bounds('visitCostMin')}
+              {...minute}
+              description={texts.visitCostHelp}
+            />
+            <NumberField
               label={texts.onMyWayLabel}
               labelAside={levels('onMyWayTimeoutMin')}
               value={draft.onMyWayTimeoutMin}

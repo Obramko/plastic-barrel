@@ -181614,6 +181614,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -181766,6 +181767,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -182750,6 +182757,12 @@
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
                         },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
+                        },
                         "clearMinS": {
                           "type": "integer",
                           "minimum": 0,
@@ -183087,6 +183100,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -183246,6 +183260,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -184405,6 +184425,15 @@
                     "minimum": 0,
                     "maximum": 100,
                     "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                  },
+                  "visitCostMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 720,
+                    "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                   },
                   "clearMinS": {
                     "type": [
@@ -185754,6 +185783,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -185906,6 +185936,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -186890,6 +186926,12 @@
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
                         },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
+                        },
                         "clearMinS": {
                           "type": "integer",
                           "minimum": 0,
@@ -187227,6 +187269,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -187386,6 +187429,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -188809,6 +188858,15 @@
                     "maximum": 100,
                     "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
                   },
+                  "visitCostMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 720,
+                    "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
+                  },
                   "clearMinS": {
                     "type": [
                       "integer",
@@ -189271,6 +189329,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -189423,6 +189482,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -190407,6 +190472,12 @@
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
                         },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
+                        },
                         "clearMinS": {
                           "type": "integer",
                           "minimum": 0,
@@ -190744,6 +190815,7 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "visitCostMin",
                         "clearMinS",
                         "clearMaxS",
                         "spoolChangeMinS",
@@ -190903,6 +190975,12 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "visitCostMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2)."
                         },
                         "clearMinS": {
                           "type": "integer",
@@ -258943,6 +259021,7 @@
                                 "required": [
                                   "plate",
                                   "rule",
+                                  "farmPlan",
                                   "awaitsConfirmation",
                                   "confirmationReasons",
                                   "confirmation",
@@ -258976,6 +259055,7 @@
                                       "endsAt",
                                       "clearAt",
                                       "idleS",
+                                      "addedVisits",
                                       "runoutAt",
                                       "spoolFirst",
                                       "confirmationReasons",
@@ -259097,6 +259177,11 @@
                                       "idleS": {
                                         "type": "number",
                                         "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                      },
+                                      "addedVisits": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                       },
                                       "runoutAt": {
                                         "anyOf": [
@@ -259220,9 +259305,66 @@
                                         "enum": [
                                           "frozen"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "farm_plan"
+                                        ]
                                       }
                                     ],
-                                    "description": "Why the plate won (scheduler spec 11.1)."
+                                    "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                  },
+                                  "farmPlan": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "plateId",
+                                          "plateName",
+                                          "visits",
+                                          "visitsBefore",
+                                          "savedS",
+                                          "until"
+                                        ],
+                                        "properties": {
+                                          "plateId": {
+                                            "type": "string",
+                                            "description": "An id; uuids on a running farm."
+                                          },
+                                          "plateName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "visits": {
+                                            "type": "integer",
+                                            "description": "Visits the farm’s plates add until `until` under the plan."
+                                          },
+                                          "visitsBefore": {
+                                            "type": "integer",
+                                            "description": "The same count with every printer on its own pick."
+                                          },
+                                          "savedS": {
+                                            "type": "number",
+                                            "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                          },
+                                          "until": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                   },
                                   "awaitsConfirmation": {
                                     "type": "boolean",
@@ -259418,6 +259560,7 @@
                                             "endsAt",
                                             "clearAt",
                                             "idleS",
+                                            "addedVisits",
                                             "runoutAt",
                                             "spoolFirst",
                                             "confirmationReasons",
@@ -259539,6 +259682,11 @@
                                             "idleS": {
                                               "type": "number",
                                               "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                            },
+                                            "addedVisits": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                             },
                                             "runoutAt": {
                                               "anyOf": [
@@ -315581,6 +315729,7 @@
                                 "required": [
                                   "plate",
                                   "rule",
+                                  "farmPlan",
                                   "awaitsConfirmation",
                                   "confirmationReasons",
                                   "confirmation",
@@ -315614,6 +315763,7 @@
                                       "endsAt",
                                       "clearAt",
                                       "idleS",
+                                      "addedVisits",
                                       "runoutAt",
                                       "spoolFirst",
                                       "confirmationReasons",
@@ -315735,6 +315885,11 @@
                                       "idleS": {
                                         "type": "number",
                                         "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                      },
+                                      "addedVisits": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                       },
                                       "runoutAt": {
                                         "anyOf": [
@@ -315858,9 +316013,66 @@
                                         "enum": [
                                           "frozen"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "farm_plan"
+                                        ]
                                       }
                                     ],
-                                    "description": "Why the plate won (scheduler spec 11.1)."
+                                    "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                  },
+                                  "farmPlan": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "plateId",
+                                          "plateName",
+                                          "visits",
+                                          "visitsBefore",
+                                          "savedS",
+                                          "until"
+                                        ],
+                                        "properties": {
+                                          "plateId": {
+                                            "type": "string",
+                                            "description": "An id; uuids on a running farm."
+                                          },
+                                          "plateName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "visits": {
+                                            "type": "integer",
+                                            "description": "Visits the farm’s plates add until `until` under the plan."
+                                          },
+                                          "visitsBefore": {
+                                            "type": "integer",
+                                            "description": "The same count with every printer on its own pick."
+                                          },
+                                          "savedS": {
+                                            "type": "number",
+                                            "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                          },
+                                          "until": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                   },
                                   "awaitsConfirmation": {
                                     "type": "boolean",
@@ -316056,6 +316268,7 @@
                                             "endsAt",
                                             "clearAt",
                                             "idleS",
+                                            "addedVisits",
                                             "runoutAt",
                                             "spoolFirst",
                                             "confirmationReasons",
@@ -316177,6 +316390,11 @@
                                             "idleS": {
                                               "type": "number",
                                               "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                            },
+                                            "addedVisits": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                             },
                                             "runoutAt": {
                                               "anyOf": [
@@ -316663,6 +316881,7 @@
                           "endsAt",
                           "clearAt",
                           "idleS",
+                          "addedVisits",
                           "runoutAt",
                           "spoolFirst",
                           "confirmationReasons",
@@ -316784,6 +317003,11 @@
                           "idleS": {
                             "type": "number",
                             "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                          },
+                          "addedVisits": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                           },
                           "runoutAt": {
                             "anyOf": [
@@ -317270,6 +317494,7 @@
                                   "required": [
                                     "plate",
                                     "rule",
+                                    "farmPlan",
                                     "awaitsConfirmation",
                                     "confirmationReasons",
                                     "confirmation",
@@ -317303,6 +317528,7 @@
                                         "endsAt",
                                         "clearAt",
                                         "idleS",
+                                        "addedVisits",
                                         "runoutAt",
                                         "spoolFirst",
                                         "confirmationReasons",
@@ -317424,6 +317650,11 @@
                                         "idleS": {
                                           "type": "number",
                                           "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                        },
+                                        "addedVisits": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                         },
                                         "runoutAt": {
                                           "anyOf": [
@@ -317547,9 +317778,66 @@
                                           "enum": [
                                             "frozen"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "farm_plan"
+                                          ]
                                         }
                                       ],
-                                      "description": "Why the plate won (scheduler spec 11.1)."
+                                      "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                    },
+                                    "farmPlan": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "plateId",
+                                            "plateName",
+                                            "visits",
+                                            "visitsBefore",
+                                            "savedS",
+                                            "until"
+                                          ],
+                                          "properties": {
+                                            "plateId": {
+                                              "type": "string",
+                                              "description": "An id; uuids on a running farm."
+                                            },
+                                            "plateName": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "visits": {
+                                              "type": "integer",
+                                              "description": "Visits the farm’s plates add until `until` under the plan."
+                                            },
+                                            "visitsBefore": {
+                                              "type": "integer",
+                                              "description": "The same count with every printer on its own pick."
+                                            },
+                                            "savedS": {
+                                              "type": "number",
+                                              "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                     },
                                     "awaitsConfirmation": {
                                       "type": "boolean",
@@ -317745,6 +318033,7 @@
                                               "endsAt",
                                               "clearAt",
                                               "idleS",
+                                              "addedVisits",
                                               "runoutAt",
                                               "spoolFirst",
                                               "confirmationReasons",
@@ -317866,6 +318155,11 @@
                                               "idleS": {
                                                 "type": "number",
                                                 "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                              },
+                                              "addedVisits": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                               },
                                               "runoutAt": {
                                                 "anyOf": [
@@ -319352,6 +319646,7 @@
                                   "required": [
                                     "plate",
                                     "rule",
+                                    "farmPlan",
                                     "awaitsConfirmation",
                                     "confirmationReasons",
                                     "confirmation",
@@ -319385,6 +319680,7 @@
                                         "endsAt",
                                         "clearAt",
                                         "idleS",
+                                        "addedVisits",
                                         "runoutAt",
                                         "spoolFirst",
                                         "confirmationReasons",
@@ -319506,6 +319802,11 @@
                                         "idleS": {
                                           "type": "number",
                                           "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                        },
+                                        "addedVisits": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                         },
                                         "runoutAt": {
                                           "anyOf": [
@@ -319629,9 +319930,66 @@
                                           "enum": [
                                             "frozen"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "farm_plan"
+                                          ]
                                         }
                                       ],
-                                      "description": "Why the plate won (scheduler spec 11.1)."
+                                      "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                    },
+                                    "farmPlan": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "plateId",
+                                            "plateName",
+                                            "visits",
+                                            "visitsBefore",
+                                            "savedS",
+                                            "until"
+                                          ],
+                                          "properties": {
+                                            "plateId": {
+                                              "type": "string",
+                                              "description": "An id; uuids on a running farm."
+                                            },
+                                            "plateName": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "visits": {
+                                              "type": "integer",
+                                              "description": "Visits the farm’s plates add until `until` under the plan."
+                                            },
+                                            "visitsBefore": {
+                                              "type": "integer",
+                                              "description": "The same count with every printer on its own pick."
+                                            },
+                                            "savedS": {
+                                              "type": "number",
+                                              "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                     },
                                     "awaitsConfirmation": {
                                       "type": "boolean",
@@ -319827,6 +320185,7 @@
                                               "endsAt",
                                               "clearAt",
                                               "idleS",
+                                              "addedVisits",
                                               "runoutAt",
                                               "spoolFirst",
                                               "confirmationReasons",
@@ -319948,6 +320307,11 @@
                                               "idleS": {
                                                 "type": "number",
                                                 "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                              },
+                                              "addedVisits": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                               },
                                               "runoutAt": {
                                                 "anyOf": [
@@ -321398,6 +321762,7 @@
                                   "required": [
                                     "plate",
                                     "rule",
+                                    "farmPlan",
                                     "awaitsConfirmation",
                                     "confirmationReasons",
                                     "confirmation",
@@ -321431,6 +321796,7 @@
                                         "endsAt",
                                         "clearAt",
                                         "idleS",
+                                        "addedVisits",
                                         "runoutAt",
                                         "spoolFirst",
                                         "confirmationReasons",
@@ -321552,6 +321918,11 @@
                                         "idleS": {
                                           "type": "number",
                                           "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                        },
+                                        "addedVisits": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                         },
                                         "runoutAt": {
                                           "anyOf": [
@@ -321675,9 +322046,66 @@
                                           "enum": [
                                             "frozen"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "farm_plan"
+                                          ]
                                         }
                                       ],
-                                      "description": "Why the plate won (scheduler spec 11.1)."
+                                      "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                    },
+                                    "farmPlan": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "plateId",
+                                            "plateName",
+                                            "visits",
+                                            "visitsBefore",
+                                            "savedS",
+                                            "until"
+                                          ],
+                                          "properties": {
+                                            "plateId": {
+                                              "type": "string",
+                                              "description": "An id; uuids on a running farm."
+                                            },
+                                            "plateName": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "visits": {
+                                              "type": "integer",
+                                              "description": "Visits the farm’s plates add until `until` under the plan."
+                                            },
+                                            "visitsBefore": {
+                                              "type": "integer",
+                                              "description": "The same count with every printer on its own pick."
+                                            },
+                                            "savedS": {
+                                              "type": "number",
+                                              "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                     },
                                     "awaitsConfirmation": {
                                       "type": "boolean",
@@ -321873,6 +322301,7 @@
                                               "endsAt",
                                               "clearAt",
                                               "idleS",
+                                              "addedVisits",
                                               "runoutAt",
                                               "spoolFirst",
                                               "confirmationReasons",
@@ -321994,6 +322423,11 @@
                                               "idleS": {
                                                 "type": "number",
                                                 "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                              },
+                                              "addedVisits": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                               },
                                               "runoutAt": {
                                                 "anyOf": [
@@ -323144,6 +323578,7 @@
                                   "required": [
                                     "plate",
                                     "rule",
+                                    "farmPlan",
                                     "awaitsConfirmation",
                                     "confirmationReasons",
                                     "confirmation",
@@ -323177,6 +323612,7 @@
                                         "endsAt",
                                         "clearAt",
                                         "idleS",
+                                        "addedVisits",
                                         "runoutAt",
                                         "spoolFirst",
                                         "confirmationReasons",
@@ -323298,6 +323734,11 @@
                                         "idleS": {
                                           "type": "number",
                                           "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                        },
+                                        "addedVisits": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                         },
                                         "runoutAt": {
                                           "anyOf": [
@@ -323421,9 +323862,66 @@
                                           "enum": [
                                             "frozen"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "farm_plan"
+                                          ]
                                         }
                                       ],
-                                      "description": "Why the plate won (scheduler spec 11.1)."
+                                      "description": "Why the plate won (scheduler spec 11.1, 18.4)."
+                                    },
+                                    "farmPlan": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "plateId",
+                                            "plateName",
+                                            "visits",
+                                            "visitsBefore",
+                                            "savedS",
+                                            "until"
+                                          ],
+                                          "properties": {
+                                            "plateId": {
+                                              "type": "string",
+                                              "description": "An id; uuids on a running farm."
+                                            },
+                                            "plateName": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "visits": {
+                                              "type": "integer",
+                                              "description": "Visits the farm’s plates add until `until` under the plan."
+                                            },
+                                            "visitsBefore": {
+                                              "type": "integer",
+                                              "description": "The same count with every printer on its own pick."
+                                            },
+                                            "savedS": {
+                                              "type": "number",
+                                              "description": "What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds."
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null."
                                     },
                                     "awaitsConfirmation": {
                                       "type": "boolean",
@@ -323619,6 +324117,7 @@
                                               "endsAt",
                                               "clearAt",
                                               "idleS",
+                                              "addedVisits",
                                               "runoutAt",
                                               "spoolFirst",
                                               "confirmationReasons",
@@ -323740,6 +324239,11 @@
                                               "idleS": {
                                                 "type": "number",
                                                 "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                                              },
+                                              "addedVisits": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                                               },
                                               "runoutAt": {
                                                 "anyOf": [
@@ -324886,6 +325390,7 @@
                               "endsAt",
                               "clearAt",
                               "idleS",
+                              "addedVisits",
                               "runoutAt",
                               "spoolFirst",
                               "confirmationReasons",
@@ -325007,6 +325512,11 @@
                               "idleS": {
                                 "type": "number",
                                 "description": "Idle time of this plate: waiting for a clear, plus waiting for a spool swap."
+                              },
+                              "addedVisits": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free."
                               },
                               "runoutAt": {
                                 "anyOf": [

@@ -76,7 +76,7 @@ export function farmSettings(history: History): Settings {
   return effectiveSettings(farm as Partial<Settings>, {});
 }
 
-export function valuesOf(settings: Settings): EngineValues {
+export function valuesOf(settings: Settings, marks: Marks = {}): EngineValues {
   return {
     intervalS: settings.visitIntervalMin * 60,
     toleranceS: settings.visitToleranceMin * 60,
@@ -84,6 +84,7 @@ export function valuesOf(settings: Settings): EngineValues {
     clearMinS: settings.clearMinS,
     clearMaxS: settings.clearMaxS,
     spoolChangeMaxS: settings.spoolChangeMaxS,
+    visitCostS: (marks.visitCostMin ?? settings.visitCostMin) * 60,
   };
 }
 
@@ -780,7 +781,7 @@ export function inputAt(
   const people: SchedulerInput['people'] = {};
   const userIds = [...new Set(presence.flatMap((p) => (p.userId === null ? [] : [p.userId])))];
   userIds.forEach((id, index) => {
-    people[id] = { name: `person ${index + 1}`, ...valuesOf(settings) };
+    people[id] = { name: `person ${index + 1}`, ...valuesOf(settings, farm.marks) };
   });
   return {
     now: new Date(at),
@@ -804,7 +805,7 @@ export function inputAt(
     powerHolds,
     presence,
     people,
-    farmValues: valuesOf(settings),
+    farmValues: valuesOf(settings, farm.marks),
     lastVisitAt: lastVisit,
     zones,
     farmZone: settings.timeZone,

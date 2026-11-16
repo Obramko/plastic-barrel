@@ -201,6 +201,29 @@ describe('the decision panel', () => {
     expect(panel).toHaveTextContent('The only plate that fits.');
   });
 
+  it('a plate the farm plan chose says what the plan gains', async () => {
+    open(
+      decision({
+        start: start({
+          rule: 'farm_plan',
+          farmPlan: {
+            plateId: WANDS_PLATE,
+            plateName: 'Cat wand handles',
+            visits: 1,
+            visitsBefore: 3,
+            savedS: 90 * 60,
+            until: '2026-10-27T16:50:00.000Z',
+          },
+          passedOver: [],
+        }),
+      }),
+    );
+    const panel = await screen.findByRole('region', { name: 'Next plate' });
+    expect(panel).toHaveTextContent(
+      /Chosen for the farm as a whole instead of Cat wand handles: 1 visit until .*16:50 instead of 3\./,
+    );
+  });
+
   it('a wait shows its one reason', async () => {
     open(
       decision({

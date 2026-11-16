@@ -1,8 +1,9 @@
 # plastic-barrel: scheduler
 
 Design for M3, 28 October 2026. The owner settled every decision in it on 27 and 28 October 2026.
-Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18), and on
-12 November 2026 after a replay of the farm's own starts (section 17).
+Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18), on
+12 November 2026 after a replay of the farm's own starts (section 17), and on 16 November 2026 after
+the first day in mode `on` (section 18).
 
 Every statement has a number, as in the farm manager design (`2026-10-25-farm-manager-design.md`, "the
 spec" below). This document works out the spec's sections 4.3 (scheduling), 4.4 (power budget) and
@@ -131,7 +132,8 @@ people's schedules add to them by union; a person's schedule never narrows them,
 on the hours does. A person without a schedule is not on shift and inherits nothing from the hours. A
 location with no staffed hours, no schedules and no announced changes has an unknown schedule: it has
 no visits, and its reminders go to the group chats only (4.9). Staffed hours count as busy presence
-(17.4): someone is there, but may have no time to clear.
+(17.4): someone is there, but may have no time to clear. Presence of either kind means someone who
+comes to the printers when called, and every call has a price (18.2).
 
 {4.1b} A weekly schedule, a person's or the staffed hours', can hold breaks: pauses that repeat every
 week, such as lunch from 12:40 to 13:40 on weekdays. A break has local hours within one day and the
@@ -456,7 +458,8 @@ reservation waits for a start confirmation.
   clears it;
 - plus, when the spool runs out mid-print, the wait from the runout until the visit that swaps it
   (the sensor pauses the print, spec 4.5.7), as section 8 allows;
-- plus the idle time of the plate likely to follow (6.6).
+- plus the idle time of the plate likely to follow (6.6);
+- plus the price of every visit these plates add (18.3).
 
 Waiting for a power slot is not part of the cost: every candidate on that printer waits the same.
 Blocked time is not part of it either (5.5).
@@ -470,13 +473,15 @@ Blocked time is not part of it either (5.5).
 3. cost;
 4. a part that another printer finishes in the same visit (spec 4.3.16), as a tie-break only (SQ11);
 5. the smallest surplus over the remaining demand of every order the plate serves (spec 4.3.6, 9.2);
-6. the plate id, so the result is stable.
+6. the plate that gives the orders more parts, so one clear brings more (18.5);
+7. the plate id, so the result is stable.
 
 A plate's hassle and whether someone free is on site change this order (17.5).
 
 {6.3} The rule. A lower-priority candidate replaces the current pick when it saves at least N of idle
 time against it (spec 4.3.3; N is `swapThresholdMin`, 2 hours by default). Within one priority the
-cheaper candidate already ranks first.
+cheaper candidate already ranks first. N weighs idle time alone: the price of visits (18.3) decides
+only between candidates of one priority.
 
 {6.4} Delay is measured at the visit that clears the higher-priority parts, not at the end of the
 print (SQ1). A lower-priority plate may go first for free when the higher-priority plate, printed
@@ -727,7 +732,7 @@ starts by itself.
 ## 11. Explanations
 
 {11.1} Every start decision carries structured reasons: the rule that decided (only option, priority,
-idle swap, free swap at the same visit, deadline), the chosen plate with its forecast, the plate likely
+idle swap, free swap at the same visit, deadline, the farm plan of 18.4), the chosen plate with its forecast, the plate likely
 to follow, the power wait, the block that limited the choice, the reservation it replaced and why, and
 every candidate passed over with why and by how much. The web app and the bots build translated text
 from this structure (spec 4.3.8).
@@ -757,6 +762,18 @@ A plate for two orders:
 Luna: Handle + post base (Cat wands, priority 1.1: 1 handle; Scratching posts, priority 2.1: 1 base), pre-heat at 19:40
 ends 22:40, cleared 23:00 (idle 20 min)
 passed over Wand handles x4 (Cat wands at risk, priority 1.1): would end at 23:15 and idle 8 h 45 min; this choice saves 8 h 25 min
+```
+
+A plate chosen over one with less idle time, and a plate the farm plan chose (section 18):
+
+```text
+Luna: Laser mouse x3 (Laser mice, priority 1.1), pre-heat at 11:00
+ends 17:30, cleared 17:50 (idle 20 min)
+passed over Laser mouse x1 (Laser mice, priority 1.1): it would idle 15 min less and add 2 more visits
+
+Tiger: Laser mouse x3 (Laser mice, priority 1.1), pre-heat at 11:00
+chosen for the farm as a whole over Laser mouse x1: 0 visits until 17:50 instead of 2
+ends 17:30, cleared 17:50 (idle 20 min)
 ```
 
 A changed reservation and a block read:
@@ -792,6 +809,7 @@ be set, a default, and a description that the screen shows next to the control. 
 | `dropInMin` | farm only | 20 | How long a drop-in lasts when the person does not say (4.2). |
 | `spoolChangeMinS`, `spoolChangeMaxS` | person: farm, user | 120, 300 | The shortest and longest time a person takes to change a spool (4.13). Shown as one control, like the clearing duration. |
 | `fullSpoolG` | farm only | 1000 | The weight assumed for a new spool after a swap when Spoolman does not say (8.2). |
+| `visitCostMin` | person: farm, user | 120 | How many minutes of printer idle time one visit to the printers is worth; 0 makes visits free and leaves the farm plan out (18.2). |
 
 {12.1a} A printer takes each setting of 12.1 from its own levels: the value that the printer's
 settings route (`GET /api/printers/:id/settings`) gives, resolved over the printer, its place, its
@@ -1057,4 +1075,112 @@ A second replay on 12 November 2026, with the engine of section 17, showed the f
 inside a standing need whose targets were far off: feather clips of one kind were printed while the
 other kind lagged. Targets alone do that only once a part reaches its target, so the engine reads the
 key for standing needs too, counting the kits each part is short of its target (D13).
+
+## 18. Visits have a price, and the farm plans as a whole
+
+{18.1} What happened. On 16 November 2026 the farm ran in mode `on` for the first time. Seven printers
+were ready at 10:56, with people at the location until 20:00, and one order led: 31 laser mice, which
+every printer profile has as plates of one, two and three. The engine started plates of one on three
+printers, plates of two on two and plates of three on two, with ends at 13:10, 16:09 and 17:50: three
+walks to the printers before the evening where one would do. A replay of that moment showed two
+causes.
+
+- A visit cost nothing. With someone at the location all day, every plate was cleared within minutes
+  of its end, so no plate idled and nothing counted against three separate visits.
+- Each printer forecast alone. The lookahead of 6.6 and 17.9 plays a printer's chain against the
+  demand left by the first plates of the printers that chose before it, and never against their
+  later plates. Each of the seven counted "a plate of one now, a plate of three after it, another for
+  the night" for itself: 49 mice planned against 31 needed. The short plate won on a future the farm
+  could not print.
+
+Played forward as one farm with one demand, every choice of plates gave the same 33 mice by the next
+morning. The choices differed in visits: before the evening, three with the engine's plates and one
+with plates of three everywhere.
+
+{18.2} The price of a visit. `visitCostMin` says how many minutes of printer idle time one visit to
+the printers is worth, 120 by default. It is a visit value like the minimum interval and the
+tolerance: person scale, set on the farm and by each person, in force as 4.6 says, with the farm's
+value for the staffed hours. At 0 visits are free, the costs are those of section 6 and the farm
+plan (18.4) is left out. The default comes from the replay of 18.7: it is the lowest round value at
+which the plates of 18.1 end together.
+
+{18.3} A plate pays for the visits it adds. A visit is added when the location would not have it
+without that plate's finish or spool swap; a plate that ends into a visit other printers need anyway
+adds none. The cost of a candidate (6.1) is its idle time plus the price of the visits it adds, and
+the same holds for the plate likely to follow and for the plates of 17.9, up to the common end. Each
+visit takes the value in force when it is called.
+
+Example: at 11:00 Luna is ready and Oscar prints until 17:50. Three laser mice are left. Three plates
+of one end 13:15, 15:30 and 17:45 and wait 5 minutes in all; the plate of three ends 17:30 and waits
+20 minutes for Oscar's visit. With free visits the plates of one win by 15 minutes. With a visit
+worth 60 minutes they add two visits, 120 minutes against 15, and Luna prints the plate of three.
+
+Visits decide between candidates of one priority, and when a reserved plate is weighed against a new
+pick (3.5). A step down in priority still compares idle time alone (6.3), so a visit never makes
+priority give way: wand handles that rank above the mice go first even when their plate needs a visit
+of its own and the mice would need none.
+
+{18.4} The farm plan. After every open printer has its pick (3.3), a farm step looks at the picks
+together. A plan is one plate for each printer that starts. The step plays the farm forward under a
+plan: the first run gives every printer its plate, and then each printer chooses again when it is
+cleared, by the rule of section 6 without lookahead, all from one demand and into one set of visits.
+It plays until the visit that clears the last first plate of any plan is called, at most 48 hours. A
+plan costs the price of every visit its plates add, for every plate started before that end, plus the
+idle time of those plates up to the end.
+
+- A printer can be moved to a plate that ranks level with its pick before cost: the same deadline
+  and free-time standing, queue and order priority and balanced kits key, and past the same filters
+  (blocks, hassle, spool timing). A printer whose pick came from a swap of 6.3 keeps it, and so does
+  a plate frozen by a confirmation.
+- The step tries moves from the printers' own picks: first every printer that can take a plate takes
+  it at once, then single printers. It takes the move that lowers the cost most and repeats until
+  none does, playing at most 48 plans in one run. Such a search can miss a better combination of
+  plates.
+- A reserved plate (3.5) is where the search starts for its printer, and a plan may take it away
+  only by saving the printer's `reservationMinSavingMin`. A presence change at the location lifts
+  that, as in 3.5.
+- The step needs lookahead and a price on visits. The deadline forecast (6.8) and the plays of the
+  step itself decide without it.
+
+The decision of a moved printer carries the rule `farm_plan`, the plate its own rule picked, the
+visits both plans add and what the plan saves (section 11).
+
+Example: Luna, Mittens and Tiger are ready at 11:00, Oscar prints until 17:50, nine mice are left and
+a visit is worth 45 minutes. Each printer alone picks a plate of one: it counts a plate of three
+after it and three more mice for the night, seven in all, and three printers cannot have seven each
+out of nine. Played as one farm, plates of one mean visits at 13:15 and 19:45 and no work for the
+night; plates of three end 17:30, wait 20 minutes each for Oscar's visit and add no visit. The step
+moves all three printers to the plate of three.
+
+{18.5} The larger plate. Among candidates level in everything before it, the plate that gives the
+orders more parts wins (6.2, key 6): one clear brings three mice instead of one. Before the visit
+price this tie fell to the plate id. The largest plate is not always the pick: a plate of three that
+would end after everyone has left still loses to a plate of two that ends before, with a long plate
+for the night after it, because it idles less.
+
+{18.6} What the step does not do. It never moves a printer across priority. It never holds a printer
+back or delays a start to line ends up: a printer with work starts. It does not change how visits are
+made (4.3 to 4.6): the idle allowance stays 0 and a lone finish still gets its visit. The balanced
+kits key (9.4) ranks before cost, so where it separates two plates the price of a visit has no say;
+on 16 November that was the case for the short hassle plates of the evening, once the calm work had
+run out.
+
+{18.7} The replay. The moment of 18.1 was played forward to the next morning with the engine before
+and after, on a copy of the farm's database.
+
+| A visit is worth | Visits that day |
+|---|---|
+| nothing (the engine before) | 13:19, 16:08, 18:34, 19:57 |
+| 30 or 60 minutes | 15:35, 17:58, 19:36 |
+| 90 minutes or more | 17:49, 18:38, 19:53 |
+
+Every row prints the same 33 mice. At 60 minutes the three printers with the shortest plates still
+take a plate of two and then a plate of one: a visit at 15:35 that saves them about 100 minutes of
+waiting for the others. From 90 minutes on, every printer takes the plate of three and the visit at
+17:49 clears seven printers. The visits after 18:00 come from short hassle plates in every row
+(18.6). A replay of the 391 starts
+people made by hand from 6 to 16 November changed in four places, the four starts of 18.1 themselves.
+
+{18.8} Free hours. The same day the owner decided that hassle plates should start by themselves in
+hours marked free in a weekly schedule, the part of 17.4 left for later. It is built separately.
 

@@ -28,6 +28,11 @@ export interface Marks {
   historyTimes?: boolean;
   /** Weekly stretches added to every location's staffed hours. */
   extraHours?: WeeklyStretch[];
+  /**
+   * What a visit is worth in minutes of idle time (scheduler spec 18.2), for everyone, instead of
+   * the farm's value; 0 replays with free visits, as the engine decided before section 18.
+   */
+  visitCostMin?: number;
 }
 
 export function readMarks(path: string | undefined): Marks {

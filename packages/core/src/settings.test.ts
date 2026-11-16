@@ -142,6 +142,7 @@ describe('settings registry', () => {
       visitToleranceMin: 20,
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
+      visitCostMin: 120,
       clearMinS: 15,
       clearMaxS: 90,
       notificationGroupS: 30,
@@ -531,6 +532,7 @@ describe('settings registry', () => {
       'visitToleranceMin',
       'visitIntervalMin',
       'visitIdleAllowance',
+      'visitCostMin',
       'clearMinS',
       'clearMaxS',
       'notificationGroupS',
@@ -798,6 +800,8 @@ describe('settings registry', () => {
     expect(isValidSetting('visitToleranceMin', '20')).toBe(false);
     expect(isValidSetting('visitIntervalMin', 720)).toBe(true);
     expect(isValidSetting('visitIntervalMin', 721)).toBe(false);
+    expect(isValidSetting('visitCostMin', 0)).toBe(true);
+    expect(isValidSetting('visitCostMin', 721)).toBe(false);
     expect(isValidSetting('visitIdleAllowance', 100)).toBe(true);
     expect(isValidSetting('visitIdleAllowance', 101)).toBe(false);
     expect(isValidSetting('visitIdleAllowance', -1)).toBe(false);

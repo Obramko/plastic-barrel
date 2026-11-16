@@ -163,6 +163,11 @@ export interface Settings {
   /** How many printers may stand idle before anyone is called (spec 2.1.8); 0 calls for every one. */
   visitIdleAllowance: number;
   /**
+   * How many minutes of printer idle time one visit to the printers is worth to the scheduler;
+   * 0 makes visits free (scheduler spec 18.2).
+   */
+  visitCostMin: number;
+  /**
    * The shortest time a person takes to clear one printer, in seconds. The next visit uses it: a
    * person can go earlier by this much for each printer already waiting (spec 2.1.8).
    */
@@ -555,6 +560,7 @@ export type UserSettingKey =
   | 'visitToleranceMin'
   | 'visitIntervalMin'
   | 'visitIdleAllowance'
+  | 'visitCostMin'
   | 'clearMinS'
   | 'clearMaxS'
   | 'notificationGroupS'
@@ -729,6 +735,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   visitIdleAllowance: {
     type: { kind: 'integer', minimum: 0, maximum: 100 },
     default: 0,
+    scopes: BOTH,
+  },
+  visitCostMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 720 },
+    default: 120,
     scopes: BOTH,
   },
   clearMinS: {

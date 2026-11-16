@@ -25040,6 +25040,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -25451,6 +25453,8 @@ export interface paths {
                                 visitIntervalMin?: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance?: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -25588,6 +25592,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -26101,6 +26107,8 @@ export interface paths {
                         visitIntervalMin?: number | null;
                         /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                         visitIdleAllowance?: number | null;
+                        /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                        visitCostMin?: number | null;
                         /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                         clearMinS?: number | null;
                         /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -26517,6 +26525,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -26928,6 +26938,8 @@ export interface paths {
                                 visitIntervalMin?: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance?: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -27065,6 +27077,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -27555,6 +27569,8 @@ export interface paths {
                         visitIntervalMin?: number | null;
                         /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                         visitIdleAllowance?: number | null;
+                        /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                        visitCostMin?: number | null;
                         /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                         clearMinS?: number | null;
                         /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -27697,6 +27713,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -28108,6 +28126,8 @@ export interface paths {
                                 visitIntervalMin?: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance?: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -28245,6 +28265,8 @@ export interface paths {
                                 visitIntervalMin: number;
                                 /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
                                 visitIdleAllowance: number;
+                                /** @description How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2). */
+                                visitCostMin: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
@@ -39635,6 +39657,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -39646,8 +39670,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -39721,6 +39759,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -46759,6 +46799,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -46770,8 +46812,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -46845,6 +46901,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -46996,6 +47054,8 @@ export interface paths {
                                 clearAt: string | null;
                                 /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                 idleS: number;
+                                /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                addedVisits: number;
                                 /** @description When the spool would run out mid-print, or null. */
                                 runoutAt: string | null;
                                 /** @description The spool is changed before the start. */
@@ -47117,6 +47177,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -47128,8 +47190,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -47203,6 +47279,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -47431,6 +47509,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -47442,8 +47522,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -47517,6 +47611,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -47736,6 +47832,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -47747,8 +47845,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -47822,6 +47934,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -48024,6 +48138,8 @@ export interface paths {
                                         clearAt: string | null;
                                         /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                         idleS: number;
+                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                        addedVisits: number;
                                         /** @description When the spool would run out mid-print, or null. */
                                         runoutAt: string | null;
                                         /** @description The spool is changed before the start. */
@@ -48035,8 +48151,22 @@ export interface paths {
                                         /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
                                         thumbnailUrl: string | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
+                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
+                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
+                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
+                                    farmPlan: {
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description Visits the farm’s plates add until `until` under the plan. */
+                                        visits: number;
+                                        /** @description The same count with every printer on its own pick. */
+                                        visitsBefore: number;
+                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
+                                        savedS: number;
+                                        /** Format: date-time */
+                                        until: string;
+                                    } | null;
                                     /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
                                     awaitsConfirmation: boolean;
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
@@ -48110,6 +48240,8 @@ export interface paths {
                                             clearAt: string | null;
                                             /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                             idleS: number;
+                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                            addedVisits: number;
                                             /** @description When the spool would run out mid-print, or null. */
                                             runoutAt: string | null;
                                             /** @description The spool is changed before the start. */
@@ -48304,6 +48436,8 @@ export interface paths {
                                     clearAt: string | null;
                                     /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
                                     idleS: number;
+                                    /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
+                                    addedVisits: number;
                                     /** @description When the spool would run out mid-print, or null. */
                                     runoutAt: string | null;
                                     /** @description The spool is changed before the start. */

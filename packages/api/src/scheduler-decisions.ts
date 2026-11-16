@@ -64,6 +64,11 @@ export const CandidateSchema = Type.Object({
   idleS: Type.Number({
     description: 'Idle time of this plate: waiting for a clear, plus waiting for a spool swap.',
   }),
+  addedVisits: Type.Integer({
+    minimum: 0,
+    description:
+      'Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free.',
+  }),
   runoutAt: Type.Union([DateTime, Type.Null()], {
     description: 'When the spool would run out mid-print, or null.',
   }),
@@ -107,8 +112,33 @@ const StartSchema = Type.Object({
       Type.Literal('kept_reservation'),
       Type.Literal('measurement_first'),
       Type.Literal('frozen'),
+      Type.Literal('farm_plan'),
     ],
-    { description: 'Why the plate won (scheduler spec 11.1).' },
+    { description: 'Why the plate won (scheduler spec 11.1, 18.4).' },
+  ),
+  farmPlan: Type.Union(
+    [
+      Type.Object({
+        plateId: Id,
+        plateName: Type.Union([Type.String(), Type.Null()]),
+        visits: Type.Integer({
+          description: 'Visits the farm’s plates add until `until` under the plan.',
+        }),
+        visitsBefore: Type.Integer({
+          description: 'The same count with every printer on its own pick.',
+        }),
+        savedS: Type.Number({
+          description:
+            'What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds.',
+        }),
+        until: DateTime,
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null.',
+    },
   ),
   awaitsConfirmation: Type.Boolean({
     description:
@@ -285,6 +315,7 @@ export function candidateOut(
     endsAt: option.endsAt,
     clearAt: option.clearAt,
     idleS: option.idleS,
+    addedVisits: option.addedVisits,
     runoutAt: option.runoutAt,
     spoolFirst: option.spoolFirst,
     confirmationReasons: option.confirmationReasons,
@@ -376,6 +407,17 @@ export async function decisionOut(
     start: {
       plate: candidateOut(decision.chosen, input, thumbnails),
       rule: decision.rule,
+      farmPlan:
+        decision.farmPlan === null
+          ? null
+          : {
+              plateId: decision.farmPlan.plateId,
+              plateName: plateName(decision.farmPlan.plateId),
+              visits: decision.farmPlan.visits,
+              visitsBefore: decision.farmPlan.visitsBefore,
+              savedS: decision.farmPlan.savedS,
+              until: decision.farmPlan.until,
+            },
       awaitsConfirmation: decision.awaitsConfirmation,
       confirmationReasons: decision.confirmationReasons,
       confirmation:

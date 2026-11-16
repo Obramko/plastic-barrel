@@ -53,6 +53,8 @@ function option(
     idleS: 0,
     followUp: null,
     costS: 0,
+    addedVisits: 0,
+    visitCostS: 0,
     samePartInVisit: false,
     surplus: 0,
     confirmationReasons: [],
@@ -85,6 +87,7 @@ function start(
     skipped: [],
     measurementFirst: null,
     measurementSkipped: null,
+    farmPlan: null,
     ...partial,
   };
 }

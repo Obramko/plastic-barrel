@@ -44,6 +44,7 @@ export const SCHEDULER_TAB_KEYS = [
   'visitToleranceMin',
   'visitIntervalMin',
   'visitIdleAllowance',
+  'visitCostMin',
   'onMyWayTimeoutMin',
   'clearMinS',
   'clearMaxS',

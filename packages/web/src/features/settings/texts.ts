@@ -83,6 +83,7 @@ export function useSettingTexts() {
     toleranceLabel: t`Visit tolerance (minutes)`,
     intervalLabel: t`Minimum time between visits (minutes)`,
     idleLabel: t`Printers allowed to stand idle`,
+    visitCostLabel: t`What a visit is worth (minutes of idle time)`,
     clearingLabel: t`Clearing time per printer (seconds)`,
     clearingHelp: t`How long a person takes to clear one printer. Some people are faster, so it is a range.`,
     // Some languages inflect these to agree with the legend; the context keeps them apart.
@@ -115,6 +116,7 @@ export function useSettingTexts() {
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
     idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
+    visitCostHelp: t`The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free.`,
     clearMinHelp: t`The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends.`,
     clearMaxHelp: t`The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early.`,
     groupHelp: t`Notifications that arrive this close together go to a chat as one message. 0 sends each one at once.`,

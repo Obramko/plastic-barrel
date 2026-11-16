@@ -143,6 +143,7 @@ export function schedulerPlate(overrides: Partial<Candidate> = {}): Candidate {
     endsAt: '2026-10-27T03:25:00.000Z',
     clearAt: '2026-10-27T08:00:00.000Z',
     idleS: 4 * 3600 + 35 * 60,
+    addedVisits: 0,
     runoutAt: null,
     spoolFirst: false,
     confirmationReasons: [],
@@ -157,6 +158,7 @@ export function schedulerStart(overrides: Partial<StartDecision> = {}): StartDec
   return {
     plate: schedulerPlate(),
     rule: 'only_option',
+    farmPlan: null,
     awaitsConfirmation: false,
     confirmationReasons: [],
     confirmation: null,

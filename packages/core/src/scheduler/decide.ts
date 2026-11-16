@@ -9,6 +9,7 @@ import {
   surplus,
   waitReasonFor,
 } from './candidates.ts';
+import { farmPlan, visitsHavePrice } from './farm-plan.ts';
 import { placeMeasurement } from './measurement.ts';
 import type {
   BlockedStretch,
@@ -31,7 +32,7 @@ import type {
 import { earliestSlot } from './power.ts';
 import { printTimeS } from './print-time.ts';
 import { localDate } from './time.ts';
-import { clearedAt, pauseAction, visitsFor } from './visits.ts';
+import { clearedAt, pauseAction, valuesInForce, visitsFor } from './visits.ts';
 
 const MS = 1000;
 const MINUTE_MS = 60_000;
@@ -67,6 +68,9 @@ interface Run {
   visitAt: number | null;
   visitLatestAt: number | null;
   idleS: number;
+  /** Visits the location would not have without this plate, and their price (18.3). */
+  addedVisits: number;
+  visitCostS: number;
   spoolAfterG: number | null;
   /** The visits this plate's finishes make, with those already known. */
   visits: SchedulerVisit[] | null;
@@ -95,6 +99,8 @@ interface StepContext {
    * likely to follow on the printers that chose before. A forecast never delays a real start.
    */
   forecastHolds: PowerHold[];
+  /** How many visits a location has from a set of finishes alone, kept for the run. */
+  visitCounts: Map<string, number>;
 }
 
 /** The end of a stretch; a stretch without an end lasts forever. */
@@ -132,6 +138,19 @@ function visitsWith(
     lastVisitAt: input.lastVisitAt[locationId] ?? null,
     now: input.now,
   });
+}
+
+/** How many visits the location has from the known finishes alone. */
+function visitsWithout(context: StepContext, locationId: string): number {
+  const key = `${locationId}|${context.finishes
+    .flatMap((finish) => (finish.locationId === locationId ? [finish.at] : []))
+    .join(',')}`;
+  let count = context.visitCounts.get(key);
+  if (count === undefined) {
+    count = visitsWith(context, locationId, [])?.length ?? 0;
+    context.visitCounts.set(key, count);
+  }
+  return count;
 }
 
 /**
@@ -238,6 +257,22 @@ function run(
   // for free (SQ6). The wait is the walk's too: the first printer of a group waits for the group.
   const until = cleared === null ? Math.max(horizonEnd, readyAt) : ms(cleared.doneAt);
   const clearIdleS = (until - readyAt - blocked(readyAt, until)) / MS;
+  // A visit the plate adds has a price; one it shares with other printers is already paid (18.3).
+  const priceS =
+    cleared === null
+      ? 0
+      : (valuesInForce(
+          {
+            presence: presenceAt(input, printer.locationId),
+            farmValues: input.farmValues,
+            people: input.people,
+          },
+          cleared.visitAt,
+        ).visitCostS ?? 0);
+  const addedVisits =
+    priceS === 0 || played === null
+      ? 0
+      : Math.max(0, played.length - visitsWithout(context, printer.locationId));
   return {
     heatAt,
     printAt,
@@ -248,6 +283,8 @@ function run(
     visitAt: cleared === null ? null : ms(cleared.visitAt),
     visitLatestAt: cleared === null ? null : ms(cleared.latestAt),
     idleS: clearIdleS + swapIdleS,
+    addedVisits,
+    visitCostS: addedVisits * priceS,
     spoolAfterG,
     visits: played,
   };
@@ -267,6 +304,24 @@ function samePriority(a: Option, b: Option): boolean {
   );
 }
 
+/** What options of one priority are compared by: idle time plus the visits added (18.3). */
+const totalS = (o: Option) => o.costS + o.visitCostS;
+
+/**
+ * What `next` saves against `pick`. Within one priority visits count; a step between priorities
+ * weighs idle time alone, so a visit never makes priority give way (scheduler spec 18.3).
+ */
+function savedBy(pick: Option, next: Option): number {
+  return samePriority(pick, next) ? totalS(pick) - totalS(next) : pick.costS - next.costS;
+}
+
+/** How many parts the plate gives to orders: among equals the larger plate wins (18.5). */
+const partsOf = (o: Option) =>
+  o.allocation.reduce(
+    (sum, share) => sum + Object.values(share.parts).reduce((n, count) => n + count, 0),
+    0,
+  );
+
 function compareOptions(a: Option, b: Option): number {
   return (
     Number(b.deadlineAtRisk) - Number(a.deadlineAtRisk) ||
@@ -275,9 +330,10 @@ function compareOptions(a: Option, b: Option): number {
     a.queuePriority - b.queuePriority ||
     a.orderPriority - b.orderPriority ||
     b.kitsShort - a.kitsShort ||
-    a.costS - b.costS ||
+    totalS(a) - totalS(b) ||
     Number(b.samePartInVisit) - Number(a.samePartInVisit) ||
     a.surplus - b.surplus ||
+    partsOf(b) - partsOf(a) ||
     a.plateId.localeCompare(b.plateId) ||
     a.orderId.localeCompare(b.orderId)
   );
@@ -320,7 +376,7 @@ function stepByStep(ranked: Option[], thresholdS: number): { index: number; free
     const pick = ranked[current] as Option;
     const next = ranked[index] as Option;
     if (pick.deadlineAtRisk && !next.deadlineAtRisk) break;
-    const savedS = pick.costS - next.costS;
+    const savedS = savedBy(pick, next);
     if (savedS <= 0) continue;
     if (savedS >= thresholdS) {
       current = index;
@@ -342,9 +398,9 @@ function cheapestSaving(ranked: Option[], thresholdS: number): { index: number; 
   let best = { index: 0, free: false };
   ranked.forEach((option, index) => {
     if (index === 0 || (top.deadlineAtRisk && !option.deadlineAtRisk)) return;
-    const savedS = top.costS - option.costS;
+    const savedS = savedBy(top, option);
     if (savedS <= 0 || (savedS < thresholdS && !free(top, option))) return;
-    if (option.costS < (ranked[best.index] as Option).costS) {
+    if (totalS(option) < totalS(ranked[best.index] as Option)) {
       best = { index, free: savedS < thresholdS };
     }
   });
@@ -413,6 +469,9 @@ interface Tail {
   demandAfter: Demand;
   /** When it is ready to clear. */
   readyAt: number;
+  /** The visits this plate alone adds, and their price. */
+  addedVisits: number;
+  visitCostS: number;
   parts: string[];
   /** The option likely to follow it, as the lookahead played it. */
   next: Option | null;
@@ -462,6 +521,14 @@ function equalSpans(printer: SchedulerPrinter, options: Option[], context: StepC
     const until = o.clearAt === null ? Math.max(horizonEnd, ready) : ms(o.clearAt);
     return until <= spanEnd ? o.idleS : (o.idleS * (spanEnd - ready)) / (until - ready);
   };
+  // A plate's own visits count when it is cleared inside the span.
+  const visited = (o: Option) => {
+    const tail = tails.get(o);
+    const inSpan = tail !== undefined && o.clearAt !== null && ms(o.clearAt) <= spanEnd;
+    return inSpan
+      ? { addedVisits: tail.addedVisits, visitCostS: tail.visitCostS }
+      : { addedVisits: 0, visitCostS: 0 };
+  };
   const finishOf = (tail: Tail): Finish => ({
     at: tail.readyAt,
     parts: tail.parts,
@@ -471,6 +538,7 @@ function equalSpans(printer: SchedulerPrinter, options: Option[], context: StepC
     const first = tails.get(o);
     let last = first?.next ?? o;
     let costS = counted(o) + (first?.next == null ? 0 : counted(first.next));
+    const chain = [o, ...(first?.next == null ? [] : [first.next])];
     const finishes = first === undefined ? [] : [finishOf(first)];
     for (let extra = 0; extra < MAX_EXTRA_PLATES; extra += 1) {
       const tail = tails.get(last);
@@ -482,9 +550,17 @@ function equalSpans(printer: SchedulerPrinter, options: Option[], context: StepC
       });
       if (next === null) break;
       costS += counted(next);
+      chain.push(next);
       last = next;
     }
-    return { ...o, costS, spanEndsAt: date(spanEnd) };
+    const visits = chain.map(visited);
+    return {
+      ...o,
+      costS,
+      addedVisits: visits.reduce((sum, v) => sum + v.addedVisits, 0),
+      visitCostS: visits.reduce((sum, v) => sum + v.visitCostS, 0),
+      spanEndsAt: date(spanEnd),
+    };
   });
 }
 
@@ -554,6 +630,8 @@ function option(
     idleS: played.idleS,
     followUp,
     costS: played.idleS + (followUp?.idleS ?? 0),
+    addedVisits: played.addedVisits + (next?.addedVisits ?? 0),
+    visitCostS: played.visitCostS + (next?.visitCostS ?? 0),
     spanEndsAt: null,
     samePartInVisit: context.finishes.some(
       (finish, index) =>
@@ -565,7 +643,15 @@ function option(
       ? [...candidate.confirmationReasons, 'spool_first']
       : candidate.confirmationReasons,
   };
-  tails.set(result, { spoolAfterG: played.spoolAfterG, demandAfter, readyAt, parts, next });
+  tails.set(result, {
+    spoolAfterG: played.spoolAfterG,
+    demandAfter,
+    readyAt,
+    addedVisits: played.addedVisits,
+    visitCostS: played.visitCostS,
+    parts,
+    next,
+  });
   return result;
 }
 
@@ -850,6 +936,7 @@ function contextFor(input: SchedulerInput, options: DecideOptions): StepContext 
     now,
     finishes: [],
     forecastHolds: [],
+    visitCounts: new Map(),
     atRisk: options.atRisk ?? new Set(),
     lookahead: options.lookahead ?? true,
     allowed: options.allowed,
@@ -880,7 +967,7 @@ function contextFor(input: SchedulerInput, options: DecideOptions): StepContext 
  * within its overrun less the margin; when nothing fits, the printer gets a plate reserved for the
  * end of the block, by its policy.
  */
-export function decide(input: SchedulerInput, options: DecideOptions = {}): Decision[] {
+function decideEach(input: SchedulerInput, options: DecideOptions = {}): Decision[] {
   const context = contextFor(input, options);
   const plateById = (id: string) => input.plates.find((plate) => plate.id === id);
   let demand: Demand = demandOf(input.orders);
@@ -1029,8 +1116,13 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
       // A presence change lifts the minimum only where it happened.
       options.presenceChange?.locationId !== printer.locationId &&
       !(pick.deadlineAtRisk && !reserved.deadlineAtRisk) &&
-      reserved.costS - pick.costS < minReplaceSavingS;
-    const index = keep || frozen ? own : picked.index;
+      totalS(reserved) - totalS(pick) < minReplaceSavingS;
+    const ownIndex = keep || frozen ? own : picked.index;
+    // A plan of the farm step names the plate; a frozen plate stays (scheduler spec 18.4).
+    const preferred = frozen ? undefined : options.prefer?.get(printer.id);
+    const forced = preferred === undefined ? -1 : ranked.findIndex((o) => o.plateId === preferred);
+    const index = forced >= 0 ? forced : ownIndex;
+    const byFarm = index !== ownIndex;
     const planned = ranked[index] as Option;
     let chosen = planned;
     const plate = plateById(chosen.plateId) as SchedulerPlate;
@@ -1098,15 +1190,16 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
       printerId: printer.id,
       kind: 'start',
       chosen,
-      rule:
-        frozen && own !== picked.index
+      rule: byFarm
+        ? 'farm_plan'
+        : frozen && own !== picked.index
           ? 'frozen'
           : keep
             ? 'kept_reservation'
             : ruleFor(ranked, index, picked.free),
       passedOver: [
         ...passedOver(ranked, index).map((entry) =>
-          (keep || frozen) && own !== picked.index && entry.option === pick
+          !byFarm && (keep || frozen) && own !== picked.index && entry.option === pick
             ? { ...entry, reason: 'kept_reservation' as const, savedS: planned.costS - pick.costS }
             : entry,
         ),
@@ -1132,10 +1225,68 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
       skipped,
       measurementFirst,
       measurementSkipped,
+      farmPlan: byFarm
+        ? {
+            plateId: (ranked[ownIndex] as Option).plateId,
+            orderId: (ranked[ownIndex] as Option).orderId,
+            visits: 0,
+            visitsBefore: 0,
+            savedS: 0,
+            until: input.now,
+          }
+        : null,
     };
     decisions.push(decision);
   }
   return decisions;
+}
+
+/** The rules under which a pick is the top of its rank, so the farm step may move it. */
+const MOVABLE: ReadonlySet<Rule> = new Set([
+  'only_option',
+  'priority',
+  'deadline',
+  'free_time',
+  'kept_reservation',
+]);
+
+/**
+ * The options the farm plan step may give a printer instead of its pick (scheduler spec 18.4):
+ * those that rank level with it before cost, the pick first. None for a pick that came from a
+ * swap or stays frozen.
+ */
+function alternativesOf(decision: StartDecision): Option[] {
+  if (decision.frozen || !MOVABLE.has(decision.rule)) return [];
+  const { chosen } = decision;
+  const level = (o: Option) => samePriority(o, chosen) && o.kitsShort === chosen.kitsShort;
+  return [
+    chosen,
+    ...decision.passedOver.flatMap((entry) =>
+      (entry.reason === 'same_priority' || entry.reason === 'kept_reservation') &&
+      level(entry.option)
+        ? [entry.option]
+        : [],
+    ),
+  ];
+}
+
+/**
+ * One decision run (scheduler spec 3.3, 3.4, 18.4). Every open printer picks a plate as
+ * `decideEach` describes. Then, when visits have a price, the farm plan step looks at the picks
+ * together and may move printers to another plate of the same rank where the farm as a whole
+ * idles less and is visited less. `lookahead: false` and `farmPlan: false` leave the step out.
+ */
+export function decide(input: SchedulerInput, options: DecideOptions = {}): Decision[] {
+  const base = decideEach(input, options);
+  const plans = options.farmPlan !== false && options.lookahead !== false && visitsHavePrice(input);
+  if (!plans || options.prefer !== undefined) return base;
+  const alternatives = new Map(
+    base.flatMap((decision): Array<[string, Option[]]> => {
+      const options = decision.kind === 'start' ? alternativesOf(decision) : [];
+      return options.length > 1 ? [[decision.printerId, options]] : [];
+    }),
+  );
+  return farmPlan(input, options, base, alternatives, { decideEach, busyEnd });
 }
 
 /**

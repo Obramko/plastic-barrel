@@ -355,6 +355,11 @@ export type { VisitValues };
 export type EngineValues = VisitValues & {
   /** The longest time a person needs to change a spool. */
   spoolChangeMaxS: number;
+  /**
+   * What one visit to the printers is worth, in seconds of printer idle time (scheduler spec
+   * 18.2). Absent or 0: visits are free.
+   */
+  visitCostS?: number;
 };
 
 /**
@@ -703,6 +708,13 @@ export interface Option {
    * (scheduler spec 17.9). Without lookahead, `idleS`.
    */
   costS: number;
+  /**
+   * How many visits the plates counted in `costS` add: visits the location would not have without
+   * them (scheduler spec 18.3).
+   */
+  addedVisits: number;
+  /** The price of those visits, each at the value in force when it is called (scheduler spec 18.2). */
+  visitCostS: number;
   /** Where the span every option of the printer is compared over ends; null without lookahead. */
   spanEndsAt: Date | null;
   /** The last ready time that visit can take: anything ready by then belongs to it. */
@@ -734,7 +746,9 @@ export type Rule =
   /** A bed measurement went in front of the plate without adding idle time (scheduler spec 3.4.5). */
   | 'measurement_first'
   /** A start confirmation froze the reserved plate (H12). */
-  | 'frozen';
+  | 'frozen'
+  /** The farm plan step moved the printer off its own pick (scheduler spec 18.4). */
+  | 'farm_plan';
 
 /** An option the chosen one won against, and why (scheduler spec 11.1). */
 export interface PassedOver {
@@ -781,6 +795,31 @@ export interface DecideOptions {
   atRisk?: Set<string>;
   /** Plates already given elsewhere, such as the starts of the run a likely decision follows. */
   taken?: Allocation[];
+  /**
+   * The farm plan step (scheduler spec 18.4), on by default. It needs lookahead and a price on
+   * visits; a forecast that replays the queue turns it off.
+   */
+  farmPlan?: boolean;
+  /**
+   * The plate a printer takes when it is among its options, whatever its own rule picks, by
+   * printer id: how the farm plan step tries a plan. A plate frozen by a confirmation stays.
+   */
+  prefer?: ReadonlyMap<string, string>;
+}
+
+/** What the farm plan step changed for a printer, and what the plan gains (scheduler spec 18.4). */
+export interface FarmPlanNote {
+  /** The plate the printer's own rule picked. */
+  plateId: string;
+  orderId: string;
+  /** The visits the farm's plates add until `until` under the plan. */
+  visits: number;
+  /** The same count with every printer on its own pick. */
+  visitsBefore: number;
+  /** What the plan saves against the printers' own picks: idle time plus the price of visits. */
+  savedS: number;
+  /** The end of the span both were played over. */
+  until: Date;
 }
 
 /** A printer gets a plate (scheduler spec 2.2). */
@@ -821,6 +860,8 @@ export interface StartDecision {
   measurementFirst: { at: Date; endsAt: Date } | null;
   /** Why a due measurement was not placed in front of the plate, or null. */
   measurementSkipped: 'would_add_idle' | 'deadline_at_risk' | 'block' | 'waiting_for_power' | null;
+  /** Set when the farm plan step chose the plate over the printer's own pick; else null. */
+  farmPlan: FarmPlanNote | null;
 }
 
 /** Why a ready printer gets no plate (scheduler spec 2.2, 11.2). */

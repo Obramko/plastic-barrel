@@ -147,6 +147,17 @@ export function explain(
   ];
   if (decision.rule === 'free_time')
     lines.push('someone on site has time: a hassle plate goes first');
+  if (decision.farmPlan !== null) {
+    const { plateId, visits, visitsBefore, savedS, until } = decision.farmPlan;
+    const over = `for the farm as a whole over ${plate(plateId)}`;
+    lines.push(
+      visits < visitsBefore
+        ? `chosen ${over}: ${visits} ${visits === 1 ? 'visit' : 'visits'} until ${formatTime(until)} instead of ${visitsBefore}`
+        : savedS >= 60
+          ? `chosen ${over}: the farm idles ${formatDuration(savedS)} less until ${formatTime(until)}`
+          : `kept ${over}: no other plan saves enough to replace the reserved plates`,
+    );
+  }
   if (decision.rule === 'frozen')
     lines.push('plate frozen by a confirmation; a better plate is available');
   if (decision.cancelsPreheat) lines.push('the earlier pre-heat stops first');
@@ -209,6 +220,15 @@ export function explain(
       );
     } else if (entry.reason === 'hassle_busy') {
       lines.push(`left out ${label(other)}: a hassle plate while nobody on site has time`);
+    } else if (
+      entry.reason === 'same_priority' &&
+      other.costS < chosen.costS &&
+      other.addedVisits > chosen.addedVisits
+    ) {
+      const more = other.addedVisits - chosen.addedVisits;
+      lines.push(
+        `passed over ${label(other)}: it would idle ${formatDuration(chosen.costS - other.costS)} less and add ${more} more ${more === 1 ? 'visit' : 'visits'}`,
+      );
     } else if (entry.reason === 'swapped_out') {
       if (decision.rule === 'free_swap' && other.clearAt !== null) {
         lines.push(

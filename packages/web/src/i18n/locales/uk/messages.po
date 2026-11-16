@@ -1804,6 +1804,10 @@ msgstr "Сопло {variant} мм"
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# версії плити} few {# версіях плит} many {# версіях плит} other {# версії плити}}"
 
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "{visits, plural, one {# visit} other {# visits}}"
+msgstr "{visits, plural, one {# обхід} few {# обходи} many {# обходів} other {# обходу}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
 msgstr "{waiting, plural, one {# потребує уваги} few {# потребують уваги} many {# потребують уваги} other {# потребує уваги}}"
@@ -3206,6 +3210,10 @@ msgstr "Інше світло тут уже має таку назву."
 msgid "another order"
 msgstr "інше замовлення"
 
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "another plate"
+msgstr "іншої плити"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Another plate"
 msgstr "Інша плита"
@@ -4429,6 +4437,14 @@ msgstr "Вибір плити"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen"
 msgstr "Обрано"
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Chosen for the farm as a whole instead of {own}: {count} until {until} instead of {visitsBefore}."
+msgstr "Обрано для всієї ферми замість {own}: {count} до {until} замість {visitsBefore}."
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Chosen for the farm as a whole instead of {own}: the printers wait {saved} less until {until}."
+msgstr "Обрано для всієї ферми замість {own}: до {until} принтери чекають на {saved} менше."
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -8317,6 +8333,10 @@ msgstr "Не вимикати екран"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Keep your hands off the bed while the printer measures."
 msgstr "Не торкайтеся столу, поки принтер міряє."
+
+#: src/features/scheduler/DecisionPanel.tsx
+msgid "Kept for the farm as a whole instead of {own}: no other plan saves enough to replace the reserved plates."
+msgstr "Лишається для всієї ферми замість {own}: жоден інший план не заощаджує достатньо, щоб замінити зарезервовані плити."
 
 #: src/features/production/VersionSettings.tsx
 msgid "Key"
@@ -17295,6 +17315,10 @@ msgstr "Планувальник вимкнений, тож наступної �
 msgid "The scheduler never reads it."
 msgstr "Планувальник її не читає."
 
+#: src/features/settings/texts.ts
+msgid "The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free."
+msgstr "Планувальник обирає плити, що закінчуються разом, доки принтери чекають одне на одного менше, ніж вартий обхід. Зі 120 три принтери можуть почекати по 30 хвилин, щоб обійтися без одного обходу. Що більше число, то менше обходів і довше чекання. 0 — обходи нічого не коштують."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "The scheduler then assumes there is enough."
 msgstr "Тоді планувальник вважає, що вистачить."
@@ -18996,6 +19020,10 @@ msgstr "Використати значення ферми"
 msgid "Use the farm’s visit tolerance"
 msgstr "Використати допуск обходу ферми"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s worth of a visit"
+msgstr "Використати ціну обходу ферми"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Use the model’s list again"
 msgstr "Повернути список моделі"
@@ -19384,6 +19412,10 @@ msgstr "Зник зі зв’язку"
 #: src/features/settings/FilesSettings.tsx
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "Чим стають {customerToken} і {productToken}, коли плита належить кільком або жодному."
+
+#: src/features/settings/texts.ts
+msgid "What a visit is worth (minutes of idle time)"
+msgstr "Чого вартий обхід (хвилини простою)"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"

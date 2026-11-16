@@ -111,7 +111,8 @@ targets. A marks file sets them by hand for one replay:
   "standingTargets": [{ "match": "Laser mice", "kits": 40 }],
   "runoutIdleMaxMin": 120,
   "historyTimes": true,
-  "extraHours": [{ "day": 1, "from": "20:00", "to": "21:30" }]
+  "extraHours": [{ "day": 1, "from": "20:00", "to": "21:30" }],
+  "visitCostMin": 60
 }
 ```
 
@@ -124,5 +125,6 @@ targets. A marks file sets them by hand for one replay:
 | `runoutIdleMaxMin` | The longest pause for a spool change before the spool is changed first (scheduler spec 17.6), for every printer instead of the farm's value. |
 | `historyTimes` | `false` plans with the slicer's times only. By default the engine plans with print times from history, as on the farm. |
 | `extraHours` | Weekly stretches added to every location's staffed hours. |
+| `visitCostMin` | What a visit is worth in minutes of idle time (scheduler spec 18.2), for everyone instead of the farm's value. `0` replays with free visits and without the farm plan step. |
 
 Keep marks files next to the data, in `.local-data/`.

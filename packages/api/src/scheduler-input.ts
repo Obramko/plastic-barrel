@@ -98,6 +98,7 @@ function valuesOf(settings: Settings): EngineValues {
     clearMinS: settings.clearMinS,
     clearMaxS: settings.clearMaxS,
     spoolChangeMaxS: settings.spoolChangeMaxS,
+    visitCostS: settings.visitCostMin * 60,
   };
 }
 

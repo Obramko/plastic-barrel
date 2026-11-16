@@ -103,6 +103,12 @@ const USER_FIELDS = {
     description:
       'How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go.',
   },
+  visitCostMin: {
+    type: 'integer',
+    ...bounds('visitCostMin'),
+    description:
+      'How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2).',
+  },
   clearMinS: {
     type: 'integer',
     ...bounds('clearMinS'),
@@ -923,6 +929,7 @@ const AllSettings = Type.Object({
   visitToleranceMin: field('visitToleranceMin'),
   visitIntervalMin: field('visitIntervalMin'),
   visitIdleAllowance: field('visitIdleAllowance'),
+  visitCostMin: field('visitCostMin'),
   clearMinS: field('clearMinS'),
   clearMaxS: field('clearMaxS'),
   spoolChangeMinS: field('spoolChangeMinS'),
@@ -1179,6 +1186,7 @@ const AllChanges = Type.Object({
   visitToleranceMin: nullable('visitToleranceMin'),
   visitIntervalMin: nullable('visitIntervalMin'),
   visitIdleAllowance: nullable('visitIdleAllowance'),
+  visitCostMin: nullable('visitCostMin'),
   clearMinS: nullable('clearMinS'),
   clearMaxS: nullable('clearMaxS'),
   spoolChangeMinS: nullable('spoolChangeMinS'),

@@ -160,6 +160,8 @@ const option = {
   idleS: 13_800,
   followUp: null,
   costS: 13_800,
+  addedVisits: 0,
+  visitCostS: 0,
   samePartInVisit: false,
   surplus: 0,
   confirmationReasons: [],
@@ -251,6 +253,7 @@ describe('the scheduler model', () => {
       skipped: [skipped],
       measurementFirst: { at: option.heatAt, endsAt: option.printAt },
       measurementSkipped: null,
+      farmPlan: null,
     } satisfies StartDecision;
     const wait = { printerId: 'socks', kind: 'wait', reason: 'no_filament' } satisfies WaitDecision;
     const measure = {
