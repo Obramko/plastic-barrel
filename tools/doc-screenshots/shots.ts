@@ -349,6 +349,22 @@ async function bedSweepWaits(farm: DocsFarm): Promise<void> {
   );
 }
 
+/**
+ * Sign-in with Google set up as the guide describes: the farm's public address, the client ID, a
+ * saved secret and new users from catfarm.example.
+ */
+async function googleSignIn(farm: DocsFarm): Promise<void> {
+  await farm.send('admin', 'PUT', '/api/settings/farm', {
+    publicUrl: 'https://farm.catfarm.example',
+    googleClientId: '1234-catfarm.apps.googleusercontent.com',
+    googleNewUsers: 'on',
+    googleDomains: 'catfarm.example',
+  });
+  await farm.send('admin', 'PUT', '/api/settings/google/client-secret', {
+    value: 'docs-farm-only-secret',
+  });
+}
+
 /** Clicks the button whose name matches, in either language, and waits for its menu. */
 function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -467,6 +483,51 @@ export const shots: readonly Shot[] = [
     route: '/account?tab=notifications',
     viewport: 'desktop',
     crop: 'role=region[name="Telegram"]',
+  },
+  {
+    name: 'sign-in-google',
+    route: '/',
+    viewport: 'desktop',
+    signedOut: true,
+    crop: 'main > div',
+    setUp: googleSignIn,
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('link', { name: /^(Sign in with Google|Увійти через Google)$/ })
+        .waitFor();
+    },
+  },
+  {
+    name: 'google-settings',
+    route: '/settings?tab=external-services&section=google',
+    viewport: 'desktop',
+    height: 1110,
+    setUp: googleSignIn,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Replace|Замінити)$/ }).waitFor();
+    },
+  },
+  {
+    // The docs admin is whiskers, so the linked account is whiskers@example.com.
+    name: 'account-google',
+    route: '/account',
+    viewport: 'desktop',
+    crop: 'role=region[name="Google"]',
+    setUp: async (farm) => {
+      await googleSignIn(farm);
+      const me = (await farm.send('admin', 'GET', '/api/auth/me')) as { id: string };
+      await farm.t.identities.link({
+        provider: 'google',
+        subject: '104200000000000000001',
+        email: 'whiskers@example.com',
+        domain: null,
+        userId: me.id,
+        now: farm.now(),
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByText('whiskers@example.com').waitFor();
+    },
   },
 
   // Daily work: phone, as the operator.

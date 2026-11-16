@@ -586,6 +586,10 @@ msgstr "{count, plural, one {# version} other {# versions}}"
 msgid "{count, plural, one {# visit from {first}} other {# visits from {first}}}"
 msgstr "{count, plural, one {# visit from {first}} other {# visits from {first}}}"
 
+#: src/features/access/AwaitingRoleBadge.tsx
+msgid "{count, plural, one {# waiting for a role} other {# waiting for a role}}"
+msgstr "{count, plural, one {# waiting for a role} other {# waiting for a role}}"
+
 #: src/features/farm/WarningMark.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# warning} other {# warnings}}"
@@ -2030,6 +2034,10 @@ msgstr "A chosen printer has another profile than this plate."
 msgid "A chosen printer has too little free space for this file."
 msgstr "A chosen printer has too little free space for this file."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "A client ID has only letters, digits, dots, dashes and underscores."
+msgstr "A client ID has only letters, digits, dots, dashes and underscores."
+
 #: src/app/api.ts
 msgid "A colour of a part has no slot in this version."
 msgstr "A colour of a part has no slot in this version."
@@ -2165,6 +2173,10 @@ msgstr "A level less"
 #: src/features/settings/FilesSettings.tsx
 msgid "A level more"
 msgstr "A level more"
+
+#: src/features/account/GooglePanel.tsx
+msgid "A linked Google account signs you in without your password."
+msgstr "A linked Google account signs you in without your password."
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -3014,6 +3026,10 @@ msgstr "Added:"
 msgid "Address"
 msgstr "Address"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Addresses for Google Cloud"
+msgstr "Addresses for Google Cloud"
+
 #: src/features/access/permissions.ts
 msgid "Adjust stock"
 msgstr "Adjust stock"
@@ -3140,6 +3156,10 @@ msgstr "All stored files match these settings."
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
 msgstr "Allow mixing colours during a print"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Allow new users to sign in"
+msgstr "Allow new users to sign in"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Allowed macros"
@@ -4672,6 +4692,14 @@ msgstr "Clears the plate. The parts land; rejects already known, such as exclude
 msgid "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
 msgstr "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Client ID"
+msgstr "Client ID"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Client secret"
+msgstr "Client secret"
+
 #: src/features/condition/ConditionPage.tsx
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
@@ -5066,9 +5094,17 @@ msgstr "Copy it by hand"
 msgid "Copy Monday to every day"
 msgstr "Copy Monday to every day"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Copy the Google Chat address"
+msgstr "Copy the Google Chat address"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Copy the link command"
 msgstr "Copy the link command"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Copy the redirect address"
+msgstr "Copy the redirect address"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Copy there"
@@ -5219,6 +5255,10 @@ msgstr "Could not load the filaments."
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the file."
 msgstr "Could not load the file."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Could not load the Google settings."
+msgstr "Could not load the Google settings."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not load the history."
@@ -5399,6 +5439,10 @@ msgstr "Could not load what was said."
 msgid "Could not load whether a token is set."
 msgstr "Could not load whether a token is set."
 
+#: src/features/account/GooglePanel.tsx
+msgid "Could not load whether Google is linked."
+msgstr "Could not load whether Google is linked."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Could not load whether the farm can take an archive."
 msgstr "Could not load whether the farm can take an archive."
@@ -5448,6 +5492,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/GooglePanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -7372,6 +7417,10 @@ msgstr "From the model"
 msgid "From the model: {command}"
 msgstr "From the model: {command}"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "From the OAuth client in Google Cloud, such as 1234-abc.apps.googleusercontent.com."
+msgstr "From the OAuth client in Google Cloud, such as 1234-abc.apps.googleusercontent.com."
+
 #: src/features/settings/inheritedLabel.ts
 msgid "from the place"
 msgstr "from the place"
@@ -8153,6 +8202,10 @@ msgstr "How the scheduler goes through the plates that could run next. Step by s
 msgid "How to create a GitHub token"
 msgstr "How to create a GitHub token"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "HTTP endpoint address of the Google Chat app"
+msgstr "HTTP endpoint address of the Google Chat app"
+
 #: src/ui/ColourChooser.tsx
 msgid "Hue"
 msgstr "Hue"
@@ -8511,6 +8564,10 @@ msgstr "Keep space free on printers"
 #: src/features/settings/texts.ts
 msgid "Keep the record of sent messages (days)"
 msgstr "Keep the record of sent messages (days)"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Keep the saved secret"
+msgstr "Keep the saved secret"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -9011,6 +9068,10 @@ msgstr "link filaments to profiles and named colours"
 msgid "Link files to plates"
 msgstr "Link files to plates"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Link Google"
+msgstr "Link Google"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Link only"
 msgstr "Link only"
@@ -9066,6 +9127,10 @@ msgstr "Linked to {linked}. The next send of this slicer plate goes to the plate
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked: {linkedName}"
 msgstr "Linked: {linkedName}"
+
+#: src/features/account/GooglePanel.tsx
+msgid "Linking did not finish. Try again."
+msgstr "Linking did not finish. Try again."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
@@ -9235,6 +9300,10 @@ msgstr "Loading the file…"
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Loading the files that need attention…"
 msgstr "Loading the files that need attention…"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Loading the Google settings…"
+msgstr "Loading the Google settings…"
 
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/production/StockHistory.tsx
@@ -9456,6 +9525,10 @@ msgstr "Loading what was said…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Loading whether the farm can take an archive…"
 msgstr "Loading whether the farm can take an archive…"
+
+#: src/features/account/GooglePanel.tsx
+msgid "Loading your Google account…"
+msgstr "Loading your Google account…"
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
@@ -10355,6 +10428,10 @@ msgstr "New"
 msgid "New API key"
 msgstr "New API key"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "New client secret"
+msgstr "New client secret"
+
 #: src/features/kiosk/CodeDialog.tsx
 msgid "New code"
 msgstr "New code"
@@ -10658,6 +10735,10 @@ msgstr "No file: cannot print yet"
 #: src/features/schedule/FreeHoursEditor.tsx
 msgid "No free hours."
 msgstr "No free hours."
+
+#: src/app/api.ts
+msgid "No Google account is linked to your account."
+msgstr "No Google account is linked to your account."
 
 #: src/app/api.ts
 msgid "No heater of this printer is on."
@@ -11323,6 +11404,10 @@ msgstr "not known yet"
 msgid "not linked"
 msgstr "not linked"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Not linked"
+msgstr "Not linked"
+
 #: src/features/settings/LightFields.tsx
 msgid "Not listed, or the printer is offline? Type the name."
 msgstr "Not listed, or the printer is offline? Type the name."
@@ -11362,6 +11447,10 @@ msgstr "Not quiet now."
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Not set up"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Not set: {missing}"
+msgstr "Not set: {missing}"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Not set. This location has no visits."
@@ -11684,6 +11773,7 @@ msgstr "off"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -11772,6 +11862,7 @@ msgstr "on"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -12152,6 +12243,10 @@ msgstr "Open the block"
 msgid "Open the kiosks"
 msgstr "Open the kiosks"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Open the Password tab"
+msgstr "Open the Password tab"
+
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Open the plate"
@@ -12463,6 +12558,10 @@ msgstr "Password changed."
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Password changed. Other browsers and devices are signed out."
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Password set."
+msgstr "Password set."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
 msgid "Past estimate"
@@ -12475,6 +12574,10 @@ msgstr "Past estimate by {hours} h {padded} min"
 #: src/features/farm/time.ts
 msgid "Past estimate by {minutes} min"
 msgstr "Past estimate by {minutes} min"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Paste these into the Google Cloud console. They are made from the farm’s public address, <0>{publicUrl}</0>."
+msgstr "Paste these into the Google Cloud console. They are made from the farm’s public address, <0>{publicUrl}</0>."
 
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -12608,6 +12711,10 @@ msgstr "People on shift"
 #: src/features/blocks/BlockDialog.tsx
 msgid "People on shift during the window"
 msgstr "People on shift during the window"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
+msgstr "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "People started"
@@ -13672,6 +13779,10 @@ msgstr "Project added"
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Proposals come from version {number}, the newest one."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Public address"
+msgstr "Public address"
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "Pull"
 msgstr "Pull"
@@ -13879,6 +13990,10 @@ msgstr "red"
 msgid "Red"
 msgstr "Red"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Redirect address of the OAuth client"
+msgstr "Redirect address of the OAuth client"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "refused the API key"
@@ -13960,6 +14075,7 @@ msgstr "Remember for this slicer plate"
 
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
+#: src/features/settings/GoogleSettings.tsx
 msgid "Remove"
 msgstr "Remove"
 
@@ -14028,6 +14144,10 @@ msgstr "Remove stretch {number}"
 msgid "Remove the API key"
 msgstr "Remove the API key"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Remove the client secret?"
+msgstr "Remove the client secret?"
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Remove the exception on {day}"
 msgstr "Remove the exception on {day}"
@@ -14055,6 +14175,10 @@ msgstr "Remove the project of version {number}"
 #: src/features/files/VersionProject.tsx
 msgid "Remove the project of version {number}?"
 msgstr "Remove the project of version {number}?"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Remove the secret"
+msgstr "Remove the secret"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -14147,6 +14271,7 @@ msgstr "Repeating a plate"
 
 #: src/features/files/VersionProject.tsx
 #: src/features/production/PartDetail.tsx
+#: src/features/settings/GoogleSettings.tsx
 msgid "Replace"
 msgstr "Replace"
 
@@ -14484,6 +14609,10 @@ msgstr "Save correction"
 msgid "Save farm settings"
 msgstr "Save farm settings"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Save Google settings"
+msgstr "Save Google settings"
+
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Save light"
@@ -14542,6 +14671,18 @@ msgstr "Save to the config of {name}?"
 #: src/features/control/ControlTab.tsx
 msgid "Save…"
 msgstr "Save…"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved"
+msgstr "Saved"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved on {savedOn}"
+msgstr "Saved on {savedOn}"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved on the server and never shown again."
+msgstr "Saved on the server and never shown again."
 
 #: src/features/printer/warningText.ts
 msgid "Saved to the printer's config by {subject}"
@@ -14884,6 +15025,10 @@ msgstr "Separate tags with commas."
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Separate them with commas, such as 0.4, 0.6."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Separated by commas, such as catfarm.example, kittens.example."
+msgstr "Separated by commas, such as catfarm.example, kittens.example."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Server"
 msgstr "Server"
@@ -14928,6 +15073,18 @@ msgstr "Set"
 msgid "Set a margin for this order, or leave none."
 msgstr "Set a margin for this order, or leave none."
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Set a password"
+msgstr "Set a password"
+
+#: src/app/api.ts
+msgid "Set a password before you unlink Google, or you will have no way to sign in."
+msgstr "Set a password before you unlink Google, or you will have no way to sign in."
+
+#: src/features/account/GooglePanel.tsx
+msgid "Set a password first, or you will have no way to sign in."
+msgstr "Set a password first, or you will have no way to sign in."
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "set and lift print blocks"
@@ -14959,6 +15116,10 @@ msgstr "Set on the printer"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Set one here for a source that feeds only this place."
 msgstr "Set one here for a source that feeds only this place."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
+msgstr "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
@@ -15145,6 +15306,24 @@ msgstr "Sign in"
 msgid "Sign in with a password"
 msgstr "Sign in with a password"
 
+#: src/app/SignIn.tsx
+msgid "Sign in with Google"
+msgstr "Sign in with Google"
+
+#: src/features/settings/GoogleSettings.tsx
+msgctxt "settings section"
+msgid "Sign in with Google"
+msgstr "Sign in with Google"
+
+#: src/app/SignIn.tsx
+msgid "Sign in with Google did not finish. Try again."
+msgstr "Sign in with Google did not finish. Try again."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Sign in with Google stops until a new secret is saved. Passwords keep working."
+msgstr "Sign in with Google stops until a new secret is saved. Passwords keep working."
+
+#: src/app/AwaitingRole.tsx
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
 msgstr "Sign out"
@@ -15359,6 +15538,10 @@ msgstr "someone counts them later"
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
+msgstr "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
@@ -16321,6 +16504,10 @@ msgstr "The {source} source is full."
 msgid "The 3MF holds too many files to read."
 msgstr "The 3MF holds too many files to read."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google and Google Chat need it."
+msgstr "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google and Google Chat need it."
+
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "The admin role cannot be deleted, and its permissions cannot be changed."
@@ -16421,6 +16608,14 @@ msgstr "the chosen one saves"
 #: src/features/notifications/kinds.tsx
 msgid "the clearing hold ended"
 msgstr "the clearing hold ended"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the client ID"
+msgstr "the client ID"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the client secret"
+msgstr "the client secret"
 
 #: src/features/kiosk/CodeRing.tsx
 msgid "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
@@ -16559,6 +16754,10 @@ msgstr "The farm’s bot: <0>{handle}</0>"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
 msgstr "The farm’s colour words. The default."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the farm’s public address"
+msgstr "the farm’s public address"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and visits run on the right clock."
@@ -16731,6 +16930,10 @@ msgstr "The folder is shared with {sharers}: this printer’s path prefix and fi
 #: src/features/settings/FilesSettings.tsx
 msgid "The folder on the printers for one-off files, such as {example}."
 msgstr "The folder on the printers for one-off files, such as {example}."
+
+#: src/app/SignIn.tsx
+msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
+msgstr "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -17912,6 +18115,10 @@ msgstr "The server did not move the queue."
 msgid "The server did not remove the photo."
 msgstr "The server did not remove the photo."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "The server did not remove the secret."
+msgstr "The server did not remove the secret."
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "The server did not restore the printer."
 msgstr "The server did not restore the printer."
@@ -18021,6 +18228,10 @@ msgstr "The server did not take your answer."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "The server did not take your week."
+
+#: src/features/account/GooglePanel.tsx
+msgid "The server did not unlink Google."
+msgstr "The server did not unlink Google."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
@@ -18562,6 +18773,14 @@ msgstr "This form sets your own value."
 msgid "This gives no file name. Add {plateToken} or another token after the last slash."
 msgstr "This gives no file name. Add {plateToken} or another token after the last slash."
 
+#: src/features/account/GooglePanel.tsx
+msgid "This Google account is already linked to another farm account ({holder})."
+msgstr "This Google account is already linked to another farm account ({holder})."
+
+#: src/features/account/GooglePanel.tsx
+msgid "This Google account is already linked to another farm account."
+msgstr "This Google account is already linked to another farm account."
+
 #: src/app/api.ts
 msgid "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
 msgstr "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
@@ -19018,6 +19237,7 @@ msgid "tomorrow {time}"
 msgstr "tomorrow {time}"
 
 #: src/app/api.ts
+#: src/app/SignIn.tsx
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Too many failed attempts. Wait a few minutes and try again."
 
@@ -19126,6 +19346,7 @@ msgstr "unknown"
 msgid "unknown slicer"
 msgstr "unknown slicer"
 
+#: src/features/account/GooglePanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
 msgstr "Unlink"
@@ -19693,6 +19914,10 @@ msgstr "waiting {minutes} min"
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 
+#: src/features/access/UsersPanel.tsx
+msgid "Waiting for a role"
+msgstr "Waiting for a role"
+
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
@@ -19819,6 +20044,10 @@ msgstr "Week"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Weekly"
 msgstr "Weekly"
+
+#: src/app/AwaitingRole.tsx
+msgid "Welcome, {username}"
+msgstr "Welcome, {username}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Went offline"
@@ -20133,6 +20362,10 @@ msgstr "WLED strip"
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Works only when the farm is opened over HTTPS."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Workspace domains"
+msgstr "Workspace domains"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "Worst first"
 msgstr "Worst first"
@@ -20151,6 +20384,10 @@ msgstr "Would have waited"
 msgid "Write a note: it goes into the history."
 msgstr "Write a note: it goes into the history."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Write domain names separated by commas, each once, such as catfarm.example."
+msgstr "Write domain names separated by commas, each once, such as catfarm.example."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."
 msgstr "Write each nozzle diameter in millimetres, such as 0.4."
@@ -20162,6 +20399,10 @@ msgstr "Write sizes as 32x32/PNG, separated by commas. Each side is 1 to 1024 pi
 #: src/features/access/permissions.ts
 msgid "write the density used-up spools give to Spoolman"
 msgstr "write the density used-up spools give to Spoolman"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Write the whole address with https:// and no slash at the end."
+msgstr "Write the whole address with https:// and no slash at the end."
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx
@@ -20316,10 +20557,22 @@ msgstr "You’re on your way"
 msgid "Your account"
 msgstr "Your account"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Your account has no password yet, so you sign in with Google. With a password you can also sign in without it."
+msgstr "Your account has no password yet, so you sign in with Google. With a password you can also sign in without it."
+
+#: src/app/AwaitingRole.tsx
+msgid "Your account is created. The farm’s admin has not given you a role yet, so there is nothing to see here. The admins have been told."
+msgstr "Your account is created. The farm’s admin has not given you a role yet, so there is nothing to see here. The admins have been told."
+
 #: src/app/api.ts
 #: src/features/printing/refusals.ts
 msgid "Your account may not do this."
 msgstr "Your account may not do this."
+
+#: src/features/account/GooglePanel.tsx
+msgid "Your Google account is linked."
+msgstr "Your Google account is linked."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

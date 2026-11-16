@@ -1,17 +1,15 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Clock } from '@plastic-barrel/core';
-import type { AccountRepository } from '@plastic-barrel/db';
+import { type AccountRepository, NO_PASSWORD } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/passwords.ts';
-import { type Principal, SESSION_COOKIE, sessionCookieOptions } from '../auth/plugin.ts';
+import { type Principal, SESSION_COOKIE } from '../auth/plugin.ts';
+import { startSession } from '../auth/sessions.ts';
 import type { SignInThrottle } from '../auth/sign-in-throttle.ts';
-import { newToken } from '../auth/tokens.ts';
 import { fail, TooManyAttempts } from '../errors.ts';
 import { ErrorBody, Me, NewPassword, Password, Username } from '../schemas.ts';
-
-const SESSION_DAYS = 14;
 
 function me(principal: Principal) {
   return {
@@ -30,9 +28,6 @@ function me(principal: Principal) {
           },
   };
 }
-
-/** A kiosk's stored hash, which no password matches (`KioskRepository`). */
-const NO_PASSWORD = '!';
 
 /** Refuses a password check while its account or address is locked (429 with `Retry-After`). */
 function tooManyAttempts(reply: FastifyReply, retryAfterSec: number) {
@@ -78,7 +73,7 @@ export function authRoutes(
       const locked = throttle.check(username, address);
       if (locked.locked) return tooManyAttempts(reply, locked.retryAfterSec);
       const user = await deps.accounts.findUserByUsername(username);
-      // A kiosk has no password; check against the dummy hash so it takes the time an unknown name
+      // A kiosk, or a user that signing in with Google created, has no password; check against the dummy hash so it takes the time an unknown name
       // takes, and refuse it the same way.
       const usable = user !== null && user.passwordHash !== NO_PASSWORD;
       // Verify against a dummy hash for unknown users so both failures take the same time.
@@ -92,14 +87,7 @@ export function authRoutes(
         return reply.code(401).send(fail('invalid_credentials', 'Invalid username or password'));
       }
       throttle.succeed(username, address);
-      const session = newToken();
-      const expiresAt = new Date(deps.clock.now().getTime() + SESSION_DAYS * 24 * 3600 * 1000);
-      await deps.accounts.createSession(user.id, session.hash, expiresAt);
-      reply.setCookie(
-        SESSION_COOKIE,
-        session.value,
-        sessionCookieOptions(deps.cookieSecure, expiresAt),
-      );
+      await startSession(reply, user.id, deps);
       const loaded = await deps.accounts.getUser(user.id);
       return {
         id: user.id,
@@ -129,8 +117,10 @@ export function authRoutes(
       config: { permission: 'authenticated' },
       schema: {
         tags: ['auth'],
+        description:
+          'Changes your password, or sets the first one of an account that has none, such as one that signing in with Google created; then `currentPassword` is not needed.',
         body: Type.Object({
-          currentPassword: Password,
+          currentPassword: Type.Optional(Password),
           newPassword: NewPassword,
           /** Signs the person out everywhere but here; API tokens are kept either way. */
           endOtherSessions: Type.Boolean(),
@@ -151,11 +141,16 @@ export function authRoutes(
       const locked = throttle.check(principal.username, address);
       if (locked.locked) return tooManyAttempts(reply, locked.retryAfterSec);
       const user = await deps.accounts.findUserByUsername(principal.username);
+      // An account without a password, which only signing in with Google creates (kiosk screens
+      // never reach this route), sets its first one with nothing to check.
+      const first = user !== null && user.passwordHash === NO_PASSWORD;
       // The same full check as signing in, so guessing here is no cheaper than at the sign-in page.
-      const valid = await verifyPassword(
-        request.body.currentPassword,
-        user?.passwordHash ?? DUMMY_HASH,
-      );
+      const valid =
+        first ||
+        (await verifyPassword(
+          request.body.currentPassword ?? '',
+          user?.passwordHash ?? DUMMY_HASH,
+        ));
       if (user === null || user.id !== principal.userId || !valid) {
         const verdict = throttle.fail(principal.username, address);
         if (verdict.locked) return tooManyAttempts(reply, verdict.retryAfterSec);
@@ -184,7 +179,13 @@ export function authRoutes(
       if (request.principal === null) {
         return reply.code(401).send(fail('authentication_required', 'Authentication required'));
       }
-      return me(request.principal);
+      const principal = request.principal;
+      // Only a person without a role can be waiting for one; nobody else costs a lookup.
+      const waiting =
+        principal.kiosk === null && principal.roles.length === 0
+          ? ((await deps.accounts.getUser(principal.userId))?.awaitingRoleSince ?? null)
+          : null;
+      return { ...me(principal), awaitingRoleSince: waiting };
     },
   );
 }

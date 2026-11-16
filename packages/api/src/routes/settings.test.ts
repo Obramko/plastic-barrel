@@ -134,6 +134,10 @@ const DEFAULTS = {
   kioskBackToOverviewMin: 2,
   kioskScreenSaverMin: 5,
   kioskKeepAwake: 'on',
+  publicUrl: '',
+  googleClientId: '',
+  googleNewUsers: 'off',
+  googleDomains: '',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -474,9 +478,37 @@ describe('settings API', () => {
     ['a gcode size of 0 MiB', 'farm', { gcodeMaxMiB: 0 }],
     ['a shared folder of dots', 'farm', { sharedFolderName: '..' }],
     ['a path template as a personal override', 'mine', { printerPathTemplate: '{plate}' }],
+    ['a public address with a trailing slash', 'farm', { publicUrl: 'https://catfarm.example/' }],
+    ['a public address without a scheme', 'farm', { publicUrl: 'farm.catfarm.example' }],
+    ['a public address as a personal override', 'mine', { publicUrl: 'https://catfarm.example' }],
+    ['an upper-case Google domain', 'farm', { googleDomains: 'CatFarm.example' }],
+    ['a Google client ID with spaces', 'farm', { googleClientId: 'whiskers purr' }],
+    ['new Google users as a personal override', 'mine', { googleNewUsers: 'on' }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);
     expect(response.statusCode).toBe(400);
+  });
+
+  it('stores the public address and the Google sign-in settings', async () => {
+    const response = await put(admin, 'farm', {
+      publicUrl: 'https://farm.catfarm.example',
+      googleClientId: '1234-whiskers.apps.googleusercontent.com',
+      googleNewUsers: 'on',
+      googleDomains: 'catfarm.example,kittens.example',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().farm).toMatchObject({
+      publicUrl: 'https://farm.catfarm.example',
+      googleClientId: '1234-whiskers.apps.googleusercontent.com',
+      googleNewUsers: 'on',
+      googleDomains: 'catfarm.example,kittens.example',
+    });
+    await put(admin, 'farm', {
+      publicUrl: '',
+      googleClientId: '',
+      googleNewUsers: 'off',
+      googleDomains: '',
+    });
   });
 
   it('refuses a farm value for UTF-8 names, which a model, a profile or a printer holds', async () => {

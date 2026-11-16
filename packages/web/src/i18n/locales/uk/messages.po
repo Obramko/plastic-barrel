@@ -586,6 +586,10 @@ msgstr "{count, plural, one {# версія} few {# версії} many {# вер
 msgid "{count, plural, one {# visit from {first}} other {# visits from {first}}}"
 msgstr "{count, plural, one {# обхід з {first}} few {# обходи з {first}} many {# обходів з {first}} other {# обходу з {first}}}"
 
+#: src/features/access/AwaitingRoleBadge.tsx
+msgid "{count, plural, one {# waiting for a role} other {# waiting for a role}}"
+msgstr "{count, plural, one {# чекає на роль} few {# чекають на роль} many {# чекають на роль} other {# чекають на роль}}"
+
 #: src/features/farm/WarningMark.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# попередження} few {# попередження} many {# попереджень} other {# попередження}}"
@@ -2030,6 +2034,10 @@ msgstr "Вибраний принтер має інший профіль, ніж
 msgid "A chosen printer has too little free space for this file."
 msgstr "На вибраному принтері замало вільного місця для цього файлу."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "A client ID has only letters, digits, dots, dashes and underscores."
+msgstr "Ідентифікатор клієнта містить лише літери, цифри, крапки, дефіси й підкреслення."
+
 #: src/app/api.ts
 msgid "A colour of a part has no slot in this version."
 msgstr "Колір деталі не має слота в цій версії."
@@ -2165,6 +2173,10 @@ msgstr "На рівень нижче"
 #: src/features/settings/FilesSettings.tsx
 msgid "A level more"
 msgstr "На рівень вище"
+
+#: src/features/account/GooglePanel.tsx
+msgid "A linked Google account signs you in without your password."
+msgstr "Прив’язаний акаунт Google дає змогу входити без пароля."
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -3014,6 +3026,10 @@ msgstr "Додано:"
 msgid "Address"
 msgstr "Адреса"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Addresses for Google Cloud"
+msgstr "Адреси для Google Cloud"
+
 #: src/features/access/permissions.ts
 msgid "Adjust stock"
 msgstr "Виправляти склад"
@@ -3140,6 +3156,10 @@ msgstr "Усі збережені файли відповідають цим н�
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
 msgstr "Дозволити змішування кольорів у друці"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Allow new users to sign in"
+msgstr "Дозволити вхід новим користувачам"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Allowed macros"
@@ -4672,6 +4692,14 @@ msgstr "Знімає друк. Деталі йдуть у партії; уже �
 msgid "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
 msgstr "Знімає друк. Друк потребує уточнення: його деталі чекають, доки хтось не введе числа."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Client ID"
+msgstr "Ідентифікатор клієнта"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Client secret"
+msgstr "Секрет клієнта"
+
 #: src/features/condition/ConditionPage.tsx
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
@@ -5066,9 +5094,17 @@ msgstr "Скопіюйте вручну"
 msgid "Copy Monday to every day"
 msgstr "Копіювати понеділок на всі дні"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Copy the Google Chat address"
+msgstr "Копіювати адресу Google Chat"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Copy the link command"
 msgstr "Копіювати команду прив’язки"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Copy the redirect address"
+msgstr "Копіювати адресу переспрямування"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Copy there"
@@ -5219,6 +5255,10 @@ msgstr "Не вдалося завантажити філаменти."
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the file."
 msgstr "Не вдалося завантажити файл."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Could not load the Google settings."
+msgstr "Не вдалося завантажити налаштування Google."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not load the history."
@@ -5399,6 +5439,10 @@ msgstr "Не вдалося завантажити записи."
 msgid "Could not load whether a token is set."
 msgstr "Не вдалося з’ясувати, чи задано токен."
 
+#: src/features/account/GooglePanel.tsx
+msgid "Could not load whether Google is linked."
+msgstr "Не вдалося дізнатися, чи прив’язано Google."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
@@ -5448,6 +5492,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/GooglePanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -7372,6 +7417,10 @@ msgstr "З моделі"
 msgid "From the model: {command}"
 msgstr "З моделі: {command}"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "From the OAuth client in Google Cloud, such as 1234-abc.apps.googleusercontent.com."
+msgstr "З OAuth-клієнта в Google Cloud, наприклад 1234-abc.apps.googleusercontent.com."
+
 #: src/features/settings/inheritedLabel.ts
 msgid "from the place"
 msgstr "від місця"
@@ -8153,6 +8202,10 @@ msgstr "Як планувальник переглядає плити, що мо
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "HTTP endpoint address of the Google Chat app"
+msgstr "Адреса HTTP-точки застосунку Google Chat"
+
 #: src/ui/ColourChooser.tsx
 msgid "Hue"
 msgstr "Відтінок"
@@ -8511,6 +8564,10 @@ msgstr "Вільне місце на принтерах"
 #: src/features/settings/texts.ts
 msgid "Keep the record of sent messages (days)"
 msgstr "Зберігати журнал надісланих повідомлень (днів)"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Keep the saved secret"
+msgstr "Залишити збережений секрет"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -9011,6 +9068,10 @@ msgstr "прив’язувати філаменти до профілів і н
 msgid "Link files to plates"
 msgstr "Прив’язувати файли до плит"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Link Google"
+msgstr "Прив’язати Google"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Link only"
 msgstr "Лише прив’язати"
@@ -9066,6 +9127,10 @@ msgstr "Пов’язано з «{linked}». Коли позначку пост�
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked: {linkedName}"
 msgstr "Прив’язано: {linkedName}"
+
+#: src/features/account/GooglePanel.tsx
+msgid "Linking did not finish. Try again."
+msgstr "Прив’язування не завершилося. Спробуйте ще раз."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
@@ -9235,6 +9300,10 @@ msgstr "Завантажуємо файл…"
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Loading the files that need attention…"
 msgstr "Завантаження файлів, що чекають…"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Loading the Google settings…"
+msgstr "Завантаження налаштувань Google…"
 
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/production/StockHistory.tsx
@@ -9456,6 +9525,10 @@ msgstr "Завантажуємо записи…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Loading whether the farm can take an archive…"
 msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
+
+#: src/features/account/GooglePanel.tsx
+msgid "Loading your Google account…"
+msgstr "Завантаження вашого акаунта Google…"
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
@@ -10355,6 +10428,10 @@ msgstr "Нові"
 msgid "New API key"
 msgstr "Новий ключ API"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "New client secret"
+msgstr "Новий секрет клієнта"
+
 #: src/features/kiosk/CodeDialog.tsx
 msgid "New code"
 msgstr "Новий код"
@@ -10658,6 +10735,10 @@ msgstr "Без файлу: друкувати ще не можна"
 #: src/features/schedule/FreeHoursEditor.tsx
 msgid "No free hours."
 msgstr "Вільних годин немає."
+
+#: src/app/api.ts
+msgid "No Google account is linked to your account."
+msgstr "До вашого акаунта не прив’язано акаунт Google."
 
 #: src/app/api.ts
 msgid "No heater of this printer is on."
@@ -11323,6 +11404,10 @@ msgstr "ще не відомо"
 msgid "not linked"
 msgstr "не привʼязана"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Not linked"
+msgstr "Не прив’язано"
+
 #: src/features/settings/LightFields.tsx
 msgid "Not listed, or the printer is offline? Type the name."
 msgstr "Немає в списку чи принтер не в мережі? Введіть назву."
@@ -11362,6 +11447,10 @@ msgstr "Зараз не тихо."
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Не налаштовано"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Not set: {missing}"
+msgstr "Не задано: {missing}"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Not set. This location has no visits."
@@ -11684,6 +11773,7 @@ msgstr "вимкнено"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -11772,6 +11862,7 @@ msgstr "увімкнено"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -12152,6 +12243,10 @@ msgstr "Відкрити блокування"
 msgid "Open the kiosks"
 msgstr "Відкрити кіоски"
 
+#: src/features/account/GooglePanel.tsx
+msgid "Open the Password tab"
+msgstr "Відкрити вкладку «Пароль»"
+
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Відкрити плиту"
@@ -12463,6 +12558,10 @@ msgstr "Пароль змінено."
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Пароль змінено. В інших браузерах і на пристроях вас виведено із системи."
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Password set."
+msgstr "Пароль задано."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
 msgid "Past estimate"
@@ -12475,6 +12574,10 @@ msgstr "Довше за оцінку на {hours} год {padded} хв"
 #: src/features/farm/time.ts
 msgid "Past estimate by {minutes} min"
 msgstr "Довше за оцінку на {minutes} хв"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Paste these into the Google Cloud console. They are made from the farm’s public address, <0>{publicUrl}</0>."
+msgstr "Вставте їх у консоль Google Cloud. Вони складені з публічної адреси ферми, <0>{publicUrl}</0>."
 
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -12608,6 +12711,10 @@ msgstr "Люди на зміні"
 #: src/features/blocks/BlockDialog.tsx
 msgid "People on shift during the window"
 msgstr "Людей, що на зміні у цей час"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
+msgstr "Люди входять акаунтом Google замість пароля. Спершу кожен прив’язує свій акаунт на сторінці свого акаунта."
 
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "People started"
@@ -13672,6 +13779,10 @@ msgstr "Проєкт додано"
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Пропозиції зібрано з версії {number}, найновішої."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Public address"
+msgstr "Публічна адреса"
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "Pull"
 msgstr "Витягти"
@@ -13879,6 +13990,10 @@ msgstr "червоний"
 msgid "Red"
 msgstr "Червоний"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Redirect address of the OAuth client"
+msgstr "Адреса переспрямування OAuth-клієнта"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "не прийняв ключ API"
@@ -13960,6 +14075,7 @@ msgstr "Запам’ятати для цієї плити слайсера"
 
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
+#: src/features/settings/GoogleSettings.tsx
 msgid "Remove"
 msgstr "Вилучити"
 
@@ -14028,6 +14144,10 @@ msgstr "Прибрати проміжок {number}"
 msgid "Remove the API key"
 msgstr "Видалити ключ API"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Remove the client secret?"
+msgstr "Видалити секрет клієнта?"
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Remove the exception on {day}"
 msgstr "Прибрати виняток на {day}"
@@ -14055,6 +14175,10 @@ msgstr "Прибрати проєкт версії {number}"
 #: src/features/files/VersionProject.tsx
 msgid "Remove the project of version {number}?"
 msgstr "Прибрати проєкт версії {number}?"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Remove the secret"
+msgstr "Видалити секрет"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -14147,6 +14271,7 @@ msgstr "Повтор плити"
 
 #: src/features/files/VersionProject.tsx
 #: src/features/production/PartDetail.tsx
+#: src/features/settings/GoogleSettings.tsx
 msgid "Replace"
 msgstr "Замінити"
 
@@ -14484,6 +14609,10 @@ msgstr "Зберегти виправлення"
 msgid "Save farm settings"
 msgstr "Зберегти налаштування ферми"
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Save Google settings"
+msgstr "Зберегти налаштування Google"
+
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Save light"
@@ -14542,6 +14671,18 @@ msgstr "Зберегти в конфіг {name}?"
 #: src/features/control/ControlTab.tsx
 msgid "Save…"
 msgstr "Зберегти…"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved"
+msgstr "Збережено"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved on {savedOn}"
+msgstr "Збережено {savedOn}"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Saved on the server and never shown again."
+msgstr "Зберігається на сервері й більше ніде не показується."
 
 #: src/features/printer/warningText.ts
 msgid "Saved to the printer's config by {subject}"
@@ -14884,6 +15025,10 @@ msgstr "Розділяйте теги комами."
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Через кому, наприклад 0.4, 0.6."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Separated by commas, such as catfarm.example, kittens.example."
+msgstr "Через кому, наприклад catfarm.example, kittens.example."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Server"
 msgstr "Сервер"
@@ -14928,6 +15073,18 @@ msgstr "Встановити"
 msgid "Set a margin for this order, or leave none."
 msgstr "Задайте запас для цього замовлення або залиште без нього."
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Set a password"
+msgstr "Задати пароль"
+
+#: src/app/api.ts
+msgid "Set a password before you unlink Google, or you will have no way to sign in."
+msgstr "Задайте пароль, перш ніж відв’язати Google, інакше вам не буде чим увійти."
+
+#: src/features/account/GooglePanel.tsx
+msgid "Set a password first, or you will have no way to sign in."
+msgstr "Спершу задайте пароль, інакше вам не буде чим увійти."
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "встановлення і зняття блокувань друку"
@@ -14959,6 +15116,10 @@ msgstr "Поставлено на принтері"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Set one here for a source that feeds only this place."
 msgstr "Задайте тут джерело, яке живить лише це місце."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
+msgstr "Спершу задайте публічну адресу ферми: ці адреси складаються з неї. Вона на <0>вкладці «Загальне», у полі «Публічна адреса»</0>."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
@@ -15145,6 +15306,24 @@ msgstr "Увійти"
 msgid "Sign in with a password"
 msgstr "Увійти з паролем"
 
+#: src/app/SignIn.tsx
+msgid "Sign in with Google"
+msgstr "Увійти через Google"
+
+#: src/features/settings/GoogleSettings.tsx
+msgctxt "settings section"
+msgid "Sign in with Google"
+msgstr "Вхід через Google"
+
+#: src/app/SignIn.tsx
+msgid "Sign in with Google did not finish. Try again."
+msgstr "Вхід через Google не завершився. Спробуйте ще раз."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Sign in with Google stops until a new secret is saved. Passwords keep working."
+msgstr "Вхід через Google не працюватиме, доки не збережете новий секрет. Паролі працюють і далі."
+
+#: src/app/AwaitingRole.tsx
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
 msgstr "Вийти"
@@ -15359,6 +15538,10 @@ msgstr "цифри внесе хтось пізніше"
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Хтось інший уже зняв одну з плит у цьому списку, тож нічого не змінилося. Перегляньте список ще раз."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
+msgstr "Людина з указаного домену Google Workspace, що входить уперше, отримує акаунт без ролей. Ролі дає адміністратор на вкладці «Доступ»."
 
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
@@ -16321,6 +16504,10 @@ msgstr "Джерело {source} заповнене."
 msgid "The 3MF holds too many files to read."
 msgstr "У 3MF забагато файлів, щоб його прочитати."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google and Google Chat need it."
+msgstr "Адреса, за якою відкривають ферму, наприклад https://farm.catfarm.example. Вона потрібна для входу через Google і для Google Chat."
+
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
@@ -16421,6 +16608,14 @@ msgstr "обрана заощаджує"
 #: src/features/notifications/kinds.tsx
 msgid "the clearing hold ended"
 msgstr "заборона зняття закінчилася"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the client ID"
+msgstr "ідентифікатор клієнта"
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the client secret"
+msgstr "секрет клієнта"
 
 #: src/features/kiosk/CodeRing.tsx
 msgid "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
@@ -16559,6 +16754,10 @@ msgstr "Бот ферми: <0>{handle}</0>"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
 msgstr "Колірні слова ферми. Типовий вибір."
+
+#: src/features/settings/GoogleSettings.tsx
+msgid "the farm’s public address"
+msgstr "публічна адреса ферми"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and visits run on the right clock."
@@ -16731,6 +16930,10 @@ msgstr "Тека спільна, принтери: {sharers}. Префікс ш�
 #: src/features/settings/FilesSettings.tsx
 msgid "The folder on the printers for one-off files, such as {example}."
 msgstr "Тека на принтерах для разових файлів, наприклад {example}."
+
+#: src/app/SignIn.tsx
+msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
+msgstr "Акаунт Google <0>{email}</0> не прив’язаний до жодного акаунта ферми. Увійдіть паролем і прив’яжіть Google на сторінці свого акаунта."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -17912,6 +18115,10 @@ msgstr "Сервер не пересунув чергу."
 msgid "The server did not remove the photo."
 msgstr "Сервер не прибрав фото."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "The server did not remove the secret."
+msgstr "Сервер не видалив секрет."
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "The server did not restore the printer."
 msgstr "Сервер не відновив принтер."
@@ -18021,6 +18228,10 @@ msgstr "Сервер не прийняв вашу відповідь."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "Сервер не прийняв ваш тиждень."
+
+#: src/features/account/GooglePanel.tsx
+msgid "The server did not unlink Google."
+msgstr "Сервер не відв’язав Google."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
@@ -18562,6 +18773,14 @@ msgstr "Ця форма задає ваше власне значення."
 msgid "This gives no file name. Add {plateToken} or another token after the last slash."
 msgstr "Так не виходить назви файлу. Додайте {plateToken} або інший токен після останньої скісної риски."
 
+#: src/features/account/GooglePanel.tsx
+msgid "This Google account is already linked to another farm account ({holder})."
+msgstr "Цей акаунт Google уже прив’язаний до іншого акаунта ферми ({holder})."
+
+#: src/features/account/GooglePanel.tsx
+msgid "This Google account is already linked to another farm account."
+msgstr "Цей акаунт Google уже прив’язаний до іншого акаунта ферми."
+
 #: src/app/api.ts
 msgid "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
 msgstr "Це 3MF, а не gcode. Сюди завантажуйте gcode. Проєкт слайсера додають до версії: кнопкою «Додати проєкт» у її рядку на сторінці плити або в «Прив’язати файл»."
@@ -19018,6 +19237,7 @@ msgid "tomorrow {time}"
 msgstr "завтра {time}"
 
 #: src/app/api.ts
+#: src/app/SignIn.tsx
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Забагато невдалих спроб. Зачекайте кілька хвилин і спробуйте ще раз."
 
@@ -19126,6 +19346,7 @@ msgstr "невідомо"
 msgid "unknown slicer"
 msgstr "невідомий слайсер"
 
+#: src/features/account/GooglePanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
 msgstr "Відв’язати"
@@ -19693,6 +19914,10 @@ msgstr "чекає {minutes} хв"
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Чекаємо, поки {printerName} повідомить про друк. Тепер друк належить принтеру; за потреби зупиніть його на принтері."
 
+#: src/features/access/UsersPanel.tsx
+msgid "Waiting for a role"
+msgstr "Чекає на роль"
+
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
@@ -19819,6 +20044,10 @@ msgstr "Тиждень"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Weekly"
 msgstr "Щотижневі"
+
+#: src/app/AwaitingRole.tsx
+msgid "Welcome, {username}"
+msgstr "Вітаємо, {username}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Went offline"
@@ -20133,6 +20362,10 @@ msgstr "Стрічка WLED"
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Працює, лише коли ферму відкрито через HTTPS."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Workspace domains"
+msgstr "Домени Workspace"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "Worst first"
 msgstr "Найгірші спершу"
@@ -20151,6 +20384,10 @@ msgstr "Чекав би"
 msgid "Write a note: it goes into the history."
 msgstr "Напишіть примітку: вона потрапить в історію."
 
+#: src/features/settings/GoogleSettings.tsx
+msgid "Write domain names separated by commas, each once, such as catfarm.example."
+msgstr "Напишіть доменні імена через кому, кожне один раз, наприклад catfarm.example."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."
 msgstr "Запишіть діаметр кожного сопла в міліметрах, наприклад 0.4."
@@ -20162,6 +20399,10 @@ msgstr "Пишіть розміри так: 32x32/PNG, через кому. Ко
 #: src/features/access/permissions.ts
 msgid "write the density used-up spools give to Spoolman"
 msgstr "записувати в Spoolman густину, яку дають відпрацьовані котушки"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Write the whole address with https:// and no slash at the end."
+msgstr "Напишіть повну адресу з https:// і без скісної риски в кінці."
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx
@@ -20316,10 +20557,22 @@ msgstr "Ви в дорозі"
 msgid "Your account"
 msgstr "Ваш акаунт"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Your account has no password yet, so you sign in with Google. With a password you can also sign in without it."
+msgstr "У вашого акаунта ще немає пароля, тож ви входите через Google. З паролем ви зможете входити і без нього."
+
+#: src/app/AwaitingRole.tsx
+msgid "Your account is created. The farm’s admin has not given you a role yet, so there is nothing to see here. The admins have been told."
+msgstr "Ваш акаунт створено. Адміністратор ферми ще не дав вам ролі, тож тут поки нічого не видно. Адміністраторам повідомлено."
+
 #: src/app/api.ts
 #: src/features/printing/refusals.ts
 msgid "Your account may not do this."
 msgstr "Ваш обліковий запис не може цього робити."
+
+#: src/features/account/GooglePanel.tsx
+msgid "Your Google account is linked."
+msgstr "Ваш акаунт Google прив’язано."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

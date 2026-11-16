@@ -539,6 +539,20 @@ export interface Settings {
   kioskScreenSaverMin: number;
   /** Whether a kiosk keeps the screen on while the page is visible (Screen Wake Lock). */
   kioskKeepAwake: OnOff;
+  /**
+   * The address people open the farm at, such as `https://farm.catfarm.example`, without a trailing
+   * slash; empty while unknown. Sign-in with Google and Google Chat need it (Google spec 4.1).
+   */
+  publicUrl: string;
+  /** The OAuth client ID of the farm's Google Cloud project; empty while unset (Google spec 4.3). */
+  googleClientId: string;
+  /**
+   * Whether a Google account linked to nobody gets a new farm user on its first sign-in, when its
+   * address is verified and its Workspace domain is one of `googleDomains` (Google spec 5.5).
+   */
+  googleNewUsers: OnOff;
+  /** The Workspace domains whose accounts may sign up, separated by commas (Google spec 5.5). */
+  googleDomains: string;
 }
 
 export type SettingKey = keyof Settings;
@@ -692,6 +706,26 @@ function isMacroBinding(value: unknown): boolean {
     if (param !== undefined && (typeof param !== 'string' || !MACRO_NAME.test(param))) return false;
   }
   return tempParam === undefined || tempParam !== toolParam;
+}
+
+/** An `http(s)` origin with an optional path: no credentials, query, fragment or trailing slash. */
+const PUBLIC_URL = /^https?:\/\/[^\s/?#@\\]+(\/[^\s?#\\]*)?$/;
+
+/** Whether the value is empty or an address the farm can be opened at (Google spec 4.1). */
+export function isPublicUrl(value: string): boolean {
+  if (value === '') return true;
+  if (!PUBLIC_URL.test(value) || value.endsWith('/')) return false;
+  return URL.canParse(value);
+}
+
+/** A domain name of two or more lower-case labels, such as `catfarm.example`. */
+const DOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+/** Whether the value is empty or lower-case domain names separated by commas, each once. */
+export function isDomainList(value: string): boolean {
+  if (value === '') return true;
+  const domains = value.split(',');
+  return new Set(domains).size === domains.length && domains.every((domain) => DOMAIN.test(domain));
 }
 
 export interface SettingDefinition<K extends SettingKey> {
@@ -1316,6 +1350,22 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: KIOSK,
   },
   kioskKeepAwake: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: KIOSK },
+  publicUrl: {
+    type: { kind: 'text', maxLength: 200, check: isPublicUrl },
+    default: '',
+    scopes: ['farm'],
+  },
+  googleClientId: {
+    type: { kind: 'text', maxLength: 200, check: (value) => /^[A-Za-z0-9._-]*$/.test(value) },
+    default: '',
+    scopes: ['farm'],
+  },
+  googleNewUsers: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  googleDomains: {
+    type: { kind: 'text', maxLength: 500, check: isDomainList },
+    default: '',
+    scopes: ['farm'],
+  },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];

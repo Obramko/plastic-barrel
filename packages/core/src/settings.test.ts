@@ -261,7 +261,78 @@ describe('settings registry', () => {
       serviceFileRepair: 'on',
       serviceThumbnails: '32x32/PNG,300x300/PNG',
       serviceThumbnailStyle: 'coloured',
+      publicUrl: '',
+      googleClientId: '',
+      googleNewUsers: 'off',
+      googleDomains: '',
     });
+  });
+
+  it('the public address is empty or an http(s) origin with an optional path, no trailing slash', () => {
+    expect(SETTINGS.publicUrl.scopes).toEqual(['farm']);
+    expect(DEFAULT_SETTINGS.publicUrl).toBe('');
+    for (const good of [
+      '',
+      'https://farm.catfarm.example',
+      'http://farm.catfarm.example:8080',
+      'https://catfarm.example/farm',
+      'https://catfarm.example/cats/farm',
+      'http://192.168.1.20:18080',
+    ]) {
+      expect(isValidSetting('publicUrl', good), good).toBe(true);
+    }
+    for (const bad of [
+      'https://farm.catfarm.example/',
+      'https://catfarm.example/farm/',
+      'farm.catfarm.example',
+      'ftp://farm.catfarm.example',
+      'https://',
+      'https://farm.catfarm.example?cat=1',
+      'https://farm.catfarm.example#top',
+      'https://whiskers:purr@farm.catfarm.example',
+      'https://farm catfarm.example',
+      ' https://farm.catfarm.example',
+      `https://${'a'.repeat(300)}.example`,
+    ]) {
+      expect(isValidSetting('publicUrl', bad), bad).toBe(false);
+    }
+  });
+
+  it('the Google sign-in settings belong to the farm, off and empty by default', () => {
+    for (const key of ['googleClientId', 'googleNewUsers', 'googleDomains'] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm']);
+    }
+    expect(DEFAULT_SETTINGS.googleNewUsers).toBe('off');
+    expect(isValidSetting('googleNewUsers', 'on')).toBe(true);
+    expect(isValidSetting('googleNewUsers', 'maybe')).toBe(false);
+    expect(isValidSetting('googleClientId', '')).toBe(true);
+    expect(isValidSetting('googleClientId', '1234-whiskers.apps.googleusercontent.com')).toBe(true);
+    expect(isValidSetting('googleClientId', 'has spaces')).toBe(false);
+    expect(isValidSetting('googleClientId', 'x'.repeat(201))).toBe(false);
+  });
+
+  it('the Google domains are lower-case domain names separated by commas', () => {
+    for (const good of [
+      '',
+      'catfarm.example',
+      'catfarm.example,kittens.example',
+      'cat-farm.example',
+    ]) {
+      expect(isValidSetting('googleDomains', good), good).toBe(true);
+    }
+    for (const bad of [
+      'CatFarm.example',
+      'catfarm.example,',
+      ',catfarm.example',
+      'catfarm.example, kittens.example',
+      'catfarm',
+      '@catfarm.example',
+      'catfarm.example,catfarm.example',
+      '-cat.example',
+      'cat..example',
+    ]) {
+      expect(isValidSetting('googleDomains', bad), bad).toBe(false);
+    }
   });
 
   it('serviceThumbnails defaults to 32x32/PNG,300x300/PNG on every catalog level', () => {

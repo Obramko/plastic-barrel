@@ -115,4 +115,4 @@ without a sound.
 
 ## Next
 
-[Send files from a slicer](slicer-address.md).
+[Set up Google](google.md), or skip it and [send files from a slicer](slicer-address.md).

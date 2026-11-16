@@ -39,6 +39,20 @@ export const EXCEPTIONS: ColourException[] = [
     why: 'A bed mesh takes the height scale people know from Fluidd, blue through yellow to red, not the tokens (owner, 2026-11-15).',
   },
   {
+    file: 'packages/web/src/app/GoogleButton.tsx',
+    colours: [
+      '#ea4335',
+      '#4285f4',
+      '#fbbc05',
+      '#34a853',
+      '#8e918f',
+      '#131314',
+      '#e3e3e3',
+      '#1f1f20',
+    ],
+    why: "Google's sign-in branding fixes its button for a dark page and the four colours of its G; they are Google's mark, not the app's look (Google spec 5.1).",
+  },
+  {
     file: 'packages/web/src/ui/QrCode.tsx',
     colours: ['#fff', '#000'],
     why: 'A QR code stays black on white in any theme, or a scanner misses it.',

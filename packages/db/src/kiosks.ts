@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Kysely, Transaction } from 'kysely';
+import { NO_PASSWORD } from './accounts.ts';
 import type { Database } from './database.ts';
 
 /** A touch screen with buttons, or a display board with nothing to press (kiosk design, section 2). */
@@ -101,9 +102,6 @@ export class KioskRuleError extends Error {
 
 /** How often a screen's contact is written at most (kiosk design, section 4). */
 export const SCREEN_TOUCH_MS = 60_000;
-
-/** A password hash that no password matches, so nobody signs in as a kiosk with one. */
-const NO_PASSWORD = '!';
 
 /**
  * Kiosks, the shared screens at the farm (kiosk design, sections 1 to 4 and 13a). A kiosk is a user

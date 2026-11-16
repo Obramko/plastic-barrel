@@ -24,11 +24,13 @@ From nothing to a first print.
 5. [Connect Spoolman](en/getting-started/spoolman.md): spools, filaments and colour names; optional.
 6. [Set up the Telegram bot](en/getting-started/telegram-bot.md): messages, reminders and buttons in
    Telegram; optional.
-7. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
+7. [Set up Google](en/getting-started/google.md): sign in with a Google account, and new people from the
+   farm's Workspace domain; optional.
+8. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
    profile.
-8. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
+9. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
    from OrcaSlicer 2.5, each slicer plate linked to a farm plate, the project sent along; optional.
-9. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
+10. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
    parts in their batch.
 
 ## Daily work

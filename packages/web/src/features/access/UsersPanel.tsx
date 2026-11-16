@@ -1,4 +1,4 @@
-import { Add, Edit, TrashCan } from '@carbon/icons-react';
+import { Add, Edit, Hourglass, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -13,6 +13,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { kioskCountQuery } from '../kiosk/queries.ts';
@@ -295,9 +296,25 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
                     key={user.id}
                     className="[&:not(:last-child)>td]:border-rule [&:not(:last-child)>td]:border-b"
                   >
-                    <td className="px-3 py-1.5 font-medium">{name}</td>
+                    <td className="px-3 py-1.5">
+                      <span className="block font-medium">{name}</span>
+                      {/* The Google account the person signs in with (Google spec 5.4). */}
+                      {user.googleEmail != null && (
+                        <span className="block text-meta text-muted wrap-anywhere">
+                          {user.googleEmail}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-1.5 text-meta">
-                      {user.roles.length === 0 ? (
+                      {user.awaitingRoleSince != null && user.roles.length === 0 ? (
+                        // Signing in with Google created them; they see nothing until given a role.
+                        <StatusMark
+                          icon={Hourglass}
+                          tone="text-check"
+                          label={t`Waiting for a role`}
+                          truncate={false}
+                        />
+                      ) : user.roles.length === 0 ? (
                         <span className="text-faint">
                           <Trans>none</Trans>
                         </span>

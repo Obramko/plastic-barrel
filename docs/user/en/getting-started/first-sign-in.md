@@ -15,7 +15,8 @@ Open the manager in a browser and sign in with the first admin's username and pa
 **Language** switch under the form changes the language of the screens in this browser.
 
 **Kiosk mode** on the same page is for a shared screen by the printers, such as a tablet on the wall. Skip
-it for now.
+it for now. Once you [set up Google](google.md), the page also offers **Sign in with Google** under the
+form.
 
 ## 2. Set the farm's language and time zone
 
@@ -25,6 +26,8 @@ own:
 - **Language**: English or Українська. Group chats in the Telegram bot use it too.
 - **Time zone**: the zone times are shown in. Until you set it, the farm runs on UTC, and the manager
   reminds you on the **Locations** tab.
+- **Public address**: the address people open the farm at, such as `https://farm.catfarm.example`. Only
+  sign-in with Google needs it ([Set up Google](google.md)); leave it empty until then.
 
 Press **Save farm settings**. Each person can choose their own language and time zone later under **Your
 account**. Changing farm settings needs the `settings.manage` permission; admins have it.
@@ -64,7 +67,7 @@ started a print.
 
 1. Open **Access** and press **Add user**.
 2. Enter a **Username** and a **Password** of at least 8 characters. Tell the person both; they can
-   change the password under **Your account**.
+   change the password on the **Password** tab of **Your account**.
 3. Tick one or more **Roles**, then press **Add user**.
 
 ![The Add user dialog with the username, the password and the four built-in roles](../../screenshots/en/access-add-user.png)
@@ -81,6 +84,12 @@ The manager comes with four roles:
 The **Roles and permissions** table on the same page shows every permission of every role. You can change
 what a role may do there, or press **Add role** to make your own. Kiosks are not people: you connect
 them in **Farm settings**, on the **Kiosks** tab.
+
+Once the farm has [sign-in with Google](google.md), people can link their Google account and sign in
+with it. With **Allow new users to sign in**, someone from the farm's Workspace domain gets an account on
+their first sign-in with Google. That account has no roles: it shows **Waiting for a role** on **Access**,
+and the menu shows how many people wait. Press the pencil beside the name, tick the **Roles** and press
+**Save**. The **Access** page also shows each person's linked Google address under their name.
 
 Adding people needs `users.manage`. It is as strong as being an admin, because whoever has it can give
 themselves any role, so keep it to admins.

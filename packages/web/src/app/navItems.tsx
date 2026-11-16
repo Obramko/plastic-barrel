@@ -23,6 +23,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
+import { AwaitingRoleBadge } from '../features/access/AwaitingRoleBadge.tsx';
 import { UploadsBadge } from '../features/files/UploadsBadge.tsx';
 import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import { NeedsDetailsBadge } from '../features/printing/NeedsDetailsBadge.tsx';
@@ -197,7 +198,15 @@ export function useNavItems(me: Me): {
     });
   }
   if (can(me, 'users.manage') || can(me, 'roles.manage')) {
-    setup.push({ to: '/access', label: t`Access`, icon: UserFollow });
+    setup.push({
+      to: '/access',
+      label: t`Access`,
+      icon: UserFollow,
+      // People waiting for a role, for whoever may give one (Google spec 5.5).
+      ...(can(me, 'users.manage')
+        ? { badge: (placement: 'side' | 'corner') => <AwaitingRoleBadge placement={placement} /> }
+        : {}),
+    });
   }
   if (
     can(me, 'settings.manage') ||

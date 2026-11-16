@@ -809,6 +809,30 @@ const FARM_FIELDS = {
     description:
       'Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.',
   },
+  publicUrl: {
+    type: 'string',
+    maxLength: maxLength('publicUrl'),
+    description:
+      'The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it.',
+  },
+  googleClientId: {
+    type: 'string',
+    maxLength: maxLength('googleClientId'),
+    description:
+      'The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`).',
+  },
+  googleNewUsers: {
+    type: 'string',
+    enum: choices('googleNewUsers'),
+    description:
+      'Whether a Google account linked to no farm user gets a new user on its first sign-in: `on` or `off`. Only an account whose address Google verified and whose Workspace domain is one of `googleDomains` qualifies; the new user has no roles until an admin gives one.',
+  },
+  googleDomains: {
+    type: 'string',
+    maxLength: maxLength('googleDomains'),
+    description:
+      'The Workspace domains whose accounts may get a new user when `googleNewUsers` is `on`, lower case and separated by commas without spaces, such as `catfarm.example,kittens.example`.',
+  },
   loadFilamentMacro: {
     ...MACRO_BINDING,
     description:
@@ -1071,6 +1095,10 @@ const AllSettings = Type.Object({
   kioskBackToOverviewMin: field('kioskBackToOverviewMin'),
   kioskScreenSaverMin: field('kioskScreenSaverMin'),
   kioskKeepAwake: field('kioskKeepAwake'),
+  publicUrl: field('publicUrl'),
+  googleClientId: field('googleClientId'),
+  googleNewUsers: field('googleNewUsers'),
+  googleDomains: field('googleDomains'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -1172,6 +1200,10 @@ const FARM_ONLY = [
   'coldPullHotC',
   'coldPullColdC',
   'manualReminderMin',
+  'publicUrl',
+  'googleClientId',
+  'googleNewUsers',
+  'googleDomains',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -1331,6 +1363,10 @@ const AllChanges = Type.Object({
   kioskBackToOverviewMin: nullable('kioskBackToOverviewMin'),
   kioskScreenSaverMin: nullable('kioskScreenSaverMin'),
   kioskKeepAwake: nullable('kioskKeepAwake'),
+  publicUrl: nullable('publicUrl'),
+  googleClientId: nullable('googleClientId'),
+  googleNewUsers: nullable('googleNewUsers'),
+  googleDomains: nullable('googleDomains'),
 });
 const FarmChanges = Type.Omit(AllChanges, NOT_FARM);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

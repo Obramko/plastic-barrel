@@ -53,6 +53,9 @@ export const SCHEDULER_TAB_KEYS = [
   'startMeshMin',
 ] as const;
 
+/** The settings of External services > Google; the farm's public address stays on General. */
+export const GOOGLE_SETTING_KEYS = ['googleClientId', 'googleNewUsers', 'googleDomains'] as const;
+
 /** The settings of the Power tab; the General form leaves them alone. */
 export const POWER_TAB_KEYS = ['startCost'] as const;
 

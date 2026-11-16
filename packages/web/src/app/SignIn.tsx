@@ -1,18 +1,69 @@
 import { Screen } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
+import { useRouter, useRouterState } from '@tanstack/react-router';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Alert } from '../ui/Alert.tsx';
 import { Button } from '../ui/Button.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { tooManyAttemptsText } from './api.ts';
 import { Brand } from './Brand.tsx';
+import { GoogleLink } from './GoogleButton.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
-import { TooManyAttemptsError, useSignIn, WrongCredentialsError } from './session.ts';
+import {
+  TooManyAttemptsError,
+  useSignIn,
+  useSignInProviders,
+  WrongCredentialsError,
+} from './session.ts';
 
 export interface SignInProps {
   /** Turns this browser into a kiosk screen and shows the connect screen (kiosk design, section 3). */
   onKioskMode?: () => void;
+}
+
+/** A line between the parts of the page, with "or" in the middle. */
+function OrRule() {
+  return (
+    <div className="flex items-center gap-3 text-meta text-muted">
+      <span className="h-px flex-1 bg-rule" />
+      <Trans>or</Trans>
+      <span className="h-px flex-1 bg-rule" />
+    </div>
+  );
+}
+
+/**
+ * Why sign-in with Google brought the browser back here, from the address the server sent it to
+ * (`/?signIn=…`, Google spec 5.2 and 5.8); null when it did not.
+ */
+function useGoogleReturn(): ReactNode {
+  const { t } = useLingui();
+  const router = useRouter();
+  const location = useRouterState({ select: (state) => state.location });
+  const [reason] = useState(() => {
+    const search = location.search as Record<string, unknown>;
+    const email = typeof search.email === 'string' ? search.email : '';
+    return { signIn: search.signIn, email };
+  });
+  const returned = reason.signIn !== undefined;
+  // The message stays on the page, but a reload or a bookmark must not show it again.
+  useEffect(() => {
+    if (returned) router.history.replace(location.pathname);
+  }, [returned, router, location.pathname]);
+  if (reason.signIn === 'not_linked') {
+    const email = reason.email;
+    return (
+      <Trans>
+        The Google account <span className="font-semibold wrap-anywhere">{email}</span> is not
+        linked to any farm account. Sign in with your password and link Google on your account page.
+      </Trans>
+    );
+  }
+  if (reason.signIn === 'throttled')
+    return t`Too many failed attempts. Wait a few minutes and try again.`;
+  if (reason.signIn === 'failed') return t`Sign in with Google did not finish. Try again.`;
+  return null;
 }
 
 /** The sign-in page (`POST /api/auth/login`). On success the session query switches to the app. */
@@ -23,6 +74,8 @@ export function SignIn({ onKioskMode }: SignInProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const google = useSignInProviders().data?.google === true;
+  const returned = useGoogleReturn();
 
   async function submit() {
     setPending(true);
@@ -50,6 +103,7 @@ export function SignIn({ onKioskMode }: SignInProps) {
           <h1 id="sign-in-title" className="m-0 font-semibold text-heading">
             <Trans>Sign in</Trans>
           </h1>
+          {returned != null && error === null && <Alert tone="error">{returned}</Alert>}
           <Form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -84,13 +138,17 @@ export function SignIn({ onKioskMode }: SignInProps) {
               {pending ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
             </Button>
           </Form>
+          {google && (
+            <>
+              <OrRule />
+              <GoogleLink href="/api/auth/google/start?purpose=sign-in">
+                <Trans>Sign in with Google</Trans>
+              </GoogleLink>
+            </>
+          )}
           {onKioskMode !== undefined && (
             <>
-              <div className="flex items-center gap-3 text-meta text-muted">
-                <span className="h-px flex-1 bg-rule" />
-                <Trans>or</Trans>
-                <span className="h-px flex-1 bg-rule" />
-              </div>
+              <OrRule />
               <Button onPress={onKioskMode} className="w-full justify-start py-2 text-left">
                 <Screen size={20} aria-hidden className="shrink-0" />
                 <span className="flex flex-col">

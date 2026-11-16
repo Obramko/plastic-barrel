@@ -3,6 +3,7 @@ export {
   type AccountRuleCode,
   AccountRuleError,
   assertNotLastAdmin,
+  NO_PASSWORD,
   type RoleRecord,
   type TokenRecord,
   type UserRecord,
@@ -89,6 +90,12 @@ export {
   type HeaterVia,
 } from './heater-actions.ts';
 export { HoldRepository } from './holds.ts';
+export {
+  type IdentityRecord,
+  IdentityRepository,
+  type OutsideAccount,
+  type SignedUpUser,
+} from './identities.ts';
 export {
   detectImageType,
   IMAGE_KIND,

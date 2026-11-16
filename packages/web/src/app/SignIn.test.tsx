@@ -12,8 +12,19 @@ class SilentSocket {
   close() {}
 }
 
-function renderApp(fetch: typeof globalThis.fetch) {
-  return render(<App fetch={fetch} history={createMemoryHistory({ initialEntries: ['/'] })} />);
+function renderApp(fetch: typeof globalThis.fetch, at = '/') {
+  const history = createMemoryHistory({ initialEntries: [at] });
+  render(<App fetch={fetch} history={history} />);
+  return history;
+}
+
+/** Nobody is signed in; the server offers Google when `google` is true. */
+function signedOutServer(google: boolean) {
+  return fakeFetch((_method, path) => {
+    if (path === '/api/auth/me') return { status: 401, body: { error: 'Authentication required' } };
+    if (path === '/api/auth/providers') return { status: 200, body: { google } };
+    return { status: 404 };
+  });
 }
 
 describe('sign-in', () => {
@@ -156,5 +167,57 @@ describe('sign-in', () => {
     renderApp(fetch);
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('offers Google under the password form and above the kiosk mode once the farm set it up', async () => {
+    renderApp(signedOutServer(true));
+
+    const google = await screen.findByRole('link', { name: 'Sign in with Google' });
+    expect(google).toHaveAttribute('href', '/api/auth/google/start?purpose=sign-in');
+    const signIn = screen.getByRole('button', { name: 'Sign in' });
+    const kiosk = screen.getByRole('button', { name: /Kiosk mode/ });
+    // Password first, then Google, then the kiosk (Google spec 5.1).
+    expect(signIn.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(google.compareDocumentPosition(kiosk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no Google button while the farm has not set it up', async () => {
+    const fetch = signedOutServer(false);
+    renderApp(fetch);
+
+    await screen.findByRole('button', { name: /Kiosk mode/ });
+    await waitFor(() =>
+      expect(fetch.calls.some((call) => call.path === '/api/auth/providers')).toBe(true),
+    );
+    expect(screen.queryByRole('link', { name: 'Sign in with Google' })).not.toBeInTheDocument();
+  });
+
+  it('names the Google account that is linked to nobody, then clears the address', async () => {
+    const history = renderApp(
+      signedOutServer(true),
+      '/?signIn=not_linked&email=stray%40example.com',
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The Google account stray@example.com is not linked to any farm account. Sign in with your password and link Google on your account page.',
+    );
+    await waitFor(() => expect(history.location.search).toBe(''));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('says when sign-in with Google did not finish', async () => {
+    renderApp(signedOutServer(true), '/?signIn=failed');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign in with Google did not finish. Try again.',
+    );
+  });
+
+  it('says to wait after too many attempts through Google', async () => {
+    renderApp(signedOutServer(true), '/?signIn=throttled');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many failed attempts. Wait a few minutes and try again.',
+    );
   });
 });

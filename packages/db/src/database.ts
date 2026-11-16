@@ -534,6 +534,17 @@ export interface UsersTable {
   username: string;
   password_hash: string;
   created_at: Generated<Date>;
+  /** Set when signing in with an outside account created the user; null once they get a role. */
+  awaiting_role_since: Date | null;
+}
+
+export interface UserIdentitiesTable {
+  provider: string;
+  subject: string;
+  user_id: string;
+  email: string;
+  domain: string | null;
+  created_at: Date;
 }
 
 export interface RolesTable {
@@ -1079,6 +1090,7 @@ export interface Database {
   stock_lots: StockLotsTable;
   stock_movements: StockMovementsTable;
   users: UsersTable;
+  user_identities: UserIdentitiesTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;

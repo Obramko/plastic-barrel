@@ -86,6 +86,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   session_required: msg`This works only from a signed-in browser, not with an API token.`,
   not_found: msg`The server does not know this address. Reload the page.`,
   cross_origin: msg`The server refused a connection from another site.`,
+  password_required: msg`Set a password before you unlink Google, or you will have no way to sign in.`,
+  identity_not_linked: msg`No Google account is linked to your account.`,
   unknown_setting: msg`The server does not know this setting.`,
   farm_only_setting: msg`This setting is set for the whole farm only.`,
   personal_setting: msg`Each person sets this for themselves; the farm has no value for it.`,

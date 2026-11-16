@@ -14,6 +14,7 @@ import {
 } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
+import { GooglePanel } from './GooglePanel.tsx';
 import { PasswordPanel } from './PasswordPanel.tsx';
 import { QuietHoursPanel } from './QuietHoursPanel.tsx';
 import { TelegramPanel } from './TelegramPanel.tsx';
@@ -96,6 +97,7 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         </TabList>
         <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
           <MyGeneralSettings />
+          <GooglePanel />
         </TabPanel>
         <TabPanel id="visits" className={PAGE_TAB_PANEL_CLASS}>
           <MyVisitSettings />

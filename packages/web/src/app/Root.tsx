@@ -6,6 +6,7 @@ import {
   markKioskDevice,
 } from '../features/kiosk/kioskDevice.ts';
 import { Button } from '../ui/Button.tsx';
+import { AwaitingRole } from './AwaitingRole.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useMe } from './session.ts';
 
@@ -62,6 +63,10 @@ export function Root() {
   }
   if (me.data !== undefined) {
     const data = me.data;
+    // Signing in with Google made this person; there is nothing for them until an admin gives a role.
+    if (data.kiosk == null && data.roles.length === 0 && data.awaitingRoleSince != null) {
+      return <AwaitingRole username={data.username} />;
+    }
     return (
       <Suspense fallback={loading}>
         {data.kiosk != null ? (

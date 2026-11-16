@@ -19,6 +19,8 @@ export const ERROR_CODES = [
   'session_required',
   'not_found',
   'cross_origin',
+  'password_required',
+  'identity_not_linked',
   // Settings
   'unknown_setting',
   'farm_only_setting',

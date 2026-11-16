@@ -85,6 +85,8 @@ The server limits wrong passwords, at the sign-in page and as the current passwo
   15 minutes. A correct password resets that count.
 - 20 failures from one address, whatever the accounts, lock the address for 15 minutes.
 
+Failed sign-ins with Google ([Set up Google](../getting-started/google.md)) count toward the same limits.
+
 A locked attempt gets `429` with `Retry-After`, the same for an account that does not exist. Each lock is
 logged as a warning with the account and the address. The counts live in the server's memory, so a restart
 clears them.

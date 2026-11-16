@@ -34,6 +34,7 @@ import {
   type FilamentCurveRepository,
   type FileStore,
   type HeaterActionRepository,
+  type IdentityRepository,
   IMAGE_MEDIA_TYPES,
   type KioskRepository,
   type LightRepository,
@@ -73,6 +74,7 @@ import {
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
+import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
@@ -118,6 +120,7 @@ import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
+import { googleAuthRoutes } from './routes/auth-google.ts';
 import { backupRoutes } from './routes/backup.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
@@ -135,6 +138,7 @@ import { externalServiceRoutes } from './routes/external-services.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
+import { googleSettingsRoutes } from './routes/google-settings.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
 import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
@@ -289,6 +293,10 @@ export interface AppDeps {
   /** Downloading the farm and restoring an archive into an empty one (backup and restore design, 6). */
   backups: FarmBackups;
   secrets: FarmSecretRepository;
+  /** Outside accounts, such as Google accounts, linked to users (Google spec 5). */
+  identities: IdentityRepository;
+  /** The OpenID Connect issuer of sign-in with Google; Google itself unless a test fakes it. */
+  googleIssuer?: OidcIssuer;
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
@@ -749,6 +757,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     signInThrottle,
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
   });
+  googleAuthRoutes(app, {
+    ...deps,
+    settings,
+    accountChanges,
+    signInThrottle,
+    google: new GoogleSignIn({
+      issuer: deps.googleIssuer ?? { url: GOOGLE_ISSUER },
+      clock: deps.clock,
+    }),
+    clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
+    log: app.log,
+  });
   userRoutes(app, { ...deps, accountChanges });
   kioskRoutes(app, {
     kiosks: deps.kiosks,
@@ -926,6 +946,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   imageRoutes(app, deps);
   catalogRoutes(app, { catalog, clock: deps.clock });
   githubTokenRoutes(app, deps);
+  googleSettingsRoutes(app, { ...deps, settings });
   notificationRoutes(app, { ...deps, notificationChanges });
   const quiet = new QuietHoursService({ repository: deps.quietHours, settings, clock: deps.clock });
   channelRoutes(app, { ...deps, settings, quiet });

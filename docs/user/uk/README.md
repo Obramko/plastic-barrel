@@ -1,7 +1,7 @@
 ---
 title: Як користуватися plastic-barrel
 description: Зміст документації для користувачів, від встановлення менеджера до роботи сервера.
-translates: 6bc8dd8d9d7a8d7ce1ff86a19ca357ec60714bfa
+translates: f92258f4442168f88087ad99fe4c9491f61dab17
 ---
 
 # Як користуватися plastic-barrel
@@ -26,12 +26,14 @@ translates: 6bc8dd8d9d7a8d7ce1ff86a19ca357ec60714bfa
    обов'язково.
 6. [Налаштуйте бота в Telegram](getting-started/telegram-bot.md): повідомлення, нагадування й кнопки в
    Telegram; не обов'язково.
-7. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
+7. [Налаштуйте Google](getting-started/google.md): вхід акаунтом Google і нові люди з домену Workspace
+   ферми; не обов'язково.
+8. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
    принтера.
-8. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
+9. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
    OrcaSlicer 2.5, кожна плита слайсера пов’язана з плитою ферми, проєкт іде разом із файлом; не
    обов'язково.
-9. [Друк із менеджера](getting-started/first-print.md): від нарізаного файлу до друку і до деталей у
+10. [Друк із менеджера](getting-started/first-print.md): від нарізаного файлу до друку і до деталей у
    їхній партії.
 
 ## Щоденна робота

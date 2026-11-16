@@ -1,7 +1,7 @@
 ---
 title: Налаштуйте бота в Telegram
 description: Як створити бота ферми в Telegram, запустити його службу, прив'язати чати людей і груповий чат, і що бот надсилає.
-translates: c0c25f288eb7415286b3ede1011d190a0c7c8bd4
+translates: 7a3e7c7e00260b43287e013ee7db961720a8b19f
 ---
 
 # Налаштуйте бота в Telegram
@@ -117,4 +117,5 @@ translates: c0c25f288eb7415286b3ede1011d190a0c7c8bd4
 
 ## Далі
 
-[Надсилання файлів зі слайсера](slicer-address.md).
+[Налаштуйте Google](google.md) або пропустіть це і перейдіть до
+[надсилання файлів зі слайсера](slicer-address.md).

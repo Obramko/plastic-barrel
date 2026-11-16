@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { BED_SETTING_KEYS, type ClosedMessages } from '@plastic-barrel/core';
+import { BED_SETTING_KEYS, type ClosedMessages, isPublicUrl } from '@plastic-barrel/core';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -12,11 +12,13 @@ import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../ap
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from './CameraAccessField.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import {
   FILES_TAB_KEYS,
+  GOOGLE_SETTING_KEYS,
   PERSONALISATION_KEYS,
   POWER_TAB_KEYS,
   SCHEDULER_TAB_KEYS,
@@ -92,6 +94,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...LIGHT_SETTING_KEYS,
   ...FILES_TAB_KEYS,
   ...POWER_TAB_KEYS,
+  ...GOOGLE_SETTING_KEYS,
 ]);
 
 /** The farm's own values that differ from what is stored and that `wanted` names, as a partial update. */
@@ -155,6 +158,20 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         now={now}
         description={t`Times are shown in this zone to everyone who has not chosen their own.`}
         labelAside={<SettingLevels setting="timeZone" editing="farm" />}
+      />
+      <TextField
+        label={t`Public address`}
+        type="url"
+        value={draft.publicUrl}
+        onChange={(value) => set('publicUrl', value.trim())}
+        maxLength={200}
+        description={t`The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google and Google Chat need it.`}
+        labelAside={<SettingLevels setting="publicUrl" editing="farm" />}
+        validate={(value) =>
+          isPublicUrl(value.trim())
+            ? null
+            : t`Write the whole address with https:// and no slash at the end.`
+        }
       />
       <NumberField
         label={texts.offlineLabel}

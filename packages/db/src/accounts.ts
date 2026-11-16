@@ -16,7 +16,15 @@ export interface UserRecord {
   roles: string[];
   permissions: string[];
   createdAt: Date;
+  /** When signing in with an outside account created the user, while they have no role yet. */
+  awaitingRoleSince: Date | null;
 }
+
+/**
+ * The stored hash of an account without a password, such as a kiosk or a user that signing in with
+ * Google created: no password matches it, so the account cannot sign in by password.
+ */
+export const NO_PASSWORD = '!';
 
 export interface RoleRecord {
   name: string;
@@ -104,7 +112,7 @@ export class AccountRepository {
   async getUser(id: string): Promise<UserRecord | null> {
     const row = await this.#db
       .selectFrom('users')
-      .select(['id', 'username', 'created_at'])
+      .select(['id', 'username', 'created_at', 'awaiting_role_since'])
       .where('id', '=', id)
       .executeTakeFirst();
     if (row === undefined) return null;
@@ -121,6 +129,7 @@ export class AccountRepository {
       roles: roles.map((role) => role.name),
       permissions: this.#permissionsOf(roles),
       createdAt: row.created_at,
+      awaitingRoleSince: row.awaiting_role_since,
     };
   }
 
@@ -151,6 +160,7 @@ export class AccountRepository {
     return users.filter((user): user is UserRecord => user !== null);
   }
 
+  /** Gives the user these roles in place of theirs; any role ends their wait for one. */
   async setUserRoles(userId: string, roles: string[]): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const admin =
@@ -167,6 +177,11 @@ export class AccountRepository {
         await trx
           .insertInto('user_roles')
           .values(roles.map((role) => ({ user_id: userId, role })))
+          .execute();
+        await trx
+          .updateTable('users')
+          .set({ awaiting_role_since: null })
+          .where('id', '=', userId)
           .execute();
       }
     });

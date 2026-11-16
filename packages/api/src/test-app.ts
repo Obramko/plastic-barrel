@@ -31,6 +31,7 @@ import {
   type FileStore,
   HeaterActionRepository,
   HoldRepository,
+  IdentityRepository,
   KioskRepository,
   LightRepository,
   LocationRepository,
@@ -78,6 +79,7 @@ import {
 } from '@plastic-barrel/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
+import type { OidcIssuer } from './auth/google.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { FarmBackups } from './backup/farm-backups.ts';
 import type { RestoreOutcome } from './backup/pending-restore.ts';
@@ -188,6 +190,8 @@ export interface TestApp {
   /** The farm's `PB_SECRET_KEY`. */
   secretKey: Buffer;
   secrets: FarmSecretRepository;
+  /** Outside accounts linked to users. */
+  identities: IdentityRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
   heaterActions: HeaterActionRepository;
@@ -222,6 +226,8 @@ export interface TestAppOptions {
   wledDriver?: (address: string) => LightDriver;
   /** The printer hosts that may be written to, as `PB_PRINT_WRITE_HOSTS` does; every host by default. */
   printWriteHosts?: string[];
+  /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
+  googleIssuer?: OidcIssuer;
   /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
   trustedProxies?: string[];
   /**
@@ -260,6 +266,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   });
   const printers = new PrinterRepository(database.db, secretKey, storage.files);
   const secrets = new FarmSecretRepository(database.db, secretKey);
+  const identities = new IdentityRepository(database.db);
   const places = new PlaceRepository(database.db);
   const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
@@ -437,6 +444,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       restartDelayMs: options.backup?.restartDelayMs ?? 0,
     }),
     secrets,
+    identities,
+    ...(options.googleIssuer === undefined ? {} : { googleIssuer: options.googleIssuer }),
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     printerLog,
@@ -552,6 +561,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     filesDir: storage.dir,
     secretKey,
     secrets,
+    identities,
     notifications,
     printerLog,
     heaterActions,

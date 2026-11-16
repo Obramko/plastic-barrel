@@ -104,6 +104,7 @@ const app = await buildApp({
   uploadSessionsDir: '/nonexistent',
   backups: unused,
   secrets: unused,
+  identities: unused,
   notifications: unused,
   printerLog: unused,
   // The heater commands still followed are read while the app is built.

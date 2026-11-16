@@ -16,7 +16,7 @@ export const FARM_SETTINGS_TABS = [
 export type FarmSettingsTab = (typeof FARM_SETTINGS_TABS)[number];
 
 /** The sections of the External services tab; a link can name one. */
-export const EXTERNAL_SERVICE_SECTIONS = ['spoolman', 'github', 'telegram'] as const;
+export const EXTERNAL_SERVICE_SECTIONS = ['spoolman', 'github', 'telegram', 'google'] as const;
 
 export type ExternalServiceSection = (typeof EXTERNAL_SERVICE_SECTIONS)[number];
 

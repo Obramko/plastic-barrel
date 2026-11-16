@@ -18,11 +18,22 @@ class SilentSocket {
 const whiskers = me({ permissions: ['printers.view'] });
 const FARM_SETTINGS = { language: 'en', timeZone: 'UTC' } as const;
 
-/** A server whose current password for the signed-in person is `purr-purr`. */
-function serve({ language }: { language?: 'en' | 'uk' } = {}) {
+/**
+ * A server whose current password for the signed-in person is `purr-purr`; with `noPassword` the
+ * person has none yet, as after signing in with Google created them.
+ */
+function serve({ language, noPassword }: { language?: 'en' | 'uk'; noPassword?: boolean } = {}) {
   const mine = language === undefined ? {} : { language };
+  let password = noPassword !== true;
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: whiskers };
+    if (path === '/api/me/identities') {
+      return { status: 200, body: { password, identities: [] } };
+    }
+    if (path === '/api/auth/password' && method === 'POST' && !password) {
+      password = true;
+      return { status: 204 };
+    }
     if (path === '/api/settings') {
       return {
         status: 200,
@@ -214,5 +225,31 @@ describe('changing my password', () => {
         'Забагато невдалих спроб. Спробуйте ще раз через 14 хвилин.',
       ),
     );
+  });
+
+  it('sets a first password without asking for a current one', async () => {
+    const fetch = serve({ noPassword: true });
+    renderPassword(fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Set a password' });
+    expect(within(form).queryByLabelText(/^Current password/)).not.toBeInTheDocument();
+    // Nothing else to sign out of with a password the account never had.
+    expect(within(form).queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.type(within(form).getByLabelText(/^New password/), 'meow-meow-meow');
+    await user.type(within(form).getByLabelText(/^Repeat the new password/), 'meow-meow-meow');
+    await user.click(within(form).getByRole('button', { name: 'Set a password' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/auth/password',
+        body: { newPassword: 'meow-meow-meow', endOtherSessions: false },
+      }),
+    );
+    expect(await screen.findByText('Password set.')).toBeInTheDocument();
+    // From now on a change asks for the password just set.
+    const change = await screen.findByRole('form', { name: 'Change password' });
+    expect(within(change).getByLabelText(/^Current password/)).toBeInTheDocument();
   });
 });

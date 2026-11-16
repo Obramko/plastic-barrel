@@ -24,6 +24,7 @@ import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { EXTERNAL_SERVICES_KEY, externalServicesQuery } from './externalServicesQuery.ts';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { GoogleSettings } from './GoogleSettings.tsx';
 import { SpoolArchiveForm } from './SpoolArchiveForm.tsx';
 import type { ExternalServiceSection } from './settingsTabs.ts';
 import { TelegramBot } from './TelegramBot.tsx';
@@ -685,6 +686,7 @@ export function ExternalServices({
         { id: 'spoolman', label: 'Spoolman' },
         { id: 'github', label: 'GitHub' },
         { id: 'telegram', label: 'Telegram' },
+        { id: 'google', label: 'Google' },
       ]}
     >
       {section === 'spoolman' && <SpoolmanSection />}
@@ -693,6 +695,10 @@ export function ExternalServices({
         <GitHubTokenForm />
       </div>
       {section === 'telegram' && <TelegramBot />}
+      {/* Stays mounted for the same reason: a typed client secret. */}
+      <div hidden={section !== 'google'} className="flex min-w-0 flex-col gap-6">
+        <GoogleSettings />
+      </div>
     </SectionList>
   );
 }

@@ -929,6 +929,14 @@ erDiagram
     text key PK
     jsonb value
   }
+  user_identities {
+    text provider PK
+    text subject PK
+    uuid user_id FK
+    text email
+    text domain
+    timestamptz created_at
+  }
   user_roles {
     uuid user_id PK,FK
     text role PK,FK
@@ -943,6 +951,7 @@ erDiagram
     text username
     text password_hash
     timestamptz created_at
+    timestamptz awaiting_role_since
   }
   users ||--o{ api_tokens : "user_id"
   batches ||--o{ batch_parts : "batch_id"
@@ -1101,6 +1110,7 @@ erDiagram
   print_runs |o--o{ stock_movements : "run_id"
   users |o--o{ stock_movements : "user_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
+  users ||--o{ user_identities : "user_id"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
   users ||--o{ user_settings : "user_id"
@@ -2989,6 +2999,22 @@ Small key-value facts about the manager itself.
 
 - Primary key: `key`
 
+## user_identities
+
+Outside accounts a farm user signs in with, such as a Google account (Google spec 5). An account links to one user at most, and a user holds one account of each provider. The farm keeps no tokens of the provider.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `provider` | `text` | no |  | Who vouches for the account: `google`. |
+| `subject` | `text` | no |  | The provider’s stable key of the account (the ID token’s `sub`). |
+| `user_id` | `uuid` | no |  | The farm user who signs in with it; the link goes with the user. |
+| `email` | `text` | no |  | The account’s address when it was last linked, shown on the account page and the Access tab. |
+| `domain` | `text` | yes |  | The Workspace domain of the account (`hd`); null for a personal account. |
+| `created_at` | `timestamp with time zone` | no |  | When the account was linked. |
+
+- Primary key: `provider`, `subject`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
 ## user_roles
 
 Which roles each user has.
@@ -3025,7 +3051,8 @@ A person who can sign in.
 | `username` | `text` | no |  | Sign-in name, unique. |
 | `password_hash` | `text` | no |  | argon2id hash of the password; never returned by the API. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the user was created. |
+| `awaiting_role_since` | `timestamp with time zone` | yes |  | When signing in with an outside account created this user, who has no role yet; null once an admin gives any role, and for every user an admin created. |
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

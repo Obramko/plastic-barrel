@@ -41,6 +41,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
+| `password_required` | 409 | Unlinking your Google account (`DELETE /api/me/identities/google`) while your account has no password, which would leave nothing to sign in with. Set a password first. |
+| `identity_not_linked` | 404 | Unlinking a Google account when none is linked to yours. |
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
 | `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `onMyWayTimeoutMin`. |
 | `personal_setting` | 400 | A farm value was sent for a setting each person holds alone, such as the sort of the one table on the farm page (`displaySortComputer`). |

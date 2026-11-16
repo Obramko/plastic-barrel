@@ -15,6 +15,11 @@ const PUBLIC = new Set([
   'POST /api/auth/login',
   'POST /api/auth/logout',
   'GET /api/auth/me',
+  // Sign-in with Google (Google spec 5.2): the page asks which ways it offers, and the browser goes
+  // to Google and back before anyone is signed in.
+  'GET /api/auth/providers',
+  'GET /api/auth/google/start',
+  'GET /api/auth/google/callback',
   'GET /api/health',
   'GET /api/openapi.json',
   'GET /api/settings/language',

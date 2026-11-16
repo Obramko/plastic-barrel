@@ -73,6 +73,12 @@ export const Me = Type.Object({
         'The kiosk this screen is signed in as; null for a person. A kiosk’s permissions are cut to `printers.view`, `printers.operate` and `notifications.view`, and to `printers.view` on a display board.',
     }),
   ),
+  awaitingRoleSince: Type.Optional(
+    Type.Union([DateTime, Type.Null()], {
+      description:
+        'When signing in with Google created this person, who has no role yet; null for everyone else. Only `GET /api/auth/me` says it.',
+    }),
+  ),
 });
 
 export const User = Type.Object({
@@ -81,6 +87,13 @@ export const User = Type.Object({
   roles: Type.Array(Type.String()),
   permissions: Type.Array(Type.String()),
   createdAt: DateTime,
+  awaitingRoleSince: Type.Union([DateTime, Type.Null()], {
+    description:
+      'When signing in with Google created this user, who has no role yet; null once any role is given, and for every user an admin created.',
+  }),
+  googleEmail: Type.Union([Type.String(), Type.Null()], {
+    description: 'The address of the Google account linked to the user; null when none is.',
+  }),
 });
 
 export const Role = Type.Object({

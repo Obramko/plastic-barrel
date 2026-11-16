@@ -3,6 +3,7 @@ import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-quer
 import { type Api, ApiError, type Me, useApi } from './api.ts';
 
 export const ME_KEY = ['me'] as const;
+const PROVIDERS_KEY = ['sign-in-providers'] as const;
 
 /** Thrown by `signIn` while sign-in is locked after too many failed attempts. */
 export class TooManyAttemptsError extends Error {
@@ -37,6 +38,23 @@ export function useMe() {
     queryKey: ME_KEY,
     queryFn: () => fetchMe(api),
     staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/**
+ * Which ways of signing in the farm offers besides the password (`GET /api/auth/providers`). A server
+ * that does not answer offers none, so the page never shows a button that would fail.
+ */
+export function useSignInProviders() {
+  const api = useApi();
+  return useQuery({
+    queryKey: PROVIDERS_KEY,
+    queryFn: async () => {
+      const { data } = await api.GET('/api/auth/providers');
+      return data ?? { google: false };
+    },
+    retry: false,
+    staleTime: 60_000,
   });
 }
 

@@ -1,5 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type AccountRepository, AccountRuleError, type KioskRepository } from '@plastic-barrel/db';
+import {
+  type AccountRepository,
+  AccountRuleError,
+  type IdentityRepository,
+  type KioskRepository,
+  type UserRecord,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
@@ -11,9 +17,23 @@ const config = { permission: 'users.manage' as const };
 
 export function userRoutes(
   app: FastifyInstance,
-  deps: { accounts: AccountRepository; kiosks: KioskRepository; accountChanges: AccountChanges },
+  deps: {
+    accounts: AccountRepository;
+    kiosks: KioskRepository;
+    identities: IdentityRepository;
+    accountChanges: AccountChanges;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  /** Users as the Access tab shows them, with the address of their linked Google account. */
+  async function shown(users: UserRecord[]) {
+    const emails = await deps.identities.emailsByUser('google');
+    return users.map((user) => ({ ...user, googleEmail: emails.get(user.id) ?? null }));
+  }
+  const showOne = async (user: UserRecord) =>
+    (await shown([user]))[0] as UserRecord & {
+      googleEmail: string | null;
+    };
   /** A person, not a kiosk: kiosks are changed on the Kiosks tab only, so they never get a password. */
   const isPerson = async (id: string) =>
     (await deps.accounts.getUser(id)) !== null && (await deps.kiosks.findByUser(id)) === null;
@@ -21,7 +41,7 @@ export function userRoutes(
   api.get(
     '/api/users',
     { config, schema: { tags: ['users'], response: { 200: Type.Array(User) } } },
-    async () => deps.accounts.listUsers(),
+    async () => shown(await deps.accounts.listUsers()),
   );
 
   api.post(
@@ -51,7 +71,7 @@ export function userRoutes(
         await hashPassword(request.body.password),
         request.body.roles,
       );
-      return reply.code(201).send(user);
+      return reply.code(201).send(await showOne(user));
     },
   );
 
@@ -97,7 +117,7 @@ export function userRoutes(
       deps.accountChanges.emit();
       const updated = await deps.accounts.getUser(request.params.id);
       if (updated === null) return reply.code(404).send(fail('user_not_found', 'No such user'));
-      return updated;
+      return showOne(updated);
     },
   );
 
