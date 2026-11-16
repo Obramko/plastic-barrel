@@ -260,7 +260,7 @@ describe('the scheduler tab', () => {
     );
   }, 15_000);
 
-  it('opens on the mode, off, shadow or on, and saves the one chosen', async () => {
+  it('opens on the mode, off, shadow or auto, and saves the one chosen (scheduler switch spec 2.4)', async () => {
     const user = userEvent.setup();
     const fetch = renderTab(saving());
     const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
@@ -270,11 +270,11 @@ describe('the scheduler tab', () => {
         .map((radio) => radio.closest('label')?.textContent),
     ).toEqual([
       expect.stringMatching(/^Off.*People start every print\.$/),
-      expect.stringMatching(/^Shadow mode.*next to what people started\.$/),
-      expect.stringMatching(/^On.*once a printer is cleared\.$/),
+      expect.stringMatching(/^Shadow.*next to what people started\.$/),
+      expect.stringMatching(/^Auto.*once a printer is cleared\.$/),
     ]);
     expect(within(modes).getByRole('radio', { name: /^Off/ })).toBeChecked();
-    await user.click(within(modes).getByRole('radio', { name: /^Shadow mode/ }));
+    await user.click(within(modes).getByRole('radio', { name: /^Shadow/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
@@ -283,6 +283,59 @@ describe('the scheduler tab', () => {
         body: { schedulerMode: 'shadow' },
       }),
     );
+  });
+
+  it('asks before saving Auto, and saves on the answer (scheduler switch spec 9.2)', async () => {
+    const user = userEvent.setup();
+    const fetch = renderTab(saving());
+    const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
+    await user.click(within(modes).getByRole('radio', { name: /^Auto/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Switch the scheduler to Auto?' });
+    expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Switch to Auto' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { schedulerMode: 'on' },
+      }),
+    );
+  });
+
+  it('lists the last changes of the mode under the choice (scheduler switch spec 7.2)', async () => {
+    renderTab(
+      fakeFetch((_method, path) =>
+        path === '/api/scheduler/mode-changes'
+          ? {
+              status: 200,
+              body: {
+                changes: [
+                  { from: 'on', to: 'shadow', at: '2026-10-26T19:30:00.000Z', by: 'tiger' },
+                  { from: 'off', to: 'on', at: '2026-10-24T08:05:00.000Z', by: 'whiskers' },
+                ],
+              },
+            }
+          : { status: 404 },
+      ),
+    );
+    const list = await screen.findByRole('list', { name: 'Recent changes of the mode' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Oct 26, 19:30 · tiger · Auto → Shadow', 'Oct 24, 08:05 · whiskers · Off → Auto']);
+  });
+
+  it('says when no change of the mode is recorded', async () => {
+    renderTab(
+      fakeFetch((_method, path) =>
+        path === '/api/scheduler/mode-changes'
+          ? { status: 200, body: { changes: [] } }
+          : { status: 404 },
+      ),
+    );
+    expect(await screen.findByText('No change of the mode recorded yet.')).toBeInTheDocument();
   });
 
   it('says that values go from the whole farm down to a printer or a person', async () => {

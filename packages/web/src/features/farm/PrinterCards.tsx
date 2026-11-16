@@ -1,4 +1,4 @@
-import { Construction, Tools, WarningAlt } from '@carbon/icons-react';
+import { WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -9,8 +9,9 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { jobThumbnailUrl } from './jobThumbnail.ts';
+import { ModeMark } from './ModeMark.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
-import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
+import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
 
@@ -21,18 +22,6 @@ import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx
 export const LARGE_HEIGHT = 'desk:h-46';
 /** A small card's height: 44 px on a phone for a finger, 40 px with a mouse. */
 export const SMALL_HEIGHT = 'h-11 desk:h-10';
-
-function ModeMark({ printer, size }: { printer: PrinterView; size: 14 | 16 }) {
-  const mode = useModeLabel()(printer.mode);
-  if (mode === null || printer.mode === 'out_of_service') return null;
-  const Icon = printer.mode === 'manual' ? Tools : Construction;
-  return (
-    <span title={mode} className="inline-flex shrink-0 items-center text-muted">
-      <Icon size={size} aria-hidden="true" />
-      <span className="sr-only">{mode}</span>
-    </span>
-  );
-}
 
 export interface LargeCardProps {
   printer: PrinterView;

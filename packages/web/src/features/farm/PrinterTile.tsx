@@ -1,4 +1,4 @@
-import { CircleDash, Construction, Time, Tools, Upload, WarningAlt } from '@carbon/icons-react';
+import { CircleDash, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -20,13 +20,9 @@ import {
 } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { jobThumbnailUrl } from './jobThumbnail.ts';
+import { ModeMark } from './ModeMark.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
-import {
-  OUT_OF_SERVICE_TILE,
-  useModeLabel,
-  useOutOfServiceLook,
-  usePrinterLook,
-} from './states.tsx';
+import { OUT_OF_SERVICE_TILE, useOutOfServiceLook, usePrinterLook } from './states.tsx';
 import { useTimeText } from './time.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
 
@@ -105,7 +101,6 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const printerLook = usePrinterLook()(printer, now);
   const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
-  const mode = useModeLabel()(printer.mode);
   const { warnings, noFilament, stuck, change, plate, runout, extras } = useTileExtras(printer);
   // What to load is too long for the state's line, so it takes the third.
   const look =
@@ -119,7 +114,6 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
-  const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
   const getting = receivingPercent(useReceiving()[printer.id]);
   const waitShort = useWaitShort();
@@ -219,12 +213,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
               <span className="mono">{getting}</span>
             </span>
           )}
-          {mode !== null && !outOfService && (
-            <span title={mode} className="inline-flex shrink-0 items-center text-muted">
-              <ModeIcon size={16} aria-hidden="true" />
-              <span className="sr-only">{mode}</span>
-            </span>
-          )}
+          <ModeMark printer={printer} />
         </span>
         {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
         {extras && (

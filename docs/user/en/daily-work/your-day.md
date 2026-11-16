@@ -18,7 +18,7 @@ Open the manager on your phone. The **Farm** page comes first, and the bar at th
 leads to **Farm**, **Notifications**, **More** and **Account**. Other pages, such as **Calendar** and
 **Printer condition**, are under **More**.
 
-![The Farm page on a phone: Time to go, Smudge to check, the visit after at 10:22, I'm going, Presence, and Smudge under Needs you](../../screenshots/en/farm-phone.png)
+![The Farm page on a phone: the Scheduler switch in Shadow, Time to go, Smudge to check, the visit after at 10:22, I'm going, Presence, and Smudge under Needs you](../../screenshots/en/farm-phone.png)
 
 From top to bottom the page shows:
 
@@ -27,6 +27,23 @@ From top to bottom the page shows:
 3. **Places**: all printers, in the racks and tables they stand in. On a phone the places start closed;
    tap one to open it. The button beside **Places** chooses how printers look on your phone, from
    **Cards** to **One table**. The choice is yours alone, and your computer keeps its own.
+
+## The scheduler switch
+
+While the scheduler runs, the top of the Farm page has the **Scheduler** switch with **Auto** and
+**Shadow**, and under it who switched last and when, such as "since 19:30, tiger".
+
+- **Auto**: the farm heats the bed and starts the next plate by itself once a printer is cleared.
+- **Shadow**: the farm still shows each printer's next plate, but starts nothing. A person presses
+  **Print**.
+
+Switching to **Shadow** works at once. A start the farm is heating for stops and the bed switches off;
+prints that run go on. Switching to **Auto** asks first and lists the plates that start right away.
+Everyone who may switch, and the group chats, hear who switched. If you may not switch, or on a kiosk,
+you see the mode as a line, such as **Scheduler: Shadow**.
+
+Each printer's name ends with a small mark: green while the farm starts its prints, grey in **Shadow**,
+orange for a printer in **Manual**.
 
 ## Next visit
 

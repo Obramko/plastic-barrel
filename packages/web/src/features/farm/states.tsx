@@ -141,9 +141,3 @@ export function useOfflineReason(): (printer: PrinterView) => string | null {
     return null;
   };
 }
-
-export function useModeLabel(): (mode: PrinterView['mode']) => string | null {
-  const { t } = useLingui();
-  return (mode) =>
-    mode === 'manual' ? t`Manual` : mode === 'out_of_service' ? t`Out of service` : null;
-}

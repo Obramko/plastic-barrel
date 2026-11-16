@@ -9,6 +9,7 @@ import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { attentionList } from '../farm/attention.ts';
 import { NeedsYou } from '../farm/NeedsYou.tsx';
+import { SchedulerSwitch } from '../farm/SchedulerSwitch.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
 import { useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
@@ -54,6 +55,8 @@ export function KioskOverview({ board = false }: { board?: boolean }) {
       <div className="flex flex-col gap-6">
         <KioskNextVisit />
         <FarmCounts printers={all} needYou={attention.length} now={now} />
+        {/* The scheduler's mode, which a kiosk shows and never switches (scheduler switch spec 5.4). */}
+        <SchedulerSwitch align="start" />
       </div>
       {attention.length === 0 ? (
         <NothingNeedsYou printers={all} now={now} />

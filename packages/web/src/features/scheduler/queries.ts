@@ -1,6 +1,6 @@
 import type { paths } from '@plastic-barrel/sdk';
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import { type Api, ApiError, useApi } from '../../app/api.ts';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 
 type DecisionsAnswer =
@@ -40,6 +40,78 @@ export function useSchedulerDecisions() {
   const me = useMe().data;
   const canView = me != null && can(me, 'printers.view');
   return useQuery({ ...schedulerDecisionsQuery(api), enabled: canView });
+}
+
+type ModeAnswer =
+  paths['/api/scheduler/mode']['get']['responses'][200]['content']['application/json'];
+/** The scheduler's mode and who changed it last (scheduler switch spec 10.2). */
+export type SchedulerModeState = ModeAnswer;
+type ModeChangesAnswer =
+  paths['/api/scheduler/mode-changes']['get']['responses'][200]['content']['application/json'];
+/** One recorded change of the scheduler's mode. */
+export type SchedulerModeChange = ModeChangesAnswer['changes'][number];
+
+/** Replaced by the event stream's `scheduler_mode` messages. */
+export const SCHEDULER_MODE_KEY = ['scheduler', 'mode'] as const;
+
+export function schedulerModeQuery(api: Api) {
+  return queryOptions({
+    queryKey: SCHEDULER_MODE_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/scheduler/mode');
+      if (data === undefined) throw new ApiError('GET /api/scheduler/mode', response.status);
+      return data;
+    },
+  });
+}
+
+/** The scheduler's mode, read only by a person who may see the printers. */
+export function useSchedulerMode() {
+  const api = useApi();
+  const me = useMe().data;
+  const canView = me != null && can(me, 'printers.view');
+  return useQuery({ ...schedulerModeQuery(api), enabled: canView });
+}
+
+/**
+ * Switches the scheduler between Auto and Shadow. The answer is the new state; a refusal keeps the
+ * server's reason for the person to read.
+ */
+export function useSwitchScheduler() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (mode: 'on' | 'shadow') => {
+      const { data, error } = await api.PUT('/api/scheduler/mode', { body: { mode } });
+      // The server's reason, in the app language when its code is known; empty when it gave none.
+      if (data === undefined) throw new Error(errorMessage(error) ?? '');
+      return data;
+    },
+    onSuccess: (state) => {
+      queryClient.setQueryData(SCHEDULER_MODE_KEY, state);
+      void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: SCHEDULER_MODE_CHANGES_KEY });
+    },
+  });
+}
+
+export const SCHEDULER_MODE_CHANGES_KEY = ['scheduler', 'mode-changes'] as const;
+
+/** The latest changes of the scheduler's mode, newest first. */
+export function useSchedulerModeChanges(limit: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...SCHEDULER_MODE_CHANGES_KEY, limit] as const,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/scheduler/mode-changes', {
+        params: { query: { limit } },
+      });
+      if (data === undefined) {
+        throw new ApiError('GET /api/scheduler/mode-changes', response.status);
+      }
+      return data.changes;
+    },
+  });
 }
 
 /** A printer's decision; undefined while the scheduler is off or has none for it. */

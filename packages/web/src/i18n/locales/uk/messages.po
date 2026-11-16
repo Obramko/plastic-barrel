@@ -3456,8 +3456,10 @@ msgstr "Усе одно додати"
 msgid "Attach this project anyway?"
 msgstr "Усе одно додати цей проєкт?"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Auto"
 msgstr "Авто"
 
@@ -3465,6 +3467,10 @@ msgstr "Авто"
 #: src/features/settings/MySettings.tsx
 msgid "Auto light"
 msgstr "Автосвітло"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts prints here by itself"
+msgstr "Авто: ферма сама стартує друк на цьому принтері"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -5117,6 +5123,10 @@ msgstr "Не вдалося завантажити сітку столу."
 #: src/features/calendar/CalendarPage.tsx
 msgid "Could not load the calendar."
 msgstr "Не вдалося завантажити календар."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Could not load the changes of the mode."
+msgstr "Не вдалося завантажити зміни режиму."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -9063,6 +9073,10 @@ msgstr "Завантаження гвинтів столу…"
 msgid "Loading the calendar…"
 msgstr "Завантажуємо календар…"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Loading the changes of the mode…"
+msgstr "Завантажуємо зміни режиму…"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
 msgstr "Завантажуємо кольори…"
@@ -9573,7 +9587,6 @@ msgstr "Керувати користувачами"
 msgid "Manager only"
 msgstr "Лише менеджер"
 
-#: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
 msgstr "Вручну"
@@ -9583,6 +9596,10 @@ msgstr "Вручну"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual since {0}: {1}"
 msgstr "Вручну з {0}: {1}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Manual: the scheduler leaves this printer alone"
+msgstr "Вручну: планувальник не чіпає цей принтер"
 
 #: src/features/production/BomEditor.tsx
 msgid "Margin"
@@ -10408,6 +10425,10 @@ msgstr "Жоден бот не підключився до сервера. Ві�
 #: src/features/schedule/BreaksEditor.tsx
 msgid "No breaks."
 msgstr "Перерв немає."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "No change of the mode recorded yet."
+msgstr "Змін режиму ще не записано."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
@@ -11252,6 +11273,10 @@ msgstr "Поки що нічого не сталося."
 msgid "Nothing has moved yet."
 msgstr "Ще нічого не рухалося."
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Nothing is due to start right now."
+msgstr "Зараз жодна плита не чекає старту."
+
 #: src/features/production/RulePreview.tsx
 msgid "Nothing is filtered for this colour."
 msgstr "Для цього кольору нічого не відсікається."
@@ -11619,7 +11644,6 @@ msgstr "увімкнено"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
-#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
 msgstr "Увімкнено"
@@ -13645,6 +13669,10 @@ msgstr "Причина"
 msgid "received {0}, sent {1}"
 msgstr "отримано {0}, надіслано {1}"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Recent changes of the mode"
+msgstr "Останні зміни режиму"
+
 #: src/features/printer/panels.tsx
 msgid "Recent events"
 msgstr "Останні події"
@@ -14438,6 +14466,7 @@ msgid "Scheduled starts"
 msgstr "Заплановані запуски"
 
 #: src/app/navItems.tsx
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -14465,6 +14494,10 @@ msgstr "Планувальник запустив би"
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Scheduler:"
 msgstr "Планувальник:"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Scheduler: {name}"
+msgstr "Планувальник: {name}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
@@ -14780,14 +14813,19 @@ msgstr "Насиченість і яскравість"
 msgid "shadow"
 msgstr "тіньовий"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Shadow mode"
-msgstr "Тіньовий режим"
+msgid "Shadow"
+msgstr "Тіньовий"
 
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Shadow mode: starts nothing"
 msgstr "Тіньовий режим: нічого не запускає"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Shadow: the farm suggests a plate, a person starts it"
+msgstr "Тіньовий: ферма підказує плиту, стартує людина"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
@@ -14938,6 +14976,10 @@ msgstr "з {start}, доки не знімуть"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "з {time}"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "since {when}, {by}"
+msgstr "з {when}, {by}"
 
 #: src/features/condition/columns.tsx
 msgid "Since the printer’s first print, from its own history before the farm"
@@ -15514,6 +15556,10 @@ msgstr "Починаючи з"
 msgid "Starting…"
 msgstr "Запускається…"
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Starts at once:"
+msgstr "Одразу стартують:"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "starts by itself"
 msgstr "запуститься сам"
@@ -15721,6 +15767,14 @@ msgstr "Перемикати планувальник"
 #: src/features/access/permissions.ts
 msgid "switch the scheduler between Auto and Shadow on the farm page"
 msgstr "перемикання планувальника між «Авто» і «Тіньовим» на сторінці ферми"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Switch the scheduler to Auto?"
+msgstr "Перемкнути планувальник в «Авто»?"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Switch to Auto"
+msgstr "Перемкнути в «Авто»"
 
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
@@ -16269,6 +16323,14 @@ msgstr "На сторінці ферми групи йдуть у цьому п�
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The farm suggests plates and starts none."
+msgstr "Ферма підказує плити, але сама не стартує."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The farm will heat beds and start the next plate by itself on every printer in Auto."
+msgstr "Ферма сама грітиме столи й стартуватиме наступну плиту на кожному принтері в режимі «Авто»."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "The farm’s bot is <0>{mention}</0>."
@@ -17426,6 +17488,10 @@ msgstr "Тоді планувальник вважає, що вистачить.
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "Планувальник вважає закінчення філаменту без людей на місці крайнім варіантом."
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The scheduler was not switched."
+msgstr "Планувальник не перемкнуто."
+
 #: src/features/notifications/kinds.tsx
 msgid "The scheduler was switched"
 msgstr "Планувальник перемкнуто"
@@ -17647,6 +17713,7 @@ msgid "The server did not save the role."
 msgstr "Сервер не зберіг роль."
 
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "The server did not save the settings."
 msgstr "Сервер не зберіг налаштування."

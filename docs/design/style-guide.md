@@ -216,6 +216,10 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
 - A state never rests on its icon or its colour alone: there is a word too, visible unless there is no room,
   and then in `sr-only` text.
 - The same thing has the same icon everywhere; take it from `states.tsx` or the place that already uses it.
+- A printer's name line ends with the mark of who starts its next print (owner, 2026-11-16): `Automatic`
+  in `done` while the scheduler is in Auto, `Shadow` in `muted` in Shadow, `Tools` in `check` for a
+  printer in manual. There is no mark while the scheduler is off or for a printer out of service. The
+  mark's words are its title and `sr-only` text; `ModeMark` in `features/farm` draws it everywhere.
 - A print time carries the mark of where it comes from, in `muted` right after it (owner, 2026-11-12):
   `RecentlyViewed` for the time from the version's finished prints, `Layers` for the slicer's. Only
   the time the farm counts with is shown, never both. `PrintTimeSource` explains the mark on hover and

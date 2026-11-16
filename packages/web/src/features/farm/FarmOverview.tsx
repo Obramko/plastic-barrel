@@ -33,6 +33,7 @@ import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
 import { NoPrinterAccess } from './NoPrinterAccess.tsx';
 import { Places } from './Places.tsx';
+import { SchedulerSwitch } from './SchedulerSwitch.tsx';
 
 const ALL = '';
 
@@ -186,33 +187,37 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
         title={t`Farm`}
         summary={printers.data === undefined ? null : <Summary printers={all} />}
         actions={
-          (all.length > 0 || tags.length > 0 || canManage || canHold || archived > 0) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {tags.length > 0 && (
-                <Select
-                  label={t`Tag`}
-                  value={activeTag}
-                  onChange={(next) => onTagChange?.(next === ALL ? undefined : next)}
-                  options={[
-                    { id: ALL, label: t`All printers` },
-                    ...tags.map((name) => ({ id: name, label: name })),
-                  ]}
-                />
-              )}
-              {all.length > 0 && (
-                <Link
-                  to="/walk"
-                  search={activeTag === ALL ? {} : { tag: activeTag }}
-                  className={buttonClass('plain', 'md')}
-                >
-                  <CarouselHorizontal size={16} aria-hidden="true" />
-                  {t({ context: 'walk-through button', message: 'Walk-through' })}
-                </Link>
-              )}
-              {archived > 0 && <ArchiveLink count={archived} />}
-              {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
-            </div>
-          )
+          // The scheduler switch first: a row of its own on a phone (scheduler switch spec 5.2).
+          <div className="flex w-full flex-wrap items-start gap-2 desk:w-auto">
+            <SchedulerSwitch />
+            {(all.length > 0 || tags.length > 0 || canManage || canHold || archived > 0) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {tags.length > 0 && (
+                  <Select
+                    label={t`Tag`}
+                    value={activeTag}
+                    onChange={(next) => onTagChange?.(next === ALL ? undefined : next)}
+                    options={[
+                      { id: ALL, label: t`All printers` },
+                      ...tags.map((name) => ({ id: name, label: name })),
+                    ]}
+                  />
+                )}
+                {all.length > 0 && (
+                  <Link
+                    to="/walk"
+                    search={activeTag === ALL ? {} : { tag: activeTag }}
+                    className={buttonClass('plain', 'md')}
+                  >
+                    <CarouselHorizontal size={16} aria-hidden="true" />
+                    {t({ context: 'walk-through button', message: 'Walk-through' })}
+                  </Link>
+                )}
+                {archived > 0 && <ArchiveLink count={archived} />}
+                {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
+              </div>
+            )}
+          </div>
         }
       />
 

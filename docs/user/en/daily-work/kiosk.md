@@ -13,7 +13,7 @@ phone or signing in. At the end of this page you can work on a kiosk, and an adm
 
 A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notifications**.
 
-![The kiosk overview: Time to go, The visit after 10:22, On the farm now with 2 printing and 1 needing you, and Smudge under Needs you with Mark as checked](../../screenshots/en/kiosk-overview.png)
+![The kiosk overview: Time to go, The visit after 10:22, On the farm now with 2 printing and 1 needing you, Scheduler: Shadow, and Smudge under Needs you with Mark as checked](../../screenshots/en/kiosk-overview.png)
 
 - **Overview** shows the **Next visit**, the counts **On the farm now** (printing, heating, needing
   you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the

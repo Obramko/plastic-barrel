@@ -59,6 +59,9 @@ function serve(kind: 'touch' | 'board', own: object = {}) {
     }
     if (path === '/api/notifications/unread-count') return { status: 200, body: { count: 2 } };
     if (path === '/api/visit') return { status: 200, body: { locations: [] } };
+    if (path === '/api/scheduler/mode') {
+      return { status: 200, body: { mode: 'on', changedAt: null, changedBy: null } };
+    }
     if (method === 'POST' && path === '/api/printers/plate-cleared')
       return { status: 200, body: { printers: [] } };
     return { status: 404 };
@@ -80,6 +83,12 @@ describe('the kiosk frame', () => {
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
     await waitFor(() => expect(document.documentElement.style.fontSize).toBe('150%'));
     expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
+  });
+
+  it('the overview shows the scheduler mode and no switch (scheduler switch spec 5.4)', async () => {
+    open(serve('touch'));
+    expect(await screen.findByText('Scheduler: Auto')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Scheduler' })).toBeNull();
   });
 
   it('a printer has Back, the mode and the plate to clear, and no System tab', async () => {

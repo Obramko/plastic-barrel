@@ -15,7 +15,11 @@ import {
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
 import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY, STOCK_KEY } from '../features/production/queries.ts';
-import { SCHEDULER_DECISIONS_KEY } from '../features/scheduler/queries.ts';
+import {
+  SCHEDULER_DECISIONS_KEY,
+  SCHEDULER_MODE_KEY,
+  type SchedulerModeState,
+} from '../features/scheduler/queries.ts';
 import { REPACK_KEY, type RepackStatus } from '../features/settings/repackQuery.ts';
 import type {
   ClearingHold,
@@ -100,7 +104,8 @@ export type EventMessage =
   | { type: 'presence'; locationId: string }
   | { type: 'blocks'; blockId: string }
   | { type: 'block_warnings'; warnings: BlockWarning[] }
-  | { type: 'scheduler'; printerId: string };
+  | { type: 'scheduler'; printerId: string }
+  | { type: 'scheduler_mode'; state: SchedulerModeState };
 
 const TYPES = new Set<unknown>([
   'printer',
@@ -126,6 +131,7 @@ const TYPES = new Set<unknown>([
   'blocks',
   'block_warnings',
   'scheduler',
+  'scheduler_mode',
 ]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
@@ -411,6 +417,13 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         } else if (message.type === 'scheduler') {
           // The stream leaves out the likely decisions of printing printers, so all are read again.
           void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
+        } else if (message.type === 'scheduler_mode') {
+          queryClient.setQueryData<SchedulerModeState>(SCHEDULER_MODE_KEY, message.state);
+          // The decisions and the history begin with `['scheduler']`: both change with the mode.
+          void queryClient.invalidateQueries({
+            queryKey: ['scheduler'],
+            predicate: (query) => query.queryKey[1] !== 'mode',
+          });
         } else if (message.type === 'hold') {
           queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {

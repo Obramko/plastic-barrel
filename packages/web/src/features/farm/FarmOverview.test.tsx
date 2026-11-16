@@ -22,7 +22,7 @@ import {
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import type { Decision } from '../scheduler/queries.ts';
+import type { Decision, SchedulerModeState } from '../scheduler/queries.ts';
 import { FarmOverview } from './FarmOverview.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -180,6 +180,8 @@ function serve(
     decisions?: Decision[];
     /** The newest entry of the decision log, by printer. */
     logged?: Record<string, unknown>;
+    /** The scheduler's mode and who set it; 404 without it. */
+    mode?: SchedulerModeState;
   } = {},
 ) {
   return fakeFetch((method, path, body, query) => {
@@ -193,6 +195,9 @@ function serve(
     if (path === '/api/presence/breaks') return { status: 200, body: options.breaks ?? [] };
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
       return { status: 200, body: { mode: 'on', decisions: options.decisions } };
+    }
+    if (path === '/api/scheduler/mode' && options.mode !== undefined) {
+      return { status: 200, body: options.mode };
     }
     if (path === '/api/scheduler/decision-log') {
       const entry = options.logged?.[query.get('printerId') ?? ''];
@@ -245,6 +250,37 @@ async function needsYou() {
 async function visitHeader() {
   return screen.findByRole('region', { name: /Next visit|Наступний обхід/ });
 }
+
+describe('farm page: the scheduler switch (scheduler switch spec 5.1, 5.5)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const shadow: SchedulerModeState = {
+    mode: 'shadow',
+    changedAt: '2026-10-26T19:30:00.000Z',
+    changedBy: 'tiger',
+  };
+
+  it('puts the switch in the header for someone who may switch', async () => {
+    const switcher = me({ permissions: [...me().permissions, 'scheduler.mode'] });
+    openFarm(serve(switcher, [], { mode: shadow }));
+    const header = await screen.findByRole('banner');
+    const group = await within(header).findByRole('radiogroup', { name: 'Scheduler' });
+    expect(within(group).getByRole('radio', { name: 'Shadow' })).toBeChecked();
+  });
+
+  it('shows no switch while the scheduler is off', async () => {
+    openFarm(serve(operator, [], { mode: { mode: 'off', changedAt: null, changedBy: null } }));
+    await screen.findByRole('heading', { name: 'Farm', level: 1 });
+    await screen.findByText('No printers yet');
+    expect(screen.queryByText(/Scheduler/)).not.toBeInTheDocument();
+  });
+});
 
 describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   beforeEach(() => {

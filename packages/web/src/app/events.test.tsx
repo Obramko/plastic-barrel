@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DETAILS_COUNT_KEY, DETAILS_KEY } from '../features/printing/queries.ts';
 import { ORDERS_KEY } from '../features/production/queries.ts';
-import { SCHEDULER_DECISIONS_KEY } from '../features/scheduler/queries.ts';
+import { SCHEDULER_DECISIONS_KEY, SCHEDULER_MODE_KEY } from '../features/scheduler/queries.ts';
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
@@ -255,6 +255,16 @@ describe('useEvents', () => {
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold });
     act(() => sockets[0]?.send({ type: 'hold', hold: null }));
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold: null });
+  });
+
+  it('a scheduler_mode message replaces the mode and makes the decisions stale (scheduler switch spec 5.8)', () => {
+    queryClient.setQueryData(SCHEDULER_DECISIONS_KEY, { mode: 'on', decisions: [] });
+    mountHook();
+    act(() => sockets[0]?.open());
+    const state = { mode: 'shadow', changedAt: '2026-11-16T19:30:00.000Z', changedBy: 'tiger' };
+    act(() => sockets[0]?.send({ type: 'scheduler_mode', state }));
+    expect(queryClient.getQueryData(SCHEDULER_MODE_KEY)).toEqual(state);
+    expect(queryClient.getQueryState(SCHEDULER_DECISIONS_KEY)?.isInvalidated).toBe(true);
   });
 
   it('a visits message replaces the forecast', () => {

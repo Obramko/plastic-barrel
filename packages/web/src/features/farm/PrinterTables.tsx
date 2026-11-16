@@ -1,12 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Construction,
-  Time,
-  Tools,
-  Upload,
-  WarningAlt,
-} from '@carbon/icons-react';
+import { ArrowDown, ArrowUp, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
 import { Link } from '@tanstack/react-router';
@@ -21,9 +13,10 @@ import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { jobThumbnailUrl } from './jobThumbnail.ts';
+import { ModeMark } from './ModeMark.tsx';
 import { receivingPercent } from './PrinterTile.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
-import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
+import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
 import { useTimeText } from './time.ts';
@@ -54,18 +47,6 @@ function Photo({
       loading="lazy"
       className={`${size} shrink-0 rounded-control bg-ground object-contain`}
     />
-  );
-}
-
-function ModeIcon({ printer }: { printer: PrinterView }) {
-  const mode = useModeLabel()(printer.mode);
-  if (mode === null || printer.mode === 'out_of_service') return null;
-  const Icon = printer.mode === 'manual' ? Tools : Construction;
-  return (
-    <span title={mode} className="relative z-10 inline-flex shrink-0 items-center text-muted">
-      <Icon size={16} aria-hidden="true" />
-      <span className="sr-only">{mode}</span>
-    </span>
   );
 }
 
@@ -296,7 +277,7 @@ export function PrinterTable({
                     >
                       {printer.name}
                     </Link>
-                    <ModeIcon printer={printer} />
+                    <ModeMark printer={printer} className="relative z-10" />
                   </span>
                 </td>
                 <td className={`truncate pr-3 ${whereColumn === 'cell' ? 'mono' : ''}`}>

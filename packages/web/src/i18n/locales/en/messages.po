@@ -3456,8 +3456,10 @@ msgstr "Attach anyway"
 msgid "Attach this project anyway?"
 msgstr "Attach this project anyway?"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Auto"
 msgstr "Auto"
 
@@ -3465,6 +3467,10 @@ msgstr "Auto"
 #: src/features/settings/MySettings.tsx
 msgid "Auto light"
 msgstr "Auto light"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts prints here by itself"
+msgstr "Auto: the farm starts prints here by itself"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -5117,6 +5123,10 @@ msgstr "Could not load the bed mesh."
 #: src/features/calendar/CalendarPage.tsx
 msgid "Could not load the calendar."
 msgstr "Could not load the calendar."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Could not load the changes of the mode."
+msgstr "Could not load the changes of the mode."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -9063,6 +9073,10 @@ msgstr "Loading the bed screws…"
 msgid "Loading the calendar…"
 msgstr "Loading the calendar…"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Loading the changes of the mode…"
+msgstr "Loading the changes of the mode…"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
 msgstr "Loading the colours…"
@@ -9573,7 +9587,6 @@ msgstr "Manage users"
 msgid "Manager only"
 msgstr "Manager only"
 
-#: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
 msgstr "Manual"
@@ -9583,6 +9596,10 @@ msgstr "Manual"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual since {0}: {1}"
 msgstr "Manual since {0}: {1}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Manual: the scheduler leaves this printer alone"
+msgstr "Manual: the scheduler leaves this printer alone"
 
 #: src/features/production/BomEditor.tsx
 msgid "Margin"
@@ -10408,6 +10425,10 @@ msgstr "No bot has connected to the server. It is not running or not set up."
 #: src/features/schedule/BreaksEditor.tsx
 msgid "No breaks."
 msgstr "No breaks."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "No change of the mode recorded yet."
+msgstr "No change of the mode recorded yet."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
@@ -11252,6 +11273,10 @@ msgstr "Nothing has happened yet."
 msgid "Nothing has moved yet."
 msgstr "Nothing has moved yet."
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Nothing is due to start right now."
+msgstr "Nothing is due to start right now."
+
 #: src/features/production/RulePreview.tsx
 msgid "Nothing is filtered for this colour."
 msgstr "Nothing is filtered for this colour."
@@ -11619,7 +11644,6 @@ msgstr "on"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
-#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
 msgstr "On"
@@ -13645,6 +13669,10 @@ msgstr "Reason"
 msgid "received {0}, sent {1}"
 msgstr "received {0}, sent {1}"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Recent changes of the mode"
+msgstr "Recent changes of the mode"
+
 #: src/features/printer/panels.tsx
 msgid "Recent events"
 msgstr "Recent events"
@@ -14438,6 +14466,7 @@ msgid "Scheduled starts"
 msgstr "Scheduled starts"
 
 #: src/app/navItems.tsx
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -14465,6 +14494,10 @@ msgstr "Scheduler would start"
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Scheduler:"
 msgstr "Scheduler:"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Scheduler: {name}"
+msgstr "Scheduler: {name}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
@@ -14780,14 +14813,19 @@ msgstr "Shade"
 msgid "shadow"
 msgstr "shadow"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Shadow mode"
-msgstr "Shadow mode"
+msgid "Shadow"
+msgstr "Shadow"
 
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Shadow mode: starts nothing"
 msgstr "Shadow mode: starts nothing"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Shadow: the farm suggests a plate, a person starts it"
+msgstr "Shadow: the farm suggests a plate, a person starts it"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
@@ -14938,6 +14976,10 @@ msgstr "since {start} until lifted"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "since {time}"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "since {when}, {by}"
+msgstr "since {when}, {by}"
 
 #: src/features/condition/columns.tsx
 msgid "Since the printer’s first print, from its own history before the farm"
@@ -15514,6 +15556,10 @@ msgstr "Starting at"
 msgid "Starting…"
 msgstr "Starting…"
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Starts at once:"
+msgstr "Starts at once:"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "starts by itself"
 msgstr "starts by itself"
@@ -15721,6 +15767,14 @@ msgstr "Switch the scheduler"
 #: src/features/access/permissions.ts
 msgid "switch the scheduler between Auto and Shadow on the farm page"
 msgstr "switch the scheduler between Auto and Shadow on the farm page"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Switch the scheduler to Auto?"
+msgstr "Switch the scheduler to Auto?"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Switch to Auto"
+msgstr "Switch to Auto"
 
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
@@ -16269,6 +16323,14 @@ msgstr "The farm page lists the groups in this order. Drag a group by its handle
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The farm suggests plates and starts none."
+msgstr "The farm suggests plates and starts none."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The farm will heat beds and start the next plate by itself on every printer in Auto."
+msgstr "The farm will heat beds and start the next plate by itself on every printer in Auto."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "The farm’s bot is <0>{mention}</0>."
@@ -17426,6 +17488,10 @@ msgstr "The scheduler then assumes there is enough."
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "The scheduler treats a runout with nobody there as a last resort."
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "The scheduler was not switched."
+msgstr "The scheduler was not switched."
+
 #: src/features/notifications/kinds.tsx
 msgid "The scheduler was switched"
 msgstr "The scheduler was switched"
@@ -17647,6 +17713,7 @@ msgid "The server did not save the role."
 msgstr "The server did not save the role."
 
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "The server did not save the settings."
 msgstr "The server did not save the settings."

@@ -18,7 +18,7 @@ once a printer is cleared, so printers do not stand idle for hours.
 Say the farm has four printers named after cats: Luna, Tom, Ginger and Smudge. All four are printing parts
 of a cat wand toy.
 
-![The Farm page: Smudge needs a check now, and the visit after that clears Luna and Tom at 10:22](../../screenshots/en/farm-overview.png)
+![The Farm page: the Scheduler switch in Shadow, Smudge needs a check now, and the visit after that clears Luna and Tom at 10:22](../../screenshots/en/farm-overview.png)
 
 1. The **Farm** page shows every printer: what it prints, how far along it is and when it finishes.
 2. Luna and Tom finish within half an hour of each other. The manager puts them into one visit, and the
@@ -52,6 +52,9 @@ sliced for a profile.
 
 **Mode.** What a printer is open to. In **Auto** the scheduler may start prints on it. In **Manual** it
 works as usual, but the scheduler leaves it alone. **Out of service** means broken or being repaired.
+While the scheduler runs, a small mark at the end of each printer's name says who starts its next
+print: green for the farm (scheduler in **Auto**), grey for a person after the farm's hint (scheduler
+in **Shadow**) and orange for a printer in **Manual**.
 
 **Needs a check.** A printer the manager could not watch, or one whose print failed. Someone may have
 left something on the bed, so it waits for a person to look and press **Checked**.
@@ -84,8 +87,9 @@ one runs out.
 then anyone can clear plates and confirm checks on it without signing in.
 
 **Scheduler.** The part of the manager that picks the next plate for each printer. It has three modes:
-**Off** (it decides nothing), **Shadow mode** (it decides and records what it would start, and starts
-nothing) and **On** (it heats the bed and starts the next plate by itself).
+**Off** (it decides nothing), **Shadow** (it decides and shows what it would start, and starts
+nothing) and **Auto** (it heats the bed and starts the next plate by itself). The **Scheduler** switch
+on the Farm page moves it between **Auto** and **Shadow**; only the farm settings turn it off or on.
 
 ## Next
 
