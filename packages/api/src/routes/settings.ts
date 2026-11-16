@@ -811,6 +811,17 @@ const FARM_FIELDS = {
     description:
       'The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
   },
+  screwsTiltMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro that measures the bed screws (bed screws 2.4), run without parameters: the farm heats the bed and homes first. Without one `SCREWS_TILT_CALCULATE` runs on a printer with `[screws_tilt_adjust]`. The result is read from Klipper’s `screws_tilt_adjust` object either way. Null means none is set here.',
+  },
+  screwsToleranceMm: {
+    type: 'number',
+    ...decimalBounds('screwsToleranceMm'),
+    description:
+      'How close a screw’s probed height must be to the base screw’s to count as level, in mm, in steps of 0.01 (bed screws 5.1). Example: with 0.05, a screw 0.07 mm above the base is shown with its turn; 0.05 mm is about 6 minutes of a turn on an M3 screw.',
+  },
   coldPullMacro: {
     ...MACRO_BINDING,
     description:
@@ -1025,6 +1036,8 @@ const AllSettings = Type.Object({
   unloadFilamentMacro: field('unloadFilamentMacro'),
   levelMacro: field('levelMacro'),
   bedMeshMacro: field('bedMeshMacro'),
+  screwsTiltMacro: field('screwsTiltMacro'),
+  screwsToleranceMm: field('screwsToleranceMm'),
   coldPullMacro: field('coldPullMacro'),
   allowedMacros: field('allowedMacros'),
   coldPullHotC: field('coldPullHotC'),
@@ -1129,6 +1142,8 @@ const FARM_ONLY = [
   'unloadFilamentMacro',
   'levelMacro',
   'bedMeshMacro',
+  'screwsTiltMacro',
+  'screwsToleranceMm',
   'coldPullMacro',
   'allowedMacros',
   'coldPullHotC',
@@ -1276,6 +1291,8 @@ const AllChanges = Type.Object({
   unloadFilamentMacro: nullable('unloadFilamentMacro'),
   levelMacro: nullable('levelMacro'),
   bedMeshMacro: nullable('bedMeshMacro'),
+  screwsTiltMacro: nullable('screwsTiltMacro'),
+  screwsToleranceMm: nullable('screwsToleranceMm'),
   coldPullMacro: nullable('coldPullMacro'),
   allowedMacros: nullable('allowedMacros'),
   coldPullHotC: nullable('coldPullHotC'),

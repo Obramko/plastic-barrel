@@ -491,6 +491,15 @@ export interface Settings {
   levelMacro: MacroBinding | null;
   /** The macro that probes a bed mesh; null runs `BED_MESH_CALIBRATE`. */
   bedMeshMacro: MacroBinding | null;
+  /**
+   * The macro that measures the bed screws, run without parameters; null runs
+   * `SCREWS_TILT_CALCULATE` on a printer with `[screws_tilt_adjust]` (bed screws 2.4).
+   */
+  screwsTiltMacro: MacroBinding | null;
+  /**
+   * How close a screw's height must be to the base screw's to count as level, in mm (bed screws 5.1).
+   */
+  screwsToleranceMm: number;
   /** The macro of a cold pull; null leads a person through the farm's steps (spec 6.5). */
   coldPullMacro: MacroBinding | null;
   /** The macros a person may run from the farm, by name (spec 7.1); empty offers none. */
@@ -628,6 +637,8 @@ export type PrinterSettingKey =
   | 'unloadFilamentMacro'
   | 'levelMacro'
   | 'bedMeshMacro'
+  | 'screwsTiltMacro'
+  | 'screwsToleranceMm'
   | 'coldPullMacro'
   | 'allowedMacros'
   | 'coldPullHotC'
@@ -1227,6 +1238,12 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   unloadFilamentMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
   levelMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
   bedMeshMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  screwsTiltMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  screwsToleranceMm: {
+    type: { kind: 'decimal', minimum: 0.01, maximum: 1, step: 0.01 },
+    default: 0.05,
+    scopes: CATALOG,
+  },
   coldPullMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
   allowedMacros: { type: { kind: 'names', maxItems: 100 }, default: [], scopes: CATALOG },
   coldPullHotC: {

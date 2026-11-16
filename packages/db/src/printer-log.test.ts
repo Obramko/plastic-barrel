@@ -244,4 +244,26 @@ describe('PrinterLogRepository', () => {
     });
     expect(entries.find((entry) => entry.condition === 'macro')).toMatchObject({ failed: true });
   });
+
+  it('lists only the entries of one event, and only those that did not fail', async () => {
+    const by = { userId: null, via: 'web' as const };
+    const event = (message: string, failed: boolean) => ({
+      condition: 'screws_measured' as const,
+      subject: 'bob',
+      message,
+      by,
+      failed,
+    });
+    await log.addEvent(mittens, event('all level within 0.05 mm', false), at('16:00'));
+    await log.addEvent(mittens, event('Must home axis first', true), at('16:05'));
+    await log.addEvent(mittens, { condition: 'homed', subject: 'bob', by }, at('16:06'));
+    const measured = await log.list(mittens, {
+      limit: 1,
+      condition: 'screws_measured',
+      failed: false,
+    });
+    expect(measured.map((entry) => entry.message)).toEqual(['all level within 0.05 mm']);
+    const any = await log.list(mittens, { limit: 5, condition: 'screws_measured' });
+    expect(any.map((entry) => entry.failed)).toEqual([true, false]);
+  });
 });

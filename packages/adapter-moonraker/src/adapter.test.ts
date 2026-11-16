@@ -2030,6 +2030,49 @@ describe('printer control', () => {
     expect(sim.sentScripts.slice(-2)).toEqual(['Z_TILT_ADJUST', 'BED_MESH_CALIBRATE']);
   });
 
+  it('measures the bed screws and reads the screws and the result', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => {
+      printer.addScrewsTilt();
+      printer.setScrewProbeMs(1);
+    });
+    await waitFor(ready, 'ready');
+    expect(adapter?.screwsTiltConfig?.()).toEqual({
+      screws: [
+        { id: 'screw1', x: 30, y: 30 },
+        { id: 'screw2', x: 190, y: 30 },
+        { id: 'screw3', x: 190, y: 190 },
+        { id: 'screw4', x: 30, y: 190 },
+      ],
+      thread: 'CW-M3',
+    });
+    expect(await adapter?.screwsTiltResults?.()).toEqual([]);
+    await adapter?.home?.();
+    await adapter?.screwsTilt?.();
+    expect(sim.sentScripts.at(-1)).toBe('SCREWS_TILT_CALCULATE');
+    expect(await adapter?.screwsTiltResults?.()).toEqual([
+      { id: 'screw1', z: 2.36, sign: 'CW', adjust: '00:00', base: true },
+      { id: 'screw2', z: 2.43, sign: 'CCW', adjust: '00:08', base: false },
+      { id: 'screw3', z: 2.29, sign: 'CW', adjust: '00:08', base: false },
+      { id: 'screw4', z: 2.37, sign: 'CCW', adjust: '00:01', base: false },
+    ]);
+  });
+
+  it('has no bed screws without the section', async () => {
+    const { waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    expect(adapter?.screwsTiltConfig?.()).toBeNull();
+  });
+
+  it('homes again on request even when every axis is homed', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.home?.();
+    await adapter?.home?.();
+    expect(sim.sentScripts).toEqual(['G28']);
+    await adapter?.home?.({ always: true });
+    expect(sim.sentScripts).toEqual(['G28', 'G28']);
+  });
+
   it("lists the printer's macros with their descriptions", async () => {
     const { waitFor } = await connect('cat-key', (printer) =>
       printer.addMacros({

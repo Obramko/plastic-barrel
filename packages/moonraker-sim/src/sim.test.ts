@@ -919,6 +919,93 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  describe('bed screws', () => {
+    async function measuring() {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.addScrewsTilt();
+      sim.setScrewProbeMs(5);
+      return { sim, client };
+    }
+    const status = async (client: TestClient) =>
+      (
+        (
+          await client.call('printer.objects.query', {
+            objects: { screws_tilt_adjust: null, configfile: ['settings'] },
+          })
+        ).result as {
+          status: {
+            screws_tilt_adjust: { results: Record<string, unknown>; error: boolean };
+            configfile: { settings: Record<string, Record<string, unknown>> };
+          };
+        }
+      ).status;
+
+    it('lists the section with four screws and no result', async () => {
+      const { client } = await measuring();
+      const listed = await client.call('printer.objects.list');
+      expect((listed.result as { objects: string[] }).objects).toContain('screws_tilt_adjust');
+      const { screws_tilt_adjust, configfile } = await status(client);
+      expect(screws_tilt_adjust).toEqual({ error: false, max_deviation: null, results: {} });
+      expect(configfile.settings.screws_tilt_adjust).toMatchObject({
+        screw1: [30, 30],
+        screw1_name: 'front left screw',
+        screw4: [30, 190],
+        screw_thread: 'CW-M3',
+      });
+    });
+
+    it('refuses to measure before homing', async () => {
+      const { client } = await measuring();
+      const reply = await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
+      expect(reply.error?.message).toMatch(/Must home axis first/);
+    });
+
+    it('probes each screw on the console and keeps the turns as Klipper does', async () => {
+      const { sim, client } = await measuring();
+      sim.setScrewHeights([2.36, 2.43, 2.29, 2.37]);
+      await client.call('printer.gcode.script', { script: 'G28' });
+      const reply = await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
+      expect(reply.error).toBeUndefined();
+      const lines = client.notifications
+        .filter((n) => n.method === 'notify_gcode_response')
+        .map((n) => n.params[0]);
+      expect(lines.filter((line) => String(line).includes('bed will contact'))).toEqual([
+        '// probe: at 30.000,30.000 bed will contact at z=2.360000',
+        '// probe: at 190.000,30.000 bed will contact at z=2.430000',
+        '// probe: at 190.000,190.000 bed will contact at z=2.290000',
+        '// probe: at 30.000,190.000 bed will contact at z=2.370000',
+      ]);
+      expect(lines).toContain(
+        '// front right screw : x=190.0, y=30.0, z=2.43000 : adjust CCW 00:08',
+      );
+      const { screws_tilt_adjust } = await status(client);
+      expect(screws_tilt_adjust.results).toEqual({
+        screw1: { z: 2.36, sign: 'CW', adjust: '00:00', is_base: true },
+        screw2: { z: 2.43, sign: 'CCW', adjust: '00:08', is_base: false },
+        screw3: { z: 2.29, sign: 'CW', adjust: '00:08', is_base: false },
+        screw4: { z: 2.37, sign: 'CCW', adjust: '00:01', is_base: false },
+      });
+    });
+
+    it('forgets the result when Klipper restarts', async () => {
+      const { client } = await measuring();
+      await client.call('printer.gcode.script', { script: 'G28' });
+      await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
+      expect(Object.keys((await status(client)).screws_tilt_adjust.results)).toHaveLength(4);
+      await client.call('printer.restart');
+      expect((await status(client)).screws_tilt_adjust.results).toEqual({});
+    });
+
+    it('does not know the command without the section', async () => {
+      const { client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      await client.call('printer.gcode.script', { script: 'G28' });
+      const reply = await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
+      expect(reply.error?.message).toMatch(/Unknown command/);
+    });
+  });
+
   describe('Spoolman', () => {
     const SPOOLMAN: SimSpoolman = {
       spools: [

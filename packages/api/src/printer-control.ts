@@ -23,6 +23,10 @@ import {
   type ResolvedBinding,
   resolveBinding,
   type Scheduler,
+  type ScrewResult,
+  type ScrewState,
+  type ScrewsTiltConfig,
+  screwsVerdict,
 } from '@plastic-barrel/core';
 import type { HeaterVia } from '@plastic-barrel/db';
 import type { HeaterActor, HeaterWrites } from './heat-watch.ts';
@@ -43,7 +47,8 @@ export type ControlRefusalCode =
   | 'temperature_needed'
   | 'unknown_tool'
   | 'nothing_to_save'
-  | 'unknown_fan';
+  | 'unknown_fan'
+  | 'no_result';
 
 /** The action is refused now; nothing reached the printer. */
 export class ControlRefused extends Error {
@@ -76,11 +81,54 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   unload_filament: 'filament_unloaded',
   level: 'levelled',
   bed_mesh: 'bed_mesh',
+  screws_tilt: 'screws_measured',
   cold_pull: 'cold_pull',
   save_config: 'config_saved',
   macro: 'macro',
   set_fan: 'fan_set',
 };
+
+/** The maintenance actions, in the order `GET …/control` lists their bindings. */
+const MAINTENANCE_ACTIONS: readonly MaintenanceAction[] = [
+  'load_filament',
+  'unload_filament',
+  'level',
+  'bed_mesh',
+  'screws_tilt',
+  'cold_pull',
+];
+
+/** Probe touches closer than this, in mm, are over the same screw. */
+const SAME_SCREW_MM = 1;
+
+/** A screw measurement's bed temperature as its log line ends: `bed 60 °C`, `bed not heated`. */
+function bedText(bedC: number): string {
+  return bedC > 0 ? `bed ${bedC} °C` : 'bed not heated';
+}
+
+/** The bed temperature a `screws_measured` line names; null when it names none. */
+function bedOf(message: string | null): number | null {
+  if (message === null) return null;
+  if (message.endsWith('bed not heated')) return 0;
+  const match = /bed (\d+(?:\.\d+)?) °C$/.exec(message);
+  return match === null ? null : Number(match[1]);
+}
+
+function sameResults(a: readonly ScrewResult[], b: readonly ScrewResult[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((result, index) => {
+      const other = b[index];
+      return (
+        other !== undefined &&
+        other.id === result.id &&
+        other.z === result.z &&
+        other.sign === result.sign &&
+        other.adjust === result.adjust
+      );
+    })
+  );
+}
 
 /** Repeated moves and babysteps by one person within this time extend one entry (spec 9.3). */
 const MERGE_MS = 60_000;
@@ -99,6 +147,44 @@ export interface MaintenanceInput {
   tool?: number;
   /** The nozzle temperature, in °C; the spool's temperature when left out (spec 4.2). */
   tempC?: number;
+  /**
+   * The bed temperature a screw measurement heats to first, in °C; 0 measures the bed as it is, and
+   * the spool's bed temperature applies when left out (bed screws 3.1).
+   */
+  bedC?: number;
+}
+
+/** Where a screw measurement stands (bed screws 3.4). */
+export interface ScrewsRun {
+  stage: 'heating' | 'homing' | 'measuring';
+  /** The bed temperature it heats to, in °C; 0 when it does not heat. */
+  bedC: number;
+  /** The screw the probe is at, from 1, while it measures; null before. */
+  screw: number | null;
+  /** How many screws the printer measures; 0 when its config does not say. */
+  of: number;
+}
+
+/** The bed screws of a printer as `GET …/control` shows them (bed screws 8.3). */
+export interface ScrewsTiltOverview {
+  screws: ScrewsTiltConfig['screws'];
+  thread: ScrewsTiltConfig['thread'];
+  /** The bed's limits from the printer's X and Y axes, in mm; null when unknown. */
+  bed: { minX: number; minY: number; maxX: number; maxY: number } | null;
+  toleranceMm: number;
+  run: ScrewsRun | null;
+  /**
+   * The last measurement Klipper holds, judged against the tolerance, with the time and the bed
+   * temperature of the last `screws_measured` entry (null when the farm did not log it); null while
+   * Klipper holds none.
+   */
+  last: {
+    at: string | null;
+    bedC: number | null;
+    out: number;
+    of: number;
+    screws: Array<ScrewResult & { state: ScrewState; diffMm: number }>;
+  } | null;
 }
 
 /** What `GET …/control` answers: what the printer takes now and what it offers. */
@@ -127,6 +213,8 @@ export interface ControlOverview {
   saveSections: string[];
   /** The temperatures of a guided cold pull (spec 6.5). */
   coldPull: { hotC: number; coldC: number };
+  /** The bed screws; null on a printer that has none and no macro bound to measure them. */
+  screwsTilt: ScrewsTiltOverview | null;
 }
 
 /** What a printer's settings say about control, resolved on its catalogue scale. */
@@ -135,6 +223,7 @@ export interface ControlSettings {
   allowedMacros: readonly string[];
   coldPullHotC: number;
   coldPullColdC: number;
+  screwsToleranceMm: number;
 }
 
 export interface PrinterControlDeps {
@@ -168,6 +257,10 @@ export interface PrinterControlDeps {
       changes: { message: string | null; value: number | null },
       clearedAt: Date,
     ): Promise<void>;
+    list(
+      printerId: string,
+      options: { limit: number; condition?: PrinterLogEvent; failed?: boolean },
+    ): Promise<Array<{ raisedAt: Date; message: string | null }>>;
   };
   /** Records a person's heater targets in `heater_actions` (spec 4.4). */
   heat: HeaterWrites | null;
@@ -242,6 +335,16 @@ function toolHeater(tool: number): string {
  */
 export class PrinterControl {
   readonly #deps: PrinterControlDeps;
+  /** The screw measurements under way, by printer, with where the probe touched so far. */
+  readonly #screwRuns = new Map<
+    string,
+    {
+      stage: ScrewsRun['stage'];
+      bedC: number;
+      of: number;
+      touches: Array<{ x: number; y: number }>;
+    }
+  >();
 
   constructor(deps: PrinterControlDeps) {
     this.#deps = deps;
@@ -263,12 +366,13 @@ export class PrinterControl {
     ) as Record<ControlAction, ControlRefusalCode | null>;
     const objects = await this.#objects(view, adapter);
     const bindings = Object.fromEntries(
-      (['load_filament', 'unload_filament', 'level', 'bed_mesh', 'cold_pull'] as const).map(
-        (action) => [action, resolveBinding(action, settings?.bindings[action] ?? null, objects)],
-      ),
+      MAINTENANCE_ACTIONS.map((action) => [
+        action,
+        resolveBinding(action, settings?.bindings[action] ?? null, objects),
+      ]),
     ) as Record<MaintenanceAction, ResolvedBinding | null>;
     const online = view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
-    const [unsavedZOffsetMm, savePending, spoolTempsC, spoolBedC, fans, readings] =
+    const [unsavedZOffsetMm, savePending, spoolTempsC, spoolBedC, fans, readings, screwsTilt] =
       await Promise.all([
         online ? adapter?.zOffset?.().catch(() => 0) : 0,
         online ? adapter?.savePending?.().catch(() => false) : false,
@@ -276,6 +380,9 @@ export class PrinterControl {
         this.#deps.spoolBedTemp(printerId).catch(() => null),
         online ? adapter?.fans?.().catch((): PrinterFan[] => []) : [],
         online ? adapter?.controlReadings?.().catch(() => undefined) : undefined,
+        bindings.screws_tilt === null
+          ? null
+          : this.#screwsOverview(printerId, view, adapter, online, settings),
       ]);
     if (actions.save_config === null && !savePending && (unsavedZOffsetMm ?? 0) === 0) {
       actions.save_config = 'nothing_to_save';
@@ -294,6 +401,82 @@ export class PrinterControl {
       homedAxes: readings?.homedAxes ?? '',
       saveSections: readings?.saveSections ?? [],
       coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
+      screwsTilt,
+    };
+  }
+
+  /**
+   * Notes a probe's touch on a printer's console (bed screws 1.4): while the printer measures its
+   * screws, each new place counts one more screw measured.
+   */
+  probed(printerId: string, x: number, y: number): void {
+    const run = this.#screwRuns.get(printerId);
+    if (run?.stage !== 'measuring') return;
+    const known = run.touches.some(
+      (touch) => Math.abs(touch.x - x) < SAME_SCREW_MM && Math.abs(touch.y - y) < SAME_SCREW_MM,
+    );
+    if (!known) run.touches.push({ x, y });
+  }
+
+  async #screwsOverview(
+    printerId: string,
+    view: PrinterView,
+    adapter: PrinterAdapter | null,
+    online: boolean,
+    settings: ControlSettings | null,
+  ): Promise<ScrewsTiltOverview> {
+    const config = adapter?.screwsTiltConfig?.() ?? null;
+    const toleranceMm = settings?.screwsToleranceMm ?? 0.05;
+    const bed = view.snapshot.axisLimits;
+    const going = this.#screwRuns.get(printerId);
+    const run: ScrewsRun | null =
+      going === undefined
+        ? null
+        : {
+            stage: going.stage,
+            bedC: going.bedC,
+            screw:
+              going.stage === 'measuring'
+                ? Math.min(
+                    going.touches.length + 1,
+                    going.of > 0 ? going.of : Number.POSITIVE_INFINITY,
+                  )
+                : null,
+            of: going.of,
+          };
+    const results = online
+      ? ((await adapter?.screwsTiltResults?.().catch((): ScrewResult[] => [])) ?? [])
+      : [];
+    let last: ScrewsTiltOverview['last'] = null;
+    if (results.length > 0) {
+      const [entry] = await this.#deps.printerLog
+        .list(printerId, { limit: 1, condition: 'screws_measured', failed: false })
+        .catch(() => []);
+      const verdict = screwsVerdict(
+        results,
+        toleranceMm,
+        config?.screws ?? [],
+        bed ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+      );
+      last = {
+        at: entry?.raisedAt.toISOString() ?? null,
+        bedC: bedOf(entry?.message ?? null),
+        out: verdict.out,
+        of: verdict.of,
+        screws: results.map((result, index) => ({
+          ...result,
+          state: verdict.screws[index]?.state ?? 'level',
+          diffMm: verdict.screws[index]?.diffMm ?? 0,
+        })),
+      };
+    }
+    return {
+      screws: config?.screws ?? [],
+      thread: config?.thread ?? 'CW-M3',
+      bed,
+      toleranceMm,
+      run,
+      last,
     };
   }
 
@@ -494,6 +677,9 @@ export class PrinterControl {
       if (!binding.present) {
         throw new ControlRefused('macro_missing', `The printer has no ${binding.command}`);
       }
+      if (action === 'screws_tilt') {
+        return this.#measureScrews(printerId, adapter, view, binding, input, actor);
+      }
       const tools = adapter.controlObjects?.().tools ?? 1;
       const tool = input.tool ?? view.snapshot.activeTool ?? 0;
       if (!(Number.isInteger(tool) && tool >= 0 && tool < Math.max(tools, 1))) {
@@ -526,6 +712,84 @@ export class PrinterControl {
         await this.#runBinding(adapter, binding, action, tempC, tool);
       });
     });
+  }
+
+  /**
+   * Measures the bed screws (bed screws section 3): heats the bed to `bedC` and waits for it unless
+   * it is 0, homes every axis even on a homed printer, runs the binding and reads Klipper's result.
+   * The bed stays hot for the next measurement. A binding that changed nothing answers `no_result`.
+   */
+  async #measureScrews(
+    printerId: string,
+    adapter: PrinterAdapter,
+    view: PrinterView,
+    binding: ResolvedBinding,
+    input: MaintenanceInput,
+    actor: ControlActor,
+  ): Promise<void> {
+    const bedC =
+      input.bedC ?? (await this.#deps.spoolBedTemp(printerId).catch(() => null)) ?? undefined;
+    if (bedC === undefined) {
+      throw new ControlRefused('temperature_needed', 'Say the bed temperature');
+    }
+    const config = adapter.screwsTiltConfig?.() ?? null;
+    const run = {
+      stage: 'heating' as ScrewsRun['stage'],
+      bedC,
+      of: config?.screws.length ?? 0,
+      touches: [] as Array<{ x: number; y: number }>,
+    };
+    this.#screwRuns.set(printerId, run);
+    try {
+      let before: ScrewResult[];
+      let after: ScrewResult[];
+      try {
+        const results = this.#need(adapter.screwsTiltResults?.bind(adapter));
+        before = await results();
+        if (bedC > 0) {
+          await this.#setTarget(printerId, adapter, 'heater_bed', bedC, actor);
+          await this.#waitForHeat(printerId, 'heater_bed', bedC);
+        }
+        run.stage = 'homing';
+        await this.#need(adapter.home?.bind(adapter))({ always: true });
+        run.stage = 'measuring';
+        if (isBuiltInCommand(binding)) {
+          await this.#need(adapter.screwsTilt?.bind(adapter))();
+        } else {
+          await this.#need(adapter.runBoundMacro?.bind(adapter))({
+            macro: binding.command,
+            tempParam: null,
+            toolParam: null,
+          });
+        }
+        after = await results();
+      } catch (error) {
+        if (error instanceof ControlRefused) throw error;
+        await this.#log(printerId, 'screws_tilt', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      if (after.length === 0 || sameResults(before, after)) {
+        const message = `${binding.command} measured nothing`;
+        await this.#log(printerId, 'screws_tilt', actor, message, null, true);
+        throw new ControlRefused('no_result', message);
+      }
+      const verdict = screwsVerdict(
+        after,
+        this.#deps.settings(printerId)?.screwsToleranceMm ?? 0.05,
+        config?.screws ?? [],
+        view.snapshot.axisLimits ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+      );
+      await this.#log(
+        printerId,
+        'screws_tilt',
+        actor,
+        `${verdict.message}; ${bedText(bedC)}`,
+        verdict.maxDiffMm,
+        false,
+      );
+    } finally {
+      this.#screwRuns.delete(printerId);
+    }
   }
 
   /**
@@ -759,6 +1023,7 @@ export class PrinterControl {
       macros: macros.map((macro) => macro.name),
       levelling: adapter?.controlObjects?.().levelling ?? null,
       bedMesh: view.capabilities.includes('bed_mesh'),
+      screwsTilt: view.capabilities.includes('screws_tilt'),
     };
   }
 
@@ -773,7 +1038,7 @@ export class PrinterControl {
   }
 
   /** The adapter method, or a refusal when the printer's adapter does not offer it. */
-  #need<A extends unknown[]>(method: ((...args: A) => Promise<void>) | undefined) {
+  #need<A extends unknown[], R>(method: ((...args: A) => Promise<R>) | undefined) {
     if (method === undefined) throw new ControlRefused('not_supported');
     return method;
   }

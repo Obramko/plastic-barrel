@@ -306,6 +306,8 @@ export const ERROR_CODES = [
   'nothing_to_save',
   'command_failed',
   'unknown_fan',
+  // Bed screws (bed screws spec 2.4)
+  'no_result',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

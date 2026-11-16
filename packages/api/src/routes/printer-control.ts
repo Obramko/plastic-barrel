@@ -14,7 +14,14 @@ import { ControlFailed, ControlRefused, type PrinterControl } from '../printer-c
 
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const MACRO_NAME = Type.String({ pattern: '^[A-Za-z0-9_]{1,64}$' });
-const MAINTENANCE = ['load_filament', 'unload_filament', 'level', 'bed_mesh', 'cold_pull'] as const;
+const MAINTENANCE = [
+  'load_filament',
+  'unload_filament',
+  'level',
+  'bed_mesh',
+  'screws_tilt',
+  'cold_pull',
+] as const;
 const NoContent = {
   204: Type.Null(),
   403: ErrorBody,
@@ -45,6 +52,87 @@ const Binding = Type.Union([
     present: Type.Boolean({ description: 'Whether the printer has the command.' }),
   }),
 ]);
+
+const ScrewsTilt = Type.Object({
+  screws: Type.Array(Type.Object({ id: Type.String(), x: Type.Number(), y: Type.Number() }), {
+    description:
+      'The screws in Klipper’s order, the first the base, each with Klipper’s id (`screw1`) and where the nozzle stands to probe over it, in mm. Empty when the printer’s config does not list them.',
+  }),
+  thread: Type.String({ description: 'Klipper’s `screw_thread`, such as `CW-M3`.' }),
+  bed: Type.Union(
+    [
+      Type.Object({
+        minX: Type.Number(),
+        minY: Type.Number(),
+        maxX: Type.Number(),
+        maxY: Type.Number(),
+      }),
+      Type.Null(),
+    ],
+    { description: 'The bed from the X and Y axis limits, in mm; null when unknown.' },
+  ),
+  toleranceMm: Type.Number({
+    description:
+      'The resolved `screwsToleranceMm`: a screw this close to the base counts as level.',
+  }),
+  run: Type.Union(
+    [
+      Type.Object({
+        stage: Type.Union([
+          Type.Literal('heating'),
+          Type.Literal('homing'),
+          Type.Literal('measuring'),
+        ]),
+        bedC: Type.Number({ description: 'The bed temperature it heats to; 0 when it does not.' }),
+        screw: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()], {
+          description:
+            'The screw the probe is at, from 1, counted from the probe’s lines on the console; null before it measures.',
+        }),
+        of: Type.Integer({ minimum: 0, description: 'How many screws; 0 when unknown.' }),
+      }),
+      Type.Null(),
+    ],
+    { description: 'The measurement under way; null when none.' },
+  ),
+  last: Type.Union(
+    [
+      Type.Object({
+        at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+          description:
+            'When the last `screws_measured` entry was logged; null when the farm logged none.',
+        }),
+        bedC: Type.Union([Type.Number(), Type.Null()], {
+          description:
+            'The bed temperature of that entry, 0 when the bed was not heated; null when unknown.',
+        }),
+        out: Type.Integer({ minimum: 0, description: 'How many screws are out of tolerance.' }),
+        of: Type.Integer({
+          minimum: 0,
+          description: 'How many screws are measured against the base.',
+        }),
+        screws: Type.Array(
+          Type.Object({
+            id: Type.String(),
+            z: Type.Number({ description: 'The probed height, in mm.' }),
+            sign: Type.Union([Type.Literal('CW'), Type.Literal('CCW')]),
+            adjust: Type.String({ description: 'Klipper’s turn, `HH:MM`.' }),
+            base: Type.Boolean(),
+            state: Type.Union([Type.Literal('base'), Type.Literal('level'), Type.Literal('turn')]),
+            diffMm: Type.Number({
+              description:
+                'The height above the base screw’s, in mm; above 0 the bed is higher here.',
+            }),
+          }),
+        ),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The last measurement Klipper holds (until it restarts), judged against the tolerance by height, not by Klipper’s turns; null when it holds none.',
+    },
+  ),
+});
 
 const ControlBody = Type.Object({
   actions: Type.Record(Type.String(), Type.Union([Type.String(), Type.Null()]), {
@@ -109,6 +197,10 @@ const ControlBody = Type.Object({
       'The config sections a save would write (Klipper’s `save_config_pending_items`), such as `bed_mesh default`; a Z offset waiting is in `unsavedZOffsetMm` instead.',
   }),
   coldPull: Type.Object({ hotC: Type.Integer(), coldC: Type.Integer() }),
+  screwsTilt: Type.Union([ScrewsTilt, Type.Null()], {
+    description:
+      'The bed screws (bed screws 8.3); null on a printer without `[screws_tilt_adjust]` and without a macro bound to `screws_tilt`.',
+  }),
   steps: Type.Object({
     moveMm: Type.Object({
       X: Type.Array(Type.Number()),
@@ -464,7 +556,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.maintain', kiosk: true },
       schema: {
         tags,
-        description: `Runs a maintenance action by its binding (\`GET …/control\`, \`bindings\`): \`load_filament\` and \`unload_filament\` at \`tempC\` (the last print’s temperature on the tool when left out, else 409 \`temperature_needed\`), heating the nozzle first and waiting when the binding takes no temperature; \`level\` and \`bed_mesh\` home first; \`cold_pull\` runs its bound macro. \`tool\` picks the tool on a printer with several (the active one by default; 409 \`unknown_tool\`). 409 \`no_binding\` when nothing is bound and the printer has nothing of its own, \`macro_missing\` when the bound macro is not on the printer. Answers 204 once the printer finished. ${RefusalText}`,
+        description: `Runs a maintenance action by its binding (\`GET …/control\`, \`bindings\`): \`load_filament\` and \`unload_filament\` at \`tempC\` (the last print’s temperature on the tool when left out, else 409 \`temperature_needed\`), heating the nozzle first and waiting when the binding takes no temperature; \`level\` and \`bed_mesh\` home first; \`screws_tilt\` heats the bed to \`bedC\` and waits for it (the last print’s bed temperature when left out, else 409 \`temperature_needed\`; 0 measures the bed as it is), homes every axis even on a homed printer, runs \`SCREWS_TILT_CALCULATE\` or the bound macro without parameters and reads Klipper’s result, which \`GET …/control\` shows in \`screwsTilt\`; the bed stays hot, and 409 \`no_result\` when a bound macro measured nothing; \`cold_pull\` runs its bound macro. \`tool\` picks the tool on a printer with several (the active one by default; 409 \`unknown_tool\`). 409 \`no_binding\` when nothing is bound and the printer has nothing of its own, \`macro_missing\` when the bound macro is not on the printer. Answers 204 once the printer finished. ${RefusalText}`,
         params: Type.Object({
           id: Type.String({ format: 'uuid' }),
           action: Type.Union(MAINTENANCE.map((action) => Type.Literal(action))),
@@ -473,6 +565,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
           Type.Object({
             tool: Type.Optional(Type.Integer({ minimum: 0, maximum: 15 })),
             tempC: Type.Optional(Type.Integer({ minimum: 0, maximum: 500 })),
+            bedC: Type.Optional(Type.Integer({ minimum: 0, maximum: 200 })),
           }),
         ),
         response: NoContent,
@@ -487,6 +580,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
           {
             ...(body.tool === undefined ? {} : { tool: body.tool }),
             ...(body.tempC === undefined ? {} : { tempC: body.tempC }),
+            ...(body.bedC === undefined ? {} : { bedC: body.bedC }),
           },
           actorOf(request),
         );

@@ -56,6 +56,7 @@ export const CONTROL_ACTIONS = [
   'cold_pull',
   'level',
   'bed_mesh',
+  'screws_tilt',
   'save_config',
   'macro',
 ] as const;
@@ -109,11 +110,15 @@ const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
   cold_pull: ['paused', 'idle'],
   level: ['idle'],
   bed_mesh: ['idle'],
+  screws_tilt: ['idle'],
   save_config: ['idle'],
   macro: ['idle'],
 };
 
-/** The actions a printer that waits for a check does not take (spec 2.4). */
+/**
+ * The actions a printer that waits for a check does not take (spec 2.4). Measuring the bed screws is
+ * not one: turning them is work with hands at the printer, part of checking it (bed screws 4.2).
+ */
 const NOT_WHILE_CHECKED: ReadonlySet<ControlAction> = new Set([
   'macro',
   'level',
@@ -179,6 +184,7 @@ export type MaintenanceAction =
   | 'unload_filament'
   | 'level'
   | 'bed_mesh'
+  | 'screws_tilt'
   | 'cold_pull';
 
 /** What a printer offers for maintenance, as its adapter last read it. */
@@ -189,6 +195,8 @@ export interface MaintenanceObjects {
   levelling: 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL' | null;
   /** Whether the printer keeps a bed mesh. */
   bedMesh: boolean;
+  /** Whether the printer measures its bed screws (`[screws_tilt_adjust]`). */
+  screwsTilt: boolean;
 }
 
 /** The binding that applies to one action on one printer. */
@@ -203,11 +211,17 @@ export interface ResolvedBinding {
 }
 
 /** The commands a printer runs by itself rather than as macros. */
-const BUILT_IN = new Set(['Z_TILT_ADJUST', 'QUAD_GANTRY_LEVEL', 'BED_MESH_CALIBRATE']);
+const BUILT_IN = new Set([
+  'Z_TILT_ADJUST',
+  'QUAD_GANTRY_LEVEL',
+  'BED_MESH_CALIBRATE',
+  'SCREWS_TILT_CALCULATE',
+]);
 
 function hasCommand(printer: MaintenanceObjects, command: string): boolean {
   const upper = command.toUpperCase();
   if (upper === 'BED_MESH_CALIBRATE') return printer.bedMesh;
+  if (upper === 'SCREWS_TILT_CALCULATE') return printer.screwsTilt;
   if (BUILT_IN.has(upper)) return printer.levelling === upper;
   return printer.macros.some((macro) => macro.toUpperCase() === upper);
 }
@@ -237,6 +251,8 @@ function defaultCommand(action: MaintenanceAction, printer: MaintenanceObjects):
       return printer.levelling;
     case 'bed_mesh':
       return printer.bedMesh ? 'BED_MESH_CALIBRATE' : null;
+    case 'screws_tilt':
+      return printer.screwsTilt ? 'SCREWS_TILT_CALCULATE' : null;
     case 'cold_pull':
       return null;
   }

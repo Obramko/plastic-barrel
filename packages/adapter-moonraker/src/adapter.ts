@@ -29,6 +29,8 @@ import {
   type PrinterSnapshot,
   PrinterUploadError,
   type ResolvedLight,
+  type ScrewResult,
+  type ScrewsTiltConfig,
   type SensorReading,
   type SpoolIdentity,
   type SpoolmanSpool,
@@ -63,6 +65,8 @@ import {
   ranOutSensors,
   type SystemFacts,
   savedProfilesFrom,
+  screwsTiltConfigFrom,
+  screwsTiltResultsFrom,
   sensorKinds,
   spoolFrom,
   spoolIdentityFrom,
@@ -349,6 +353,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #heaterLimits: GuardedPrinter['heaters'] = [];
   /** The printer's levelling command, found when Klipper was last ready. */
   #levelling: LevelCommand | null = null;
+  /** The printer's bed screws, found when Klipper was last ready; null without them. */
+  #screwsTilt: ScrewsTiltConfig | null = null;
   /** The fans a person may set (`fan`, `fan_generic …`), found when Klipper was last ready. */
   #fanObjects: string[] = [];
   /** The fans Klipper runs by itself (`heater_fan …`, `controller_fan …`, `temperature_fan …`). */
@@ -715,10 +721,12 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'heaters_off' }]);
   }
 
-  async home(): Promise<void> {
-    const objects = { toolhead: ['homed_axes'] };
-    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
-    if (record(status.toolhead).homed_axes === 'xyz') return;
+  async home(options?: { always?: boolean }): Promise<void> {
+    if (options?.always !== true) {
+      const objects = { toolhead: ['homed_axes'] };
+      const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+      if (record(status.toolhead).homed_axes === 'xyz') return;
+    }
     await this.#runSteps([{ kind: 'home' }]);
   }
 
@@ -767,6 +775,20 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   async bedMeshCalibrate(): Promise<void> {
     await this.#runSteps([{ kind: 'bed_mesh' }]);
+  }
+
+  async screwsTilt(): Promise<void> {
+    await this.#runSteps([{ kind: 'screws_tilt' }]);
+  }
+
+  screwsTiltConfig(): ScrewsTiltConfig | null {
+    return this.#screwsTilt;
+  }
+
+  async screwsTiltResults(): Promise<ScrewResult[]> {
+    const objects = { screws_tilt_adjust: ['results'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    return screwsTiltResultsFrom(status.screws_tilt_adjust);
   }
 
   async applyZOffset(source: 'probe' | 'endstop'): Promise<void> {
@@ -1394,6 +1416,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         : objects.includes('z_tilt')
           ? 'Z_TILT_ADJUST'
           : null;
+      this.#screwsTilt = screwsTiltConfigFrom(settings.screws_tilt_adjust);
       this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;
       this.#fanObjects = objects.filter(
         (name) => name === 'fan' || name.startsWith('fan_generic '),

@@ -16221,6 +16221,10 @@ msgstr "The logo moves on the sign-in page, and in the sidebar while a printer p
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 
+#: src/app/api.ts
+msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
+msgstr "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
+
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "The manager also checks every 30 seconds and corrects the light."

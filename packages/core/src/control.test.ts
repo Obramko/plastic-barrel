@@ -6,6 +6,7 @@ import {
   type ControlView,
   controlRefusal,
   controlState,
+  isBuiltInCommand,
   isPrintAction,
   macroCandidates,
   offeredMacros,
@@ -41,6 +42,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   cold_pull: [false, true, true],
   level: [false, false, true],
   bed_mesh: [false, false, true],
+  screws_tilt: [false, false, true],
   save_config: [false, false, true],
   macro: [false, false, true],
 };
@@ -93,6 +95,8 @@ describe('the actions a printer takes now', () => {
     );
     expect(controlRefusal(waiting, 'macro')).toBe('needs_check');
     expect(controlRefusal(waiting, 'home')).toBeNull();
+    // Turning the screws is work with hands at the printer, part of checking it (bed screws 4.2).
+    expect(controlRefusal(waiting, 'screws_tilt')).toBeNull();
   });
 
   it('controlState answers every action at once', () => {
@@ -122,8 +126,9 @@ describe('maintenance bindings', () => {
     macros: ['LOAD_FILAMENT', 'UNLOAD_FILAMENT', 'FILAMENT_IN'],
     levelling: 'Z_TILT_ADJUST' as const,
     bedMesh: true,
+    screwsTilt: true,
   };
-  const bare = { macros: [], levelling: null, bedMesh: false };
+  const bare = { macros: [], levelling: null, bedMesh: false, screwsTilt: false };
 
   it('a binding set on the catalogue wins, with its parameters', () => {
     const binding = { command: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', toolParam: 'TOOL' };
@@ -151,10 +156,29 @@ describe('maintenance bindings', () => {
     expect(resolveBinding('unload_filament', null, tiger)?.command).toBe('UNLOAD_FILAMENT');
     expect(resolveBinding('level', null, tiger)?.command).toBe('Z_TILT_ADJUST');
     expect(resolveBinding('bed_mesh', null, tiger)?.command).toBe('BED_MESH_CALIBRATE');
+    expect(resolveBinding('screws_tilt', null, tiger)?.command).toBe('SCREWS_TILT_CALCULATE');
+  });
+
+  it('measuring the screws runs the printer’s own command, or a macro bound to it', () => {
+    const own = resolveBinding('screws_tilt', null, tiger);
+    expect(own !== null && isBuiltInCommand(own)).toBe(true);
+    expect(resolveBinding('screws_tilt', { command: 'SCREWS_TILT_CALCULATE' }, bare)?.present).toBe(
+      false,
+    );
+    expect(resolveBinding('screws_tilt', { command: 'FILAMENT_IN' }, tiger)).toMatchObject({
+      command: 'FILAMENT_IN',
+      present: true,
+    });
   });
 
   it('with no binding and nothing found there is no button', () => {
-    for (const action of ['load_filament', 'unload_filament', 'level', 'bed_mesh'] as const) {
+    for (const action of [
+      'load_filament',
+      'unload_filament',
+      'level',
+      'bed_mesh',
+      'screws_tilt',
+    ] as const) {
       expect(resolveBinding(action, null, bare)).toBeNull();
     }
     expect(resolveBinding('cold_pull', null, tiger)).toBeNull();

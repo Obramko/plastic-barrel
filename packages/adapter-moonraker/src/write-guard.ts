@@ -52,6 +52,11 @@ export type GcodeStep =
   /** Probes a new bed mesh. */
   | { kind: 'bed_mesh' }
   /**
+   * Probes the bed over each levelling screw and works out how far to turn it, the first screw the
+   * base; no `DIRECTION` and no `MAX_DEVIATION`.
+   */
+  | { kind: 'screws_tilt' }
+  /**
    * Sets a fan's speed in whole per cent: the part cooling fan (`fan`) by `M106`, a `fan_generic`
    * the printer listed by `SET_FAN_SPEED`. Fans Klipper runs by itself are never set.
    */
@@ -106,6 +111,8 @@ export function stepLine(step: GcodeStep): string {
       return step.command;
     case 'bed_mesh':
       return 'BED_MESH_CALIBRATE';
+    case 'screws_tilt':
+      return 'SCREWS_TILT_CALCULATE';
     case 'set_fan':
       return step.fan === 'fan'
         ? `M106 S${Math.round((step.speedPct * 255) / 100)}`
@@ -172,11 +179,11 @@ export interface WriteGuard {
   /**
    * Every line must be the line of a typed step: a heater, a pin, an LED or a macro the printer
    * listed, within its limits, or one of the fixed lines (heaters off, motors off, homing, applying
-   * the Z offset, levelling, the bed mesh). A move is one block that saves and restores the G-code
-   * state around a relative `G1` of a listed step; a babystep is a listed step. `SAVE_CONFIG` passes
-   * only as a line of its own while `printer.job` is idle. A macro takes parameters only as
-   * `printer.binding` names them: a temperature within its tool's `max_temp` and a tool the printer
-   * has.
+   * the Z offset, levelling, the bed mesh, the bed screws). A move is one block that saves and
+   * restores the G-code state around a relative `G1` of a listed step; a babystep is a listed step.
+   * `SAVE_CONFIG` passes only as a line of its own while `printer.job` is idle. A macro takes
+   * parameters only as `printer.binding` names them: a temperature within its tool's `max_temp` and
+   * a tool the printer has.
    */
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
@@ -228,6 +235,7 @@ const FIXED_LINES: ReadonlySet<string> = new Set([
   'Z_TILT_ADJUST',
   'QUAD_GANTRY_LEVEL',
   'BED_MESH_CALIBRATE',
+  'SCREWS_TILT_CALCULATE',
 ]);
 /** The job states in which nothing prints, so a Klipper restart loses nothing. */
 const IDLE_JOBS: ReadonlySet<JobState> = new Set(['standby', 'complete', 'cancelled', 'error']);

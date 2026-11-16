@@ -16221,6 +16221,10 @@ msgstr "Логотип рухається на сторінці входу та 
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "Найдовший час у хвилинах, протягом якого принтер може простоювати після закінчення котушки і все ще отримувати поради щодо цього."
 
+#: src/app/api.ts
+msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
+msgstr "Макрос нічого не виміряв. Перевірте, що він запускає SCREWS_TILT_CALCULATE."
+
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "Менеджер також перевіряє світло кожні 30 секунд і виправляє його."

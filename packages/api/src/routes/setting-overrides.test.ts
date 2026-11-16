@@ -120,6 +120,8 @@ const SERVICE_FARM_VALUES = {
   unloadFilamentMacro: null,
   levelMacro: null,
   bedMeshMacro: null,
+  screwsTiltMacro: null,
+  screwsToleranceMm: 0.05,
   coldPullMacro: null,
   allowedMacros: [],
   coldPullHotC: 250,

@@ -526,6 +526,18 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode(['BED_MESH_CALIBRATE PROFILE=cat'], simba)).toThrow(WriteRefusedError);
   });
 
+  it('measuring the bed screws passes only without parameters', () => {
+    const line = stepLine({ kind: 'screws_tilt' });
+    expect(line).toBe('SCREWS_TILT_CALCULATE');
+    expect(() => guard.gcode([line], simba)).not.toThrow();
+    expect(() => guard.gcode(['SCREWS_TILT_CALCULATE DIRECTION=CW'], simba)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.gcode(['SCREWS_TILT_CALCULATE MAX_DEVIATION=0.1'], simba)).toThrow(
+      WriteRefusedError,
+    );
+  });
+
   it('a bound macro takes its temperature and tool parameters', () => {
     const line = stepLine({
       kind: 'bound_macro',

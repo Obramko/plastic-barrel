@@ -360,6 +360,9 @@ const FILAMENT_SENSOR = 'filament_switch_sensor runout';
 type MeshMatrix = number[][];
 
 /** The probed area of the simulated bed, as `[x, y]` corners in millimetres. */
+/** How far one full turn of a levelling screw moves the bed, in mm, by its metric size. */
+const SCREW_TURN_MM: Record<string, number> = { M3: 0.5, M4: 0.7, M5: 0.8, M6: 1.0 };
+
 const MESH_MIN = [20, 20];
 const MESH_MAX = [220, 220];
 
@@ -549,6 +552,10 @@ export class MoonrakerSim {
   #restart: { firmware: boolean; elapsedS: number } | null = null;
   /** Every line sent through `printer.gcode.script`, in order. */
   readonly sentScripts: string[] = [];
+  /** The bed's height over each screw of `[screws_tilt_adjust]`, in mm, as the probe finds it. */
+  #screwHeights: number[] = [];
+  /** How long the probe takes over each screw. */
+  #screwProbeMs = 800;
   /** Open MJPEG streams, so `stop` can end them. */
   #streams = new Set<ServerResponse>();
   #heaters = new SimHeaters();
@@ -816,6 +823,10 @@ export class MoonrakerSim {
     this.setKlippy('disconnected');
     if (this.#job !== null) this.finishPrint('error');
     this.setStatus({ print_stats: { state: 'standby', filename: '' } });
+    // Klipper keeps the last screw measurement only until it restarts.
+    if (this.#objects.screws_tilt_adjust !== undefined) {
+      this.setStatus({ screws_tilt_adjust: { results: {} } });
+    }
     this.#restart = { firmware, elapsedS: 0 };
   }
 
@@ -933,6 +944,41 @@ export class MoonrakerSim {
     const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
     settings[kind] = {};
     if (this.#objectNames !== null) this.#objectNames.push(kind);
+  }
+
+  /**
+   * Gives the printer `[screws_tilt_adjust]` with four screws near the corners of its bed, named as
+   * people name them, on `CW-M3` threads: front left (the base), front right, back right, back left.
+   * The bed starts with two screws off.
+   */
+  addScrewsTilt(): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    settings.screws_tilt_adjust = {
+      screw1: [30, 30],
+      screw1_name: 'front left screw',
+      screw2: [190, 30],
+      screw2_name: 'front right screw',
+      screw3: [190, 190],
+      screw3_name: 'rear right screw',
+      screw4: [30, 190],
+      screw4_name: 'rear left screw',
+      screw_thread: 'CW-M3',
+      speed: 50,
+      horizontal_move_z: 5,
+    };
+    this.#objects.screws_tilt_adjust = { error: false, max_deviation: null, results: {} };
+    this.#screwHeights = [2.36, 2.43, 2.29, 2.37];
+    if (this.#objectNames !== null) this.#objectNames.push('screws_tilt_adjust');
+  }
+
+  /** The heights the probe finds over the screws next time, in the order of the section. */
+  setScrewHeights(heights: number[]): void {
+    this.#screwHeights = [...heights];
+  }
+
+  /** How long the probe takes over each screw; tests make it short. */
+  setScrewProbeMs(ms: number): void {
+    this.#screwProbeMs = ms;
   }
 
   /** The toolhead's position and the Z offset of the G-code, as the printer holds them. */
@@ -1344,12 +1390,14 @@ export class MoonrakerSim {
           return;
         }
       }
-      try {
-        const result = this.#handle(
-          connection,
-          method,
-          (request.params ?? {}) as Record<string, unknown>,
-        );
+      const fail = (error: unknown) => {
+        const { code, message } =
+          error instanceof RpcError ? error : new RpcError(500, String(error));
+        if (socket.readyState === socket.OPEN) {
+          this.#send(connection, { id: request.id, error: { code, message } });
+        }
+      };
+      const answer = (result: unknown) => {
         const delay = this.#delays.get(method);
         if (delay === undefined) this.#send(connection, { id: request.id, result });
         else
@@ -1357,10 +1405,21 @@ export class MoonrakerSim {
             if (socket.readyState === socket.OPEN)
               this.#send(connection, { id: request.id, result });
           }, delay);
+      };
+      try {
+        const result = this.#handle(
+          connection,
+          method,
+          (request.params ?? {}) as Record<string, unknown>,
+        );
+        // A command that takes time on a real printer answers once it is done.
+        if (result instanceof Promise) {
+          result.then((settled) => {
+            if (socket.readyState === socket.OPEN) answer(settled);
+          }, fail);
+        } else answer(result);
       } catch (error) {
-        const { code, message } =
-          error instanceof RpcError ? error : new RpcError(500, String(error));
-        this.#send(connection, { id: request.id, error: { code, message } });
+        fail(error);
       }
     });
   }
@@ -1653,11 +1712,7 @@ export class MoonrakerSim {
     const lights = this.#lights;
     if (method === 'printer.gcode.script') {
       if (this.#klippy !== 'ready') throw new RpcError(503, 'Klippy Disconnected');
-      for (const line of String(params.script ?? '').split('\n')) {
-        this.sentScripts.push(line);
-        this.#runLine(line);
-      }
-      return 'ok';
+      return this.#runScript(String(params.script ?? '').split('\n'));
     }
     if (method === 'machine.device_power.devices') {
       if (lights === null || lights.devices.size === 0)
@@ -1738,6 +1793,74 @@ export class MoonrakerSim {
     this.#applyStatus({
       exclude_object: { excluded_objects: [...state.excluded_objects, skipped] },
     });
+  }
+
+  /**
+   * Runs the lines of a script in order. A line that takes time on a real printer, measuring the bed
+   * screws, makes the answer a promise that settles once it and the lines after it have run.
+   */
+  #runScript(lines: string[]): unknown {
+    for (const [index, line] of lines.entries()) {
+      this.sentScripts.push(line);
+      if (line.trim().toUpperCase() === 'SCREWS_TILT_CALCULATE') {
+        const rest = lines.slice(index + 1);
+        return this.#screwsTilt().then(() => this.#runScript(rest));
+      }
+      this.#runLine(line);
+    }
+    return 'ok';
+  }
+
+  /**
+   * `SCREWS_TILT_CALCULATE` as Klipper runs it: the probe touches the bed over each screw in turn,
+   * a console line each, then Klipper says how far to turn every screw from the first and keeps the
+   * same in `screws_tilt_adjust`.
+   */
+  async #screwsTilt(): Promise<void> {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    const section = settings.screws_tilt_adjust as Record<string, unknown> | undefined;
+    if (section === undefined || this.#objects.screws_tilt_adjust === undefined) {
+      throw new RpcError(400, 'Unknown command:"SCREWS_TILT_CALCULATE"');
+    }
+    this.#requireHomed('XYZ');
+    const screws: Array<{ x: number; y: number; name: string }> = [];
+    for (let n = 1; Array.isArray(section[`screw${n}`]); n++) {
+      const [x = 0, y = 0] = section[`screw${n}`] as number[];
+      const name = section[`screw${n}_name`];
+      screws.push({ x, y, name: typeof name === 'string' ? name : `screw at ${x},${y}` });
+    }
+    const heights = screws.map((_, index) => this.#screwHeights[index] ?? 2.4);
+    for (const [index, screw] of screws.entries()) {
+      await new Promise((resolve) => setTimeout(resolve, this.#screwProbeMs));
+      this.emitConsole(
+        `// probe: at ${screw.x.toFixed(3)},${screw.y.toFixed(3)} bed will contact at z=${(heights[index] ?? 0).toFixed(6)}`,
+      );
+    }
+    const clockwise = String(section.screw_thread ?? 'CW-M3').startsWith('CW');
+    const turnMm = SCREW_TURN_MM[String(section.screw_thread ?? 'CW-M3').slice(-2)] ?? 0.5;
+    const base = heights[0] ?? 0;
+    const results: Record<string, unknown> = {};
+    this.emitConsole(
+      '// 01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise',
+    );
+    for (const [index, screw] of screws.entries()) {
+      const z = heights[index] ?? 0;
+      const at = `x=${screw.x.toFixed(1)}, y=${screw.y.toFixed(1)}, z=${z.toFixed(5)}`;
+      if (index === 0) {
+        this.emitConsole(`// ${screw.name} (base) : ${at}`);
+        results.screw1 = { z, sign: clockwise ? 'CW' : 'CCW', adjust: '00:00', is_base: true };
+        continue;
+      }
+      const diff = base - z;
+      const turns = Math.abs(diff) < 0.001 ? 0 : diff / turnMm;
+      const sign = clockwise === turns >= 0 ? 'CW' : 'CCW';
+      const full = Math.trunc(Math.abs(turns));
+      const minutes = Math.round((Math.abs(turns) - full) * 60);
+      const adjust = `${String(full).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+      this.emitConsole(`// ${screw.name} : ${at} : adjust ${sign} ${adjust}`);
+      results[`screw${index + 1}`] = { z, sign, adjust, is_base: false };
+    }
+    this.#applyStatus({ screws_tilt_adjust: { results } });
   }
 
   /** Runs one line of a light script: `SET_PIN`, `SET_LED` or a macro; anything else is unknown. */

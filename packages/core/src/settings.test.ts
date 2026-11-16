@@ -71,6 +71,8 @@ describe('printer control settings', () => {
   it('every control setting sits on the catalogue scale', () => {
     for (const key of [
       'loadFilamentMacro',
+      'screwsTiltMacro',
+      'screwsToleranceMm',
       'allowedMacros',
       'coldPullHotC',
       'coldPullColdC',
@@ -81,6 +83,30 @@ describe('printer control settings', () => {
     expect(SETTINGS.manualReminderMin.default).toBe(30);
     expect(SETTINGS.coldPullHotC.default).toBe(250);
     expect(SETTINGS.coldPullColdC.default).toBe(90);
+  });
+
+  it('the screw tolerance is a decimal from 0.01 to 1 mm, 0.05 by default', () => {
+    expect(SETTINGS.screwsToleranceMm.default).toBe(0.05);
+    expect(isValidSetting('screwsToleranceMm', 0.01)).toBe(true);
+    expect(isValidSetting('screwsToleranceMm', 0.12)).toBe(true);
+    expect(isValidSetting('screwsToleranceMm', 1)).toBe(true);
+    expect(isValidSetting('screwsToleranceMm', 0)).toBe(false);
+    expect(isValidSetting('screwsToleranceMm', 1.5)).toBe(false);
+    expect(isValidSetting('screwsTiltMacro', { command: 'PURR_SCREWS' })).toBe(true);
+  });
+
+  it('the screw settings resolve along the catalogue scale', () => {
+    const values: SettingValues = {
+      farm: { farm: { screwsToleranceMm: 0.1 } },
+      model: { simba: { screwsToleranceMm: 0.03, screwsTiltMacro: { command: 'PURR_SCREWS' } } },
+    };
+    expect(
+      resolveSetting(settingDefinition('screwsToleranceMm'), values, { model: 'simba' }).value,
+    ).toBe(0.03);
+    expect(resolveSetting(settingDefinition('screwsToleranceMm'), values, {}).value).toBe(0.1);
+    expect(
+      resolveSetting(settingDefinition('screwsTiltMacro'), values, { model: 'simba' }).value,
+    ).toEqual({ command: 'PURR_SCREWS' });
   });
 
   it('a lower level replaces the whole allow-list', () => {
@@ -104,6 +130,8 @@ describe('settings registry', () => {
       unloadFilamentMacro: null,
       levelMacro: null,
       bedMeshMacro: null,
+      screwsTiltMacro: null,
+      screwsToleranceMm: 0.05,
       coldPullMacro: null,
       allowedMacros: [],
       coldPullHotC: 250,
@@ -649,6 +677,8 @@ describe('settings registry', () => {
       'unloadFilamentMacro',
       'levelMacro',
       'bedMeshMacro',
+      'screwsTiltMacro',
+      'screwsToleranceMm',
       'coldPullMacro',
       'allowedMacros',
       'coldPullHotC',

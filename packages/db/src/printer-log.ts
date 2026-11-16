@@ -45,6 +45,10 @@ export interface PrinterLogListOptions {
   limit: number;
   /** Only entries listed after this one, newest first: the next page. */
   before?: string | undefined;
+  /** Only the entries of this condition or event. */
+  condition?: PrinterLogCondition;
+  /** Only entries that failed (true) or did not (false). */
+  failed?: boolean;
 }
 
 type Row = {
@@ -239,6 +243,8 @@ export class PrinterLogRepository {
       .orderBy('raised_at', 'desc')
       .orderBy('id', 'desc')
       .limit(options.limit);
+    if (options.condition !== undefined) query = query.where('condition', '=', options.condition);
+    if (options.failed !== undefined) query = query.where('failed', '=', options.failed);
     if (options.before !== undefined) {
       // A cursor that no longer exists compares with null: an empty page.
       query = query.where(

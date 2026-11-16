@@ -38,6 +38,7 @@ const IDLE_ACTIONS = {
   cold_pull: null,
   level: null,
   bed_mesh: null,
+  screws_tilt: null,
   save_config: 'nothing_to_save',
   macro: null,
 };
@@ -62,6 +63,7 @@ function control(overrides: Partial<ControlView> = {}): ControlView {
         present: true,
       },
       bed_mesh: null,
+      screws_tilt: null,
       cold_pull: null,
     },
     spoolTempsC: { '0': 215 },
@@ -75,6 +77,7 @@ function control(overrides: Partial<ControlView> = {}): ControlView {
     homedAxes: 'xyz',
     saveSections: [],
     coldPull: { hotC: 250, coldC: 90 },
+    screwsTilt: null,
     steps: {
       moveMm: { X: [0.1, 1, 10, 50], Y: [0.1, 1, 10, 50], Z: [0.1, 1, 10] },
       babystepMm: [0.01, 0.025, 0.05],

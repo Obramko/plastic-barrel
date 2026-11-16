@@ -74,9 +74,12 @@ beforeAll(async () => {
     sim.addMacros({
       FILAMENT_IN: { description: 'Loads filament at a temperature' },
       PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
+      PURR_SCREWS: {},
       _HELPER: {},
     });
     sim.addLevelling('z_tilt');
+    sim.addScrewsTilt();
+    sim.setScrewProbeMs(150);
     sim.addFans({ part: true, generic: ['exhaust'], auto: ['heater_fan hotend'] });
   });
 }, 60_000);
@@ -329,5 +332,117 @@ describe('printer control from the API', () => {
     expect(hotend.json().code).toBe('unknown_fan');
     expect(view()?.mode).toBe('auto');
     expect(view()?.manualBy).toBeNull();
+  });
+
+  it('measures the bed screws at a bed temperature until every screw is level', async () => {
+    const control = async () =>
+      (await send(operator, 'GET', `/api/printers/${tiger.id}/control`)).json();
+    const before = await control();
+    expect(before.bindings.screws_tilt).toMatchObject({
+      command: 'SCREWS_TILT_CALCULATE',
+      from: 'printer',
+    });
+    expect(before.actions.screws_tilt).toBeNull();
+    expect(before.screwsTilt).toEqual({
+      screws: [
+        { id: 'screw1', x: 30, y: 30 },
+        { id: 'screw2', x: 190, y: 30 },
+        { id: 'screw3', x: 190, y: 190 },
+        { id: 'screw4', x: 30, y: 190 },
+      ],
+      thread: 'CW-M3',
+      bed: { minX: 0, minY: 0, maxX: 220, maxY: 220 },
+      toleranceMm: 0.05,
+      run: null,
+      last: null,
+    });
+    const path = `/api/printers/${tiger.id}/maintenance/screws_tilt`;
+    expect((await send(operator, 'POST', path, {})).json().code).toBe('temperature_needed');
+
+    tiger.sim.setScrewHeights([2.36, 2.43, 2.29, 2.37]);
+    const measured = send(operator, 'POST', path, { bedC: 60 });
+    let answered = false;
+    void measured.finally(() => {
+      answered = true;
+    });
+    await until('heating', async () => (await control()).screwsTilt.run?.stage === 'heating');
+    expect((await control()).screwsTilt.run).toEqual({
+      stage: 'heating',
+      bedC: 60,
+      screw: null,
+      of: 4,
+    });
+    tiger.sim.tick(600);
+    const seen: Array<{ stage: string; screw: number | null }> = [];
+    await until('measured', async () => {
+      await farm.t.lightSchedule.advance(1000);
+      const run = (await control()).screwsTilt.run;
+      if (run !== null) seen.push({ stage: run.stage, screw: run.screw });
+      return answered;
+    });
+    expect((await measured).statusCode).toBe(204);
+    expect(seen).toContainEqual({ stage: 'measuring', screw: 2 });
+    expect(tiger.sim.sentScripts.slice(-2)).toEqual(['G28', 'SCREWS_TILT_CALCULATE']);
+    expect(view()?.mode).toBe('manual');
+
+    const after = (await control()).screwsTilt;
+    expect(after.run).toBeNull();
+    expect(after.last).toMatchObject({
+      bedC: 60,
+      out: 2,
+      of: 3,
+      screws: [
+        {
+          id: 'screw1',
+          z: 2.36,
+          sign: 'CW',
+          adjust: '00:00',
+          base: true,
+          state: 'base',
+          diffMm: 0,
+        },
+        { id: 'screw2', sign: 'CCW', adjust: '00:08', state: 'turn', diffMm: 0.07 },
+        { id: 'screw3', sign: 'CW', adjust: '00:08', state: 'turn', diffMm: -0.07 },
+        { id: 'screw4', state: 'level', diffMm: 0.01 },
+      ],
+    });
+    expect(typeof after.last.at).toBe('string');
+    expect((await log()).find((entry) => entry.condition === 'screws_measured')).toMatchObject({
+      subject: 'bob',
+      message: 'front right CCW 00:08, back right CW 00:08; 2 of 3 out of 0.05 mm; bed 60 °C',
+      value: 0.07,
+      failed: false,
+    });
+    // The bed stays hot for the next measurement.
+    expect(view()?.snapshot.heaters.find((heater) => heater.id === 'heater_bed')?.target).toBe(60);
+
+    tiger.sim.setScrewHeights([2.36, 2.38, 2.34, 2.37]);
+    expect((await send(operator, 'POST', path, { bedC: 0 })).statusCode).toBe(204);
+    expect((await control()).screwsTilt.last).toMatchObject({ bedC: 0, out: 0, of: 3 });
+    expect((await log()).find((entry) => entry.condition === 'screws_measured')?.message).toBe(
+      'all level within 0.05 mm; bed not heated',
+    );
+    await send(operator, 'PUT', `/api/printers/${tiger.id}/heaters/heater_bed`, { targetC: 0 });
+  });
+
+  it('a bound macro that measures nothing answers no_result and is logged', async () => {
+    await send(admin, 'PUT', `/api/printers/${tiger.id}/settings`, {
+      screwsTiltMacro: { command: 'PURR_SCREWS' },
+    });
+    try {
+      const answer = await send(
+        operator,
+        'POST',
+        `/api/printers/${tiger.id}/maintenance/screws_tilt`,
+        { bedC: 0 },
+      );
+      expect(answer.json().code).toBe('no_result');
+      expect(tiger.sim.macroRuns.at(-1)).toBe('PURR_SCREWS');
+      expect(
+        (await log()).find((entry) => entry.condition === 'screws_measured' && entry.failed),
+      ).toMatchObject({ message: 'PURR_SCREWS measured nothing' });
+    } finally {
+      await send(admin, 'PUT', `/api/printers/${tiger.id}/settings`, { screwsTiltMacro: null });
+    }
   });
 });

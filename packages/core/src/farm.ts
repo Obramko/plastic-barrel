@@ -117,6 +117,7 @@ import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolma
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
 import type { PrinterChain } from './scheduler/blocks.ts';
 import type { Announcement, Spool } from './scheduler/model.ts';
+import { probedAt } from './screws.ts';
 import {
   PRINTER_SETTING_KEYS,
   type PrinterOverrides,
@@ -2344,6 +2345,15 @@ export class FarmRuntime {
         } else if (event.type === 'bed_mesh') {
           await this.#onBedMesh(entry, event.reading);
         } else if (event.type === 'console') {
+          const touch = probedAt(event.line);
+          if (touch !== null) {
+            void callSafely(
+              this.#deps.hooks.printerProbed,
+              { printerId: entry.printer.id, ...touch },
+              (error, tap) => this.#hookError(error, tap),
+            );
+            return;
+          }
           const action = actionFromConsole(event.line);
           if (action !== null) {
             // Not awaited: acting on a plate runs on this printer's queue, which this event holds.

@@ -89,6 +89,12 @@ export type PrinterLogEvent =
   | 'filament_unloaded'
   | 'levelled'
   | 'bed_mesh'
+  /**
+   * A person measured the bed screws (bed screws 6.1). The message lists the screws out of
+   * tolerance with their turns and the bed temperature, its value is the largest difference from the
+   * base screw in mm.
+   */
+  | 'screws_measured'
   | 'cold_pull'
   | 'config_saved'
   | 'macro'

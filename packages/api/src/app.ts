@@ -1075,14 +1075,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           unload_filament: resolved.unloadFilamentMacro.value,
           level: resolved.levelMacro.value,
           bed_mesh: resolved.bedMeshMacro.value,
+          screws_tilt: resolved.screwsTiltMacro.value,
           cold_pull: resolved.coldPullMacro.value,
         },
         allowedMacros: resolved.allowedMacros.value,
         coldPullHotC: resolved.coldPullHotC.value,
         coldPullColdC: resolved.coldPullColdC.value,
+        screwsToleranceMm: resolved.screwsToleranceMm.value,
       };
     },
     onHookError,
+  });
+  deps.hooks.printerProbed.tapPromise('printer-control', async ({ printerId, x, y }) => {
+    printerControl.probed(printerId, x, y);
   });
   deps.onPrinterControl?.(printerControl);
   printerControlRoutes(app, { ...deps, printerControl });

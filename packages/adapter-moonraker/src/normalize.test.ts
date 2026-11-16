@@ -11,6 +11,8 @@ import {
   mergeStatus,
   procStatsFrom,
   ranOutSensors,
+  screwsTiltConfigFrom,
+  screwsTiltResultsFrom,
   sensorKinds,
   spoolFrom,
   systemFrom,
@@ -579,6 +581,12 @@ describe('capabilitiesFrom', () => {
     expect(has(['heater_bed', 'extruder'])).toEqual(['heater_power', 'status']);
   });
 
+  it('finds bed screws by their section', () => {
+    expect(capabilitiesFrom([], [], ['screws_tilt_adjust']).has('screws_tilt')).toBe(true);
+    expect(capabilitiesFrom(['screws_tilt_adjust'], [], []).has('screws_tilt')).toBe(true);
+    expect(capabilitiesFrom(['probe'], [], ['probe', 'bed_screws']).has('screws_tilt')).toBe(false);
+  });
+
   it.each([
     'probe',
     'bltouch',
@@ -888,5 +896,72 @@ describe('spoolFrom', () => {
     });
     const noFilament = { response: { id: 8, remaining_weight: 10 }, error: null };
     expect(spoolFrom(noFilament, false)?.filamentId).toBeNull();
+  });
+});
+
+describe('screwsTiltConfigFrom', () => {
+  it('reads the screws in order with their positions, and the thread', () => {
+    expect(
+      screwsTiltConfigFrom({
+        screw1: [30, 30],
+        screw1_name: 'front left screw',
+        screw2: '190, 30',
+        screw3: [190.5, 190],
+        screw_thread: 'CCW-M4',
+      }),
+    ).toEqual({
+      screws: [
+        { id: 'screw1', x: 30, y: 30 },
+        { id: 'screw2', x: 190, y: 30 },
+        { id: 'screw3', x: 190.5, y: 190 },
+      ],
+      thread: 'CCW-M4',
+    });
+  });
+
+  it('takes CW-M3 when the thread is not given or not known', () => {
+    const screws = { screw1: [1, 1], screw2: [2, 2], screw3: [3, 3] };
+    expect(screwsTiltConfigFrom(screws)?.thread).toBe('CW-M3');
+    expect(screwsTiltConfigFrom({ ...screws, screw_thread: 'cw-m5' })?.thread).toBe('CW-M5');
+    expect(screwsTiltConfigFrom({ ...screws, screw_thread: 'M7' })?.thread).toBe('CW-M3');
+  });
+
+  it('is null without the section or with fewer than three screws', () => {
+    expect(screwsTiltConfigFrom(undefined)).toBeNull();
+    expect(screwsTiltConfigFrom({ screw1: [1, 1], screw2: [2, 2] })).toBeNull();
+    expect(screwsTiltConfigFrom({ screw1: [1, 1], screw2: 'cat', screw3: [3, 3] })).toBeNull();
+  });
+});
+
+describe('screwsTiltResultsFrom', () => {
+  it('reads each screw of the result in order', () => {
+    expect(
+      screwsTiltResultsFrom({
+        error: false,
+        max_deviation: null,
+        results: {
+          screw2: { z: 2.43, sign: 'CCW', adjust: '00:08', is_base: false },
+          screw1: { z: 2.36, sign: 'CW', adjust: '00:00', is_base: true },
+          screw10: { z: 2.3, sign: 'CW', adjust: '00:07', is_base: false },
+        },
+      }),
+    ).toEqual([
+      { id: 'screw1', z: 2.36, sign: 'CW', adjust: '00:00', base: true },
+      { id: 'screw2', z: 2.43, sign: 'CCW', adjust: '00:08', base: false },
+      { id: 'screw10', z: 2.3, sign: 'CW', adjust: '00:07', base: false },
+    ]);
+  });
+
+  it('is empty when Klipper holds no result, and skips a screw it cannot read', () => {
+    expect(screwsTiltResultsFrom(undefined)).toEqual([]);
+    expect(screwsTiltResultsFrom({ results: {} })).toEqual([]);
+    expect(
+      screwsTiltResultsFrom({
+        results: {
+          screw1: { z: 2.36, sign: 'CW', adjust: '00:00', is_base: true },
+          screw2: { z: 'cat', sign: 'CW', adjust: '00:00', is_base: false },
+        },
+      }),
+    ).toEqual([{ id: 'screw1', z: 2.36, sign: 'CW', adjust: '00:00', base: true }]);
   });
 });

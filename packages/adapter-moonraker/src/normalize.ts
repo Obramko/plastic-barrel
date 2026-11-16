@@ -18,6 +18,9 @@ import type {
   PauseCause,
   PrinterFile,
   PrinterSnapshot,
+  ScrewResult,
+  ScrewsTiltConfig,
+  ScrewThread,
   SensorReading,
   SeriesKind,
   SpoolIdentity,
@@ -26,6 +29,7 @@ import type {
   TemperatureSeries,
   ThrottleFlag,
 } from '@plastic-barrel/core';
+import { SCREW_THREADS } from '@plastic-barrel/core';
 
 /** Klipper printer objects as Moonraker reports them: object name → field → value. */
 export type ObjectState = Record<string, Record<string, unknown>>;
@@ -478,7 +482,65 @@ export function capabilitiesFrom(
   if (components.includes('history')) capabilities.add('job_history');
   if (objects.includes('bed_mesh')) capabilities.add('bed_mesh');
   if (objects.some(isBedProbe)) capabilities.add('bed_probe');
+  if (objects.includes('screws_tilt_adjust') || configSections.includes('screws_tilt_adjust')) {
+    capabilities.add('screws_tilt');
+  }
   return capabilities;
+}
+
+/** A screw position as Klipper's config settings hold it: `[30, 30]`, or `30, 30` as written. */
+function screwPosition(value: unknown): { x: number; y: number } | null {
+  const parts = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',').map((part) => (part.trim() === '' ? Number.NaN : Number(part)))
+      : [];
+  const [x, y] = parts.map(num);
+  return parts.length === 2 && x != null && y != null ? { x, y } : null;
+}
+
+/**
+ * The screws of `configfile.settings.screws_tilt_adjust` in Klipper's order, `screw1` up to the first
+ * one missing, and their thread (`CW-M3` unless the section names another). Null without the
+ * section, or with fewer than three screws, which Klipper refuses too.
+ */
+export function screwsTiltConfigFrom(section: unknown): ScrewsTiltConfig | null {
+  if (typeof section !== 'object' || section === null) return null;
+  const fields = section as Record<string, unknown>;
+  const screws: ScrewsTiltConfig['screws'] = [];
+  for (let n = 1; fields[`screw${n}`] !== undefined; n++) {
+    const position = screwPosition(fields[`screw${n}`]);
+    if (position === null) return null;
+    screws.push({ id: `screw${n}`, ...position });
+  }
+  if (screws.length < 3) return null;
+  const named = String(fields.screw_thread ?? '').toUpperCase();
+  const thread = SCREW_THREADS.find((candidate) => candidate === named) ?? 'CW-M3';
+  return { screws, thread: thread as ScrewThread };
+}
+
+/**
+ * The last measurement Klipper keeps in its `screws_tilt_adjust` object, screw by screw in their
+ * order; empty when it holds none. A screw that cannot be read is left out.
+ */
+export function screwsTiltResultsFrom(status: unknown): ScrewResult[] {
+  const results =
+    typeof status === 'object' && status !== null
+      ? (status as Record<string, unknown>).results
+      : undefined;
+  if (typeof results !== 'object' || results === null) return [];
+  return Object.entries(results as Record<string, unknown>)
+    .flatMap(([id, value]): ScrewResult[] => {
+      const fields =
+        typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+      const z = num(fields.z);
+      const sign = fields.sign;
+      if (z === null || (sign !== 'CW' && sign !== 'CCW') || typeof fields.adjust !== 'string') {
+        return [];
+      }
+      return [{ id, z, sign, adjust: fields.adjust, base: fields.is_base === true }];
+    })
+    .sort((a, b) => Number(a.id.replace(/\D/g, '')) - Number(b.id.replace(/\D/g, '')));
 }
 
 /**

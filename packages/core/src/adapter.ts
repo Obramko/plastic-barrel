@@ -7,6 +7,7 @@ import type { LightDriver } from './light/runner.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
 import type { CheckedDeletePath } from './printing/storage-cleanup.ts';
+import type { ScrewResult, ScrewsTiltConfig } from './screws.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
 /** `klipper` restarts the host's program, `firmware` also resets the printer's boards. */
@@ -27,7 +28,9 @@ export type Capability =
   /** The printer has a `bed_mesh` section, so it keeps a mesh of its bed. */
   | 'bed_mesh'
   /** The printer has a probe (a probe, BLTouch, Smart Effector, Beacon, Cartographer, Scanner, eddy-current or load-cell section) to measure its bed. */
-  | 'bed_probe';
+  | 'bed_probe'
+  /** The printer has a `screws_tilt_adjust` section, so it measures how far each bed screw is off. */
+  | 'screws_tilt';
 
 export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
@@ -293,11 +296,11 @@ export interface PrinterAdapter {
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
   /**
-   * Homes every axis unless the printer reports them all homed, through the write guard; resolves
-   * once it is homed. Rejects with the printer's message when the homing fails. Optional, like
+   * Homes every axis unless the printer reports them all homed, or always with `always`, through
+   * the write guard; resolves once it is homed. Rejects with the printer's message when the homing fails. Optional, like
    * `gcodeDirectory`.
    */
-  home?(): Promise<void>;
+  home?(options?: { always?: boolean }): Promise<void>;
   /** Takes a paused job on, as Resume on the printer's screen does. */
   resumePrint?(): Promise<void>;
   /**
@@ -322,6 +325,15 @@ export interface PrinterAdapter {
   level?(command: LevelCommand): Promise<void>;
   /** Probes a new bed mesh. */
   bedMeshCalibrate?(): Promise<void>;
+  /**
+   * Probes the bed over each levelling screw (`SCREWS_TILT_CALCULATE`, no parameters); resolves
+   * once the printer has measured. The printer must be homed.
+   */
+  screwsTilt?(): Promise<void>;
+  /** The printer's bed screws and their thread, as read when Klipper was last ready; null without. */
+  screwsTiltConfig?(): ScrewsTiltConfig | null;
+  /** The last screw measurement Klipper holds, asked of the printer now; empty when none. */
+  screwsTiltResults?(): Promise<ScrewResult[]>;
   /** Writes the Z offset into the probe's or the endstop's position, for `saveConfig`. */
   applyZOffset?(source: 'probe' | 'endstop'): Promise<void>;
   /**
