@@ -130,7 +130,7 @@ class ProjectTest(unittest.TestCase):
         )
 
     def test_the_setting_turns_it_off(self):
-        self.assertEqual(self.agent.get_default_config(), {plugin.SEND_PROJECT: True})
+        self.assertIs(self.agent.get_default_config()[plugin.SEND_PROJECT], True)
         self.agent.save_config(json.dumps({plugin.SEND_PROJECT: False}))
         self.assertEqual(self.send(), 0)
         self.assertEqual(orca.host.the_plater.exports, [])

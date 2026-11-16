@@ -125,12 +125,30 @@ describe('slicer addresses on printer profiles', () => {
       `${location.origin}/slicer/Mn5bVc7xZa9sDf1g/`,
     );
     expect(within(dialog).getByRole('textbox', { name: 'API key' })).toHaveValue(KEY);
-    expect(within(dialog).getAllByRole('button', { name: 'Copy' })).toHaveLength(2);
+    expect(within(dialog).getAllByRole('button', { name: 'Copy' })).toHaveLength(3);
     expect(within(dialog).getByText(/The key is shown only now/)).toBeVisible();
+    const settings = within(dialog).getByRole('textbox', { name: 'Settings for the plugin' });
+    expect(JSON.parse((settings as HTMLTextAreaElement).value)).toEqual({
+      address: `${location.origin}/slicer/Mn5bVc7xZa9sDf1g/`,
+      apiKey: KEY,
+    });
     const created = fetch.calls.find(
       (call) => call.method === 'POST' && call.path === '/api/slicer-endpoints',
     );
     expect(created?.body).toEqual({ printerProfileId: MINI.id });
+  });
+
+  it('showing the address offers plugin settings without the key and says where it goes', async () => {
+    const user = userEvent.setup();
+    renderAt('/printer-models', serveModels(admin));
+    await user.click(await screen.findByRole('button', { name: 'Show the address' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Slicer address for Cat Tower 0.4' });
+    const settings = within(dialog).getByRole('textbox', { name: 'Settings for the plugin' });
+    expect(JSON.parse((settings as HTMLTextAreaElement).value)).toEqual({
+      address: `${location.origin}/slicer/Xy3kP0qWm8sT1aB2/`,
+      apiKey: '',
+    });
+    expect(within(dialog).getByText(/The key is not in these settings/)).toBeVisible();
   });
 
   it('replacing asks first and shows the new key', async () => {

@@ -48,11 +48,20 @@ slicer address for it (personal slicer addresses design) and slices in OrcaSlice
 
 1. In the farm, **Printer models** → "Cat Tower 0.4" → **Show the address**. Next to the address and the
    steps for a plain slicer, the dialog offers **Download the plugin for OrcaSlicer 2.5** and three steps.
-2. In OrcaSlicer, **Plugins** → **Install local plugin**, and pick the downloaded file.
+2. In OrcaSlicer, **Plugins** → **Install local plugin**, pick the downloaded file and restart OrcaSlicer
+   (2.5.1 lists a new agent only after a restart).
 3. **Preferences** → **Developer** → turn on **Use printer agents instead of print hosts**.
 4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "plastic-barrel".
-5. The physical printer keeps the address and key Whiskers already uses. The plugin reads them from there,
-   so there is no new sign-in and no new token.
+5. In the same profile, **Capabilities** → **Configure…** opens the plugin's own settings form (fields
+   **Slicer address**, **Key**, **Send the project with each plate**). Whiskers pastes **Settings for the
+   plugin** from the farm's address dialog, a JSON snippet `{"address": …, "apiKey": …}` that fills both
+   fields, saves the form and the profile. The snippet carries the key only while the dialog shows it.
+6. The first time, OrcaSlicer lists the device with a lock and asks for an access code when Whiskers picks
+   it in the send window; an empty code is fine (OrcaSlicer stores `88888888`), the plugin ignores it.
+
+With the switch in step 3 on, OrcaSlicer 2.5.1 hides the physical printer's host and key, so they cannot
+be the place for the address. A profile that has them from before keeps working: the plugin falls back on
+them when its own settings are empty.
 
 The switch in step 3 is OrcaSlicer's, and it applies to every printer that is not a Bambu Lab one. A printer
 profile that sends straight to its own Moonraker, such as Whiskers's printer at home, must pick OrcaSlicer's
@@ -108,8 +117,7 @@ Whiskers changes nothing. Each Send also saves a copy of the open project, unsav
 sends it after the gcode. It ends up on the version the gcode became, or on the waiting upload, which hands
 it to the version when someone confirms it (project design, "What changes for people", step 4). A plugin
 setting **Send the project with each plate**, on by default **[default]**, turns it off. It is the
-capability's config key `send_project_with_each_plate`, edited in OrcaSlicer's **Plugins** → **Config**
-tab.
+capability's config key `send_project_with_each_plate`, a box in the plugin's settings form.
 
 ## Without the plugin
 
@@ -124,13 +132,49 @@ Bambu Studio and OrcaSlicer before 2.5 keep working as they do.
 The plugin registers one capability, a printer agent with the ID `plastic-barrel` and the display name
 "plastic-barrel" **[default]**.
 
-- **Connection.** When the profile selects the agent, OrcaSlicer passes the physical printer's host, port
-  and key (`PrinterConnectionParams`), but without the path of the host: it reduces the address to
-  `host:port` before it calls the agent (`MachineObject::connect` in OrcaSlicer 2.5.1). So the agent reads
-  `print_host`, `printhost_port` and `printhost_apikey` of the printer profile being edited through
-  `orca.host.preset_bundle()`, and uses the connection parameters only where those are empty. It calls
-  `GET <address>/farm/info` on its own thread and reports the connection as up or failed. It reports one
-  device, named after the profile ("Cat Tower 0.4 on the farm"), so OrcaSlicer has something to send to.
+- **Settings.** The capability's config holds `address`, `apiKey` and `send_project_with_each_plate`
+  (`get_default_config` returns all three, the first two empty). OrcaSlicer keeps a capability's config per
+  printer profile (the profile's override of the global config) and `get_config()` answers the one of the
+  profile being edited, so each profile has its own slicer address. The agent offers its own HTML form for
+  it (`has_config_ui`/`get_config_ui`, saved through `window.orca.saveConfig`); pasting the farm's JSON
+  snippet into either field fills both.
+- **Where the address comes from.** The agent's `address` and `apiKey` first; else the profile's
+  `print_host`, `printhost_port` and `printhost_apikey`, read through `orca.host.preset_bundle()`; the key
+  last from the access code OrcaSlicer passes, unless it is OrcaSlicer's placeholder `88888888`.
+  OrcaSlicer's own host in `PrinterConnectionParams` is useless: it reduces the address to `host:port`
+  (`MachineObject::connect` in OrcaSlicer 2.5.1).
+- **Discovery.** On switching to the agent OrcaSlicer calls `start_discovery` and expects the agent to
+  announce its devices through the SSDP callback; with no physical printer host nothing else creates one.
+  The agent announces one device per slicer address, its id made of the farm's host and the address's
+  code, first named "plastic-barrel (host)" and then, after `farm/info` on its own thread, "Cat Tower 0.4
+  on the farm" or what went wrong ("plastic-barrel: the farm refused the key"). Without a usable address
+  it announces the device `plastic-barrel-setup`, named after the reason ("plastic-barrel: farm address not
+  set"), whose connection fails with the full reason, so the send window says what to do instead of "No
+  available printers". The lifecycle events `PresetSelected` and `PresetSaved` announce again when the
+  address changed. The device's id is the farm's host as OrcaSlicer names a printer host (`host[:port]`),
+  so a device OrcaSlicer already knows there (a physical printer with that host) is taken over with its
+  access code and listed at once. The device names no model (`dev_type` empty): OrcaSlicer compares a
+  device's model with the vendor profile's model id, which a plugin cannot read, and blocks Send on a
+  mismatch, while an unknown model only earns a warning. The plugin's words follow OrcaSlicer's language
+  (`app_info`), not the farm's.
+- **What the send window asks.** Before it lets a file go, OrcaSlicer asks the device for `get_version`
+  and `pushall`; the agent answers both (a version module named "ota" and its idle state), as OrcaSlicer's
+  Moonraker agent does.
+- **Permissions.** OrcaSlicer 2.5.1 keeps a network grant for the exact URL of a `urllib` request but for
+  the host of an `http.client` connection, so the agent uses `http.client`: one answer covers every route.
+  The `.gcode.3mf` it is handed lies in OrcaSlicer's temporary folder (`<tmp>/orcaslicer_<uid>/
+  orcaslicer_model/…`, a new name per run); the agent asks for that folder (`fs_read`, `/*`) when it loads,
+  the only moment OrcaSlicer takes a folder-wide request. Files the agent writes stay in its own folder
+  under OrcaSlicer's data folder, which needs no grant.
+- **Print and Send.** After **Print** OrcaSlicer switches to the Device tab; after **Send** it does not.
+  The guide recommends **Send**.
+- **Access code.** OrcaSlicer lists a LAN device in the send window only with an access code, stored per
+  device and agent, and a Python agent cannot set one. A newly announced device therefore shows with a lock
+  the first time; OrcaSlicer's dialog takes up to 12 letters and digits and stores `88888888` for an empty
+  one. The agent ignores that code; the key comes from its settings.
+- **Connection.** `connect_printer` resolves the address as above, calls `GET <address>/farm/info` on its
+  own thread and reports the connection as up or failed. On success it names the device after the profile
+  ("Cat Tower 0.4 on the farm").
 - **The device's state.** OrcaSlicer's send dialog refuses to send to a device without storage, and drops a
   device that has said nothing for 30 seconds. The agent pushes a minimal idle state with storage
   (`push_status` with `sdcard` and `home_flag`, as OrcaSlicer's Moonraker agent does) on connecting and

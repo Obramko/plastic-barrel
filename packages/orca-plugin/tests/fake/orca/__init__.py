@@ -29,6 +29,14 @@ def request_permissions(**kwargs):
     permission_requests.append(kwargs)
 
 
+class LifecycleEvent:
+    """The application moments a capability hears about (a few of OrcaSlicer's)."""
+
+    ProjectOpened = "ProjectOpened"
+    PresetSelected = "PresetSelected"
+    PresetSaved = "PresetSaved"
+
+
 class _NotificationLevel:
     RegularNotificationLevel = "regular"
     ImportantNotificationLevel = "important"
@@ -128,6 +136,10 @@ class _Host:
         self.ui = _Ui()
         self.bundle = None
         self.the_plater = _Plater()
+        self.app_language = "en_US"
+
+    def app_info(self):
+        return {"version": "2.5.1", "language": self.app_language}
 
     def plater(self):
         return self.the_plater
@@ -149,6 +161,7 @@ def reset():
     host.ui.answer = None
     host.bundle = None
     host.the_plater = _Plater()
+    host.app_language = "en_US"
 
 
 class FakeBundle:

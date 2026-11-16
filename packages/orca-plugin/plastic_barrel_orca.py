@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a plastic-barrel farm through your slicer address, compressed and in parts."
 # author = "plastic-barrel"
-# version = "1.2.0"
+# version = "1.3.0"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -29,15 +29,14 @@ version 3 only (AGPL-3.0-only).
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
 import os
 import queue
 import shutil
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 import webbrowser
 import zipfile
@@ -47,7 +46,7 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "plastic-barrel"
 
@@ -73,8 +72,15 @@ STATUS_SECONDS = 5.0
 GZIP_LEVEL = 6
 # How long the UI thread may take to write the project copy before the send goes on without it.
 EXPORT_SECONDS = 60.0
-# The capability's setting that sends the project with each plate; on unless turned off.
+# The capability's settings, kept per printer profile: the slicer address and its key, and whether
+# the project goes with each plate (on unless turned off).
+ADDRESS = "address"
+API_KEY = "apiKey"
 SEND_PROJECT = "send_project_with_each_plate"
+# The access code OrcaSlicer stores for a printer confirmed with an empty one; it is no farm key.
+PLACEHOLDER_CODE = "88888888"
+# The device announced while the printer profile has no usable farm address.
+SETUP_DEVICE = "plastic-barrel-setup"
 CHUNK_BYTES = 1024 * 1024
 
 STRINGS: dict[str, dict[str, str]] = {
@@ -94,11 +100,35 @@ STRINGS: dict[str, dict[str, str]] = {
         "old_farm": "This farm is older than the plugin: files go uncompressed and in one request.",
         "device": "{profile} on the farm",
         "no_farm": "The farm does not answer at {address}: {reason}",
-        "wrong_key": "The farm refused the address or the key. Check them in the printer settings.",
-        "not_a_farm_address": (
-            "The printer's host is not a farm slicer address. "
-            "Copy the address from the farm's slicer address dialog."
+        "wrong_key": (
+            "The farm refused the address or the key. "
+            "Check them in the plastic-barrel settings of the printer profile."
         ),
+        "not_a_farm_address": (
+            "The address in the printer profile is not a farm slicer address. "
+            "Copy it from the farm's slicer address dialog."
+        ),
+        "no_address": "Paste the farm address and key into the plastic-barrel settings of the printer profile.",
+        "no_key": "The farm key is missing. Paste it into the plastic-barrel settings of the printer profile.",
+        "device_no_address": "plastic-barrel: farm address not set",
+        "device_no_key": "plastic-barrel: farm key not set",
+        "device_not_a_farm_address": "plastic-barrel: not a farm slicer address",
+        "device_refused": "plastic-barrel: the farm refused the key",
+        "device_no_farm": "plastic-barrel: the farm does not answer",
+        "settings_intro": (
+            "Copy the address and the key from the farm: Printer models, Show the address. "
+            "Pasting the whole snippet into either field fills both."
+        ),
+        "settings_address": "Slicer address",
+        "settings_key": "Key",
+        "settings_send_project": "Send the project with each plate",
+        "settings_bad_address": "The address ends with /slicer/ and a code, as the farm shows it.",
+        "settings_save": "Save",
+        "settings_saved": (
+            "Saved. Close this window and save the printer profile; "
+            "the device in the send window then shows how the farm answered."
+        ),
+        "last_check": "Last check: {result}",
         "no_plate_gcode": "The sliced file has no gcode for plate {plate}.",
         "too_many_failures": "The farm stopped answering while the file was on its way: {reason}",
         "sending_project": "Sending the project {percent} %",
@@ -139,11 +169,35 @@ STRINGS: dict[str, dict[str, str]] = {
         "old_farm": "Ця ферма старша за плагін: файли йдуть нестиснутими й одним запитом.",
         "device": "{profile} на фермі",
         "no_farm": "Ферма не відповідає за адресою {address}: {reason}",
-        "wrong_key": "Ферма не прийняла адресу або ключ. Перевірте їх у налаштуваннях принтера.",
-        "not_a_farm_address": (
-            "Адреса принтера не є адресою ферми для слайсера. "
-            "Скопіюйте адресу з вікна адреси для слайсера на фермі."
+        "wrong_key": (
+            "Ферма не прийняла адресу або ключ. "
+            "Перевірте їх у налаштуваннях plastic-barrel профілю принтера."
         ),
+        "not_a_farm_address": (
+            "Адреса в профілі принтера не є адресою ферми для слайсера. "
+            "Скопіюйте її з вікна адреси для слайсера на фермі."
+        ),
+        "no_address": "Вставте адресу ферми й ключ у налаштування plastic-barrel профілю принтера.",
+        "no_key": "Немає ключа ферми. Вставте його в налаштування plastic-barrel профілю принтера.",
+        "device_no_address": "plastic-barrel: адресу ферми не задано",
+        "device_no_key": "plastic-barrel: ключ ферми не задано",
+        "device_not_a_farm_address": "plastic-barrel: це не адреса ферми для слайсера",
+        "device_refused": "plastic-barrel: ферма не прийняла ключ",
+        "device_no_farm": "plastic-barrel: ферма не відповідає",
+        "settings_intro": (
+            "Скопіюйте адресу й ключ на фермі: «Моделі принтерів», «Показати адресу». "
+            "Якщо вставити весь фрагмент у будь-яке поле, заповняться обидва."
+        ),
+        "settings_address": "Адреса для слайсера",
+        "settings_key": "Ключ",
+        "settings_send_project": "Надсилати проєкт із кожною плитою",
+        "settings_bad_address": "Адреса закінчується на /slicer/ і код, як її показує ферма.",
+        "settings_save": "Зберегти",
+        "settings_saved": (
+            "Збережено. Закрийте це вікно й збережіть профіль принтера; "
+            "пристрій у вікні надсилання покаже, що відповіла ферма."
+        ),
+        "last_check": "Остання перевірка: {result}",
         "no_plate_gcode": "У нарізаному файлі немає G-коду для плити {plate}.",
         "too_many_failures": "Ферма перестала відповідати, поки йшов файл: {reason}",
         "sending_project": "Надсилання проєкту {percent} %",
@@ -233,16 +287,14 @@ def address_from(print_host: str, port: str, use_ssl: bool, key: str) -> Address
     return Address(base=base, key=key)
 
 
-Opener = Callable[..., object]
-
-
 class Farm:
-    """The farm's routes under a slicer address."""
+    """The farm's routes under a slicer address. Requests go through http.client rather than
+    urllib: OrcaSlicer 2.5.1 keeps the person's network grant for the exact URL of a urllib
+    request, but for the host of an http.client connection, so one grant covers every route."""
 
-    def __init__(self, address: Address, timeout: float = 60.0, opener: Opener | None = None):
+    def __init__(self, address: Address, timeout: float = 60.0):
         self.address = address
         self.timeout = timeout
-        self._open = opener or urllib.request.urlopen
 
     def _request(
         self,
@@ -257,17 +309,25 @@ class Farm:
             headers["Content-Type"] = content_type
         if length is not None:
             headers["Content-Length"] = str(length)
-        request = urllib.request.Request(
-            self.address.url(path), data=body, headers=headers, method=method
+        url = urllib.parse.urlsplit(self.address.url(path))
+        connection_class = (
+            http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
         )
+        connection = connection_class(url.hostname, url.port, timeout=self.timeout)
+        target = url.path + (f"?{url.query}" if url.query else "")
         try:
-            with self._open(request, timeout=self.timeout) as response:  # type: ignore[attr-defined]
-                raw = response.read()
-        except urllib.error.HTTPError as error:
-            raise farm_error(error.code, error.read()) from None
-        except (urllib.error.URLError, OSError, TimeoutError) as error:
-            reason = getattr(error, "reason", error)
-            raise FarmError(0, None, str(reason)) from None
+            connection.request(method, target, body=body, headers=headers)  # type: ignore[arg-type]
+            response = connection.getresponse()
+            raw = response.read()
+            status, reason = response.status, response.reason
+        except Exception as error:  # noqa: BLE001 - the network, TLS, or OrcaSlicer refusing access
+            raise FarmError(0, None, str(error) or type(error).__name__) from None
+        finally:
+            connection.close()
+        if status >= 400:
+            raise farm_error(status, raw)
+        if status >= 300:
+            raise FarmError(status, None, f"The farm answered {status} {reason}")
         return json.loads(raw) if raw else {}
 
     def _json(self, method: str, path: str, payload: dict) -> dict:
@@ -405,8 +465,10 @@ class Sender:
         sleep: Callable[[float], None] = time.sleep,
         retry_delays: tuple[float, ...] = RETRY_DELAYS,
         poll_seconds: float = POLL_SECONDS,
+        language: str = "en",
     ):
         self.farm = farm
+        self.language = language
         self.work_dir = work_dir
         self.sleep = sleep
         self.retry_delays = retry_delays
@@ -426,7 +488,7 @@ class Sender:
         """Sends the plate's gcode and answers what the farm made of it: the session's ``result``,
         or ``{"kind": "plain"}`` for a farm without sessions (``info`` None). ``fields`` go into the
         session's opening body: the slicer plate and where it goes."""
-        language = (info or {}).get("language", "en")
+        language = self.language
         os.makedirs(self.work_dir, exist_ok=True)
         temp = os.path.join(self.work_dir, f"outgoing-{uuid.uuid4().hex}.tmp")
         try:
@@ -496,7 +558,7 @@ class Sender:
     ) -> dict:
         """Sends a project 3MF as it is (a 3MF is a zip already) to a version or a waiting upload,
         accepting the differences the farm finds; answers the session's ``result``."""
-        language = info.get("language", "en")
+        language = self.language
         opened = self.farm.open_project_session(
             route, {"name": name, "sizeBytes": os.path.getsize(path), "accept": "mismatch"}
         )
@@ -806,6 +868,121 @@ def window_html(language: str, project: str, key: str, lookup: dict) -> str:
     return WINDOW_HTML.replace("__DATA__", blob)
 
 
+SETTINGS_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>
+body{margin:0;padding:18px 20px;background:var(--orca-bg);color:var(--orca-fg);font-family:var(--orca-font);font-size:13px;}
+p{margin:0 0 14px;color:var(--orca-muted);line-height:1.4;}
+label.field{display:block;margin:0 0 12px;}
+label.field span{display:block;margin:0 0 4px;}
+input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--orca-border);border-radius:4px;background:var(--orca-bg);color:var(--orca-fg);font:inherit;}
+label.check{display:flex;gap:8px;align-items:center;margin:4px 0 0;}
+input[type=checkbox]{accent-color:var(--orca-accent);margin:0;}
+.error{color:#e5484d;margin:4px 0 0;}
+.actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:18px;}
+#status{color:var(--orca-muted);}
+button{padding:6px 16px;border-radius:4px;border:1px solid var(--orca-accent);background:var(--orca-accent);color:var(--orca-accent-fg);font:inherit;cursor:pointer;}
+button:disabled{opacity:.5;cursor:default;}
+[hidden]{display:none!important;}
+</style></head><body>
+<script id="pb-data" type="application/json">__DATA__</script>
+<form id="settings" autocomplete="off">
+<p id="intro"></p>
+<p id="last-check" hidden></p>
+<label class="field"><span id="address-label"></span><input type="text" id="address" spellcheck="false" placeholder="https://farm.example/slicer/…">
+<span class="error" id="address-error" hidden></span></label>
+<label class="field"><span id="key-label"></span><input type="password" id="apiKey" spellcheck="false"></label>
+<label class="check"><input type="checkbox" id="send-project"><span id="send-project-label"></span></label>
+<div class="actions"><span id="status" role="status"></span><button type="submit" id="save"></button></div>
+</form>
+<script>
+(function () {
+  var s = JSON.parse(document.getElementById('pb-data').textContent);
+  var address = document.getElementById('address');
+  var key = document.getElementById('apiKey');
+  var sendProject = document.getElementById('send-project');
+  var error = document.getElementById('address-error');
+  var status = document.getElementById('status');
+  var save = document.getElementById('save');
+  var stored = {};
+  var saving = false;
+  document.getElementById('intro').textContent = s.settings_intro;
+  var lastCheck = document.getElementById('last-check');
+  lastCheck.textContent = s.last_check;
+  lastCheck.hidden = s.last_check === '';
+  document.getElementById('address-label').textContent = s.settings_address;
+  document.getElementById('key-label').textContent = s.settings_key;
+  document.getElementById('send-project-label').textContent = s.settings_send_project;
+  save.textContent = s.settings_save;
+  error.textContent = s.settings_bad_address;
+  function valid() {
+    var value = address.value.trim();
+    return value === '' || /^(https?:\\/\\/)?[^\\/\\s]+\\/slicer\\/[^\\/\\s]+\\/?$/.test(value);
+  }
+  function check() {
+    error.hidden = valid();
+    save.disabled = !valid() || window.orca.getContext().readOnly === true;
+  }
+  function pasted(event) {
+    var text = (event.clipboardData || window.clipboardData).getData('text');
+    var snippet = null;
+    try { snippet = JSON.parse(text); } catch (e) { return; }
+    if (!snippet || typeof snippet !== 'object') return;
+    event.preventDefault();
+    if (typeof snippet.address === 'string') address.value = snippet.address.trim();
+    if (typeof snippet.apiKey === 'string' && snippet.apiKey.trim() !== '') key.value = snippet.apiKey.trim();
+    status.textContent = '';
+    check();
+  }
+  address.addEventListener('paste', pasted);
+  key.addEventListener('paste', pasted);
+  address.addEventListener('input', function () { status.textContent = ''; check(); });
+  key.addEventListener('input', function () { status.textContent = ''; });
+  window.orca.onConfig(function (config) {
+    stored = config || {};
+    address.value = typeof stored.address === 'string' ? stored.address : '';
+    key.value = typeof stored.apiKey === 'string' ? stored.apiKey : '';
+    sendProject.checked = stored.send_project_with_each_plate !== false;
+    status.textContent = saving ? s.settings_saved : '';
+    saving = false;
+    check();
+  });
+  document.getElementById('settings').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!valid()) return;
+    var next = {};
+    for (var name in stored) next[name] = stored[name];
+    next.address = address.value.trim();
+    next.apiKey = key.value.trim();
+    next.send_project_with_each_plate = sendProject.checked;
+    saving = true;
+    window.orca.saveConfig(next);
+  });
+})();
+</script></body></html>
+"""
+
+
+def settings_html(language: str, last_check: str | None = None) -> str:
+    """The form that edits the agent's settings in a printer profile, in OrcaSlicer's theme, with
+    how the last look at the farm went."""
+    strings = STRINGS.get(language, STRINGS["en"])
+    data = {k: strings.get(k, STRINGS["en"][k]) for k in STRINGS["en"] if k.startswith("settings_")}
+    data["last_check"] = (
+        "" if last_check is None else text(language, "last_check", result=last_check)
+    )
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return SETTINGS_HTML.replace("__DATA__", blob)
+
+
+def device_id(address: Address | None) -> str:
+    """The id of the device a slicer address stands for: the farm's host as OrcaSlicer names a
+    printer host (``host[:port]``). A device OrcaSlicer already knows under that id keeps its
+    access code when the agent takes it over, so it is listed in the send window at once."""
+    if address is None:
+        return SETUP_DEVICE
+    return urllib.parse.urlsplit(address.base).netloc
+
+
 def project_route(result: dict) -> str | None:
     """Where the project of a send goes: the version the gcode became or already was, or the
     waiting upload; None when the farm named neither."""
@@ -833,13 +1010,12 @@ def session_fields(answer: dict) -> dict:
     }
 
 
-def preset_print_host() -> tuple[str, str, str]:
-    """The print host, port and key of the printer profile being edited, read from OrcaSlicer:
-    OrcaSlicer drops the path of the host before it calls the agent."""
+def preset_values(*keys: str) -> tuple[str, ...]:
+    """Settings of the printer profile being edited, read from OrcaSlicer; empty when unknown."""
     try:
         bundle = orca.host.preset_bundle()
     except Exception:  # noqa: BLE001 - no GUI yet, or the API changed
-        return "", "", ""
+        return tuple("" for _ in keys)
 
     def value(key: str) -> str:
         for read in (
@@ -854,7 +1030,34 @@ def preset_print_host() -> tuple[str, str, str]:
                 return found
         return ""
 
-    return value("print_host"), value("printhost_port"), value("printhost_apikey")
+    return tuple(value(key) for key in keys)
+
+
+def preset_print_host() -> tuple[str, str, str]:
+    """The print host, port and key of the printer profile being edited: OrcaSlicer drops the path
+    of the host before it calls the agent."""
+    host, port, key = preset_values("print_host", "printhost_port", "printhost_apikey")
+    return host, port, key
+
+
+
+def orca_temp_folder(
+    environment: dict | None = None, uid: int | None = None, windows: bool | None = None
+) -> str:
+    """The folder where OrcaSlicer keeps its working copy of a project, the `.gcode.3mf` it hands
+    the agent included: the system's temporary folder as Boost finds it, per user outside
+    Windows (`per_user_temp_dir` and `Model::get_backup_path` in OrcaSlicer 2.5.1). Found without
+    tempfile.gettempdir(), which writes a probe file, and so would ask for a permission itself."""
+    environment = os.environ if environment is None else environment
+    windows = os.name == "nt" if windows is None else windows
+    if windows:
+        base = environment.get("TMP") or environment.get("TEMP") or environment.get("USERPROFILE") or "C:\\Windows\\Temp"
+        return f"{base.rstrip(chr(92)).rstrip('/')}/orcaslicer_model"
+    base = next(
+        (environment[k] for k in ("TMPDIR", "TMP", "TEMP", "TEMPDIR") if environment.get(k)), "/tmp"
+    )
+    uid = os.getuid() if uid is None else uid
+    return f"{base.rstrip('/')}/orcaslicer_{uid}/orcaslicer_model"
 
 
 class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
@@ -867,11 +1070,16 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         self.dev_id = ""
         self.address: Address | None = None
         self.address_problem: str | None = None
+        # The address (or the reason there is none) the device was last announced for.
+        self.discovered: tuple[Address | None, str | None] | None = None
         self.info: dict | None = None
         self.old_farm = False
         self.connected = False
         self.told_newer = False
         self.told_old_farm = False
+        self.app_language = "en"
+        # How the last look at the farm went, as the device is named; shown in the settings form.
+        self.last_check: str | None = None
         self.lock = threading.Lock()
         self.jobs: queue.Queue = queue.Queue()
         self.worker: threading.Thread | None = None
@@ -891,15 +1099,48 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         return AGENT_NAME
 
     def get_default_config(self):
-        return {SEND_PROJECT: True}
+        return {ADDRESS: "", API_KEY: "", SEND_PROJECT: True}
 
-    def send_project_enabled(self) -> bool:
-        """The setting **Send the project with each plate**, on unless the person turned it off."""
+    def has_config_ui(self):
+        return True
+
+    def get_config_ui(self):
+        self._read_app_language()
+        return settings_html(self.language(), self.last_check)
+
+    def settings(self) -> dict:
+        """The agent's settings in the printer profile being edited; empty when it has none."""
         try:
             config = json.loads(self.get_config())
         except Exception:  # noqa: BLE001 - no stored config, or a host without the call
-            return True
-        return not isinstance(config, dict) or config.get(SEND_PROJECT, True) is not False
+            return {}
+        return config if isinstance(config, dict) else {}
+
+    def send_project_enabled(self) -> bool:
+        """The setting **Send the project with each plate**, on unless the person turned it off."""
+        return self.settings().get(SEND_PROJECT, True) is not False
+
+    def resolve(self, access_code: str = "") -> tuple[Address | None, str | None]:
+        """The farm's slicer address and key: the agent's settings in the printer profile, else the
+        physical printer's host and key, else the access code the person gave OrcaSlicer. Answers
+        the reason instead when there is no usable address."""
+        settings = self.settings()
+        print_host, port, preset_key = self.read_print_host()
+        configured = str(settings.get(ADDRESS) or "").strip()
+        key = str(settings.get(API_KEY) or "").strip() or preset_key.strip()
+        if key == "" and access_code != PLACEHOLDER_CODE:
+            key = access_code.strip()
+        if configured != "":
+            address = address_from(configured, "", False, key)
+        elif print_host.strip() != "":
+            address = address_from(print_host, port, False, key)
+        else:
+            return None, "no_address"
+        if address is None:
+            return None, "not_a_farm_address"
+        if address.key == "":
+            return None, "no_key"
+        return address, None
 
     def get_agent_info(self):
         return orca.printer_agent.AgentInfo(
@@ -971,7 +1212,16 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         self._on_main(push)
 
     def language(self) -> str:
-        return (self.info or {}).get("language", "en")
+        """OrcaSlicer's own language: the plugin's words appear in OrcaSlicer's windows."""
+        return self.app_language
+
+    def _read_app_language(self) -> None:
+        """Notes OrcaSlicer's language; OrcaSlicer answers this on the UI thread only."""
+        try:
+            code = str(orca.host.app_info().get("language", ""))
+        except Exception:  # noqa: BLE001 - off the UI thread, or a host without the call
+            return
+        self.app_language = "uk" if code.lower().startswith("uk") else "en"
 
     # ---- threads -------------------------------------------------------------------------------
 
@@ -1004,6 +1254,11 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         while not self.stopping.wait(STATUS_SECONDS):
             if self.connected:
                 self._push_status()
+            # The settings form saves into the profile only when its window closes, and OrcaSlicer
+            # says nothing then: read the settings again on the UI thread.
+            queue_on_main = self.callbacks.get("queue_on_main")
+            if callable(queue_on_main):
+                queue_on_main(lambda: self._discover(force=False))
 
     def _in_worker(self, work: Callable[[], object]) -> None:
         """Runs `work` on the plugin's thread, or right here without one."""
@@ -1015,22 +1270,92 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
     # ---- discovery and connection --------------------------------------------------------------
 
     def start_discovery(self, start, sending):
+        """OrcaSlicer asks for the agent's devices when it switches to the agent: the one device of
+        the printer profile's farm address, or one that says what is missing."""
         if start:
-            self._announce()
+            self._discover(force=True)
         return True
 
+    def on_lifecycle_event(self, event, ctx):
+        """Another printer profile, or the same one saved with other settings, may name another
+        farm address."""
+        events = getattr(orca, "LifecycleEvent", None)
+        if events is not None and event in (
+            getattr(events, "PresetSelected", None),
+            getattr(events, "PresetSaved", None),
+        ):
+            self._discover(force=False)
+
+    def _discover(self, force: bool) -> None:
+        """Announces the device of the farm address in the settings, read here on the UI thread,
+        then names it after the farm's answer on the plugin's thread."""
+        self._read_app_language()
+        address, problem = self.resolve()
+        if not force and self.discovered == (address, problem):
+            return
+        self.discovered = (address, problem)
+        dev_id = device_id(address)
+        self._ensure_threads()
+        if self.dev_id != "" and self.dev_id == dev_id and self.address != address:
+            # The connected device now stands for another profile's address: send there.
+            self.address, self.address_problem = address, problem
+            self.connected = False
+            self._in_worker(self._check_connection)
+        if address is None:
+            self.last_check = text(self.language(), f"device_{problem}")
+            self._emit_device(dev_id, dev_id, self.last_check)
+            return
+        host = urllib.parse.urlsplit(address.base).netloc
+        self._emit_device(dev_id, host, f"{AGENT_NAME} ({host})")
+        if self.worker is not None and self.worker.is_alive():
+            self.jobs.put(lambda: self._name_device(dev_id, host, address))
+
+    def _name_device(self, dev_id: str, host: str, address: Address) -> None:
+        """Names the device after the farm's answer. A farm that does not answer is asked again for
+        half a minute: OrcaSlicer refuses the first request off its UI thread while it asks the
+        person whether the plugin may reach the farm."""
+        for delay in (*RETRY_DELAYS[:5], None):
+            name, answered = self._device_name(address)
+            if self.discovered != (address, None):
+                return
+            self.last_check = name
+            self._emit_device(dev_id, host, name)
+            if answered or delay is None or self.stopping.wait(delay):
+                return
+
+    def _device_name(self, address: Address) -> tuple[str, bool]:
+        """The device's name after asking the farm, the printer profile or what went wrong, and
+        whether the farm answered at all."""
+        try:
+            info = self.make_farm(address).info()
+        except FarmError as error:
+            if error.status == 404:
+                return f"{AGENT_NAME} ({urllib.parse.urlsplit(address.base).netloc})", True
+            if error.status == 403:
+                return text(self.language(), "device_refused"), True
+            return text(self.language(), "device_no_farm"), False
+        profile = (info.get("profile") or {}).get("name") if isinstance(info, dict) else None
+        return text(self.language(), "device", profile=profile or AGENT_NAME), True
+
     def _announce(self) -> None:
+        """Names the connected device after the farm's printer profile."""
         if self.dev_id == "":
             return
         profile = (self.info or {}).get("profile", {}).get("name") or AGENT_NAME
+        self._emit_device(self.dev_id, self.dev_id, text(self.language(), "device", profile=profile))
+
+    def _emit_device(self, dev_id: str, dev_ip: str, name: str) -> None:
         self._emit(
             "ssdp",
             json.dumps(
                 {
-                    "dev_id": self.dev_id,
-                    "dev_name": text(self.language(), "device", profile=profile),
-                    "dev_ip": self.dev_id,
-                    "dev_type": AGENT_NAME,
+                    "dev_id": dev_id,
+                    "dev_name": name,
+                    "dev_ip": dev_ip,
+                    # No model: OrcaSlicer matches a device's model against the vendor profile's
+                    # model id, which a plugin cannot read, and blocks Send on a mismatch, while an
+                    # unknown model only earns a warning.
+                    "dev_type": "",
                     "dev_signal": "0",
                     "connect_type": "lan",
                     "bind_state": "free",
@@ -1049,13 +1374,12 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
 
     def connect_printer(self, params):
         """Reads the slicer address from the printer profile and asks the farm about it on the
-        plugin's thread; the answer arrives through the connection callback."""
+        plugin's thread; the answer arrives through the connection callback. OrcaSlicer's own host
+        and port in `params` lack the address's path, so they are no use here."""
         self.dev_id = params.dev_id
         self.connected = False
-        print_host, port, key = self.read_print_host()
-        key = key or params.password
-        self.address = address_from(print_host or params.host, port or params.port, params.use_ssl, key)
-        self.address_problem = None if self.address is not None else "not_a_farm_address"
+        self._read_app_language()
+        self.address, self.address_problem = self.resolve(params.password)
         self._ensure_threads()
         self._in_worker(self._check_connection)
         return SUCCESS
@@ -1082,7 +1406,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
     def refresh_info(self) -> str | None:
         """Asks the farm for `farm/info`; answers None when the address works, else why not."""
         if self.address is None:
-            return text(self.language(), "not_a_farm_address")
+            return text(self.language(), self.address_problem or "not_a_farm_address")
         try:
             self.info = self.make_farm(self.address).info()
             self.old_farm = False
@@ -1117,6 +1441,10 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
                 "sdcard": True,
                 "home_flag": has_storage_normal << 8,
                 "support_send_to_sd": True,
+                "nozzle_temp_range": [100, 370],
+                "bed_temp_range": [0, 120],
+                "support_bed_leveling": 0,
+                "sequence_id": "0",
             }
         }
         self._emit("local_message", self.dev_id, json.dumps(payload))
@@ -1230,7 +1558,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         farm = self.make_farm(self.address)
         fields = {} if self.old_farm else self._where(farm, source, plate, name, project, stop)
         progress = lambda message, percent: events.put(("progress", (message, percent)))  # noqa: E731
-        sender = Sender(farm, self.work_dir, sleep=self.sleep)
+        sender = Sender(farm, self.work_dir, sleep=self.sleep, language=self.language())
         sends_project = not self.old_farm and self.info is not None and self.send_project_enabled()
         exported: tuple[str | None, str | None] = (None, None)
         try:
@@ -1389,9 +1717,34 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
     # ---- what a farm has not: commands, binding, certificates ----------------------------------
 
     def send_message(self, dev_id, json_str, qos, flag):
-        return ERR_NOT_SUPPORTED
+        return self._answer(dev_id, json_str)
 
     def send_message_to_printer(self, dev_id, json_str, qos, flag):
+        return self._answer(dev_id, json_str)
+
+    def _answer(self, dev_id: str, json_str: str) -> int:
+        """Answers what OrcaSlicer asks a device before its send window lets a file go: the
+        firmware version and the full state. There is no printer behind the device for the rest."""
+        try:
+            message = json.loads(json_str)
+        except (TypeError, ValueError):
+            return ERR_NOT_SUPPORTED
+        if not isinstance(message, dict):
+            return ERR_NOT_SUPPORTED
+        if (message.get("info") or {}).get("command") == "get_version":
+            answer = {
+                "info": {
+                    "command": "get_version",
+                    "sequence_id": str(message["info"].get("sequence_id", "0")),
+                    "result": "success",
+                    "module": [{"name": "ota", "sw_ver": VERSION, "product_name": AGENT_NAME}],
+                }
+            }
+            self._emit("local_message", dev_id, json.dumps(answer))
+            return SUCCESS
+        if (message.get("pushing") or {}).get("command") == "pushall":
+            self._push_status()
+            return SUCCESS
         return ERR_NOT_SUPPORTED
 
     def bind_detect(self, dev_ip, sec_link, detect):
@@ -1422,5 +1775,5 @@ class PlasticBarrelPlugin(orca.base):
     def register_capabilities(self):
         # The sends run on the plugin's own thread; asking once at the start spares a refused first
         # send when OrcaSlicer would otherwise ask on a job thread.
-        orca.request_permissions(threading=True)
+        orca.request_permissions(threading=True, fs_read=[orca_temp_folder() + "/*"])
         orca.register_capability(PlasticBarrelAgent)

@@ -82,7 +82,26 @@ class AgentTest(unittest.TestCase):
         orca.permission_requests.clear()
         plugin.PlasticBarrelPlugin().register_capabilities()
         self.assertEqual(orca.capabilities, [plugin.PlasticBarrelAgent])
-        self.assertEqual(orca.permission_requests, [{"threading": True}])
+        # The sliced file OrcaSlicer hands over lies in its own temporary folder, a new name each
+        # time: one grant for the folder spares a refused send for every new file.
+        self.assertEqual(
+            orca.permission_requests,
+            [{"threading": True, "fs_read": [plugin.orca_temp_folder() + "/*"]}],
+        )
+
+    def test_orcaslicer_keeps_its_working_files_in_a_folder_per_user(self):
+        environment = {"TMPDIR": "/var/tmp/whiskers"}
+        self.assertEqual(
+            plugin.orca_temp_folder(environment, uid=1000, windows=False),
+            "/var/tmp/whiskers/orcaslicer_1000/orcaslicer_model",
+        )
+        self.assertEqual(
+            plugin.orca_temp_folder({}, uid=501, windows=False), "/tmp/orcaslicer_501/orcaslicer_model"
+        )
+        self.assertEqual(
+            plugin.orca_temp_folder({"TMP": "C:\\Temp"}, uid=None, windows=True),
+            "C:\\Temp/orcaslicer_model",
+        )
         info = self.agent.get_agent_info()
         self.assertEqual((info.id, info.name, info.version), ("plastic-barrel", "plastic-barrel", plugin.VERSION))
 
@@ -184,8 +203,9 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(os.listdir(self.agent.work_dir), [])
         self.assertEqual(self.notifications(), [])
 
-    def test_strings_follow_the_farm_language(self):
-        self.farm.language = "uk"
+    def test_strings_follow_orcaslicer_not_the_farm(self):
+        self.farm.language = "en"
+        orca.host.app_language = "uk_UA"
         self.connect()
         self.send()
         self.assertEqual(self.notifications(), ["Чекає на фермі: Cat wand.gcode"])
@@ -221,6 +241,12 @@ class AgentTest(unittest.TestCase):
             self.notifications(),
             ["This farm is older than the plugin: files go uncompressed and in one request."],
         )
+
+    def test_an_english_slicer_hears_english_from_a_ukrainian_farm(self):
+        self.farm.language = "uk"
+        self.connect()
+        self.send()
+        self.assertEqual(self.notifications(), ["Waiting on the farm: Cat wand.gcode"])
 
 
 def plugin_segment():

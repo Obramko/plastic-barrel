@@ -7897,12 +7897,16 @@ msgid "in no queue"
 msgstr "in no queue"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In OrcaSlicer, open Plugins, choose Install local plugin and pick the downloaded file."
-msgstr "In OrcaSlicer, open Plugins, choose Install local plugin and pick the downloaded file."
+msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
+msgstr "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Preferences, Developer, turn on Use printer agents instead of print hosts."
 msgstr "In Preferences, Developer, turn on Use printer agents instead of print hosts."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
+msgstr "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
 
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³"
@@ -7938,8 +7942,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "In the Print dialog this plate shows under “No product”."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. The address and key above stay where they are."
-msgstr "In the printer profile for {profileName}, set Printer agent to plastic-barrel. The address and key above stay where they are."
+msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
+msgstr "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
 
 #: src/features/files/VersionProject.tsx
 msgid "In the project"
@@ -14395,6 +14399,10 @@ msgstr "Settings changed on single objects in the slicer, such as a brim or supp
 msgid "Settings for all blocks"
 msgstr "Settings for all blocks"
 
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "Settings for the plugin"
+msgstr "Settings for the plugin"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Settings of {name}"
@@ -16104,6 +16112,10 @@ msgstr "The host, the drivers, Klipper and Moonraker, the bed"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 msgstr "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "The key is not in these settings: the farm showed it only once. Type it into the key field of the plugin's settings, or replace the key to get settings with it."
+msgstr "The key is not in these settings: the farm showed it only once. Type it into the key field of the plugin's settings, or replace the key to get settings with it."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."

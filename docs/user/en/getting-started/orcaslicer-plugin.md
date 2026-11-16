@@ -22,19 +22,44 @@ and OrcaSlicer before 2.5 keep sending through the address without a plugin.
 
 1. In the manager, open **Printer models**, find the profile "Cat Tower 0.4" and press **Show the address**.
    Press **Download the plugin for OrcaSlicer 2.5**. You get one file, `plastic_barrel_orca.py`.
-2. In OrcaSlicer, open **Plugins**, choose **Install local plugin** and pick that file. OrcaSlicer asks once
-   whether the plugin may start threads: say yes, since it sends files on a thread of its own.
+2. In OrcaSlicer, open **Plugins**, choose **Install local plugin** and pick that file, then restart
+   OrcaSlicer: the plugin's printer agent shows up only after a restart. When it loads the plugin,
+   OrcaSlicer asks once whether it may start threads and read OrcaSlicer's own temporary folder: say yes,
+   since it sends files on a thread of its own and reads the sliced file OrcaSlicer leaves there. If you
+   say no, OrcaSlicer does not load the plugin.
 3. In **Preferences**, **Developer**, turn on **Use printer agents instead of print hosts**.
-4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "plastic-barrel". The field is in the
-   advanced view of **Basic information**. Keep the physical printer's host and API key as they are: the
-   plugin reads the slicer address and the key from there.
+4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "plastic-barrel" and save the profile.
+   The field is in the advanced view of **Basic information**.
+5. In the same profile, press **Configure…** next to **Capabilities**. The window shows the plugin's
+   settings: **Slicer address**, **Key** and **Send the project with each plate**. In the manager's address
+   dialog, copy **Settings for the plugin** and paste them into **Slicer address**: that fills both fields.
+   Press **Save**, close the window and save the profile again.
 
-The switch in step 3 is OrcaSlicer's, and it applies to every printer that is not a Bambu Lab one. A
-printer profile that sends straight to a printer's own Moonraker needs **Printer agent** set to
-"Moonraker", or its **Send** stops working: OrcaSlicer's default agent for such printers sends nothing.
+The address dialog shows the key only right after the address was made or its key was replaced. Later,
+**Settings for the plugin** come without it: type the key you kept into **Key**, or replace the key and
+copy the settings again.
 
-When OrcaSlicer connects, the **Device** tab shows one device, "Cat Tower 0.4 on the farm". It shows no
-temperatures or progress: the address stands for a printer profile, not for one printer.
+With the switch in step 3 on, OrcaSlicer hides the physical printer's host and API key. A profile that
+already has them keeps working: when the plugin's settings are empty, it reads the slicer address and the
+key from there.
+
+The switch is OrcaSlicer's, and it applies to every printer that is not a Bambu Lab one. A printer profile
+that sends straight to a printer's own Moonraker needs **Printer agent** set to "Moonraker", or its **Send**
+stops working: OrcaSlicer's default agent for such printers sends nothing.
+
+The printer list of OrcaSlicer's send window then has one device, "Cat Tower 0.4 on the farm". The first
+time the plugin reaches the farm, OrcaSlicer asks whether it may connect to the farm's host: say yes. The
+answer covers every request to that host.
+
+When the profile had a physical printer with the same farm address before, the device is in the list at
+once. Otherwise OrcaSlicer may first show it on the **Device** tab among other devices with a lock and ask
+for an access code when you pick it: leave the field empty and press **Confirm**. The farm key stays in
+the plugin's settings; OrcaSlicer's access code is for its own printers and the plugin does not use it.
+
+The send window warns that the printer's model is unknown and its compatibility cannot be checked. That
+is expected: the device stands for a printer profile on the farm, not for one printer, and the farm checks
+what fits. For the same reason the **Device** tab shows no temperatures or progress for it, and fills the
+empty places with OrcaSlicer's Bambu Lab pictures.
 
 ## What Send does
 
@@ -51,14 +76,17 @@ view says which way it went:
   of version 3;
 - "This is version 3 of Wand handles x4 already" when the manager has these exact bytes.
 
-**Print** does the same and marks the upload "Upload and print". Nothing starts on a printer.
+**Print** does the same and marks the upload "Upload and print". Nothing starts on a printer. After
+**Print**, OrcaSlicer switches to the **Device** tab, which has nothing to show for the farm; after
+**Send** it stays where it was, so **Send** is the one to use.
 
 When the manager refuses the file, OrcaSlicer's send window shows the manager's reason, for example that the
 file is larger than the farm setting `gcodeMaxMiB` allows. When the network drops a part, the plugin waits and goes on from where the farm's copy
 stopped, for up to ten tries in a row. **Cancel** stops between parts; the manager forgets the half-sent
 file an hour later.
 
-The plugin's notifications follow the language you set in the manager, English or Ukrainian.
+The plugin's words in OrcaSlicer (its settings, its device, the send progress and its notifications)
+follow OrcaSlicer's language: Ukrainian when OrcaSlicer is in Ukrainian, English otherwise.
 
 ## Where a plate goes
 
@@ -123,8 +151,8 @@ when someone links the file (see the plate version's **Project**). OrcaSlicer's 
 "Sending the project 40 %" after the gcode. A version that has a project already keeps it.
 
 When the copy cannot be saved or sent, the gcode stays as it is and a notification says "Sent the file;
-the project was not sent", with the reason. To send the gcode alone, open **Plugins**, the plugin's
-**Config** tab, and set `send_project_with_each_plate` to `false`.
+the project was not sent", with the reason. To send the gcode alone, untick **Send the project with each
+plate** in the plugin's settings (step 5 of [Install it](#install-it)).
 
 ## Updating
 
@@ -135,11 +163,17 @@ uncompressed and in one request, as OrcaSlicer would without it, and says so onc
 
 ## When it does not connect
 
-- "The printer's host is not a farm slicer address": the physical printer's host must be the whole
-  address, with `/slicer/…` at the end, as the address dialog shows it.
-- "The farm refused the address or the key": the key was replaced, or your account lost the `files.upload`
-  permission. Paste the current key into the physical printer.
-- "The farm does not answer": OrcaSlicer cannot reach the manager at that address.
+When the plugin cannot reach the farm, its device says why instead of the profile's name, and picking it
+in the send window shows the full reason:
+
+- "plastic-barrel: farm address not set": the plugin's settings have no address, and the profile has no
+  physical printer host either. Paste **Settings for the plugin** as in step 5.
+- "plastic-barrel: farm key not set": the address is there, the key is not. Type it into **Key**.
+- "plastic-barrel: not a farm slicer address": the address must be the whole one, with `/slicer/…` at the
+  end, as the address dialog shows it.
+- "plastic-barrel: the farm refused the key": the key was replaced, or your account lost the
+  `files.upload` permission. Put the current key into the plugin's settings.
+- "plastic-barrel: the farm does not answer": OrcaSlicer cannot reach the manager at that address.
 
 OrcaSlicer writes what its plugins do to `log/python_*.log` in its configuration folder.
 

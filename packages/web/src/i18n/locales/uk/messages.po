@@ -7897,12 +7897,16 @@ msgid "in no queue"
 msgstr "у жодній черзі"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In OrcaSlicer, open Plugins, choose Install local plugin and pick the downloaded file."
-msgstr "В OrcaSlicer відкрийте «Plugins», виберіть «Install local plugin» і вкажіть завантажений файл."
+msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
+msgstr "В OrcaSlicer відкрийте «Plugins», виберіть «Install local plugin», вкажіть завантажений файл і перезапустіть OrcaSlicer."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Preferences, Developer, turn on Use printer agents instead of print hosts."
 msgstr "У «Preferences», розділ «Developer», увімкніть «Use printer agents instead of print hosts»."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
+msgstr "У вікні надсилання виберіть «{profileName} на фермі». Якщо OrcaSlicer попросить код доступу, залиште поле порожнім і підтвердьте."
 
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³"
@@ -7938,8 +7942,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. The address and key above stay where they are."
-msgstr "У профілі принтера для {profileName} виберіть у полі «Printer agent» значення plastic-barrel. Адреса й ключ вище лишаються на своїх місцях."
+msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
+msgstr "У профілі принтера для {profileName} виберіть у полі «Printer agent» значення plastic-barrel. Натисніть «Configure» біля «Capabilities», вставте налаштування нижче в поле адреси, збережіть їх і збережіть профіль."
 
 #: src/features/files/VersionProject.tsx
 msgid "In the project"
@@ -14395,6 +14399,10 @@ msgstr "Налаштувань, змінених у слайсері на окр
 msgid "Settings for all blocks"
 msgstr "Налаштування для всіх блокувань"
 
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "Settings for the plugin"
+msgstr "Налаштування для плагіна"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Налаштування {name}"
@@ -16104,6 +16112,10 @@ msgstr "Хост, драйвери, Klipper і Moonraker, стіл"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 msgstr "Значки біля назви показують, де можна змінити налаштування: від усієї ферми до окремого принтера чи людини. Нижчий рівень має перевагу над вищим."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "The key is not in these settings: the farm showed it only once. Type it into the key field of the plugin's settings, or replace the key to get settings with it."
+msgstr "Ключа в цих налаштуваннях немає: ферма показала його лише один раз. Введіть його в поле ключа в налаштуваннях плагіна або замініть ключ, щоб отримати налаштування з ним."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."

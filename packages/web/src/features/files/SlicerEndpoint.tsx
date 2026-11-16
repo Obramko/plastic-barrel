@@ -80,7 +80,13 @@ function AddressDialog({
           {t`The key was shown when the address was made. If no slicer has it any more, replace it.`}
         </p>
       )}
-      <OrcaPlugin profileName={profileName} />
+      {shown !== null && (
+        <OrcaPlugin
+          profileName={profileName}
+          address={addressOf(shown.endpoint)}
+          apiKey={shown.key}
+        />
+      )}
       <div className="flex justify-end">
         <Button variant="brass" onPress={onClose}>
           <Trans>Done</Trans>
