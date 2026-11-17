@@ -193,6 +193,14 @@ const USER_FIELDS = {
       'How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a ' +
       'surface. A person’s own; the farm has no value.',
   },
+  wakeOnFailure: {
+    type: 'string',
+    enum: choices('wakeOnFailure'),
+    description:
+      'Whether a stopped or lost print reaches the person’s private chats at once while nobody is ' +
+      'on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm ' +
+      'has no value.',
+  },
   displayStylePhone: {
     type: 'string',
     enum: DISPLAY_STYLES,
@@ -350,6 +358,12 @@ const FARM_FIELDS = {
     ...bounds('leftOnWarnMin'),
     description:
       'How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off.',
+  },
+  pausedHotNozzle: {
+    type: 'string',
+    enum: choices('pausedHotNozzle'),
+    description:
+      'What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.',
   },
   bedCheck: {
     type: 'string',
@@ -988,6 +1002,7 @@ const AllSettings = Type.Object({
   linkLossIdleS: field('linkLossIdleS'),
   linkLossPrintingMin: field('linkLossPrintingMin'),
   leftOnWarnMin: field('leftOnWarnMin'),
+  pausedHotNozzle: field('pausedHotNozzle'),
   bedCheck: field('bedCheck'),
   bedAutoMeasure: field('bedAutoMeasure'),
   bedLimitMm: field('bedLimitMm'),
@@ -1024,6 +1039,7 @@ const AllSettings = Type.Object({
   displayPlacesPhone: field('displayPlacesPhone'),
   displaySortPhone: field('displaySortPhone'),
   bedMeshView: field('bedMeshView'),
+  wakeOnFailure: field('wakeOnFailure'),
   conditionColumns: field('conditionColumns'),
   conditionSort: field('conditionSort'),
   attentionGroupOrder: field('attentionGroupOrder'),
@@ -1119,6 +1135,7 @@ const FARM_ONLY = [
   'linkLossIdleS',
   'linkLossPrintingMin',
   'leftOnWarnMin',
+  'pausedHotNozzle',
   'bedCheck',
   'bedAutoMeasure',
   'bedLimitMm',
@@ -1210,6 +1227,7 @@ const PERSONAL = [
   'displaySortComputer',
   'displaySortPhone',
   'bedMeshView',
+  'wakeOnFailure',
   'conditionColumns',
   'conditionSort',
 ] as const satisfies readonly SettingKey[];
@@ -1257,6 +1275,7 @@ const AllChanges = Type.Object({
   linkLossIdleS: nullable('linkLossIdleS'),
   linkLossPrintingMin: nullable('linkLossPrintingMin'),
   leftOnWarnMin: nullable('leftOnWarnMin'),
+  pausedHotNozzle: nullable('pausedHotNozzle'),
   bedCheck: nullable('bedCheck'),
   bedAutoMeasure: nullable('bedAutoMeasure'),
   bedLimitMm: nullable('bedLimitMm'),
@@ -1293,6 +1312,7 @@ const AllChanges = Type.Object({
   displayPlacesPhone: nullable('displayPlacesPhone'),
   displaySortPhone: nullable('displaySortPhone'),
   bedMeshView: nullable('bedMeshView'),
+  wakeOnFailure: nullable('wakeOnFailure'),
   conditionColumns: nullable('conditionColumns'),
   conditionSort: nullable('conditionSort'),
   attentionGroupOrder: nullable('attentionGroupOrder'),

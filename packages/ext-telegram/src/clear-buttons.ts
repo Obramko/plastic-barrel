@@ -53,11 +53,13 @@ export function notifierOutbox(
           },
         };
   return {
-    // A message that must ring through quiet hours says so; otherwise quiet hours decide.
-    send: (address, message, rows, ring) =>
+    // A message that must ring through quiet hours says so, and one for the dispatcher without a
+    // sound says that; otherwise quiet hours decide.
+    send: (address, message, rows, ring, silent) =>
       api.sendMessage(address, message, {
         ...markup(rows),
         ...(ring === true ? { disable_notification: false } : {}),
+        ...(silent === true && ring !== true ? { disable_notification: true } : {}),
       }),
     // An edit without a keyboard takes the old one off, which is what an empty `rows` means.
     edit: (address, messageId, message, rows) =>

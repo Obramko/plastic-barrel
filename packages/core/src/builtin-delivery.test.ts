@@ -91,14 +91,16 @@ describe('planDelivery', () => {
 });
 
 describe('the camera light permissions', () => {
-  it('an install that was delivered the old defaults gets the new light permissions added and the kiosk role', () => {
+  it('an install that was delivered the old defaults gets the new light permissions added, and the kiosk and dispatcher roles', () => {
     const record: DeliveryRecord = {
       admin: [],
       operator: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
       viewer: ['notifications.view', 'printers.view'],
     };
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
-    expect(plan.create.map((role) => role.name)).toEqual(['kiosk']);
+    // A built-in role a later version brings is delivered to an old install, holding nobody until
+    // an admin gives it to someone (notifications plan R7).
+    expect(plan.create.map((role) => role.name)).toEqual(['dispatcher', 'kiosk']);
     expect(plan.add).toEqual([
       {
         name: 'operator',

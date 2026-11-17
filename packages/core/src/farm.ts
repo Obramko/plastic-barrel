@@ -66,7 +66,7 @@ import {
   type UploadNotice,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
-import { isLeftOn, stepLeftOn } from './left-on.ts';
+import { isLeftOn, pausedNozzleC, stepLeftOn, stepPausedHeat } from './left-on.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { Location } from './location.ts';
@@ -81,6 +81,7 @@ import {
   settleFarm,
   settlePrinter,
 } from './notification-closing.ts';
+import { groupChatsGet, type Route, routeOf, type Shelf } from './notification-route.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
 import { stepPause, withPauseCause } from './pause.ts';
 import {
@@ -345,6 +346,23 @@ export type AudienceResolver = (
  */
 export type ShiftResolver = (locationId: string, at: Date) => Promise<string[]>;
 
+/**
+ * Who hears of notifications whatever their shift (notifications plan R6, R7). The server supplies
+ * it, since the farm knows no accounts.
+ */
+export interface NotificationAudiences {
+  /** The people with `prints.dispatch`: failures and free printers at any hour. */
+  dispatchers: () => Promise<string[]>;
+  /** The people who asked to be woken by a failure at night (`wakeOnFailure`). */
+  wakeOnFailure: () => Promise<string[]>;
+}
+
+/** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
+interface RoutedChats {
+  privateChatIds: string[] | null;
+  held: boolean;
+}
+
 /** How long after a hold ends "on shift" looks ahead, in milliseconds. */
 const HOLD_ENDED_WINDOW_MS = 60_000;
 
@@ -431,6 +449,11 @@ interface Entry {
   capabilities: Capability[];
   cameras: Camera[];
   offlineNotified: boolean;
+  /**
+   * Klipper's own words when it last stopped (shutdown or error) since the current print began;
+   * null when it has not. A failure or a check it caused carries them (notifications plan R14).
+   */
+  klipperStop: string | null;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
   /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
@@ -734,6 +757,7 @@ export class FarmRuntime {
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #audience: AudienceResolver | undefined;
   #onShift: ShiftResolver | undefined;
+  #audiences: NotificationAudiences | undefined;
   #spoolman: SpoolmanDirectory | null = null;
   /** The last visit of each location, by location id. */
   #lastVisits = new Map<string, Date>();
@@ -2161,7 +2185,10 @@ export class FarmRuntime {
     await Promise.all(
       [...this.#entries.values()].map((entry) =>
         this.#enqueue(entry, async () => {
-          if (!entry.retired) await this.#stepLeftOn(entry);
+          if (!entry.retired) {
+            await this.#stepLeftOn(entry);
+            await this.#stepPausedHeat(entry);
+          }
         }),
       ),
     );
@@ -2254,7 +2281,57 @@ export class FarmRuntime {
         return;
       }
       await this.#publish(entry);
-      await this.#notify(entry, 'printer_warning', 'left_on', null, { toPrivateChats: false });
+      await this.#notify(entry, 'printer_warning', 'left_on');
+    }
+  }
+
+  /**
+   * Opens or closes the warning of a long pause with a hot nozzle (notifications design 7.4). Who is
+   * on site is asked only when the rest holds, or to close an open warning; without a way to tell,
+   * nobody is.
+   */
+  async #stepPausedHeat(entry: Entry): Promise<void> {
+    const open = entry.warnings.list().find((warning) => warning.condition === 'paused_hot_nozzle');
+    const now = this.#deps.clock.now();
+    const nozzleC = pausedNozzleC(entry.snapshot);
+    const settings = this.#settings(entry);
+    const input = {
+      open: open !== undefined,
+      pausedSince: entry.runtime.pause?.since ?? null,
+      nozzleC,
+      now,
+      thresholdMin: settings.leftOnWarnMin.value,
+      mode: settings.pausedHotNozzle.value,
+    };
+    // Nobody on site is the only thing left to ask: without it the step would open the warning.
+    if (stepPausedHeat({ ...input, nobodyOnSite: true }) === null && open === undefined) return;
+    const onSite = await this.#privateChatIds(entry.printer.location.id);
+    const action = stepPausedHeat({ ...input, nobodyOnSite: (onSite ?? []).length === 0 });
+    if (action === 'close' && open !== undefined) {
+      entry.warnings.close('paused_hot_nozzle', null);
+      try {
+        await this.#deps.store.clearWarning(open.id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+      await this.#publish(entry);
+    } else if (action === 'open') {
+      const warning: PrinterWarning = {
+        condition: 'paused_hot_nozzle',
+        subject: null,
+        severity: WARNING_CONDITIONS.paused_hot_nozzle.severity,
+        message: null,
+        value: nozzleC ?? null,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return;
+      }
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', 'paused_hot_nozzle');
     }
   }
 
@@ -2301,6 +2378,7 @@ export class FarmRuntime {
       capabilities: [],
       cameras: [],
       offlineNotified: false,
+      klipperStop: null,
       unreachableSince: null,
       leftOnSince: null,
       startEndsAt: null,
@@ -2559,6 +2637,15 @@ export class FarmRuntime {
     // The view and later folds see the kept cause; `observeSnapshot` heard the printer's own words.
     entry.snapshot = withPauseCause(snapshot, next.pause);
     entry.runtime = next;
+    if (
+      snapshot.connection === 'online' &&
+      (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') &&
+      snapshot.stateMessage !== null
+    ) {
+      entry.klipperStop = snapshot.stateMessage.trim();
+    } else if (next.lastJobState === 'printing' && previous.lastJobState !== 'printing') {
+      if (previous.lastJobState !== 'paused') entry.klipperStop = null;
+    }
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
     if (snapshot.connection === 'online' && snapshot.klippy === 'ready') {
       entry.temperatures.record(this.#deps.clock.now(), snapshot);
@@ -2592,7 +2679,10 @@ export class FarmRuntime {
       if (entry.capabilities.includes('spoolman')) this.#recordSpools(entry, 'printer');
     }
     const raised = await this.#trackWarnings(entry, snapshot);
-    if (!entry.retired) await this.#stepLeftOn(entry);
+    if (!entry.retired) {
+      await this.#stepLeftOn(entry);
+      await this.#stepPausedHeat(entry);
+    }
     await this.#publish(entry);
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
     // The plate it cleared held parts, which land now as good (M2c spec 9.2). Listeners do not
@@ -2640,10 +2730,8 @@ export class FarmRuntime {
       entry.unreachableSince = this.#deps.clock.now();
     } else if (snapshot.connection === 'online') {
       entry.unreachableSince = null;
-      if (entry.offlineNotified) {
-        entry.offlineNotified = false;
-        await this.#notify(entry, 'printer_online');
-      }
+      // Coming back closes the offline notification (`online`); nothing new is raised (plan R15).
+      entry.offlineNotified = false;
     }
     await this.#notifyOfflineDue(entry);
     for (const warning of raised) {
@@ -3094,15 +3182,14 @@ export class FarmRuntime {
 
   /** A filament change is said as one, to whoever hears of a pause; any other pause as a pause. */
   async #notifyPause(entry: Entry): Promise<void> {
-    const quiet = { toPrivateChats: false };
     let change: PauseChangeNotice | undefined;
     try {
       change = await this.#deps.hooks.pauseChange.promise({ printer: this.#view(entry) });
     } catch (error) {
       this.#hookError(error, 'pause-change');
     }
-    if (change === undefined) await this.#notify(entry, 'print_paused', null, null, quiet);
-    else await this.#notify(entry, 'filament_change_needed', change.load, null, quiet);
+    if (change === undefined) await this.#notify(entry, 'print_paused');
+    else await this.#notify(entry, 'filament_change_needed', change.load);
   }
 
   async #notify(
@@ -3110,25 +3197,29 @@ export class FarmRuntime {
     kind: NotificationKind,
     condition: string | null = null,
     bed: BedNotice | null = null,
-    audience: { toPrivateChats: boolean } = { toPrivateChats: true },
   ): Promise<void> {
+    const reason = this.#notificationReason(entry, kind, condition);
+    const job = entry.runtime.lastJobState;
+    const route = routeOf(kind, reason, { printing: job === 'printing' || job === 'paused' });
+    const chats = await this.#chatsFor(route, entry.printer.location.id, null);
+    const now = this.#deps.clock.now();
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: entry.printer.id,
       printerName: entry.printer.name,
-      reason: this.#notificationReason(entry, kind, condition),
+      reason,
+      detail: this.#notificationDetail(entry, kind, reason),
       hold: null,
       bed,
       blockId: null,
       recipientIds: null,
-      toGroupChats: true,
-      toPrivateChats: audience.toPrivateChats,
-      privateChatIds: audience.toPrivateChats
-        ? await this.#privateChatIds(entry.printer.location.id)
-        : null,
-      createdAt: this.#deps.clock.now(),
+      toGroupChats: groupChatsGet(route.shelf),
+      toPrivateChats: route.shelf !== 'log',
+      privateChatIds: chats.privateChatIds,
+      createdAt: now,
       closedAt: null,
       closedReason: null,
+      ...routedFields(route, chats, now),
     });
     this.#rememberOpen(notification);
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -3147,6 +3238,63 @@ export class FarmRuntime {
     if (kind === 'needs_check') return entry.runtime.needsCheck?.reason ?? null;
     if (kind === 'print_paused') return entry.runtime.pause?.cause ?? null;
     return condition;
+  }
+
+  /**
+   * Klipper's own words for a failure, a cancel or a check that its stop caused (notifications plan
+   * R14); null for every other notification.
+   */
+  #notificationDetail(entry: Entry, kind: NotificationKind, reason: string | null): string | null {
+    if (kind === 'print_failed' || kind === 'print_cancelled') return entry.klipperStop;
+    if (kind === 'needs_check' && (reason === 'emergency_stop' || reason === 'klipper_error')) {
+      return entry.klipperStop;
+    }
+    // The nozzle's temperature, which the message names (notifications design 7.4).
+    if (kind === 'printer_warning' && reason === 'paused_hot_nozzle') {
+      const nozzleC = pausedNozzleC(entry.snapshot);
+      return nozzleC == null ? null : String(nozzleC);
+    }
+    return null;
+  }
+
+  /**
+   * The private chats a routed notification reaches (notifications plan R5, R6): the people on site
+   * when the route names them, the dispatchers and the person who acted. A `now` notification that
+   * waits at night reaches only the people who asked to be woken, and is held for the next shift.
+   * Without a way to tell who is on site, everyone it is for, as before routes. A route for the
+   * person who acted, with nobody known, falls back to everyone it is for.
+   */
+  async #chatsFor(
+    route: Route,
+    locationId: string | undefined,
+    actorId: string | null,
+  ): Promise<RoutedChats> {
+    if (route.shelf === 'log') return { privateChatIds: [], held: false };
+    const people = new Set<string>();
+    if (route.onSite) {
+      const onSite = locationId === undefined ? [] : await this.#privateChatIds(locationId);
+      if (onSite === null) return { privateChatIds: null, held: false };
+      if (route.shelf === 'now' && onSite.length === 0 && !route.atNight) {
+        return { privateChatIds: await this.#peopleOf('wakeOnFailure'), held: true };
+      }
+      for (const id of onSite) people.add(id);
+    }
+    if (route.dispatchers) for (const id of await this.#peopleOf('dispatchers')) people.add(id);
+    if (route.actor && actorId !== null) people.add(actorId);
+    if (route.actor && actorId === null && !route.dispatchers && !route.onSite) {
+      return { privateChatIds: null, held: false };
+    }
+    return { privateChatIds: [...people], held: false };
+  }
+
+  async #peopleOf(which: keyof NotificationAudiences): Promise<string[]> {
+    if (this.#audiences === undefined) return [];
+    try {
+      return await this.#audiences[which]();
+    } catch (error) {
+      this.#hookError(error, which);
+      return [];
+    }
   }
 
   /**
@@ -3188,13 +3336,38 @@ export class FarmRuntime {
       hold?: HoldNotice;
       /** The print block, for the `print_block_*` kinds; its set and changed ones close when it ends. */
       blockId?: string;
+      /** The person who acted: who started, sent or cleared; their chat gets what the route gives them. */
+      actorId?: string | null;
     } = {},
   ): Promise<FarmNotification> {
-    const toPrivateChats = audience.toPrivateChats ?? true;
-    const locationId =
-      about.printer === undefined
-        ? undefined
-        : this.#entries.get(about.printer.id)?.printer.location.id;
+    const entry = about.printer === undefined ? undefined : this.#entries.get(about.printer.id);
+    const locationId = entry?.printer.location.id;
+    const job = entry?.runtime.lastJobState ?? null;
+    const route = routeOf(kind, reason, { printing: job === 'printing' || job === 'paused' });
+    const now = this.#deps.clock.now();
+    let recipientIds = audience.recipientIds;
+    let toGroupChats = audience.toGroupChats;
+    let toPrivateChats = audience.toPrivateChats ?? true;
+    let chats: RoutedChats;
+    if (route.ownAudience) {
+      chats = {
+        privateChatIds:
+          toPrivateChats &&
+          (audience.recipientIds === null || audience.followShifts === true) &&
+          locationId !== undefined
+            ? await this.#privateChatIds(locationId)
+            : null,
+        held: false,
+      };
+    } else {
+      chats = await this.#chatsFor(route, locationId, about.actorId ?? null);
+      toGroupChats = toGroupChats && groupChatsGet(route.shelf);
+      toPrivateChats = toPrivateChats && route.shelf !== 'log';
+      // A dispatcher who hears of it in a chat sees it in the app too.
+      if (recipientIds !== null && route.dispatchers) {
+        recipientIds = [...new Set([...recipientIds, ...(await this.#peopleOf('dispatchers'))])];
+      }
+    }
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: about.printer?.id ?? null,
@@ -3204,18 +3377,14 @@ export class FarmRuntime {
       bed: null,
       upload: about.upload ?? null,
       blockId: about.blockId ?? null,
-      recipientIds: audience.recipientIds,
-      toGroupChats: audience.toGroupChats,
+      recipientIds,
+      toGroupChats,
       toPrivateChats,
-      privateChatIds:
-        toPrivateChats &&
-        (audience.recipientIds === null || audience.followShifts === true) &&
-        locationId !== undefined
-          ? await this.#privateChatIds(locationId)
-          : null,
-      createdAt: this.#deps.clock.now(),
+      privateChatIds: chats.privateChatIds,
+      createdAt: now,
       closedAt: null,
       closedReason: null,
+      ...routedFields(route, chats, now),
     });
     // A kind that can close is watched from now on, such as `run_needs_details`.
     this.#rememberOpen(notification);
@@ -3240,10 +3409,11 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
     },
+    actorId: string | null = null,
   ): Promise<boolean> {
     const open = this.#openNotifications.get(printer.id) ?? [];
     if (open.some((notification) => notification.kind === kind)) return false;
-    await this.announce(kind, reason, audience, { printer });
+    await this.announce(kind, reason, audience, { printer, actorId });
     return true;
   }
 
@@ -3394,8 +3564,26 @@ export class FarmRuntime {
     this.#onShift = resolver;
   }
 
+  /** Sets who hears of notifications whatever their shift; see `NotificationAudiences`. */
+  setAudiences(audiences: NotificationAudiences): void {
+    this.#audiences = audiences;
+  }
+
   /** Where errors from hook listeners go; usually the server log. */
   setHookErrorHandler(handler: (error: unknown, tapName: string) => void): void {
     this.#onHookError = handler;
   }
+}
+
+/** The fields a route adds to a stored notification: its shelf, whether it waits, and when it is due. */
+function routedFields(
+  route: Route,
+  chats: RoutedChats,
+  now: Date,
+): { shelf: Shelf; held: boolean; deliverAt: Date | null } {
+  return {
+    shelf: route.shelf,
+    held: chats.held,
+    deliverAt: route.afterS > 0 ? new Date(now.getTime() + route.afterS * 1000) : null,
+  };
 }

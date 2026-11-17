@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './adapter.ts';
-import { isLeftOn, stepLeftOn } from './left-on.ts';
+import { isLeftOn, pausedNozzleC, stepLeftOn, stepPausedHeat } from './left-on.ts';
 import type { HeaterReading, JobState, PrinterSnapshot } from './printer.ts';
 
 function heater(kind: HeaterReading['kind'], target: number): HeaterReading {
@@ -97,5 +97,62 @@ describe('stepLeftOn', () => {
       action: 'close',
     });
     expect(step({ thresholdMin: 0 })).toEqual({ since: null, action: null });
+  });
+});
+
+describe('a long pause with a hot nozzle (notifications design 7.4)', () => {
+  const paused = new Date('2026-11-17T20:55:00Z');
+  const hot = (temperature: number, target: number): HeaterReading => ({
+    ...heater('extruder', target),
+    temperature,
+  });
+  const step = (overrides: Partial<Parameters<typeof stepPausedHeat>[0]> = {}) =>
+    stepPausedHeat({
+      open: false,
+      pausedSince: paused,
+      nozzleC: 220,
+      nobodyOnSite: true,
+      now: new Date('2026-11-17T21:25:00Z'),
+      thresholdMin: 30,
+      mode: 'warn',
+      ...overrides,
+    });
+
+  it('reads the hottest nozzle that has a target while the job is paused', () => {
+    expect(pausedNozzleC(ready('paused', [hot(219.6, 220), heater('bed', 60)]))).toBe(220);
+    expect(pausedNozzleC(ready('paused', [hot(150, 0)]))).toBeNull();
+    expect(pausedNozzleC(ready('printing', [hot(220, 220)]))).toBeNull();
+    expect(
+      pausedNozzleC({ ...ready('paused', [hot(220, 220)]), klippy: 'startup' }),
+    ).toBeUndefined();
+  });
+
+  it('Tiger paused since 20:55 with 220 °C warns after leftOnWarnMin with nobody on site', () => {
+    expect(step({ now: new Date('2026-11-17T21:24:59Z') })).toBeNull();
+    expect(step()).toBe('open');
+    expect(step({ open: true })).toBeNull();
+  });
+
+  it('someone on site, no warning', () => {
+    expect(step({ nobodyOnSite: false })).toBeNull();
+    expect(step({ nobodyOnSite: false, open: true })).toBe('close');
+  });
+
+  it('a target of 0, no warning', () => {
+    expect(step({ nozzleC: null })).toBeNull();
+  });
+
+  it('off on the model, no warning', () => {
+    expect(step({ mode: 'off' })).toBeNull();
+    expect(step({ mode: 'off', open: true })).toBe('close');
+    expect(step({ thresholdMin: 0 })).toBeNull();
+  });
+
+  it('resuming clears it', () => {
+    expect(step({ pausedSince: null, nozzleC: null, open: true })).toBe('close');
+  });
+
+  it('keeps it as it is when the printer cannot tell', () => {
+    expect(step({ nozzleC: undefined, open: true })).toBeNull();
   });
 });

@@ -58,6 +58,18 @@ export interface FarmEvent {
    * created (spec 4.8.9). Null or missing means all of them.
    */
   privateChatIds?: string[] | null;
+  /**
+   * Where channels tell it (notifications design section 4): `now` at once with a sound, `visit`
+   * with the next visit, `dispatcher` at once to the people who start prints, `log` never. Missing
+   * from older servers, which channels treat as before routes.
+   */
+  shelf?: string;
+  /** A `now` notification raised while nobody was on site, which waits for the next shift. */
+  held?: boolean;
+  /** When a channel may send it; one that closes before is never sent. Null or missing: at once. */
+  deliverAt?: string | null;
+  /** Klipper's own words for a failure, a cancel or a check its stop caused; null or missing otherwise. */
+  detail?: string | null;
   createdAt: string;
   /** When it closed because its state ended; null or missing while it is open. */
   closedAt?: string | null;
@@ -68,6 +80,8 @@ export interface FarmEvent {
 export interface ClosedEvent {
   id: string;
   closedReason: string;
+  /** When it closed; missing from older servers. */
+  closedAt?: string;
 }
 
 /** How long a delivered notification's closing is still handed over: the time a sent message stays editable. */
@@ -82,6 +96,11 @@ export interface EventsClientOptions {
   onNotification: (event: FarmEvent) => void;
   /** A notification it delivered closed; called once per notification. */
   onClosed?: (closed: ClosedEvent) => void;
+  /**
+   * A Now notification is still open after 15 minutes with someone on site: send it once more to the
+   * private chats of `privateChatIds` (`notification_repeat`, notifications plan R17).
+   */
+  onRepeat?: (event: FarmEvent, privateChatIds: string[]) => void;
   /**
    * Someone said they are on the way to a location of the farm or stopped being on it
    * (`on_my_way`, spec 4.8.6a). Also called once per location on every (re)connect, which sends
@@ -116,9 +135,9 @@ const BACKFILL_LIMIT = 100;
  */
 export class EventsClient {
   readonly #options: Required<
-    Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed'>
+    Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed' | 'onRepeat'>
   > &
-    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed'>;
+    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed' | 'onRepeat'>;
   readonly #seen = new Map<string, number>();
   /**
    * Notifications delivered whose closing has not been handed over, by when they were delivered.
@@ -195,6 +214,8 @@ export class EventsClient {
         forecast?: VisitForecast;
         id?: string;
         closedReason?: string;
+        closedAt?: string;
+        privateChatIds?: string[];
       };
       try {
         message = JSON.parse(String(data));
@@ -209,7 +230,21 @@ export class EventsClient {
         message.id !== undefined &&
         message.closedReason !== undefined
       ) {
-        this.#emitClosed({ id: message.id, closedReason: message.closedReason });
+        this.#emitClosed({
+          id: message.id,
+          closedReason: message.closedReason,
+          ...(message.closedAt === undefined ? {} : { closedAt: message.closedAt }),
+        });
+      } else if (
+        message.type === 'notification_repeat' &&
+        message.notification !== undefined &&
+        message.privateChatIds !== undefined
+      ) {
+        try {
+          this.#options.onRepeat?.(message.notification, message.privateChatIds);
+        } catch (error) {
+          this.#options.onError?.(error);
+        }
       } else if (message.type === 'on_my_way') {
         try {
           this.#options.onOnMyWay?.();
@@ -253,7 +288,11 @@ export class EventsClient {
     for (const event of oldestFirst) {
       if (event.createdAt >= since) this.#emit(event);
       if (event.closedAt != null && event.closedReason != null) {
-        this.#emitClosed({ id: event.id, closedReason: event.closedReason });
+        this.#emitClosed({
+          id: event.id,
+          closedReason: event.closedReason,
+          closedAt: event.closedAt,
+        });
       }
     }
   }

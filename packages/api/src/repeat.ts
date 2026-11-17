@@ -266,7 +266,7 @@ export class Repeats {
         by === null
           ? { recipientIds: null, toGroupChats: true }
           : { recipientIds: [by], toGroupChats: false },
-        { printer: { id: printerId, name } },
+        { printer: { id: printerId, name }, actorId: by },
       );
     }
     return {

@@ -902,6 +902,19 @@ export const shots: readonly Shot[] = [
         .waitFor();
     },
   },
+  {
+    name: 'notification-settings',
+    route: '/account?tab=notifications',
+    viewport: 'desktop',
+    crop: 'role=form[name=/^(Notification settings|Налаштування сповіщень)$/]',
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('switch', {
+          name: /^(Wake me when a print stops at night|Будити мене, коли друк зупиняється вночі)$/,
+        })
+        .waitFor();
+    },
+  },
 ];
 
 export function shotNames(): string[] {

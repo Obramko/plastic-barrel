@@ -45,6 +45,7 @@ export const PERMISSIONS = [
   'printers.operate',
   'printers.view',
   'prints.cancel',
+  'prints.dispatch',
   'prints.override',
   'prints.pause',
   'prints.reject',
@@ -113,6 +114,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'printers.operate': true,
   'printers.view': true,
   'prints.cancel': true,
+  // A screen at the farm wakes nobody at night (notifications plan R7).
+  'prints.dispatch': false,
   'prints.override': false,
   'prints.pause': true,
   'prints.reject': false,

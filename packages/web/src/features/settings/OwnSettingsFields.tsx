@@ -30,6 +30,7 @@ export type InheritedValues = Pick<
   OwnInherited,
   | NumberKey
   | 'homeWhileHeating'
+  | 'pausedHotNozzle'
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
   | (typeof PRINTER_SPACE_KEYS)[number]
@@ -158,6 +159,8 @@ export function OwnSettingsFields({
   const minute = [t`A minute more`, t`A minute less`] as const;
   const second = [t`A second more`, t`A second less`] as const;
   const degree = [t`A degree more`, t`A degree less`] as const;
+  const inheritedHot =
+    inherited.pausedHotNozzle.value === 'off' ? texts.pausedHotOff : texts.pausedHotWarn;
   return (
     <>
       {field('coolingMin', texts.coolingLabel, ...minute)}
@@ -165,6 +168,27 @@ export function OwnSettingsFields({
       {field('linkLossIdleS', texts.linkLossIdleLabel, ...second)}
       {field('linkLossPrintingMin', texts.linkLossPrintingLabel, ...minute)}
       {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
+      <Select
+        label={texts.pausedHotLabel}
+        layout="stacked"
+        value={values.pausedHotNozzle ?? INHERITED}
+        onChange={(value) =>
+          onChange({
+            ...values,
+            pausedHotNozzle: value === INHERITED ? null : (value as 'warn' | 'off'),
+          })
+        }
+        options={[
+          {
+            id: INHERITED,
+            label: t`Inherited: ${inheritedHot}`,
+          },
+          { id: 'warn', label: texts.pausedHotWarn },
+          { id: 'off', label: texts.pausedHotOff },
+        ]}
+        description={texts.pausedHotHelp}
+        labelAside={<SettingLevels setting="pausedHotNozzle" editing={level} />}
+      />
       {!withoutStart && <StartSettingsFields {...props} />}
       <FieldGroup
         legend={t`Temperature limits`}

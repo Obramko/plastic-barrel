@@ -109,6 +109,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`The printer uses another Spoolman than the farm`;
       case 'left_on':
         return t`No print, but a heater or the motors are on`;
+      case 'paused_hot_nozzle':
+        return temperature === null
+          ? t`Paused for a long time, the nozzle is still hot`
+          : t`Paused for a long time, the nozzle is still at ${temperature} °C`;
       case 'light_command':
         return t`Light: ${subject}`;
       case 'start_over_budget':

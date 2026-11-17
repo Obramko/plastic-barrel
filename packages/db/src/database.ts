@@ -631,6 +631,10 @@ export interface NotificationsTable {
   created_at: Date;
   closed_at: Date | null;
   closed_reason: string | null;
+  shelf: Generated<string>;
+  held: Generated<boolean>;
+  deliver_at: Date | null;
+  detail: string | null;
 }
 
 export interface NotificationReadsTable {

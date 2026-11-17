@@ -15677,6 +15677,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "prints.dispatch"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "prints.override"
                           ]
                         },
@@ -29927,7 +29933,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -155934,7 +155941,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -158399,7 +158407,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -160626,7 +160635,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -191657,6 +191667,43 @@
                           }
                         ]
                       },
+                      "shelf": {
+                        "type": "string",
+                        "enum": [
+                          "now",
+                          "visit",
+                          "dispatcher",
+                          "log"
+                        ],
+                        "description": "Where channels tell it (notifications design section 4): now, at once with a sound; visit, with the next visit; dispatcher, to the people who start prints; log, in the app only. Missing on a server before routes."
+                      },
+                      "held": {
+                        "type": "boolean",
+                        "description": "A now notification raised while nobody was on site: it reached only the people who asked to be woken by a failure, and waits for the next shift."
+                      },
+                      "deliverAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When channels may send it; one that closes before is never sent. Null means at once."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "detail": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; null otherwise."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "createdAt": {
                         "type": "string",
                         "format": "date-time"
@@ -201943,6 +201990,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -202223,6 +202271,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -203245,6 +203301,14 @@
                             "3d"
                           ]
                         },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "conditionColumns": {
                           "type": "string",
                           "minLength": 1,
@@ -203469,6 +203533,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -203505,6 +203570,7 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "bedMeshView",
+                        "wakeOnFailure",
                         "conditionColumns",
                         "conditionSort",
                         "attentionGroupOrder",
@@ -203756,6 +203822,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -204024,6 +204098,14 @@
                           "enum": [
                             "2d",
                             "3d"
+                          ]
+                        },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
                           ]
                         },
                         "conditionColumns": {
@@ -205027,6 +205109,18 @@
                     "minimum": 0,
                     "maximum": 1440,
                     "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                  },
+                  "pausedHotNozzle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                    "enum": [
+                      "warn",
+                      "off",
+                      null
+                    ]
                   },
                   "bedCheck": {
                     "type": [
@@ -206245,6 +206339,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -206525,6 +206620,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -207547,6 +207650,14 @@
                             "3d"
                           ]
                         },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "conditionColumns": {
                           "type": "string",
                           "minLength": 1,
@@ -207771,6 +207882,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -207807,6 +207919,7 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "bedMeshView",
+                        "wakeOnFailure",
                         "conditionColumns",
                         "conditionSort",
                         "attentionGroupOrder",
@@ -208058,6 +208171,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -208326,6 +208447,14 @@
                           "enum": [
                             "2d",
                             "3d"
+                          ]
+                        },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
                           ]
                         },
                         "conditionColumns": {
@@ -209589,6 +209718,18 @@
                       null
                     ]
                   },
+                  "wakeOnFailure": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "conditionColumns": {
                     "type": [
                       "string",
@@ -209885,6 +210026,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -210165,6 +210307,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -211187,6 +211337,14 @@
                             "3d"
                           ]
                         },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "conditionColumns": {
                           "type": "string",
                           "minLength": 1,
@@ -211411,6 +211569,7 @@
                         "linkLossIdleS",
                         "linkLossPrintingMin",
                         "leftOnWarnMin",
+                        "pausedHotNozzle",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -211447,6 +211606,7 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "bedMeshView",
+                        "wakeOnFailure",
                         "conditionColumns",
                         "conditionSort",
                         "attentionGroupOrder",
@@ -211698,6 +211858,14 @@
                           "minimum": 0,
                           "maximum": 1440,
                           "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                        },
+                        "pausedHotNozzle": {
+                          "type": "string",
+                          "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
                         },
                         "bedCheck": {
                           "type": "string",
@@ -211966,6 +212134,14 @@
                           "enum": [
                             "2d",
                             "3d"
+                          ]
+                        },
+                        "wakeOnFailure": {
+                          "type": "string",
+                          "description": "Whether a stopped or lost print reaches the person’s private chats at once while nobody is on site (`on`), or waits for the next shift (`off`, the default). A person’s own; the farm has no value.",
+                          "enum": [
+                            "on",
+                            "off"
                           ]
                         },
                         "conditionColumns": {
@@ -214755,6 +214931,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -215396,6 +215573,110 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -221058,6 +221339,18 @@
                     "maximum": 1440,
                     "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
                   },
+                  "pausedHotNozzle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "warn",
+                      "off",
+                      null
+                    ]
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -221701,6 +221994,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -222342,6 +222636,110 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -228271,6 +228669,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -228657,6 +229056,66 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -231914,6 +232373,18 @@
                     "maximum": 1440,
                     "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
                   },
+                  "pausedHotNozzle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "warn",
+                      "off",
+                      null
+                    ]
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -232526,6 +232997,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -232912,6 +233384,66 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -236436,6 +236968,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -236948,6 +237481,88 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -241258,6 +241873,18 @@
                     "maximum": 1440,
                     "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
                   },
+                  "pausedHotNozzle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "warn",
+                      "off",
+                      null
+                    ]
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -241870,6 +242497,7 @@
                     "linkLossIdleS",
                     "linkLossPrintingMin",
                     "leftOnWarnMin",
+                    "pausedHotNozzle",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -242382,6 +243010,88 @@
                         }
                       },
                       "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                    },
+                    "pausedHotNozzle": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "warn",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "warn",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "What the farm does when a print has been paused longer than `leftOnWarnMin` with a nozzle still hot while nobody is on site: `warn` the dispatchers, or `off`. The farm never lowers the temperature itself."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -256143,7 +256853,8 @@
                                 "bed_out_of_level",
                                 "light_stuck_on",
                                 "spoolman_mismatch",
-                                "left_on"
+                                "left_on",
+                                "paused_hot_nozzle"
                               ],
                               "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                             },
@@ -257763,7 +258474,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -260211,7 +260923,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -262148,7 +262861,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -264560,6 +265274,7 @@
                           "light_stuck_on",
                           "spoolman_mismatch",
                           "left_on",
+                          "paused_hot_nozzle",
                           "config_changed",
                           "config_unread",
                           "light_command",
@@ -268880,7 +269595,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -271945,7 +272661,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -273812,7 +274529,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -275668,7 +276386,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -277524,7 +278243,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -279369,7 +280089,8 @@
                                 "bed_out_of_level",
                                 "light_stuck_on",
                                 "spoolman_mismatch",
-                                "left_on"
+                                "left_on",
+                                "paused_hot_nozzle"
                               ],
                               "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                             },
@@ -281278,7 +281999,8 @@
                                     "bed_out_of_level",
                                     "light_stuck_on",
                                     "spoolman_mismatch",
-                                    "left_on"
+                                    "left_on",
+                                    "paused_hot_nozzle"
                                   ],
                                   "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                                 },
@@ -285374,7 +286096,8 @@
                                   "bed_out_of_level",
                                   "light_stuck_on",
                                   "spoolman_mismatch",
-                                  "left_on"
+                                  "left_on",
+                                  "paused_hot_nozzle"
                                 ],
                                 "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                               },
@@ -288240,7 +288963,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -291044,7 +291768,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -322067,7 +322792,8 @@
                               "bed_out_of_level",
                               "light_stuck_on",
                               "spoolman_mismatch",
-                              "left_on"
+                              "left_on",
+                              "paused_hot_nozzle"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },

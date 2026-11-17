@@ -3,6 +3,7 @@ import swagger from '@fastify/swagger';
 import { assertAllowedAddress } from '@plastic-barrel/adapter-wled';
 import {
   type CatalogSource,
+  CLOSING_KINDS,
   type Clock,
   ConfigBackups,
   callSafely,
@@ -17,6 +18,7 @@ import {
   type ReservationStore,
   type Scheduler,
   type SchedulerLoop,
+  type ShiftResolver,
   timerScheduler,
 } from '@plastic-barrel/core';
 import {
@@ -104,6 +106,7 @@ import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
+import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
@@ -120,7 +123,7 @@ import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
 import { QuietHoursService } from './quiet-hours.ts';
-import { holdAudience, shiftResolver } from './recipients.ts';
+import { holdAudience, notificationAudiences, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
@@ -220,6 +223,7 @@ import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { oneOffReading } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
+import { farmNotificationOf } from './store.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
@@ -499,6 +503,20 @@ async function startDeliveryLog(
   app.addHook('onClose', () => log.stop());
 }
 
+/** Sends a Now notification once more when it is still open after 15 minutes (plan R17). */
+function startNowRepeats(app: FastifyInstance, deps: AppDeps, onSite: ShiftResolver): void {
+  const repeats = new NowRepeats({
+    clock: deps.clock,
+    open: async () => (await deps.notifications.open(CLOSING_KINDS)).map(farmNotificationOf),
+    locationOf: (printerId) => deps.farm.view(printerId)?.location.id ?? null,
+    onSite,
+    repeat: (repeat) => deps.hooks.notificationRepeat.promise(repeat),
+    onError: (error) => app.log.warn({ error }, 'Could not repeat a notification'),
+  });
+  repeats.start();
+  app.addHook('onClose', () => repeats.stop());
+}
+
 /**
  * Keeps the open print blocks and the farm settings they depend on in memory (scheduler spec 5):
  * read now and again after every change of the farm settings.
@@ -746,6 +764,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
   deps.farm.setAudienceResolver(holdAudience({ ...deps, settings }));
   deps.farm.setShiftResolver(shiftResolver({ schedulerInputs, settings }));
+  deps.farm.setAudiences(notificationAudiences({ accounts: deps.accounts, settings }));
 
   app.get(
     '/api/health',
@@ -1124,6 +1143,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   channelClearRoutes(app, { ...deps, clearing, settings });
   channelRecordRoutes(app, deps);
   await startDeliveryLog(app, deps, settings);
+  startNowRepeats(app, deps, shiftResolver({ schedulerInputs, settings }));
   printStartRoutes(app, {
     ...deps,
     printerFileService,

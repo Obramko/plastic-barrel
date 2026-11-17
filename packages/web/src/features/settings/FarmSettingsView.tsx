@@ -12,6 +12,7 @@ import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../ap
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from './CameraAccessField.tsx';
@@ -212,6 +213,18 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.leftOnHelp}
+      />
+      <Select
+        label={texts.pausedHotLabel}
+        layout="stacked"
+        value={draft.pausedHotNozzle}
+        onChange={(value) => set('pausedHotNozzle', value as 'warn' | 'off')}
+        options={[
+          { id: 'warn', label: texts.pausedHotWarn },
+          { id: 'off', label: texts.pausedHotOff },
+        ]}
+        description={texts.pausedHotHelp}
+        labelAside={<SettingLevels setting="pausedHotNozzle" editing="farm" />}
       />
       <NumberField
         label={texts.groupLabel}

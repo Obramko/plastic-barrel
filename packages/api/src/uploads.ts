@@ -889,7 +889,7 @@ export class UploadService {
       'one_off_waiting',
       null,
       { recipientIds, toGroupChats: false },
-      { upload: this.#notice(upload, null) },
+      { upload: this.#notice(upload, null), actorId: sender },
     );
   }
 

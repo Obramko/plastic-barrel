@@ -5,12 +5,15 @@ import {
   type FarmStore,
   NO_OVERRIDES,
   type NotificationKind,
+  SHELVES,
+  type Shelf,
 } from '@plastic-barrel/core';
 import type {
   BedMeasurementRepository,
   FarmActionRepository,
   HoldRepository,
   LocationRepository,
+  NotificationRecord,
   NotificationRepository,
   OnMyWayRepository,
   PrinterLogRepository,
@@ -104,6 +107,10 @@ export function createFarmStore(deps: {
         toGroupChats: notification.toGroupChats,
         toPrivateChats: notification.toPrivateChats,
         privateChatIds: notification.privateChatIds ?? null,
+        shelf: notification.shelf ?? 'now',
+        held: notification.held ?? false,
+        deliverAt: notification.deliverAt ?? null,
+        detail: notification.detail ?? null,
         createdAt: notification.createdAt,
       });
       return {
@@ -120,31 +127,53 @@ export function createFarmStore(deps: {
         toGroupChats: stored.toGroupChats,
         toPrivateChats: stored.toPrivateChats,
         privateChatIds: stored.privateChatIds,
+        ...routeFields(stored),
         createdAt: stored.createdAt,
         closedAt: null,
         closedReason: null,
       };
     },
     async openNotifications(): Promise<FarmNotification[]> {
-      return (await deps.notifications.open(CLOSING_KINDS)).map((stored) => ({
-        id: stored.id,
-        kind: stored.kind as NotificationKind,
-        printerId: stored.printerId,
-        printerName: stored.printerName,
-        reason: stored.reason,
-        hold: stored.hold,
-        bed: stored.bed,
-        upload: stored.upload,
-        blockId: stored.blockId,
-        recipientIds: stored.recipientIds,
-        toGroupChats: stored.toGroupChats,
-        toPrivateChats: stored.toPrivateChats,
-        privateChatIds: stored.privateChatIds,
-        createdAt: stored.createdAt,
-        closedAt: stored.closedAt,
-        closedReason: stored.closedReason as CloseReason | null,
-      }));
+      return (await deps.notifications.open(CLOSING_KINDS)).map(farmNotificationOf);
     },
     closeNotifications: (ids, reason, at) => deps.notifications.close(ids, reason, at),
+  };
+}
+
+/** A stored notification as the farm carries it. */
+export function farmNotificationOf(stored: NotificationRecord): FarmNotification {
+  return {
+    id: stored.id,
+    kind: stored.kind as NotificationKind,
+    printerId: stored.printerId,
+    printerName: stored.printerName,
+    reason: stored.reason,
+    hold: stored.hold,
+    bed: stored.bed,
+    upload: stored.upload,
+    blockId: stored.blockId,
+    recipientIds: stored.recipientIds,
+    toGroupChats: stored.toGroupChats,
+    toPrivateChats: stored.toPrivateChats,
+    privateChatIds: stored.privateChatIds,
+    ...routeFields(stored),
+    createdAt: stored.createdAt,
+    closedAt: stored.closedAt,
+    closedReason: stored.closedReason as CloseReason | null,
+  };
+}
+
+/** The route of a stored notification as the farm carries it. */
+export function routeFields(stored: {
+  shelf: string;
+  held: boolean;
+  deliverAt: Date | null;
+  detail: string | null;
+}): Pick<FarmNotification, 'shelf' | 'held' | 'deliverAt' | 'detail'> {
+  return {
+    shelf: (SHELVES as readonly string[]).includes(stored.shelf) ? (stored.shelf as Shelf) : 'now',
+    held: stored.held,
+    deliverAt: stored.deliverAt,
+    detail: stored.detail,
   };
 }

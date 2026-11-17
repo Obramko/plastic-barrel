@@ -36,7 +36,14 @@ async function store(printerName: string): Promise<FarmNotification> {
     reason: null,
     createdAt: t.clock.now(),
   });
-  return { ...record, kind: 'print_finished', printerId: '', reason: null, closedReason: null };
+  return {
+    ...record,
+    kind: 'print_finished',
+    printerId: '',
+    reason: null,
+    closedReason: null,
+    shelf: 'visit',
+  };
 }
 
 async function until(check: () => boolean): Promise<void> {
@@ -195,7 +202,9 @@ describe('EventsClient', () => {
       closedReason: 'plate_cleared',
     });
     await until(() => closed.length === 1);
-    expect(closed).toEqual([{ id: stored.id, closedReason: 'plate_cleared' }]);
+    expect(closed).toEqual([
+      { id: stored.id, closedReason: 'plate_cleared', closedAt: expect.any(String) },
+    ]);
     await events.stop();
   });
 
@@ -214,7 +223,9 @@ describe('EventsClient', () => {
     await until(() => closed.length === 1);
     for (const socket of t.app.websocketServer.clients) socket.terminate();
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(closed).toEqual([{ id: seen.id, closedReason: 'plate_cleared' }]);
+    expect(closed).toEqual([
+      { id: seen.id, closedReason: 'plate_cleared', closedAt: expect.any(String) },
+    ]);
     expect(delivered.map((event) => event.printerName)).toEqual(['Whiskers']);
     await events.stop();
   });
@@ -238,7 +249,9 @@ describe('EventsClient', () => {
       closedReason: 'plate_cleared',
     });
     await until(() => closed.length === 1);
-    expect(closed).toEqual([{ id: whiskers.id, closedReason: 'plate_cleared' }]);
+    expect(closed).toEqual([
+      { id: whiskers.id, closedReason: 'plate_cleared', closedAt: expect.any(String) },
+    ]);
     await events.stop();
   });
 });

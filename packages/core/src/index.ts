@@ -31,6 +31,7 @@ export * from './light/service.ts';
 export * from './light/settings.ts';
 export * from './location.ts';
 export * from './notification-closing.ts';
+export * from './notification-route.ts';
 export * from './on-my-way.ts';
 export * from './pause.ts';
 export * from './power-budget.ts';

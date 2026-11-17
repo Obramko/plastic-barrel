@@ -201,6 +201,23 @@ describe('notificationLine', () => {
     expect(line('en', null)).toBe('Luna: load the next filament');
   });
 
+  it('says why a printer needs a check, and Klipper’s words when it stopped', () => {
+    expect(notificationLine('en', 'needs_check', 'Tiger', 'print_failed')).toBe(
+      'Tiger: needs a check after a failed print',
+    );
+    expect(notificationLine('uk', 'needs_check', 'Tiger', 'preheat_timeout')).toBe(
+      'Tiger: потрібна перевірка: стіл не нагрівся вчасно',
+    );
+    const words = "Lost communication with MCU 'mcu'";
+    expect(
+      notificationLine('en', 'needs_check', 'Tiger', 'emergency_stop', null, null, null, words),
+    ).toBe("Tiger: needs a check, Klipper stopped: Lost communication with MCU 'mcu'");
+    expect(notificationLine('uk', 'print_failed', 'Tiger', null, null, null, null, words)).toBe(
+      "Tiger: друк не вдався, Klipper зупинився: Lost communication with MCU 'mcu'",
+    );
+    expect(closedSuffix('uk', 'resumed', '21:07')).toBe('✓ друк продовжено о 21:07');
+  });
+
   it('names a paused print and its cause, in both languages', () => {
     const line = (language: 'en' | 'uk', cause: string | null) =>
       notificationLine(language, 'print_paused', 'Mittens', cause);

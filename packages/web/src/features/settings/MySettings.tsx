@@ -1,7 +1,7 @@
 import { Reset } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type ClosedMessages, USER_SETTING_KEYS, type UserSettingKey } from '@plastic-barrel/core';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { AUTONYMS, LanguageSwitch } from '../../app/LanguageSwitch.tsx';
@@ -11,6 +11,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { Switch } from '../../ui/Switch.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { useZoneList, zoneLabel } from '../../ui/timeZones.ts';
 import { useIdleWords } from './LightSettingsFields.tsx';
@@ -31,6 +32,7 @@ const NOTIFICATION_KEYS: UserSettingKey[] = [
   'notificationGroupS',
   'closedMessages',
   'visitNoticeDelayMin',
+  'wakeOnFailure',
 ];
 const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
@@ -359,6 +361,7 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
 function NotificationFields({ settings, draft, set }: FieldsProps) {
   const { t, i18n } = useLingui();
   const texts = useSettingTexts();
+  const wakeHelpId = useId();
   const { farm } = settings;
   const closedOptions: SegmentedOption<ClosedMessages>[] = [
     { id: 'leave', label: texts.closedLeave },
@@ -407,6 +410,21 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
           />
         )}
       />
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Switch
+            isSelected={draft.wakeOnFailure === 'on'}
+            onChange={(on) => set('wakeOnFailure', on ? 'on' : null)}
+            aria-describedby={wakeHelpId}
+          >
+            {t`Wake me when a print stops at night`}
+          </Switch>
+          <SettingLevels setting="wakeOnFailure" editing="user" />
+        </div>
+        <p id={wakeHelpId} className="m-0 max-w-prose text-meta text-muted">
+          {t`While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound.`}
+        </p>
+      </div>
       <Personal
         own={draft.visitNoticeDelayMin !== null}
         farmValue={

@@ -1007,6 +1007,42 @@ export const Notification = Type.Object({
       }),
     ),
   ),
+  shelf: Type.Optional(
+    Type.Unsafe<string>({
+      type: 'string',
+      enum: ['now', 'visit', 'dispatcher', 'log'],
+      description:
+        'Where channels tell it (notifications design section 4): now, at once with a sound; ' +
+        'visit, with the next visit; dispatcher, to the people who start prints; log, in the ' +
+        'app only. Missing on a server before routes.',
+    }),
+  ),
+  held: Type.Optional(
+    Type.Boolean({
+      description:
+        'A now notification raised while nobody was on site: it reached only the people who ' +
+        'asked to be woken by a failure, and waits for the next shift.',
+    }),
+  ),
+  deliverAt: Type.Optional(
+    Nullable(
+      Type.Unsafe<Date>({
+        type: 'string',
+        format: 'date-time',
+        description:
+          'When channels may send it; one that closes before is never sent. Null means at once.',
+      }),
+    ),
+  ),
+  detail: Type.Optional(
+    Nullable(
+      Type.String({
+        description:
+          "Klipper's own words for a failure, a cancel or a check its stop caused; null " +
+          'otherwise.',
+      }),
+    ),
+  ),
   createdAt: DateTime,
   readAt: Nullable(
     Type.Unsafe<Date>({

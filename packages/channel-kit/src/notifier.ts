@@ -1,4 +1,4 @@
-import { ringsInQuiet } from '@plastic-barrel/core';
+import { type Clock, NOW_JOIN_S, ringsInQuiet, routeOf, systemClock } from '@plastic-barrel/core';
 import {
   type ButtonRow,
   type Control,
@@ -11,6 +11,7 @@ import type { ChannelLink, LinkCache } from './links.ts';
 import {
   closedSuffix,
   doneNote,
+  endTime,
   holdText,
   isHoldKind,
   isModeKind,
@@ -29,13 +30,15 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
   /**
    * Sends one message to a chat and returns it; throws the channel's error on failure. `rows` are
    * the buttons under it, none when empty or left out. `ring` true means it rings even in quiet
-   * hours.
+   * hours; `silent` true asks for no sound at all, which a channel that cannot send silently
+   * ignores (notifications plan R30).
    */
   send: (
     address: string,
     text: string,
     rows?: ButtonRow[],
     ring?: boolean,
+    silent?: boolean,
   ) => Promise<{ message_id: Ref }>;
   /**
    * Replaces the text of a message the bot sent and its buttons, which are gone when `rows` is
@@ -69,6 +72,8 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    * as a Google Chat space with a day thread (Google spec 8.4): the chat gets nothing from here.
    */
   skips?: (link: ChannelLink, event: FarmEvent) => boolean;
+  /** Tells when a notification with `deliverAt` is due; the system clock by default. */
+  clock?: Clock;
   onError?: (error: unknown) => void;
 }
 
@@ -96,6 +101,16 @@ interface Pending {
   timer: ReturnType<typeof setTimeout>;
 }
 
+/** How a message is sent: on which shelf, and whether it asks for no sound. */
+interface Delivery {
+  /** The shelf of its notifications; null for those of a server before routes. */
+  shelf: string | null;
+  silent: boolean;
+}
+
+const LEGACY: Delivery = { shelf: null, silent: false };
+const SHELF_NAMES = ['now', 'visit', 'dispatcher', 'log'] as const;
+
 /** A message the bot sent, kept so its lines can be marked once their notifications close. */
 interface Sent<Ref extends MessageRef> {
   address: string;
@@ -119,6 +134,12 @@ interface Sent<Ref extends MessageRef> {
   editing: Promise<void> | null;
   /** A line closed since the edit in flight rendered the message. */
   dirty: boolean;
+  /** The shelf of its notifications; null for those of a server before routes. */
+  shelf: string | null;
+  /** The notifications it lists; a Now message gains those that join it. */
+  events: FarmEvent[];
+  /** When each closed notification in it closed, written in the chat's time zone, for a Now message. */
+  closedTimes: Map<string, string>;
 }
 
 /** Whether the chat gets notifications: its user may see them and the chat has them on. */
@@ -177,9 +198,15 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    * queued or sent still counts.
    */
   readonly #closed = new Map<string, { reason: string; at: number }>();
+  /** Notifications that wait for their `deliverAt`, by id. */
+  readonly #delayed = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Sends and joins of Now and Dispatcher messages, one at a time per chat, by address. */
+  readonly #immediate = new Map<string, Promise<void>>();
+  readonly #clock: Clock;
 
   constructor(options: NotifierOptions<Ref>) {
     this.#options = options;
+    this.#clock = options.clock ?? systemClock;
   }
 
   async push(event: FarmEvent): Promise<void> {
@@ -202,12 +229,20 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       );
       return;
     }
+    // The app shows it; no chat gets it (notifications design section 4).
+    if (event.shelf === 'log') return;
+    if (this.#waits(event)) return;
     const links = await this.#options.links.all();
     // It closed while the links were read: there is nothing to tell any more.
     if (this.#closed.has(event.id)) return;
     for (const link of links) {
       if (!canReceive(link) || !addressedTo(event, link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
+      // What stands still and what the dispatcher must hear go out at once (section 7.2).
+      if (event.shelf === 'now' || event.shelf === 'dispatcher') {
+        this.#atOnce(link, event);
+        continue;
+      }
       const pending = this.#pending.get(link.address);
       if (pending !== undefined) {
         pending.events.push(event);
@@ -219,16 +254,98 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   /**
-   * A notification closed: its line leaves every message still collected, and the messages sent
-   * with it are marked in the chats that ask for it. Closing it again does nothing.
+   * Holds a notification until its `deliverAt` (notifications plan R17), then pushes it unless it
+   * closed meanwhile. Answers whether it waits.
    */
-  async close(id: string, reason: string): Promise<void> {
+  #waits(event: FarmEvent): boolean {
+    if (event.deliverAt == null) return false;
+    const waitMs = Date.parse(event.deliverAt) - this.#clock.now().getTime();
+    if (!(waitMs > 0)) return false;
+    if (this.#delayed.has(event.id)) return true;
+    const timer = setTimeout(() => {
+      this.#delayed.delete(event.id);
+      if (this.#closed.has(event.id)) return;
+      this.push({ ...event, deliverAt: null }).catch((error: unknown) =>
+        this.#options.onError?.(error),
+      );
+    }, waitMs);
+    this.#delayed.set(event.id, timer);
+    return true;
+  }
+
+  /**
+   * Sends a Now or Dispatcher notification to one chat at once, outside the grouping window. A Now
+   * notification joins a Now message sent to the chat within `NOW_JOIN_S` about the same cause, or
+   * about the same printer's failure and its check, by an edit. A Dispatcher message is silent
+   * unless its route rings, as for a start that did not begin.
+   */
+  #atOnce(link: ChannelLink, event: FarmEvent): void {
+    const previous = this.#immediate.get(link.address) ?? Promise.resolve();
+    const sending = previous
+      .then(async () => {
+        if (this.#closed.has(event.id)) return;
+        const joined = event.shelf === 'now' ? this.#joinable(link.address, event) : undefined;
+        if (joined !== undefined) {
+          joined.events.push(event);
+          joined.named = true;
+          joined.controls = await this.#controlsFor(link, joined.events);
+          if (joined.controls.length > 0) {
+            this.#byMessage.set(`${joined.address}/${joined.messageId}`, joined);
+          }
+          this.#sent.set(event.id, [...(this.#sent.get(event.id) ?? []), joined]);
+          await this.#mark(joined);
+          return;
+        }
+        const ring = routeOf(event.kind, event.reason ?? null, {
+          printing: event.shelf === 'now',
+        }).ring;
+        await this.#deliver(link.address, [event], {
+          shelf: event.shelf ?? null,
+          silent: event.shelf === 'dispatcher' && !ring,
+        });
+      })
+      .catch((error: unknown) => this.#options.onError?.(error));
+    this.#immediate.set(link.address, sending);
+    this.#sending.add(sending);
+    void sending.finally(() => {
+      this.#sending.delete(sending);
+      if (this.#immediate.get(link.address) === sending) this.#immediate.delete(link.address);
+    });
+  }
+
+  /** A Now message sent to the chat within `NOW_JOIN_S` that `event` belongs with, if any. */
+  #joinable(address: string, event: FarmEvent): Sent<Ref> | undefined {
+    const now = performance.now();
+    const seen = new Set<Sent<Ref>>();
+    for (const sent of this.#sent.values()) {
+      for (const message of sent) {
+        if (seen.has(message)) continue;
+        seen.add(message);
+        if (message.address !== address || message.shelf !== 'now') continue;
+        if (now - message.sentAt > NOW_JOIN_S * 1000) continue;
+        if (message.events.some((other) => sameCause(other, event))) return message;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * A notification closed: its line leaves every message still collected, and the messages sent
+   * with it are marked in the chats that ask for it, and always in a Now message, with the time it
+   * closed when `at` is given (plan R16). Closing it again does nothing.
+   */
+  async close(id: string, reason: string, at?: string): Promise<void> {
     const now = performance.now();
     for (const [closedId, closing] of this.#closed) {
       if (now - closing.at > EDITABLE_MS) this.#closed.delete(closedId);
     }
     if (this.#closed.has(id)) return;
     this.#closed.set(id, { reason, at: now });
+    const delayed = this.#delayed.get(id);
+    if (delayed !== undefined) {
+      clearTimeout(delayed);
+      this.#delayed.delete(id);
+    }
     for (const [address, pending] of this.#pending) {
       pending.events = pending.events.filter((event) => event.id !== id);
       if (pending.events.length > 0) continue;
@@ -238,8 +355,13 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const sent = this.#sent.get(id) ?? [];
     this.#sent.delete(id);
     await Promise.all(
-      sent.map((message) => {
+      sent.map(async (message) => {
         message.closed.set(id, reason);
+        if (message.shelf === 'now' && at !== undefined) {
+          const link = await this.#options.links.get(message.address).catch(() => null);
+          if (link !== null)
+            message.closedTimes.set(id, endTime(link.language, link.timeZone, at, at));
+        }
         return this.#mark(message);
       }),
     );
@@ -272,9 +394,10 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   async #editOnce(message: Sent<Ref>): Promise<void> {
     const link = await this.#options.links.get(message.address);
     if (link === null) return;
-    // A chat that leaves closed lines alone still loses buttons that no longer do anything.
+    // A chat that leaves closed lines alone still loses buttons that no longer do anything; a Now
+    // message always says that its state ended (notifications plan R16).
     const marked = message.render(
-      link.closedMessages === 'mark' ? message.closed : NO_MARKS,
+      link.closedMessages === 'mark' || message.shelf === 'now' ? message.closed : NO_MARKS,
       message.done,
     );
     const rows = this.#rows(message);
@@ -304,13 +427,16 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (carried.some((event) => isHoldKind(event.kind) || isModeKind(event.kind))) continue;
       const link = await this.#options.links.get(recorded.address);
       if (link === null) continue;
+      const closedTimes = new Map<string, string>();
       const message: Sent<Ref> = {
         address: recorded.address,
         messageId: this.#options.refOf?.(recorded.ref) ?? (Number(recorded.ref) as Ref),
-        sentAt: performance.now(),
+        // Too old to join: a Now notification after a restart gets a message of its own.
+        sentAt: performance.now() - NOW_JOIN_S * 1000,
         closed: new Map(),
         done: new Map(),
-        render: (closed, done) => this.#render(link.language, carried, closed, done),
+        render: (closed, done) =>
+          this.#render(link.language, carried, closed, done, closedTimes, link.timeZone),
         controls: await this.#controlsFor(link, carried),
         named: carried.length > 1,
         language: link.language,
@@ -319,6 +445,9 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         rows: [],
         editing: null,
         dirty: false,
+        shelf: recorded.shelf,
+        events: carried,
+        closedTimes,
       };
       for (const event of carried) {
         if (event.closedAt != null) {
@@ -392,6 +521,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const open = events.filter(
       (event) =>
         event.closedAt == null &&
+        event.shelf !== 'log' &&
         !this.#closed.has(event.id) &&
         !isHoldKind(event.kind) &&
         !isModeKind(event.kind) &&
@@ -404,6 +534,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
 
   /** Sends everything still collected and waits for messages in flight. */
   async stop(): Promise<void> {
+    for (const timer of this.#delayed.values()) clearTimeout(timer);
+    this.#delayed.clear();
     for (const [address, pending] of this.#pending) {
       clearTimeout(pending.timer);
       this.#flush(address);
@@ -446,16 +578,36 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     }
   }
 
-  async #deliver(address: string, events: FarmEvent[]): Promise<void> {
+  async #deliver(address: string, events: FarmEvent[], delivery: Delivery = LEGACY): Promise<void> {
     const link = await this.#options.links.get(address);
     if (!canReceive(link)) return;
     const controls = await this.#controlsFor(link, events);
+    const shown = [...events];
+    const closedTimes = new Map<string, string>();
     await this.#sendRemembered(
       address,
-      events,
-      (closed, done) => this.#render(link.language, events, closed, done),
+      shown,
+      (closed, done) =>
+        this.#render(link.language, shown, closed, done, closedTimes, link.timeZone),
       { controls, named: events.length > 1, language: link.language },
+      { ...delivery, closedTimes },
     );
+  }
+
+  /**
+   * Sends a Now notification once more to the private chats of `privateChatIds` (notifications plan
+   * R17): a new message with a sound, marked like the first when it closes.
+   */
+  async repeat(event: FarmEvent, privateChatIds: readonly string[]): Promise<void> {
+    if (this.#closed.has(event.id) || event.closedAt != null) return;
+    for (const link of await this.#options.links.all()) {
+      if (link.chatKind !== 'private' || !privateChatIds.includes(link.userId)) continue;
+      if (!canReceive(link) || !addressedTo({ ...event, privateChatIds: null }, link)) continue;
+      if (this.#options.skips?.(link, event) === true) continue;
+      await this.#deliver(link.address, [event], { shelf: 'now', silent: false }).catch(
+        (error: unknown) => this.#options.onError?.(error),
+      );
+    }
   }
 
   /**
@@ -523,6 +675,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       named: false,
       language: 'en',
     },
+    delivery: Delivery & { closedTimes?: Map<string, string> } = LEGACY,
   ): Promise<void> {
     const text = render(new Map(), new Map());
     const message: Sent<Ref> = {
@@ -537,6 +690,9 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       rows: [],
       editing: null,
       dirty: false,
+      shelf: delivery.shelf,
+      events,
+      closedTimes: delivery.closedTimes ?? new Map(),
     };
     message.rows = this.#rows(message);
     const { message_id: messageId } = await this.#send(
@@ -544,6 +700,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       text,
       message.rows,
       await this.#ringsInQuiet(address, events),
+      delivery.silent,
     );
     const now = performance.now();
     for (const [id, sent] of this.#sent) {
@@ -556,7 +713,10 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     }
     message.messageId = messageId;
     message.sentAt = now;
-    this.#options.record?.sent(address, messageId, aboutOf(events));
+    this.#options.record?.sent(address, messageId, {
+      ...aboutOf(events),
+      ...(delivery.silent ? { rang: false } : {}),
+    });
     if (message.controls.length > 0) this.#byMessage.set(`${address}/${messageId}`, message);
     for (const event of events) {
       // It closed while the message was on its way: mark it at once rather than remember it.
@@ -576,8 +736,13 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     message: string,
     rows: ButtonRow[],
     ring: boolean,
+    silent: boolean,
   ): Promise<{ message_id: Ref }> {
-    return this.#retrying(() => this.#options.send(address, message, rows, ring));
+    return this.#retrying(() =>
+      silent
+        ? this.#options.send(address, message, rows, ring, true)
+        : this.#options.send(address, message, rows, ring),
+    );
   }
 
   /**
@@ -607,6 +772,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     events: FarmEvent[],
     closed: ReadonlyMap<string, string> = new Map(),
     done: ReadonlyMap<string, Done> = new Map(),
+    closedTimes: ReadonlyMap<string, string> = new Map(),
+    _timeZone = 'UTC',
   ): string {
     const lines = events.slice(0, MAX_LINES).map((event) => {
       const line = notificationLine(
@@ -617,6 +784,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         event.bed ?? null,
         event.upload ?? null,
         event.hold?.by ?? null,
+        event.detail ?? null,
       );
       // What a person did says more than that the notification closed, so it wins.
       const did = done.get(event.id);
@@ -626,7 +794,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           ? `${line} ✓ ${doneNote(language, did.what, did.who, did.count)}`
           : reason === undefined
             ? line
-            : `${line} ${closedSuffix(language, reason)}`;
+            : `${line} ${closedSuffix(language, reason, closedTimes.get(event.id) ?? null)}`;
       const link = notificationLink(this.#options.webUrl, event);
       return link === null ? marked : `${marked}\n${link}`;
     });
@@ -641,12 +809,29 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
 }
 
 /**
- * What a message of notifications is about, for the record. Until the routes of every kind land
- * (notifications plan Phase 2), "print finished" is on the visit shelf and the rest on Now.
+ * Whether two Now notifications share one message (notifications design 7.2): the same kind and
+ * reason, or a failure and the check it latched on the same printer.
+ */
+function sameCause(a: FarmEvent, b: FarmEvent): boolean {
+  if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
+  const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
+  return (
+    a.printerId !== null &&
+    a.printerId === b.printerId &&
+    a.kind !== b.kind &&
+    stops.has(a.kind) &&
+    stops.has(b.kind)
+  );
+}
+
+/**
+ * What a message of notifications is about, for the record: the shelf its notifications carry, or,
+ * from a server before routes, the visit shelf for "print finished" and Now for the rest.
  */
 function aboutOf(events: FarmEvent[]): About {
+  const routed = SHELF_NAMES.find((shelf) => shelf === events[0]?.shelf);
   return {
-    shelf: events.every((event) => event.kind === 'print_finished') ? 'visit' : 'now',
+    shelf: routed ?? (events.every((event) => event.kind === 'print_finished') ? 'visit' : 'now'),
     notificationIds: events.map((event) => event.id),
     printerIds: [
       ...new Set(events.flatMap((event) => (event.printerId === null ? [] : [event.printerId]))),

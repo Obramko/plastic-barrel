@@ -3,6 +3,7 @@ import {
   type Clock,
   type FarmRuntime,
   type Location,
+  type NotificationAudiences,
   onShift,
   type RecipientContext,
   type ShiftResolver,
@@ -68,6 +69,34 @@ export async function adminIds(deps: Pick<RecipientDeps, 'accounts'>): Promise<s
   return (await deps.accounts.listUsers())
     .filter((user) => user.roles.some((role) => adminRoles.has(role)))
     .map((user) => user.id);
+}
+
+/**
+ * Who hears of notifications whatever their shift (notifications plan R6, R7): the dispatchers, who
+ * hold `prints.dispatch`, and the people who switched `wakeOnFailure` on. Both need
+ * `notifications.view`, without which no chat gets anything.
+ */
+export function notificationAudiences(deps: {
+  accounts: Pick<AccountRepository, 'listUsers'>;
+  settings: Pick<SettingsService, 'effective'>;
+}): NotificationAudiences {
+  const viewers = async () =>
+    (await deps.accounts.listUsers()).filter((user) =>
+      user.permissions.includes('notifications.view'),
+    );
+  return {
+    dispatchers: async () =>
+      (await viewers())
+        .filter((user) => user.permissions.includes('prints.dispatch'))
+        .map((user) => user.id),
+    wakeOnFailure: async () => {
+      const woken: string[] = [];
+      for (const user of await viewers()) {
+        if ((await deps.settings.effective(user.id)).wakeOnFailure === 'on') woken.push(user.id);
+      }
+      return woken;
+    },
+  };
 }
 
 /**

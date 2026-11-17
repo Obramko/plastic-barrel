@@ -86,6 +86,7 @@ function serve(
     coolingMin: null,
     offlineNotifyMin: null,
     leftOnWarnMin: null,
+    pausedHotNozzle: null,
     cameraAccess: null,
   };
   const levels = () => ({
@@ -131,6 +132,14 @@ function serve(
       model: null,
       profile: null,
       printer: own.leftOnWarnMin,
+    },
+    pausedHotNozzle: {
+      value: own.pausedHotNozzle ?? 'warn',
+      from: own.pausedHotNozzle === null ? 'farm' : 'printer',
+      farm: 'warn',
+      model: null,
+      profile: null,
+      printer: own.pausedHotNozzle,
     },
     // The printer's location shows its cameras straight from the printers.
     cameraAccess: {

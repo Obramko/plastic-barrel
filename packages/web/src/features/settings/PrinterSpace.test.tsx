@@ -42,7 +42,7 @@ const FARM = {
 } as unknown as FilesSettingsProps['farm'];
 
 function printerAnswer(timing: Parameters<typeof timingLevels>[0]) {
-  const level = (value: number) => ({
+  const level = (value: number | string) => ({
     value,
     from: 'farm',
     farm: value,
@@ -60,6 +60,7 @@ function printerAnswer(timing: Parameters<typeof timingLevels>[0]) {
     coolingMin: level(20),
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),
+    pausedHotNozzle: level('warn'),
   };
 }
 

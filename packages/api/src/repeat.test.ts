@@ -366,7 +366,10 @@ describe('repeating a plate', () => {
     ]);
     const raised = await repeatNotifications(whiskers.id);
     const last = raised.at(-1);
-    expect(last?.recipient_ids).toEqual([user?.id]);
+    // The admin is a dispatcher, so hears of it too (notifications plan R7).
+    const boss = await farm.t.accounts.findUserByUsername('whiskers');
+    expect(last?.recipient_ids).toEqual([user?.id, boss?.id]);
+    expect(last?.private_chat_ids?.sort()).toEqual([user?.id, boss?.id].sort());
     expect(last?.reason?.split(',').sort()).toEqual(['may_run_short', 'print_blocked']);
     await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
     await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);

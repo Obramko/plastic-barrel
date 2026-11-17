@@ -77,8 +77,9 @@ here**. That person or an admin can turn it off.
 ## What the bot sends
 
 - **Notifications**, such as a print finished, a printer that needs a check, or a print paused because
-  the filament ran out. Notifications that arrive close together go out as one message; **Grouping window
-  (seconds)** on the same tab sets how close.
+  the filament ran out. A print that stops or is lost comes at once; the rest that arrive close together
+  go out as one message, and **Grouping window (seconds)** on the same tab sets how close. Who gets which
+  message is in [Work from the chat bot](../daily-work/chat-bot.md#who-gets-which-message-and-when).
 - **Time to go to the farm**, when the next visit is due, with an **I'm going** button. Pressing it tells
   everyone else who is on the way, and the others get no reminder for that visit. A group chat and the
   private chats of the people on shift get it.
@@ -109,8 +110,9 @@ affected.
 ![The Quiet hours section of the Notifications tab, with a window every night](../../screenshots/en/quiet-hours.png)
 
 Times follow the time zone of your account. Warnings about danger to the hardware still ring: heaters
-left on without a print, an overheating host, board or stepper driver, a shorted driver, and
-under-voltage. Turn off **Danger to the hardware still rings** to get those silently too.
+left on without a print, a long pause with a hot nozzle, an overheating host, board or stepper driver, a
+shorted driver, and under-voltage. Turn off **Danger to the hardware still rings** to get those silently
+too.
 
 For a quiet stretch outside your usual hours, use **Do not disturb**: **1 hour**, **3 hours**, **Until
 morning** (the end of your next quiet hours, or 08:00 without any) or a time you type. In Telegram,
@@ -119,6 +121,14 @@ hours stay.
 
 Quiet hours count on shift too: a reminder to go to the farm during your quiet hours also arrives
 without a sound.
+
+## Wake me when a print stops at night
+
+While nobody is on shift, a paused, failed or lost print waits for the morning. If you want to hear of it
+at once, turn on **Wake me when a print stops at night** in **Notification settings** on the same tab and
+press **Save my settings**. Your quiet hours still apply to it.
+
+![Notification settings with the switch Wake me when a print stops at night](../../screenshots/en/notification-settings.png)
 
 ## Next
 

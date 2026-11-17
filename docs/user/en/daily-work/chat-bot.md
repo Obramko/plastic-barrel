@@ -50,6 +50,50 @@ and `now`, the bot takes the Ukrainian words «сьогодні», «завтр�
 
 The bot answers each change with **Noted:** and what it understood.
 
+## Who gets which message, and when
+
+The bot sorts what happens at the farm by how soon someone has to act.
+
+**A print stands still or is lost.** A pause, a filament change, a failed or cancelled print, a check
+after a failure, a printer that drops off the network in the middle of a print and "Spool replaced?"
+come at once, with a sound, whatever the grouping window says. They go to the people on shift at the
+farm and to the dispatchers. When Klipper stopped, the message carries its own words:
+
+```
+Tiger: print failed, Klipper stopped: Lost communication with MCU 'mcu'
+```
+
+The same cause on several printers within a minute is one message, and so is a failed print with the
+check it caused. When the state ends, the bot edits the message, for example "Tiger: print paused, out of
+filament ✓ print resumed at 21:07". When the print still stands 15 minutes later and someone is at the
+farm, the bot sends the message once more to the people there.
+
+**At night**, when nobody is on shift, these wait for the morning and wake nobody. If you want them at
+any hour, turn on **Wake me when a print stops at night** under **Your account**, **Notifications**.
+
+**Danger to the hardware** reaches the dispatchers at any hour: an overheating board or stepper driver,
+low voltage, a shorted driver, heaters or motors left on without a print, and a print paused for a long
+time with the nozzle still hot:
+
+```
+Tiger: paused for a long time, nozzle still at 220 °C
+```
+
+**For the dispatcher.** A start or a repeat that did not begin goes at once, with a sound, to the person
+who started it and to the dispatchers. A printer that goes offline with no print running, a bed out of
+level and a light that stays on go to the dispatchers without a sound; the last two only once they have
+lasted five minutes. Telegram sends these silently; Google Chat cannot send a direct message without a
+sound, so there they ring like any other message.
+
+**Only in the app**: checks after the manager restarted, files waiting to be linked, a printer database
+limit and a printer that uses another Spoolman. A printer that comes back online no longer sends a
+message of its own; the "went offline" message is edited instead.
+
+"Print finished" still comes in the grouping window to the people on shift.
+
+A dispatcher is anyone who holds the permission `prints.dispatch`: the built-in **Dispatcher** role
+and the admins. Give it to the person who starts the prints.
+
 ## Messages and their buttons
 
 **Time to go to the farm**, with the printers to visit. Press **I'm going** to tell the others you are
@@ -76,11 +120,17 @@ print; after a switch on a kiosk, to everyone the printer's notifications reach 
 
 **No print, but a heater or the motors are on**, with **Switch off**.
 
+**Paused for a long time, nozzle still at 220 °C**: the print has been paused longer than the left-on
+time, nobody is at the farm, and the nozzle is still hot. The farm never cools it by itself; the
+dispatcher decides. The setting **A long pause with a hot nozzle** turns the warning off for the farm, a
+model, a profile or one printer.
+
 **tiger switched the scheduler to Shadow** (or to **Auto**, or off): someone switched the scheduler.
 It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
 It has no buttons; switching happens in the app.
 
-**Needs a check**: this one has no button. Check the printer in the app or on the kiosk; see
+**Needs a check**, with the reason, such as "after a failed print", or Klipper's own words when it
+stopped: this one has no button. Check the printer in the app or on the kiosk; see
 [Check a printer](checks.md).
 
 **Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know

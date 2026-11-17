@@ -366,9 +366,10 @@ describe('changing the rejects of a settled run', () => {
       expect.arrayContaining([ids.get('whiskers'), ids.get('mittens'), ids.get('luna')]),
     );
     expect(notice[0]?.recipientIds).not.toContain(ids.get('stray'));
-    expect(notice[0]?.toGroupChats).toBe(true);
-    // Private chats follow the shifts as for any printer notification: nobody here has a schedule.
-    expect(notice[0]?.privateChatIds).toEqual([]);
+    // The person who cleared hears of it in their chat, and no group chat does (notifications
+    // design section 9).
+    expect(notice[0]?.toGroupChats).toBe(false);
+    expect(notice[0]?.privateChatIds).toEqual([ids.get('mittens')]);
     const count = await send('GET', '/api/print-runs/details-count', viewer);
     expect(count.json().count).toBeGreaterThanOrEqual(1);
     const listed = await send('GET', '/api/print-runs?details=any', viewer);

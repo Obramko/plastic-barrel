@@ -295,11 +295,12 @@ packages/api/src/
   heat-watch.ts           (Part 3) HeatWatch: reached, ended
   routes/channel-record.ts  routes/visit-messages.ts  routes/dispatcher-messages.ts
   routes/presence-questions.ts
-packages/ext-telegram/src/
+packages/channel-kit/src/   (since F177; the extensions keep only their outboxes)
   record.ts               recording outbox, press recorder
+  notifier.ts             the Now, Dispatcher and Visit shelves of notifications
   visit-messages.ts       VisitMessages (replaces visits.ts and reminders.ts)
   dispatcher-messages.ts  DispatcherMessages
-  presence-question.ts    the question and its answers
+  shift-end-question.ts   the question and its answers (R12 as amended)
 packages/web/src/features/settings/  MySettings.tsx, FarmSettingsView.tsx (new sections)
 ```
 
@@ -426,6 +427,48 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
 
 ## Phase 2: The Now shelf and the routes
 
+**Refreshed on 2026-11-17 against `main` at `9d9b8c94`.** Since the plan was written:
+
+- The channel-neutral bot logic moved from `packages/ext-telegram` into `packages/channel-kit` (F177, #340):
+  `Notifier` (`notifier.ts`), the texts (`messages.ts`), the buttons (`controls.ts`, `presses.ts`), the
+  record (`record.ts`), the events client (`events-client.ts`), `VisitAnnouncer` (`visits.ts`) and
+  `VisitReminders` (`reminders.ts`). A channel extension gives only an outbox: `send`, `edit` and how a
+  press arrives. Telegram's outboxes sit in `packages/ext-telegram/src/clear-buttons.ts`, `visits.ts` and
+  `reminders.ts`; Google Chat's in `packages/ext-google-chat/src/outbox.ts`.
+- Google Chat is a second channel (`packages/ext-google-chat`, #343 and #345). It cannot send a direct
+  message without a sound (Google spec 1.6), holds ordinary messages through a person's quiet hours and
+  sends what is still open when the stretch ends (`QuietDigest`, 7.7). A space may keep a day thread, in
+  which the bot replies only with what the space's settings choose (`DayReplies`, 8.4); `Notifier`'s
+  `skips` leaves the rest out.
+- Quiet hours (#309) made "danger to the hardware" a notion of its own (`ringsInQuiet`,
+  `QUIET_DANGER_CONDITIONS` in `packages/core/src/quiet-hours.ts`).
+- New kinds the route table of section 9 does not name: `one_off_waiting` (plain printing 4.5),
+  `spool_replaced_question` (main design 4.5.16), `manual_left` (printer control 11.3) and
+  `scheduler_mode_changed` (scheduler switch 7.3, 7.4). Their routes are R29.
+- The highest migration is `0118-channel-link-switches`; Phase 2 takes the next free one.
+
+Phase 2 builds every rule in `packages/core` and `packages/api` and every change of delivery in
+`packages/channel-kit`, so Telegram and Google Chat get it with no rule of their own. A channel extension
+changes only where its outbox cannot do what the shelf asks (a silent send).
+
+Rulings added on 2026-11-17 **[default]**:
+
+- **R29. Routes of the kinds added since.** `one_off_waiting` is Dispatcher with a sound, to the
+  dispatchers and the sender. `spool_replaced_question` is Now to the people on site only (somebody
+  resumed the print at the printer; a dispatcher away from the farm cannot answer it), held at night.
+  `manual_left` and `scheduler_mode_changed` keep the audience their raiser chose, at once, like the
+  clearing holds and the print blocks.
+- **R30. A silent send where a channel cannot be silent.** A Dispatcher message without a sound goes to a
+  Google Chat direct message as an ordinary message: it rings, or waits through quiet hours, as any
+  message there does. Telegram sends it with `disable_notification`.
+- **R31. A day thread hears what its settings choose.** A Google Chat space with a day thread keeps
+  replying only with what its settings name (danger, time to go, presence, printer notifications). The
+  Now shelf reaches the space as a reply when the space asks for printer notifications; danger stays a
+  reply of its own. A space without a day thread is a group chat and gets the Now shelf (R8).
+- **R32. `printFinishedInChat` lands with Phase 3.** It has an effect only once "print finished" leaves
+  the chats, which is Phase 3. Phase 2 keeps "print finished" as today (to the people on site, in the
+  grouping window) and adds only `wakeOnFailure`.
+
 ### Task 2.1: The route of every kind
 
 **Files:**
@@ -433,89 +476,98 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
-- Produces: `type Shelf = 'now' | 'visit' | 'dispatcher' | 'log'`; `interface Route { shelf: Shelf;
-  ring: boolean; toDispatcher: boolean; atNight: boolean; afterS: number }`; `routeOf(kind:
-  NotificationKind, reason: string | null, context: { printing: boolean }): Route` following the table of
-  section 9 and R13; `NOW_JOIN_S = 60`; `NOW_REPEAT_S = 900`; `LOG_CHECK_REASONS`.
+- Produces: `type Shelf = 'now' | 'visit' | 'dispatcher' | 'log'`; `interface Route { shelf: Shelf; ring:
+  boolean; onSite: boolean; dispatchers: boolean; actor: boolean; atNight: boolean; afterS: number;
+  ownAudience: boolean }`; `routeOf(kind, reason, context: { printing: boolean }): Route` following the
+  table of section 9, R13 and R29; `NOW_JOIN_S = 60`; `NOW_REPEAT_S = 900`; `LOG_CHECK_REASONS`;
+  `HARDWARE_CONDITIONS` (`QUIET_DANGER_CONDITIONS` and `paused_hot_nozzle`); `groupChatsGet(shelf)`
+  (R8).
 
-- [ ] **Step 1: Write the failing tests,** one per row of section 9: `print_paused is now, rings, waits at
-  night`, `a hardware warning is now and reaches the dispatcher at night`, `left_on reaches the dispatcher
-  at night`, `paused_hot_nozzle reaches the dispatcher at night`, `a check after a restart of the manager is
-  log`, `a check after a failure is now`, `printer_offline while printing is now, else dispatcher without a
-  ring`, `bed_out_of_level is dispatcher after 300 seconds without a ring`, `spoolman_mismatch is log`,
-  `run_needs_details is dispatcher without a ring`, `print_start_failed is dispatcher with a ring`,
-  `upload_waiting is log`, `catalog_rate_limited is log`, `print_finished is visit`, `a hold is routed by
-  its author`.
+- [ ] **Step 1: Write the failing tests,** one per row of section 9 and R29: `print_paused is now, rings,
+  waits at night`, `a hardware warning is now and reaches the dispatcher at night`, `left_on reaches the
+  dispatcher at night`, `paused_hot_nozzle reaches the dispatcher at night`, `a check after a restart of
+  the manager is log`, `a check after a failure is now`, `printer_offline while printing is now, else
+  dispatcher without a ring`, `bed_out_of_level is dispatcher after 300 seconds without a ring`,
+  `spoolman_mismatch is log`, `run_needs_details goes to the person who acted without a ring`,
+  `print_start_failed is dispatcher with a ring`, `upload_waiting is log`, `catalog_rate_limited is
+  log`, `print_finished is visit`, `a hold keeps its own audience`, `one_off_waiting reaches the
+  dispatchers and the sender`, `spool_replaced_question reaches the people on site only`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/core/src/notification-route.test.ts`; expected FAIL.
-- [ ] **Step 3: Implement.** `run_needs_details` goes to "the person who cleared" (section 9); the caller
-  in `run-tracker.ts` passes that person in Task 2.2, and with no person the people with `rejects.view`.
+- [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat(core): route each notification to a shelf`
 
 ### Task 2.2: Shelves, night and dispatchers on the server
 
 **Files:**
-- Create: `packages/db/src/migrations/0092-notification-shelf.ts`, `packages/api/src/now-repeats.ts`,
-  `packages/api/src/now-repeats.test.ts`, `packages/api/src/printer-notifications-route.test.ts`
+- Create: `packages/db/src/migrations/<next>-notification-shelf.ts`, `packages/api/src/now-repeats.ts`,
+  `packages/api/src/now-repeats.test.ts`
 - Modify: `packages/core/src/farm.ts` (`#notify`, `#notifyPause`, `announce`, `announceOnce`,
   `#privateChatIds` becomes `#chatsFor(route, locationId, actorId)`, the left-on call, `printer_online`
   per R15, `#notificationReason` per R14), `packages/core/src/hooks.ts` (`FarmNotification.shelf`,
-  `held`, `deliverAt`), `packages/core/src/settings.ts` (`printFinishedInChat`, `wakeOnFailure`, both
-  `on`/`off`, default `off`, scope `user`), `packages/core/src/builtin-roles.ts`,
-  `packages/api/src/permissions.ts`, `packages/web/src/features/access/permissions.ts`,
-  `docs/api/permissions.md` (`prints.dispatch`, R7), `packages/api/src/recipients.ts`
-  (`dispatcherIds(accounts)`), `packages/api/src/run-tracker.ts`, `print-start.ts`, `repeat.ts` (pass the
-  person who acted), `packages/api/src/events.ts`, `docs/api/events.md` (`notification_repeat`),
-  `packages/api/src/store.ts`, `docs/schema.md`
-- Test: `packages/core/src/farm.test.ts`, `packages/api/src/printer-notifications-shift.test.ts`
+  `held`, `deliverAt`), `packages/core/src/settings.ts` (`wakeOnFailure`, `on`/`off`, default `off`,
+  scope personal), `packages/core/src/builtin-roles.ts`, `packages/api/src/permissions.ts`,
+  `packages/web/src/features/access/permissions.ts`, `docs/api/permissions.md` (`prints.dispatch`, R7),
+  `packages/api/src/recipients.ts` (who is a dispatcher, who wakes on a failure), `run-tracker.ts`,
+  `print-start.ts`, `repeat.ts`, `uploads.ts` (pass the person who acted), `packages/api/src/events.ts`,
+  `docs/api/events.md` (`notification_repeat`), `packages/api/src/store.ts`, `packages/db/src/notifications.ts`,
+  `packages/api/src/schemas.ts`, `packages/api/src/routes/settings.ts`, `docs/schema.md`
+- Test: `packages/core/src/farm.test.ts` (or a new `farm-routes.test.ts`), `packages/api/src/recipients.test.ts`
 
 **Interfaces:**
 - Consumes: `routeOf` (2.1), `ShiftResolver`.
 - Produces: columns `notifications.shelf text not null default 'now'` (old rows read as today),
   `notifications.held boolean not null default false`, `notifications.deliver_at timestamptz null`;
-  `FarmDeps.dispatchers: () => Promise<string[]>`; event `notification_repeat { id, privateChatIds }`.
+  `FarmRuntime.setAudiences({ dispatchers, wakeOnFailure })`; `announce(…, about.actorId)`; event
+  `notification_repeat { id, privateChatIds }`.
 
 - [ ] **Step 1: Write the failing tests:** `a pause by day reaches the people on site and the dispatcher`,
   `a pause at night reaches nobody and is held`, `a pause at night reaches a person with wakeOnFailure`,
   `left_on at night reaches the dispatcher`, `a print_failed carries Klipper's message`, `a check after a
-  restart of the manager reaches no chat`, `printer_online is no longer raised`, `print_finished reaches
-  only people with printFinishedInChat`, `print_start_failed reaches the person who started and the
-  dispatcher`, `run_needs_details reaches the person who cleared`, `the same notification is in the app
-  for everyone it was for`, `a Now notification still open after 15 minutes with someone on site is
-  repeated once`, `one that closed is not repeated`, `an operator is no dispatcher`, `an admin is`, `the dispatcher role
-  holds every operator permission and prints.dispatch`.
+  restart of the manager reaches no chat`, `printer_online is no longer raised`,
+  `print_start_failed reaches the person who started and the dispatcher`, `run_needs_details reaches
+  the person who cleared`, `the same notification is in the app for everyone it was for`, `a Now
+  notification still open after 15 minutes with someone on site is repeated once`, `one that closed is
+  not repeated`, `an operator is no dispatcher`, `an admin is`, `the dispatcher role holds every operator
+  permission and prints.dispatch`, `a log notification goes to no group chat`.
 - [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** R5, R6, R7, R14, R15, R17. `toPrivateChats: false` disappears from
-  `#notifyPause` and the left-on warning. `privateChatIds` is always a list once this lands (never null
-  for a printer notification), so the extension's `addressedTo` needs no change.
+- [ ] **Step 3: Implement** R5, R6, R7, R14, R15, R17, R29. `toPrivateChats: false` disappears from
+  `#notifyPause` and the left-on warning. `privateChatIds` is always a list for a routed notification, so
+  `addressedTo` in `channel-kit` needs no change.
 - [ ] **Step 4: Run**; expected PASS. `pnpm docs:schema`, `pnpm api:generate`.
 - [ ] **Step 5: Commit** `feat: send stopped prints at once to the people on site and the dispatcher`
 
-### Task 2.3: The Now shelf in Telegram
+### Task 2.3: The Now shelf in every channel
 
 **Files:**
-- Modify: `packages/ext-telegram/src/notifier.ts`, `messages.ts`, `events-client.ts` (`notification_repeat`,
-  `shelf`, `deliverAt`), `record.ts`
-- Test: `packages/ext-telegram/src/notifier.test.ts`, `messages.test.ts`
+- Modify: `packages/channel-kit/src/notifier.ts`, `messages.ts`, `events-client.ts`
+  (`notification_repeat`, `shelf`, `held`, `deliverAt`), `packages/ext-telegram/src/clear-buttons.ts`
+  (`notifierOutbox`: a silent send), `packages/ext-telegram/src/main.ts`,
+  `packages/ext-google-chat/src/outbox.ts`, `packages/ext-google-chat/src/day-replies.ts` (R31),
+  `packages/ext-google-chat/src/main.ts`
+- Test: `packages/ext-telegram/src/notifier.test.ts`, `packages/channel-kit/src/messages.test.ts`,
+  `packages/ext-google-chat/src/day-replies.test.ts`
 
 **Interfaces:**
 - Consumes: 2.2.
-- Produces: `Notifier` sends `now` at once outside `groupS`, joining notifications of the same kind and
-  reason that arrive within `NOW_JOIN_S`, and a failure with the check it latches on the same printer;
-  `dispatcher` at once without a sound (`disable_notification`)
-  unless `ring`; `visit` as today until Phase 3; `log` never. A notification with `deliverAt` waits for it
-  and is dropped when it closes first. `notification_repeat` sends the message once more. A closed Now
-  notification always edits its message (R16): "Tiger: resumed at 21:07".
+- Produces: `NotifierOptions.send(address, text, rows, ring, silent)`. `Notifier` sends `now` at once
+  outside `groupS`; a notification of the same kind and reason within `NOW_JOIN_S` of a Now message, and
+  the check a failure latches on the same printer, join that message by an edit. `dispatcher` goes at once,
+  silent unless the route rings; `visit` as today until Phase 3; `log` never, not even in a quiet-hours
+  digest. A notification with `deliverAt` waits for it and is dropped when it closes first.
+  `notification_repeat` sends the message once more. A closed Now notification always edits its message
+  (R16): "Tiger: resumed at 21:07".
 
 - [ ] **Step 1: Write the failing tests:** `a pause goes out at once though the group window is ten
-  minutes`, `two runouts within a minute are one message`, `a runout and a jam within a minute are two`, `a failed print and its check are one message`,
-  `a dispatcher message is silent`, `a log notification is never sent`, `a light stuck on for three
-  minutes is never sent`, `a repeat sends the message again`, `a resumed pause edits the message though
-  closedMessages is leave`, `print_failed reads Klipper stopped: lost communication with the MCU`.
+  minutes`, `two runouts within a minute are one message`, `a runout and a jam within a minute are two`,
+  `a failed print and its check are one message`, `a dispatcher message is silent`, `a log notification
+  is never sent`, `a light stuck on for three minutes is never sent`, `a repeat sends the message again`,
+  `a resumed pause edits the message though closedMessages is leave`, `print_failed reads Klipper
+  stopped: lost communication with the MCU`, `a quiet-hours digest leaves out the log`.
 - [ ] **Step 2: Run**; expected FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(telegram): send the Now shelf at once and edit it when it ends`
+- [ ] **Step 5: Commit** `feat(channels): send the Now shelf at once and edit it when it ends`
 
 ### Task 2.4: A long pause with a hot nozzle
 
@@ -523,8 +575,8 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
 - Modify: `packages/core/src/left-on.ts` (or a sibling `paused-heat.ts`), `packages/core/src/health.ts`
   (condition `paused_hot_nozzle`, `notifies: true`), `packages/core/src/farm.ts` (`#stepLeftOn` or its
   sibling), `packages/core/src/settings.ts` (`pausedHotNozzle`, `CATALOG`, `warn`/`off`, default `warn`),
-  `packages/web/src/features/notifications/kinds.tsx`, `packages/ext-telegram/src/messages.ts`, the
-  printer settings section where `leftOnWarnMin` sits
+  `packages/api/src/routes/settings.ts`, `packages/web/src/features/notifications/kinds.tsx`,
+  `packages/channel-kit/src/messages.ts`, the printer settings section where `leftOnWarnMin` sits
 - Test: `packages/core/src/left-on.test.ts`, `packages/core/src/farm.test.ts`
 
 **Interfaces:**
@@ -536,30 +588,62 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
   with nobody on site`, `someone on site, no warning`, `a target of 0, no warning`, `off on the model, no
   warning`, `resuming clears it`, `it never changes a temperature`.
 - [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement.** The route of 2.1 already sends it to the dispatcher at any hour.
+- [ ] **Step 3: Implement.** The route of 2.1 already sends it to the dispatcher at any hour. The
+  "Switch the nozzle off" button of printer control 11.1 is not part of this task.
 - [ ] **Step 4: Run**; expected PASS. `pnpm i18n:extract`.
 - [ ] **Step 5: Commit** `feat: warn of a long pause that keeps the nozzle hot`
 
-### Task 2.5: The two personal switches and the dispatch permission on screen
+### Task 2.5: The personal switch and the dispatch permission on screen
 
 **Files:**
-- Modify: `packages/web/src/features/settings/MySettings.tsx` (`printFinishedInChat`, `wakeOnFailure` in the
-  notification section), `packages/web/src/features/access/permissions.ts` (the label of
-  `prints.dispatch`), their tests
+- Modify: `packages/web/src/features/settings/MySettings.tsx` (`wakeOnFailure` in the notification
+  section), `packages/web/src/features/access/permissions.ts` (the label of `prints.dispatch`), their tests;
+  `docs/user/` pages on notifications, chats and roles, in English and Ukrainian
 
-- [ ] **Step 1: Write the failing tests:** `the notification section shows both switches off`, `turning one
-  on saves it for the person`, `the roles page lists Hear of free printers and failures at any hour`.
+- [ ] **Step 1: Write the failing tests:** `the notification section shows the switch off`, `turning it on
+  saves it for the person`, `the roles page lists Hear of free printers and failures at any hour`.
 - [ ] **Step 2: Run**; expected FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS. `pnpm i18n:extract`; render at 1440 and 375 and run the style
-  guide's Review section.
-- [ ] **Step 5: Commit** `feat(web): personal switches for finished prints and failures at night`
+  guide's Review section; retake the shots the change touches.
+- [ ] **Step 5: Commit** `feat(web): wake on a failure at night, and the dispatcher role`
 
 ---
 
 # Part 2: visits and the dispatcher
 
 ## Phase 3: The visit message
+
+**Refreshed on 2026-11-17 against `main` at `9d9b8c94`.** What changed since the plan was written, and
+what it means for this phase:
+
+- The visit message is built once, in `packages/channel-kit/src/visit-messages.ts`, and replaces
+  `VisitAnnouncer` (`channel-kit/src/visits.ts`) and `VisitReminders` (`channel-kit/src/reminders.ts`) in
+  both extensions. Each extension keeps only its outbox: Telegram in `packages/ext-telegram/src/visits.ts`
+  and `reminders.ts` (renamed to `visit-messages.ts`), Google Chat in `packages/ext-google-chat/src/outbox.ts`.
+  The outbox gains `remove` (Telegram `deleteMessage`, Chat `spaces.messages.delete`).
+- Google Chat cannot ring by editing (Google spec 7.8), as the plan already assumed for some channels:
+  "Time to go" is a new message in every channel, and the planned message is removed.
+- A Google Chat direct message cannot be silent (Google spec 1.6). The planned message and every edit stay
+  silent there, since an edit never rings; the "no need to go" message of 5.5 rings anyway, as it should.
+- A Google Chat space with a day thread shows the next visit in its head message
+  (`packages/ext-google-chat/src/head.ts`, `day-thread.ts`) and replies "Time to go" in the thread with a
+  mention of whoever the reminder is for (`day-replies.ts`, Google spec 8.4). Under this phase the reply
+  follows the visit message: it goes out at the call, mentions the people of the wave being called
+  (5.4), and is edited as the message changes; the head keeps reading `GET /api/visit`. A space without
+  a day thread is a group chat (R8).
+- Presses: Telegram's callbacks are handled in `packages/ext-telegram/src/bot.ts` and Google Chat's card
+  clicks in `packages/ext-google-chat/src/direct.ts` and `space-presence.ts`, both through the
+  channel-neutral `channel-kit/src/presses.ts`. The new answers (`postpone`, `going_now`, `decline`) are
+  parsed and posted there once, with data under Telegram's 64 bytes.
+- Quiet hours landed (#309): `QuietHoursService.quietAt(userId, at)` in `packages/api/src/quiet-hours.ts`
+  says who the turn passes over (5.4). A person in quiet hours is called silently, and the next wave is
+  called at once when everyone of the current wave is quiet.
+- `printFinishedInChat` lands here with the removal of "print finished" from the chats (R32).
+- `repeatStopsOnShortSpool` (catalogue scale, default on) exists since M2c: with it off a repeat ignores
+  every spool warning. Task 3.4 keeps that switch and changes only what "on" means.
+- The question of Task 3.6 reuses `ShiftEndQuestionMessages` (`channel-kit/src/shift-end-question.ts`)
+  and its feed, as R12 as amended says.
 
 ### Task 3.1: The call and the turn as rules
 
@@ -682,23 +766,29 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
 - [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`.
 - [ ] **Step 5: Commit** `feat: let a repeat use up a spool when the advice says so`
 
-### Task 3.5: One visit message in Telegram
+### Task 3.5: One visit message in every channel
 
 **Files:**
-- Create: `packages/ext-telegram/src/visit-messages.ts`, `packages/ext-telegram/src/visit-messages.test.ts`
-- Delete: `packages/ext-telegram/src/visits.ts`, `reminders.ts` and their tests, once every case they pin is
+- Create: `packages/channel-kit/src/visit-messages.ts`, `packages/ext-telegram/src/visit-messages.test.ts`
+  (with `fake-telegram.ts`), `packages/ext-google-chat/src/visit-messages.test.ts` (with `fake-chat.ts`)
+- Delete: `packages/channel-kit/src/visits.ts`, `reminders.ts`, the Telegram outboxes in
+  `packages/ext-telegram/src/visits.ts` and `reminders.ts` and their tests, once every case they pin is
   carried over; the routes `visit-reminders` and `visit-notices` go in the same commit
   (`packages/api/src/routes/visit.ts`, `visit-notices.ts` and their tests)
-- Modify: `packages/ext-telegram/src/main.ts`, `bot.ts` (callbacks `pb:v:<action>:<location id>` under 64
-  bytes), `messages.ts`, `notifier.ts` (`print_finished` lines only for people with
-  `printFinishedInChat`), `clear-buttons.ts` (controls under the visit message), `record.ts`,
-  `fake-telegram.ts` (`deleteMessage`)
+- Modify: `packages/channel-kit/src/presses.ts` and `messages.ts` (answers `pb:v:<action>:<location id>`
+  under 64 bytes, texts), `notifier.ts` (`print_finished` lines only for people with
+  `printFinishedInChat`), `controls.ts` (controls under the visit message), `packages/ext-telegram/src/main.ts`,
+  `bot.ts`, `fake-telegram.ts` (`deleteMessage`), `packages/ext-google-chat/src/main.ts`, `outbox.ts`,
+  `direct.ts`, `day-replies.ts`, `space-presence.ts`; `packages/core/src/settings.ts`
+  (`printFinishedInChat`, R32) and `packages/api/src/routes/settings.ts`
 
 **Interfaces:**
 - Consumes: the feed of 3.2 and 3.3, the routes of answers.
-- Produces: `class VisitMessages { start(); stop(); refresh() }` with the outbox `send`, `edit`, `remove`.
-  One message per chat and visit key. "Time to go" for a chat that holds a planned message is a new
-  message with a sound, and the planned one is removed; every other change is an edit without a sound.
+- Produces: `class VisitMessages<Ref> { start(); stop(); refresh() }` with the outbox `send`, `edit`,
+  `remove`, `cannotEdit`. One message per chat and visit key. "Time to go" for a chat that holds a planned
+  message is a new message with a sound, and the planned one is removed; every other change is an edit
+  without a sound. In a Google Chat space with a day thread the message is a reply in the thread with the
+  mentions of the wave being called.
 
 - [ ] **Step 1: Write the failing tests:** `seven finishes between 10:34 and 10:40 and Luna at 10:50 ring
   the chat once`, `the planned message reads Visit at 10:50: 8 printers`, `time to go removes the planned
@@ -706,20 +796,22 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
   way (since 10:41) in Bob's chat`, `the postponed message reads You go at 10:50 with Going now`, `Visit
   done at 11:06: 8 printers cleared`, `the next visit line and two buttons when Luna is near`, `the Take
   line and the runout line`, `a group chat rings at time to go`, `a message that cannot be edited is sent
-  again`, `a restart edits the message sent before it`, `no print finished lines by default`.
-- [ ] **Step 2: Run** with `fake-telegram.ts`; expected FAIL.
-- [ ] **Step 3: Implement.** Move every still-valid case of `visits.test.ts`, `reminders.test.ts` and
-  `on-my-way.test.ts` into `visit-messages.test.ts` before deleting the old modules.
+  again`, `a restart edits the message sent before it`, `no print finished lines by default`, and for
+  Google Chat `the same visit in a direct message` and `a day thread replies at the call and mentions the
+  wave`.
+- [ ] **Step 2: Run** with `fake-telegram.ts` and `fake-chat.ts`; expected FAIL.
+- [ ] **Step 3: Implement.** Move every still-valid case of `ext-telegram/src/visits.test.ts`,
+  `reminders.test.ts` and `on-my-way.test.ts` into the new tests before deleting the old modules.
 - [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`.
-- [ ] **Step 5: Commit** `feat(telegram): one message per visit that rings once`
+- [ ] **Step 5: Commit** `feat(channels): one message per visit that rings once`
 
 ### Task 3.6: "Are you at the farm?"
 
 **Files:**
-- Create: `packages/api/src/presence-questions.ts`, `packages/api/src/presence-questions.test.ts`,
-  `packages/api/src/routes/presence-questions.ts`, `packages/ext-telegram/src/presence-question.ts`,
-  `packages/ext-telegram/src/presence-question.test.ts`
-- Modify: `packages/api/src/app.ts`, `packages/ext-telegram/src/main.ts`, `bot.ts`, `messages.ts`
+- Modify: `packages/api/src/shift-end-questions.ts` (the trigger "a clear outside presence"),
+  `packages/api/src/app.ts`, `packages/channel-kit/src/shift-end-question.ts` and `messages.ts` where the
+  text differs
+- Test: `packages/api/src/shift-end-questions.test.ts`, `packages/ext-telegram/src/shift-end-question.test.ts`
 
 **Interfaces:**
 - Consumes: `actionRecorded` (1.1), `presenceAt`, the presence route of the channel.
@@ -748,7 +840,7 @@ the location, whichever is earlier.
 
 **Files:**
 - Modify: `packages/web/src/features/settings/FarmSettingsView.tsx` and `MySettings.tsx` (the three numbers
-  of 3.1 beside the visit settings), the app's "I'm going" control where it shows (`farm/`), which also
+  of 3.1 beside the visit settings, and `printFinishedInChat` in the notification section), the app's "I'm going" control where it shows (`farm/`), which also
   offers "Going now" for a postponed answer of the person, their tests
 
 - [ ] **Step 1: Write the failing tests:** `the farm settings show the three numbers with their defaults`,

@@ -21,9 +21,12 @@ async function schedule(username: string, weekly: object[]) {
   expect(response.statusCode).toBe(200);
 }
 
-/** The names of the people whose private chats get a new notification about Luna. */
+/**
+ * The names of the people whose private chats get a new notification about Luna that goes to the
+ * people on site only.
+ */
 async function privateChats(): Promise<string[] | null | undefined> {
-  const notification = await t.farm.announce('print_start_failed', null, undefined, {
+  const notification = await t.farm.announce('spool_replaced_question', null, undefined, {
     printer: luna,
   });
   const names = new Map(Object.entries(userIds).map(([name, id]) => [id, name]));
@@ -92,7 +95,7 @@ describe('private chats of printer notifications follow shifts (spec 4.8.9)', ()
 
   it('keeps the people a notification names', async () => {
     const named = await t.farm.announce(
-      'print_start_failed',
+      'print_block_set',
       null,
       { recipientIds: [userIds.socks as string], toGroupChats: false },
       { printer: luna },

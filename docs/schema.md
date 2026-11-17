@@ -349,6 +349,10 @@ erDiagram
     boolean to_private_chats
     uuid__ private_chat_ids
     uuid block_id FK
+    text shelf
+    boolean held
+    timestamptz deliver_at
+    text detail
   }
   on_my_way {
     uuid id PK
@@ -1834,11 +1838,16 @@ Events shown in the notification centre and sent to channels.
 | `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
 | `private_chat_ids` | `uuid[]` | yes |  | The people whose private chats get it, out of those it is for: the people on shift at the printer's location when it was created (spec 4.8.9). Null means all of them, as for every notification stored before it was recorded. |
 | `block_id` | `uuid` | yes |  | For the print_block_* kinds: the block the notification is about, so the set and changed ones close when that block is lifted or runs out; null for other kinds and for block notifications stored before it was recorded. |
+| `shelf` | `text` | no | `'now'::text` | Where channels tell it (notifications design section 4): `now` at once, `visit` with the next visit, `dispatcher` to the people who start prints, `log` in the app only. Rows stored before routes read as `now`. |
+| `held` | `boolean` | no | `false` | True for a `now` notification raised while nobody was on site: it reached only the people who asked to be woken and waits for the first call of the next shift (notifications plan R6). |
+| `deliver_at` | `timestamp with time zone` | yes |  | When channels may send it; one that closes before is never sent (notifications plan R17). Null means at once. |
+| `detail` | `text` | yes |  | Klipper's own words for a failure, a cancel or a check its stop caused, such as "Lost communication with MCU 'mcu'"; null for every other notification. |
 
 - Primary key: `id`
 - `block_id` → [`print_blocks`](#print_blocks)`.id` (on delete set null)
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - Check: `CHECK (((closed_at IS NULL) = (closed_reason IS NULL)))`
+- Check: `CHECK ((shelf = ANY (ARRAY['now'::text, 'visit'::text, 'dispatcher'::text, 'log'::text])))`
 - Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
 
 ## on_my_way

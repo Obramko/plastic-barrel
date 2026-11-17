@@ -57,6 +57,14 @@ export interface NotificationRecord {
   toPrivateChats: boolean;
   /** The people whose private chats get it, out of those it is for; null means all of them. */
   privateChatIds: string[] | null;
+  /** Where channels tell it: `now`, `visit`, `dispatcher` or `log` (notifications plan R5). */
+  shelf: string;
+  /** Raised at night and waiting for the next shift (notifications plan R6). */
+  held: boolean;
+  /** When channels may send it; null means at once (notifications plan R17). */
+  deliverAt: Date | null;
+  /** Klipper's own words for a stop; null for most notifications (notifications plan R14). */
+  detail: string | null;
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
@@ -106,6 +114,10 @@ export class NotificationRepository {
       | 'toGroupChats'
       | 'toPrivateChats'
       | 'privateChatIds'
+      | 'shelf'
+      | 'held'
+      | 'deliverAt'
+      | 'detail'
     > & {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
@@ -120,6 +132,14 @@ export class NotificationRepository {
       toPrivateChats?: boolean;
       /** Everyone it is for when left out. */
       privateChatIds?: string[] | null;
+      /** `now` when left out. */
+      shelf?: string;
+      /** False when left out. */
+      held?: boolean;
+      /** At once when left out. */
+      deliverAt?: Date | null;
+      /** None when left out. */
+      detail?: string | null;
     },
   ): Promise<NotificationRecord> {
     const hold = input.hold ?? null;
@@ -141,6 +161,10 @@ export class NotificationRepository {
         to_group_chats: input.toGroupChats ?? true,
         to_private_chats: input.toPrivateChats ?? true,
         private_chat_ids: input.privateChatIds ?? null,
+        shelf: input.shelf ?? 'now',
+        held: input.held ?? false,
+        deliver_at: input.deliverAt ?? null,
+        detail: input.detail ?? null,
         created_at: input.createdAt,
       })
       .returningAll()
@@ -288,6 +312,10 @@ function toRecord(row: {
   to_group_chats: boolean;
   to_private_chats: boolean;
   private_chat_ids: string[] | null;
+  shelf: string;
+  held: boolean;
+  deliver_at: Date | null;
+  detail: string | null;
   created_at: Date;
   read_at: Date | null;
   closed_at: Date | null;
@@ -310,6 +338,10 @@ function toRecord(row: {
     toGroupChats: row.to_group_chats,
     toPrivateChats: row.to_private_chats,
     privateChatIds: row.private_chat_ids,
+    shelf: row.shelf,
+    held: row.held,
+    deliverAt: row.deliver_at,
+    detail: row.detail,
     createdAt: row.created_at,
     readAt: row.read_at,
     closedAt: row.closed_at,

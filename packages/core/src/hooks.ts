@@ -11,6 +11,7 @@ import type { ActionVia, FarmAction } from './farm-action.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
+import type { Shelf } from './notification-route.ts';
 import type { OnMyWay } from './on-my-way.ts';
 import type {
   ControlVia,
@@ -377,6 +378,12 @@ export interface FarmNotification {
    */
   reason: string | null;
   /**
+   * What the line adds: Klipper's own words for a failure, a cancel or a check its stop caused, such
+   * as "Lost communication with MCU 'mcu'" (notifications plan R14), or the nozzle's temperature in
+   * °C for a long pause with a hot nozzle; missing or null otherwise.
+   */
+  detail?: string | null;
+  /**
    * The hold, for the `clearing_hold_*` kinds, and who changed the block and its note, for the
    * `print_block_*` kinds; null for every other kind and for a block notification raised before
    * it was kept.
@@ -420,6 +427,32 @@ export interface FarmNotification {
   closedAt: Date | null;
   /** Why it closed; null while it is open. */
   closedReason: CloseReason | null;
+  /**
+   * Where channels tell it (notifications design section 4): at once (`now`), with the next visit
+   * (`visit`), to the dispatchers (`dispatcher`) or in the app only (`log`). Missing on one built
+   * before routes existed, which channels treat as `now`.
+   */
+  shelf?: Shelf;
+  /**
+   * True for a `now` notification raised while nobody was on site, which waits for the first call
+   * of the next shift instead of waking people (plan R6); missing or false otherwise.
+   */
+  held?: boolean;
+  /**
+   * When channels may send it; one that closes before is never sent (plan R17). Missing or null
+   * means at once.
+   */
+  deliverAt?: Date | null;
+}
+
+/**
+ * A `now` notification still open after `NOW_REPEAT_S` with someone on site: channels send it once
+ * more to `privateChatIds` (plan R17).
+ */
+export interface NotificationRepeat {
+  notification: FarmNotification;
+  /** The people on site now, whose private chats get it again. */
+  privateChatIds: string[];
 }
 
 /** A printer that left the farm: it was deleted, so clients drop it. */
@@ -479,6 +512,8 @@ export interface FarmHooks {
   notification: AsyncParallelHook<[FarmNotification]>;
   /** A notification closed because its state ended; it carries `closedAt` and `closedReason`. */
   notificationClosed: AsyncParallelHook<[FarmNotification]>;
+  /** A `now` notification is sent once more (plan R17). */
+  notificationRepeat: AsyncParallelHook<[NotificationRepeat]>;
   /** The clearing hold was set, changed or ended; carries the hold now in force, or null. */
   holdChanged: AsyncParallelHook<[ClearingHold | null]>;
   /** A print block was set, changed or lifted; carries its id. The blocks in force are read afresh. */
@@ -675,6 +710,7 @@ export function createFarmHooks(): FarmHooks {
     printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
     notificationClosed: new AsyncParallelHook(['notification']),
+    notificationRepeat: new AsyncParallelHook(['repeat']),
     holdChanged: new AsyncParallelHook(['hold']),
     blockChanged: new AsyncParallelHook(['change']),
     onMyWayChanged: new AsyncParallelHook(['change']),

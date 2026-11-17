@@ -286,6 +286,27 @@ describe('account', () => {
       );
     });
 
+    it('shows the switch to be woken by a failure off, and saves it on for me', async () => {
+      const fetch = serve();
+      renderAccount(fetch, 'notifications');
+      const user = userEvent.setup();
+
+      const form = await screen.findByRole('form', { name: 'Notification settings' });
+      const wake = within(form).getByRole('switch', {
+        name: 'Wake me when a print stops at night',
+      });
+      expect(wake).not.toBeChecked();
+      await user.click(wake);
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/mine',
+          body: { wakeOnFailure: 'on' },
+        }),
+      );
+    });
+
     it('saves my own choice for messages already sent and takes it back on request', async () => {
       const fetch = serve();
       renderAccount(fetch, 'notifications');

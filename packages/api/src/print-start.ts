@@ -973,7 +973,10 @@ export class PrinterStarts {
     return error instanceof Error ? error.message : String(error);
   }
 
-  /** `print_start_failed` goes to the person who started the run (spec 9). */
+  /**
+   * `print_start_failed` goes to the person who started the run (spec 9) and to the dispatchers
+   * (notifications design section 8).
+   */
   async #tell(printerId: string, _runId: string, reason: string, by: string | null): Promise<void> {
     const name = this.#deps.farm.view(printerId)?.name ?? '';
     await this.#deps.farm.announce(
@@ -982,7 +985,7 @@ export class PrinterStarts {
       by === null
         ? { recipientIds: null, toGroupChats: true }
         : { recipientIds: [by], toGroupChats: false },
-      { printer: { id: printerId, name } },
+      { printer: { id: printerId, name }, actorId: by },
     );
   }
 }

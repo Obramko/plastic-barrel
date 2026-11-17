@@ -647,3 +647,189 @@ describe('a chat with notifications switched off', () => {
     expect(sentTo(loud.chatId)).toHaveLength(2);
   });
 });
+
+describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => {
+  const editsOf = (chatId: number) => telegram.edits.filter((m) => m.chatId === chatId);
+  /** A notifier that passes whether a message rings or stays silent, as the real outbox does. */
+  function shelfNotifier(): Notifier {
+    return new Notifier({
+      links: new LinkCache(client, 0),
+      send: (address, text, _rows, ring, silent) =>
+        api.sendMessage(address, text, {
+          ...(ring === true ? { disable_notification: false } : {}),
+          ...(silent === true ? { disable_notification: true } : {}),
+        }),
+      edit: (address, messageId, text) => api.editMessageText(address, messageId, text),
+      retryAfterS,
+    });
+  }
+  const now = (name: string, kind: string, reason: string | null = null): FarmEvent => ({
+    ...event(name, kind),
+    printerId: crypto.randomUUID(),
+    reason,
+    shelf: 'now',
+  });
+
+  it('a pause goes out at once though the group window is ten minutes', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    await n.push(now('Tiger', 'print_paused', 'runout'));
+    await until(() => sentTo(chatId).length === 1);
+    expect(sentTo(chatId)[0]).toMatchObject({
+      text: 'Tiger: print paused, out of filament',
+      silent: false,
+    });
+    await n.stop();
+  });
+
+  it('two runouts within a minute are one message', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    await n.push(now('Tiger', 'print_paused', 'runout'));
+    await until(() => sentTo(chatId).length === 1);
+    await n.push(now('Luna', 'print_paused', 'runout'));
+    await until(() => editsOf(chatId).length === 1);
+    expect(sentTo(chatId)).toHaveLength(1);
+    expect(editsOf(chatId)[0]?.text.split('\n')).toEqual([
+      '2 notifications:',
+      'Tiger: print paused, out of filament',
+      'Luna: print paused, out of filament',
+    ]);
+    await n.stop();
+  });
+
+  it('a runout and a jam within a minute are two', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    await n.push(now('Tiger', 'print_paused', 'runout'));
+    await n.push(now('Luna', 'print_paused', 'jam'));
+    await until(() => sentTo(chatId).length === 2);
+    expect(editsOf(chatId)).toEqual([]);
+    await n.stop();
+  });
+
+  it('a failed print and its check are one message', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    const words = "Lost communication with MCU 'mcu'";
+    const check = { ...now('Tiger', 'needs_check', 'emergency_stop'), detail: words };
+    await n.push(check);
+    await until(() => sentTo(chatId).length === 1);
+    await n.push({
+      ...now('Tiger', 'print_failed'),
+      printerId: check.printerId,
+      detail: words,
+    });
+    await until(() => editsOf(chatId).length === 1);
+    expect(sentTo(chatId)).toHaveLength(1);
+    expect(sentTo(chatId)[0]?.text).toBe(
+      "Tiger: needs a check, Klipper stopped: Lost communication with MCU 'mcu'",
+    );
+    expect(editsOf(chatId)[0]?.text.split('\n')).toEqual([
+      '2 notifications:',
+      "Tiger: needs a check, Klipper stopped: Lost communication with MCU 'mcu'",
+      "Tiger: print failed, Klipper stopped: Lost communication with MCU 'mcu'",
+    ]);
+    await n.stop();
+  });
+
+  it('a dispatcher message goes at once and is silent', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    await n.push({ ...event('Tiger', 'printer_offline'), shelf: 'dispatcher' });
+    await until(() => sentTo(chatId).length === 1);
+    expect(sentTo(chatId)[0]).toMatchObject({ text: 'Tiger: went offline', silent: true });
+    await n.stop();
+  });
+
+  it('a failed start goes to the dispatcher with a sound', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    await n.push({ ...event('Tiger', 'print_start_failed'), shelf: 'dispatcher' });
+    await until(() => sentTo(chatId).length === 1);
+    expect(sentTo(chatId)[0]?.silent).toBe(false);
+    await n.stop();
+  });
+
+  it('a log notification is never sent', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 0 });
+    const n = shelfNotifier();
+    await n.push({ ...event('Tiger', 'needs_check'), reason: 'restart', shelf: 'log' });
+    await n.stop();
+    await settle();
+    expect(sentTo(chatId)).toEqual([]);
+  });
+
+  it('a light stuck on for three minutes is never sent', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 0 });
+    const n = shelfNotifier();
+    const stuck = {
+      ...event('Tiger', 'printer_warning'),
+      reason: 'light_stuck_on',
+      shelf: 'dispatcher',
+      deliverAt: new Date(Date.now() + 400).toISOString(),
+    };
+    await n.push(stuck);
+    await settle(100);
+    await n.close(stuck.id, 'warning_cleared');
+    await settle(600);
+    expect(sentTo(chatId)).toEqual([]);
+    await n.stop();
+  });
+
+  it('a slow warning that lasts goes out when it is due', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 0 });
+    const n = shelfNotifier();
+    await n.push({
+      ...event('Tiger', 'printer_warning'),
+      reason: 'bed_out_of_level',
+      shelf: 'dispatcher',
+      deliverAt: new Date(Date.now() + 300).toISOString(),
+    });
+    await settle(100);
+    expect(sentTo(chatId)).toEqual([]);
+    await until(() => sentTo(chatId).length === 1);
+    await n.stop();
+  });
+
+  it('a repeat sends the message again to the people on site', async () => {
+    const ann = await linkedChat({ notificationGroupS: 600 });
+    const bob = await linkedChat({ notificationGroupS: 600 });
+    const n = shelfNotifier();
+    const paused = now('Tiger', 'print_paused', 'runout');
+    await n.push(paused);
+    await until(() => sentTo(ann.chatId).length === 1 && sentTo(bob.chatId).length === 1);
+    await n.repeat(paused, [ann.userId]);
+    await until(() => sentTo(ann.chatId).length === 2);
+    expect(sentTo(ann.chatId)[1]).toMatchObject({
+      text: 'Tiger: print paused, out of filament',
+      silent: false,
+    });
+    expect(sentTo(bob.chatId)).toHaveLength(1);
+    await n.stop();
+  });
+
+  it('a resumed pause edits the message though closedMessages is leave', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'leave', timeZone: 'UTC' });
+    const n = shelfNotifier();
+    const paused = now('Tiger', 'print_paused', 'runout');
+    await n.push(paused);
+    await until(() => sentTo(chatId).length === 1);
+    await n.close(paused.id, 'resumed', '2026-10-26T21:07:00.000Z');
+    expect(editsOf(chatId).map((m) => m.text)).toEqual([
+      'Tiger: print paused, out of filament ✓ print resumed at 21:07',
+    ]);
+    await n.stop();
+  });
+
+  it('a digest after quiet hours leaves out the log', async () => {
+    const { chatId } = await linkedChat();
+    const n = shelfNotifier();
+    const sent = await n.digest(String(chatId), [
+      { ...event('Tiger', 'needs_check'), reason: 'restart', shelf: 'log' },
+      now('Luna', 'print_paused', 'runout'),
+    ]);
+    expect(sent).toBe(true);
+    expect(sentTo(chatId).map((m) => m.text)).toEqual(['Luna: print paused, out of filament']);
+  });
+});

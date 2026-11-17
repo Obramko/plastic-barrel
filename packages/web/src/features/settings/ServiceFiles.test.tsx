@@ -113,6 +113,13 @@ function openProfile(
           coolingMin: { value: 20, from: 'farm', farm: 20, model: null, profile: null },
           offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
           leftOnWarnMin: { value: 60, from: 'farm', farm: 60, model: null, profile: null },
+          pausedHotNozzle: {
+            value: 'warn',
+            from: 'farm',
+            farm: 'warn',
+            model: null,
+            profile: null,
+          },
         },
       };
     }
@@ -136,7 +143,7 @@ function settingsAnswer(
   levels: Parameters<typeof serviceLevels>[0] = {},
   timing: Parameters<typeof timingLevels>[0] = {},
 ) {
-  const level = (value: number) => ({
+  const level = (value: number | string) => ({
     value,
     from: 'farm',
     farm: value,
@@ -155,6 +162,7 @@ function settingsAnswer(
     coolingMin: level(20),
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),
+    pausedHotNozzle: level('warn'),
   };
 }
 

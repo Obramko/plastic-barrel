@@ -2219,6 +2219,10 @@ msgstr "A location shows every printer in it, a place every printer on it. Notif
 msgid "A location, place or printer you chose no longer exists. Choose again."
 msgstr "A location, place or printer you chose no longer exists. Choose again."
 
+#: src/features/settings/texts.ts
+msgid "A long pause with a hot nozzle"
+msgstr "A long pause with a hot nozzle"
+
 #: src/app/api.ts
 msgid "A lot cannot go below 0 parts."
 msgstr "A lot cannot go below 0 parts."
@@ -2498,6 +2502,10 @@ msgstr "A print may continue on any filament when a spool runs out."
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
+
+#: src/features/settings/texts.ts
+msgid "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
+msgstr "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
 
 #: src/features/printer/warningText.ts
 msgid "A print started over heaters left on"
@@ -7942,6 +7950,14 @@ msgstr "Head moved by {subject}"
 msgid "Health"
 msgstr "Health"
 
+#: src/features/access/permissions.ts
+msgid "Hear of free printers and failures at any hour"
+msgstr "Hear of free printers and failures at any hour"
+
+#: src/features/access/permissions.ts
+msgid "hear of stopped prints, failed starts and hardware trouble at any hour, in the app and in chats"
+msgstr "hear of stopped prints, failed starts and hardware trouble at any hour, in the app and in chats"
+
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
 msgid "Heat"
@@ -8540,6 +8556,10 @@ msgstr "Inherit"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Inherited: {inheritedHoming}"
 msgstr "Inherited: {inheritedHoming}"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedHot}"
+msgstr "Inherited: {inheritedHot}"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Inherited: {inheritedUtf8}"
@@ -11981,6 +12001,7 @@ msgstr "off"
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/texts.ts
 msgid "Off"
 msgstr "Off"
 
@@ -12843,6 +12864,15 @@ msgstr "Paused"
 #: src/features/farm/NeedsYou.tsx
 msgid "Paused at {progress}%"
 msgstr "Paused at {progress}%"
+
+#: src/features/printer/warningText.ts
+msgid "Paused for a long time, the nozzle is still at {temperature} °C"
+msgstr "Paused for a long time, the nozzle is still at {temperature} °C"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/warningText.ts
+msgid "Paused for a long time, the nozzle is still hot"
+msgstr "Paused for a long time, the nozzle is still hot"
 
 #: src/features/printing/PauseChange.tsx
 msgid "Paused it yourself, to look at the print?"
@@ -20387,6 +20417,10 @@ msgstr "Waits: {reason}"
 msgid "waits: 95% within {0}, longest {1}"
 msgstr "waits: 95% within {0}, longest {1}"
 
+#: src/features/settings/MySettings.tsx
+msgid "Wake me when a print stops at night"
+msgstr "Wake me when a print stops at night"
+
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
@@ -20418,6 +20452,10 @@ msgstr "Warm white"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Warmer"
 msgstr "Warmer"
+
+#: src/features/settings/texts.ts
+msgid "Warn the dispatchers"
+msgstr "Warn the dispatchers"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Warn the owner ahead by, h"
@@ -20667,6 +20705,10 @@ msgstr "Which printers"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
 msgstr "Which slot prints which colour of the part"
+
+#: src/features/settings/MySettings.tsx
+msgid "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."
+msgstr "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."

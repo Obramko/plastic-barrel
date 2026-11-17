@@ -92,6 +92,11 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
     role({ name: 'operator', permissions: ['printers.operate', 'printers.view'], builtin: true }),
     role({ name: 'viewer', permissions: ['printers.view'], builtin: true }),
     role({
+      name: 'dispatcher',
+      permissions: ['prints.dispatch', 'printers.operate', 'printers.view'],
+      builtin: true,
+    }),
+    role({
       name: 'kiosk',
       permissions: ['notifications.view', 'printers.operate', 'printers.view'],
       builtin: true,
@@ -247,6 +252,7 @@ describe('access', () => {
     expect(offered.map((box) => box.closest('label')?.textContent)).toEqual([
       'Admin admin',
       'Operator operator',
+      'Dispatcher dispatcher',
       'Viewer viewer',
       'Kiosk kiosk',
       'camera_watchers',
@@ -371,6 +377,20 @@ describe('access', () => {
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'Operator: Manage printers' })).toBeChecked(),
     );
+  });
+
+  it('the roles page lists Hear of free printers and failures at any hour', async () => {
+    renderAccess(serve(admin));
+    expect(
+      await screen.findByRole('checkbox', {
+        name: 'Dispatcher: Hear of free printers and failures at any hour',
+      }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', {
+        name: 'Operator: Hear of free printers and failures at any hour',
+      }),
+    ).not.toBeChecked();
   });
 
   it('keeps both of two quick ticks on one role', async () => {

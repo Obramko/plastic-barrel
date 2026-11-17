@@ -273,7 +273,8 @@ describe('clearing from a chat', () => {
       repeat: { started: false, reasons: ['may_run_short'] },
     });
     const raised = await repeatNotifications(whiskers.id);
-    expect(raised.at(-1)?.recipient_ids).toEqual([userIds.socks]);
+    // The admin is a dispatcher, so hears of it too (notifications plan R7).
+    expect(raised.at(-1)?.recipient_ids).toEqual([userIds.socks, userIds.whiskers]);
     await send('PUT', `/api/printers/${whiskers.id}/filament`, sessions.socks as string, LOADED);
   });
 

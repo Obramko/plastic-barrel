@@ -58,8 +58,9 @@ function serve(
     coolingMin: 20,
     offlineNotifyMin: null,
     leftOnWarnMin: null,
+    pausedHotNozzle: null,
   };
-  const level = (key: string, farm: number) => ({
+  const level = (key: string, farm: number | string) => ({
     value: own[key] ?? farm,
     from: own[key] === null ? 'farm' : 'model',
     farm,
@@ -70,8 +71,9 @@ function serve(
     coolingMin: null,
     offlineNotifyMin: null,
     leftOnWarnMin: null,
+    pausedHotNozzle: null,
   };
-  const profileLevel = (key: string, farm: number) => {
+  const profileLevel = (key: string, farm: number | string) => {
     const inherited = own[key] ?? farm;
     return {
       value: ownProfile[key] ?? inherited,
@@ -98,6 +100,7 @@ function serve(
           coolingMin: profileLevel('coolingMin', 0),
           offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
           leftOnWarnMin: profileLevel('leftOnWarnMin', 60),
+          pausedHotNozzle: profileLevel('pausedHotNozzle', 'warn'),
         },
       };
     }
@@ -117,6 +120,7 @@ function serve(
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
           leftOnWarnMin: level('leftOnWarnMin', 60),
+          pausedHotNozzle: level('pausedHotNozzle', 'warn'),
         },
       };
     }

@@ -354,6 +354,7 @@ export function useNotificationText(): (
     light_stuck_on: t`Could not switch the light off`,
     spoolman_mismatch: t`The printer uses another Spoolman than the farm`,
     left_on: t`No print, but a heater or the motors are on`,
+    paused_hot_nozzle: t`Paused for a long time, the nozzle is still hot`,
   };
   const pauses: Record<string, string> = {
     runout: t`Print paused: out of filament`,

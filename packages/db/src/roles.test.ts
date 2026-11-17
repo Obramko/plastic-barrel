@@ -32,6 +32,7 @@ const KNOWN = [
   'printers.operate',
   'printers.view',
   'prints.cancel',
+  'prints.dispatch',
   'prints.override',
   'prints.pause',
   'prints.reject',
@@ -521,11 +522,17 @@ describe('delivering built-in roles', () => {
     expect(rows[0]?.n).toBe(1);
   });
 
-  it('a fresh database ends with admin, operator, viewer, kiosk and a full record', async () => {
+  it('a fresh database ends with admin, operator, dispatcher, viewer, kiosk and a full record', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
     await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
     const roles = await roleMap(accounts);
-    expect(Object.keys(roles).sort()).toEqual(['admin', 'kiosk', 'operator', 'viewer']);
+    expect(Object.keys(roles).sort()).toEqual([
+      'admin',
+      'dispatcher',
+      'kiosk',
+      'operator',
+      'viewer',
+    ]);
     expect(roles.admin?.isAdmin).toBe(true);
     for (const builtin of BUILTIN_ROLES.filter((r) => !r.isAdmin)) {
       expect(roles[builtin.name]?.permissions).toEqual([...builtin.permissions].sort());

@@ -42,6 +42,7 @@ const app = await buildApp({
     setOpenBlocks: async () => {},
     setAudienceResolver: () => {},
     setShiftResolver: () => {},
+    setAudiences: () => {},
     setServicePaths: () => {},
     setSnapshotObserver: () => {},
     setEventObserver: () => {},

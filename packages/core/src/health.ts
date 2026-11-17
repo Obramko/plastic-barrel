@@ -19,7 +19,12 @@ export type WarningCondition =
   /** The printer's Spoolman is not the farm's Spoolman (M2a plan R2a). */
   | 'spoolman_mismatch'
   /** A printer with no print kept a heater or its motors on for `leftOnWarnMin` (spec 4.13.6). */
-  | 'left_on';
+  | 'left_on'
+  /**
+   * A print has been paused for `leftOnWarnMin` with a nozzle still hot while nobody is on site
+   * (notifications design 7.4); `value` is the nozzle's temperature.
+   */
+  | 'paused_hot_nozzle';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -249,6 +254,14 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
   // The farm opens and closes it (`#stepLeftOn`), so no snapshot detection lists its source. It
   // notifies once when it opens, with an audience of its own.
   left_on: {
+    severity: 'warning',
+    source: 'idle',
+    notifies: true,
+    quiet: false,
+    shown: true,
+  },
+  // The farm opens and closes it as well (`#stepPausedHeat`).
+  paused_hot_nozzle: {
     severity: 'warning',
     source: 'idle',
     notifies: true,

@@ -863,6 +863,37 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
   },
 };
 
+/**
+ * Why a printer needs a check, after the line of `needs_check` (notifications design 7.1). The
+ * checks that go to the log never reach a chat, so they have no words here.
+ */
+const CHECKS: Record<Language, Record<string, string>> = {
+  en: {
+    emergency_stop: ' after an emergency stop',
+    klipper_error: ' after a Klipper error',
+    print_failed: ' after a failed print',
+    print_cancelled: ' after a cancelled print',
+    reconnected: ' after a lost connection',
+    preheat_timeout: ': the bed did not heat in time',
+    homing_failed: ': homing failed before a print',
+  },
+  uk: {
+    emergency_stop: ' після аварійної зупинки',
+    klipper_error: ' після помилки Klipper',
+    print_failed: ' після невдалого друку',
+    print_cancelled: ' після скасованого друку',
+    reconnected: ' після втрати зв’язку',
+    preheat_timeout: ': стіл не нагрівся вчасно',
+    homing_failed: ': не вдалося запаркувати осі перед друком',
+  },
+};
+
+/** Klipper's own words for a stop, after a failure or a check (notifications plan R14). */
+const KLIPPER_STOPPED: Record<Language, (words: string) => string> = {
+  en: (words) => `Klipper stopped: ${words}`,
+  uk: (words) => `Klipper зупинився: ${words}`,
+};
+
 /** What a `printer_warning` is about, by its condition (spec 4.13). */
 /** Why a print paused, after the line of `print_paused`. */
 const PAUSES: Record<Language, Record<string, string>> = {
@@ -890,6 +921,7 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     light_stuck_on: 'could not switch the light off',
     spoolman_mismatch: 'the printer uses another Spoolman than the farm',
     left_on: 'no print, but a heater or the motors are on',
+    paused_hot_nozzle: 'paused for a long time, the nozzle is still hot',
   },
   uk: {
     host_under_voltage: 'низька напруга живлення плати хоста',
@@ -904,7 +936,14 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     light_stuck_on: 'не вдалося вимкнути світло',
     spoolman_mismatch: 'принтер використовує інший Spoolman, ніж ферма',
     left_on: 'немає друку, але ввімкнено нагрівач або мотори',
+    paused_hot_nozzle: 'довго на паузі, сопло досі гаряче',
   },
+};
+
+/** A long pause with a hot nozzle, with the nozzle's temperature (notifications design 7.4). */
+const HOT_NOZZLE: Record<Language, (printer: string, degrees: string) => string> = {
+  en: (printer, degrees) => `${printer}: paused for a long time, nozzle still at ${degrees} °C`,
+  uk: (printer, degrees) => `${printer}: довго на паузі, сопло досі ${degrees} °C`,
 };
 
 const OTHER_WARNING: Record<Language, string> = {
@@ -1174,8 +1213,18 @@ export function notificationLine(
   bed: BedNotice | null = null,
   upload: UploadNotice | null = null,
   by: string | null = null,
+  detail: string | null = null,
 ): string {
   if (upload !== null) return uploadLine(language, kind, upload, reason);
+  const stopped = detail === null || detail === '' ? null : KLIPPER_STOPPED[language](detail);
+  if (kind === 'needs_check') {
+    const base = NOTIFICATIONS[language].needs_check?.(printer) ?? printer;
+    if (stopped !== null) return `${base}, ${stopped}`;
+    return `${base}${reason === null ? '' : (CHECKS[language][reason] ?? '')}`;
+  }
+  if ((kind === 'print_failed' || kind === 'print_cancelled') && stopped !== null) {
+    return `${NOTIFICATIONS[language][kind]?.(printer) ?? printer}, ${stopped}`;
+  }
   if (kind === 'scheduler_mode_changed') {
     const line = reason === null ? undefined : MODE_SWITCHED[language][reason];
     if (line !== undefined) return line(by ?? '');
@@ -1184,6 +1233,9 @@ export function notificationLine(
   if (block !== undefined && by !== null && reason !== null) return block(by, reason);
   if (kind === 'printer_warning') {
     if (bed !== null) return `${printer}: ${bedText(language, bed)}`;
+    if (reason === 'paused_hot_nozzle' && detail !== null && detail !== '') {
+      return HOT_NOZZLE[language](printer, detail);
+    }
     const what =
       (reason === null ? undefined : WARNINGS[language][reason]) ?? OTHER_WARNING[language];
     return `${printer}: ${what}`;
@@ -1392,10 +1444,17 @@ const CLOSED: Record<Language, Record<string, string>> = {
 };
 
 /** The mark a closed line gets, such as "✓ plate cleared"; a reason from a newer server is a bare tick. */
-export function closedSuffix(language: Language, reason: string): string {
+/**
+ * The mark of a closed line: "✓" and why, and the time it closed when `at` is given, as a Now
+ * message says it ("✓ print resumed at 21:07").
+ */
+export function closedSuffix(language: Language, reason: string, at: string | null = null): string {
   const why = CLOSED[language][reason];
-  return why === undefined ? '✓' : `✓ ${why}`;
+  const mark = why === undefined ? '✓' : `✓ ${why}`;
+  return at === null ? mark : `${mark} ${AT[language]} ${at}`;
 }
+
+const AT: Record<Language, string> = { en: 'at', uk: 'о' };
 
 /** Whether a notification kind announces a clearing hold (spec 4.2.15). */
 export function isHoldKind(kind: string): boolean {

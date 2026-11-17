@@ -48,6 +48,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `scheduler_mode` | principals with `printers.view` | `state`: the scheduler's mode and who changed it last, the same shape as `GET /api/scheduler/mode`; sent when someone switches it from the farm page or the farm settings |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |
+| `notification_repeat` | the same streams as its `notification` | `notification` and `privateChatIds`: a notification on the `now` shelf still open 15 minutes after it was raised, with someone on site; channels send it once more to the private chats of `privateChatIds`, the people on site then |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
@@ -155,6 +156,18 @@ got the `notification`: everyone with `notifications.view` when it was for every
 named otherwise, and every extension token. A client refetches the notification or marks it closed
 from `closedAt` and `closedReason`. A closed notification stays in `GET /api/notifications` with
 both fields set, and it no longer counts as unread for anyone.
+
+`notification_repeat` asks channels to send a `now` notification once more (notifications design 7.2):
+it is still open 15 minutes after it was raised and someone is on site. Each notification is repeated
+at most once. The app shows nothing new for it.
+
+A notification carries its route. `shelf` says where channels tell it: `now` at once with a sound,
+`visit` with the next visit, `dispatcher` to the people with `prints.dispatch` and the person who
+acted, `log` in the app only. `held` is true for a `now` notification raised while nobody was on site,
+which went only to the people who asked to be woken. `deliverAt` is when channels may send it, null
+for at once; one that closes before is never sent. `detail` holds Klipper's own words for a failure, a
+cancel or a check its stop caused. A notification about a printer coming back is no longer raised:
+the `printer_offline` one closes with `online`.
 
 `me_changed` says that the roles or permissions of the user behind the stream changed. A client
 fetches `GET /api/auth/me` again and refetches whatever it shows, since what the user may see has
@@ -324,6 +337,18 @@ channels:
             closedAt: { type: string, format: date-time }
             closedReason:
               enum: [plate_cleared, print_started, checked, online, warning_cleared, hold_ended, block_ended, printer_removed, printer_archived]
+      notificationRepeat:
+        payload:
+          type: object
+          required: [type, notification, privateChatIds]
+          properties:
+            type: { const: notification_repeat }
+            notification:
+              description: The notification, the same shape as in the notification message.
+              type: object
+            privateChatIds:
+              type: array
+              items: { type: string, format: uuid }
       notificationsChanged:
         payload:
           type: object

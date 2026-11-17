@@ -218,10 +218,16 @@ const events = new EventsClient({
     void dayThreads.refresh();
   },
   // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
-  onClosed: ({ id, closedReason }) => {
+  onClosed: ({ id, closedReason, closedAt }) => {
     notifier
-      .close(id, closedReason)
+      .close(id, closedReason, closedAt)
       .catch((error: unknown) => log('could not close a notification', error));
+  },
+  // A Now notification still open after 15 minutes goes once more to the people on site.
+  onRepeat: (event, privateChatIds) => {
+    notifier
+      .repeat(event, privateChatIds)
+      .catch((error: unknown) => log('could not repeat a notification', error));
   },
   onOnMyWay: () => {
     void reminders.refresh();

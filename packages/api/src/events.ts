@@ -685,6 +685,16 @@ export async function registerEvents(
     }
   });
 
+  // A Now notification is sent once more (notifications plan R17): the same streams that got it.
+  deps.hooks.notificationRepeat.tapPromise(TAP, async ({ notification, privateChatIds }) => {
+    const message = { type: 'notification_repeat', notification, privateChatIds };
+    for (const client of clients) {
+      if (!client.principal.permissions.has('notifications.view')) continue;
+      if (!reaches(notification, client.principal)) continue;
+      send(client, message);
+    }
+  });
+
   app.get(
     '/api/events',
     {

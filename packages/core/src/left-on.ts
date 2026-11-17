@@ -37,3 +37,46 @@ export function stepLeftOn(input: {
   const due = now.getTime() - since.getTime() >= thresholdMin * 60_000;
   return { since, action: !open && due ? 'open' : null };
 }
+
+/**
+ * The temperature of the hottest nozzle that still has a target while the job is paused, rounded to
+ * a whole degree (notifications design 7.4); null when the job is not paused or no nozzle has a
+ * target; undefined when the snapshot cannot tell.
+ */
+export function pausedNozzleC(snapshot: PrinterSnapshot): number | null | undefined {
+  if (!decidesSight(snapshot)) return undefined;
+  if (snapshot.job.state !== 'paused') return null;
+  const hot = snapshot.heaters.filter((heater) => heater.kind === 'extruder' && heater.target > 0);
+  if (hot.length === 0) return null;
+  return Math.round(Math.max(...hot.map((heater) => heater.temperature)));
+}
+
+/**
+ * One step of the warning of a long pause with a hot nozzle (notifications design 7.4): it opens
+ * when the job has been paused for `thresholdMin` (the printer's `leftOnWarnMin`), a nozzle still
+ * has a target and nobody is on site, and closes when any of those stops holding. `mode` is the
+ * printer's `pausedHotNozzle`. The farm never changes a temperature for it.
+ */
+export function stepPausedHeat(input: {
+  open: boolean;
+  /** When the current pause began; null when the job is not paused. */
+  pausedSince: Date | null;
+  /** `pausedNozzleC` of the latest snapshot. */
+  nozzleC: number | null | undefined;
+  nobodyOnSite: boolean;
+  now: Date;
+  thresholdMin: number;
+  mode: 'warn' | 'off';
+}): 'open' | 'close' | null {
+  const { open, pausedSince, nozzleC, nobodyOnSite, now, thresholdMin, mode } = input;
+  if (nozzleC === undefined) return null;
+  const holds =
+    mode === 'warn' &&
+    thresholdMin > 0 &&
+    pausedSince !== null &&
+    nozzleC !== null &&
+    nobodyOnSite &&
+    now.getTime() - pausedSince.getTime() >= thresholdMin * 60_000;
+  if (holds) return open ? null : 'open';
+  return open ? 'close' : null;
+}

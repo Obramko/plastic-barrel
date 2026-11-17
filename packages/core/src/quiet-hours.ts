@@ -32,6 +32,7 @@ export interface QuietHours {
 /** Warnings about danger to the hardware: they ring through quiet hours when the switch is on. */
 export const QUIET_DANGER_CONDITIONS: readonly WarningCondition[] = [
   'left_on',
+  'paused_hot_nozzle',
   'host_overheating',
   'mcu_overheating',
   'driver_overheating',

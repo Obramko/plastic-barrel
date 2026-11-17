@@ -31,6 +31,8 @@ export type PlacesOpen = (typeof PLACES_OPEN)[number];
 /** A switch with two values, for settings that are either on or off. */
 export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
+export const PAUSED_HOT_NOZZLE = ['warn', 'off'] as const;
+export type PausedHotNozzle = (typeof PAUSED_HOT_NOZZLE)[number];
 
 /**
  * How large a kiosk draws, in per cent of the normal size (kiosk design, section 11). It is set on the
@@ -242,6 +244,12 @@ export interface Settings {
    * on, in minutes; 0 turns the check off (spec 4.13.6).
    */
   leftOnWarnMin: number;
+  /**
+   * What the farm does about a print paused longer than `leftOnWarnMin` with a nozzle still hot
+   * while nobody is on site (notifications design 7.4): `warn` the dispatchers, or `off`. It never
+   * changes a temperature.
+   */
+  pausedHotNozzle: PausedHotNozzle;
   /** How the farm page shows printers on a wide screen: a computer or a tablet (spec 4.1.10). */
   displayStyleComputer: DisplayStyle;
   /** Which places start open on a wide screen. */
@@ -268,6 +276,12 @@ export interface Settings {
   tabBadge: OnOff;
   /** How a person sees a printer's bed mesh, flat or as a surface; a person's own, with no farm value. */
   bedMeshView: BedMeshView;
+  /**
+   * Whether a stopped or lost print wakes the person while nobody is on site (notifications design
+   * 7.2): `on` sends it to their private chat at once, `off` lets it wait for the next shift. A
+   * person's own, with no farm value.
+   */
+  wakeOnFailure: OnOff;
   /**
    * The columns a person shows in the printer condition table, comma-separated in the table's order;
    * `state` always among them. A person's own, with no farm value.
@@ -600,6 +614,7 @@ export type UserSettingKey =
   | 'animations'
   | 'tabBadge'
   | 'bedMeshView'
+  | 'wakeOnFailure'
   | 'conditionColumns'
   | 'conditionSort'
   | 'walkButtonsComputer'
@@ -630,6 +645,7 @@ export type PrinterSettingKey =
   | 'linkLossIdleS'
   | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
+  | 'pausedHotNozzle'
   | BedSettingKey
   | 'swapThresholdMin'
   | 'swapStrategy'
@@ -879,6 +895,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 30,
     scopes: CATALOG,
   },
+  pausedHotNozzle: {
+    type: { kind: 'choice', values: PAUSED_HOT_NOZZLE },
+    default: 'warn',
+    scopes: CATALOG,
+  },
   displayStyleComputer: {
     type: { kind: 'choice', values: DISPLAY_STYLES },
     default: 'cards',
@@ -930,6 +951,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   bedMeshView: {
     type: { kind: 'choice', values: BED_MESH_VIEWS },
     default: '2d',
+    scopes: PERSONAL,
+  },
+  wakeOnFailure: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
     scopes: PERSONAL,
   },
   conditionColumns: {
