@@ -163,10 +163,9 @@ describe('stock in the database', () => {
     expect(await sumsAgree()).toBe(true);
   });
 
-  it('a correction cannot take a lot below 0 and needs a note', async () => {
+  it('a correction cannot take a lot below 0', async () => {
     const lot = (await stock.lots({ partId: seeded.parts.clipB, free: true }))[0];
     expect(await codeOf(stock.correctLot(lot?.id ?? '', -1000, 'gone', actor))).toBe('below_zero');
-    expect(await codeOf(stock.correctLot(lot?.id ?? '', -1, '  ', actor))).toBe('note_required');
   });
 
   it('10 spare cat wands add 10 handles, 10 clip A and 10 clip B', async () => {

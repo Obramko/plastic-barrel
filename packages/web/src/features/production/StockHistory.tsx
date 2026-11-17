@@ -5,8 +5,7 @@ import { useDates } from '../../app/dates.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { usersQuery } from '../access/queries.ts';
-import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
-import { signed } from './LotCorrection.tsx';
+import { BackLink, Chip, LoadState, ROW, signed, TH } from './bits.tsx';
 import { ordersQuery, partsQuery, stockMovementsQuery } from './queries.ts';
 import { useBatchName } from './StockView.tsx';
 
@@ -89,7 +88,16 @@ export function StockHistory({ partId }: { partId: string }) {
                     {dates.format(new Date(movement.at), { day: 'numeric', month: 'short' })}
                   </td>
                   <td className="px-3 py-2">
-                    <Chip>{reasons[movement.reason] ?? movement.reason}</Chip>
+                    {movement.counted === null ? (
+                      <Chip>{reasons[movement.reason] ?? movement.reason}</Chip>
+                    ) : (
+                      <span className="flex flex-wrap items-center gap-2">
+                        <Chip>{t`Counted`}</Chip>
+                        <span className="whitespace-nowrap text-muted">
+                          {t`from ${movement.counted.from} to ${movement.counted.to}`}
+                        </span>
+                      </span>
+                    )}
                   </td>
                   <td
                     className={`mono px-3 py-2 text-right font-semibold ${movement.delta < 0 ? 'text-err' : 'text-done'}`}

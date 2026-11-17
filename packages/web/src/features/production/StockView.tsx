@@ -10,7 +10,6 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { AddKitsDialog } from './AddKitsDialog.tsx';
 import { Chip, LoadState, PartThumb, ROW, SearchBox, TH } from './bits.tsx';
-import { LotCorrection } from './LotCorrection.tsx';
 import { LotColours } from './PartDetail.tsx';
 import {
   allLotsQuery,
@@ -21,6 +20,7 @@ import {
   type StockLot,
   stockQuery,
 } from './queries.ts';
+import { SetCountDialog } from './SetCountDialog.tsx';
 
 /** "Batch 3 of “Cat wands”", or a plain "A batch" while the orders load. */
 export function useBatchName(orders: Order[] | undefined) {
@@ -39,8 +39,9 @@ export function useBatchName(orders: Order[] | undefined) {
 }
 
 /**
- * The Stock page (spec 3.1, decision 10): lots per part and colour, with who holds them, corrections
- * and adding kits. The route is gone with the stock feature off.
+ * The Stock page (spec 3.1, decision 10): lots per part and colour, with who holds them, setting a
+ * part to the count a person made (F192) and adding kits. The route is gone with the stock feature
+ * off.
  */
 export function StockView() {
   const { t } = useLingui();
@@ -56,13 +57,14 @@ export function StockView() {
   const [search, setSearch] = useState('');
   const [hideEmpty, setHideEmpty] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [correcting, setCorrecting] = useState<{ part: Part; lot: StockLot } | null>(null);
+  const [counting, setCounting] = useState<Part | null>(null);
 
   const needle = search.trim().toLocaleLowerCase();
   const listed = (parts.data ?? []).filter((part) => {
     if (part.archived) return false;
     if (needle !== '' && !part.name.toLocaleLowerCase().includes(needle)) return false;
-    if (!hideEmpty) return true;
+    // A part found by name shows also with no stock, so its count can be set.
+    if (!hideEmpty || needle !== '') return true;
     const counts = stock.data?.find((row) => row.partId === part.id);
     return counts !== undefined && counts.free + counts.reserved > 0;
   });
@@ -115,18 +117,18 @@ export function StockView() {
               counts={stock.data.find((row) => row.partId === part.id)}
               lots={(lots.data ?? []).filter((lot) => lot.partId === part.id)}
               batchName={batchName}
-              onCorrect={adjust ? (lot) => setCorrecting({ part, lot }) : undefined}
+              onSetCount={adjust ? () => setCounting(part) : undefined}
             />
           ))}
         </div>
       )}
       <AddKitsDialog isOpen={adding} onClose={() => setAdding(false)} />
-      {correcting !== null && (
-        <LotCorrection
-          part={correcting.part}
-          lot={correcting.lot}
-          heldBy={correcting.lot.batchId === null ? null : batchName(correcting.lot.batchId)}
-          onClose={() => setCorrecting(null)}
+      {counting !== null && (
+        <SetCountDialog
+          part={counting}
+          lots={(lots.data ?? []).filter((lot) => lot.partId === counting.id)}
+          batchName={batchName}
+          onClose={() => setCounting(null)}
         />
       )}
     </>
@@ -138,13 +140,13 @@ function PartLots({
   counts,
   lots,
   batchName,
-  onCorrect,
+  onSetCount,
 }: {
   part: Part;
   counts: { free: number; reserved: number } | undefined;
   lots: StockLot[];
   batchName: (batchId: string) => string;
-  onCorrect: ((lot: StockLot) => void) | undefined;
+  onSetCount: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   const name = part.name;
@@ -168,7 +170,7 @@ function PartLots({
             </Link>
           </h2>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="flex flex-col items-end">
             <span className="font-semibold">{t`${free} free`}</span>
             <span className="text-meta text-muted">{t`${held} held by batches`}</span>
@@ -181,6 +183,11 @@ function PartLots({
           >
             <RecentlyViewed size={20} aria-hidden="true" />
           </Link>
+          {onSetCount !== undefined && (
+            <Button variant="plain" onPress={onSetCount} aria-label={t`Set count of ${name}`}>
+              <Trans>Set count</Trans>
+            </Button>
+          )}
         </div>
       </div>
       {lots.length > 0 && (
@@ -197,13 +204,6 @@ function PartLots({
                 <th className={TH}>
                   <Trans>Held by</Trans>
                 </th>
-                {onCorrect !== undefined && (
-                  <th className={TH}>
-                    <span className="sr-only">
-                      <Trans>Correct</Trans>
-                    </span>
-                  </th>
-                )}
               </tr>
             </thead>
             <tbody>
@@ -220,13 +220,6 @@ function PartLots({
                       batchName(lot.batchId)
                     )}
                   </td>
-                  {onCorrect !== undefined && (
-                    <td className="px-3 py-2 text-right">
-                      <Button variant="quiet" onPress={() => onCorrect(lot)}>
-                        <Trans>Correct</Trans>
-                      </Button>
-                    </td>
-                  )}
                 </tr>
               ))}
             </tbody>

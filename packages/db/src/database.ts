@@ -525,6 +525,8 @@ export interface StockMovementsTable {
   run_id: string | null;
   user_id: string | null;
   note: Generated<string>;
+  counted_from: number | null;
+  counted_to: number | null;
   seq: Generated<string>;
   created_at: Generated<Date>;
 }

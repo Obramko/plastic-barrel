@@ -295,6 +295,8 @@ async function applyToDatabase(
               run_id: actor.runId ?? null,
               user_id: actor.userId,
               note: actor.note ?? '',
+              counted_from: change.counted?.from ?? null,
+              counted_to: change.counted?.to ?? null,
               created_at: now,
             })
             .execute();

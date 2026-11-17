@@ -924,6 +924,8 @@ erDiagram
     text note
     bigint seq
     timestamptz created_at
+    integer counted_from
+    integer counted_to
   }
   stored_file_bytes {
     text sha256 PK,FK
@@ -2984,6 +2986,8 @@ Every change of a lot with its reason (M2a spec 2.8); counters are sums of these
 | `note` | `text` | no | `''::text` | What a person wrote; required for a correction by hand. |
 | `seq` | `bigint` | no |  | The order movements happened in, also within one transaction. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When it happened. |
+| `counted_from` | `integer` | yes |  | For a movement of a count made by hand: how many parts of the part were in stock before the count, free and held together. Null for every other movement. |
+| `counted_to` | `integer` | yes |  | For a movement of a count made by hand: how many parts of the part the person counted, free and held together. Null for every other movement. |
 
 - Primary key: `id`
 - `batch_id` → [`batches`](#batches)`.id` (on delete set null)

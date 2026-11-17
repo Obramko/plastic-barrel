@@ -117,6 +117,8 @@ export type BookChange =
       reason: MovementReason;
       /** The batch the movement is about, for the history. */
       batchId: string | null;
+      /** For a count made by hand: the part's total before it and the total counted (F192). */
+      counted?: { from: number; to: number };
     }
   | { kind: 'batch_state'; batchId: string; state: BatchState; at: Date }
   | { kind: 'open_batch'; batch: Batch; at: Date }
@@ -139,8 +141,8 @@ export class BookRuleError extends Error {
     | 'not_found'
     | 'closed'
     | 'not_active'
-    | 'note_required'
     | 'below_zero'
+    | 'duplicate_colour'
     | 'archived'
     | 'invalid_rule';
 

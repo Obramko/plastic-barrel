@@ -9,3 +9,4 @@ export * from './plates.ts';
 export * from './scheduler-input.ts';
 export * from './spool-list.ts';
 export * from './spoolman.ts';
+export * from './stock-count.ts';

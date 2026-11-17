@@ -32,7 +32,10 @@ const LotFilamentSchema = Type.Union([
 const Filaments = Type.Record(Type.String({ format: 'uuid' }), LotFilamentSchema, {
   description: 'The filament of each colour of the part, by role id; a colour left out is unknown.',
 });
-const Note = Type.String({ maxLength: 500, description: 'Required; it lands in the history.' });
+const Note = Type.Optional(
+  Type.String({ maxLength: 500, description: 'Optional; it lands in the history.' }),
+);
+const Count = Type.Integer({ minimum: 0, maximum: 1_000_000 });
 
 const LotSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
@@ -75,13 +78,18 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
     partIds: Type.Array(Type.String({ format: 'uuid' })),
   });
 
-  async function written(reply: FastifyReply, status: 200 | 201, work: () => Promise<Touched>) {
+  async function written(
+    reply: FastifyReply,
+    status: 200 | 201,
+    work: () => Promise<Touched>,
+    notFound: 'lot_not_found' | 'part_not_found' = 'lot_not_found',
+  ) {
     try {
       const touched = await work();
       await announceTouched(deps.hooks, touched, deps.onHookError);
       return reply.code(status).send(touched);
     } catch (error) {
-      if (error instanceof BookRuleError) return sendBookRuleError(reply, error, 'lot_not_found');
+      if (error instanceof BookRuleError) return sendBookRuleError(reply, error, notFound);
       throw error;
     }
   }
@@ -162,6 +170,16 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
               runId: Type.Union([Type.String(), Type.Null()]),
               userId: Type.Union([Type.String(), Type.Null()]),
               note: Type.String(),
+              counted: Type.Union([
+                Type.Object(
+                  { from: Type.Integer(), to: Type.Integer() },
+                  {
+                    description:
+                      "For a count made by hand: the part's total before it and the total counted, free and held together.",
+                  },
+                ),
+                Type.Null(),
+              ]),
               at: Type.String({ format: 'date-time' }),
             }),
           ),
@@ -186,7 +204,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Adds parts by hand to the free lot of their filaments, made when missing, with a note (400 `note_required`); 409 `stock_off` while stock is off.',
+          'Adds parts by hand to the free lot of their filaments, made when missing; 409 `stock_off` while stock is off.',
         body: Type.Object({
           partId: Type.String({ format: 'uuid' }),
           count: Type.Integer({ minimum: 1, maximum: 1_000_000 }),
@@ -203,7 +221,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
             partId: string;
             count: number;
             filaments: Record<string, LotFilament>;
-            note: string;
+            note?: string;
           },
           actorOf(request),
         ),
@@ -217,7 +235,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Corrects a lot by `delta` parts with a note; it cannot go below 0 (409 `below_zero`).',
+          'Corrects one lot by `delta` parts; it cannot go below 0 (409 `below_zero`). To set a whole part to a count, use `PUT /api/stock/parts/{id}/count`.',
         params: IdParams,
         body: Type.Object({
           delta: Type.Integer({ minimum: -1_000_000, maximum: 1_000_000 }),
@@ -231,10 +249,68 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
         deps.stock.correctLot(
           request.params.id,
           request.body.delta,
-          request.body.note,
+          request.body.note ?? '',
           actorOf(request),
         ),
       ),
+  );
+
+  api.put(
+    '/api/stock/parts/:id/count',
+    {
+      config: adjust,
+      schema: {
+        tags,
+        description:
+          "Sets a part to the number of parts a person counted, free and held together. Give `count` for the whole part or `colours` for some of its colours; the part's other colours stay as they are. More parts go to free stock: for `count`, in the colour `filaments` names, by default the one colour the part has on hand, else an unknown colour. Fewer come out of free stock first, then out of lots of batches, the newest batch first. The history records the total before and after. 400 `invalid_request` without exactly one of `count` and `colours`, 400 `duplicate_colour`, 404 `part_not_found`, 409 `stock_off` while stock is off.",
+        params: IdParams,
+        body: Type.Object({
+          count: Type.Optional(Count),
+          filaments: Type.Optional(Filaments),
+          colours: Type.Optional(
+            Type.Array(Type.Object({ filaments: Filaments, count: Count }), {
+              minItems: 1,
+              maxItems: 100,
+            }),
+          ),
+          note: Note,
+        }),
+        response: { 200: Touched, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { count, filaments, colours, note } = request.body as {
+        count?: number;
+        filaments?: Record<string, LotFilament>;
+        colours?: Array<{ filaments: Record<string, LotFilament>; count: number }>;
+        note?: string;
+      };
+      if ((count === undefined) === (colours === undefined) || (colours && filaments)) {
+        return reply
+          .code(400)
+          .send(
+            fail(
+              'invalid_request',
+              'Give either `count` (with `filaments` if needed) or `colours`',
+            ),
+          );
+      }
+      const counted =
+        colours === undefined
+          ? { count: count ?? 0, ...(filaments === undefined ? {} : { filaments }) }
+          : { colours };
+      return written(
+        reply,
+        200,
+        () =>
+          deps.stock.setCount(
+            request.params.id,
+            { ...counted, ...(note === undefined ? {} : { note }) },
+            actorOf(request),
+          ),
+        'part_not_found',
+      );
+    },
   );
 
   api.post(
@@ -244,7 +320,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Adds kits of a product to free stock: one lot per BOM line of kits × quantity, every colour unknown unless `namedColourId` gives one for all. A note is required.',
+          'Adds kits of a product to free stock: one lot per BOM line of kits × quantity, every colour unknown unless `namedColourId` gives one for all.',
         body: Type.Object({
           productId: Type.String({ format: 'uuid' }),
           kits: Type.Integer({ minimum: 1, maximum: 100_000 }),
@@ -260,7 +336,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
           request.body.productId,
           request.body.kits,
           request.body.namedColourId,
-          request.body.note,
+          request.body.note ?? '',
           actorOf(request),
         ),
       ),

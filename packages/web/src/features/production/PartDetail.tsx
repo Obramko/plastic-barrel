@@ -346,41 +346,58 @@ function PartStock({ part }: { part: Part }) {
   );
 }
 
-/** The filament of each colour of a lot: a named colour, a Spoolman filament, or unknown. */
-export function LotColours({ part, lot }: { part: Part; lot: StockLot }) {
+/**
+ * Names the colours of lots of a part: per colour of the part, a word ("pink", "colour unknown",
+ * "mixed") and the swatch hexes. `lots` are the lots it will be asked about, so it loads Spoolman's
+ * filaments only when one of them was printed in a known filament.
+ */
+export function useLotColours(part: Part, lots: Array<Pick<StockLot, 'filaments'>>) {
   const { t } = useLingui();
   const api = useApi();
   const named = useQuery(namedColoursQuery(api));
-  const byFilament = Object.values(lot.filaments).some((entry) => entry.kind === 'filaments');
+  const byFilament = lots.some((lot) =>
+    Object.values(lot.filaments).some((entry) => entry.kind === 'filaments'),
+  );
   const filaments = useQuery({ ...spoolmanFilamentsQuery(api), enabled: byFilament });
+  return (lot: Pick<StockLot, 'filaments'>) =>
+    part.roles.map((colour) => {
+      const entry = lot.filaments[colour.id];
+      let label = t`colour unknown`;
+      let hexes: string[] = [];
+      if (entry?.kind === 'named') {
+        const found = named.data?.find((candidate) => candidate.id === entry.namedColourId);
+        label = found?.name ?? label;
+        const hex = hexOf(found?.hex ?? null);
+        hexes = hex === null ? [] : [hex];
+      } else if (entry?.kind === 'filaments') {
+        const found = entry.filamentIds.map((id) =>
+          filaments.data?.filaments.find((filament) => filament.id === id),
+        );
+        label = entry.filamentIds.length > 1 ? t`mixed` : (found[0]?.name ?? label);
+        hexes = found.flatMap((filament) => {
+          const hex = hexOf(filament?.colourHex ?? null);
+          return hex === null ? [] : [hex];
+        });
+      }
+      return {
+        roleId: colour.id,
+        text: part.roles.length > 1 ? `${colour.name}: ${label}` : label,
+        hexes,
+      };
+    });
+}
+
+/** The filament of each colour of a lot: a named colour, a Spoolman filament, or unknown. */
+export function LotColours({ part, lot }: { part: Part; lot: Pick<StockLot, 'filaments'> }) {
+  const colours = useLotColours(part, [lot]);
   return (
     <span className="flex flex-wrap gap-1">
-      {part.roles.map((colour) => {
-        const entry = lot.filaments[colour.id];
-        let label = t`colour unknown`;
-        let hexes: string[] = [];
-        if (entry?.kind === 'named') {
-          const found = named.data?.find((candidate) => candidate.id === entry.namedColourId);
-          label = found?.name ?? label;
-          const hex = hexOf(found?.hex ?? null);
-          hexes = hex === null ? [] : [hex];
-        } else if (entry?.kind === 'filaments') {
-          const found = entry.filamentIds.map((id) =>
-            filaments.data?.filaments.find((filament) => filament.id === id),
-          );
-          label = entry.filamentIds.length > 1 ? t`mixed` : (found[0]?.name ?? label);
-          hexes = found.flatMap((filament) => {
-            const hex = hexOf(filament?.colourHex ?? null);
-            return hex === null ? [] : [hex];
-          });
-        }
-        return (
-          <Chip key={colour.id}>
-            <Swatch hexes={hexes} />
-            {part.roles.length > 1 ? `${colour.name}: ${label}` : label}
-          </Chip>
-        );
-      })}
+      {colours(lot).map((colour) => (
+        <Chip key={colour.roleId}>
+          <Swatch hexes={colour.hexes} />
+          {colour.text}
+        </Chip>
+      ))}
     </span>
   );
 }

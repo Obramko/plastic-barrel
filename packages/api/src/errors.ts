@@ -270,7 +270,7 @@ export const ERROR_CODES = [
   'batch_closed',
   'order_not_active',
   'below_zero',
-  'note_required',
+  'duplicate_colour',
   'archived_target',
   'invalid_rule',
   // External services

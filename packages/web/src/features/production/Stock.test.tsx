@@ -25,6 +25,9 @@ const ORDER = '00000000-0000-4000-8000-00000000f001';
 const BATCH_3 = '00000000-0000-4000-8000-00000000f103';
 const FREE_LOT = '00000000-0000-4000-8000-0000000a0001';
 const HELD_LOT = '00000000-0000-4000-8000-0000000a0002';
+const CLIP_FREE_LOT = '00000000-0000-4000-8000-0000000a0003';
+const CLIP_HELD_LOT = '00000000-0000-4000-8000-0000000a0004';
+const black = { 'r-1': { kind: 'named', namedColourId: BLACK } };
 
 const manager = me({
   username: 'tabby',
@@ -65,6 +68,8 @@ const lots = [
     count: 5,
     filaments: {},
   },
+  { id: CLIP_FREE_LOT, partId: CLIP_A, batchId: null, count: 2, filaments: black },
+  { id: CLIP_HELD_LOT, partId: CLIP_A, batchId: BATCH_3, count: 3, filaments: black },
 ];
 
 const orders = [
@@ -97,6 +102,7 @@ const movements = [
     runId: null,
     userId: manager.id,
     note: 'One cracked on the shelf, thrown away.',
+    counted: { from: 13, to: 12 },
     at: '2026-10-26T12:00:00.000Z',
   },
   {
@@ -110,6 +116,7 @@ const movements = [
     runId: null,
     userId: null,
     note: '',
+    counted: null,
     at: '2026-10-26T10:00:00.000Z',
   },
 ];
@@ -136,11 +143,17 @@ function serve(user: Me = manager) {
       };
     }
     if (path === '/api/stock') {
-      return { status: 200, body: [{ partId: HANDLE, free: 7, reserved: 5 }] };
+      return {
+        status: 200,
+        body: [
+          { partId: HANDLE, free: 7, reserved: 5 },
+          { partId: CLIP_A, free: 2, reserved: 3 },
+        ],
+      };
     }
     if (path === '/api/stock/lots') return { status: 200, body: lots };
     if (path === '/api/stock/movements') return { status: 200, body: movements };
-    if (method === 'POST' && path.startsWith('/api/stock/')) {
+    if ((method === 'POST' || method === 'PUT') && path.startsWith('/api/stock/')) {
       return { status: method === 'POST' ? 201 : 200, body: { orderIds: [], partIds: [] } };
     }
     return { status: 404, body: { error: 'Not found' } };
@@ -179,36 +192,73 @@ describe('stock screens', () => {
     expect(rows[2]).toHaveTextContent('colour unknown');
   });
 
-  it('stock corrections need a note', async () => {
+  it('sets a part to the count on the table with no note, saying which batch gives parts', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt('/stock', fetch);
+    const clip = await screen.findByRole('region', { name: 'Feather clip A' });
+    await user.click(within(clip).getByRole('button', { name: 'Set count of Feather clip A' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Set count: Feather clip A' });
+    const field = within(dialog).getByRole('textbox', { name: 'How many do you have?' });
+    expect(field).toHaveValue('5');
+    expect(field).toHaveFocus();
+    await user.keyboard('1');
+    await user.tab();
+    const changes = within(dialog).getByRole('list', { name: 'What changes' });
+    expect(
+      within(changes)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['2 come out of free stock', '2 come out of Batch 3 of “Cat wands”']);
+    await user.click(within(dialog).getByRole('button', { name: 'Save count' }));
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        { method: 'PUT', path: `/api/stock/parts/${CLIP_A}/count`, body: { count: 1 } },
+      ]),
+    );
+  });
+
+  it('a part with no stock, found by name, gets its count in one step', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt('/stock', fetch);
+    await screen.findByRole('region', { name: 'Wand handle' });
+    expect(screen.queryByRole('region', { name: 'Feather clip B' })).toBeNull();
+    await user.type(screen.getByRole('searchbox', { name: 'Search parts' }), 'clip B');
+    const clip = await screen.findByRole('region', { name: 'Feather clip B' });
+    await user.click(within(clip).getByRole('button', { name: 'Set count of Feather clip B' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Set count: Feather clip B' });
+    await user.keyboard('4{Enter}');
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        { method: 'PUT', path: `/api/stock/parts/${CLIP_B}/count`, body: { count: 4 } },
+      ]),
+    );
+    expect(dialog).not.toBeInTheDocument();
+  });
+
+  it('a part on hand in two colours gets one field per colour', async () => {
     const user = userEvent.setup();
     const fetch = serve();
     renderAt('/stock', fetch);
     const handle = await screen.findByRole('region', { name: 'Wand handle' });
-    const [correct] = await within(handle).findAllByRole('button', { name: /Correct/ });
-    await user.click(correct as HTMLElement);
-    const dialog = await screen.findByRole('dialog', { name: 'Correct stock: Wand handle' });
-    const really = within(dialog).getByRole('textbox', { name: 'Count really' });
-    await user.clear(really);
-    await user.type(really, '6');
-    await user.tab();
-    expect(dialog).toHaveTextContent('Change: −1');
-    await user.click(within(dialog).getByRole('button', { name: 'Save correction' }));
-    expect(writes(fetch)).toEqual([]);
-    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
-    await user.type(
-      within(dialog).getByRole('textbox', { name: 'Note' }),
-      'One cracked on the shelf, thrown away.',
-    );
-    await user.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    await user.click(within(handle).getByRole('button', { name: 'Set count of Wand handle' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Set count: Wand handle' });
+    const blackField = await within(dialog).findByRole('textbox', { name: 'black' });
+    expect(blackField).toHaveValue('7');
+    expect(within(dialog).getByRole('textbox', { name: 'colour unknown' })).toHaveValue('5');
+    await user.keyboard('9');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Found two more');
+    await user.click(within(dialog).getByRole('button', { name: 'Save count' }));
     await waitFor(() =>
       expect(writes(fetch)).toEqual([
         {
-          method: 'POST',
-          path: `/api/stock/lots/${FREE_LOT}/correct`,
-          body: { delta: -1, note: 'One cracked on the shelf, thrown away.' },
+          method: 'PUT',
+          path: `/api/stock/parts/${HANDLE}/count`,
+          body: {
+            colours: [{ filaments: { 'r-0': { kind: 'named', namedColourId: BLACK } }, count: 9 }],
+            note: 'Found two more',
+          },
         },
       ]),
     );
@@ -239,10 +289,6 @@ describe('stock screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Add kits' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add kits to stock' });
     expect(within(dialog).getByRole('radio', { name: /Not known/ })).toBeChecked();
-    await user.type(
-      within(dialog).getByRole('textbox', { name: 'Note' }),
-      'Spare cat wands from the shelf',
-    );
     await user.click(within(dialog).getByRole('button', { name: /^Add \d+ parts$/ }));
     await waitFor(() =>
       expect(writes(fetch)).toEqual([
@@ -253,18 +299,17 @@ describe('stock screens', () => {
             productId: WAND,
             kits: 1,
             namedColourId: null,
-            note: 'Spare cat wands from the shelf',
           },
         },
       ]),
     );
   });
 
-  it('hides corrections and kits without stock.adjust', async () => {
+  it('hides setting counts and kits without stock.adjust', async () => {
     renderAt('/stock', serve(viewer));
     await screen.findByRole('region', { name: 'Wand handle' });
     expect(screen.queryByRole('button', { name: 'Add kits' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Correct/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Set count/ })).toBeNull();
   });
 
   it('the history of a part lists its movements with reason, count and note', async () => {
@@ -274,7 +319,8 @@ describe('stock screens', () => {
     ).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'History' });
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent('Corrected');
+    expect(rows[0]).toHaveTextContent('Counted');
+    expect(rows[0]).toHaveTextContent('from 13 to 12');
     expect(rows[0]).toHaveTextContent('−1');
     expect(rows[0]).toHaveTextContent('free stock');
     expect(rows[0]).toHaveTextContent('tabby');

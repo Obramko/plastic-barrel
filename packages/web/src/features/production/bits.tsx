@@ -6,6 +6,11 @@ import { Input, SearchField } from 'react-aria-components';
 import { imageUrl } from '../../app/models.ts';
 import type { Plate } from './queries.ts';
 
+/** A signed count with a real minus sign: "+2", "−1". */
+export function signed(delta: number): string {
+  return delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '0';
+}
+
 /** A part's picture, or a quiet cube mark when it has none. */
 export function PartThumb({
   imageId,

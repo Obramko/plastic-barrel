@@ -23,8 +23,8 @@ export function sendBookRuleError(
       return answer(409, 'order_not_active');
     case 'below_zero':
       return answer(409, 'below_zero');
-    case 'note_required':
-      return answer(400, 'note_required');
+    case 'duplicate_colour':
+      return answer(400, 'duplicate_colour');
     case 'archived':
       return answer(400, 'archived_target');
     case 'invalid_rule':

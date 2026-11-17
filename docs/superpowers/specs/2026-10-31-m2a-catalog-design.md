@@ -304,8 +304,13 @@ holder into one, moving their movements onto it; a lot at 0 stays only because h
 and is never shown.
 
 The stock page shows each part with its free and held totals and one row per lot above 0: its colours,
-its count, who holds it and "Correct". Free lots come first, then lots of batches. A correction sets
-one lot to the count really on the shelf, with a note.
+its count and who holds it. Free lots come first, then lots of batches. "Set count" on a part, also one
+with no stock, sets it to the number a person counted (F192): one field for the whole part, or one per
+colour when the part is on hand in several. More parts go to free stock, in the one colour the part has
+on hand, else in an unknown colour or the named colour the person picks. Fewer come out of free stock
+first, then out of lots of batches, the newest batch first, and the dialog names each batch that gives
+parts before saving. The movements remember the part's total before and after the count. The API can
+still correct one lot by a delta.
 
 The filament of a role is one of:
 
@@ -318,7 +323,7 @@ Every change to a lot is a movement with a reason (`printed`, `reserved`, `relea
 `corrected`, `cancelled`, `untracked`), the batch, the print run when there is one, the person when
 there is one, and a note. Counters are sums of movements, so the history explains every number.
 **[default]** `untracked` is the extras of a batch closed while stock is switched off (3.9). A
-correction by hand needs a note, which lands in the history.
+note on a change by hand is optional and lands in the history.
 
 "Add kits" adds the parts of a product's BOM to free stock. The filament of those parts is unknown
 unless the person picks one named colour for all of them, so by default only orders that accept any

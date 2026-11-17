@@ -1016,6 +1016,18 @@ msgstr "{models, plural, one {# model} other {# models}}"
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "{n, plural, one {# comes out of {batch}} other {# come out of {batch}}}"
+msgstr "{n, plural, one {# comes out of {batch}} other {# come out of {batch}}}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "{n, plural, one {# comes out of free stock} other {# come out of free stock}}"
+msgstr "{n, plural, one {# comes out of free stock} other {# come out of free stock}}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "{n, plural, one {# goes to free stock} other {# go to free stock}}"
+msgstr "{n, plural, one {# goes to free stock} other {# go to free stock}}"
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
 msgstr "{name} acted on the printer"
@@ -4105,12 +4117,12 @@ msgstr "Can go"
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
-#: src/features/production/LotCorrection.tsx
 #: src/features/production/NameDialog.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -4382,10 +4394,6 @@ msgstr "Change their week…"
 #: src/features/schedule/PersonPresence.tsx
 msgid "Change week"
 msgstr "Change week"
-
-#: src/features/production/LotCorrection.tsx
-msgid "Change: {change}"
-msgstr "Change: {change}"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Changed from the base profiles"
@@ -4844,6 +4852,7 @@ msgstr "Cold, °C"
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/PartColoursEditor.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -5172,7 +5181,6 @@ msgid "Copy your new token now"
 msgstr "Copy your new token now"
 
 #: src/features/production/FilamentDensity.tsx
-#: src/features/production/StockView.tsx
 msgid "Correct"
 msgstr "Correct"
 
@@ -5187,10 +5195,6 @@ msgstr "Correct filament density"
 #: src/features/access/permissions.ts
 msgid "correct stock by hand"
 msgstr "correct stock by hand"
-
-#: src/features/production/LotCorrection.tsx
-msgid "Correct stock: {name}"
-msgstr "Correct stock: {name}"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct the density of {correctingName}?"
@@ -5587,12 +5591,12 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
-#: src/features/production/LotCorrection.tsx
 #: src/features/production/NameDialog.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 #: src/features/schedule/ExceptionsList.tsx
@@ -5680,17 +5684,9 @@ msgstr "Count"
 msgid "Count {printer}, {when}"
 msgstr "Count {printer}, {when}"
 
-#: src/features/production/LotCorrection.tsx
-msgid "Count now"
-msgstr "Count now"
-
 #: src/features/printing/Recount.tsx
 msgid "Count of {label}"
 msgstr "Count of {label}"
-
-#: src/features/production/LotCorrection.tsx
-msgid "Count really"
-msgstr "Count really"
 
 #: src/features/printing/Recount.tsx
 msgid "Count the pile of parts from the ticked prints and enter one number for each part and filament: the rejected ones or the good ones, whichever was easier to count. An empty row means no rejects."
@@ -5699,6 +5695,10 @@ msgstr "Count the pile of parts from the ticked prints and enter one number for 
 #: src/features/printing/ClearButton.tsx
 msgid "count them"
 msgstr "count them"
+
+#: src/features/production/StockHistory.tsx
+msgid "Counted"
+msgstr "Counted"
 
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
@@ -7342,7 +7342,6 @@ msgstr "formerly {former}"
 msgid "Found {found} of {total} spools"
 msgstr "Found {found} of {total} spools"
 
-#: src/features/production/LotCorrection.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/StockView.tsx
 msgid "Free"
@@ -7401,6 +7400,12 @@ msgstr "free stock"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "From"
 msgstr "From"
+
+#. placeholder {0}: movement.counted.from
+#. placeholder {1}: movement.counted.to
+#: src/features/production/StockHistory.tsx
+msgid "from {0} to {1}"
+msgstr "from {0} to {1}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "from {from}"
@@ -8243,6 +8248,10 @@ msgstr "How many {name} in one product"
 msgid "How many cameras the printer has"
 msgstr "How many cameras the printer has"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "How many do you have?"
+msgstr "How many do you have?"
+
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
 msgstr "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -8266,6 +8275,10 @@ msgstr "How many minutes the bed takes to heat up for a print. This is a conserv
 #: src/features/settings/texts.ts
 msgid "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
 msgstr "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
+
+#: src/features/production/SetCountDialog.tsx
+msgid "How many of each colour do you have?"
+msgstr "How many of each colour do you have?"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "How many one print gives"
@@ -11565,6 +11578,7 @@ msgid "Not here yet"
 msgstr "Not here yet"
 
 #: src/features/production/AddKitsDialog.tsx
+#: src/features/production/SetCountDialog.tsx
 msgid "Not known"
 msgstr "Not known"
 
@@ -11647,7 +11661,7 @@ msgid "Not where the manager would put it:"
 msgstr "Not where the manager would put it:"
 
 #: src/features/production/AddKitsDialog.tsx
-#: src/features/production/LotCorrection.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockHistory.tsx
 msgid "Note"
 msgstr "Note"
@@ -11808,6 +11822,14 @@ msgstr "now"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Now"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "Now {now}"
+msgstr "Now {now}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "Now {total}: {free} free, {held} held by batches."
+msgstr "Now {total}: {free} free, {held} held by batches."
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
@@ -12181,9 +12203,9 @@ msgid "One lamp or strip that several printers use. Looking at a camera of any o
 msgstr "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 
 #: src/features/production/AddKitsDialog.tsx
-#: src/features/production/LotCorrection.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 msgid "One less"
 msgstr "One less"
 
@@ -12208,9 +12230,9 @@ msgstr "One minute more"
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/ProductCards.tsx
 #: src/features/production/AddKitsDialog.tsx
-#: src/features/production/LotCorrection.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 msgid "One more"
 msgstr "One more"
 
@@ -12461,6 +12483,11 @@ msgstr "Optional. Empty uses the farm’s {farmFull} g."
 #: src/features/printer/SpoolCard.tsx
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Optional. Empty uses the farm’s full spool weight."
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/SetCountDialog.tsx
+msgid "Optional. It goes into the history."
+msgstr "Optional. It goes into the history."
 
 #: src/features/files/VersionProject.tsx
 msgid "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
@@ -14536,11 +14563,6 @@ msgstr "Reports a hardware problem"
 msgid "Required"
 msgstr "Required"
 
-#: src/features/production/AddKitsDialog.tsx
-#: src/features/production/LotCorrection.tsx
-msgid "Required. It goes into the history."
-msgstr "Required. It goes into the history."
-
 #: src/features/production/StockHistory.tsx
 msgid "Reserved"
 msgstr "Reserved"
@@ -14801,9 +14823,9 @@ msgstr "Save"
 msgid "Save and restart"
 msgstr "Save and restart"
 
-#: src/features/production/LotCorrection.tsx
-msgid "Save correction"
-msgstr "Save correction"
+#: src/features/production/SetCountDialog.tsx
+msgid "Save count"
+msgstr "Save count"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/Personalisation.tsx
@@ -15311,6 +15333,18 @@ msgstr "Set by {by}"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "set by {setter}"
 msgstr "set by {setter}"
+
+#: src/features/production/StockView.tsx
+msgid "Set count"
+msgstr "Set count"
+
+#: src/features/production/StockView.tsx
+msgid "Set count of {name}"
+msgstr "Set count of {name}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "Set count: {name}"
+msgstr "Set count: {name}"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Set for the whole farm only."
@@ -16897,13 +16931,9 @@ msgstr "The colours of the part changed meanwhile. Reload the page."
 msgid "The colours together take at most {MAX_TEXT} characters."
 msgstr "The colours together take at most {MAX_TEXT} characters."
 
-#: src/features/production/LotCorrection.tsx
-msgid "The correction was not saved."
-msgstr "The correction was not saved."
-
-#: src/features/production/LotCorrection.tsx
-msgid "The count is the same; nothing to correct."
-msgstr "The count is the same; nothing to correct."
+#: src/features/production/SetCountDialog.tsx
+msgid "The count was not saved."
+msgstr "The count was not saved."
 
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
@@ -18154,6 +18184,10 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+
+#: src/app/api.ts
+msgid "The same colour is counted twice."
+msgstr "The same colour is counted twice."
 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
@@ -20434,6 +20468,10 @@ msgstr "What a visit is worth (minutes of idle time)"
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "What changes"
+msgstr "What changes"
+
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
 msgstr "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
@@ -20762,12 +20800,6 @@ msgstr "would end"
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Would have waited"
 msgstr "Would have waited"
-
-#: src/app/api.ts
-#: src/features/production/AddKitsDialog.tsx
-#: src/features/production/LotCorrection.tsx
-msgid "Write a note: it goes into the history."
-msgstr "Write a note: it goes into the history."
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Write domain names separated by commas, each once, such as catfarm.example."

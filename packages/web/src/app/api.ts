@@ -338,7 +338,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   batch_closed: msg`This batch is closed already.`,
   order_not_active: msg`The order’s state does not allow this. Reload the page.`,
   below_zero: msg`A lot cannot go below 0 parts.`,
-  note_required: msg`Write a note: it goes into the history.`,
+  duplicate_colour: msg`The same colour is counted twice.`,
   archived_target: msg`An archived product or part cannot go in a new order.`,
   invalid_rule: msg`A colour rule names a part or a colour this order does not have.`,
   spoolman_exists: msg`The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one.`,

@@ -34,7 +34,6 @@ export function AddKitsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const [colour, setColour] = useState<Colour>('unknown');
   const [namedId, setNamedId] = useState('');
   const [note, setNote] = useState('');
-  const [tried, setTried] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const addsId = useId();
@@ -44,7 +43,6 @@ export function AddKitsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
       setKits(1);
       setColour('unknown');
       setNote('');
-      setTried(false);
       setError(null);
     }
   }, [isOpen]);
@@ -60,8 +58,7 @@ export function AddKitsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setTried(true);
-    if (chosen === undefined || note.trim() === '') return;
+    if (chosen === undefined) return;
     setPending(true);
     setError(null);
     try {
@@ -70,7 +67,7 @@ export function AddKitsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
           productId: chosen.id,
           kits,
           namedColourId: colour === 'one' && chosenNamed !== '' ? chosenNamed : null,
-          note: note.trim(),
+          ...(note.trim() === '' ? {} : { note: note.trim() }),
         },
       });
       if (data === undefined) {
@@ -163,10 +160,7 @@ export function AddKitsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
               value={note}
               onChange={setNote}
               labelSize="small"
-              description={t`Required. It goes into the history.`}
-              errorMessage={
-                tried && note.trim() === '' ? t`Write a note: it goes into the history.` : null
-              }
+              description={t`Optional. It goes into the history.`}
             />
           </>
         )}

@@ -104,14 +104,37 @@ describe('order routes', () => {
     expect(order.batches[0].parts[0]).toMatchObject({ have: 2, remaining: 2 });
   });
 
-  it('stock corrections need a note', async () => {
+  it('a stock correction needs no note', async () => {
     const lot = (await send('GET', '/api/stock/lots', operator)).json()[0];
-    const refused = await send('POST', `/api/stock/lots/${lot.id}/correct`, operator, {
-      delta: -1,
-      note: ' ',
+    const corrected = await send('POST', `/api/stock/lots/${lot.id}/correct`, operator, {
+      delta: 1,
     });
-    expect(refused.statusCode).toBe(400);
-    expect(refused.json().code).toBe('note_required');
+    expect(corrected.statusCode).toBe(200);
+  });
+
+  it('an operator sets a part to the count on the table, with no note and no free lot', async () => {
+    const mouse = seeded.parts.mouse;
+    const set = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, { count: 3 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().partIds).toEqual([mouse]);
+    const row = (await send('GET', '/api/stock', operator))
+      .json()
+      .find((entry: { partId: string }) => entry.partId === mouse);
+    expect(row).toMatchObject({ free: 3, reserved: 0 });
+    const [movement] = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
+    expect(movement).toMatchObject({ delta: 3, note: '', counted: { from: 0, to: 3 } });
+    const both = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
+      count: 1,
+      colours: [{ filaments: {}, count: 1 }],
+    });
+    expect(both.json().code).toBe('invalid_request');
+    const missing = await send(
+      'PUT',
+      '/api/stock/parts/99999999-9999-4999-8999-999999999999/count',
+      operator,
+      { count: 1 },
+    );
+    expect(missing.json().code).toBe('part_not_found');
   });
 
   it('closing a batch needs batches.close', async () => {

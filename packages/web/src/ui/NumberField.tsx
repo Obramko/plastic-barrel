@@ -22,6 +22,8 @@ interface CommonProps {
   labelHidden?: boolean;
   /** Greys the field, such as while the thing it sets refuses changes; say why nearby. */
   isDisabled?: boolean;
+  /** Focuses the field when it appears and selects its number, so what a person types replaces it. */
+  autoFocus?: boolean;
 }
 
 /** Always holds a number. */
@@ -79,6 +81,7 @@ export function NumberField(props: NumberFieldProps) {
     step = 1,
     labelHidden = false,
     isDisabled = false,
+    autoFocus = false,
   } = props;
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
@@ -104,6 +107,7 @@ export function NumberField(props: NumberFieldProps) {
       step={step}
       isRequired={isRequired}
       isDisabled={isDisabled}
+      autoFocus={autoFocus}
       formatOptions={{ maximumFractionDigits: fractionDigits(step) }}
       className="flex flex-col gap-1.5"
     >
@@ -117,6 +121,7 @@ export function NumberField(props: NumberFieldProps) {
         </Button>
         <Input
           {...(props.placeholder === undefined ? {} : { placeholder: props.placeholder })}
+          {...(autoFocus ? { onFocus: (event) => event.currentTarget.select() } : {})}
           className={`mono min-h-11 ${inputWidth(maxValue, step)} border-0 bg-transparent px-0 text-center text-label text-text outline-none placeholder:text-faint placeholder:italic`}
         />
         <Button slot="increment" aria-labelledby={incrementId} className={STEP}>
