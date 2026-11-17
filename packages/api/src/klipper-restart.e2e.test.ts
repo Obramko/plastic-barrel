@@ -144,12 +144,14 @@ describe('POST /api/printers/:id/restart', { timeout: 20_000 }, () => {
       ({ halt }) =>
         new Promise<void>((_, reject) => halt.addEventListener('abort', () => reject(halt.reason))),
     );
+    // Watch the holder before the restart halts it, as a real holder's caller does.
+    const halted = expect(held).rejects.toThrow('firmware_restart');
 
     const answer = await press(id, 'firmware');
 
     expect(answer.statusCode).toBe(204);
     expect(restarts(sim)).toEqual(['printer.firmware_restart']);
-    await expect(held).rejects.toThrow('firmware_restart');
+    await halted;
   });
 
   it('says so when the printer does not take it, and logs nothing', async () => {
