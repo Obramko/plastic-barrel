@@ -89,20 +89,63 @@ sound, so there they ring like any other message.
 limit and a printer that uses another Spoolman. A printer that comes back online no longer sends a
 message of its own; the "went offline" message is edited instead.
 
-"Print finished" still comes in the grouping window to the people on shift.
+"Print finished" no longer comes on its own: the visit message lists the printers to clear. To get it
+for every printer as before, turn on **Also send each finished print on its own** under **Your
+account**, **Notifications**.
 
 A dispatcher is anyone who holds the permission `prints.dispatch`: the built-in **Dispatcher** role
 and the admins. Give it to the person who starts the prints.
 
 ## Messages and their buttons
 
-**Time to go to the farm**, with the printers to visit. Press **I'm going** to tell the others you are
-on your way; the bot then tells everyone else that nobody else needs to go. **Not going** takes it back.
-The reminder goes to the group chats and to the private chats of the people on shift.
+### One message per visit
 
-**Visit at 10:45** and the printers: the next visit, updated as it changes. It has no buttons.
+Each chat holds one message about the next visit at a location, and it changes as the visit does. It
+rings once, when it is time to go.
 
-**Print finished**, with three buttons:
+```
+Visit at 10:50: Mittens, Socks, Tiger, Luna (4 printers)
+```
+
+First the planned visit, without a sound. When a first group of the visit's printers is ready, and no
+other printer of it is ready within five minutes, the bot calls: the planned message goes and a new one
+rings.
+
+```
+Time to go: Mittens, Socks, Tiger (3 printers)
+Next visit at 10:50: Luna
+[I'm going] [I'll go on the next one]
+[Not going]
+```
+
+- **I'm going** tells the others you are on your way. Your message becomes "You are on the way:
+  Mittens, Socks, Tiger" with **Cleared**, **Cleared, repeat** and **Rejects…** for each printer, and
+  **Not going** to take it back. The others see "socks is on the way (since 10:41)".
+- **I'll go on the next one** appears when another printer is ready soon after the call. The message
+  says "You go at 10:50", nobody else is called meanwhile, and at 10:50 you get one new call with every
+  printer. **Going now** changes your mind.
+- **Not going** tells the bot you are not going to this visit. You are not called for it again.
+
+The call goes to people in turn: first to the person on shift who cleared plates last today, or to
+everyone on shift when nobody has yet. When nobody answers in ten minutes, everyone else on shift is
+called. A person in quiet hours is passed over at once. If you were called and someone else answers,
+you get one message, "ann is on the way (since 10:41), no need to go." When everyone on shift says
+**Not going**, the message reads "Nobody is going", keeps **I'm going**, and the dispatchers hear of
+it.
+
+A printer that becomes ready after the call joins the message. The message names printers whose spool
+must be changed, those to look at and those to check, and what to bring, such as "Take: PLA black, 2
+spools". When the last printer of the visit is cleared, it reads "Visit done at 11:06: 3 printers
+cleared".
+
+Google Chat cannot send a message without a sound, so a Google Chat chat gets no planned visit; it gets
+the message once it is called. The owner sets the three times under **Farm settings**: **Call when no
+other printer follows within**, **Offer "I'll go on the next one" within** and **Call everyone else
+after**.
+
+### Notifications and their buttons
+
+**Print finished**, for people who asked for it, with three buttons:
 
 - **Cleared**: every part is good.
 - **Cleared, repeat**: every part is good, and the same plate prints again (needs `prints.start`).
@@ -177,8 +220,8 @@ first message shows the change within the farm's grouping window.
 
 The bot also replies in the thread. With the space's usual settings it sends:
 
-- "Time to go to the farm" with the printers, mentioning the linked people on shift so their phones ring,
-  with **I'm going** and **Not going**;
+- the visit's call, "Time to go: Mittens, Socks (2 printers)", mentioning the linked people on shift so
+  their phones ring, with **I'm going** and **Not going**, edited there as the visit goes on;
 - danger to the hardware, such as "Tiger: a stepper driver is overheating", mentioning the people on
   shift;
 - a quiet trace of what people said with the buttons, such as "ginger stays until 20:00", with no

@@ -1,11 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type {
-  ButtonRow,
   NotifierOptions,
-  ReminderButton,
   ShiftEndQuestionsOptions,
-  VisitAnnouncerOptions,
-  VisitRemindersOptions,
+  VisitMessagesOptions,
 } from '@plastic-barrel/channel-kit';
 import { EDIT_MASK, messageOf } from './cards.ts';
 import { type ChatApi, ChatApiError } from './chat-api.ts';
@@ -171,17 +168,26 @@ export function notifierOutbox(
   };
 }
 
-const column = (buttons: ReminderButton[]): ButtonRow[] => buttons.map((button) => [button]);
-
-/** `send` and `edit` of the visit reminders, each button on a row of its own. */
-export function remindersOutbox(
+/**
+ * `send`, `edit` and `remove` of the visit messages, with their buttons as a card. Chat cannot
+ * send a new message without a sound (Google spec 1.6), so no chat gets one that need not ring:
+ * the planned visit stays in the day thread's head, and a chat sees the visit once it is called
+ * (notifications plan R30).
+ */
+export function visitOutbox(
   outbox: ChatOutbox,
-): Pick<VisitRemindersOptions<string>, 'send' | 'edit' | 'cannotEdit'> {
+  chat: Pick<ChatApi, 'delete'>,
+): Pick<
+  VisitMessagesOptions<string>,
+  'send' | 'edit' | 'remove' | 'cannotEdit' | 'refOf' | 'sendsSilently'
+> {
   return {
-    send: (address, text, buttons) => outbox.send(address, messageOf(text, column(buttons))),
-    edit: (address, name, text, buttons) =>
-      outbox.edit(address, name, messageOf(text, column(buttons))),
+    send: (address, text, rows) => outbox.send(address, messageOf(text, rows)),
+    edit: (address, name, text, rows) => outbox.edit(address, name, messageOf(text, rows)),
+    remove: (_address, name) => chat.delete(name),
     cannotEdit,
+    refOf: (recorded) => recorded,
+    sendsSilently: () => false,
   };
 }
 
@@ -192,16 +198,5 @@ export function rowsOutbox(
   return {
     send: (address, text, rows) => outbox.send(address, messageOf(text, rows)),
     edit: (address, name, text, rows) => outbox.edit(address, name, messageOf(text, rows)),
-  };
-}
-
-/** `send` and `edit` of the visit announcements, which have no buttons. */
-export function plainOutbox(
-  outbox: ChatOutbox,
-): Pick<VisitAnnouncerOptions<string>, 'send' | 'edit' | 'cannotEdit'> {
-  return {
-    send: (address, text) => outbox.send(address, messageOf(text)),
-    edit: (address, name, text) => outbox.edit(address, name, messageOf(text)),
-    cannotEdit,
   };
 }

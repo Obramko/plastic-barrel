@@ -39,6 +39,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   spool_replaced_question: true,
   manual_left: true,
   scheduler_mode_changed: true,
+  visit_declined: true,
 };
 
 const WAITING = {

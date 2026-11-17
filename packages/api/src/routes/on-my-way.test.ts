@@ -45,21 +45,22 @@ const visit = async (username = 'pumpkin') =>
     })
   ).json().locations[0].plan;
 
-type Reminder = {
+type VisitMessage = {
   address: string;
-  quiet: boolean;
+  state: string;
+  you: boolean;
   onMyWay: { username: string } | null;
-  repeatedAt: string | null;
 };
 
-async function reminders(): Promise<Reminder[]> {
+/** The visit message each chat shows (notifications design 5), by chat address. */
+async function messages(): Promise<VisitMessage[]> {
   const response = await t.app.inject({
     method: 'GET',
-    url: '/api/channel-links/visit-reminders?channel=telegram',
+    url: '/api/channel-links/visit-messages?channel=telegram',
     headers: { authorization: `Bearer ${extensionToken}` },
   });
   expect(response.statusCode).toBe(200);
-  return (response.json() as Reminder[]).sort((a, b) => a.address.localeCompare(b.address));
+  return (response.json() as VisitMessage[]).sort((a, b) => a.address.localeCompare(b.address));
 }
 
 beforeAll(async () => {
@@ -142,6 +143,8 @@ describe('POST and DELETE /api/visit/on-my-way', () => {
       since: at('03:00:00'),
       until: at('03:45:00'),
       setBy: null,
+      kind: 'going',
+      callAt: null,
     };
     expect(response.json()).toEqual({ onMyWay });
     expect((await visit()).onMyWay).toEqual(onMyWay);
@@ -197,38 +200,42 @@ describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () 
     expect(response.statusCode).toBe(403);
   });
 
-  it('keeps the others quiet while someone is on the way, but not that person', async () => {
-    const due = await reminders();
-    // Socks took theirs back at once, which reminds nobody again.
-    const missed = null;
-    expect(due.map((r) => [r.address, r.quiet, r.onMyWay?.username, r.repeatedAt])).toEqual([
-      ['-5003', true, 'mittens', missed],
-      ['5001', true, 'mittens', missed],
-      ['5002', false, 'mittens', missed],
+  it('tells the others who is on the way, and that person that they are', async () => {
+    const shown = await messages();
+    expect(shown.map((m) => [m.address, m.state, m.you, m.onMyWay?.username])).toEqual([
+      ['-5003', 'on_the_way', false, 'mittens'],
+      ['5001', 'on_the_way', false, 'mittens'],
+      ['5002', 'on_the_way', true, 'mittens'],
     ]);
+    // Socks took theirs back at once, which counts as no miss.
+    expect(t.farm.lastMissedAt()).toBeNull();
   });
 
   it('cancels only for the person on the way, and then reminds everyone again', async () => {
     t.clock.advance(5 * MIN);
     expect((await forChat('5001', 'DELETE')).statusCode).toBe(404);
     expect((await forChat('5002', 'DELETE')).statusCode).toBe(204);
-    const due = await reminders();
-    expect(due.map((r) => [r.address, r.quiet, r.onMyWay, r.repeatedAt])).toEqual([
-      ['-5003', false, null, at('03:10:00')],
-      ['5001', false, null, at('03:10:00')],
-      ['5002', false, null, at('03:10:00')],
+    const shown = await messages();
+    expect(shown.map((m) => [m.address, m.state, m.onMyWay])).toEqual([
+      ['-5003', 'time_to_go', null],
+      ['5001', 'time_to_go', null],
+      ['5002', 'time_to_go', null],
     ]);
+    expect(t.farm.lastMissedAt()).toEqual(new Date(at('03:10:00')));
   });
 
   it('reminds everyone again when the person on the way does not come in time', async () => {
     t.clock.advance(5 * MIN);
     await forChat('5001', 'POST');
     t.clock.advance(44 * MIN);
-    expect((await reminders()).map((r) => r.repeatedAt)).toEqual(Array(3).fill(at('03:10:00')));
+    expect((await messages()).map((m) => m.state)).toEqual(Array(3).fill('on_the_way'));
+    expect(t.farm.lastMissedAt()).toEqual(new Date(at('03:10:00')));
     t.clock.advance(MIN);
-    expect((await reminders()).map((r) => [r.quiet, r.onMyWay, r.repeatedAt])).toEqual(
-      Array(3).fill([false, null, at('04:00:00')]),
+    await t.farm.expireOnMyWay();
+    expect((await messages()).map((m) => [m.state, m.onMyWay])).toEqual(
+      Array(3).fill(['time_to_go', null]),
     );
+    expect(t.farm.lastMissedAt()).toEqual(new Date(at('04:00:00')));
   });
 });
 
@@ -267,11 +274,11 @@ describe('for someone else', () => {
       username: 'mittens',
       setBy: { username: 'whiskers' },
     });
-    // The visit logic takes it as Mittens's own answer: the others go quiet, Mittens does not.
-    expect((await reminders()).map((r) => [r.address, r.quiet])).toEqual([
-      ['-5003', true],
-      ['5001', true],
-      ['5002', false],
+    // The visit message takes it as Mittens's own answer.
+    expect((await messages()).map((m) => [m.address, m.you])).toEqual([
+      ['-5003', false],
+      ['5001', false],
+      ['5002', true],
     ]);
   });
 

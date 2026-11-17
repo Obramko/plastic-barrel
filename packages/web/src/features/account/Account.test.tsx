@@ -296,6 +296,9 @@ describe('account', () => {
         name: 'Wake me when a print stops at night',
       });
       expect(wake).not.toBeChecked();
+      expect(
+        within(form).getByRole('switch', { name: 'Also send each finished print on its own' }),
+      ).not.toBeChecked();
       await user.click(wake);
       await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
       await waitFor(() =>

@@ -3,8 +3,11 @@ import {
   type ControlHost,
   languageOf,
   pressOnMyWay,
+  pressVisit,
   statusReply,
   text,
+  VISIT_DATA,
+  visitAnswerOf,
 } from '@plastic-barrel/channel-kit';
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
@@ -163,6 +166,32 @@ export function createBot(deps: BotDeps): Bot {
       sender,
       going,
       ctx.match[2],
+      deps.onError,
+    );
+    await ctx.answerCallbackQuery({ text: result.notice });
+    if (result.ok) await deps.onOnMyWayChange?.();
+  });
+
+  // The answers under a visit message (notifications design 5.1, 5.3, plan R11).
+  bot.callbackQuery(VISIT_DATA, async (ctx) => {
+    const chat = await deps.links.get(address(ctx));
+    const answer = visitAnswerOf(ctx.match[1] ?? '');
+    if (chat === null || answer === null) return ctx.answerCallbackQuery();
+    const sender =
+      ctx.chat?.type === 'private' ? chat : await deps.links.byActor(String(ctx.from.id));
+    if (sender === null || sender.chatKind !== 'private') {
+      return ctx.answerCallbackQuery({
+        text: text(chat.language).linkYourOwnChat,
+        show_alert: true,
+      });
+    }
+    const result = await pressVisit(
+      deps.client,
+      'telegram',
+      chat,
+      sender,
+      answer,
+      ctx.match[2] ?? '',
       deps.onError,
     );
     await ctx.answerCallbackQuery({ text: result.notice });

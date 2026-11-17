@@ -110,6 +110,11 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: Automatic,
       tone: 'text-muted',
     },
+    visit_declined: {
+      text: t`Nobody is going to the visit`,
+      icon: MisuseOutline,
+      tone: 'text-check',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }

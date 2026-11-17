@@ -48,6 +48,9 @@ const FARM = {
   linkLossPrintingMin: 10,
   leftOnWarnMin: 60,
   pausedHotNozzle: 'warn',
+  visitCallGatherMin: 5,
+  visitNextNearMin: 15,
+  visitCallTurnMin: 10,
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
 };

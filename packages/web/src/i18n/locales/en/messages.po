@@ -2038,6 +2038,10 @@ msgstr "A block stops new prints from starting. Running prints are never stopped
 msgid "A break must end after it starts, on the same day."
 msgstr "A break must end after it starts, on the same day."
 
+#: src/features/settings/texts.ts
+msgid "A call goes first to the person who cleared plates last today. When nobody answers this long, everyone else on site is called."
+msgstr "A call goes first to the person who cleared plates last today. When nobody answers this long, everyone else on site is called."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
 msgstr "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
@@ -3205,6 +3209,10 @@ msgstr "Also delete files the manager did not put there"
 msgid "Also post in the farm’s group chat"
 msgstr "Also post in the farm’s group chat"
 
+#: src/features/settings/texts.ts
+msgid "Also send each finished print on its own"
+msgstr "Also send each finished print on its own"
+
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
@@ -4046,6 +4054,14 @@ msgstr "By the rack"
 #: src/features/calendar/CalendarPage.tsx
 msgid "Calendar"
 msgstr "Calendar"
+
+#: src/features/settings/texts.ts
+msgid "Call everyone else after (minutes)"
+msgstr "Call everyone else after (minutes)"
+
+#: src/features/settings/texts.ts
+msgid "Call when no other printer follows within (minutes)"
+msgstr "Call when no other printer follows within (minutes)"
 
 #: src/features/production/bits.tsx
 msgid "Calm"
@@ -11378,6 +11394,10 @@ msgstr "No version has a file to print."
 msgid "No versions yet."
 msgstr "No versions yet."
 
+#: src/app/api.ts
+msgid "No visit calls at the location now."
+msgstr "No visit calls at the location now."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "No visit is planned after it."
 msgstr "No visit is planned after it."
@@ -11421,6 +11441,10 @@ msgstr "Nobody is called while clearing is on hold"
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
 msgstr "Nobody is called, within the idle allowance"
+
+#: src/features/notifications/kinds.tsx
+msgid "Nobody is going to the visit"
+msgstr "Nobody is going to the visit"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow"
@@ -12056,6 +12080,10 @@ msgstr "Off: no Stock page and no stock columns. Orders print every part new, an
 #: src/features/blocks/BlocksPage.tsx
 msgid "Off: such printers are listed as “blocked” and nobody is called for them before the block ends."
 msgstr "Off: such printers are listed as “blocked” and nobody is called for them before the block ends."
+
+#: src/features/settings/texts.ts
+msgid "Offer “I’ll go on the next one” within (minutes)"
+msgstr "Offer “I’ll go on the next one” within (minutes)"
 
 #: src/app/LiveIndicator.tsx
 msgid "offline"
@@ -16921,6 +16949,10 @@ msgstr "The change was not saved."
 msgid "The chat will get what you may see, and its buttons will act as you."
 msgstr "The chat will get what you may see, and its buttons will act as you."
 
+#: src/features/settings/texts.ts
+msgid "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
+msgstr "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "the chosen one saves"
 msgstr "the chosen one saves"
@@ -18870,6 +18902,10 @@ msgstr "The visit after"
 msgid "The visit after <0>{afterClock}</0>"
 msgstr "The visit after <0>{afterClock}</0>"
 
+#: src/features/settings/texts.ts
+msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
+msgstr "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the space hears about."
 msgstr "The visits, people and printers the space hears about."
@@ -19465,6 +19501,10 @@ msgstr "This version has no file, print time or bed temperature."
 #: src/app/api.ts
 msgid "This version has no such file."
 msgstr "This version has no such file."
+
+#: src/app/api.ts
+msgid "This visit cannot be put off: no printer follows soon enough."
+msgstr "This visit cannot be put off: no printer follows soon enough."
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "This week"
@@ -20599,6 +20639,10 @@ msgstr "When a spool leaves a printer and Spoolman shows 0 g left on it, the far
 #: src/features/production/OrderForm.tsx
 msgid "When and where"
 msgstr "When and where"
+
+#: src/features/settings/texts.ts
+msgid "When another printer becomes ready this soon after a call, the message names it and offers to go then instead. 0 never offers it."
+msgstr "When another printer becomes ready this soon after a call, the message names it and offers to go then instead. 0 never offers it."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "When it ends"

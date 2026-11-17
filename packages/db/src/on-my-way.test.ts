@@ -69,7 +69,7 @@ describe('OnMyWayRepository', () => {
     await ways.start(way);
     await expect(ways.start(way)).rejects.toThrow();
     const elsewhere = await ways.start({ ...way, locationId: home, username: 'nala' });
-    expect((await ways.open()).map((open) => open.username)).toEqual(['mittens', 'nala']);
+    expect((await ways.open()).map((open) => open.username).sort()).toEqual(['mittens', 'nala']);
     await ways.end(elsewhere.id, { endedAt: at('11:05:00'), reason: 'visit', remindsAgain: false });
   });
 

@@ -152,6 +152,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `message_not_found` | 404 | The record of sent messages has no message of that channel with that id. |
 | `not_on_my_way` | 404 | The person is not the one on the way to the farm, so there is nothing of theirs to take back. |
 | `no_visit_planned` | 409 | Nobody can go on the way to the location: no visit is due or planned there (its `next` in `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |
+| `no_call` | 409 | A chat answered a visit's call (`POST /api/channel-links/{channel}/{address}/visit/{answer}`) while no visit calls at the location: the visit ended or was never called. |
+| `cannot_postpone` | 409 | "I'll go on the next one" while no printer of the plan follows soon after the call, or the oldest plate has waited longer than the minimum interval between visits (notifications design 5.3). |
 | `customer_not_found` | 404 | No customer with that id. |
 | `customer_in_use` | 409 | A customer cannot be deleted while a product or an order names it; `error` names one. Archive the customer instead. |
 | `part_not_found` | 404 | No part with that id. |

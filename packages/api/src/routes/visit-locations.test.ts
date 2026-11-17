@@ -150,18 +150,22 @@ describe('the next visit per location', () => {
     expect(home?.plan.onMyWay).toMatchObject({ username: 'socks' });
   });
 
-  it('the reminder for a home printer names the location', async () => {
+  it('the visit message for a home printer names the location', async () => {
     const response = await t.app.inject({
       method: 'GET',
-      url: '/api/channel-links/visit-reminders?channel=telegram',
+      url: '/api/channel-links/visit-messages?channel=telegram',
       headers: { authorization: `Bearer ${extensionToken}` },
     });
-    expect(response.json()).toEqual([
+    expect(response.statusCode).toBe(200);
+    const home = (response.json() as Array<{ address: string; location: { id: string } }>).filter(
+      (message) => message.location.id === homeId,
+    );
+    expect(home).toEqual([
       expect.objectContaining({
         address: '4001',
         location: { id: homeId, name: 'Home' },
         severalLocations: true,
-        visit: expect.objectContaining({ printers: [expect.objectContaining({ name: 'Smokey' })] }),
+        printers: [expect.objectContaining({ name: 'Smokey' })],
       }),
     ]);
   });

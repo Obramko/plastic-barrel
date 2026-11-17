@@ -1201,6 +1201,21 @@ describe('FarmRuntime', () => {
       ]);
     });
 
+    it('print_finished reaches only people with printFinishedInChat, and no group chat', async () => {
+      const { store, adapters, farm } = await routed(['u-ann', 'u-bob']);
+      farm.setAudiences({
+        dispatchers: async () => ['u-boss'],
+        wakeOnFailure: async () => [],
+        printFinishedInChat: async () => ['u-bob'],
+      });
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('complete'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([
+        { kind: 'print_finished', shelf: 'visit', privateChatIds: ['u-bob'], toGroupChats: false },
+      ]);
+    });
+
     it('a pause at night reaches nobody and is held', async () => {
       const { store, adapters, farm } = await routed([]);
       fakeAdapter(adapters, 'a').push(online('printing'));

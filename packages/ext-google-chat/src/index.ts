@@ -18,9 +18,8 @@ export {
   HeldInQuietHours,
   LeftOut,
   notifierOutbox,
-  plainOutbox,
-  remindersOutbox,
   rowsOutbox,
+  visitOutbox,
 } from './outbox.ts';
 export { QuietDigest, type QuietDigestOptions } from './quiet.ts';
 export { startEventServer } from './server.ts';

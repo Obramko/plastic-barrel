@@ -63,6 +63,8 @@ export class FakeTelegram {
   readonly sent: SentMessage[] = [];
   readonly edits: EditedMessage[] = [];
   readonly answers: CallbackAnswer[] = [];
+  /** Messages deleted with `deleteMessage`, in order. */
+  readonly deleted: Array<{ chatId: number; messageId: number }> = [];
   /** `setMyCommands` and `deleteMyCommands` calls, in order. */
   readonly menus: Array<{
     method: string;
@@ -388,6 +390,9 @@ export class FakeTelegram {
           },
         };
       }
+      case 'deleteMessage':
+        this.deleted.push({ chatId: Number(params.chat_id), messageId: Number(params.message_id) });
+        return { ok: true, result: true };
       case 'setMyCommands':
       case 'deleteMyCommands':
         this.menus.push({

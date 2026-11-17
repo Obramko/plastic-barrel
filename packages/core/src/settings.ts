@@ -208,6 +208,23 @@ export interface Settings {
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
    */
   visitNoticeDelayMin: number;
+  /**
+   * How long no other printer of the visit may become ready after a first group of them before the
+   * farm calls people, in minutes (notifications design 5.2).
+   */
+  visitCallGatherMin: number;
+  /**
+   * How soon after a call another printer must become ready for the message to offer "I'll go on
+   * the next one", in minutes (notifications design 5.3); 0 never offers it.
+   */
+  visitNextNearMin: number;
+  /** How long the first people called have to answer before everyone else on site is called (5.4). */
+  visitCallTurnMin: number;
+  /**
+   * Whether "print finished" still reaches the person's chats on its own (notifications design 5.9);
+   * `off` leaves it to the visit message. A person's own, with no farm value.
+   */
+  printFinishedInChat: OnOff;
   /** How often each printer's configuration files are backed up, in hours (spec 4.15). */
   configBackupIntervalH: number;
   /** How many versions of each configuration file the backups keep (spec 4.15). */
@@ -601,6 +618,9 @@ export type UserSettingKey =
   | 'notificationGroupS'
   | 'closedMessages'
   | 'visitNoticeDelayMin'
+  | 'visitCallGatherMin'
+  | 'visitNextNearMin'
+  | 'printFinishedInChat'
   | 'shiftEndAskLeadMin'
   | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
@@ -823,6 +843,26 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 120 },
     default: 15,
     scopes: BOTH,
+  },
+  visitCallGatherMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 60 },
+    default: 5,
+    scopes: BOTH,
+  },
+  visitNextNearMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 15,
+    scopes: BOTH,
+  },
+  visitCallTurnMin: {
+    type: { kind: 'integer', minimum: 1, maximum: 120 },
+    default: 10,
+    scopes: ['farm'],
+  },
+  printFinishedInChat: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: PERSONAL,
   },
   hostTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 120 },

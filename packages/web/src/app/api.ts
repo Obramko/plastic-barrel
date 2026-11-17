@@ -185,6 +185,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   spool_on_other_printer: msg`This spool is on another printer.`,
   spool_printing: msg`The other printer is printing from this spool, so it cannot be taken off.`,
   no_visit_planned: msg`The farm needs no visit right now.`,
+  no_call: msg`No visit calls at the location now.`,
+  cannot_postpone: msg`This visit cannot be put off: no printer follows soon enough.`,
   file_too_large: msg`The file is larger than the server accepts here.`,
   file_type_not_allowed: msg`The server does not accept this type of file here.`,
   storage_full: msg`The server is almost out of disk space, so it did not store the file.`,

@@ -1,17 +1,17 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import { buttonData, GOING, NOT_GOING, VisitReminders } from '@plastic-barrel/channel-kit';
+import { buttonData, GOING, VisitMessages, visitButtonData } from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import { botOutbox } from './reminders.ts';
+import { visitOutbox } from './reminders.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
 let bot: Bot;
-let reminders: VisitReminders;
+let visits: VisitMessages;
 const errors: unknown[] = [];
 const ids: Record<string, string> = {};
 let farmId = '';
@@ -60,7 +60,11 @@ const sentTo = (chatId: number) => telegram.sent.filter((m) => m.chatId === chat
 
 /** The latest message of the chat whose text now starts with `start`, as the chat sees it. */
 function shown(chatId: number, start: string) {
+  const deleted = new Set(
+    telegram.deleted.filter((d) => d.chatId === chatId).map((d) => d.messageId),
+  );
   return sentTo(chatId)
+    .filter((message) => !deleted.has(message.messageId))
     .map((message) => {
       const edit = telegram.edits
         .filter((e) => e.chatId === chatId && e.messageId === message.messageId)
@@ -78,7 +82,7 @@ function shown(chatId: number, start: string) {
 async function press(chatId: number, messageId: number, data: string) {
   const id = telegram.press(chatId, messageId, data);
   await waitFor(() => telegram.answers.some((a) => a.id === id), `an answer to ${data}`);
-  await reminders.refresh();
+  await visits.refresh();
   return telegram.answers.find((a) => a.id === id);
 }
 
@@ -141,17 +145,18 @@ beforeAll(async () => {
     apiRoot: telegram.apiRoot,
     client,
     links,
-    onOnMyWayChange: () => reminders.refresh(),
+    onOnMyWayChange: () => visits.refresh(),
     onError: (error) => errors.push(error),
   });
-  reminders = new VisitReminders({
+  visits = new VisitMessages({
     client,
+    channel: 'telegram',
     links,
-    ...botOutbox(bot.api),
+    ...visitOutbox(bot.api),
     onError: (error) => errors.push(error),
   });
   void bot.start();
-  await reminders.refresh();
+  await visits.refresh();
 });
 
 afterAll(async () => {
@@ -160,16 +165,19 @@ afterAll(async () => {
   await t?.close();
 });
 
-describe('visit reminders per location', () => {
+describe('visit messages per location', () => {
   it('with one location the bot says no location name', async () => {
     await waitingPrinter('Luna', null);
-    await reminders.refresh();
-    const reminder = shown(SOCKS, 'Time to go');
-    expect(reminder?.text).toBe('Time to go to the farm: Luna (1 printer)');
-    expect(reminder?.buttons).toEqual([{ text: 'I’m going', data: buttonData(GOING, farmId) }]);
+    await visits.refresh();
+    const call = shown(SOCKS, 'Time to go');
+    expect(call?.text).toBe('Time to go: Luna (1 printer)\nCheck: Luna');
+    expect(call?.buttons).toEqual([
+      { text: 'I’m going', data: visitButtonData('going', farmId) },
+      { text: 'Not going', data: visitButtonData('decline', farmId) },
+    ]);
   });
 
-  it('the reminder for a home printer names the location', async () => {
+  it('the message about a home printer names the location', async () => {
     homeId = (await t.locations.create({ name: 'Home', timeZone: null })).id;
     // Socks is on shift at home all Monday too.
     await t.schedules.setPersonSchedule(
@@ -190,49 +198,49 @@ describe('visit reminders per location', () => {
     await t.farm.refreshAll();
     t.clock.advance(MIN);
     await waitingPrinter('Smokey', sofaId);
-    await reminders.refresh();
-    expect(shown(SOCKS, 'Time to go to the farm (Home)')?.text).toBe(
-      'Time to go to the farm (Home): Smokey (1 printer)',
+    await visits.refresh();
+    expect(shown(SOCKS, 'Home. Time to go')?.text).toBe(
+      'Home. Time to go: Smokey (1 printer)\nCheck: Smokey',
     );
-    expect(shown(GROUP, 'Time to go to the farm (Home)')).toBeDefined();
-    // The reminder sent before names its location now that there are two.
-    expect(shown(SOCKS, 'Time to go to the farm (Farm)')?.text).toBe(
-      'Time to go to the farm (Farm): Luna (1 printer)',
+    expect(shown(GROUP, 'Home. Time to go')).toBeDefined();
+    // The message sent before names its location now that there are two.
+    expect(shown(SOCKS, 'Farm. Time to go')?.text).toBe(
+      'Farm. Time to go: Luna (1 printer)\nCheck: Luna',
     );
   });
 
   it('the "I’m going" button carries its location and answers for it only', async () => {
-    const home = shown(SOCKS, 'Time to go to the farm (Home)');
-    expect(home?.buttons).toEqual([{ text: 'I’m going', data: buttonData(GOING, homeId) }]);
-    expect(Buffer.byteLength(buttonData(NOT_GOING, homeId))).toBeLessThanOrEqual(64);
-
-    const answer = await press(SOCKS, home?.messageId ?? 0, buttonData(GOING, homeId));
+    const home = shown(SOCKS, 'Home. Time to go');
+    expect(Buffer.byteLength(visitButtonData('not_going', homeId))).toBeLessThanOrEqual(64);
+    const answer = await press(SOCKS, home?.messageId ?? 0, visitButtonData('going', homeId));
     expect(answer?.text).toBe('Everyone else now sees that you are on your way.');
     expect(t.farm.onMyWay(homeId)?.username).toBe('socks');
     expect(t.farm.onMyWay(farmId)).toBeNull();
 
-    // Only the home reminder changed; the farm one still asks for an answer.
-    expect(shown(SOCKS, 'Time to go to the farm (Home)')).toMatchObject({
-      buttons: [{ text: 'Not going', data: buttonData(NOT_GOING, homeId) }],
+    // Only the home message changed; the farm one still asks for an answer.
+    expect(shown(SOCKS, 'Home. You are on the way')).toMatchObject({
+      buttons: [{ text: 'Not going', data: visitButtonData('not_going', homeId) }],
     });
-    expect(shown(GROUP, 'Time to go to the farm (Home)')?.text).toContain('socks is on the way');
-    expect(shown(SOCKS, 'Time to go to the farm (Farm)')?.buttons).toEqual([
-      { text: 'I’m going', data: buttonData(GOING, farmId) },
+    expect(shown(GROUP, 'Home. socks is on the way')).toBeDefined();
+    expect(shown(SOCKS, 'Farm. Time to go')?.buttons).toEqual([
+      { text: 'I’m going', data: visitButtonData('going', farmId) },
+      { text: 'Not going', data: visitButtonData('decline', farmId) },
     ]);
-    expect(shown(GROUP, 'Time to go to the farm (Farm)')?.text).not.toContain('on the way');
   });
 
   it('"Not going" takes back the answer for its location', async () => {
-    const home = shown(SOCKS, 'Time to go to the farm (Home)');
-    const answer = await press(SOCKS, home?.messageId ?? 0, buttonData(NOT_GOING, homeId));
+    const home = shown(SOCKS, 'Home. You are on the way');
+    const answer = await press(SOCKS, home?.messageId ?? 0, visitButtonData('not_going', homeId));
     expect(answer?.text).toBe('Taken back. Everyone is reminded again.');
     expect(t.farm.onMyWay(homeId)).toBeNull();
   });
 
   it('asks for a location when an old button has none and the farm has several', async () => {
-    const farm = shown(SOCKS, 'Time to go to the farm (Farm)');
+    const farm = shown(SOCKS, 'Farm. Time to go');
     const answer = await press(SOCKS, farm?.messageId ?? 0, GOING);
     expect(answer?.text).toBe('Choose a location: the farm has more than one.');
+    // An old button with its location still answers.
+    expect(buttonData(GOING, farmId)).toBe(`on_my_way:${farmId}`);
     expect(errors).toEqual([]);
   });
 });

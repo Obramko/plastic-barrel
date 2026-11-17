@@ -147,6 +147,8 @@ export function routeOf(
       return warningRoute(reason);
     case 'spool_replaced_question':
       return { ...NOW, dispatchers: false };
+    case 'visit_declined':
+      return DISPATCHER;
     case 'run_needs_details':
       return { ...DISPATCHER, dispatchers: false, actor: true };
     case 'print_start_failed':
@@ -166,7 +168,10 @@ function warningRoute(condition: string | null): Route {
   return NOW;
 }
 
-/** Whether group chats get a shelf (plan R8): what stands still and the visits, never the rest. */
+/**
+ * Whether group chats get a notification of a shelf (plan R8): what stands still. The visit
+ * message tells them about visits, so the notifications of the visit shelf stay out.
+ */
 export function groupChatsGet(shelf: Shelf): boolean {
-  return shelf === 'now' || shelf === 'visit';
+  return shelf === 'now';
 }

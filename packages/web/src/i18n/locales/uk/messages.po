@@ -2038,6 +2038,10 @@ msgstr "Блокування зупиняє запуск нових друків
 msgid "A break must end after it starts, on the same day."
 msgstr "Перерва має закінчуватися пізніше, ніж починається, того самого дня."
 
+#: src/features/settings/texts.ts
+msgid "A call goes first to the person who cleared plates last today. When nobody answers this long, everyone else on site is called."
+msgstr "Спершу кличуть того, хто сьогодні останнім знімав друк. Якщо стільки часу ніхто не відповідає, кличуть усіх інших на фермі."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
 msgstr "Зміна діє для файлів, надісланих відтепер. Файли, що вже на принтерах, лишаються на своїх шляхах, і менеджер досі їх знає."
@@ -3205,6 +3209,10 @@ msgstr "Видаляти й файли, які поклав не менедже�
 msgid "Also post in the farm’s group chat"
 msgstr "Також написати в груповий чат ферми"
 
+#: src/features/settings/texts.ts
+msgid "Also send each finished print on its own"
+msgstr "Також надсилати кожен завершений друк окремо"
+
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
@@ -4046,6 +4054,14 @@ msgstr "Біля стелажа"
 #: src/features/calendar/CalendarPage.tsx
 msgid "Calendar"
 msgstr "Календар"
+
+#: src/features/settings/texts.ts
+msgid "Call everyone else after (minutes)"
+msgstr "Кликати всіх інших через (хвилини)"
+
+#: src/features/settings/texts.ts
+msgid "Call when no other printer follows within (minutes)"
+msgstr "Кликати, коли жоден інший принтер не звільняється протягом (хвилини)"
 
 #: src/features/production/bits.tsx
 msgid "Calm"
@@ -11378,6 +11394,10 @@ msgstr "Жодна версія не має файлу для друку."
 msgid "No versions yet."
 msgstr "Версій ще нема."
 
+#: src/app/api.ts
+msgid "No visit calls at the location now."
+msgstr "Зараз на цій локації обхід нікого не кличе."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "No visit is planned after it."
 msgstr "Обходу після цього не заплановано."
@@ -11421,6 +11441,10 @@ msgstr "Поки діє заборона зняття, нікого не кли�
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
 msgstr "Нікого не кличемо, у межах дозволеного простою"
+
+#: src/features/notifications/kinds.tsx
+msgid "Nobody is going to the visit"
+msgstr "На обхід ніхто не йде"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow"
@@ -12056,6 +12080,10 @@ msgstr "Вимкнено: немає сторінки «Склад» і стов
 #: src/features/blocks/BlocksPage.tsx
 msgid "Off: such printers are listed as “blocked” and nobody is called for them before the block ends."
 msgstr "Вимкнено: такі принтери позначено як «заблоковані», і до кінця блокування ніхто не кличе людей."
+
+#: src/features/settings/texts.ts
+msgid "Offer “I’ll go on the next one” within (minutes)"
+msgstr "Пропонувати «Піду на наступний» у межах (хвилини)"
 
 #: src/app/LiveIndicator.tsx
 msgid "offline"
@@ -16921,6 +16949,10 @@ msgstr "Зміну не збережено."
 msgid "The chat will get what you may see, and its buttons will act as you."
 msgstr "Чат отримуватиме те, що можете бачити ви, а його кнопки діятимуть від вашого імені."
 
+#: src/features/settings/texts.ts
+msgid "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
+msgstr "Чати кличуть людей, щойно готова перша група принтерів обходу й жоден інший принтер не звільняється так скоро, а не чекають на останній."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "the chosen one saves"
 msgstr "обрана заощаджує"
@@ -18870,6 +18902,10 @@ msgstr "Обхід після нього"
 msgid "The visit after <0>{afterClock}</0>"
 msgstr "Обхід після цього <0>{afterClock}</0>"
 
+#: src/features/settings/texts.ts
+msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
+msgstr "Повідомлення про обхід перелічує принтери, з яких треба зняти друк. Якщо ввімкнено, ваші чати, як і раніше, також отримують «Друк завершено» для кожного принтера."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the space hears about."
 msgstr "Обходи, люди й принтери, про які бот пише в цьому просторі."
@@ -19465,6 +19501,10 @@ msgstr "У цієї версії немає файлу, часу друку чи
 #: src/app/api.ts
 msgid "This version has no such file."
 msgstr "У цієї версії немає такого файлу."
+
+#: src/app/api.ts
+msgid "This visit cannot be put off: no printer follows soon enough."
+msgstr "Цей обхід не можна відкласти: жоден принтер не звільняється досить скоро."
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "This week"
@@ -20599,6 +20639,10 @@ msgstr "Коли котушку знімають з принтера, а Spoolma
 #: src/features/production/OrderForm.tsx
 msgid "When and where"
 msgstr "Коли й куди"
+
+#: src/features/settings/texts.ts
+msgid "When another printer becomes ready this soon after a call, the message names it and offers to go then instead. 0 never offers it."
+msgstr "Якщо інший принтер звільняється так скоро після виклику, повідомлення називає його й пропонує піти тоді. 0 — ніколи не пропонувати."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "When it ends"

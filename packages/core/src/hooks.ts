@@ -307,7 +307,12 @@ export type NotificationKind =
    * Someone switched the scheduler's mode (scheduler switch spec 7.3); about the farm. `reason` is
    * the mode after the change (`off`, `shadow` or `on`) and `hold.by` who switched it.
    */
-  | 'scheduler_mode_changed';
+  | 'scheduler_mode_changed'
+  /**
+   * Everyone on site said "Not going" to a visit's call (notifications plan R11); about the farm.
+   * `reason` names the visit's printers, joined by commas.
+   */
+  | 'visit_declined';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A

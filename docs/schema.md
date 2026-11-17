@@ -367,6 +367,8 @@ erDiagram
     text via
     uuid set_by_id FK
     text set_by_name
+    text kind
+    timestamptz call_at
   }
   order_colour_rules {
     uuid order_id PK,FK
@@ -1868,6 +1870,8 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 | `via` | `text` | yes |  | Where the answer came from: `web` for the app, `bot` for a channel extension; null for answers from before it was kept. |
 | `set_by_id` | `uuid` | yes |  | Who said it, when it is not the person on the way: someone with `presence.report` answered for them. Null when they said it themselves, or once that account is deleted. |
 | `set_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null when the person on the way said it themselves. |
+| `kind` | `text` | no | `'going'::text` | `going` for "I'm going"; `postponed` for "I'll go on the next one", which calls the person again at the next visit's time (notifications design 5.3). |
+| `call_at` | `timestamp with time zone` | yes |  | For a postponed answer, when the person is called again: the next visit's time. Null for "I'm going". |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -1875,6 +1879,7 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK (((ended_at IS NULL) = (end_reason IS NULL)))`
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
+- Check: `CHECK ((kind = ANY (ARRAY['going'::text, 'postponed'::text])))`
 - Check: `CHECK ((until > since))`
 - Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 

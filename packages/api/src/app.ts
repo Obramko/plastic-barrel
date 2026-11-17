@@ -13,13 +13,17 @@ import {
   type FarmRuntime,
   type LightDriver,
   type LightService,
+  localDate,
+  localToInstant,
   PRINTER_SETTING_KEYS,
   queuedVersions,
   type ReservationStore,
+  readyEntriesOf,
   type Scheduler,
   type SchedulerLoop,
   type ShiftResolver,
   timerScheduler,
+  zoneOf,
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
@@ -203,7 +207,7 @@ import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
-import { visitNoticeRoutes } from './routes/visit-notices.ts';
+import { planInForce, visitMessageRoutes } from './routes/visit-messages.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
@@ -228,6 +232,7 @@ import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
+import { VisitCalls } from './visit-calls.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -501,6 +506,85 @@ async function startDeliveryLog(
   });
   await log.start();
   app.addHook('onClose', () => log.stop());
+}
+
+/**
+ * The call of each location's next visit (notifications design 5), rebuilt from the record after
+ * a restart, its feed for channels and the answers to it.
+ */
+async function startVisitCalls(
+  app: FastifyInstance,
+  deps: Omit<AppDeps, 'settings'> & {
+    settings: SettingsService;
+    blocks: PrintBlocks;
+    schedulerInputs: SchedulerInputs;
+    quiet: QuietHoursService;
+  },
+): Promise<void> {
+  const onSite = shiftResolver({ schedulerInputs: deps.schedulerInputs, settings: deps.settings });
+  const calls = new VisitCalls({
+    clock: deps.clock,
+    locations: () => deps.farm.locations().map((location) => location.id),
+    plan: async (locationId, now) => {
+      const { plan, settings } = await planInForce(deps, locationId, now);
+      return {
+        plan,
+        values: {
+          gatherS: settings.visitCallGatherMin * 60,
+          intervalS: settings.visitIntervalMin * 60,
+          idleAllowance: settings.visitIdleAllowance,
+          turnS: settings.visitCallTurnMin * 60,
+          nearS: settings.visitNextNearMin * 60,
+        },
+      };
+    },
+    waiting: async (locationId, now) => {
+      const views = deps.farm.views().filter((view) => view.location.id === locationId);
+      return readyEntriesOf(views, now, { blocks: deps.blocks.inForce() })
+        .ready.filter((entry) => entry.readyAt <= now)
+        .map((entry) => entry.id);
+    },
+    lastVisitAt: (locationId) => deps.farm.lastVisitAt(locationId),
+    onMyWay: (locationId) => deps.farm.onMyWay(locationId),
+    onSite,
+    actionsToday: async (locationId, now) => {
+      const farmZone = effectiveSettings(await deps.settings.farm(), {}).timeZone;
+      const location = deps.farm.locations().find((candidate) => candidate.id === locationId);
+      const zone = location === undefined ? farmZone : zoneOf(location, farmZone);
+      return deps.farmActions.since(
+        locationId,
+        localToInstant(localDate(now, zone), '00:00', zone),
+      );
+    },
+    quiet: async (userId, at) => (await deps.quiet.quietAt(userId, at)) !== null,
+    history: (from) => deps.channelRecord.between(from, null),
+    cancelPostponed: async (way) => {
+      if (way.userId !== null) await deps.farm.cancelOnMyWay(way.userId, way.locationId);
+    },
+    declinedByAll: async (call) => {
+      const names = call.printerIds.map((id) => deps.farm.view(id)?.name ?? '').filter(Boolean);
+      await deps.farm.announce('visit_declined', names.join(', '), {
+        recipientIds: null,
+        toGroupChats: false,
+      });
+    },
+    onError: (error) => app.log.warn({ error }, 'Could not follow the call of a visit'),
+  });
+  await calls
+    .restore()
+    .catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not rebuild the calls of the visits'),
+    );
+  calls.start();
+  app.addHook('onClose', () => calls.stop());
+  deps.hooks.onMyWayChanged.tapPromise('visit-calls', async () => {
+    await calls.refresh();
+  });
+  visitMessageRoutes(app, {
+    ...deps,
+    onSite,
+    visitCalls: calls,
+  });
 }
 
 /** Sends a Now notification once more when it is still open after 15 minutes (plan R17). */
@@ -1015,14 +1099,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   fileRepackRoutes(app, { service: repack });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
+  await startVisitCalls(app, { ...deps, settings, blocks, schedulerInputs, quiet });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
-  visitNoticeRoutes(app, {
-    ...deps,
-    settings,
-    blocks,
-    forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
-    onShiftAt: shiftResolver({ schedulerInputs, settings }),
-  });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
   // The service files are made further down; until then their names alone tell a job of one.
   let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();

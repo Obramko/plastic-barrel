@@ -10,8 +10,7 @@ import {
   Notifier,
   reportBot,
   ShiftEndQuestionMessages,
-  VisitAnnouncer,
-  VisitReminders,
+  VisitMessages,
   waitingRunsOf,
 } from '@plastic-barrel/channel-kit';
 import { systemClock } from '@plastic-barrel/core';
@@ -20,7 +19,7 @@ import { CHANNEL, GoogleChatBot } from './bot.ts';
 import { AccessTokens, ChatApi, credentialsOf } from './chat-api.ts';
 import { EventAddress, type GoogleChatConfig, loadConfig } from './config.ts';
 import { DayReplies } from './day-replies.ts';
-import { DayThreads, keepsDayThread } from './day-thread.ts';
+import { DayThreads } from './day-thread.ts';
 import { DirectMessages } from './direct.ts';
 import { LastEventReporter } from './last-event.ts';
 import {
@@ -28,9 +27,8 @@ import {
   HeldInQuietHours,
   LeftOut,
   notifierOutbox,
-  plainOutbox,
-  remindersOutbox,
   rowsOutbox,
+  visitOutbox,
 } from './outbox.ts';
 import { QuietDigest } from './quiet.ts';
 import { startEventServer } from './server.ts';
@@ -150,13 +148,15 @@ const notifier = new Notifier<string>({
   skips: (link, event) => replies.skipsNotification(link, event),
   onError: failed('could not send a notification'),
 });
-const reminders = new VisitReminders<string>({
+// One message per chat and visit (notifications design 5); a day thread gets the call as a reply.
+const visits = new VisitMessages<string>({
   client,
+  channel: CHANNEL,
   links,
-  ...replies.reminders(remindersOutbox(outbox)),
+  ...((base) => ({ ...base, ...replies.visits(base) }))(visitOutbox(outbox, chat)),
   pollMs: POLL_MS,
   record,
-  onError: failed('could not send a visit reminder'),
+  onError: failed('could not keep a visit message'),
 });
 const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
   client,
@@ -166,15 +166,6 @@ const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
   pollMs: POLL_MS,
   record,
   onError: failed('could not ask until when'),
-});
-const announcer = new VisitAnnouncer<string>({
-  client,
-  links,
-  ...plainOutbox(outbox),
-  skips: keepsDayThread,
-  pollMs: POLL_MS,
-  record,
-  onError: failed('could not announce a visit'),
 });
 // When a person's quiet stretch ends, one message lists what is still open for them.
 const quietDigest = new QuietDigest({
@@ -199,10 +190,16 @@ const direct = new DirectMessages({
   spacePresence,
   clock: systemClock,
   publicUrl: () => address.publicUrl(),
-  buttons: notifier,
+  // The notifier and the visit messages sent the clear buttons, so they take them off.
+  buttons: {
+    show: async (address, ref, id, rows) =>
+      (await notifier.show(address, ref, id, rows)) || visits.show(address, ref, id, rows),
+    finish: async (address, ref, id, done) =>
+      (await notifier.finish(address, ref, id, done)) || visits.finish(address, ref, id, done),
+  },
   record,
   onOnMyWayChange: async () => {
-    await Promise.all([reminders.refresh(), dayThreads.refresh()]);
+    await Promise.all([visits.refresh(), dayThreads.refresh()]);
   },
   onSpaceOnMyWay: (space, sender, going) => replies.onMyWay(space, sender, going),
   onShiftEndAnswer: () => shiftEndQuestions.refresh(),
@@ -230,11 +227,11 @@ const events = new EventsClient({
       .catch((error: unknown) => log('could not repeat a notification', error));
   },
   onOnMyWay: () => {
-    void reminders.refresh();
+    void visits.refresh();
     void dayThreads.refresh();
   },
-  onVisits: (forecast) => {
-    void announcer.push(forecast);
+  onVisits: () => {
+    void visits.refresh();
     void dayThreads.refresh();
   },
   onError: (error) => log('event stream problem', error),
@@ -279,9 +276,8 @@ async function shutdown(reason: string): Promise<void> {
     ['link offers', () => bot.stop()],
     ['the last event report', () => lastEvent.stop()],
     ['event stream', () => events.stop()],
-    ['visit reminders', () => reminders.stop()],
+    ['visit messages', () => visits.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
-    ['visit announcements', () => announcer.stop()],
     ['day threads', () => dayThreads.stop()],
     ['quiet hours', () => quietDigest.stop()],
     ['notifications', () => notifier.stop()],
@@ -311,8 +307,7 @@ try {
 }
 await events.start();
 log(`following events from ${config.apiUrl}`);
-await reminders.start();
+await visits.start();
 await shiftEndQuestions.start();
-await announcer.start();
 await dayThreads.start();
 await quietDigest.start();

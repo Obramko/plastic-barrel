@@ -1,0 +1,369 @@
+import { describe, expect, it } from 'vitest';
+import type { ButtonRow } from './controls.ts';
+import type { ChannelLink, LinkCache } from './links.ts';
+import type { ChannelRecord } from './record.ts';
+import {
+  VISIT_DATA,
+  type VisitMessageItem,
+  VisitMessages,
+  type VisitMessagesOptions,
+  visitAnswerOf,
+  visitButtonData,
+  visitMessageText,
+} from './visit-messages.ts';
+
+const LOCATION = '0b7c4a3e-1f2d-4c5b-9a8e-7d6c5b4a3f21';
+
+function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
+  return {
+    channel: 'telegram',
+    address: '4001',
+    chatKind: 'private',
+    language: 'en',
+    timeZone: 'UTC',
+    location: { id: LOCATION, name: 'Farm' },
+    severalLocations: false,
+    callId: 'call-1',
+    state: 'time_to_go',
+    at: null,
+    ring: true,
+    noNeedToGo: false,
+    you: false,
+    printers: ['Mittens', 'Socks', 'Tiger'].map((name) => ({
+      id: name,
+      name,
+      action: 'clear' as const,
+      runId: null,
+    })),
+    next: null,
+    onMyWay: null,
+    buttons: ['going', 'decline'],
+    take: [],
+    doneAt: null,
+    cleared: 0,
+    ...overrides,
+  };
+}
+
+function link(overrides: Partial<ChannelLink> = {}): ChannelLink {
+  return {
+    address: '4001',
+    userId: 'u-ann',
+    username: 'ann',
+    permissions: ['printers.operate', 'printers.view', 'notifications.view', 'prints.start'],
+    locale: null,
+    chatKind: 'private',
+    notify: true,
+    actor: '4001',
+    title: null,
+    settings: null,
+    language: 'en',
+    timeZone: 'UTC',
+    groupS: 30,
+    closedMessages: 'leave',
+    ...overrides,
+  } as ChannelLink;
+}
+
+interface Sent {
+  ref: number;
+  text: string;
+  rows: ButtonRow[];
+  ring: boolean;
+}
+
+/** A chat's outbox and a feed the test sets before each poll. */
+function setup(options: Partial<VisitMessagesOptions> = {}, chat: ChannelLink = link()) {
+  let feed: VisitMessageItem[] = [];
+  let next = 100;
+  const sent: Sent[] = [];
+  const edits: Array<{ ref: number; text: string; rows: ButtonRow[] }> = [];
+  const removed: number[] = [];
+  const messages = new VisitMessages({
+    client: { GET: async () => ({ data: feed }) } as unknown as VisitMessagesOptions['client'],
+    channel: 'telegram',
+    links: { get: async () => chat } as unknown as LinkCache,
+    send: async (_address, text, rows, ring) => {
+      next += 1;
+      sent.push({ ref: next, text, rows, ring });
+      return next;
+    },
+    edit: async (_address, ref, text, rows) => {
+      edits.push({ ref, text, rows });
+    },
+    remove: async (_address, ref) => {
+      removed.push(ref);
+    },
+    ...options,
+  });
+  return {
+    messages,
+    sent,
+    edits,
+    removed,
+    poll: async (items: VisitMessageItem[]) => {
+      feed = items;
+      await messages.poll();
+    },
+    feedTo: (items: VisitMessageItem[]) => {
+      feed = items;
+    },
+  };
+}
+
+const planned = item({
+  callId: null,
+  state: 'planned',
+  at: '2026-11-17T10:50:00.000Z',
+  ring: false,
+  buttons: [],
+  printers: [...item().printers, { id: 'Luna', name: 'Luna', action: 'clear', runId: null }],
+});
+const labels = (rows: ButtonRow[]) => rows.map((row) => row.map((button) => button.text));
+
+describe('VisitMessages (notifications design 5.1)', () => {
+  it('the planned message reads Visit at 10:50 and goes out without a sound', async () => {
+    const { sent, poll } = setup();
+    await poll([planned]);
+    expect(sent).toEqual([
+      {
+        ref: 101,
+        text: 'Visit at 10:50: Mittens, Socks, Tiger, Luna (4 printers)',
+        rows: [],
+        ring: false,
+      },
+    ]);
+  });
+
+  it('time to go removes the planned message and rings once', async () => {
+    const { sent, removed, poll } = setup();
+    await poll([planned]);
+    await poll([item()]);
+    await poll([item()]);
+    expect(removed).toEqual([101]);
+    expect(sent.slice(1)).toEqual([
+      {
+        ref: 102,
+        text: 'Time to go: Mittens, Socks, Tiger (3 printers)',
+        rows: [
+          [{ text: 'I’m going', data: `pb:v:g:${LOCATION}` }],
+          [{ text: 'Not going', data: `pb:v:d:${LOCATION}` }],
+        ],
+        ring: true,
+      },
+    ]);
+  });
+
+  it('a chat not called yet sees the call by an edit, without a sound', async () => {
+    const { sent, edits, poll } = setup();
+    await poll([planned]);
+    await poll([item({ ring: false })]);
+    expect(sent).toHaveLength(1);
+    expect(edits.map((edit) => edit.text)).toEqual([
+      'Time to go: Mittens, Socks, Tiger (3 printers)',
+    ]);
+  });
+
+  it('a printer ready after the call joins the message by an edit', async () => {
+    const { sent, edits, poll } = setup();
+    await poll([item()]);
+    await poll([item({ printers: planned.printers })]);
+    expect(sent).toHaveLength(1);
+    expect(edits[0]?.text).toBe('Time to go: Mittens, Socks, Tiger, Luna (4 printers)');
+  });
+
+  it('I’m going turns it into You are on the way with clearing buttons and Not going', async () => {
+    const { edits, poll } = setup();
+    await poll([item()]);
+    await poll([
+      item({
+        state: 'on_the_way',
+        ring: false,
+        you: true,
+        buttons: ['clear', 'not_going'],
+        printers: [{ id: 'Mittens', name: 'Mittens', action: 'clear', runId: 'run-m' }],
+      }),
+    ]);
+    expect(edits[0]?.text).toBe('You are on the way: Mittens');
+    expect(labels(edits[0]?.rows ?? [])).toEqual([
+      ['Mittens: Cleared', 'Mittens: Cleared, repeat', 'Mittens: Rejects…'],
+      ['Not going'],
+    ]);
+  });
+
+  it('Ann is on the way (since 10:41) in Bob’s chat, and Bob, who was called, hears it once', async () => {
+    const { sent, edits, poll } = setup();
+    await poll([item()]);
+    const onTheWay = item({
+      state: 'on_the_way',
+      ring: false,
+      noNeedToGo: true,
+      buttons: [],
+      onMyWay: {
+        locationId: LOCATION,
+        userId: 'u-ann',
+        username: 'ann',
+        since: '2026-11-17T10:41:00.000Z',
+        until: '2026-11-17T11:11:00.000Z',
+        setBy: null,
+        kind: 'going',
+        callAt: null,
+      },
+    });
+    await poll([onTheWay]);
+    await poll([onTheWay]);
+    expect(sent.slice(1)).toEqual([
+      { ref: 102, text: 'ann is on the way (since 10:41), no need to go.', rows: [], ring: true },
+    ]);
+    expect(edits.map((edit) => edit.text)).toEqual([
+      'ann is on the way (since 10:41): Mittens, Socks, Tiger',
+    ]);
+  });
+
+  it('the next visit line and the postpone button when Luna is near', async () => {
+    const { sent, poll } = setup();
+    await poll([
+      item({
+        buttons: ['going', 'postpone', 'decline'],
+        next: { at: '2026-11-17T10:50:00.000Z', printers: [{ id: 'Luna', name: 'Luna' }] },
+      }),
+    ]);
+    expect(sent[0]?.text).toBe(
+      'Time to go: Mittens, Socks, Tiger (3 printers)\nNext visit at 10:50: Luna',
+    );
+    expect(labels(sent[0]?.rows ?? [])).toEqual([
+      ['I’m going', 'I’ll go on the next one'],
+      ['Not going'],
+    ]);
+  });
+
+  it('the postponed message reads You go at 10:50 with Going now', async () => {
+    const { edits, poll } = setup();
+    await poll([item()]);
+    await poll([
+      item({
+        state: 'postponed',
+        ring: false,
+        you: true,
+        at: '2026-11-17T10:50:00.000Z',
+        buttons: ['going_now'],
+      }),
+    ]);
+    expect(edits[0]?.text).toBe('You go at 10:50: Mittens, Socks, Tiger');
+    expect(labels(edits[0]?.rows ?? [])).toEqual([['Going now']]);
+  });
+
+  it('Visit done at 11:06: 3 printers cleared', async () => {
+    const { edits, poll } = setup();
+    await poll([item()]);
+    await poll([
+      item({
+        state: 'done',
+        ring: false,
+        buttons: [],
+        doneAt: '2026-11-17T11:06:00.000Z',
+        cleared: 3,
+      }),
+    ]);
+    expect(edits).toEqual([
+      { ref: 101, text: 'Visit done at 11:06: 3 printers cleared', rows: [] },
+    ]);
+  });
+
+  it('names what to change and what to bring', async () => {
+    expect(
+      visitMessageText(
+        item({
+          printers: [
+            { id: 'Mittens', name: 'Mittens', action: 'clear', runId: null },
+            { id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null },
+          ],
+          take: [{ filament: 'PLA black', spools: 1 }],
+        }),
+      ),
+    ).toBe(
+      'Time to go: Mittens, Tiger (2 printers)\nChange the spool: Tiger\nTake: PLA black, 1 spool',
+    );
+  });
+
+  it('writes Ukrainian', () => {
+    expect(visitMessageText(item({ language: 'uk' }))).toBe(
+      'Пора йти: Mittens, Socks, Tiger (3 принтери)',
+    );
+  });
+
+  it('a new call replaces the message of the one before', async () => {
+    const { sent, removed, poll } = setup();
+    await poll([item()]);
+    await poll([item({ callId: 'call-2' })]);
+    expect(removed).toEqual([101]);
+    expect(sent.map((message) => message.ref)).toEqual([101, 102]);
+  });
+
+  it('a message that cannot be edited is sent again without a sound', async () => {
+    const gone = new Error('message to edit not found');
+    const { sent, poll } = setup({
+      edit: async () => {
+        throw gone;
+      },
+      cannotEdit: (error) => error === gone,
+    });
+    await poll([item()]);
+    await poll([item({ printers: planned.printers })]);
+    expect(sent.map((message) => message.ring)).toEqual([true, false]);
+  });
+
+  it('a chat that cannot be sent to silently gets no planned message', async () => {
+    const { sent, poll } = setup({ sendsSilently: () => false });
+    await poll([planned]);
+    expect(sent).toEqual([]);
+    await poll([item()]);
+    expect(sent.map((message) => message.ring)).toEqual([true]);
+  });
+
+  it('a restart edits the message sent before it', async () => {
+    const record = {
+      editable: async () => [
+        {
+          id: 'm1',
+          address: '4001',
+          chatKind: 'private',
+          userId: 'u-ann',
+          shelf: 'visit',
+          state: 'time_to_go',
+          locationId: LOCATION,
+          printerIds: ['Mittens'],
+          notificationIds: [],
+          rang: true,
+          ref: '77',
+          sentAt: '2026-11-17T10:40:00.000Z',
+          editedAt: null,
+          removedAt: null,
+        },
+      ],
+      sent: () => {},
+      edited: () => {},
+      removed: () => {},
+    } as unknown as ChannelRecord;
+    const { sent, edits, messages, feedTo } = setup({ record });
+    feedTo([item()]);
+    await messages.start();
+    await messages.stop();
+    expect(sent).toEqual([]);
+    expect(edits[0]?.ref).toBe(77);
+  });
+
+  it('a chat the channel shows visits to in its own way gets nothing', async () => {
+    const { sent, poll } = setup({ skips: () => true });
+    await poll([item()]);
+    expect(sent).toEqual([]);
+  });
+
+  it('answers carry their location within 64 bytes', () => {
+    const data = visitButtonData('postpone', LOCATION);
+    expect(data.length).toBeLessThanOrEqual(64);
+    const match = VISIT_DATA.exec(data);
+    expect(match?.[2]).toBe(LOCATION);
+    expect(visitAnswerOf(match?.[1] ?? '')).toBe('postpone');
+  });
+});

@@ -45,6 +45,8 @@ export class OnMyWayRepository {
         via: way.via,
         set_by_id: way.setBy?.userId ?? null,
         set_by_name: way.setBy?.username ?? null,
+        kind: way.kind ?? 'going',
+        call_at: way.callAt ?? null,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -79,5 +81,7 @@ function toOnMyWay(row: Selectable<OnMyWayTable>): OnMyWay {
     until: row.until,
     via: row.via,
     setBy: row.set_by_name === null ? null : { userId: row.set_by_id, username: row.set_by_name },
+    kind: row.kind === 'postponed' ? 'postponed' : 'going',
+    callAt: row.call_at,
   };
 }

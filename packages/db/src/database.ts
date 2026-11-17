@@ -865,6 +865,8 @@ export interface OnMyWayTable {
   via: 'web' | 'bot' | 'printer' | null;
   set_by_id: string | null;
   set_by_name: string | null;
+  kind: Generated<string>;
+  call_at: Date | null;
 }
 
 export interface ChannelMessagesTable {

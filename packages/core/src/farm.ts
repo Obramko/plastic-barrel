@@ -82,7 +82,13 @@ import {
   settlePrinter,
 } from './notification-closing.ts';
 import { groupChatsGet, type Route, routeOf, type Shelf } from './notification-route.ts';
-import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
+import {
+  type OnMyWay,
+  type OnMyWayEnd,
+  type OnMyWayKind,
+  onMyWayActive,
+  remindsAgain,
+} from './on-my-way.ts';
 import { stepPause, withPauseCause } from './pause.ts';
 import {
   applySnapshot,
@@ -303,6 +309,10 @@ export interface OnMyWayRequest {
   forS: number;
   /** Where the answer came from. */
   via: Actor['via'];
+  /** `postponed` for "I'll go on the next one"; `going` when left out. */
+  kind?: OnMyWayKind;
+  /** For a postponed answer, when the person is called again; `forS` then counts from it. */
+  callAt?: Date;
 }
 
 /** What changing a hold replaces; the start time stays. */
@@ -355,6 +365,11 @@ export interface NotificationAudiences {
   dispatchers: () => Promise<string[]>;
   /** The people who asked to be woken by a failure at night (`wakeOnFailure`). */
   wakeOnFailure: () => Promise<string[]>;
+  /**
+   * The people who still want "print finished" in their chats (`printFinishedInChat`); the visit
+   * message tells everyone else. Everyone on site when left out.
+   */
+  printFinishedInChat?: () => Promise<string[]>;
 }
 
 /** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
@@ -1864,13 +1879,17 @@ export class FarmRuntime {
           remindsAgain: false,
         });
       }
+      const postponed = request.kind === 'postponed' && request.callAt !== undefined;
+      const from = postponed && request.callAt !== undefined ? request.callAt : now;
       const way = await this.#deps.store.startOnMyWay({
         locationId,
         userId: request.by.userId,
         username: request.by.username,
         since: now,
-        until: new Date(now.getTime() + request.forS * 1000),
+        until: new Date(from.getTime() + request.forS * 1000),
         via: request.via,
+        kind: postponed ? 'postponed' : 'going',
+        callAt: postponed ? from : null,
         setBy:
           request.setBy === undefined || request.setBy.userId === request.by.userId
             ? null
@@ -3277,7 +3296,12 @@ export class FarmRuntime {
       if (route.shelf === 'now' && onSite.length === 0 && !route.atNight) {
         return { privateChatIds: await this.#peopleOf('wakeOnFailure'), held: true };
       }
-      for (const id of onSite) people.add(id);
+      // The visit message tells of finished prints; only those who asked still get them (5.9).
+      const wanted =
+        route.shelf === 'visit' && this.#audiences?.printFinishedInChat !== undefined
+          ? new Set(await this.#peopleOf('printFinishedInChat'))
+          : null;
+      for (const id of onSite) if (wanted === null || wanted.has(id)) people.add(id);
     }
     if (route.dispatchers) for (const id of await this.#peopleOf('dispatchers')) people.add(id);
     if (route.actor && actorId !== null) people.add(actorId);
@@ -3288,9 +3312,10 @@ export class FarmRuntime {
   }
 
   async #peopleOf(which: keyof NotificationAudiences): Promise<string[]> {
-    if (this.#audiences === undefined) return [];
+    const people = this.#audiences?.[which];
+    if (people === undefined) return [];
     try {
-      return await this.#audiences[which]();
+      return await people();
     } catch (error) {
       this.#hookError(error, which);
       return [];

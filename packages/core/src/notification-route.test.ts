@@ -176,6 +176,14 @@ describe('routeOf', () => {
     expect(routeOf('catalog_rate_limited', 'token', idle).shelf).toBe('log');
   });
 
+  it('visit_declined goes to the dispatchers without a ring', () => {
+    expect(routeOf('visit_declined', 'Mittens, Socks', idle)).toMatchObject({
+      shelf: 'dispatcher',
+      ring: false,
+      dispatchers: true,
+    });
+  });
+
   it('print_finished is visit', () => {
     expect(routeOf('print_finished', null, idle)).toMatchObject({
       shelf: 'visit',
@@ -199,9 +207,9 @@ describe('routeOf', () => {
     }
   });
 
-  it('group chats get the Now and Visit shelves only', () => {
+  it('group chats get the Now shelf only; the visit message tells them of visits', () => {
     expect(groupChatsGet('now')).toBe(true);
-    expect(groupChatsGet('visit')).toBe(true);
+    expect(groupChatsGet('visit')).toBe(false);
     expect(groupChatsGet('dispatcher')).toBe(false);
     expect(groupChatsGet('log')).toBe(false);
   });

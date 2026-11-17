@@ -80,13 +80,13 @@ here**. That person or an admin can turn it off.
   the filament ran out. A print that stops or is lost comes at once; the rest that arrive close together
   go out as one message, and **Grouping window (seconds)** on the same tab sets how close. Who gets which
   message is in [Work from the chat bot](../daily-work/chat-bot.md#who-gets-which-message-and-when).
-- **Time to go to the farm**, when the next visit is due, with an **I'm going** button. Pressing it tells
-  everyone else who is on the way, and the others get no reminder for that visit. A group chat and the
-  private chats of the people on shift get it.
-- **The next visit**: when and which printers, updated as it changes.
+- **One message per visit**: the planned visit, then "Time to go" with **I'm going**, which rings once.
+  The same message then says who is on the way and when the visit is done. A group chat and the
+  private chats of the people on shift get it; see
+  [One message per visit](../daily-work/chat-bot.md#one-message-per-visit).
 
-Under "print finished" the bot shows **Cleared**, **Cleared, repeat** and **Rejects…**, and under a print
-paused for a runout **Spool replaced**. A press acts as the person who pressed it, with their
+Under the visit message of the person on the way the bot shows **Cleared**, **Cleared, repeat** and
+**Rejects…** for each printer, and under a print paused for a runout **Spool replaced**. A press acts as the person who pressed it, with their
 permissions: clearing needs `printers.operate`, a repeat also `prints.start`. In a group chat, a press
 works only for someone who has linked their own private chat with the bot.
 

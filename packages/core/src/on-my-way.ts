@@ -23,7 +23,16 @@ export interface OnMyWay {
    * when they said it themselves. `userId` is null once that account is deleted.
    */
   setBy?: { userId: string | null; username: string } | null;
+  /**
+   * `going` for "I'm going"; `postponed` for "I'll go on the next one" (notifications design 5.3,
+   * plan R10). Left out on an answer from before it was kept, which was `going`.
+   */
+  kind?: OnMyWayKind;
+  /** For a postponed answer, when the person is called again: the next visit's time. */
+  callAt?: Date | null;
 }
+
+export type OnMyWayKind = 'going' | 'postponed';
 
 /**
  * Why someone stopped being on the way: a visit was recorded (`visit`), they took it back

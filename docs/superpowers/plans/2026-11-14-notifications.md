@@ -645,6 +645,21 @@ what it means for this phase:
 - The question of Task 3.6 reuses `ShiftEndQuestionMessages` (`channel-kit/src/shift-end-question.ts`)
   and its feed, as R12 as amended says.
 
+Built on 2026-11-17 in one pull request: Tasks 3.1, 3.2, 3.5 and 3.7, and the "what to bring" and
+"change the spool" lines of Task 3.3. Left for a follow-up: the repeat obstacles and the runout advice
+of Task 3.3, Task 3.4 (the repeat follows the advice) and Task 3.6 (the question of a person who works
+off shift). Choices made while building:
+
+- `visitCallGatherMin` and `visitNextNearMin` take the farm's values; a person's own value of them is
+  stored but not yet in force (the values in force of R9 carry the tolerance, interval, idle allowance
+  and clearing time only).
+- The planned state follows the location's plan (`planFor` with the values in force), not the
+  scheduler's forecast, so the planned time and the call come from one source.
+- A Google Chat chat gets no planned message and sees a call only once it is called (R30). A space
+  with a day thread gets the call as a reply in the thread, still mentioning the linked people on
+  shift, not only the wave being called.
+- "Not going" is recorded as a press (`decline`); a decline from the app does not exist yet.
+
 ### Task 3.1: The call and the turn as rules
 
 **Files:**

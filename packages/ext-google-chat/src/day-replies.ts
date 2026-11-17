@@ -1,5 +1,4 @@
 import {
-  BUTTON_DATA,
   type ChannelLink,
   type ChannelRecord,
   dayText,
@@ -9,7 +8,8 @@ import {
   type LinkCache,
   notificationLine,
   presenceTrace,
-  type VisitRemindersOptions,
+  VISIT_DATA,
+  type VisitMessagesOptions,
 } from '@plastic-barrel/channel-kit';
 import { type Clock, ringsInQuiet } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
@@ -20,7 +20,7 @@ import type { SpaceNoted } from './space-presence.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Reply = GroupSettings['replies'][number];
-type Reminders = Pick<VisitRemindersOptions<string>, 'send' | 'edit' | 'cannotEdit'>;
+type Visits = Pick<VisitMessagesOptions<string>, 'send' | 'edit' | 'remove' | 'cannotEdit'>;
 
 export interface DayRepliesDeps {
   client: Client;
@@ -142,26 +142,26 @@ export class DayReplies {
   }
 
   /**
-   * The visit reminders' `send` and `edit` with day threads: in a space with one, a reminder with
-   * **I'm going** goes into the thread when its settings ask for "time to go", with a mention of
-   * each linked person on shift at the location; anything else a reminder sends there is left out,
-   * since the head message says who is going. Every other chat gets them from `base` as before.
+   * The visit messages' `send` with day threads: in a space with one, a call that rings goes into
+   * the thread when its settings ask for "time to go", with a mention of each linked person on
+   * shift at the location, and is then edited there as the visit goes on; nothing else is sent
+   * there, since the head message shows the next visit and who is going. Every other chat gets them
+   * from `base`.
    */
-  reminders(base: Reminders): Reminders {
+  visits(base: Visits): Visits {
     return {
       ...base,
-      send: async (address, text, buttons) => {
+      send: async (address, text, rows, ring) => {
         const link = await this.#deps.links.get(address);
-        if (link === null || !keepsDayThread(link)) return base.send(address, text, buttons);
-        const going = buttons
-          .map((button) => BUTTON_DATA.exec(button.data))
-          .find((match) => match !== null && match[1] === undefined);
-        if (going === undefined || going === null || !wantsReply(link, 'time_to_go')) {
-          throw new LeftOut(address);
-        }
-        const mentions = await this.#mentions(link, 'on_shift', going[2] ?? null);
+        if (link === null || !keepsDayThread(link)) return base.send(address, text, rows, ring);
+        if (!ring || !wantsReply(link, 'time_to_go')) throw new LeftOut(address);
+        const location = rows
+          .flat()
+          .map((button) => VISIT_DATA.exec(button.data)?.[2])
+          .find((id) => id !== undefined);
+        const mentions = await this.#mentions(link, 'on_shift', location ?? null);
         const withMentions = mentions.length === 0 ? text : `${text}\n${mentions.join(' ')}`;
-        return base.send(address, withMentions, buttons);
+        return base.send(address, withMentions, rows, ring);
       },
     };
   }

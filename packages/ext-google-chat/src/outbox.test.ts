@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage } from './chat-types.ts';
-import { ChatOutbox, HeldInQuietHours, remindersOutbox } from './outbox.ts';
+import { ChatOutbox, HeldInQuietHours, visitOutbox } from './outbox.ts';
 
 /** A stand-in for the Chat API that keeps what it was asked to do. */
 function fakeApi() {
@@ -77,15 +77,19 @@ describe('ChatOutbox', () => {
     ]);
   });
 
-  it('sends a visit reminder as a new message with its button on a card', async () => {
+  it('sends a visit message as a new message with its button on a card', async () => {
     const { api, calls } = fakeApi();
     const outbox = new ChatOutbox({ chat: api });
-    const reminders = remindersOutbox(outbox);
-    const name = await reminders.send(SPACE, 'Time to go to the farm', [
-      { text: 'I’m going', data: 'on_my_way:0b0f1e2a-1111-4222-8333-444455556666' },
-    ]);
+    const visits = visitOutbox(outbox, { delete: async () => undefined });
+    expect(visits.sendsSilently?.({} as never)).toBe(false);
+    const name = await visits.send(
+      SPACE,
+      'Time to go: Tiger (1 printer)',
+      [[{ text: 'I’m going', data: 'pb:v:g:0b0f1e2a-1111-4222-8333-444455556666' }]],
+      true,
+    );
     expect(name).toBe(`${SPACE}/messages/client-1`);
-    expect(calls[0]?.message.text).toBe('Time to go to the farm');
+    expect(calls[0]?.message.text).toBe('Time to go: Tiger (1 printer)');
     expect(calls[0]?.message.cardsV2?.[0]?.card.sections[0]?.widgets).toEqual([
       {
         buttonList: {
@@ -96,7 +100,7 @@ describe('ChatOutbox', () => {
                 action: {
                   function: 'pb',
                   parameters: [
-                    { key: 'data', value: 'on_my_way:0b0f1e2a-1111-4222-8333-444455556666' },
+                    { key: 'data', value: 'pb:v:g:0b0f1e2a-1111-4222-8333-444455556666' },
                   ],
                 },
               },

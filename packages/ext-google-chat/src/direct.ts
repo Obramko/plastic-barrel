@@ -19,6 +19,7 @@ import {
   pressAction,
   pressControl,
   pressOnMyWay,
+  pressVisit,
   QUIET_DATA,
   quietChoiceBody,
   quietRows,
@@ -36,6 +37,8 @@ import {
   stepperButtonData,
   text,
   typedShiftEnd,
+  VISIT_DATA,
+  visitAnswerOf,
 } from '@plastic-barrel/channel-kit';
 import type { Clock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
@@ -393,6 +396,31 @@ export class DirectMessages {
       if (result.ok) {
         await this.#deps.onOnMyWayChange?.();
         if (chat.chatKind === 'group') await this.#deps.onSpaceOnMyWay?.(chat, sender, going);
+      } else {
+        await this.#tell(event, chat, result.notice);
+      }
+      return null;
+    }
+
+    // The answers under a visit message (notifications design 5.1, 5.3, plan R11).
+    const visit = VISIT_DATA.exec(data);
+    const answer = visit === null ? null : visitAnswerOf(visit[1] ?? '');
+    if (visit !== null && answer !== null) {
+      const result = await pressVisit(
+        this.#deps.client,
+        CHANNEL,
+        chat,
+        sender,
+        answer,
+        visit[2] ?? '',
+        this.#deps.onError,
+      );
+      if (result.ok) {
+        await this.#deps.onOnMyWayChange?.();
+        const going = answer === 'going' || answer === 'going_now';
+        if (chat.chatKind === 'group' && (going || answer === 'not_going')) {
+          await this.#deps.onSpaceOnMyWay?.(chat, sender, going);
+        }
       } else {
         await this.#tell(event, chat, result.notice);
       }

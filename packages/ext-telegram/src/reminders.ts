@@ -1,29 +1,39 @@
-import type { ReminderButton, VisitRemindersOptions } from '@plastic-barrel/channel-kit';
+import type { ButtonRow, VisitMessagesOptions } from '@plastic-barrel/channel-kit';
 import { type Bot, GrammyError } from 'grammy';
 
 /**
- * `send` and `edit` through a grammY bot, with the buttons as an inline keyboard, and which Bot API
- * refusals say a message cannot be edited again.
+ * `send`, `edit` and `remove` of the visit messages through a grammY bot, with the buttons as an
+ * inline keyboard. A message that need not ring goes out with `disable_notification`; one that
+ * rings leaves quiet hours to decide (`QuietSends`).
  */
-export function botOutbox(
+export function visitOutbox(
   api: Bot['api'],
-): Pick<VisitRemindersOptions, 'send' | 'edit' | 'cannotEdit'> {
-  const markup = (buttons: ReminderButton[]) => ({
+): Pick<VisitMessagesOptions, 'send' | 'edit' | 'remove' | 'cannotEdit'> {
+  const markup = (rows: ButtonRow[]) => ({
     reply_markup: {
-      inline_keyboard: buttons.map((button) => [{ text: button.text, callback_data: button.data }]),
+      inline_keyboard: rows.map((row) =>
+        row.map((button) => ({ text: button.text, callback_data: button.data })),
+      ),
     },
   });
   return {
-    send: async (address, message, buttons) =>
-      (await api.sendMessage(address, message, markup(buttons))).message_id,
-    edit: (address, messageId, message, buttons) =>
-      api.editMessageText(address, messageId, message, markup(buttons)),
+    send: async (address, message, rows, ring) =>
+      (
+        await api.sendMessage(address, message, {
+          ...markup(rows),
+          ...(ring ? {} : { disable_notification: true }),
+        })
+      ).message_id,
+    edit: (address, messageId, message, rows) =>
+      api.editMessageText(address, messageId, message, markup(rows)),
+    remove: (address, messageId) => api.deleteMessage(address, messageId),
     cannotEdit,
   };
 }
 
 /** Bot API refusals that say a message will never be editable again. */
-const NOT_EDITABLE = /message to edit not found|message can't be edited|message_id_invalid/i;
+const NOT_EDITABLE =
+  /message to edit not found|message can't be edited|message to delete not found|message can't be deleted|message_id_invalid/i;
 
 export function cannotEdit(error: unknown): boolean {
   return (

@@ -2,15 +2,11 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type ActionVia,
   type Clock,
-  dueReminder,
   effectiveSettings,
   type FarmRuntime,
-  LANGUAGES,
-  type Language,
   nearMisses,
   nextVisits,
   type OnMyWay,
-  onShift,
   type ReadyAction,
   readyEntriesOf,
   type Settings,
@@ -106,6 +102,18 @@ export const OnMyWaySchema = Type.Object(
           'themselves.',
       },
     ),
+    kind: Type.Optional(
+      Type.Union([Type.Literal('going'), Type.Literal('postponed')], {
+        description:
+          '`going` for “I’m going”; `postponed` for “I’ll go on the next one”, which calls the ' +
+          'person again at `callAt` (notifications design 5.3).',
+      }),
+    ),
+    callAt: Type.Optional(
+      Type.Union([DateTime, Type.Null()], {
+        description: 'For a postponed answer, when the person is called again; null otherwise.',
+      }),
+    ),
   },
   { description: 'Someone answered “I’m going” to the visit (spec 4.8.6a).' },
 );
@@ -117,6 +125,8 @@ export interface OnMyWayOut {
   since: Date;
   until: Date;
   setBy: { userId: string | null; username: string } | null;
+  kind: 'going' | 'postponed';
+  callAt: Date | null;
 }
 
 export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
@@ -129,6 +139,8 @@ export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
         since: way.since,
         until: way.until,
         setBy: way.setBy ?? null,
+        kind: way.kind ?? 'going',
+        callAt: way.callAt ?? null,
       };
 }
 
@@ -315,10 +327,13 @@ function visitOut(visit: Visit): VisitOut {
 /** The printers under a print block now, with when it ends (`PrintBlocks.inForce`). */
 export type VisitBlocks = Record<string, { until: Date | null }>;
 
-type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold' | 'onMyWay' | 'locations'>;
+export type PlannedFarm = Pick<
+  FarmRuntime,
+  'views' | 'lastVisitAt' | 'hold' | 'onMyWay' | 'locations'
+>;
 
 /** The next visits of one location: its own printers, counted from its own last visit (H4). */
-function planFor(
+export function planFor(
   farm: PlannedFarm,
   now: Date,
   settings: VisitSettings,
@@ -489,45 +504,6 @@ export function visitPlanKey(body: VisitBody): string {
   ]);
 }
 
-const ReminderSchema = Type.Object({
-  channel: Type.String(),
-  address: Type.String(),
-  chatKind: Type.Union([Type.Literal('private'), Type.Literal('group')]),
-  language: Type.Unsafe<Language>({
-    type: 'string',
-    enum: [...LANGUAGES],
-    description: 'The language to write the reminder in, as `GET /api/channel-links` gives it.',
-  }),
-  location: Type.Object(
-    { id: Type.String(), name: Type.String() },
-    { description: 'The location the visit is at (H4).' },
-  ),
-  severalLocations: Type.Boolean({
-    description:
-      'The farm has more than one location, so the reminder names this one; with one location it ' +
-      'needs no name.',
-  }),
-  visit: VisitSchema,
-  onMyWay: Type.Union([OnMyWaySchema, Type.Null()]),
-  quiet: Type.Boolean({
-    description:
-      'Someone else is on the way: the chat was told and gets no new message for this visit. ' +
-      'Edit what was sent instead. False for the private chats of the person on the way.',
-  }),
-  repeatedAt: Type.Union([DateTime, Type.Null()], {
-    description:
-      'When the last person on the way took it back or ran out of time, if that was at or after ' +
-      'the should-go time: everyone is reminded again, so a new `repeatedAt` makes a new reminder. ' +
-      'Taking it back within two minutes of answering does not move it, and it moves at most once ' +
-      'in five minutes. `null` otherwise.',
-  }),
-});
-
-/** Whether the chat stays quiet because someone else is on the way (spec 4.8.6a). */
-function quietFor(link: { userId: string; chatKind: string }, way: OnMyWay | null): boolean {
-  return way !== null && !(link.chatKind === 'private' && link.userId === way.userId);
-}
-
 export function visitRoutes(
   app: FastifyInstance,
   deps: {
@@ -540,89 +516,6 @@ export function visitRoutes(
     schedulerInputs: SchedulerInputs;
   },
 ): void {
-  app.withTypeProvider<TypeBoxTypeProvider>().get(
-    '/api/channel-links/visit-reminders',
-    {
-      config: { permission: 'channels.link' },
-      schema: {
-        tags: ['channels'],
-        description:
-          'The visits each linked chat of a channel should be reminded of now (spec 4.8.6), one ' +
-          'per location with a visit due (H4): each location is planned with its own printers, ' +
-          'last visit and person on the way. A ' +
-          'private chat is planned with its user’s effective settings, a group chat with the farm ' +
-          'settings, as `GET /api/visit` would plan it. Every group chat is listed for a visit; a ' +
-          'private chat only when its user is on shift at the visit’s `shouldGoAt`, or their shift ' +
-          'ended no more than their `visitToleranceMin` before (spec 4.9). A visit that belongs to ' +
-          'the staffed hours alone, and every visit at a location without presence data (H5), ' +
-          'reach the group chats only. A chat is listed once the `shouldGoAt` of ' +
-          'its next visit has come, with the printers that wait, unless that time is the last ' +
-          'visit itself and every printer in it already waited then. Chats whose user cannot see ' +
-          'printers are left out. The list says what is due; the extension sends each reminder ' +
-          'once, keyed by the chat, the location, the should-go minute, the printers and ' +
-          '`repeatedAt`. While someone is on the way to the location (`onMyWay`), the other chats ' +
-          'are `quiet` for it (spec 4.8.6a). During a ' +
-          'clearing hold nobody is called, so the list is empty.',
-        querystring: Type.Object({ channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }) }),
-        response: { 200: Type.Array(ReminderSchema) },
-      },
-    },
-    async (request) => {
-      const now = deps.clock.now();
-      const locations = deps.farm.locations();
-      const farmSettings = effectiveSettings(await deps.settings.farm(), {});
-      const blocks = deps.blocks.inForce();
-      const presence = await deps.schedulerInputs.recentPresence();
-      const due = [];
-      for (const link of await deps.channels.listLinks(request.query.channel)) {
-        const user = await deps.accounts.getUser(link.userId);
-        if (user === null || !user.permissions.includes('printers.view')) continue;
-        const settings =
-          link.chatKind === 'group' ? farmSettings : await deps.settings.effective(link.userId);
-        for (const location of locations) {
-          const lastVisitAt = deps.farm.lastVisitAt(location.id);
-          const plan = planFor(deps.farm, now, settings, location.id, blocks);
-          const visit = dueReminder(plan, now, lastVisitAt);
-          if (visit === null) continue;
-          // A location without presence data has no stretches: nobody is on shift there (H5), and
-          // the staffed hours are nobody's shift (H33), so those reach the group chats only. The
-          // shift counts when the reminder goes out: a repeat hours later skips who has left.
-          if (
-            link.chatKind === 'private' &&
-            !onShift(
-              presence.filter((p) => p.locationId === location.id),
-              link.userId,
-              now,
-              settings.visitToleranceMin * 60,
-            )
-          ) {
-            continue;
-          }
-          const way = deps.farm.onMyWay(location.id);
-          const missedAt = deps.farm.lastMissedAt(location.id);
-          due.push({
-            channel: link.channel,
-            address: link.address,
-            chatKind: link.chatKind,
-            language: settings.language,
-            location: { id: location.id, name: location.name },
-            severalLocations: locations.length > 1,
-            visit: visitOut(visit),
-            onMyWay: onMyWayOut(way),
-            quiet: quietFor(link, way),
-            repeatedAt:
-              missedAt !== null &&
-              visit.shouldGoAt !== null &&
-              missedAt.getTime() >= visit.shouldGoAt.getTime()
-                ? missedAt
-                : null,
-          });
-        }
-      }
-      return due;
-    },
-  );
-
   app.withTypeProvider<TypeBoxTypeProvider>().get(
     '/api/visit',
     {

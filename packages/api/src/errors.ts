@@ -157,6 +157,8 @@ export const ERROR_CODES = [
   // Visits
   'not_on_my_way',
   'no_visit_planned',
+  'no_call',
+  'cannot_postpone',
   // The catalog: customers, parts and products
   'customer_not_found',
   'customer_in_use',

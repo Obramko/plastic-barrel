@@ -134,6 +134,25 @@ const USER_FIELDS = {
     description:
       'How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing.',
   },
+  visitCallGatherMin: {
+    type: 'integer',
+    ...bounds('visitCallGatherMin'),
+    description:
+      'How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40.',
+  },
+  visitNextNearMin: {
+    type: 'integer',
+    ...bounds('visitNextNearMin'),
+    description:
+      'How soon after a call another printer must become ready for the call to offer "I\'ll go on the next one", in minutes; 0 never offers it.',
+  },
+  printFinishedInChat: {
+    type: 'string',
+    enum: choices('printFinishedInChat'),
+    description:
+      'Whether "print finished" still reaches the person\'s chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person\'s own; the farm has no value.',
+  },
+
   shiftEndAskLeadMin: {
     type: 'integer',
     ...bounds('shiftEndAskLeadMin'),
@@ -286,6 +305,12 @@ const FARM_FIELDS = {
     ...bounds('mcuTemperatureLimitC'),
     description:
       "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`).",
+  },
+  visitCallTurnMin: {
+    type: 'integer',
+    ...bounds('visitCallTurnMin'),
+    description:
+      "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only.",
   },
   onMyWayTimeoutMin: {
     type: 'integer',
@@ -991,6 +1016,10 @@ const AllSettings = Type.Object({
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
   deliveryLogDays: field('deliveryLogDays'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
+  visitCallGatherMin: field('visitCallGatherMin'),
+  visitNextNearMin: field('visitNextNearMin'),
+  visitCallTurnMin: field('visitCallTurnMin'),
+  printFinishedInChat: field('printFinishedInChat'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
@@ -1124,6 +1153,7 @@ const FARM_ONLY = [
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
+  'visitCallTurnMin',
   'deliveryLogDays',
   'configBackupIntervalH',
   'configBackupKeepVersions',
@@ -1228,6 +1258,7 @@ const PERSONAL = [
   'displaySortPhone',
   'bedMeshView',
   'wakeOnFailure',
+  'printFinishedInChat',
   'conditionColumns',
   'conditionSort',
 ] as const satisfies readonly SettingKey[];
@@ -1264,6 +1295,10 @@ const AllChanges = Type.Object({
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
   deliveryLogDays: nullable('deliveryLogDays'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
+  visitCallGatherMin: nullable('visitCallGatherMin'),
+  visitNextNearMin: nullable('visitNextNearMin'),
+  visitCallTurnMin: nullable('visitCallTurnMin'),
+  printFinishedInChat: nullable('printFinishedInChat'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),

@@ -266,6 +266,36 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.noticeHelp}
       />
       <NumberField
+        label={texts.gatherLabel}
+        value={draft.visitCallGatherMin}
+        onChange={(value) => set('visitCallGatherMin', value)}
+        {...bounds('visitCallGatherMin')}
+        labelAside={<SettingLevels setting="visitCallGatherMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.gatherHelp}
+      />
+      <NumberField
+        label={texts.nearLabel}
+        value={draft.visitNextNearMin}
+        onChange={(value) => set('visitNextNearMin', value)}
+        {...bounds('visitNextNearMin')}
+        labelAside={<SettingLevels setting="visitNextNearMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.nearHelp}
+      />
+      <NumberField
+        label={texts.turnLabel}
+        value={draft.visitCallTurnMin}
+        onChange={(value) => set('visitCallTurnMin', value)}
+        {...bounds('visitCallTurnMin')}
+        labelAside={<SettingLevels setting="visitCallTurnMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.turnHelp}
+      />
+      <NumberField
         label={texts.hostLimitLabel}
         value={draft.hostTemperatureLimitC}
         onChange={(value) => set('hostTemperatureLimitC', value)}

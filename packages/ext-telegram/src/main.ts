@@ -3,8 +3,7 @@ import {
   EventsClient,
   Notifier,
   ShiftEndQuestionMessages,
-  VisitAnnouncer,
-  VisitReminders,
+  VisitMessages,
   waitingRunsOf,
 } from '@plastic-barrel/channel-kit';
 /**
@@ -20,9 +19,8 @@ import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './con
 import { LinkCache } from './links.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
-import { botOutbox } from './reminders.ts';
+import { visitOutbox } from './reminders.ts';
 import { rowsOutbox } from './shift-end-question.ts';
-import { plainOutbox } from './visits.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
@@ -87,12 +85,16 @@ const bot = createBot({
   ...(config.apiRoot === null ? {} : { apiRoot: config.apiRoot }),
   client,
   links,
-  onOnMyWayChange: () => reminders.refresh(),
+  onOnMyWayChange: () => visits.refresh(),
   onShiftEndAnswer: () => shiftEndQuestions.refresh(),
-  // The notifier sent the messages with the clear and spool buttons, so it takes them off.
+  // The notifier and the visit messages sent the clear and spool buttons, so they take them off.
   buttons: {
-    show: (address, messageId, id, rows) => notifier.show(address, messageId, id, rows),
-    finish: (address, messageId, id, done) => notifier.finish(address, messageId, id, done),
+    show: async (address, messageId, id, rows) =>
+      (await notifier.show(address, messageId, id, rows)) ||
+      visits.show(address, messageId, id, rows),
+    finish: async (address, messageId, id, done) =>
+      (await notifier.finish(address, messageId, id, done)) ||
+      visits.finish(address, messageId, id, done),
   },
   ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
   record,
@@ -107,13 +109,15 @@ const notifier = new Notifier({
   record,
   onError: (error) => log('could not send a notification', error),
 });
-const reminders = new VisitReminders({
+// One message per chat and visit (notifications design 5).
+const visits = new VisitMessages({
   client,
+  channel: 'telegram',
   links,
-  ...botOutbox(bot.api),
+  ...visitOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
   record,
-  onError: (error) => log('could not send a visit reminder', error),
+  onError: (error) => log('could not keep a visit message', error),
 });
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
@@ -123,14 +127,6 @@ const shiftEndQuestions = new ShiftEndQuestionMessages({
   pollMs: REMINDERS_POLL_MS,
   record,
   onError: (error) => log('could not ask until when', error),
-});
-const announcer = new VisitAnnouncer({
-  client,
-  links,
-  ...plainOutbox(bot.api),
-  pollMs: REMINDERS_POLL_MS,
-  record,
-  onError: (error) => log('could not announce a visit', error),
 });
 const events = new EventsClient({
   baseUrl: config.apiUrl,
@@ -151,10 +147,10 @@ const events = new EventsClient({
       .repeat(event, privateChatIds)
       .catch((error: unknown) => log('could not repeat a notification', error));
   },
-  // Someone said they are on the way, maybe on the web: the reminders sent so far say so at once.
-  onOnMyWay: () => void reminders.refresh(),
-  // The forecast of the visits changed (and once on every connect): edit the next-visit messages.
-  onVisits: (forecast) => void announcer.push(forecast),
+  // Someone said they are on the way, maybe on the web: the visit messages say so at once.
+  onOnMyWay: () => void visits.refresh(),
+  // The forecast of the visits changed (and once on every connect): the planned visit may move.
+  onVisits: () => void visits.refresh(),
   onError: (error) => log('event stream problem', error),
 });
 
@@ -166,9 +162,8 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
   for (const [name, stop] of [
     ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
     ['event stream', () => events.stop()],
-    ['visit reminders', () => reminders.stop()],
+    ['visit messages', () => visits.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
-    ['visit announcements', () => announcer.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
   ] as const) {
@@ -218,6 +213,5 @@ links
   .all()
   .then((chats) => setChatMenus(bot.api, chats, { log }))
   .catch((error: unknown) => log('could not read the linked chats for their menus', error));
-await reminders.start();
+await visits.start();
 await shiftEndQuestions.start();
-await announcer.start();

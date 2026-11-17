@@ -202,23 +202,23 @@ describe('replies in the day thread', () => {
 
   it('sends time to go into the thread with mentions, and leaves out what the head already says', async () => {
     const sent: Array<[string, string]> = [];
-    const reminders = replies.reminders({
+    const visits = replies.visits({
       send: async (address, text) => {
         sent.push([address, text]);
         return 'sent';
       },
       edit: async () => undefined,
+      remove: async () => undefined,
     });
-    const going = [{ text: 'I’m going', data: `on_my_way:${locationId}` }];
-    await reminders.send(SPACE, 'Time to go to the farm: Tiger (1 printer)', going);
-    expect(sent.at(-1)).toEqual([SPACE, 'Time to go to the farm: Tiger (1 printer)\n<users/1001>']);
-    await expect(reminders.send(SPACE, 'Whiskers is on the way', [])).rejects.toBeInstanceOf(
-      LeftOut,
-    );
-    await reminders.send(GINGER.space, 'Time to go', going);
+    const going = [[{ text: 'I’m going', data: `pb:v:g:${locationId}` }]];
+    await visits.send(SPACE, 'Time to go: Tiger (1 printer)', going, true);
+    expect(sent.at(-1)).toEqual([SPACE, 'Time to go: Tiger (1 printer)\n<users/1001>']);
+    // A planned visit is in the head, so the thread gets no message for it.
+    await expect(visits.send(SPACE, 'Visit at 10:50', [], false)).rejects.toBeInstanceOf(LeftOut);
+    await visits.send(GINGER.space, 'Time to go', going, true);
     expect(sent.at(-1)).toEqual([GINGER.space, 'Time to go']);
     await settings({ replies: ['danger'] });
-    await expect(reminders.send(SPACE, 'Time to go', going)).rejects.toBeInstanceOf(LeftOut);
+    await expect(visits.send(SPACE, 'Time to go', going, true)).rejects.toBeInstanceOf(LeftOut);
   });
 
   it('leaves a quiet trace of presence, with a name and no mention', async () => {

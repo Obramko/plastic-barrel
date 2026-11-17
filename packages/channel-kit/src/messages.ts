@@ -53,7 +53,7 @@ const PRINTERS: Record<Language, Record<Intl.LDMLPluralRule, string>> = {
 };
 
 /** "3 printers", "21 принтер": a count of printers with the language's plural. */
-function printers(language: Language, count: number): string {
+export function printerCount(language: Language, count: number): string {
   return `${count} ${PRINTERS[language][new Intl.PluralRules(language).select(count)]}`;
 }
 
@@ -104,15 +104,8 @@ const TEXT = {
     needsCheck: (count: number) => `${count} need a check`,
     group: (count: number) => `${count} notifications:`,
     more: (count: number) => `…and ${count} more`,
-    visitReminder: (names: string[], location: string | null = null) =>
-      `Time to go to the farm${location === null ? '' : ` (${location})`}: ${names.join(', ')} (${printers('en', names.length)})`,
     goingButton: 'I’m going',
     notGoingButton: 'Not going',
-    onTheWay: (name: string, since: string) => `${name} is on the way (since ${since}).`,
-    onTheWayNotice: (name: string, since: string, location: string | null) =>
-      `${name} is on the way${location === null ? '' : ` to ${location}`} (since ${since}), no need to go.`,
-    youAreOnYourWay: (until: string) =>
-      `You are on your way. If nobody confirms a check or clears a plate by ${until}, everyone is reminded again.`,
     goingAnswer: 'Everyone else now sees that you are on your way.',
     notGoingAnswer: 'Taken back. Everyone is reminded again.',
     notOnYourWay: 'You are not on your way right now.',
@@ -257,15 +250,8 @@ const TEXT = {
     needsCheck: (count: number) => `потребують перевірки: ${count}`,
     group: (count: number) => `Сповіщень: ${count}`,
     more: (count: number) => `…і ще ${count}`,
-    visitReminder: (names: string[], location: string | null = null) =>
-      `Пора йти на ферму${location === null ? '' : ` (${location})`}: ${names.join(', ')} (${printers('uk', names.length)})`,
     goingButton: 'Я йду',
     notGoingButton: 'Не йду',
-    onTheWay: (name: string, since: string) => `${name} уже в дорозі (з ${since}).`,
-    onTheWayNotice: (name: string, since: string, location: string | null) =>
-      `${name} уже в дорозі${location === null ? '' : ` на локацію ${location}`} (з ${since}), йти не треба.`,
-    youAreOnYourWay: (until: string) =>
-      `Ви в дорозі. Якщо до ${until} ніхто не підтвердить перевірку і не зніме друк, нагадування отримають усі знову.`,
     goingAnswer: 'Усі інші тепер бачать, що ви в дорозі.',
     notGoingAnswer: 'Скасовано. Нагадування отримають усі знову.',
     notOnYourWay: 'Зараз ви не в дорозі.',
@@ -987,6 +973,10 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     print_block_changed: () => 'A print block was changed.',
     print_block_lifted: () => 'A print block was lifted: prints may start again.',
     deadline_at_risk: () => 'An order may miss its deadline.',
+    visit_declined: (reason) =>
+      reason === null || reason === ''
+        ? 'Nobody is going to the visit.'
+        : `Nobody is going to the visit: ${reason}.`,
     // The bot words a hold with its note and end, and a file with its name; these stand in when
     // the server sends neither.
     clearing_hold_set: () => 'Clearing on hold. Leave finished prints on the beds.',
@@ -1007,6 +997,10 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     print_block_changed: () => 'Блокування друку змінено.',
     print_block_lifted: () => 'Блокування друку знято: друки знову можуть починатися.',
     deadline_at_risk: () => 'Замовлення може не встигнути до терміну.',
+    visit_declined: (reason) =>
+      reason === null || reason === ''
+        ? 'На обхід ніхто не йде.'
+        : `На обхід ніхто не йде: ${reason}.`,
     clearing_hold_set: () => 'Діє заборона зняття. Готові друки залишайте на столах.',
     clearing_hold_changed: () => 'Заборону зняття змінено.',
     clearing_hold_ended: () => 'Заборона зняття закінчилася. Друк знову можна знімати.',
@@ -1261,100 +1255,6 @@ export interface HoldMessage {
 }
 
 const LOCALES: Record<Language, string> = { en: 'en-GB', uk: 'uk' };
-
-/** Printers by name for a visit: the first few, then "and 2 more". */
-export interface VisitNames {
-  names: string[];
-  /** How many more printers there are than `names` lists. */
-  more: number;
-}
-
-/** What a visit message says, apart from the language. */
-export interface VisitParts {
-  /** The time the visit begins, already written in the chat's time zone; null when it is due now. */
-  time: string | null;
-  /** The location's name when the farm has several, else null. */
-  location: string | null;
-  clear: VisitNames;
-  spool: VisitNames;
-  /** The printers paused for a reason the farm does not know as a runout: someone looks at them. */
-  look: VisitNames;
-}
-
-const VISIT = {
-  en: {
-    head: (time: string | null, location: string | null) =>
-      `Visit ${time === null ? 'now' : `at ${time}`}${location === null ? '' : ` at ${location}`}`,
-    list: ({ names, more }: VisitNames) =>
-      `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
-    clear: (list: string, count: number) => `${list} (${printers('en', count)})`,
-    spool: (list: string) => `change the spool on ${list}`,
-    look: (list: string, count: number) => `see why ${list} ${count === 1 ? 'is' : 'are'} paused`,
-  },
-  uk: {
-    head: (time: string | null, location: string | null) =>
-      `Обхід ${time === null ? 'зараз' : `о ${time}`}${location === null ? '' : ` на локації ${location}`}`,
-    list: ({ names, more }: VisitNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
-    clear: (list: string, count: number) => `${list} (${printers('uk', count)})`,
-    spool: (list: string, count: number) =>
-      `${count === 1 ? 'змініть котушку' : 'змініть котушки'} на ${list}`,
-    look: (list: string) => `подивіться, чому на паузі ${list}`,
-  },
-} as const;
-
-/**
- * The announcement of one visit (spec 4.3.12): when and where, the printers to clear in walk order
- * with their count, the printers that need a spool change, named apart, and the paused printers
- * someone should look at, named apart too.
- */
-export function visitText(language: Language, parts: VisitParts): string {
-  const texts = VISIT[language];
-  const clearCount = parts.clear.names.length + parts.clear.more;
-  const spoolCount = parts.spool.names.length + parts.spool.more;
-  const lookCount = parts.look.names.length + parts.look.more;
-  const what = [
-    ...(clearCount === 0 ? [] : [texts.clear(texts.list(parts.clear), clearCount)]),
-    ...(spoolCount === 0 ? [] : [texts.spool(texts.list(parts.spool), spoolCount)]),
-    ...(lookCount === 0 ? [] : [texts.look(texts.list(parts.look), lookCount)]),
-  ];
-  return `${texts.head(parts.time, parts.location)}${what.length === 0 ? '' : `: ${what.join(', ')}`}`;
-}
-
-const NO_VISIT = {
-  en: {
-    head: (location: string | null) =>
-      `No visit planned${location === null ? '' : ` at ${location}`} yet: nobody is on shift.`,
-    list: ({ names, more }: VisitNames) =>
-      `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
-    wait: (list: string) => `${list} will wait.`,
-  },
-  uk: {
-    head: (location: string | null) =>
-      `Наступного обходу${location === null ? '' : ` на локації ${location}`} поки нема: ніхто не на зміні.`,
-    list: ({ names, more }: VisitNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
-    wait: (list: string, count: number) => `${list} ${count === 1 ? 'чекатиме' : 'чекатимуть'}.`,
-  },
-} as const;
-
-/**
- * The message about the next visit when none is planned (spec 4.8.10), naming the printers that
- * print or wait.
- */
-export function noVisitText(language: Language, location: string | null, waiting: VisitNames) {
-  const texts = NO_VISIT[language];
-  const count = waiting.names.length + waiting.more;
-  return `${texts.head(location)} ${texts.wait(texts.list(waiting), count)}`;
-}
-
-const VISIT_OFF = {
-  en: 'Visit called off: clearing is on hold. Leave finished prints on the beds.',
-  uk: 'Обхід скасовано: діє заборона зняття. Готові друки залишайте на столах.',
-} as const;
-
-/** What an announced visit says once a clearing hold calls it off (spec 4.2.15). */
-export function visitOffText(language: Language): string {
-  return VISIT_OFF[language];
-}
 
 /** "17:00" on the day of `reference`, "27 Oct, 09:00" on another day, in `timeZone`. */
 export function endTime(
