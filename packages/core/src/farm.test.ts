@@ -4852,6 +4852,88 @@ describe('spools', () => {
     });
     expect(await farm.replaceSpool('nobody', 1000, WEB)).toBeNull();
   });
+  describe('the weight left on the active spool', () => {
+    /** The farm's Spoolman, listing spools whose weights a test changes as the printers print. */
+    function farmSpools(
+      spools: SpoolmanStockSpool[],
+      status: 'available' | 'unavailable' = 'available',
+    ): SpoolmanDirectory {
+      return {
+        status: () => status,
+        filaments: async () => [],
+        spools: async () => spools,
+      };
+    }
+
+    it('follows Spoolman as a replaced spool is printed from', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.emit({ type: 'spool', spool });
+      adapter.spoolmanSpools = [listed('10', 750, true)];
+      await farm.whenIdle();
+      await farm.replaceSpool('a', 1000, WEB);
+      expect(farm.view('a')?.spool).toMatchObject({ id: '10', remainingG: 750, initialG: 750 });
+
+      const stock = [{ id: '10', filamentId: '3', remainingG: 750, usedG: 0, registeredAt: null }];
+      farm.setSpoolman(farmSpools(stock));
+      // The printer reports what it used to Spoolman, and tells the farm nothing.
+      stock[0] = { ...stock[0], remainingG: 716.7, usedG: 33.3 } as (typeof stock)[0];
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ id: '10', remainingG: 716.7, initialG: 750 });
+    });
+
+    it('leaves alone a spool the farm’s Spoolman does not list and a filament entered by hand', async () => {
+      const { adapters, farm } = await setup([printer('a'), printer('b')]);
+      fakeAdapter(adapters, 'a').emit({ type: 'spool', spool });
+      await farm.whenIdle();
+      const byHand = { material: 'PETG', colour: 'black', remainingG: 300, initialG: null };
+      await farm.changeFilament('b', byHand);
+      farm.setSpoolman(
+        farmSpools([{ id: '8', filamentId: '3', remainingG: 10, usedG: 740, registeredAt: null }]),
+      );
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ id: '7', remainingG: 40 });
+      expect(farm.view('b')?.spool).toMatchObject({ source: 'manual', remainingG: 300 });
+    });
+
+    it('keeps the printer’s reading while the farm’s Spoolman does not answer', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      fakeAdapter(adapters, 'a').emit({ type: 'spool', spool });
+      await farm.whenIdle();
+      // The list Spoolman gave before it stopped answering.
+      farm.setSpoolman(
+        farmSpools(
+          [{ id: '7', filamentId: '3', remainingG: 90, usedG: 660, registeredAt: null }],
+          'unavailable',
+        ),
+      );
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ id: '7', remainingG: 40 });
+    });
+
+    it('keeps an unknown weight while a sensor sees filament on a spool Spoolman counts empty', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push({
+        ...online(),
+        filamentSensors: [
+          { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
+        ],
+      });
+      adapter.emit({ type: 'spool', spool: { ...spool, remainingG: null } });
+      await farm.whenIdle();
+      farm.setSpoolman(
+        farmSpools([{ id: '7', filamentId: '3', remainingG: 0, usedG: 750, registeredAt: null }]),
+      );
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ id: '7', remainingG: null });
+    });
+  });
+
   describe('putting a spool on a printer', () => {
     async function twoPrinters(bState: JobState) {
       const context = await setup([

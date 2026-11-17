@@ -853,6 +853,7 @@ export class FarmRuntime {
       this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.checkLeftOn().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.checkManualLeft().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.refreshSpoolWeights().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
@@ -1689,6 +1690,45 @@ export class FarmRuntime {
       remainingG: spool.remainingG,
       initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
     };
+  }
+
+  /**
+   * Brings the weight left on each printer's active spool up to what the farm's Spoolman lists. A
+   * printer reports its spool only when it connects or the spool changes, and Moonraker says nothing
+   * when it reports to Spoolman what a print used, so without this a spool would keep the weight it
+   * had then, such as a full one after "Spool replaced". Only the weight changes. A spool the farm's
+   * Spoolman does not list, a printer on another Spoolman and a filament entered by hand are left
+   * alone, and 0 g stays unknown while a filament sensor sees filament, as the printer's own report
+   * has it. Nothing changes while the farm's Spoolman does not answer. The runtime calls this every
+   * `holdCheckMs`; the farm's Spoolman lists are cached.
+   */
+  async refreshSpoolWeights(): Promise<void> {
+    const directory = this.#spoolman;
+    if (directory === null) return;
+    const spools = await directory.spools();
+    // While Spoolman does not answer, the list it gave last is older than what a printer reported.
+    if (spools === null || directory.status() !== 'available') return;
+    const updates: Promise<void>[] = [];
+    for (const entry of this.#entries.values()) {
+      const reading = entry.spoolman;
+      if (entry.retired || reading === null || entry.printer.manualFilament !== null) continue;
+      if (entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch')) continue;
+      const listed = spools.find((candidate) => candidate.id === reading.id);
+      if (listed === undefined || listed.remainingG === null) continue;
+      const seen = entry.snapshot.filamentSensors.some((s) => s.enabled && s.filamentDetected);
+      const remainingG = listed.remainingG === 0 && seen ? null : listed.remainingG;
+      if (remainingG === reading.remainingG) continue;
+      updates.push(
+        this.#enqueue(entry, async () => {
+          // A spool the printer reported meanwhile is newer than the list.
+          if (entry.retired || entry.spoolman?.id !== reading.id) return;
+          if (entry.spoolman.remainingG !== reading.remainingG) return;
+          entry.spoolman = { ...entry.spoolman, remainingG };
+          await this.#publish(entry);
+        }),
+      );
+    }
+    await Promise.all(updates);
   }
 
   /** Why the printer's job is paused, as the farm keeps it across a restart; null when not known. */

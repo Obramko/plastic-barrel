@@ -323,7 +323,7 @@ export class SpoolRunouts {
 
   /**
    * A spool's length left in millimetres, from the farm's Spoolman: its remaining weight now (the
-   * printer's own reading is only refreshed when its spool changes) over the filament's density
+   * printer's reading follows Spoolman only about once a minute) over the filament's density
    * and cross-section. Where the filament has a density of its own on the printer and the spool
    * stood on no other, the whole spool counts at that density, less what Spoolman counted as used.
    * Null for a filament entered by hand, or when Spoolman lacks the spool's weight or the
