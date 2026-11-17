@@ -16,6 +16,7 @@ import {
   printer,
   printing,
   printRun,
+  reservedStart,
   schedulerDecision,
   schedulerPlate,
   schedulerStart,
@@ -23,7 +24,7 @@ import {
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import type { PrintRun } from '../printing/queries.ts';
-import type { Decision } from '../scheduler/queries.ts';
+import type { Decision, ReservedStart } from '../scheduler/queries.ts';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -63,7 +64,11 @@ function serve(
     openRuns?: PrintRun[];
     history?: PrintRun[];
     /** The answer of `GET /api/scheduler/decisions`; 404 without it. */
-    decisions?: { mode: 'off' | 'shadow' | 'on'; decisions: Decision[] };
+    decisions?: {
+      mode: 'off' | 'shadow' | 'on';
+      decisions: Decision[];
+      reservations?: ReservedStart[];
+    };
   } = {},
 ) {
   let current = start;
@@ -88,7 +93,7 @@ function serve(
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
     if (path === '/api/notifications') return { status: 200, body: notifications };
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      return { status: 200, body: options.decisions };
+      return { status: 200, body: { reservations: [], ...options.decisions } };
     }
     if (path === `/api/printers/${current.id}/connection`) {
       return {
@@ -379,7 +384,10 @@ describe('printer page', () => {
 
   it('before a reserved start opens its run, the header says when it begins, not Idle', async () => {
     const decisions = [schedulerDecision({ printerId: luna.id })];
-    renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions } }));
+    const reservations = [reservedStart({ printerId: luna.id })];
+    renderPrinter(
+      serve(operator, luna, [], { decisions: { mode: 'on', decisions, reservations } }),
+    );
     const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
     const header = title.closest('header') as HTMLElement;
     expect(await within(header).findByText('Starts at 23:45')).toBeInTheDocument();

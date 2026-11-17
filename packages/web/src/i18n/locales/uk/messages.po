@@ -20265,6 +20265,10 @@ msgstr "Чекає збереження: зміщення Z {offsetText} мм"
 msgid "Waiting to be saved: Z offset {offsetText} mm and {0}"
 msgstr "Чекає збереження: зміщення Z {offsetText} мм і {0}"
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Waiting to start"
+msgstr "Чекає старту"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "waits {wait}"
 msgstr "чекає {wait}"

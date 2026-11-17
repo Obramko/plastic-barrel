@@ -4,17 +4,23 @@ import type { PrinterView } from '../../app/api.ts';
 import type { StateLook } from '../farm/states.tsx';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
-import { type Decision, decisionOf, type StartDecision, useSchedulerDecisions } from './queries.ts';
+import { type DecisionsAnswer, type ReservedStart, useSchedulerDecisions } from './queries.ts';
 
 /**
- * The start the scheduler reserved for a printer that will begin without a person: decided in the
- * mode `on`, not a likely decision for after a clear, and needing no confirmation or having one.
- * Null otherwise; a start that waits for a confirmation is the "Confirm start" list's.
+ * The start the scheduler reserved for a printer that will begin without a person: held in the
+ * mode `on`, and needing no confirmation or having one. It stays from the run that chose it until
+ * its run opens, through every later run. Null otherwise; a start that waits for a confirmation is
+ * the "Confirm start" list's.
  */
-export function selfStartOf(decision: Decision | undefined): StartDecision | null {
-  const start = decision?.start;
-  if (decision === undefined || start == null) return null;
-  if (decision.mode !== 'on' || decision.likely) return null;
+export function selfStartOf(
+  answer: DecisionsAnswer | undefined,
+  printerId: string,
+): ReservedStart | null {
+  if (answer === undefined || answer.mode !== 'on') return null;
+  const start = (answer.reservations ?? []).find(
+    (reservation) => reservation.printerId === printerId,
+  );
+  if (start === undefined) return null;
   if (start.awaitsConfirmation && start.confirmation === null) return null;
   return start;
 }
@@ -42,13 +48,13 @@ export function useScheduledStep(): (printer: PrinterView, now: Date) => Schedul
       return null;
     }
     if (runs.has(printer.id)) return null;
-    const start = selfStartOf(decisionOf(decisions, printer.id));
+    const start = selfStartOf(decisions, printer.id);
     if (start === null) return null;
-    const heatAt = new Date(start.plate.heatAt);
+    const heatAt = new Date(start.heatAt);
     const due = secondsUntil(heatAt, now) <= 0;
     const at = time.clock(heatAt, now);
     const look = { icon: Time, tone: 'text-busy' };
-    if (start.powerWaitS > 0) {
+    if (start.waitsForPower) {
       const waiting = t`Waiting for power`;
       if (due) return { ...look, label: waiting, word: waiting, at: null };
       // Shorter where a language needs it, since a tile has room for little more.

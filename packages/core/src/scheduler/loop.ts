@@ -330,6 +330,7 @@ export function reservationOf(
     decision: {
       rule: decision.rule,
       confirmationReasons: decision.confirmationReasons,
+      powerWaitS: decision.powerWaitS,
       explanation,
     },
     createdAt: same ? before.createdAt : now,

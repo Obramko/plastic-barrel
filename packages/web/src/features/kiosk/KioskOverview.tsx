@@ -1,4 +1,4 @@
-import { CheckmarkOutline, WarningAlt } from '@carbon/icons-react';
+import { CheckmarkOutline, Time, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
@@ -12,7 +12,8 @@ import { NeedsYou } from '../farm/NeedsYou.tsx';
 import { SchedulerSwitch } from '../farm/SchedulerSwitch.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
-import { useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
+import { startUnderWay, useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
+import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 
 /** The printers and what needs someone, as the kiosk's pages and its screen saver read them. */
 export function useKioskFarm() {
@@ -150,6 +151,7 @@ type CountKey =
   | 'printing'
   | 'heating'
   | 'stray_heat'
+  | 'starting'
   | 'needYou'
   | 'idle'
   | 'offline'
@@ -171,7 +173,9 @@ const COUNT_OF: Partial<Record<LegendKey, CountKey>> = {
 
 /**
  * "On the farm now" (kiosk design, section 6): how many printers are in each state, an icon and a
- * word for each, the number in mono; a zero in the faint colour.
+ * word for each, the number in mono; a zero in the faint colour. A free printer whose start the
+ * scheduler reserved, or whose start is under way and not heating yet, waits to start rather than
+ * idles.
  */
 export function FarmCounts({
   printers,
@@ -186,17 +190,23 @@ export function FarmCounts({
   const legend = useLegendEntries();
   const look = (key: LegendKey) => legend.find((entry) => entry.key === key);
   const stray = useStrayHeat();
+  const runs = useOpenRuns();
+  const scheduled = useScheduledStep();
   const counts: Record<CountKey, number> = {
     printing: 0,
     heating: 0,
     stray_heat: 0,
+    starting: 0,
     needYou,
     idle: 0,
     offline: 0,
     out_of_service: 0,
   };
   for (const printer of printers) {
-    const key = COUNT_OF[legendKey(printer, now, stray(printer))];
+    const state = legendKey(printer, now, stray(printer));
+    const starts =
+      state === 'idle' && (startUnderWay(runs.get(printer.id)) || scheduled(printer, now) !== null);
+    const key = starts ? 'starting' : COUNT_OF[state];
     if (key !== undefined) counts[key] += 1;
   }
   const rows: {
@@ -208,6 +218,7 @@ export function FarmCounts({
     { key: 'printing', label: t`Printing`, ...iconOf(look('printing')) },
     { key: 'heating', label: t`Heating`, ...iconOf(look('heating')) },
     { key: 'stray_heat', label: t`Heaters on, no print`, ...iconOf(look('stray_heat')) },
+    { key: 'starting', label: t`Waiting to start`, icon: Time, tone: 'text-busy' },
     { key: 'needYou', label: t`Need you`, icon: WarningAlt, tone: 'text-check' },
     { key: 'idle', label: t`Idle`, ...iconOf(look('idle')) },
     { key: 'offline', label: t`Offline`, ...iconOf(look('offline')) },
@@ -219,9 +230,10 @@ export function FarmCounts({
         <Trans>On the farm now</Trans>
       </h2>
       <ul className="m-0 list-none border-rule border-t p-0">
-        {/* Heat nobody started a print for is rare: its row shows only while some printer has it. */}
+        {/* Heat nobody started a print for is rare, and starts wait only on Auto: their rows show
+            only while some printer is in them. */}
         {rows
-          .filter(({ key }) => key !== 'stray_heat' || counts.stray_heat > 0)
+          .filter(({ key }) => (key !== 'stray_heat' && key !== 'starting') || counts[key] > 0)
           .map(({ key, label, icon: Icon, tone }) => (
             <li
               key={key}

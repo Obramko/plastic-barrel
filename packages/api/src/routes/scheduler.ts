@@ -29,6 +29,8 @@ import {
   decisionsOut,
   OrderWhySchema,
   orderWhy,
+  ReservedStartSchema,
+  reservedStartsOut,
   type SlotProfiles,
   thumbnailsOf,
 } from '../scheduler-decisions.ts';
@@ -223,25 +225,30 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           'What the scheduler decided at its last run, one entry per ready printer: a plate to ' +
           'start (with the plates it passed over and why), a wait with its reason, or a bed ' +
           'measurement. Empty while `mode` is `off`. In `shadow` nothing is acted on. The event ' +
-          'stream sends `scheduler` when a printer’s decision changes (docs/api/events.md).',
+          'stream sends `scheduler` when a printer’s decision changes (docs/api/events.md). ' +
+          '`reservations` holds the starts the scheduler reserved: one stays from the run that ' +
+          'chose it until its run opens, while the printer’s decision may already be a likely one.',
         response: {
-          200: Type.Object({ mode: ModeSchema, decisions: Type.Array(DecisionSchema) }),
+          200: Type.Object({
+            mode: ModeSchema,
+            decisions: Type.Array(DecisionSchema),
+            reservations: Type.Array(ReservedStartSchema),
+          }),
         },
       },
     },
     async (request) => {
       const shows = shownBy(request.principal);
-      const decisions = await decisionsOut(
-        loop,
-        await deps.reservations.list(),
-        slotProfiles(deps),
-      );
+      const shown = ({ printerId }: { printerId: string }) => {
+        const view = deps.farm.view(printerId);
+        return shows === null || (view !== null && showsPrinter(shows, view));
+      };
+      const reservations = await deps.reservations.list();
+      const decisions = await decisionsOut(loop, reservations, slotProfiles(deps));
       return {
         mode: loop.mode(),
-        decisions: decisions.filter((decision) => {
-          const view = deps.farm.view(decision.printerId);
-          return shows === null || (view !== null && showsPrinter(shows, view));
-        }),
+        decisions: decisions.filter(shown),
+        reservations: reservedStartsOut(loop, reservations).filter(shown),
       };
     },
   );

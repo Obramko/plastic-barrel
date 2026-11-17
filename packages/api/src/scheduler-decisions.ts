@@ -512,6 +512,88 @@ export async function decisionsOut(
   return out;
 }
 
+/** A start the scheduler holds for a printer (scheduler spec 3.5), as the API shows it. */
+export const ReservedStartSchema = Type.Object(
+  {
+    printerId: Id,
+    plateId: Id,
+    /** The plate's name; null when the plate left the catalog. */
+    plateName: Type.Union([Type.String(), Type.Null()]),
+    heatAt: Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description:
+        'When pre-heat begins; for a start that waits for power, when the slot frees up.',
+    }),
+    printAt: DateTime,
+    endsAt: DateTime,
+    waitsForPower: Type.Boolean({
+      description: 'The pre-heat waits for a power slot, so `heatAt` is later than it could be.',
+    }),
+    awaitsConfirmation: Type.Boolean({
+      description: 'The start waits for a person to confirm it while `confirmation` is null.',
+    }),
+    confirmation: Type.Union(
+      [
+        Type.Object({
+          confirmedAt: DateTime,
+          confirmedBy: Type.Union([Type.String(), Type.Null()], {
+            description: 'The username; null for a confirmation given at the printer.',
+          }),
+        }),
+        Type.Null(),
+      ],
+      { description: 'The confirmation the start got, or null.' },
+    ),
+    preheatSentAt: Type.Union([DateTime, Type.Null()], {
+      description: 'When the printer took the pre-heat command; null before.',
+    }),
+  },
+  {
+    description:
+      'A start the scheduler holds for a printer from the run that chose it until the printer’s ' +
+      'run opens or a later run drops it, whatever later runs decide meanwhile.',
+  },
+);
+export type ReservedStartOut = Static<typeof ReservedStartSchema>;
+
+/**
+ * The starts the scheduler holds, sorted by printer id; none while it is off. Whether a start waits
+ * for power comes from the printer's decision of the last run for the same plate, else from the run
+ * that chose the start.
+ */
+export function reservedStartsOut(
+  source: DecisionSource,
+  reservations: readonly Reservation[],
+): ReservedStartOut[] {
+  if (source.mode() === 'off') return [];
+  const input = source.input();
+  return [...reservations]
+    .sort((a, b) => a.printerId.localeCompare(b.printerId))
+    .map((reservation) => {
+      const decided = source.decisions().get(reservation.printerId);
+      const powerWaitS =
+        decided?.kind === 'start' && decided.chosen.plateId === reservation.plateId
+          ? decided.powerWaitS
+          : reservation.decision.powerWaitS;
+      return {
+        printerId: reservation.printerId,
+        plateId: reservation.plateId,
+        plateName: input?.plates.find((plate) => plate.id === reservation.plateId)?.name ?? null,
+        heatAt: reservation.heatAt,
+        printAt: reservation.printAt,
+        endsAt: reservation.endsAt,
+        waitsForPower: typeof powerWaitS === 'number' && powerWaitS > 0,
+        awaitsConfirmation: reservation.awaitsConfirmation,
+        confirmation:
+          reservation.confirmedAt === null
+            ? null
+            : { confirmedAt: reservation.confirmedAt, confirmedBy: reservation.confirmedBy },
+        preheatSentAt: reservation.preheatSentAt,
+      };
+    });
+}
+
 /** Where an order stands in the last decision run (spec 11.3). */
 export const OrderWhySchema = Type.Object({
   orderId: Id,

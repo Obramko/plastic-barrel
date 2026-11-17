@@ -28,7 +28,7 @@ the same as those commands.
 
 | Command | What it does |
 |---|---|
-| `/status` | how many printers print, wait and need a check; while the scheduler runs, the first line says whether it is in **Auto** or **Shadow** |
+| `/status` | how many printers print, wait to start, wait and need a check; while the scheduler runs, the first line says whether it is in **Auto** or **Shadow** |
 | `/leaving` or `/leaving 18:00` | you leave now, or at that time |
 | `/break 14:00` | you take a break until that time |
 | `/staying 23:00` | you stay until that time |

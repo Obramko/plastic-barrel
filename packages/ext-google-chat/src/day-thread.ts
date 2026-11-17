@@ -1,8 +1,9 @@
-import type {
-  ChannelLink,
-  ChannelRecord,
-  LinkCache,
-  RecordedMessage,
+import {
+  type ChannelLink,
+  type ChannelRecord,
+  type LinkCache,
+  type RecordedMessage,
+  waitingToStart,
 } from '@plastic-barrel/channel-kit';
 import { type Clock, localDate, localToInstant } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
@@ -206,16 +207,19 @@ export class DayThreads {
 
   async #farm(): Promise<FarmNow> {
     const { client } = this.#options;
-    const [locations, forecast, visit, printers, links] = await Promise.all([
+    const [locations, forecast, visit, printers, runs, decisions, links] = await Promise.all([
       client.GET('/api/locations'),
       client.GET('/api/visits/forecast'),
       client.GET('/api/visit'),
       client.GET('/api/printers'),
+      client.GET('/api/print-runs', { params: { query: { open: true } } }),
+      client.GET('/api/scheduler/decisions'),
       this.#options.links.all(),
     ]);
     if (locations.data === undefined || printers.data === undefined) {
       throw new Error('Could not read the locations and printers for the day threads');
     }
+    const starting = waitingToStart(decisions.data, runs.data);
     return {
       locations: locations.data,
       forecast: forecast.data ?? null,
@@ -230,7 +234,10 @@ export class DayThreads {
               },
             ],
       ),
-      printers: printers.data,
+      printers: printers.data.map((printer) => ({
+        ...printer,
+        waitsToStart: starting.has(printer.id),
+      })),
       actors: new Map(
         links.flatMap((link) =>
           link.chatKind === 'private' && link.actor !== null ? [[link.userId, link.actor]] : [],

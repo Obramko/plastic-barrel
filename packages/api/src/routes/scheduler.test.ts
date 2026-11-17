@@ -296,7 +296,7 @@ describe('scheduler routes', () => {
   it('while off there is nothing to decide, skip or switch', async () => {
     await setMode('off');
     const decisions = await send('socks', 'GET', '/api/scheduler/decisions');
-    expect(decisions.json()).toEqual({ mode: 'off', decisions: [] });
+    expect(decisions.json()).toEqual({ mode: 'off', decisions: [], reservations: [] });
     const cancel = await send('socks', 'POST', `/api/printers/${mittens.id}/next-plate/cancel`);
     expect(cancel.statusCode).toBe(409);
     expect(cancel.json().code).toBe('scheduler_off');

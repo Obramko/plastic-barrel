@@ -94,7 +94,10 @@ confirmation or got one, or a start time that moved by five minutes or more. A s
 "now" from run to run sends nothing new. `decision: null` means the printer has no decision any more:
 it began to print, its plate waits to be cleared, or the setting `schedulerMode` went `off`. The mode
 in `decision.mode` tells whether the farm acts on it (`on`) or only shows it (`shadow`). Messages for
-one printer are throttled to one per 500 ms per client; the latest wins.
+one printer are throttled to one per 500 ms per client; the latest wins. The message carries no
+reserved start: a client that shows them reads `reservations` of `GET /api/scheduler/decisions` again
+on a `scheduler` message. Once a `run_changed` message says the printer's run opened, the run's state
+tells more than the reserved start.
 
 A `light.changed` message says that a light's mode, its known state (on, off or unknown), its health
 (`ok`, `not_responding`, `stuck_on`) or the reason it is not ok changed. A new reason is sent even when the

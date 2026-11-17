@@ -8,7 +8,13 @@ import {
 } from '@plastic-barrel/core';
 import { laserMouse } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
-import { decisionOut, decisionsOut, orderWhy, type SlotProfiles } from './scheduler-decisions.ts';
+import {
+  decisionOut,
+  decisionsOut,
+  orderWhy,
+  reservedStartsOut,
+  type SlotProfiles,
+} from './scheduler-decisions.ts';
 
 const noProfiles: SlotProfiles = { slots: async () => [], thumbnailUrl: async () => null };
 
@@ -181,6 +187,45 @@ describe('decisionsOut', () => {
       ['luna', true],
       ['tiger', false],
     ]);
+  });
+});
+
+describe('reservedStartsOut', () => {
+  it('shows a reserved start while the printer’s decision is a likely one', () => {
+    const held = { ...reservationFor('luna', 'mouse-bodies', true), decision: { powerWaitS: 600 } };
+    expect(reservedStartsOut(source(lunaPrinting(), 'on'), [held])).toEqual([
+      {
+        printerId: 'luna',
+        plateId: 'mouse-bodies',
+        plateName: 'Laser mouse bodies x4',
+        heatAt: held.heatAt,
+        printAt: held.printAt,
+        endsAt: held.endsAt,
+        waitsForPower: true,
+        awaitsConfirmation: true,
+        confirmation: { confirmedAt: held.confirmedAt, confirmedBy: null },
+        preheatSentAt: null,
+      },
+    ]);
+  });
+
+  it('takes the power wait of the last run’s decision for the same plate', () => {
+    const held = { ...reservationFor('luna', 'mouse-bodies', true), decision: { powerWaitS: 600 } };
+    // The example has no power sources: the last run's start waits for none.
+    expect(reservedStartsOut(source(laserMouse(), 'on'), [held])[0]?.waitsForPower).toBe(false);
+  });
+
+  it('reads a start recorded before power waits were as not waiting', () => {
+    const held = reservationFor('luna', 'mouse-bodies', false);
+    expect(reservedStartsOut(source(lunaPrinting(), 'on'), [held])[0]).toMatchObject({
+      waitsForPower: false,
+      confirmation: null,
+    });
+  });
+
+  it('has none while the scheduler is off', () => {
+    const held = reservationFor('luna', 'mouse-bodies', false);
+    expect(reservedStartsOut(source(laserMouse(), 'off'), [held])).toEqual([]);
   });
 });
 

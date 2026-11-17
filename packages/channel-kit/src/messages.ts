@@ -13,6 +13,7 @@ const STATES: Record<Language, Record<string, string>> = {
     printing: 'printing',
     heating: 'heating',
     stray_heat: 'heating with no print',
+    waiting_to_start: 'waiting to start',
     paused: 'paused',
     awaiting_clear: 'waiting to be cleared',
     idle: 'idle',
@@ -23,6 +24,7 @@ const STATES: Record<Language, Record<string, string>> = {
     printing: 'друкують',
     heating: 'гріються',
     stray_heat: 'гріються без друку',
+    waiting_to_start: 'чекають старту',
     paused: 'на паузі',
     awaiting_clear: 'чекають зняття',
     idle: 'вільні',
@@ -736,6 +738,7 @@ const STATE_ORDER = [
   'printing',
   'heating',
   'stray_heat',
+  'waiting_to_start',
   'paused',
   'awaiting_clear',
   'idle',
@@ -750,6 +753,8 @@ export interface PrinterStatus {
   coolingUntil: string | null;
   /** Heat with no job and no run of the manager's behind it, counted apart from `heating`. */
   strayHeat?: boolean;
+  /** A free printer whose start is reserved or under way (`waitingToStart`), apart from `idle`. */
+  waitsToStart?: boolean;
 }
 
 /**
@@ -773,7 +778,11 @@ export function statusText(
   const counts = new Map<string, number>();
   for (const printer of printers) {
     const state =
-      printer.state === 'heating' && printer.strayHeat === true ? 'stray_heat' : printer.state;
+      printer.state === 'heating' && printer.strayHeat === true
+        ? 'stray_heat'
+        : printer.state === 'idle' && printer.waitsToStart === true
+          ? 'waiting_to_start'
+          : printer.state;
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;

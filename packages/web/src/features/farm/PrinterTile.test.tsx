@@ -9,13 +9,13 @@ import {
   printer,
   printing,
   printRun,
+  reservedStart,
   schedulerDecision,
-  schedulerPlate,
   schedulerStart,
   TEST_NOW,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import type { Decision } from '../scheduler/queries.ts';
+import type { Decision, ReservedStart } from '../scheduler/queries.ts';
 import { PrinterTile } from './PrinterTile.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -123,11 +123,12 @@ describe('PrinterTile', () => {
       view: PrinterView,
       decision: Decision,
       mode: 'on' | 'shadow' = 'on',
+      reservations: ReservedStart[] = [],
     ) {
       const fetch = fakeFetch((_method, path) => {
         if (path === '/api/auth/me') return { status: 200, body: me() };
         if (path === '/api/scheduler/decisions') {
-          return { status: 200, body: { mode, decisions: [decision] } };
+          return { status: 200, body: { mode, decisions: [decision], reservations } };
         }
         if (path === '/api/settings') {
           const values = { language: 'en', timeZone: 'UTC' };
@@ -138,6 +139,10 @@ describe('PrinterTile', () => {
       renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
       return screen.findByRole('link', { name: view.name });
     }
+
+    /** A free printer with a start reserved, its decision the one of the run that chose it. */
+    const reservedTile = (reservation: ReservedStart, decision = schedulerDecision()) =>
+      decidedTile(printer(), decision, 'on', [reservation]);
 
     it('says why a free printer waits instead of Idle', async () => {
       const link = await decidedTile(printer(), waits('no_matching_colour'));
@@ -158,15 +163,14 @@ describe('PrinterTile', () => {
 
     it('says when a reserved start begins instead of Idle', async () => {
       // The pre-heat is due at 23:45, two minutes from now.
-      const link = await decidedTile(printer(), schedulerDecision());
+      const link = await reservedTile(reservedStart());
       await waitFor(() => expect(link).toHaveAccessibleDescription('Starts at 23:45'));
       expect(link).not.toHaveTextContent('Idle');
       expect(link).not.toHaveTextContent('Waits');
     });
 
     it('says a reserved start waits for power and when it heats', async () => {
-      const start = schedulerStart({ powerWaitS: 600 });
-      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      const link = await reservedTile(reservedStart({ waitsForPower: true }));
       await waitFor(() =>
         expect(link).toHaveAccessibleDescription('Waiting for power · pre-heat at 23:45'),
       );
@@ -175,15 +179,25 @@ describe('PrinterTile', () => {
       expect(within(link).getByText('23:45')).toBeVisible();
     });
 
+    it('keeps the reserved start once a later run gives the printer a likely decision', async () => {
+      // The next run counts the printer as not ready: its decision is for the plate after.
+      const after = schedulerDecision({ likely: true, start: schedulerStart({ powerWaitS: 0 }) });
+      const link = await reservedTile(reservedStart({ waitsForPower: true }), after);
+      await waitFor(() =>
+        expect(link).toHaveAccessibleDescription('Waiting for power · pre-heat at 23:45'),
+      );
+      expect(link).not.toHaveTextContent('Idle');
+    });
+
     it('says the same of a start a person confirmed, in Ukrainian too', async () => {
       activateLocale('uk');
       try {
-        const start = schedulerStart({
-          powerWaitS: 600,
+        const confirmed = reservedStart({
+          waitsForPower: true,
           awaitsConfirmation: true,
           confirmation: { confirmedAt: '2026-10-26T23:40:00.000Z', confirmedBy: 'oreo' },
         });
-        const link = await decidedTile(printer(), schedulerDecision({ start }));
+        const link = await reservedTile(confirmed);
         await waitFor(() =>
           expect(link).toHaveAccessibleDescription('Чекає на живлення · нагрів о 23:45'),
         );
@@ -193,20 +207,19 @@ describe('PrinterTile', () => {
     });
 
     it('says a reserved start whose time has come starts now', async () => {
-      const plate = schedulerPlate({ heatAt: '2026-10-26T23:40:00.000Z' });
-      const start = schedulerStart({ plate });
-      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      const link = await reservedTile(reservedStart({ heatAt: '2026-10-26T23:40:00.000Z' }));
       await waitFor(() => expect(link).toHaveAccessibleDescription('Starts now'));
     });
 
     it('keeps Idle while a reserved start waits for a person to confirm it', async () => {
-      const start = schedulerStart({ awaitsConfirmation: true, confirmationReasons: ['block'] });
-      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      const link = await reservedTile(reservedStart({ awaitsConfirmation: true }));
       await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
     });
 
     it('says nothing of a start in shadow mode, where nothing would start', async () => {
-      const link = await decidedTile(printer(), schedulerDecision({ mode: 'shadow' }), 'shadow');
+      const link = await decidedTile(printer(), schedulerDecision({ mode: 'shadow' }), 'shadow', [
+        reservedStart(),
+      ]);
       await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
     });
 

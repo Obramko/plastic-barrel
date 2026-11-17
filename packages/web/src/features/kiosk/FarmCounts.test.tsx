@@ -2,7 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
-import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer, printRun, reservedStart, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { FarmCounts } from './KioskOverview.tsx';
 
@@ -41,5 +41,46 @@ describe('the kiosk’s counts', () => {
       screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith(name));
     await waitFor(() => expect(row('Heaters on, no print')).toHaveTextContent('1'));
     expect(within(row('Heating') as HTMLElement).getByText('1')).toBeInTheDocument();
+  });
+
+  it('counts a printer waiting for its reserved start or sending its file apart from idle ones', async () => {
+    const luna = printer({ id: 'p-luna', name: 'Luna' });
+    const tom = printer({ id: 'p-tom', name: 'Tom' });
+    const ginger = printer({ id: 'p-ginger', name: 'Ginger' });
+    const fetch = fakeFetch((_method, path, _body, query) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs' && query.get('open') === 'true') {
+        return { status: 200, body: [printRun({ printerId: tom.id, state: 'uploading' })] };
+      }
+      if (path === '/api/scheduler/decisions') {
+        const reservations = [reservedStart({ printerId: luna.id, waitsForPower: true })];
+        return { status: 200, body: { mode: 'on', decisions: [], reservations } };
+      }
+      return { status: 404 };
+    });
+    renderInApp(<FarmCounts printers={[luna, tom, ginger]} needYou={0} now={TEST_NOW} />, {
+      fetch,
+      clock: new FakeClock(TEST_NOW),
+    });
+    const row = (name: string) =>
+      screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith(name));
+    await waitFor(() => expect(row('Waiting to start')).toHaveTextContent('2'));
+    expect(row('Idle')).toHaveTextContent('1');
+  });
+
+  it('shows no row of starts while none waits', async () => {
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs') return { status: 200, body: [] };
+      return { status: 404 };
+    });
+    renderInApp(<FarmCounts printers={[printer()]} needYou={0} now={TEST_NOW} />, {
+      fetch,
+      clock: new FakeClock(TEST_NOW),
+    });
+    const row = (name: string) =>
+      screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith(name));
+    await waitFor(() => expect(row('Idle')).toHaveTextContent('1'));
+    expect(row('Waiting to start')).toBeUndefined();
   });
 });

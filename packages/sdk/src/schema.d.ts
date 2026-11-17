@@ -48964,7 +48964,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the scheduler decided at its last run, one entry per ready printer: a plate to start (with the plates it passed over and why), a wait with its reason, or a bed measurement. Empty while `mode` is `off`. In `shadow` nothing is acted on. The event stream sends `scheduler` when a printer’s decision changes (docs/api/events.md). */
+        /** @description What the scheduler decided at its last run, one entry per ready printer: a plate to start (with the plates it passed over and why), a wait with its reason, or a bed measurement. Empty while `mode` is `off`. In `shadow` nothing is acted on. The event stream sends `scheduler` when a printer’s decision changes (docs/api/events.md). `reservations` holds the starts the scheduler reserved: one stays from the run that chose it until its run opens, while the printer’s decision may already be a likely one. */
         get: {
             parameters: {
                 query?: never;
@@ -49208,6 +49208,35 @@ export interface paths {
                                 } | null;
                                 /** @description The engine’s explanation, one line each, in English (scheduler spec 11.2). Clients build their own text from the fields. */
                                 explanation: string[];
+                            }[];
+                            reservations: {
+                                /** @description An id; uuids on a running farm. */
+                                printerId: string;
+                                /** @description An id; uuids on a running farm. */
+                                plateId: string;
+                                plateName: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description When pre-heat begins; for a start that waits for power, when the slot frees up.
+                                 */
+                                heatAt: string;
+                                /** Format: date-time */
+                                printAt: string;
+                                /** Format: date-time */
+                                endsAt: string;
+                                /** @description The pre-heat waits for a power slot, so `heatAt` is later than it could be. */
+                                waitsForPower: boolean;
+                                /** @description The start waits for a person to confirm it while `confirmation` is null. */
+                                awaitsConfirmation: boolean;
+                                /** @description The confirmation the start got, or null. */
+                                confirmation: {
+                                    /** Format: date-time */
+                                    confirmedAt: string;
+                                    /** @description The username; null for a confirmation given at the printer. */
+                                    confirmedBy: string | null;
+                                } | null;
+                                /** @description When the printer took the pre-heat command; null before. */
+                                preheatSentAt: string | null;
                             }[];
                         };
                     };

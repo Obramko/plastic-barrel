@@ -3,7 +3,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 
-type DecisionsAnswer =
+/** What `GET /api/scheduler/decisions` answers. */
+export type DecisionsAnswer =
   paths['/api/scheduler/decisions']['get']['responses'][200]['content']['application/json'];
 /** What the scheduler decided for one printer at its last run, or expects at its next clear. */
 export type Decision = DecisionsAnswer['decisions'][number];
@@ -113,6 +114,12 @@ export function useSchedulerModeChanges(limit: number) {
     },
   });
 }
+
+/**
+ * A start the scheduler holds for a printer until its run opens, whatever later runs decide
+ * meanwhile: the printer's decision may already be a likely one for the plate after it.
+ */
+export type ReservedStart = DecisionsAnswer['reservations'][number];
 
 /** A printer's decision; undefined while the scheduler is off or has none for it. */
 export function decisionOf(

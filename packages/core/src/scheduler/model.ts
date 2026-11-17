@@ -181,8 +181,9 @@ export interface Reservation {
   /** When the heater command was acknowledged (H11); null before pre-heat. */
   preheatSentAt: Date | null;
   /**
-   * What the decision run that chose the start recorded, for its explanation. Kept as JSON, so
-   * instants come back as ISO strings.
+   * What the decision run that chose the start recorded: its rule, confirmation reasons, power
+   * wait (`powerWaitS`) and explanation. Kept as JSON, so instants come back as ISO strings; older
+   * rows have no power wait.
    */
   decision: Record<string, unknown>;
   createdAt: Date;

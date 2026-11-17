@@ -11,7 +11,12 @@ import type {
   VisitResponse,
 } from '../app/api.ts';
 import type { PrintRun } from '../features/printing/queries.ts';
-import type { Candidate, Decision, StartDecision } from '../features/scheduler/queries.ts';
+import type {
+  Candidate,
+  Decision,
+  ReservedStart,
+  StartDecision,
+} from '../features/scheduler/queries.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
@@ -188,6 +193,26 @@ export function schedulerDecision(overrides: Partial<Decision> = {}): Decision {
     wait: null,
     measure: null,
     explanation: [],
+    ...overrides,
+  };
+}
+
+/**
+ * The start the scheduler holds for the default printer: `schedulerPlate`, pre-heat at 23:45, no
+ * power wait and no confirmation to wait for.
+ */
+export function reservedStart(overrides: Partial<ReservedStart> = {}): ReservedStart {
+  return {
+    printerId: '00000000-0000-4000-8000-000000000001',
+    plateId: '00000000-0000-4000-8000-0000000000f1',
+    plateName: 'Laser mouse shells',
+    heatAt: '2026-10-26T23:45:00.000Z',
+    printAt: '2026-10-26T23:50:00.000Z',
+    endsAt: '2026-10-27T03:25:00.000Z',
+    waitsForPower: false,
+    awaitsConfirmation: false,
+    confirmation: null,
+    preheatSentAt: null,
     ...overrides,
   };
 }

@@ -17,7 +17,8 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
 
 - **Overview** shows the **Next visit**, the counts **On the farm now** (printing, heating, needing
   you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the
-  **Farm** page.
+  **Farm** page. While a printer waits for a start the scheduler reserved, or for a start that has
+  begun but does not heat yet, the counts add **Waiting to start**.
 - **Printers** shows the places and their printers. Tap a printer to open its page.
 - **Notifications** lists the farm's notifications.
 

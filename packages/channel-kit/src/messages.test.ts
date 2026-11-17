@@ -326,6 +326,20 @@ describe('statusText', () => {
     expect(statusText('en', 'UTC', printers, now)).toBe('Printers: printing 1');
   });
 
+  it('counts a free printer waiting for its start apart from idle ones', () => {
+    const printers = [
+      printer('printing'),
+      { ...printer('idle'), waitsToStart: true },
+      printer('idle'),
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe(
+      'Printers: printing 1, waiting to start 1, idle 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now)).toBe(
+      'Принтери: друкують 1, чекають старту 1, вільні 1',
+    );
+  });
+
   it('counts cooling plates apart from those waiting to be cleared', () => {
     const printers = [
       printer('printing'),
