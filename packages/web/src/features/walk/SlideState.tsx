@@ -10,6 +10,7 @@ import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { KlipperRestart } from '../printer/KlipperRestart.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { SlideActions } from './SlideActions.tsx';
 import { SlidePrint } from './SlidePrint.tsx';
 
@@ -29,7 +30,9 @@ export function SlideState({
   const now = useNow();
   const checkReason = useCheckReason();
   const box = useTileBox(printer);
-  const { filename } = printer.snapshot.job;
+  // A start under way prints its own file; until it runs, Klipper still reports the one before.
+  const run = useOpenRuns().get(printer.id);
+  const filename = startUnderWay(run) ? run.path : printer.snapshot.job.filename;
   const outOfService = printer.mode === 'out_of_service';
   return (
     <LastKnown innerClassName="flex flex-col gap-4">

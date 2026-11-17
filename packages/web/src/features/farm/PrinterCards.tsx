@@ -3,13 +3,12 @@ import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
-import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
-import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { ModeMark } from './ModeMark.tsx';
+import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
@@ -43,8 +42,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
   const nameId = useId();
   const stateId = useId();
   const outOfService = status.key === 'out_of_service';
-  const picture =
-    jobThumbnailUrl(printer) ?? (printer.photo === null ? null : imageUrl(printer.photo.id));
+  const picture = usePrintPicture()(printer);
   const numbers =
     status.percent === null
       ? null
@@ -62,14 +60,11 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
       className={`surface flex min-w-0 flex-col gap-2 px-3.5 py-3 no-underline outline-brass-hi hover:bg-surface-hover ${warnings === null ? LARGE_HEIGHT : 'desk:min-h-46'} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       <span className="flex min-w-0 items-center gap-3">
-        {picture !== null && (
-          <img
-            src={picture}
-            alt=""
-            loading="lazy"
-            className="size-16 shrink-0 rounded-control bg-ground object-contain"
-          />
-        )}
+        <PrinterPicture
+          printer={printer}
+          print={picture}
+          className="size-16 shrink-0 rounded-control bg-ground object-contain"
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center justify-between gap-2">
             <span id={nameId} className="truncate font-semibold text-label">

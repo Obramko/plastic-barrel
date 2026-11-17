@@ -21,6 +21,7 @@ import {
   resolveRun,
 } from './queries.ts';
 import { runTarget, TargetLink } from './RunLink.tsx';
+import { runThumbnail } from './runPlate.ts';
 import { useLineText, useRunReason } from './runText.ts';
 import { type UploadReport, uploadRate } from './uploadRate.ts';
 import {
@@ -132,10 +133,8 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
     now.getTime() - new Date(unclearSince).getTime() >= HISTORY_GIVE_UP_MS;
   const asksPerson = run.state === 'unclear' && (!hasHistory || givenUp);
   const [pictureFailed, setPictureFailed] = useState(false);
-  const picture =
-    run.versionId === null || pictureFailed
-      ? null
-      : `/api/plate-versions/${run.versionId}/files/thumbnail`;
+  // The plate version's picture, or a one-off file's.
+  const picture = pictureFailed ? null : runThumbnail(run);
   const target = runTarget(run);
   const title =
     run.state === 'unclear'
@@ -219,7 +218,7 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
                 src={picture}
                 alt=""
                 onError={() => setPictureFailed(true)}
-                className="block size-20 rounded-control bg-field object-contain desk:size-24"
+                className="block size-20 shrink-0 rounded-control bg-field object-contain desk:size-24"
               />
             </TargetLink>
           )}

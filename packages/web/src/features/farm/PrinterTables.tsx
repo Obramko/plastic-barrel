@@ -6,7 +6,6 @@ import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import { Button } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
-import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
@@ -15,8 +14,8 @@ import { spoolmanFilamentsQuery } from '../production/queries.ts';
 import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
-import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { ModeMark } from './ModeMark.tsx';
+import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
 import { receivingPercent } from './PrinterTile.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
@@ -37,17 +36,13 @@ function Photo({
   printer: PrinterView;
   size: 'size-8' | 'size-10' | 'size-20' | 'size-24';
 }) {
-  // The tall table shows what is on the bed; the small photos stay the printer's.
+  // The tall table shows what the printer prints or is about to; the small photos stay the printer's.
   const big = size === 'size-20' || size === 'size-24';
-  const src =
-    (big ? jobThumbnailUrl(printer) : null) ??
-    (printer.photo === null ? null : imageUrl(printer.photo.id));
-  if (src === null) return null;
+  const print = usePrintPicture()(printer);
   return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
+    <PrinterPicture
+      printer={printer}
+      print={big ? print : null}
       className={`${size} shrink-0 rounded-control bg-ground object-contain`}
     />
   );

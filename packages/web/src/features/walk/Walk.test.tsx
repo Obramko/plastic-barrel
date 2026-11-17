@@ -13,6 +13,7 @@ import {
   pressWhenEnabled,
   printer,
   printing,
+  printRun,
   TEST_NOW,
   visitResponse,
 } from '../../test/fixtures.ts';
@@ -174,6 +175,33 @@ describe('the walk-through screen', () => {
     expect(screen.getByText('Printing')).toBeInTheDocument();
     expect(screen.getByText('laser-mouse_x6.gcode')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open printer' })).toBeInTheDocument();
+  });
+
+  it('shows the plate and file of a start under way, not the file Klipper still reports', async () => {
+    const heating = printer({ ...mittens, state: 'heating' });
+    heating.snapshot.job = {
+      ...heating.snapshot.job,
+      state: 'complete',
+      filename: 'cat-wand-caps.gcode',
+      thumbnail: { modifiedS: 1 },
+    };
+    const run = printRun({
+      printerId: heating.id,
+      state: 'preheating',
+      versionId: 'version-body',
+      plate: { id: 'plate-body', name: 'Cat wand body', versionNumber: 3 },
+      path: 'cat-wand-body.gcode',
+    });
+    open(`/walk?printer=${heating.id}`, {
+      printers: [heating],
+      route: (_method, path) => (path === '/api/print-runs' ? { status: 200, body: [run] } : null),
+    });
+    await shown('Mittens');
+    expect(await screen.findByText('cat-wand-body.gcode')).toBeInTheDocument();
+    expect(screen.getByText('Cat wand body')).toBeInTheDocument();
+    expect(screen.queryByText('cat-wand-caps.gcode')).toBeNull();
+    const picture = document.querySelector('img[src*="thumbnail"]');
+    expect(picture?.getAttribute('src')).toBe('/api/plate-versions/version-body/files/thumbnail');
   });
 
   it('has no sidebar and no bottom navigation', async () => {

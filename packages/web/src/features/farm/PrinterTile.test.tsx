@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
@@ -15,6 +15,7 @@ import {
   TEST_NOW,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import type { PrintRun } from '../printing/queries.ts';
 import type { Decision, ReservedStart } from '../scheduler/queries.ts';
 import { PrinterTile } from './PrinterTile.tsx';
 
@@ -314,6 +315,97 @@ describe('PrinterTile', () => {
       `/api/printers/${view.id}/gcode-files/thumbnail?path=${encodeURIComponent(view.snapshot.job.filename ?? '')}&v=1794700000`,
     );
     expect(picture).toHaveClass('size-14');
+  });
+
+  describe('a start under way, while Klipper still reports the file before it', () => {
+    /** Heating the bed by command after a print of cat wand caps, whose file Klipper still holds. */
+    function heatingAfterCaps(): PrinterView {
+      const view = printer({ state: 'heating', photo: { id: 'whisker-photo', inherited: false } });
+      view.snapshot.job = {
+        ...view.snapshot.job,
+        state: 'complete',
+        filename: 'cat-wand-caps.gcode',
+        thumbnail: { modifiedS: 1 },
+      };
+      return view;
+    }
+
+    async function tileWithRun(view: PrinterView, run: PrintRun) {
+      const fetch = fakeFetch((_method, path, _body, query) => {
+        if (path === '/api/auth/me') return { status: 200, body: me() };
+        if (path === '/api/print-runs' && query.get('open') === 'true') {
+          return { status: 200, body: [run] };
+        }
+        if (path === '/api/settings') {
+          const values = { language: 'en', timeZone: 'UTC' };
+          return { status: 200, body: { farm: values, mine: {}, effective: values } };
+        }
+        return { status: 200, body: [] };
+      });
+      renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+      return screen.findByRole('link', { name: view.name });
+    }
+
+    it('shows the new plate, picture and name, from the pre-heat on', async () => {
+      const view = heatingAfterCaps();
+      const run = printRun({
+        printerId: view.id,
+        state: 'preheating',
+        versionId: 'version-body',
+        plate: { id: 'plate-body', name: 'Cat wand body', versionNumber: 3 },
+        path: 'cat-wand-body.gcode',
+      });
+      const link = await tileWithRun(view, run);
+      expect(await within(link).findByText('Cat wand body')).toBeVisible();
+      await waitFor(() =>
+        expect(link.querySelector('img')?.getAttribute('src')).toBe(
+          '/api/plate-versions/version-body/files/thumbnail',
+        ),
+      );
+      expect(link).not.toHaveTextContent(/caps/);
+    });
+
+    it('shows a one-off file by its own picture', async () => {
+      const view = heatingAfterCaps();
+      const run = printRun({
+        printerId: view.id,
+        state: 'uploading',
+        versionId: null,
+        uploadId: 'upload-bell',
+        plate: null,
+        path: null,
+      });
+      const link = await tileWithRun(view, run);
+      await waitFor(() =>
+        expect(link.querySelector('img')?.getAttribute('src')).toBe(
+          '/api/uploads/upload-bell/thumbnail',
+        ),
+      );
+    });
+
+    it('shows the photo when the plate has no picture', async () => {
+      const view = heatingAfterCaps();
+      const run = printRun({ printerId: view.id, state: 'preheating', versionId: 'version-bare' });
+      const link = await tileWithRun(view, run);
+      const picture = await waitFor(() => {
+        const img = link.querySelector('img');
+        expect(img?.getAttribute('src')).toContain('version-bare');
+        return img as HTMLImageElement;
+      });
+      fireEvent.error(picture);
+      await waitFor(() =>
+        expect(link.querySelector('img')?.getAttribute('src')).toContain('whisker-photo'),
+      );
+    });
+
+    it('hands over to the picture Klipper reports once the print runs', async () => {
+      const view = printing({ photo: { id: 'whisker-photo', inherited: false } });
+      view.snapshot.job.thumbnail = { modifiedS: 1794700000 };
+      const run = printRun({ printerId: view.id, state: 'printing' });
+      const link = await tileWithRun(view, run);
+      await within(link).findByText('Laser mice');
+      expect(link.querySelector('img')?.getAttribute('src')).toContain('/gcode-files/thumbnail');
+    });
   });
 
   it('shows the photo again once the printer stands idle', async () => {

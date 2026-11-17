@@ -470,6 +470,36 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     );
   });
 
+  it.each([
+    ['large', 'link'],
+    ['tallTable', 'row'],
+  ] as const)(
+    'shows the plate a start pre-heats for in the %s style, not the photo',
+    async (style, role) => {
+      const heating = {
+        ...ginger,
+        state: 'heating' as const,
+        photo: { id: 'ginger-photo', inherited: false },
+      };
+      const runs = [
+        printRun({
+          printerId: ginger.id,
+          state: 'preheating',
+          versionId: 'version-body',
+          plate: { id: 'plate-body', name: 'Cat wand body', versionNumber: 3 },
+        }),
+      ];
+      renderFarm(serve({ printers: [heating], settings: { displayStyleComputer: style }, runs }));
+      const shown = await within(await places()).findByRole(role, { name: /Ginger/ });
+      await waitFor(() =>
+        expect(shown.querySelector('img')?.getAttribute('src')).toBe(
+          '/api/plate-versions/version-body/files/thumbnail',
+        ),
+      );
+      expect(shown).toHaveTextContent('Cat wand body');
+    },
+  );
+
   it('names the spool colour in the tall table the way the farm names it, never as its code', async () => {
     const fetch = serve({
       printers: [

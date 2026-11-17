@@ -3,7 +3,6 @@ import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
-import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
@@ -20,8 +19,8 @@ import {
   printProgress,
 } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
-import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { ModeMark } from './ModeMark.tsx';
+import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE, useOutOfServiceLook, usePrinterLook } from './states.tsx';
 import { useTimeText } from './time.ts';
@@ -112,9 +111,8 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       ? (step ?? printerLook)
       : { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' as const };
   const progress = printProgress(printer);
-  // What is on the bed while a plate is there, the printer's photo otherwise.
-  const picture =
-    jobThumbnailUrl(printer) ?? (printer.photo === null ? null : imageUrl(printer.photo.id));
+  // What the printer is about to print or has on the bed, the printer's photo otherwise.
+  const picture = usePrintPicture()(printer);
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
@@ -211,14 +209,11 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
 
   return (
     <>
-      {picture !== null && (
-        <img
-          src={picture}
-          alt=""
-          loading="lazy"
-          className="size-14 shrink-0 self-center rounded-control bg-ground object-contain"
-        />
-      )}
+      <PrinterPicture
+        printer={printer}
+        print={picture}
+        className="size-14 shrink-0 self-center rounded-control bg-ground object-contain"
+      />
       <span
         className={`flex h-full min-w-0 flex-1 flex-col ${twoLines || extras ? 'justify-between' : 'justify-center'}`}
       >

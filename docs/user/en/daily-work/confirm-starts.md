@@ -60,6 +60,9 @@ The label stays for the whole wait, however often the scheduler decides again in
 the time changes, when the scheduler moves the start or a power slot frees up early.
 
 Once the start begins, the printer shows its steps, such as **Sending the file** and **Heating the bed**.
+From that moment its tile, its row in the table and its slide in the walk-through show the new plate's
+picture and name, although the printer itself reports the file it printed before until the new print
+runs.
 A start that still waits for a person stays under **Needs you**, and the printer keeps saying **Idle**.
 
 On a kiosk, **On the farm now** counts these printers under **Waiting to start**, together with printers
