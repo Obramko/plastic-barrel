@@ -1155,14 +1155,16 @@ of its own and the mice would need none.
 together. A plan is one plate for each printer that starts. The step plays the farm forward under a
 plan: the first run gives every printer its plate, and then each printer chooses again when it is
 cleared, by the rule of section 6 without lookahead, all from one demand and into one set of visits.
-It plays until the visit that clears the last first plate of any plan is called, at most 48 hours. A
-plan costs the price of every visit its plates add, for every plate started before that end, plus the
-idle time of those plates up to the end.
+A printer that waits to be cleared, cools or waits for a check chooses too, once the visit that takes
+it is done (18.9). The step plays until the end of the span the printers' own picks compared their
+chains over (17.9), and at least until the visit that clears the last first plate of any plan, at most
+48 hours. A plan costs the price of every visit its plates add, for every plate started before that
+end, plus the idle time of those plates up to the end.
 
 - A printer can be moved to a plate that ranks level with its pick before cost: the same deadline
   and free-time standing, queue and order priority and balanced kits key, and past the same filters
-  (blocks, hassle, spool timing). A printer whose pick came from a swap of 6.3 keeps it, and so does
-  a plate frozen by a confirmation.
+  (blocks, hassle, spool timing), and that makes at least as many parts per hour as the pick (18.9).
+  A printer whose pick came from a swap of 6.3 keeps it, and so does a plate frozen by a confirmation.
 - The step tries moves from the printers' own picks: first every printer that can take a plate takes
   it at once, then single printers. It takes the move that lowers the cost most and repeats until
   none does, playing at most 48 plans in one run. Such a search can miss a better combination of
@@ -1214,4 +1216,49 @@ people made by hand from 6 to 16 November changed in four places, the four start
 
 {18.8} Free hours. The same day the owner decided that hassle plates should start by themselves in
 hours marked free in a weekly schedule, the part of 17.4 left for later. It is built separately.
+
+{18.9} What 17 November showed. At 08:23 every printer had finished in the night. A person had just
+cleared the first one and was walking along the rest; one printer had paused for a spool since 03:05
+with about an hour and a half left. Two printers each picked a plate of five parts of 50 minutes. The
+farm plan step moved both to a plate of one part each of two kinds, 16 minutes, while the order still
+lacked 70 of one part and 49 of the other: a pre-heat, a clear and a trip for two parts. A replay of
+that moment on a copy of the farm's database gave the same moves, and showed three faults.
+
+- The plan's cost had no parts in it. A short plate that ended into a visit other printers needed
+  cost nothing, a long plate that needed its own visit cost 120 minutes, and the parts each made did
+  not count.
+- The engine read the last clear as a finished visit. The six printers still waiting for that walk
+  waited, in the plan, for the minimum interval, 30 minutes later. The short plate ended into that
+  imagined visit and so added none.
+- The plays left out every printer that waited for a person. They never printed again in any plan,
+  so the plates they started right after the walk, which ended with the long plates, were missing,
+  and so were the visits the long plates would have shared with them. The plan was compared over
+  an hour only, up to the visit of the long plate.
+
+The engine now does three things.
+
+- The farm plan step offers a printer only the level plates that make at least as many parts per
+  hour as its own pick: the parts the plate yields over pre-heat, print, start mesh, cooling and the
+  longest clear. Idle time, visits and the demand left stay out of that number, so a short plate to
+  fill the time before people leave is still the job of the printer's own pick (18.5), never of this
+  step.
+- A walk is under way while the last visit cleared something less than the longest action of a visit
+  ago (a spool change, 5 minutes by default) and printers wait for a person now. They are on that
+  walk: the interval since the last visit holds none of them back, and the first planned visit is
+  now.
+- The farm plan plays the printers that wait to be cleared, cool or wait for a check: they choose
+  like the others once the visit that takes them is done. Plans are compared over the printers' own
+  span (17.9), and every printer that starts gets the plate of the plan that was played, also one the
+  step did not move.
+
+Played again with these changes, the two printers keep the plate of five. The decisions the farm
+logged on 16 and 17 November were replayed with the engine before and after: 6 of 155 changed, the
+two moves of 17 November among them, and one move of 16 November from a plate of three to a plate of
+two that the step no longer makes.
+
+A printer's own pick can still take the short plate when the price of a visit outweighs the idle
+time it saves: its lookahead does not know the plates the printers on the walk will start. In the
+replay of the two days one own pick, in shadow mode, took a plate with fewer parts per hour than a
+level one. Counting the cost of a plan per part made, instead of
+guarding the step, would cover both and is left for later.
 

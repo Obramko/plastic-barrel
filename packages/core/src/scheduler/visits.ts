@@ -93,11 +93,28 @@ export function walk(
 }
 
 /**
+ * Whether the last visit is still walking along the printers (scheduler spec 18.9): it cleared
+ * something less than the longest action of a visit ago, and printers wait for a person now. They
+ * are on that walk, so the interval since the last visit holds none of them back.
+ */
+export function walkUnderWay(input: VisitsInput): boolean {
+  const { lastVisitAt, now } = input;
+  if (lastVisitAt === null) return false;
+  const values = valuesInForce(input, lastVisitAt);
+  const longestS = Math.max(values.clearMaxS, values.spoolChangeMaxS);
+  return (
+    now.getTime() - lastVisitAt.getTime() <= longestS * 1000 &&
+    input.ready.some((entry) => entry.readyAt.getTime() <= now.getTime())
+  );
+}
+
+/**
  * The planned visits of one location (scheduler spec 4.3 to 4.8), or null when it has no presence
  * data (4.1a). The planner of the next visit makes them, inside the windows of `windowsOf` and with
  * the values of the people there, and always with an idle allowance of 0 (4.6). A visit's time is
  * when a person is called, never before now; it lists the people present then, and the staffed
- * hours list nobody (H33). A ready time past the last window has no visit (4.7).
+ * hours list nobody (H33). A ready time past the last window has no visit (4.7). While a walk is
+ * under way, the printers that wait are its own and the first visit is now (18.9).
  */
 export function visitsFor(input: VisitsInput): SchedulerVisit[] | null {
   const [first] = input.presence;
@@ -105,7 +122,7 @@ export function visitsFor(input: VisitsInput): SchedulerVisit[] | null {
   const { visits } = planVisits(input.ready, {
     ...input.farmValues,
     idleAllowance: 0,
-    lastVisitAt: input.lastVisitAt,
+    lastVisitAt: walkUnderWay(input) ? null : input.lastVisitAt,
     now: input.now,
     onHold: input.onHold === true,
     windows: windowsOf(input.presence),

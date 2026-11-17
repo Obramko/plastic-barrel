@@ -7,6 +7,7 @@ import {
   valuesInForce,
   visitsFor,
   walk,
+  walkUnderWay,
   windowsOf,
 } from './visits.ts';
 
@@ -276,5 +277,50 @@ describe('walk', () => {
       values,
     );
     expect(done?.doneAt).toEqual(new Date(at('08:10').getTime() + 90_000));
+  });
+});
+
+describe('a walk under way (scheduler spec 18.9)', () => {
+  // Whiskers is on site all morning; the interval is 90 minutes.
+  const morning = [stretch(at('08:00'), at('12:00'), 'whiskers')];
+  // Three printers finished in the night and wait to be cleared.
+  const night = clears(at('05:10'), at('05:20'), at('05:30'));
+
+  it('clears the printers that wait on the walk that just cleared another', () => {
+    // Whiskers cleared Luna at 08:23 a moment ago and is walking along the others.
+    const plan = visits(morning, {
+      ready: night,
+      lastVisitAt: new Date(at('08:23').getTime() - 500),
+      now: at('08:23'),
+    });
+    expect(plan?.map((visit) => show(visit.at))).toEqual(['08:23']);
+  });
+
+  it('counts a walk under way only while printers wait for it', () => {
+    const input = (ready: ReadyEntry[]): VisitsInput => ({
+      presence: morning,
+      farmValues: FARM,
+      people: {},
+      ready,
+      lastVisitAt: at('08:22'),
+      now: at('08:23'),
+    });
+    expect(walkUnderWay(input(night))).toBe(true);
+    expect(walkUnderWay(input(clears(at('08:40'))))).toBe(false);
+  });
+
+  it('holds them for the interval once the walk has been over for longer than its longest action', () => {
+    // Nobody cleared anything for six minutes, more than the five a spool change takes.
+    const plan = visits(morning, { ready: night, lastVisitAt: at('08:17'), now: at('08:23') });
+    expect(plan?.map((visit) => show(visit.at))).toEqual(['09:47']);
+  });
+
+  it('leaves a printer that is not ready yet to the next visit', () => {
+    const plan = visits(morning, {
+      ready: clears(at('08:40')),
+      lastVisitAt: at('08:22'),
+      now: at('08:23'),
+    });
+    expect(plan?.map((visit) => show(visit.at))).toEqual(['09:52']);
   });
 });

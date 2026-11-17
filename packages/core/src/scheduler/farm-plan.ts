@@ -1,3 +1,4 @@
+import type { ReadyEntry } from '../visit.ts';
 import type {
   Allocation,
   DecideOptions,
@@ -8,6 +9,7 @@ import type {
   SchedulerPrinterState,
   StartDecision,
 } from './model.ts';
+import { printTimeS } from './print-time.ts';
 import { clearedAt, visitsFor } from './visits.ts';
 
 const MS = 1000;
@@ -47,6 +49,63 @@ export function visitsHavePrice(input: SchedulerInput): boolean {
   );
 }
 
+/**
+ * How many parts an option's plate makes per hour of its printer's cycle (scheduler spec 18.9): the
+ * parts it yields over pre-heat, print, start mesh, cooling and the longest clear. Idle time, visits
+ * and the demand left stay out, so the number belongs to the plate on that printer, not to the
+ * moment or to what other printers took.
+ */
+export function partsPerHour(
+  option: Option,
+  printer: SchedulerPrinter,
+  input: SchedulerInput,
+): number {
+  const plate = input.plates.find((p) => p.id === option.plateId);
+  const parts = Object.values(plate?.yields ?? {}).reduce((sum, count) => sum + count, 0);
+  const cycleS =
+    printer.preheatS +
+    (plate === undefined ? 0 : printTimeS(plate)) +
+    printer.startMeshS +
+    printer.coolingS +
+    input.farmValues.clearMaxS;
+  return cycleS <= 0 ? 0 : (parts * 3600) / cycleS;
+}
+
+/**
+ * The alternatives the step may use: for every printer, those that make at least as many parts per
+ * hour as its own pick, which comes first (scheduler spec 18.9). A printer left with its pick alone
+ * is not moved.
+ */
+function noFewerParts(
+  input: SchedulerInput,
+  alternatives: ReadonlyMap<string, Option[]>,
+): Map<string, Option[]> {
+  return new Map(
+    [...alternatives].flatMap(([printerId, list]): Array<[string, Option[]]> => {
+      const printer = input.printers.find((p) => p.id === printerId);
+      const [own] = list;
+      if (printer === undefined || own === undefined) return [];
+      // A thousandth of a part per hour is rounding, not a smaller plate.
+      const floor = partsPerHour(own, printer, input) - 1e-3;
+      const kept = list.filter(
+        (option, index) => index === 0 || partsPerHour(option, printer, input) >= floor,
+      );
+      return kept.length > 1 ? [[printerId, kept]] : [];
+    }),
+  );
+}
+
+/** Whether a printer waits for a person only, and starts like a ready one once a visit has been. */
+function waitsToStart(
+  state: SchedulerPrinterState,
+): state is Extract<SchedulerPrinterState, { kind: 'unavailable' }> & { readyAt: Date } {
+  return (
+    state.kind === 'unavailable' &&
+    state.readyAt !== undefined &&
+    (state.reason === 'not_cleared' || state.reason === 'cooling' || state.reason === 'needs_check')
+  );
+}
+
 /** Whether a reservation's bed already heats: the plate is busy to every run (3.5). */
 function locked(state: SchedulerPrinterState): boolean {
   return state.kind === 'reserved' && state.preheatSentAt !== null;
@@ -82,27 +141,30 @@ function play(
       freeAt.set(printer.id, null);
     }
   }
-  // Busy printers are cleared by the visits their ends make together.
+  // Busy printers and those that wait for a person are cleared by the visits their ends make
+  // together, and choose from then on like the others (18.9).
   for (const locationId of new Set(input.printers.map((printer) => printer.locationId))) {
-    const busy = input.printers.filter(
-      (printer) =>
-        printer.locationId === locationId &&
-        (printer.state.kind === 'busy' || locked(printer.state)),
-    );
+    const cleared = input.printers.flatMap((printer): ReadyEntry[] => {
+      if (printer.locationId !== locationId) return [];
+      const { state } = printer;
+      if (state.kind === 'busy' || locked(state)) {
+        const readyAt = ms(engine.busyEnd(printer, input)) + printer.coolingS * MS;
+        return [{ id: printer.id, readyAt: new Date(readyAt), action: 'clear' }];
+      }
+      return waitsToStart(state)
+        ? [{ id: printer.id, readyAt: state.readyAt, action: 'clear' }]
+        : [];
+    });
     const visits = visitsFor({
       presence: input.presence.filter((stretch) => stretch.locationId === locationId),
       farmValues: input.farmValues,
       people: input.people,
-      ready: busy.map((printer) => ({
-        id: printer.id,
-        readyAt: new Date(ms(engine.busyEnd(printer, input)) + printer.coolingS * MS),
-        action: 'clear',
-      })),
+      ready: cleared,
       lastVisitAt: input.lastVisitAt[locationId] ?? null,
       now: input.now,
     });
-    for (const printer of busy) {
-      freeAt.set(printer.id, clearedAt(printer.id, visits)?.doneAt.getTime() ?? null);
+    for (const { id } of cleared) {
+      freeAt.set(id, clearedAt(id, visits)?.doneAt.getTime() ?? null);
     }
   }
 
@@ -195,9 +257,10 @@ function play(
 }
 
 /**
- * The farm plan step (scheduler spec 18.4). `base` holds the printers' own picks. `alternatives`
+ * The farm plan step (scheduler spec 18.4). `base` holds the printers' own picks. `levelOptions`
  * names, for every printer the step may move, the options that rank level with its pick, the
- * pick first. The step plays the farm forward under whole plans and moves printers to another of
+ * pick first; of those the step offers only plates that make no fewer parts per hour than the pick
+ * (18.9). The step plays the farm forward under whole plans and moves printers to another of
  * their alternatives while that lowers the plan's cost: first every printer that shares a plate
  * at once, then single printers. A reserved plate gives way only for the printer's minimum saving
  * (3.5). Returns `base` when no plan is cheaper.
@@ -206,15 +269,23 @@ export function farmPlan(
   input: SchedulerInput,
   options: DecideOptions,
   base: Decision[],
-  alternatives: ReadonlyMap<string, Option[]>,
+  levelOptions: ReadonlyMap<string, Option[]>,
   engine: FarmEngine,
 ): Decision[] {
+  const alternatives = noFewerParts(input, levelOptions);
   if (alternatives.size === 0) return base;
   const starts = base.filter((decision): decision is StartDecision => decision.kind === 'start');
   const now = ms(input.now);
+  // The plans are compared over the printers' own span (17.9): until the latest chain of two
+  // plates is cleared, so a short plate and the plate after it face a long plate and its successor,
+  // not a long plate cut at its first visit (18.9).
   const ends = starts
     .flatMap((decision) => [decision.chosen, ...(alternatives.get(decision.printerId) ?? [])])
-    .map((option) => (option.visitAt === null ? now + HORIZON_MS : ms(option.visitAt)));
+    .map((option) =>
+      option.visitAt === null
+        ? now + HORIZON_MS
+        : Math.max(ms(option.visitAt), option.spanEndsAt === null ? 0 : ms(option.spanEndsAt)),
+    );
   const spanEnd = Math.min(Math.max(...ends), now + HORIZON_MS);
 
   const own: Plan = new Map(
@@ -290,9 +361,10 @@ export function farmPlan(
   }
   if (keyOf(current) === keyOf(own)) return base;
 
-  const movable = new Map([...current].filter(([printerId]) => alternatives.has(printerId)));
+  // Every printer gets the plate of the plan that was played, also one the step did not move: its
+  // own choice may change once others took their plates from the demand.
   const proposals = new Map(starts.map((decision) => [decision.printerId, decision.chosen]));
-  return engine.decideEach(input, { ...options, prefer: movable }).map((decision): Decision => {
+  return engine.decideEach(input, { ...options, prefer: current }).map((decision): Decision => {
     if (decision.kind !== 'start') return decision;
     const proposal = proposals.get(decision.printerId);
     const moved = proposal !== undefined && proposal.plateId !== decision.chosen.plateId;

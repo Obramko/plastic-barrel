@@ -307,14 +307,19 @@ export function stateAt(farm: Farm, printerId: string, at: number): SchedulerPri
   const ended = ms(endedAt(run));
   if (ended === null || ended > at) {
     const start = ms(printStart(run));
-    const duration = farm.durationOf(run.version_id) ?? 0;
-    const endsAt = ended ?? (start ?? at) + duration * 1000;
+    const durationMs = (farm.durationOf(run.version_id) ?? 0) * 1000;
+    const paused = farm.conditionAt(printerId, 'paused', at);
+    // A paused print ends, as the printer reports it, the time it has left after now (H13).
+    const printedMs = start === null ? 0 : at - start - farm.pausedMs(printerId, start, at);
+    const endsAt = paused
+      ? at + Math.max(0, durationMs - printedMs)
+      : (ended ?? (start ?? at) + durationMs);
     return {
       kind: 'busy',
       endsAt: new Date(endsAt),
       plateId: farm.history.versions.find((v) => v.id === run.version_id)?.plate_id ?? null,
       parts: Object.keys((run.yields as Record<string, number>) ?? {}),
-      paused: farm.conditionAt(printerId, 'paused', at),
+      paused,
     };
   }
   const cleared = ms(farm.clearedAt(run));

@@ -88,7 +88,8 @@ approximation (`history/farm-at.ts` names each one where it is made):
 
 - printer modes, needs-check latches, queues, order priorities and quantities, filament links and
   colour maps are today's, not those of the moment;
-- a busy printer ends when its print really ended, as if every forecast were right;
+- a busy printer ends when its print really ended, as if every forecast were right; a paused one
+  ends its print time left after the moment, as the printer reports it;
 - a spool's weight is known only for a spool that later ran out mid-print; any other counts as
   enough;
 - a person's schedule counts from its last change, and everyone with a schedule may operate

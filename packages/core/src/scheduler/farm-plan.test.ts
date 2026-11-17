@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decide } from './decide.ts';
+import { busyEnd, decide } from './decide.ts';
 import { explain } from './explain.ts';
+import { farmPlan, partsPerHour } from './farm-plan.ts';
 import { dayFarm, MOUSE_X1, MOUSE_X3 } from './fixtures/day-farm.ts';
+import { CLIP_HANDLE, CLIP_X5, morningFarm } from './fixtures/morning-farm.ts';
 import { exampleTime } from './fixtures/worked-example.ts';
-import type { Decision, SchedulerInput, StartDecision } from './model.ts';
+import type { Decision, Option, SchedulerInput, StartDecision } from './model.ts';
 
 const start = (decision: Decision | undefined) => decision as StartDecision;
 const time = (at: Date) =>
@@ -50,10 +52,45 @@ describe('the farm plan (scheduler spec 18.4)', () => {
       expect(farmPlan?.savedS).toBeGreaterThan(0);
       expect(farmPlan?.visits).toBeLessThan(farmPlan?.visitsBefore ?? 0);
     }
+    // The plate of three makes more mice per hour than the plate of one it replaces (18.9).
+    const luna = input.printers[0] as SchedulerInput['printers'][0];
+    const own = start(decide(input, { farmPlan: false })[0]).chosen;
+    expect(partsPerHour(start(decisions[0]).chosen, luna, input)).toBeGreaterThan(
+      partsPerHour(own, luna, input),
+    );
     const lines = explain(decisions[0] as Decision, input, time);
     const note = start(decisions[0]).farmPlan;
     expect(lines).toContain(
       `chosen for the farm as a whole over Laser mouse x1: 0 visits until ${time(note?.until as Date)} instead of 2`,
+    );
+  });
+
+  it('gives every printer that starts the plate of the plan, also one it did not move', () => {
+    // Oscar is ready too, with the small bed's plate of three as its only work: nothing to move.
+    // Once the large beds took their plates from the demand, its own choice may change; the plan
+    // that was played keeps it where it was.
+    const input = farm(45);
+    input.printers = input.printers.map((p) =>
+      p.id === 'oscar' ? { ...p, state: { kind: 'ready' } } : p,
+    );
+    const preferred: Array<ReadonlyMap<string, string> | undefined> = [];
+    const engine = {
+      decideEach: (i: SchedulerInput, options: Parameters<typeof decide>[1] = {}) => {
+        preferred.push(options.prefer);
+        return decide(i, { ...options, farmPlan: false });
+      },
+      busyEnd,
+    };
+    const base = decide(input, { farmPlan: false });
+    const alternatives = new Map(
+      base.flatMap((d): Array<[string, Option[]]> => {
+        if (d.kind !== 'start' || d.printerId === 'oscar') return [];
+        return [[d.printerId, [d.chosen, ...d.passedOver.map((p) => p.option)]]];
+      }),
+    );
+    farmPlan(input, {}, base, alternatives, engine);
+    expect(preferred.at(-1)?.get('oscar')).toBe(
+      start(base.find((d) => d.printerId === 'oscar')).chosen.plateId,
     );
   });
 
@@ -141,5 +178,70 @@ describe('the farm plan (scheduler spec 18.4)', () => {
     const again = decide(reserved);
     expect(plates(again)).toEqual({ luna: 'mouse-x3', mittens: 'mouse-x3', tiger: 'mouse-x3' });
     expect(again.every((d) => start(d).replaces === null)).toBe(true);
+  });
+});
+
+describe('the morning of 17 November (scheduler spec 18.9)', () => {
+  const luna = (decisions: Decision[]) => start(decisions.find((d) => d.printerId === 'luna'));
+
+  it('Luna alone picks the plate of five clips', () => {
+    expect(luna(decide(morningFarm(), { farmPlan: false })).chosen.plateId).toBe(CLIP_X5.id);
+  });
+
+  it('counts parts per hour over pre-heat, print, cooling and the longest clear', () => {
+    const input = morningFarm();
+    const own = luna(decide(input, { farmPlan: false }));
+    const printer = input.printers.find((p) => p.id === 'luna') as SchedulerInput['printers'][0];
+    const handle = own.passedOver.find((p) => p.option.plateId === CLIP_HANDLE.id)?.option;
+    // Five clips in 10 + 50 + 1.5 minutes, a clip and a handle in 10 + 16 + 1.5.
+    expect(partsPerHour(own.chosen, printer, input)).toBeCloseTo(300 / 61.5);
+    expect(partsPerHour(handle as Option, printer, input)).toBeCloseTo(120 / 27.5);
+  });
+
+  it('counts the parts a plate makes, whatever the order still lacks', () => {
+    // One mouse is left: the plate of three still makes three, in 10 + 380 minutes.
+    const input = dayFarm({ mice: 1, visitCostMin: 45 });
+    const decision = start(decide(input, { farmPlan: false })[0]);
+    const x3 = [decision.chosen, ...decision.passedOver.map((p) => p.option)].find(
+      (o) => o.plateId === MOUSE_X3.id,
+    ) as Option;
+    const printer = input.printers[0] as SchedulerInput['printers'][0];
+    expect(partsPerHour(x3, printer, input)).toBeCloseTo(180 / 390);
+  });
+
+  it('the farm keeps the plate of five instead of a clip and a handle', () => {
+    const decision = luna(decide(morningFarm()));
+    expect(decision.chosen.plateId).toBe(CLIP_X5.id);
+    expect(decision.rule).not.toBe('farm_plan');
+    expect(decision.farmPlan).toBeNull();
+  });
+
+  it('plays the printers that wait to be cleared forward, and their plates share visits', () => {
+    // Oscar has half an hour left. Whiskers clears Mittens, Tiger, Simba and Nala on this walk,
+    // and they start plates of five that end with Luna's. Luna alone picks the clip and handle,
+    // whose plate after it ends with theirs too; the farm counts no visit for either plan and
+    // takes the plate of five for the idle time it saves.
+    const input = morningFarm();
+    const oscar = input.printers.find((p) => p.id === 'oscar') as SchedulerInput['printers'][0];
+    oscar.state = {
+      ...oscar.state,
+      endsAt: new Date(input.now.getTime() + 30 * 60_000),
+    } as typeof oscar.state;
+    expect(luna(decide(input, { farmPlan: false })).chosen.plateId).toBe(CLIP_HANDLE.id);
+    const decision = luna(decide(input));
+    expect(decision.chosen.plateId).toBe(CLIP_X5.id);
+    expect(decision.farmPlan).toMatchObject({ visits: 0, visitsBefore: 0 });
+  });
+
+  it("compares the plans over the printers' own span, not up to the first visit", () => {
+    const input = morningFarm();
+    const oscar = input.printers.find((p) => p.id === 'oscar') as SchedulerInput['printers'][0];
+    oscar.state = {
+      ...oscar.state,
+      endsAt: new Date(input.now.getTime() + 30 * 60_000),
+    } as typeof oscar.state;
+    const own = luna(decide(input, { farmPlan: false })).chosen;
+    const { farmPlan } = luna(decide(input));
+    expect(farmPlan?.until.getTime()).toBeGreaterThanOrEqual(own.spanEndsAt?.getTime() ?? Infinity);
   });
 });
