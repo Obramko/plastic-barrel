@@ -552,6 +552,8 @@ export class MoonrakerSim {
   #spoolmanDown = false;
   /** Whether the PAUSE macro turns the runout sensor off, as set by `setPauseMacroDisablesSensor`. */
   #pauseMacroDisablesSensor = false;
+  /** Whether a pause sets the nozzle to 0 first, as set by `setPauseMacroHeaterOff`. */
+  #pauseMacroHeaterOff = false;
   #lights: SimLightState | null = null;
   /** Messages that methods fail with, by method, as set by `fail`. */
   #failures = new Map<string, string>();
@@ -814,7 +816,7 @@ export class MoonrakerSim {
         print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
         virtual_sdcard: { progress: stop.file },
       });
-      this.setStatus({ print_stats: { state: 'paused' } });
+      this.setStatus(this.#pausing());
       return;
     }
     if (job.printedS >= job.lengthS) {
@@ -918,7 +920,7 @@ export class MoonrakerSim {
     if (this.#job === null || this.#objects.print_stats?.state !== 'printing') {
       throw new RpcError(400, 'Print is not printing');
     }
-    this.setStatus({ print_stats: { state: 'paused' } });
+    this.setStatus(this.#pausing());
     if (this.#pauseMacroDisablesSensor) this.setFilamentSensorEnabled(false);
   }
 
@@ -1285,9 +1287,25 @@ export class MoonrakerSim {
       !present && sensor?.enabled === true && this.#objects.print_stats?.state === 'printing';
     this.setStatus({
       [FILAMENT_SENSOR]: { filament_detected: present },
-      ...(runout ? { print_stats: { state: 'paused' } } : {}),
+      ...(runout ? this.#pausing() : {}),
     });
     if (runout && this.#pauseMacroDisablesSensor) this.setFilamentSensorEnabled(false);
+  }
+
+  /**
+   * Makes every pause set the nozzle's target to 0 before it pauses, as some printers' PAUSE and
+   * runout macros do (notifications plan H20).
+   */
+  setPauseMacroHeaterOff(on: boolean): void {
+    this.#pauseMacroHeaterOff = on;
+  }
+
+  /** What a pause changes besides the job's state: the nozzle, when the macro switches it off. */
+  #pausing(): ObjectState {
+    return {
+      ...(this.#pauseMacroHeaterOff ? { extruder: { target: 0 } } : {}),
+      print_stats: { state: 'paused' },
+    };
   }
 
   /**

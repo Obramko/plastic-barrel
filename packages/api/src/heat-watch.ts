@@ -35,6 +35,11 @@ export interface HeaterWrites {
     purpose: HeaterPurpose,
     by: HeaterActor | null,
   ): Promise<void>;
+  /**
+   * Stops following the farm's visit heat of one heater, for `reason`: the farm took it back, or the
+   * person replaced the spool and the heat is theirs. A row that already ended stays as it ended.
+   */
+  settle(printerId: string, heater: string, reason: 'taken_back' | 'spool_replaced'): Promise<void>;
 }
 
 export interface HeatWatchDeps {
@@ -140,6 +145,20 @@ export class HeatWatch implements HeaterWrites {
         this.#follow(before.id, { row, seen, job: before.snapshot.job.state });
       }
     }
+  }
+
+  async settle(
+    printerId: string,
+    heater: string,
+    reason: 'taken_back' | 'spool_replaced',
+  ): Promise<void> {
+    const list = this.#followed.get(printerId) ?? [];
+    for (const followed of [...list]) {
+      if (followed.row.heater !== heater || followed.row.purpose !== 'visit_prep') continue;
+      list.splice(list.indexOf(followed), 1);
+      await this.#deps.heaterActions.end(followed.row.id, this.#deps.clock.now(), reason);
+    }
+    if (list.length === 0) this.#followed.delete(printerId);
   }
 
   #follow(printerId: string, followed: Followed): void {

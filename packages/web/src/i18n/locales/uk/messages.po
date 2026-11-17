@@ -17886,6 +17886,15 @@ msgstr "друк продовжено"
 msgid "The print went on after a runout. Spool replaced?"
 msgstr "Друк продовжився після закінчення філаменту. Котушку замінено?"
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/warningText.ts
+msgid "The print went on while the farm cooled the nozzle back; the farm heated it again"
+msgstr "Друк продовжився, поки ферма повертала соплу попередню температуру; ферма знову його нагріла"
+
+#: src/features/printer/warningText.ts
+msgid "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
+msgstr "Друк продовжився, поки ферма повертала соплу попередню температуру; ферма знову нагріла його до {temperature} °C"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."

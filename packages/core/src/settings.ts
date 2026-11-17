@@ -225,6 +225,17 @@ export interface Settings {
    * `off` leaves it to the visit message. A person's own, with no farm value.
    */
   printFinishedInChat: OnOff;
+  /**
+   * Whether the farm lights the printers that wait for a person once they answer "I'm going" or
+   * start a visit (preparation spec 3); the person's own value, else the farm's.
+   */
+  visitLights: OnOff;
+  /**
+   * Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change
+   * for the person on the way, and takes the heat back if they do not come (preparation spec 4).
+   * Off until the owner switches it on: it heats hardware from afar.
+   */
+  visitNozzleHeat: OnOff;
   /** How often each printer's configuration files are backed up, in hours (spec 4.15). */
   configBackupIntervalH: number;
   /** How many versions of each configuration file the backups keep (spec 4.15). */
@@ -621,6 +632,7 @@ export type UserSettingKey =
   | 'visitCallGatherMin'
   | 'visitNextNearMin'
   | 'printFinishedInChat'
+  | 'visitLights'
   | 'shiftEndAskLeadMin'
   | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
@@ -666,6 +678,7 @@ export type PrinterSettingKey =
   | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
   | 'pausedHotNozzle'
+  | 'visitNozzleHeat'
   | BedSettingKey
   | 'swapThresholdMin'
   | 'swapStrategy'
@@ -864,6 +877,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'off',
     scopes: PERSONAL,
   },
+  visitLights: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: BOTH },
   hostTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 120 },
     default: 80,
@@ -940,6 +954,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'warn',
     scopes: CATALOG,
   },
+  visitNozzleHeat: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: CATALOG },
   displayStyleComputer: {
     type: { kind: 'choice', values: DISPLAY_STYLES },
     default: 'cards',

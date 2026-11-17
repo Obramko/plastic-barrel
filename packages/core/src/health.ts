@@ -24,7 +24,13 @@ export type WarningCondition =
    * A print has been paused for `leftOnWarnMin` with a nozzle still hot while nobody is on site
    * (notifications design 7.4); `value` is the nozzle's temperature.
    */
-  | 'paused_hot_nozzle';
+  | 'paused_hot_nozzle'
+  /**
+   * The farm set a paused nozzle back to the target it found before it heated it for a visit, and
+   * the print was running by then (preparation spec 4.3); the farm heated it again at once.
+   * `subject` is the heater, `value` the temperature it set again.
+   */
+  | 'nozzle_reset_while_printing';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -40,7 +46,8 @@ export type WarningSource =
   | 'bed'
   | 'light'
   | 'spoolman'
-  | 'idle';
+  | 'idle'
+  | 'visit';
 
 export interface PrinterWarning {
   condition: WarningCondition;
@@ -264,6 +271,15 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
   paused_hot_nozzle: {
     severity: 'warning',
     source: 'idle',
+    notifies: true,
+    quiet: false,
+    shown: true,
+  },
+  // The farm opens it after it took its visit heat back from a print that ran by then
+  // (`nozzleResetWhilePrinting`) and closes it when the job ends. It notifies once when it opens.
+  nozzle_reset_while_printing: {
+    severity: 'warning',
+    source: 'visit',
     notifies: true,
     quiet: false,
     shown: true,

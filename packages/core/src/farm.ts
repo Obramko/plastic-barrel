@@ -55,6 +55,7 @@ import {
   type FarmNotification,
   type HoldNotice,
   type NotificationKind,
+  type OnMyWayChange,
   type PauseChangeNotice,
   type PrinterLocation,
   type PrinterPhoto,
@@ -1089,6 +1090,59 @@ export class FarmRuntime {
   }
 
   /**
+   * Opens the warning that the farm took its visit heat back from a nozzle while the print was
+   * already running again, and heated it to `targetC` once more (preparation spec 4.3). It notifies
+   * once; it closes when the job ends.
+   */
+  async nozzleResetWhilePrinting(
+    printerId: string,
+    heater: string,
+    targetC: number,
+  ): Promise<void> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return;
+    await this.#runExclusive(printerId, async () => {
+      const condition = 'nozzle_reset_while_printing';
+      if (entry.warnings.list().some((warning) => warning.condition === condition)) return;
+      const warning: PrinterWarning = {
+        condition,
+        subject: heater,
+        severity: WARNING_CONDITIONS[condition].severity,
+        message: null,
+        value: targetC,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(
+          entry.printer.id,
+          warning,
+          this.#deps.clock.now(),
+        );
+        entry.warnings.open(warning, id, this.#deps.clock.now());
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return;
+      }
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', condition);
+    });
+  }
+
+  /** Closes the warning of a nozzle the farm heated again once the job it was about has ended. */
+  async #closeNozzleReset(entry: Entry): Promise<void> {
+    const open = entry.warnings
+      .list()
+      .find((warning) => warning.condition === 'nozzle_reset_while_printing');
+    const job = entry.snapshot.job.state;
+    if (open === undefined || job === 'printing' || job === 'paused') return;
+    entry.warnings.close('nozzle_reset_while_printing', open.subject);
+    try {
+      await this.#deps.store.clearWarning(open.id, this.#deps.clock.now());
+    } catch (error) {
+      this.#hookError(error, 'printer-log');
+    }
+  }
+
+  /**
    * Re-reads one printer from storage after it was created, changed or deleted. Storage is read only
    * after the old adapter has stopped and its queue has drained, so no change made meanwhile is lost.
    * A printer that waits for a person keeps waiting since the same time; a printer gone from storage
@@ -1951,7 +2005,10 @@ export class FarmRuntime {
             : request.setBy,
       });
       this.#onMyWay.set(locationId, way);
-      await this.#publishOnMyWay(locationId);
+      await this.#publishOnMyWay(
+        locationId,
+        previous === undefined ? null : { reason: 'replaced', userId: previous.userId },
+      );
       return way;
     });
   }
@@ -2002,13 +2059,13 @@ export class FarmRuntime {
     await this.#deps.store.endOnMyWay(way.id, { endedAt: at, reason, remindsAgain: again });
     this.#onMyWay.delete(locationId);
     if (again) this.#lastMissedAt.set(locationId, at);
-    await this.#publishOnMyWay(locationId);
+    await this.#publishOnMyWay(locationId, { reason, userId: way.userId });
   }
 
-  async #publishOnMyWay(locationId: string): Promise<void> {
+  async #publishOnMyWay(locationId: string, ended: OnMyWayChange['ended'] = null): Promise<void> {
     await callSafely(
       this.#deps.hooks.onMyWayChanged,
-      { locationId, onMyWay: this.onMyWay(locationId) },
+      { locationId, onMyWay: this.onMyWay(locationId), ended },
       (error, tap) => this.#hookError(error, tap),
     );
   }
@@ -2760,6 +2817,7 @@ export class FarmRuntime {
     if (!entry.retired) {
       await this.#stepLeftOn(entry);
       await this.#stepPausedHeat(entry);
+      await this.#closeNozzleReset(entry);
     }
     await this.#publish(entry);
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);

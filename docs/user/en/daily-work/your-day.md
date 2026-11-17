@@ -96,6 +96,31 @@ back within two minutes reminds nobody.
 Only one person is on the way at a time. If someone else presses **I'm going** after you, they take
 over. Your visit counts as done as soon as anyone clears a plate or checks a printer at the farm.
 
+### The farm gets ready for you
+
+Once you press **I'm going**, the farm turns on the lights of the printers that wait for you: a plate
+to clear, a check, a paused print. Printers that are still printing stay dark, so the light shows you
+where to go. A printer that starts to wait while you are on your way gets its light then. A light that
+someone watches through a camera, or one set to off by hand, is left as it is.
+
+If the farm owner switched on nozzle heating, the farm also heats the nozzle of a print that paused
+because the filament ran out, jammed or has to be changed. It heats to the temperature the print's file
+gives that filament, or to what the print ran at when the file does not say. Tiger runs out of filament,
+its runout macro switches the nozzle off, and you press **I'm going**: by the time you reach Tiger its
+nozzle is back at 220 °C. A pause without a known cause is never heated, since someone may be working
+at the nozzle. The bed is never heated.
+
+As you work, each printer you are done with drops out: its light goes off two minutes after you
+cleared its plate, checked it or replaced its spool. The rest ends ten minutes after the last thing
+you did at the farm. Then the farm sets every nozzle it heated back to what it was, but only while the
+print is still paused and nobody has changed the temperature since. Once you replace a spool, the
+heat of that printer is yours and the farm leaves it alone.
+
+If you press **Not going**, or your 30 minutes run out before you did anything, the lights go off and
+the heat goes back at once. If someone takes over, the farm keeps everything ready for them. Clearing a
+plate or checking a printer without pressing **I'm going** starts the same, so the rest of the farm
+is ready while you walk round.
+
 Saying "I'm going" needs the `printers.operate` permission; operators and admins have it.
 
 ## Walk the farm

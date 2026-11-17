@@ -1008,9 +1008,9 @@ the location, whichever is earlier.
   a camera page stays on and a light in manual `off` stays off.
 - **R22. The 2 minutes before a light goes off** are a delayed `release` of the visit's lease on that
   printer, not a per-lease grace.
-- **R23. A nozzle write** is `MoonrakerDispatcher.setNozzle(printerId, tool, targetC)`, through `#writer`
-  and the adapter's `setHeaterTargets` (the present `setBedTargets` renamed, with `setBedTargets` kept as a
-  thin alias until its callers move). Never `heatersOff` here.
+- **R23. A nozzle write** is `MoonrakerDispatcher.setNozzle(printerId, heater, targetC)`, through
+  `#writer` and the adapter's `setHeaterTarget`, which printer control added (refreshed on 17 November;
+  the rename of `setBedTargets` this ruling first asked for is no longer needed). Never `heatersOff` here.
 - **R24. Every heater write is recorded.** A table `heater_actions` holds one row per command to one
   heater, from the farm or from a person, so a restart in the middle of a visit still knows what to set
   back and the farm gathers how long its heaters take: `id uuid` primary key; `printer_id uuid null`
@@ -1118,31 +1118,69 @@ the location, whichever is earlier.
 
 ## Phase 8: Visit preparation
 
+**Refreshed on 17 November 2026 against `0aa3003e`.** Phases 3 and 7 and F196 are in `main`; what they
+changed for this phase:
+
+- The visit's call is `VisitCalls` (`packages/api/src/visit-calls.ts`), wired in `startVisitCalls` of
+  `packages/api/src/app.ts`; its `waiting` callback lists a location's printers that wait for a person now
+  (`readyEntriesOf` with the print blocks in force). The feed is `packages/api/src/routes/visit-messages.ts`
+  (`VisitMessageOut.printers`); the extensions render it through `VisitMessages` in
+  `packages/channel-kit/src/visit-messages.ts` with the texts of `packages/channel-kit/src/messages.ts`.
+  `packages/ext-telegram` holds no visit texts any more.
+- "I'm going" is `FarmRuntime.goOnMyWay`; an answer by another person ends the previous one with `replaced`
+  and publishes only the new one, so a takeover already reaches `onMyWayChanged` as one answer giving way to
+  another. A cancel, a timeout and a visit all publish `onMyWay: null`, which a listener cannot tell apart:
+  R27 still holds. F196 ends the answer as a `visit` through `FarmRuntime.visitDone` once the call has
+  nothing left; preparation outlives it (P2).
+- R24 is built: `heater_actions`, `HeaterActionRepository` (`packages/db/src/heater-actions.ts`) and
+  `HeatWatch` (`packages/api/src/heat-watch.ts`), which ends a followed row as soon as the heater reaches its
+  target. A `visit_prep` row is therefore usually closed long before its heat is taken back, so `open()`
+  cannot tell a restart what to set back (see 8.3).
+- R26 and 7.1 are built: `longestTarget(run, tool)` and `toolOfHeater` in
+  `packages/core/src/printing/run.ts`, `VersionSlot.nozzleC`; a version is also the `PauseChangePlan` that
+  `nextChangeSlot` and `printingSlot` take.
+- Printer control (F171) added `PrinterAdapter.setHeaterTarget(heater, targetC)`, a `set_heater` step
+  through the write guard. **R23 now uses it**: no `setHeaterTargets`, no rename of `setBedTargets`.
+- `onMyWayTimeoutMin` (farm, 30) is the longest an answer holds. No migration is needed by this phase.
+
+The phase ships as two pull requests: 8.1 to 8.4 (the rules, the light lease, the nozzle and the service,
+with the user documentation of what the farm does), then 8.5 (the nozzle in the message, the two switches
+on screen, their documentation and shots).
+
 ### Task 8.1: Preparation as rules
 
 **Files:**
 - Create: `packages/core/src/visit-prep.ts`, `packages/core/src/visit-prep.test.ts`
-- Modify: `packages/core/src/settings.ts` (`visitLights` `on`/`off` default `on`, `BOTH`; `visitNozzleHeat`
-  `on`/`off` default `off`, `CATALOG`; both added to `UserSettingKey` or `PrinterSettingKey` and to the four
-  lists in `packages/api/src/routes/settings.ts`), `packages/core/src/index.ts`
+- Modify: `packages/core/src/settings.ts` (`visitLights` `on`/`off` default `on`, `BOTH`, in
+  `UserSettingKey`; `visitNozzleHeat` `on`/`off` default `off`, `CATALOG`, in `PrinterSettingKey`), the
+  lists of `packages/api/src/routes/settings.ts`, `packages/core/src/index.ts`
 
 **Interfaces:**
 - Produces:
   - `PREP_IDLE_END_S = 600`, `LIGHT_OFF_AFTER_S = 120`, `NOZZLE_SPREAD_C = 15`;
-  - `prepPrinters(visit: Visit): string[]`: the printers with a plate, a spool change, a pause or a check
-    (P3);
-  - `heatable(view: PrinterView): { tool: number } | null` (P4.1, R25, R28): a filament cause, a known tool,
-    a nozzle target below the printing temperature;
+  - `prepPrinters(views, now, options: { blocks, blockedPrintsCall }): string[]` (P3): the printers that
+    wait for a person now (a plate, a pause, a check), in service, with the print blocks applied as the
+    call applies them. A printer still printing is left dark until it waits; a printer that begins to
+    wait during preparation joins it then. The service takes out the printers whose work is done;
+  - `nozzleHeat(view, run, version): { heater: string; targetC: number } | null` (P4.1, P4.2, R25,
+    R28): only for a pause whose cause is `runout`, `jam` or `filament_change`; the heater is the active
+    tool's (the only nozzle when the printer does not say); the file's temperature is the slot's of
+    `nextChangeSlot` for a filament change and of `printingSlot` otherwise; null as well when the target
+    already reaches the temperature. **Departure:** R25
+    names the tool of `nextChangeSlot`; a change at a pause loads the nozzle that prints, so the active
+    tool is heated and the next slot only gives the file's temperature;
   - `nozzleTarget(fileC: number | null, heldC: number | null): number | null` (P4.2);
-  - `heatBack(input: { stillPaused: boolean; targetNow: number; setC: number; foundC: number; spoolReplaced:
-    boolean; came: boolean; ended: 'answer_gone' | 'visit_over' | 'resumed' }): number | null`: the target to
-    set, or null for nothing (P4.3).
+  - `heatBack(input: { samePause: boolean; targetNow: number; setC: number; foundC: number;
+    spoolReplaced: boolean }): number | null` (P4.3): `foundC` only while the job is paused in the pause
+    the farm heated, the target is exactly `setC` and no spool was replaced since; null for nothing.
+    "Which row of P4.3" only decides *when* the service asks, so it is not an input.
 
 - [ ] **Step 1: Write the failing tests,** one per rule: `a runout heats`, `a jam heats`, `a filament change
-  heats the next slot's tool`, `a pause without a cause never heats`, `a target already at 220 is left
-  alone`, `file 220 and held 240 give 220`, `file 230 and held 225 give 230`, `only held gives held`,
-  `neither gives null`, `the four rows of P4.3`, `a target someone changed is left alone`, `a printer that
-  prints is never cooled`.
+  heats the active tool with the next slot's temperature`, `a pause without a cause never heats`, `a
+  printer that prints is never heated`, `file 220 and held 240 give 220`, `file 230 and held 225 give 230`,
+  `only held gives held`, `neither gives null`, `the four rows of P4.3`, `a target someone changed is left
+  alone`, `a later pause is not the pause the farm heated`, `printing printers stay dark`, `a blocked plate
+  is left out, a blocked pause is not`, `out of service is left out`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/core/src/visit-prep.test.ts`; expected FAIL.
 - [ ] **Step 3: Implement.** "File 230 and held 225" differ by 5 °C, under 15, so the file's value is
   used; the lower one wins only past 15 °C (P4.2).
@@ -1152,12 +1190,18 @@ the location, whichever is earlier.
 ### Task 8.2: A lease on a printer's lights
 
 **Files:**
-- Modify: `packages/core/src/light/service.ts` (`openPrinterLease`, its `renew`), `packages/api/src/lights.ts`
-- Test: `packages/core/src/light/service.test.ts`, `packages/api/src/camera-light.e2e.test.ts`
+- Modify: `packages/core/src/light/service.ts` (`openPrinterLease`)
+- Test: `packages/core/src/light/service.test.ts`
+
+**Interfaces:**
+- Produces: `LightService.openPrinterLease({ printerId, purpose, auto }): PrinterLightLease`, with
+  `renew(auto)` (the printer's lights as they are now, own and shared, and the `auto` given) and
+  `release()`; holder `{ kind: 'system', purpose }`, no idle limit. The caller renews it within the
+  engine's 45 seconds.
 
 - [ ] **Step 1: Write the failing tests:** `a printer lease lights the printer's own light and its shared
   light`, `releasing it leaves a light someone watches from a camera on`, `a light in manual off stays off`,
-  `auto false lights nothing`, `renew picks up a light added to the printer`.
+  `auto false lights nothing`, `renew picks up a light added to the printer`, `a lease not renewed ends`.
 - [ ] **Step 2: Run**; expected FAIL.
 - [ ] **Step 3: Implement** R21.
 - [ ] **Step 4: Run**; expected PASS.
@@ -1166,52 +1210,70 @@ the location, whichever is earlier.
 ### Task 8.3: Setting and taking back a nozzle target
 
 **Files:**
-- Modify: `packages/core/src/adapter.ts` (`setHeaterTargets`), `packages/adapter-moonraker/src/adapter.ts`,
-  `packages/api/src/dispatcher.ts` (`setNozzle`, `takeNozzleBack`), `packages/moonraker-sim/src/sim.ts` (a
-  pause macro that sets the nozzle to 0 before it pauses, `setPauseMacroHeaterOff(on)`), `docs/schema.md`
-- Test: `packages/adapter-moonraker/src/adapter.test.ts`, `packages/api/src/dispatcher.test.ts`,
-  `packages/moonraker-sim/src/sim.test.ts`
+- Modify: `packages/api/src/dispatcher.ts` (`setNozzle`, `takeNozzleBack`, the check after a take back),
+  `packages/api/src/heat-watch.ts` (`settle`), `packages/db/src/heater-actions.ts` (`prepHeats`),
+  `packages/core/src/health.ts`, `packages/core/src/farm.ts` and the lists of warning conditions (the
+  warning `nozzle_reset_while_printing`), `packages/moonraker-sim/src/sim.ts` (`setPauseMacroHeaterOff`)
+- Test: `packages/api/src/dispatcher.test.ts` or an e2e test on the simulator,
+  `packages/db/src/heater-actions.test.ts`, `packages/moonraker-sim/src/sim.test.ts`
 
 **Interfaces:**
-- Produces: `setNozzle(printerId, tool, targetC, purpose: 'visit_prep' | 'take_back'): Promise<void>`
-  (writes, and records a `heater_actions` row with the target it found, R24); `takeNozzleBack(heatId): Promise<'set' | 'left'>` (reads the view again; sets `found_c` only while
-  the job is paused and the target is exactly `set_c`); a check on the next snapshots that a printer printing
-  with a nozzle target of 0 after `takeNozzleBack` gets the printing temperature at once and a
-  `printer_warning` `nozzle_reset_while_printing`.
+- Produces:
+  - `MoonrakerDispatcher.setNozzle(printerId, heater, targetC): Promise<PrepHeat>` through `#writer` and
+    `setHeaterTarget`, recorded with purpose `visit_prep` (R23, R24); `PrepHeat` is `{ printerId, heater,
+    setC, foundC, setAt }`;
+  - `takeNozzleBack(heat: PrepHeat, spoolReplaced: boolean): Promise<'set' | 'left' | 'later'>`
+    (`later` for a printer that is away, taken back once it returns): reads the view
+    again and sets `foundC` with purpose `take_back` only as `heatBack` allows; never `heatersOff`. For the
+    next 2 minutes a snapshot that shows the printer printing with that nozzle at 0 sets `setC` again at
+    once and opens the warning `nozzle_reset_while_printing` (P4.3; it closes when the job ends);
+  - `HeatWatch.settle(printerId, heater, reason)` ends a followed row with `taken_back` or
+    `spool_replaced` rather than `changed`;
+  - `HeaterActionRepository.prepHeats(since): Promise<HeaterAction[]>`: the `visit_prep` rows since then
+    with no later `take_back` row on the same heater. This is how a restart finds what to set back: the
+    farm's own rows end at `reached`, long before the take back. "The pause the farm heated" is checked
+    against the printer's `waitingSince`, which a pause keeps across a restart, so a row from an older
+    pause is never taken back.
 
 - [ ] **Step 1: Write the failing tests** on the simulator: `Tiger's runout macro sets 0 and pauses, the farm
   sets 220`, `the farm never sends TURN_OFF_HEATERS here`, `a write to a printer outside
   PB_PRINT_WRITE_HOSTS is refused`, `taking back sets 0 while paused and still 220`, `taking back leaves 235
   that a person set`, `taking back leaves a printer that resumed`, `a print at 0 after the command is heated
-  again and warned of`, `a restart between heating and taking back still takes it back`.
+  again and warned of`, `prepHeats leaves out a row taken back`.
 - [ ] **Step 2: Run**; expected FAIL.
 - [ ] **Step 3: Implement** R23, R24.
-- [ ] **Step 4: Run**; expected PASS. `pnpm docs:schema`.
+- [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat: heat a paused nozzle and take the heat back safely`
 
 ### Task 8.4: Preparing the farm for the person on the way
 
 **Files:**
-- Create: `packages/api/src/visit-prep.ts`, `packages/api/src/visit-prep.test.ts`
+- Create: `packages/api/src/visit-prep.ts`, `packages/api/src/visit-prep.test.ts`, an e2e test on the
+  simulator
 - Modify: `packages/core/src/hooks.ts` and `packages/core/src/farm.ts` (`OnMyWayChange.ended`, R27),
-  `packages/api/src/app.ts`, `packages/api/src/events.ts` if the change shows in the stream
+  `packages/api/src/app.ts`
 
 **Interfaces:**
-- Consumes: 8.1 to 8.3, `VisitCalls` (3.2), `actionRecorded` (1.1), `spoolReplaced`, `plateCleared`,
-  `onMyWayChanged`.
-- Produces: `class VisitPreparation { start(); stop() }`, one preparation per location at a time: it starts
-  on an answer `going` (not `postponed`) or on the first `farm_actions` row of a person without an answer
-  (P1), leases each printer's lights, heats each heatable nozzle when `visitNozzleHeat` is on for that
-  printer, and lets each printer go as its work is done (P2), the rest 10 minutes after the last action or
-  when the answer is taken back or runs out.
+- Consumes: 8.1 to 8.3, `actionRecorded`, `onMyWayChanged`, `printerUpdated`.
+- Produces: `class VisitPreparation { restore(); stop(); idle(); heating(printerId): number | null }`, one
+  preparation per location at a time. It starts on an answer `going` (not `postponed`) or on the first
+  `plate_cleared` or `check_confirmed` without an answer (P1); it leases the lights of each printer of
+  `prepPrinters` with the `visitLights` of the person (the farm's for a clear from the printer's screen),
+  heats each nozzle `heatSlot` allows when `visitNozzleHeat` is on for that printer, and lets each printer
+  go once an action is recorded on it or it stops waiting, its light two minutes later (P2, R22). The rest
+  ends 10 minutes after the last action, or at once when the answer is cancelled, runs out or turns into a
+  postponed one with no action yet. A takeover carries it on for the new person. After a restart it starts
+  again from the open answer and the last action, and takes back at once every heat of `prepHeats` that no
+  preparation holds.
 
 - [ ] **Step 1: Write the failing tests** with a fixed `Clock` and the simulator: `Ann's I'm going lights
   Mittens, Socks and Tiger and not Luna that prints`, `Tiger's nozzle heats to 220 from the version`,
   `postponing starts nothing`, `a first clear without an answer starts preparation`, `Bob taking over keeps
   it running`, `Mittens' light goes off two minutes after its plate is cleared`, `the rest ends ten
-  minutes after the last action`, `cancelling sets Tiger back to 0`, `spool replaced leaves the heat to the
-  person`, `a clear from the printer's screen uses the farm's settings`, `visitNozzleHeat off heats
-  nothing`, `visitLights off for Ann lights nothing`.
+  minutes after the last action`, `cancelling sets Tiger back to 0 and puts the lights out`, `spool replaced
+  leaves the heat to the person`, `a clear from the printer's screen uses the farm's settings`,
+  `visitNozzleHeat off heats nothing`, `visitLights off for Ann lights nothing`, `a restart in the middle
+  still takes the heat back`.
 - [ ] **Step 2: Run**; expected FAIL.
 - [ ] **Step 3: Implement** R27.
 - [ ] **Step 4: Run**; expected PASS.
@@ -1220,11 +1282,12 @@ the location, whichever is earlier.
 ### Task 8.5: The nozzle in the visit message and the two switches on screen
 
 **Files:**
-- Modify: `packages/api/src/visit-calls.ts` and `routes/visit-messages.ts` (`nozzle: { printer; targetC:
-  number }`, only for a nozzle the farm heats; the owner ruled that a nozzle it cannot heat gets no line,
-  where the preparation spec's section 5 says "nozzle is cold"), `packages/ext-telegram/src/visit-messages.ts`,
-  `messages.ts`, `packages/web/src/features/settings/MySettings.tsx` and `FarmSettingsView.tsx`
-  (`visitLights`), the printer settings section that holds catalog values (`visitNozzleHeat`)
+- Modify: `packages/api/src/routes/visit-messages.ts` (`printers[].nozzleC: number | null`, only for a
+  nozzle the farm heats; the owner ruled that a nozzle it cannot heat gets no line, where the preparation
+  spec's section 5 says "nozzle is cold"), `packages/channel-kit/src/visit-messages.ts`,
+  `packages/channel-kit/src/messages.ts`, the web settings that hold `visitCallGatherMin` (`visitLights`,
+  farm and personal) and the printer settings section that holds catalog values such as
+  `pausedHotNozzle` (`visitNozzleHeat`), `docs/user/` in both languages
 - Test: their tests
 
 - [ ] **Step 1: Write the failing tests:** `Tiger: change the spool, nozzle heating to 220 °C`, `a printer

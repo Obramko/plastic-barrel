@@ -4450,7 +4450,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -20847,7 +20847,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -21162,7 +21162,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -21470,7 +21470,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -27284,6 +27284,11 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -27317,6 +27322,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -27718,6 +27728,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat?: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights?: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
@@ -27881,6 +27896,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -27914,6 +27934,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -28427,6 +28452,11 @@ export interface paths {
                         visitNextNearMin?: number | null;
                         /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                         visitCallTurnMin?: number | null;
+                        /**
+                         * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                         * @enum {string|null}
+                         */
+                        visitLights?: "on" | "off" | null;
                         /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                         shiftEndAskLeadMin?: number | null;
                         /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -28460,6 +28490,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         pausedHotNozzle?: "warn" | "off" | null;
+                        /**
+                         * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                         * @enum {string|null}
+                         */
+                        visitNozzleHeat?: "on" | "off" | null;
                         /**
                          * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                          * @enum {string|null}
@@ -28871,6 +28906,11 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -28904,6 +28944,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -29305,6 +29350,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat?: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights?: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
@@ -29468,6 +29518,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -29501,6 +29556,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -29986,6 +30046,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         printFinishedInChat?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                         * @enum {string|null}
+                         */
+                        visitLights?: "on" | "off" | null;
                         /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                         shiftEndAskLeadMin?: number | null;
                         /**
@@ -30149,6 +30214,11 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -30182,6 +30252,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -30583,6 +30658,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat?: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights?: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
@@ -30746,6 +30826,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printFinishedInChat: "on" | "off";
+                                /**
+                                 * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
+                                 * @enum {string}
+                                 */
+                                visitLights: "on" | "off";
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
@@ -30779,6 +30864,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 pausedHotNozzle: "warn" | "off";
+                                /**
+                                 * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.
+                                 * @enum {string}
+                                 */
+                                visitNozzleHeat: "on" | "off";
                                 /**
                                  * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
                                  * @enum {string}
@@ -31655,6 +31745,24 @@ export interface paths {
                                 model: ("warn" | "off") | null;
                                 profile: ("warn" | "off") | null;
                                 printer: ("warn" | "off") | null;
+                            };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
                             };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
@@ -32558,6 +32666,11 @@ export interface paths {
                          */
                         pausedHotNozzle?: "warn" | "off" | null;
                         /**
+                         * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        visitNozzleHeat?: "on" | "off" | null;
+                        /**
                          * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
@@ -32848,6 +32961,24 @@ export interface paths {
                                 model: ("warn" | "off") | null;
                                 profile: ("warn" | "off") | null;
                                 printer: ("warn" | "off") | null;
+                            };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
                             };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
@@ -33854,6 +33985,22 @@ export interface paths {
                                 farm: "warn" | "off";
                                 model: ("warn" | "off") | null;
                             };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
                                 /**
@@ -34567,6 +34714,11 @@ export interface paths {
                          */
                         pausedHotNozzle?: "warn" | "off" | null;
                         /**
+                         * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        visitNozzleHeat?: "on" | "off" | null;
+                        /**
                          * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
@@ -34832,6 +34984,22 @@ export interface paths {
                                  */
                                 farm: "warn" | "off";
                                 model: ("warn" | "off") | null;
+                            };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
                             };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
@@ -35657,6 +35825,23 @@ export interface paths {
                                 model: ("warn" | "off") | null;
                                 profile: ("warn" | "off") | null;
                             };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
                                 /**
@@ -36443,6 +36628,11 @@ export interface paths {
                          */
                         pausedHotNozzle?: "warn" | "off" | null;
                         /**
+                         * @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        visitNozzleHeat?: "on" | "off" | null;
+                        /**
                          * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
@@ -36716,6 +36906,23 @@ export interface paths {
                                 farm: "warn" | "off";
                                 model: ("warn" | "off") | null;
                                 profile: ("warn" | "off") | null;
+                            };
+                            /** @description Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar. */
+                            visitNozzleHeat: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
                             };
                             /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
                             bedCheck: {
@@ -38986,7 +39193,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -39249,7 +39456,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -39556,7 +39763,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -39896,7 +40103,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -40111,10 +40318,10 @@ export interface paths {
                              */
                             id: string;
                             /**
-                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). `print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, `filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, `config_saved`, `macro` and `fan_set` are what a person did to the printer from the farm, named in `subject`; `message` says what was sent (such as `X +10` for a move, the macro for `macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one person within a minute extend one entry. A command the printer refused has `failed` and its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the screws out of tolerance with their turns and ends with the bed temperature (`front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base screw in mm.
+                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `nozzle_reset_while_printing` is a nozzle the farm had heated for a person on the way and set back while the print was already running again; the farm heated it once more to `value` °C. `subject` is the heater. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). `print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, `filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, `config_saved`, `macro` and `fan_set` are what a person did to the printer from the farm, named in `subject`; `message` says what was sent (such as `X +10` for a move, the macro for `macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one person within a minute extend one entry. A command the printer refused has `failed` and its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the screws out of tolerance with their turns and ends with the bed temperature (`front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base screw in mm.
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted" | "print_paused" | "print_cancelled" | "homed" | "moved" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted" | "print_paused" | "print_cancelled" | "homed" | "moved" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";
@@ -40686,7 +40893,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -41016,7 +41223,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -41295,7 +41502,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -41577,7 +41784,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -41859,7 +42066,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -42139,7 +42346,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -42431,7 +42638,7 @@ export interface paths {
                                      * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                      * @enum {string}
                                      */
-                                    condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                    condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                     subject: string | null;
                                     severity: "warning" | "critical";
                                     message: string | null;
@@ -43024,7 +43231,7 @@ export interface paths {
                                      * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                      * @enum {string}
                                      */
-                                    condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                    condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                     subject: string | null;
                                     severity: "warning" | "critical";
                                     message: string | null;
@@ -43376,7 +43583,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -43713,7 +43920,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -47110,7 +47317,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;

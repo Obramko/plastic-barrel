@@ -113,6 +113,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return temperature === null
           ? t`Paused for a long time, the nozzle is still hot`
           : t`Paused for a long time, the nozzle is still at ${temperature} °C`;
+      case 'nozzle_reset_while_printing':
+        return temperature === null
+          ? t`The print went on while the farm cooled the nozzle back; the farm heated it again`
+          : t`The print went on while the farm cooled the nozzle back; the farm heated it to ${temperature} °C again`;
       case 'light_command':
         return t`Light: ${subject}`;
       case 'start_over_budget':

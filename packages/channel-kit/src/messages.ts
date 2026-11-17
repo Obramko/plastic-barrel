@@ -908,6 +908,8 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     spoolman_mismatch: 'the printer uses another Spoolman than the farm',
     left_on: 'no print, but a heater or the motors are on',
     paused_hot_nozzle: 'paused for a long time, the nozzle is still hot',
+    nozzle_reset_while_printing:
+      'the print went on while the farm cooled the nozzle back; the farm heated it again',
   },
   uk: {
     host_under_voltage: 'низька напруга живлення плати хоста',
@@ -923,6 +925,8 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     spoolman_mismatch: 'принтер використовує інший Spoolman, ніж ферма',
     left_on: 'немає друку, але ввімкнено нагрівач або мотори',
     paused_hot_nozzle: 'довго на паузі, сопло досі гаряче',
+    nozzle_reset_while_printing:
+      'друк продовжився, поки ферма повертала соплу попередню температуру; ферма знову його нагріла',
   },
 };
 

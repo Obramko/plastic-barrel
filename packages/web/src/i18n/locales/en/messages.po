@@ -17886,6 +17886,15 @@ msgstr "the print resumed"
 msgid "The print went on after a runout. Spool replaced?"
 msgstr "The print went on after a runout. Spool replaced?"
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/warningText.ts
+msgid "The print went on while the farm cooled the nozzle back; the farm heated it again"
+msgstr "The print went on while the farm cooled the nozzle back; the farm heated it again"
+
+#: src/features/printer/warningText.ts
+msgid "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
+msgstr "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."

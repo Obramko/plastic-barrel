@@ -98,4 +98,43 @@ describe('HeaterActionRepository', () => {
     expect(row).toMatchObject({ endedAt: at('08:00'), endReason: null, reachedAt: null });
     expect((await actions.open()).map((open) => open.id)).not.toContain(row.id);
   });
+
+  it('lists the visit heats not taken back yet, whether or not they reached their target', async () => {
+    const nozzle = { heater: 'extruder', heaterKind: 'nozzle' as const, foundC: 0, actualC: 30 };
+    const reached = await actions.record(
+      preheat({ ...nozzle, purpose: 'visit_prep', setC: 220, setAt: at('10:00') }),
+    );
+    await actions.end(reached.id, at('10:02'), 'reached');
+    const second = await actions.record(
+      preheat({
+        ...nozzle,
+        heater: 'extruder1',
+        purpose: 'visit_prep',
+        setC: 230,
+        setAt: at('10:00'),
+      }),
+    );
+    // Taken back: a later take_back row of the same heater.
+    await actions.record(
+      preheat({
+        ...nozzle,
+        heater: 'extruder1',
+        purpose: 'take_back',
+        foundC: 230,
+        setC: 0,
+        setAt: at('10:20'),
+        endedAt: at('10:20'),
+      }),
+    );
+    // Older than asked for.
+    await actions.record(
+      preheat({ ...nozzle, purpose: 'visit_prep', setC: 215, setAt: at('06:00') }),
+    );
+    // A person's command is no visit heat.
+    await actions.record(preheat({ ...nozzle, purpose: 'person', setC: 240, setAt: at('10:05') }));
+
+    const heats = await actions.prepHeats(at('09:00'));
+    expect(heats.map((heat) => heat.id)).toEqual([reached.id]);
+    expect(heats.map((heat) => heat.id)).not.toContain(second.id);
+  });
 });

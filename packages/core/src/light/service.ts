@@ -102,6 +102,17 @@ export interface CameraLease {
   active: boolean;
 }
 
+/**
+ * A lease the server holds on every light of one printer, own and shared, with no camera named
+ * (notifications plan R21). The holder renews it within the engine's time, or it ends.
+ */
+export interface PrinterLightLease {
+  id: string;
+  /** Keeps it alive with the printer's lights as they are now and the `auto` given. */
+  renew(auto: boolean): void;
+  release(): void;
+}
+
 /** Why a lease could not be opened or renewed. */
 export class CameraLeaseError extends Error {
   readonly code: 'printer_not_found' | 'camera_not_found' | 'lease_not_found';
@@ -388,6 +399,34 @@ export class LightService {
     this.#ownLease(leaseId, holder);
     this.#leases.delete(leaseId);
     this.engine.release(leaseId);
+  }
+
+  /**
+   * Starts a lease of the server on every light of a printer, own and shared (notifications plan
+   * R21), such as for a person on the way to it. `auto` is the caller's to decide, in place of
+   * `lightAuto`; a light in a manual mode keeps it, as for any lease.
+   */
+  openPrinterLease(request: {
+    printerId: string;
+    purpose: string;
+    auto: boolean;
+  }): PrinterLightLease {
+    const lightIds = () => this.lightsOf(request.printerId).map((light) => light.id);
+    const { id } = this.engine.openLease({
+      holder: { kind: 'system', purpose: request.purpose },
+      lightIds: lightIds(),
+      auto: request.auto,
+      idleLimitS: null,
+    });
+    return {
+      id,
+      renew: (auto) => {
+        this.engine.renew(id, 0, { lightIds: lightIds(), auto });
+      },
+      release: () => {
+        this.engine.release(id);
+      },
+    };
   }
 
   /** What `withCameraLight` needs, for the server's own pictures (spec 4.5). */

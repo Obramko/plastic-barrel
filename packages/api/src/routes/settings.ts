@@ -152,7 +152,12 @@ const USER_FIELDS = {
     description:
       'Whether "print finished" still reaches the person\'s chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person\'s own; the farm has no value.',
   },
-
+  visitLights: {
+    type: 'string',
+    enum: choices('visitLights'),
+    description:
+      'Whether the farm lights the printers that wait for a person once someone answers "I\'m going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm\'s.',
+  },
   shiftEndAskLeadMin: {
     type: 'integer',
     ...bounds('shiftEndAskLeadMin'),
@@ -383,6 +388,12 @@ const FARM_FIELDS = {
     ...bounds('leftOnWarnMin'),
     description:
       'How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off.',
+  },
+  visitNozzleHeat: {
+    type: 'string',
+    enum: choices('visitNozzleHeat'),
+    description:
+      "Whether the farm heats the nozzle of a print paused for a runout, a jam or a filament change for the person on the way, to the print's temperature, and sets back the target it found if they do not come. Off by default: it heats a printer from afar.",
   },
   pausedHotNozzle: {
     type: 'string',
@@ -1020,6 +1031,7 @@ const AllSettings = Type.Object({
   visitNextNearMin: field('visitNextNearMin'),
   visitCallTurnMin: field('visitCallTurnMin'),
   printFinishedInChat: field('printFinishedInChat'),
+  visitLights: field('visitLights'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
@@ -1032,6 +1044,7 @@ const AllSettings = Type.Object({
   linkLossPrintingMin: field('linkLossPrintingMin'),
   leftOnWarnMin: field('leftOnWarnMin'),
   pausedHotNozzle: field('pausedHotNozzle'),
+  visitNozzleHeat: field('visitNozzleHeat'),
   bedCheck: field('bedCheck'),
   bedAutoMeasure: field('bedAutoMeasure'),
   bedLimitMm: field('bedLimitMm'),
@@ -1166,6 +1179,7 @@ const FARM_ONLY = [
   'linkLossPrintingMin',
   'leftOnWarnMin',
   'pausedHotNozzle',
+  'visitNozzleHeat',
   'bedCheck',
   'bedAutoMeasure',
   'bedLimitMm',
@@ -1299,6 +1313,7 @@ const AllChanges = Type.Object({
   visitNextNearMin: nullable('visitNextNearMin'),
   visitCallTurnMin: nullable('visitCallTurnMin'),
   printFinishedInChat: nullable('printFinishedInChat'),
+  visitLights: nullable('visitLights'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),
@@ -1311,6 +1326,7 @@ const AllChanges = Type.Object({
   linkLossPrintingMin: nullable('linkLossPrintingMin'),
   leftOnWarnMin: nullable('leftOnWarnMin'),
   pausedHotNozzle: nullable('pausedHotNozzle'),
+  visitNozzleHeat: nullable('visitNozzleHeat'),
   bedCheck: nullable('bedCheck'),
   bedAutoMeasure: nullable('bedAutoMeasure'),
   bedLimitMm: nullable('bedLimitMm'),

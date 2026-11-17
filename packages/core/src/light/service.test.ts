@@ -729,6 +729,110 @@ describe('the light service', () => {
   });
 });
 
+describe('a lease on every light of a printer', () => {
+  const rack: SharedLight = {
+    id: 'rack',
+    name: 'Rack strip',
+    kind: 'wled_http',
+    params: { address: '192.168.1.20' },
+    cameras: [],
+    tuning: {},
+    printerIds: ['mittens', 'whiskers'],
+    drivingPrinterId: null,
+  };
+  const visit = (service: LightService, auto = true) =>
+    service.openPrinterLease({ printerId: 'mittens', purpose: 'visit', auto });
+
+  it("lights the printer's own light and its shared light, with no camera named", async () => {
+    const store = new Store();
+    store.shared = [rack];
+    const wled = new FakeLight();
+    const { service, scheduler, pin } = setup({
+      store,
+      wled,
+      views: [view('mittens', { cameras: [] })],
+    });
+    await service.start();
+    visit(service);
+    await scheduler.advance(0);
+    expect(pin('mittens').state.on).toBe(true);
+    expect(wled.state.on).toBe(true);
+    service.stop();
+  });
+
+  it('releasing it leaves a light someone watches from a camera on', async () => {
+    const { service, scheduler, pin } = setup();
+    await service.start();
+    const held = visit(service);
+    const ann = await lease(service);
+    await scheduler.advance(0);
+    held.release();
+    await scheduler.advance(30_000);
+    expect(pin('mittens').state.on).toBe(true);
+    service.releaseLease(ann.id, ANN);
+    await scheduler.advance(10_000);
+    expect(pin('mittens').state.on).toBe(false);
+    service.stop();
+  });
+
+  it('a light in manual off stays off', async () => {
+    const { service, scheduler, pin } = setup();
+    await service.start();
+    await service.setMode('mittens:Head', 'off', null, 'ann');
+    visit(service);
+    await scheduler.advance(0);
+    expect(pin('mittens').state.on).toBe(false);
+    service.stop();
+  });
+
+  it('auto false lights nothing, whatever lightAuto says', async () => {
+    const { service, scheduler, pin } = setup();
+    await service.start();
+    visit(service, false);
+    await scheduler.advance(0);
+    expect(pin('mittens').sets).toEqual([]);
+    service.stop();
+  });
+
+  it('lights even where lightAuto is off: the caller decides', async () => {
+    const { service, scheduler, pin } = setup({
+      settings: { farm: { farm: { lightAuto: 'off' } } },
+    });
+    await service.start();
+    visit(service);
+    await scheduler.advance(0);
+    expect(pin('mittens').state.on).toBe(true);
+    service.stop();
+  });
+
+  it('a renewal picks up a light added to the printer and the auto given', async () => {
+    const store = new Store();
+    const { service, scheduler, pin } = setup({ store });
+    await service.start();
+    const held = visit(service);
+    store.printer.set('mittens', [{ ...head, name: 'Shelf', params: { pin: 'shelf' } }]);
+    await service.reload();
+    held.renew(true);
+    await scheduler.advance(0);
+    expect(pin('mittens', 'shelf').state.on).toBe(true);
+    held.renew(false);
+    await scheduler.advance(10_000);
+    expect(pin('mittens', 'shelf').state.on).toBe(false);
+    service.stop();
+  });
+
+  it('ends like any lease when nobody renews it', async () => {
+    const { service, scheduler, pin } = setup();
+    await service.start();
+    visit(service);
+    await scheduler.advance(54_999);
+    expect(pin('mittens').state.on).toBe(true);
+    await scheduler.advance(1);
+    expect(pin('mittens').state.on).toBe(false);
+    service.stop();
+  });
+});
+
 /** A store whose reads take a few ticks, and that counts how often the descriptors are read. */
 class SlowStore extends Store {
   reads = 0;

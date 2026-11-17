@@ -3909,6 +3909,28 @@ describe('on my way', () => {
     expect(await farm.cancelOnMyWay(whiskers.userId)).toEqual([]);
   });
 
+  it('tells listeners why an answer ended and whose it was (plan R27)', async () => {
+    const { farm, hooks, clock } = await setup([]);
+    const changes: Array<{ onMyWay: string | null; ended: unknown }> = [];
+    hooks.onMyWayChanged.tap('test', ({ onMyWay, ended }) => {
+      changes.push({ onMyWay: onMyWay?.username ?? null, ended });
+    });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, via: 'bot' });
+    clock.advance(60_000);
+    await farm.cancelOnMyWay(mittens.userId);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
+    clock.advance(HALF_HOUR_S * 1000);
+    await farm.expireOnMyWay();
+    expect(changes).toEqual([
+      { onMyWay: 'whiskers', ended: null },
+      { onMyWay: 'mittens', ended: { reason: 'replaced', userId: 'u-whiskers' } },
+      { onMyWay: null, ended: { reason: 'cancelled', userId: 'u-mittens' } },
+      { onMyWay: 'whiskers', ended: null },
+      { onMyWay: null, ended: { reason: 'timed_out', userId: 'u-whiskers' } },
+    ]);
+  });
+
   it('does not count a cancel within two minutes of answering as a miss', async () => {
     const { store, farm, clock } = await setup([]);
     await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });

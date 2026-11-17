@@ -15,6 +15,7 @@ import {
   type LightService,
   localDate,
   localToInstant,
+  nozzleHeat,
   PRINTER_SETTING_KEYS,
   queuedVersions,
   type ReservationStore,
@@ -233,6 +234,7 @@ import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
 import { VisitCalls } from './visit-calls.ts';
+import { VisitPreparation } from './visit-prep.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -591,6 +593,71 @@ async function startVisitCalls(
     onSite,
     visitCalls: calls,
   });
+}
+
+/**
+ * Gets the farm ready for the person on the way (preparation spec): lights and paused nozzles,
+ * taken back when nobody comes. It goes on after a restart from the open answer, the last action
+ * and the heats recorded in `heater_actions`.
+ */
+async function startVisitPreparation(
+  app: FastifyInstance,
+  deps: Omit<AppDeps, 'settings'> & {
+    settings: SettingsService;
+    blocks: PrintBlocks;
+    lightService: LightService;
+    dispatcher: MoonrakerDispatcher;
+    printSchedule: Scheduler;
+  },
+): Promise<VisitPreparation> {
+  const { farm, dispatcher, settings } = deps;
+  const preparation = new VisitPreparation({
+    clock: deps.clock,
+    hooks: deps.hooks,
+    schedule: deps.printSchedule,
+    locations: () => farm.locations().map((location) => location.id),
+    views: (locationId) => farm.views().filter((view) => view.location.id === locationId),
+    view: (printerId) => farm.view(printerId),
+    onMyWay: (locationId) => farm.onMyWay(locationId),
+    blocks: () => deps.blocks.inForce(),
+    lights: deps.lightService,
+    heat: {
+      setNozzle: async (printerId, heater, targetC) => {
+        const heat = await dispatcher.setNozzle(printerId, heater, targetC);
+        app.log.info(
+          { printerId, heater, targetC, foundC: heat.foundC },
+          'Heating a paused nozzle for a visit',
+        );
+        return heat;
+      },
+      takeNozzleBack: async (heat, spoolReplaced) => {
+        const result = await dispatcher.takeNozzleBack(heat, spoolReplaced);
+        app.log.info({ ...heat, spoolReplaced, result }, 'Took the heat of a visit back');
+        return result;
+      },
+    },
+    heatOf: async (view) => {
+      const run = await deps.runs.open(view.id);
+      const version =
+        run?.versionId === null || run === null ? null : await deps.plates.version(run.versionId);
+      return nozzleHeat(view, run, version);
+    },
+    nozzleHeatOn: (printerId) => farm.printerSettings(printerId)?.visitNozzleHeat.value === 'on',
+    lightsOn: async (userId) => {
+      const mine = userId === null ? {} : await settings.mine(userId);
+      return effectiveSettings(await settings.farm(), mine).visitLights === 'on';
+    },
+    prepHeats: (since) => deps.heaterActions.prepHeats(since),
+    actionsSince: (locationId, from) => deps.farmActions.since(locationId, from),
+    onError: (error) => app.log.warn({ err: error }, 'Could not get the farm ready for a visit'),
+  });
+  await preparation
+    .restore()
+    .catch((error: unknown) =>
+      app.log.warn({ err: error }, 'Could not pick up the preparation of a visit'),
+    );
+  app.addHook('onClose', () => preparation.stop());
+  return preparation;
 }
 
 /** Sends a Now notification once more when it is still open after 15 minutes (plan R17). */
@@ -1169,6 +1236,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
+  await startVisitPreparation(app, {
+    ...deps,
+    settings,
+    blocks,
+    lightService: lights,
+    dispatcher,
+    printSchedule,
+  });
   const printStarts = new PrinterStarts({
     ...deps,
     dispatcher,

@@ -12,7 +12,7 @@ import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
 import type { Shelf } from './notification-route.ts';
-import type { OnMyWay } from './on-my-way.ts';
+import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type {
   ControlVia,
   NeedsCheckReason,
@@ -61,6 +61,11 @@ export interface OnMyWayChange {
   locationId: string;
   /** The answer in force there now, or null when nobody is on the way. */
   onMyWay: OnMyWay | null;
+  /**
+   * The answer this change ended, why and whose it was (notifications plan R27): `replaced` when
+   * someone else answered, so a listener tells a takeover from a cancel. Null when none ended.
+   */
+  ended: { reason: OnMyWayEnd; userId: string | null } | null;
 }
 
 /** A power source that came, went or changed its capacity (spec 4.4); a plan that counted on it is stale. */

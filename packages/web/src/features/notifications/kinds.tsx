@@ -360,6 +360,7 @@ export function useNotificationText(): (
     spoolman_mismatch: t`The printer uses another Spoolman than the farm`,
     left_on: t`No print, but a heater or the motors are on`,
     paused_hot_nozzle: t`Paused for a long time, the nozzle is still hot`,
+    nozzle_reset_while_printing: t`The print went on while the farm cooled the nozzle back; the farm heated it again`,
   };
   const pauses: Record<string, string> = {
     runout: t`Print paused: out of filament`,

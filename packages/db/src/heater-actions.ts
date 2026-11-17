@@ -132,6 +132,35 @@ export class HeaterActionRepository {
     return [...found].map(([heater, foundC]) => ({ heater, foundC }));
   }
 
+  /**
+   * The nozzles the farm heated for a visit since `since` and has not taken back: `visit_prep` rows
+   * with no later `take_back` row of the same heater, oldest first. The farm ends its own rows once
+   * the heater is hot, long before it takes the heat back, so a restart finds them here (R24).
+   */
+  async prepHeats(since: Date): Promise<HeaterAction[]> {
+    const rows = await this.#db
+      .selectFrom('heater_actions as heat')
+      .selectAll('heat')
+      .where('heat.purpose', '=', 'visit_prep')
+      .where('heat.set_at', '>=', since)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('heater_actions as back')
+              .select('back.id')
+              .where('back.purpose', '=', 'take_back')
+              .whereRef('back.printer_id', '=', 'heat.printer_id')
+              .whereRef('back.heater', '=', 'heat.heater')
+              .whereRef('back.set_at', '>=', 'heat.set_at'),
+          ),
+        ),
+      )
+      .orderBy('heat.set_at')
+      .execute();
+    return rows.map(toAction);
+  }
+
   /** The commands the farm still follows, oldest first. */
   async open(): Promise<HeaterAction[]> {
     const rows = await this.#db

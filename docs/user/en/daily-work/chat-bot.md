@@ -173,6 +173,10 @@ time, nobody is at the farm, and the nozzle is still hot. The farm never cools i
 dispatcher decides. The setting **A long pause with a hot nozzle** turns the warning off for the farm, a
 model, a profile or one printer.
 
+**The print went on while the farm cooled the nozzle back; the farm heated it again**: the farm had
+heated a paused nozzle for someone on the way and was setting it back just as the print went on. It
+heats the nozzle to the print's temperature again at once; look at the print.
+
 **tiger switched the scheduler to Shadow** (or to **Auto**, or off): someone switched the scheduler.
 It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
 It has no buttons; switching happens in the app.

@@ -6,6 +6,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   type GcodeEntry,
+  heatBack,
   type PrinterAdapter,
   type PrinterView,
   type RunOpening,
@@ -36,6 +37,21 @@ export class PrinterAwayError extends Error {}
 
 /** A bed target the farm set changed on the printer while the farm waited for the bed. */
 export class BedTargetChangedError extends Error {}
+
+/**
+ * How long after the farm took its visit heat back it watches for a print that ran by then with
+ * that nozzle at 0, to heat it again (preparation spec 4.3).
+ */
+export const REHEAT_WATCH_MS = 120_000;
+
+/** A nozzle the farm heated for a person on the way: what it set and what it found (R23, R24). */
+export interface PrepHeat {
+  printerId: string;
+  heater: string;
+  setC: number;
+  foundC: number;
+  setAt: Date;
+}
 
 export interface DispatcherDeps {
   farm: FarmRuntime;
@@ -78,6 +94,13 @@ export class MoonrakerDispatcher implements Dispatcher {
   readonly #uploads = new Map<string, UploadProgress>();
   /** Bed temperatures of pre-heats sent before a restart, to switch off once the printer is back. */
   readonly #offAfterRestart = new Map<string, number>();
+  /** Visit heats to take back once their printer is reachable again, by printer. */
+  readonly #backWhenBack = new Map<string, Array<{ heat: PrepHeat; spoolReplaced: boolean }>>();
+  /**
+   * Visit heats taken back lately, watched until the time given for the paused job going on with
+   * that nozzle at 0. A job that ends stops the watch, so a new print is never heated.
+   */
+  readonly #reheat = new Map<string, Array<{ heat: PrepHeat; until: number }>>();
 
   constructor(deps: DispatcherDeps) {
     this.#deps = deps;
@@ -91,6 +114,12 @@ export class MoonrakerDispatcher implements Dispatcher {
       if (this.#offWhenBack.has(view.id) && reachable(view)) {
         await this.#switchOff(view.id, true);
       }
+      const later = this.#backWhenBack.get(view.id);
+      if (later !== undefined && reachable(view)) {
+        this.#backWhenBack.delete(view.id);
+        for (const { heat, spoolReplaced } of later) await this.takeNozzleBack(heat, spoolReplaced);
+      }
+      await this.#reheatIfPrinting(view);
     });
   }
 
@@ -413,6 +442,111 @@ export class MoonrakerDispatcher implements Dispatcher {
     if (before === null) return;
     const writes = before.snapshot.heaters.map(({ id }) => ({ heater: id, targetC: 0 }));
     await this.#recordHeat(before, writes, 'person', by);
+  }
+
+  /**
+   * Heats one nozzle of a paused print for a person on the way (preparation spec 4, R23), through
+   * the write guard, and records it as `visit_prep` with the target it found. Never all heaters.
+   */
+  async setNozzle(printerId: string, heater: string, targetC: number): Promise<PrepHeat> {
+    const adapter = await this.#writer(printerId);
+    if (adapter.setHeaterTarget === undefined)
+      throw new Error('This printer has no heaters to set');
+    const view = this.#view(printerId);
+    const found = view.snapshot.heaters.find((reading) => reading.id === heater);
+    if (found === undefined) throw new Error(`${view.name} has no heater ${heater}`);
+    await adapter.setHeaterTarget(heater, targetC);
+    const heat = {
+      printerId,
+      heater,
+      setC: targetC,
+      foundC: found.target,
+      setAt: this.#deps.clock.now(),
+    };
+    await this.#recordHeat(view, [{ heater, targetC }], 'visit_prep', null);
+    return heat;
+  }
+
+  /**
+   * Sets back the target the farm found before `heat`, by `heatBack` (P4.3): only while the job is
+   * paused in the pause the farm heated, the target is still the farm's and no spool was replaced.
+   * The state is read again right before the command; a printer that is away is taken back once it
+   * returns (`later`). For a while after, a print found running with that nozzle at 0 is heated
+   * again and warned of.
+   */
+  async takeNozzleBack(heat: PrepHeat, spoolReplaced: boolean): Promise<'set' | 'left' | 'later'> {
+    const view = this.#deps.farm.view(heat.printerId);
+    if (view === null) return 'left';
+    if (!reachable(view)) {
+      const later = this.#backWhenBack.get(heat.printerId) ?? [];
+      later.push({ heat, spoolReplaced });
+      this.#backWhenBack.set(heat.printerId, later);
+      return 'later';
+    }
+    const reading = view.snapshot.heaters.find((candidate) => candidate.id === heat.heater);
+    const since = view.waitingSince?.getTime() ?? Number.POSITIVE_INFINITY;
+    const back =
+      reading === undefined
+        ? null
+        : heatBack({
+            samePause:
+              view.state === 'paused' &&
+              view.snapshot.job.state === 'paused' &&
+              since <= heat.setAt.getTime(),
+            targetNow: reading.target,
+            setC: heat.setC,
+            foundC: heat.foundC,
+            spoolReplaced,
+          });
+    if (spoolReplaced) await this.#settle(heat, 'spool_replaced');
+    if (back === null) return 'left';
+    const adapter = await this.#writer(heat.printerId);
+    if (adapter.setHeaterTarget === undefined) return 'left';
+    await adapter.setHeaterTarget(heat.heater, back);
+    await this.#settle(heat, 'taken_back');
+    await this.#recordHeat(view, [{ heater: heat.heater, targetC: back }], 'take_back', null);
+    const watched = this.#reheat.get(heat.printerId) ?? [];
+    watched.push({ heat, until: this.#deps.clock.now().getTime() + REHEAT_WATCH_MS });
+    this.#reheat.set(heat.printerId, watched);
+    return 'set';
+  }
+
+  /** Heats a nozzle again that the farm took back from a print that ran by then (P4.3). */
+  async #reheatIfPrinting(view: PrinterView): Promise<void> {
+    const watched = this.#reheat.get(view.id);
+    if (watched === undefined) return;
+    const job = view.snapshot.job.state;
+    const now = this.#deps.clock.now().getTime();
+    // A job that ended, or a reading that does not know, ends the watch: the job is gone.
+    const left =
+      reachable(view) && (job === 'paused' || job === 'printing')
+        ? watched.filter((entry) => entry.until > now)
+        : [];
+    if (job === 'printing') {
+      for (const entry of [...left]) {
+        const reading = view.snapshot.heaters.find((heater) => heater.id === entry.heat.heater);
+        if (reading === undefined || reading.target !== 0) continue;
+        left.splice(left.indexOf(entry), 1);
+        const { heater, setC } = entry.heat;
+        const adapter = await this.#writer(view.id);
+        await adapter.setHeaterTarget?.(heater, setC);
+        await this.#recordHeat(view, [{ heater, targetC: setC }], 'visit_prep', null);
+        // Not awaited: this runs inside the printer's own update, which the warning waits for.
+        this.#deps.farm
+          .nozzleResetWhilePrinting(view.id, heater, setC)
+          .catch((error: unknown) => this.#deps.onHookError(error, TAP));
+      }
+    }
+    if (left.length === 0) this.#reheat.delete(view.id);
+    else this.#reheat.set(view.id, left);
+  }
+
+  async #settle(heat: PrepHeat, reason: 'taken_back' | 'spool_replaced'): Promise<void> {
+    try {
+      await this.#deps.heat?.settle(heat.printerId, heat.heater, reason);
+    } catch (error) {
+      this.#deps.onHookError(error, TAP);
+    }
   }
 
   /** Records commands sent to heaters; a record that fails never fails the command. */

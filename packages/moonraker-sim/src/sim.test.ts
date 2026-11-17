@@ -738,6 +738,33 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('sets the nozzle to 0 before every pause when its PAUSE macro does so', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setPauseMacroHeaterOff(true);
+    sim.setStatus({ print_stats: { state: 'printing' }, extruder: { target: 220 } });
+    sim.setFilament(false);
+    const runout = await client.call('printer.objects.query', {
+      objects: { extruder: ['target'], heater_bed: ['target'], print_stats: ['state'] },
+    });
+    expect(runout.result).toMatchObject({
+      status: { extruder: { target: 0 }, print_stats: { state: 'paused' } },
+    });
+
+    sim.setFilament(true);
+    sim.setStatus({ print_stats: { state: 'standby' } });
+    sim.files.put('wand.gcode', new TextEncoder().encode('G1 X1'));
+    sim.startPrint('wand.gcode');
+    sim.setStatus({ extruder: { target: 230 } });
+    sim.pausePrint();
+    const paused = await client.call('printer.objects.query', {
+      objects: { extruder: ['target'], print_stats: ['state'] },
+    });
+    expect(paused.result).toMatchObject({
+      status: { extruder: { target: 0 }, print_stats: { state: 'paused' } },
+    });
+  });
+
   it('turns the runout sensor off after a runout pause when its PAUSE macro does so', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

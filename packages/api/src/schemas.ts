@@ -340,6 +340,9 @@ export const PrinterLogEntry = Type.Object({
       'differently through it. ' +
       '`left_on` is a printer with no print that kept a heater or its motors on for ' +
       '`leftOnWarnMin` minutes. ' +
+      '`nozzle_reset_while_printing` is a nozzle the farm had heated for a person on the way ' +
+      'and set back while the print was already running again; the farm heated it once more ' +
+      'to `value` °C. `subject` is the heater. ' +
       '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
       'back, named in `subject`. `emergency_stop` is the moment someone stopped the printer ' +
       'from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted ' +
