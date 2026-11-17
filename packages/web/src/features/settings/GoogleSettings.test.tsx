@@ -26,6 +26,10 @@ interface Options {
   key?: boolean;
   /** When Google last called the bot, as the bot reported. */
   lastEventAt?: string | null;
+  /** The linked spaces, as the link list carries them. */
+  spaces?: Array<Record<string, unknown>>;
+  /** The farm's locations by name. */
+  locations?: string[];
 }
 
 const BOT_EMAIL = 'farm-bot@catfarm-123.iam.gserviceaccount.com';
@@ -36,6 +40,8 @@ function serve({
   secret = false,
   key = false,
   lastEventAt = null,
+  spaces = [],
+  locations = ['Cat tower'],
 }: Options = {}) {
   let serviceAccountKey = key
     ? { configured: true, clientEmail: BOT_EMAIL, updatedAt: '2026-10-20T10:00:00.000Z' }
@@ -110,7 +116,21 @@ function serve({
         },
       };
     }
-    if (path === '/api/channel-links?channel=google-chat') return { status: 200, body: [] };
+    if (path === '/api/channel-links') return { status: 200, body: spaces };
+    if (path === '/api/locations') {
+      return {
+        status: 200,
+        body: locations.map((name, index) => ({ id: `loc-${index}`, name, timeZone: null })),
+      };
+    }
+    const settings = /^\/api\/channel-links\/google-chat\/(.+)\/settings$/.exec(path);
+    if (settings !== null && method === 'PUT') {
+      const address = decodeURIComponent(settings[1] ?? '');
+      spaces = spaces.map((space) =>
+        space.address === address ? { ...space, settings: body } : space,
+      );
+      return { status: 200, body };
+    }
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -333,4 +353,80 @@ describe('the Google section of External services', () => {
       await within(chat).findByRole('button', { name: 'Choose the key file' }),
     ).toBeInTheDocument();
   });
+
+  it('lists the linked spaces with their day thread and saves a space’s settings', async () => {
+    const fetch = serve({ key: true, spaces: [catFarm()] });
+    renderAt(GOOGLE, fetch);
+    const user = userEvent.setup();
+
+    const chat = await screen.findByRole('region', { name: 'Google Chat' });
+    expect(await within(chat).findByText('Cat farm')).toBeInTheDocument();
+    expect(within(chat).getByText(/Linked by tabby · day thread at 07:00/)).toBeInTheDocument();
+    await user.click(within(chat).getByRole('button', { name: 'Configure Cat farm' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings of Cat farm' });
+    expect(within(dialog).queryByRole('button', { name: /Location/ })).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'With the first person on shift' }));
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: 'Printer notifications with their buttons' }),
+    );
+    await user.click(within(dialog).getByRole('checkbox', { name: 'The farm now' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/channel-links/google-chat/spaces%2FAAAAcatfarm/settings',
+        body: {
+          dayThread: 'on',
+          openAt: 'first_on_shift',
+          replies: ['time_to_go', 'danger', 'presence_trace', 'printer_notifications'],
+          mentionOnDanger: 'on_shift',
+          headParts: ['when_to_go', 'visits_today', 'who_will_be_there'],
+          locationId: null,
+        },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(
+      await within(chat).findByText(/day thread with the first person on shift/),
+    ).toBeInTheDocument();
+  });
+
+  it('asks which location a space follows only on a farm of several', async () => {
+    renderAt(GOOGLE, serve({ key: true, spaces: [catFarm()], locations: ['Cat tower', 'Attic'] }));
+    const user = userEvent.setup();
+    const chat = await screen.findByRole('region', { name: 'Google Chat' });
+    await user.click(await within(chat).findByRole('button', { name: 'Configure Cat farm' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings of Cat farm' });
+    expect(await within(dialog).findByRole('button', { name: /Location/ })).toBeInTheDocument();
+  });
 });
+
+/** The space "Cat farm", linked by Tabby, with the settings of spec 8.7. */
+function catFarm(): Record<string, unknown> {
+  return {
+    channel: 'google-chat',
+    address: 'spaces/AAAAcatfarm',
+    userId: 'u-tabby',
+    username: 'tabby',
+    locale: null,
+    chatKind: 'group',
+    createdAt: '2026-10-20T10:00:00.000Z',
+    notify: true,
+    title: 'Cat farm',
+    actor: null,
+    permissions: [],
+    language: 'en',
+    timeZone: 'UTC',
+    groupS: 30,
+    closedMessages: 'leave',
+    quiet: { stretches: [], dangerRings: true },
+    settings: {
+      dayThread: 'on',
+      openAt: '07:00',
+      replies: ['time_to_go', 'danger', 'presence_trace'],
+      mentionOnDanger: 'on_shift',
+      headParts: ['when_to_go', 'visits_today', 'who_will_be_there', 'farm_now'],
+      locationId: null,
+    },
+  };
+}

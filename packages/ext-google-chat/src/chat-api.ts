@@ -132,15 +132,22 @@ export class ChatApi {
 
   /**
    * Posts a message to `space` (`spaces/{id}`). `id` is the message's own id (`client-…`, at most 63
-   * lowercase letters, digits and hyphens); a new one by default.
+   * lowercase letters, digits and hyphens, unique in the space); a new one by default. Chat takes
+   * `spaces/{id}/messages/{that id}` in place of the message's own name for later edits. With
+   * `reply`, a message whose `thread` names a key or a thread replies in that thread, or starts it
+   * when there is none yet (`REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`); without it, every message
+   * starts a thread of its own.
    */
   create(
     space: string,
     message: ChatMessage,
-    options: { id?: string } = {},
+    options: { id?: string; reply?: boolean } = {},
   ): Promise<ChatMessage & { name: string }> {
     const id = options.id ?? `client-${randomUUID()}`;
     const query = new URLSearchParams({ messageId: id, requestId: id });
+    if (options.reply === true) {
+      query.set('messageReplyOption', 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD');
+    }
     return this.#queued(space, () =>
       this.#call<ChatMessage & { name: string }>(
         'create a message',
@@ -149,6 +156,35 @@ export class ChatApi {
         message,
       ),
     );
+  }
+
+  /**
+   * The direct message between the app and the person `user` (`users/{id}`), or null when they
+   * have none: the app cannot open one (Google spec 1.7).
+   */
+  async findDirectMessage(user: string): Promise<string | null> {
+    const query = new URLSearchParams({ name: user });
+    try {
+      const space = await this.#call<{ name: string }>(
+        'find a direct message',
+        'GET',
+        `/v1/spaces:findDirectMessage?${query}`,
+      );
+      return space.name;
+    } catch (error) {
+      if (error instanceof ChatApiError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  /** A message the app sent, by its name or its own `client-…` id; null when it is gone. */
+  async get(name: string): Promise<ChatMessage | null> {
+    try {
+      return await this.#call<ChatMessage>('read a message', 'GET', `/v1/${name}`);
+    } catch (error) {
+      if (error instanceof ChatApiError && error.status === 404) return null;
+      throw error;
+    }
   }
 
   /** Changes the fields `updateMask` names (such as `text,cardsV2`) of a message the app sent. */

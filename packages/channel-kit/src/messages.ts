@@ -506,6 +506,11 @@ const CONNECT = {
         ? 'Done. Notifications will come here.'
         : `Done. Notifications for ${namedPrinters('en', printers)} will come here.`,
     help: 'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
+    connectSpace: 'Connect this space to the farm.',
+    connectSpaceButton: 'Connect',
+    connectPresser: 'Connect your Google Chat to the farm, so the buttons here act for you.',
+    connectPresserNoChat:
+      'Connect your Google Chat to the farm: write to me in a direct message, then press the button again.',
   },
   uk: {
     unknownPerson: 'Я ще не знаю, хто ви на фермі.',
@@ -520,8 +525,138 @@ const CONNECT = {
         ? 'Готово. Сповіщення приходитимуть сюди.'
         : `Готово. Сповіщення щодо ${namedPrinters('uk', printers)} приходитимуть сюди.`,
     help: 'Я надсилаю сюди сповіщення з вашої ферми plastic-barrel. Щоб вони більше не приходили, надішліть /unlink.',
+    connectSpace: 'Під’єднайте цей простір до ферми.',
+    connectSpaceButton: 'Під’єднати',
+    connectPresser: 'Під’єднайте свій Google Chat до ферми, щоб кнопки тут діяли від вашого імені.',
+    connectPresserNoChat:
+      'Під’єднайте свій Google Chat до ферми: напишіть мені в особисті повідомлення, а потім натисніть кнопку ще раз.',
   },
 } as const;
+
+/**
+ * The day thread of a group chat (Google spec 8.2-8.4): its head message, which the bot keeps up to
+ * date, and the bot's replies in the thread. Names come in already written, so a mention reads as
+ * the channel writes one.
+ */
+const DAY = {
+  en: {
+    subtitle: 'Updates itself; replies are in the thread below.',
+    whenToGo: 'When to go',
+    visitsToday: 'Visits today',
+    whoWillBeThere: 'Who will be there',
+    farmNow: 'Farm now',
+    nextVisit: (time: string, location: string | null) =>
+      `Next visit at ${time}${location === null ? '' : ` at ${location}`}`,
+    visitNow: (location: string | null) => `Visit now${location === null ? '' : ` at ${location}`}`,
+    noNeed: 'No need to go to the farm now.',
+    clear: (names: string) => `${names}: clear the plate`,
+    spool: (names: string) => `${names}: load a spool`,
+    look: (names: string) => `${names}: see why it is paused`,
+    going: (who: string) => `${who} is going`,
+    noVisits: 'No visits planned today.',
+    span: (from: string, to: string) => `${from}–${to}`,
+    onBreak: (from: string, to: string) => `break ${from}–${to}`,
+    notComing: 'not coming today',
+    nobody: 'Nobody is expected at the farm today.',
+    problems: (names: string) => `Problem: ${names}`,
+    timeToGo: (time: string | null, location: string | null) =>
+      `Time to go: visit ${time === null ? 'now' : `at ${time}`}${location === null ? '' : ` at ${location}`}`,
+    stayingButton: 'Staying until…',
+    comingButton: 'Coming…',
+    breakButton: 'Break…',
+    leavingButton: 'Leaving now',
+    skipButton: 'Not coming today',
+    moreButton: 'More…',
+    dropbyButton: 'Dropping by…',
+    freeButton: 'Have time until…',
+    busyButton: 'Busy',
+    chooseTime: 'Choose a time',
+    otherTime: 'Or type another',
+    location: 'Location',
+    more: 'More about today',
+    traceStaying: (who: string, time: string) => `${who} stays until ${time}`,
+    traceLeavingNow: (who: string) => `${who} is leaving the farm`,
+    traceLeaving: (who: string, time: string) => `${who} leaves at ${time}`,
+    traceBreak: (who: string, time: string) => `${who} is on a break until ${time}`,
+    traceAwayToday: (who: string) => `${who} is not coming today`,
+    traceAway: (who: string, from: string, to: string) =>
+      `${who} is not coming from ${from} to ${to}`,
+    traceComing: (who: string, from: string, to: string) =>
+      `${who} is coming from ${from} to ${to}`,
+    traceDropby: (who: string, from: string, to: string) => `${who} drops by from ${from} to ${to}`,
+    traceFree: (who: string, time: string) => `${who} has time until ${time}`,
+    traceBusy: (who: string) => `${who} is busy`,
+    traceGoing: (who: string, time: string | null) =>
+      time === null ? `${who} is going to the farm` : `${who} is going to the ${time} visit`,
+    traceNotGoing: (who: string) => `${who} is not going after all`,
+  },
+  uk: {
+    subtitle: 'Оновлюється само; відповіді в треді нижче.',
+    whenToGo: 'Коли йти',
+    visitsToday: 'Обходи сьогодні',
+    whoWillBeThere: 'Хто буде',
+    farmNow: 'Ферма зараз',
+    nextVisit: (time: string, location: string | null) =>
+      `Наступний обхід о ${time}${location === null ? '' : ` на локації ${location}`}`,
+    visitNow: (location: string | null) =>
+      `Обхід зараз${location === null ? '' : ` на локації ${location}`}`,
+    noNeed: 'Зараз на ферму йти не треба.',
+    clear: (names: string) => `${names}: зняти плиту`,
+    spool: (names: string) => `${names}: поставити котушку`,
+    look: (names: string) => `${names}: подивитися, чому на паузі`,
+    going: (who: string) => `Йде ${who}`,
+    noVisits: 'Сьогодні обходів не заплановано.',
+    span: (from: string, to: string) => `${from}–${to}`,
+    onBreak: (from: string, to: string) => `перерва ${from}–${to}`,
+    notComing: 'сьогодні не прийде',
+    nobody: 'Сьогодні на фермі нікого не чекають.',
+    problems: (names: string) => `Проблема: ${names}`,
+    timeToGo: (time: string | null, location: string | null) =>
+      `Час іти: обхід ${time === null ? 'зараз' : `о ${time}`}${location === null ? '' : ` на локації ${location}`}`,
+    stayingButton: 'Буду до…',
+    comingButton: 'Прийду…',
+    breakButton: 'Перерва…',
+    leavingButton: 'Йду з ферми',
+    skipButton: 'Сьогодні не прийду',
+    moreButton: 'Ще…',
+    dropbyButton: 'Загляну…',
+    freeButton: 'Є час до…',
+    busyButton: 'Немає часу',
+    chooseTime: 'Оберіть час',
+    otherTime: 'Або впишіть інший',
+    location: 'Локація',
+    more: 'Ще про сьогодні',
+    traceStaying: (who: string, time: string) => `${who} буде до ${time}`,
+    traceLeavingNow: (who: string) => `${who} йде з ферми`,
+    traceLeaving: (who: string, time: string) => `${who} піде о ${time}`,
+    traceBreak: (who: string, time: string) => `${who}: перерва до ${time}`,
+    traceAwayToday: (who: string) => `${who} сьогодні не прийде`,
+    traceAway: (who: string, from: string, to: string) => `${who} не буде з ${from} до ${to}`,
+    traceComing: (who: string, from: string, to: string) => `${who} буде з ${from} до ${to}`,
+    traceDropby: (who: string, from: string, to: string) => `${who} загляне з ${from} до ${to}`,
+    traceFree: (who: string, time: string) => `${who} має час до ${time}`,
+    traceBusy: (who: string) => `${who}: немає часу`,
+    traceGoing: (who: string, time: string | null) =>
+      time === null ? `${who} йде на ферму` : `${who} йде на обхід о ${time}`,
+    traceNotGoing: (who: string) => `${who} таки не йде`,
+  },
+} as const;
+
+/** The texts of a group chat's day thread, in the chat's language. */
+export function dayText(language: Language) {
+  return DAY[language];
+}
+
+/** "Monday 17 November", "Понеділок, 17 листопада": the date a day thread is about. */
+export function dayTitle(language: Language, date: string): string {
+  const written = new Intl.DateTimeFormat(LOCALES[language], {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(Date.parse(`${date}T12:00:00Z`));
+  return written.charAt(0).toLocaleUpperCase(LOCALES[language]) + written.slice(1);
+}
 
 /** The texts of linking a chat with a button from the bot, in the chat's language. */
 export function connectText(language: Language) {

@@ -2,7 +2,7 @@ import { addDays, type Clock, localDate, localToInstant } from '@plastic-barrel/
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { ButtonRow } from './controls.ts';
 import type { ChannelLink } from './links.ts';
-import { endTime, type Language, type PresenceCommand, text } from './messages.ts';
+import { dayText, endTime, type Language, type PresenceCommand, text } from './messages.ts';
 import type { MessageRef } from './record.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -26,7 +26,7 @@ export function isPresenceCommand(name: string): name is PresenceCommand {
 type Day = 'today' | 'tomorrow';
 
 /** A command as typed, before it is placed in a location's time zone. */
-type Parsed =
+export type ParsedPresence =
   | { kind: 'leaving'; time: string | null }
   | { kind: 'staying' | 'break' | 'free'; time: string }
   | { kind: 'busy' }
@@ -52,7 +52,7 @@ function rangeOf(words: string[]): { from: string; to: string } | null {
  * `/skip today|tomorrow [morning|afternoon]`, `/coming [today|tomorrow] from-to` and the same for
  * `/dropby`, `/free time` and `/busy` alone. Null when they do not fit.
  */
-export function parsePresence(command: PresenceCommand, words: string[]): Parsed | null {
+export function parsePresence(command: PresenceCommand, words: string[]): ParsedPresence | null {
   const rest = [...words];
   const day = (): Day | null => {
     const word = rest[0];
@@ -94,7 +94,7 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
 }
 
 /** The change as `POST /api/channel-links/{channel}/{address}/presence` takes it. */
-interface Body {
+export interface PresenceChange {
   kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming' | 'free' | 'busy';
   until?: string;
   at?: string;
@@ -103,7 +103,7 @@ interface Body {
 }
 
 /** The change of a parsed command: wall times read in `zone` on the day `now` falls in there. */
-function bodyOf(parsed: Parsed, zone: string, now: Date): Body {
+export function presenceChange(parsed: ParsedPresence, zone: string, now: Date): PresenceChange {
   const today = localDate(now, zone);
   const at = (date: string, time: string) => localToInstant(date, time, zone).toISOString();
   // A time that has passed today means the next time it is that time.
@@ -295,10 +295,10 @@ export class PresenceFlow {
     location: Location,
     zone: string,
     several: boolean,
-    parsed: Parsed,
+    parsed: ParsedPresence,
   ): Promise<string> {
     const now = this.#deps.clock.now();
-    const body = bodyOf(parsed, zone, now);
+    const body = presenceChange(parsed, zone, now);
     const { response, error } = await this.#deps.client.POST(
       '/api/channel-links/{channel}/{address}/presence',
       {
@@ -313,43 +313,14 @@ export class PresenceFlow {
       return texts.apiDown;
     }
 
-    // The times as the location writes them, and as the person does when that reads differently.
-    const reference = now.toISOString();
-    const clause = (timeZone: string) => {
-      const time = (iso: string | undefined) =>
-        endTime(chat.language, timeZone, iso ?? reference, reference);
-      switch (body.kind) {
-        case 'stay_until':
-          return texts.until(time(body.until));
-        case 'leave_at':
-          return texts.atTime(time(body.at));
-        case 'busy':
-          return '';
-        default:
-          return parsed.kind === 'break' || parsed.kind === 'free'
-            ? texts.until(time(body.to))
-            : texts.span(time(body.from), time(body.to));
-      }
-    };
-    const there = clause(zone);
-    // "Leaving now" and "busy" name no time.
-    const timeless = (parsed.kind === 'leaving' && parsed.time === null) || parsed.kind === 'busy';
-    const here = timeless ? there : clause(chat.timeZone);
-    const what = {
-      leaving: (when: string) =>
-        texts.leaving(parsed.kind === 'leaving' && parsed.time === null ? null : when),
-      staying: texts.staying,
-      break: texts.onBreak,
-      skip: texts.skipping,
-      coming: texts.coming,
-      dropby: texts.droppingBy,
-      free: texts.free,
-      busy: () => texts.busy,
-    }[parsed.kind];
-    return texts.presenceNoted(
-      what(there),
+    return notedText(
+      chat.language,
+      parsed,
+      body,
+      zone,
+      chat.timeZone,
       several ? location.name : null,
-      here === there ? null : here,
+      now,
     );
   }
 
@@ -668,5 +639,96 @@ export class PresenceFlow {
     this.#questions.delete(address);
     const several = found.locations.length > 1;
     return this.#record(access.chat, texts, location, found.zoneOf(location), several, parsed);
+  }
+}
+
+/**
+ * What the bot answers once a change of presence is noted: what was said, at which location when
+ * the farm has several, with times as the location writes them, and as the person does in
+ * `ownZone` when that reads differently.
+ */
+export function notedText(
+  language: Language,
+  parsed: ParsedPresence,
+  body: PresenceChange,
+  zone: string,
+  ownZone: string,
+  location: string | null,
+  now: Date,
+): string {
+  const texts = text(language);
+  // The times as the location writes them, and as the person does when that reads differently.
+  const reference = now.toISOString();
+  const clause = (timeZone: string) => {
+    const time = (iso: string | undefined) =>
+      endTime(language, timeZone, iso ?? reference, reference);
+    switch (body.kind) {
+      case 'stay_until':
+        return texts.until(time(body.until));
+      case 'leave_at':
+        return texts.atTime(time(body.at));
+      case 'busy':
+        return '';
+      default:
+        return parsed.kind === 'break' || parsed.kind === 'free'
+          ? texts.until(time(body.to))
+          : texts.span(time(body.from), time(body.to));
+    }
+  };
+  const there = clause(zone);
+  // "Leaving now" and "busy" name no time.
+  const timeless = (parsed.kind === 'leaving' && parsed.time === null) || parsed.kind === 'busy';
+  const here = timeless ? there : clause(ownZone);
+  const what = {
+    leaving: (when: string) =>
+      texts.leaving(parsed.kind === 'leaving' && parsed.time === null ? null : when),
+    staying: texts.staying,
+    break: texts.onBreak,
+    skip: texts.skipping,
+    coming: texts.coming,
+    dropby: texts.droppingBy,
+    free: texts.free,
+    busy: () => texts.busy,
+  }[parsed.kind];
+  return texts.presenceNoted(what(there), location, here === there ? null : here);
+}
+
+/**
+ * The quiet trace a day thread gets of a change of presence (Google spec 8.4): "Ginger stays until
+ * 20:00", in the third person, the person by name and without a mention, times in `timeZone`.
+ */
+export function presenceTrace(
+  language: Language,
+  who: string,
+  parsed: ParsedPresence,
+  change: PresenceChange,
+  timeZone: string,
+  now: Date,
+): string {
+  const texts = dayText(language);
+  const reference = now.toISOString();
+  const time = (iso: string | undefined) =>
+    endTime(language, timeZone, iso ?? reference, reference);
+  switch (parsed.kind) {
+    case 'staying':
+      return texts.traceStaying(who, time(change.until));
+    case 'leaving':
+      return parsed.time === null
+        ? texts.traceLeavingNow(who)
+        : texts.traceLeaving(who, time(change.at));
+    case 'break':
+      return texts.traceBreak(who, time(change.to));
+    case 'free':
+      return texts.traceFree(who, time(change.to));
+    case 'busy':
+      return texts.traceBusy(who);
+    case 'skip':
+      return parsed.day === 'today' && parsed.part === 'all'
+        ? texts.traceAwayToday(who)
+        : texts.traceAway(who, time(change.from), time(change.to));
+    case 'coming':
+      return texts.traceComing(who, time(change.from), time(change.to));
+    case 'dropby':
+      return texts.traceDropby(who, time(change.from), time(change.to));
   }
 }

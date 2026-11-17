@@ -1,6 +1,6 @@
 ---
 title: Work from the chat bot
-description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, and quiet hours in Google Chat.
+description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, quiet hours in Google Chat and the day thread of a Google Chat space.
 ---
 
 # Work from the chat bot
@@ -22,8 +22,9 @@ The bot speaks the language of your link. A group chat gets the farm's language.
 
 Type `/` in the chat to see the list. In Google Chat the list holds the commands the owner entered in the
 Chat app's configuration; the bot also reads any command below typed as text. In a Telegram group chat
-only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work; the rest are about one person and work
-in your private chat. The Google Chat bot works in direct messages only for now.
+or a Google Chat space only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work; the rest are
+about one person and work in your private chat. In a space, the presence buttons of the day thread do
+the same as those commands.
 
 | Command | What it does |
 |---|---|
@@ -96,8 +97,70 @@ own.
 
 ## In a group chat
 
-This is about Telegram groups. Buttons in a group chat work for anyone who has also linked their own private chat with the bot. The
-bot needs that link to know who pressed. Without it, the bot asks you to link your chat first.
+Buttons in a Telegram group or a Google Chat space work for anyone who has also linked their own private
+chat with the bot: in Google Chat, their direct message with the app. The bot needs that link to know who
+pressed, and the button then acts as that person. Without it, the Telegram bot asks you to link your chat
+first. The Google Chat bot shows you, and only you, "Connect your Google Chat to the farm" with
+**Connect**; if you have never written to the app, it asks you to write to it first and press the button
+again.
+
+## The day thread in a Google Chat space
+
+When the team's space is linked to the farm ([Set up Google](../getting-started/google.md#add-the-bot-to-the-teams-space)),
+the bot keeps one thread a day there. Each morning at 07:00 it starts the day's thread with a first
+message that it keeps up to date all day. Changes to that message make no sound. Top to bottom it shows:
+
+- **When to go**: the next visit, such as "Next visit at 14:00", what to do there ("Luna, Mittens: clear
+  the plate · Tiger: load a spool") and who is going, with **I'm going** and **Not going**. When no visit
+  is needed, "No need to go to the farm now."
+- **Visits today**: the times of the day's visits. The ones that are over are struck through and the next
+  one is in bold.
+- **Who will be there**: each person's hours and breaks, such as "10:00–15:00, break 12:30–13:00", or
+  "not coming today". People who linked their direct message are mentioned by name.
+- **Farm now**: the printers by state, as `/status` counts them, and the printers with an error by name.
+
+Under **Who will be there** are buttons that act for whoever presses them: **Staying until…**,
+**Coming…**, **Break…**, **Leaving now**, **Not coming today** and **More…**, which holds **Dropping
+by…**, **Have time until…** and **Busy**. A button with "…" opens a small window with a few times and a
+field for another, such as 20:15 or 18:00-21:00. Each does what the command of the same name does. The
+first message shows the change within the farm's grouping window.
+
+The bot also replies in the thread. With the space's usual settings it sends:
+
+- "Time to go to the farm" with the printers, mentioning the linked people on shift so their phones ring,
+  with **I'm going** and **Not going**;
+- danger to the hardware, such as "Tiger: a stepper driver is overheating", mentioning the people on
+  shift;
+- a quiet trace of what people said with the buttons, such as "ginger stays until 20:00", with no
+  mention.
+
+Ordinary printer notifications with their buttons go to direct messages only, unless the space's
+settings add them to the thread. A reply rings the people it mentions and those who follow the thread,
+by each person's notification setting for the space. The bot reads nothing else people write in the
+space; talk in the thread as before.
+
+A restart of the bot opens no second thread for the same day. If someone deletes the first message, the
+bot posts it again in the same thread at the next change.
+
+### Space settings
+
+An admin sets what the space gets. Open **Farm settings**, then **External services**, then **Google**,
+and press **Configure** next to the space under **Linked spaces**.
+
+![The settings of the space Cat farm: the day thread switch, when the thread opens, what the first message shows, the replies and whom a danger reply mentions](../../screenshots/en/space-settings.png)
+
+- **Day thread**: turned off, the space gets notifications as a Telegram group does, each with its
+  buttons, and the visit messages and reminders.
+- **Open the thread**: **At a time**, such as 07:00, or **With the first person on shift**, once the
+  first shift of the day begins.
+- **The first message shows**: any of the four parts above.
+- **The bot replies in the thread with**: any of time to go, danger, who said they come or leave, and
+  printer notifications with their buttons.
+- **A danger reply mentions**: the people on shift, everyone who comes today, or nobody.
+- **Location**: on a farm with several locations, **Every location** or one of them. The space then hears
+  about the visits, people and printers of that location only.
+
+The row of the space says how its thread opens, such as "Linked by whiskers · day thread at 07:00".
 
 ## A quiet chat
 

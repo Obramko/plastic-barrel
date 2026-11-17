@@ -64,6 +64,11 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
   webUrl?: string;
   /** Where each message sent and edited is reported (notifications plan R2). */
   record?: ChannelRecord;
+  /**
+   * Whether the channel tells the chat about the notification in its own way, or not at all, such
+   * as a Google Chat space with a day thread (Google spec 8.4): the chat gets nothing from here.
+   */
+  skips?: (link: ChannelLink, event: FarmEvent) => boolean;
   onError?: (error: unknown) => void;
 }
 
@@ -202,6 +207,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     if (this.#closed.has(event.id)) return;
     for (const link of links) {
       if (!canReceive(link) || !addressedTo(event, link)) continue;
+      if (this.#options.skips?.(link, event) === true) continue;
       const pending = this.#pending.get(link.address);
       if (pending !== undefined) {
         pending.events.push(event);
@@ -420,6 +426,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   async #announceNow(event: FarmEvent, textFor: (link: ChannelLink) => string): Promise<void> {
     for (const link of await this.#options.links.all()) {
       if (!canReceiveHold(link) || !addressedTo(event, link)) continue;
+      if (this.#options.skips?.(link, event) === true) continue;
       const text = textFor(link);
       const render = (closed: ReadonlyMap<string, string>) => {
         const reason = closed.get(event.id);

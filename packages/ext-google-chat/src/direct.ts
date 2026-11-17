@@ -53,6 +53,7 @@ import {
 import type { Card, CardWidget, ChatEvent, ChatMessage } from './chat-types.ts';
 import type { Command } from './commands.ts';
 import type { ChatOutbox } from './outbox.ts';
+import type { SpacePresence } from './space-presence.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -68,6 +69,14 @@ export interface DirectMessagesDeps {
   record?: ChannelRecord;
   /** Called after someone said they are on the way or took it back, so reminders are edited. */
   onOnMyWayChange?: () => Promise<void> | void;
+  /** Called after someone said so with a button in a space, so its day thread hears of it. */
+  onSpaceOnMyWay?: (
+    space: ChannelLink,
+    sender: ChannelLink,
+    going: boolean,
+  ) => Promise<void> | void;
+  /** The presence buttons of a space's day thread (Google spec 8.3). */
+  spacePresence?: SpacePresence;
   /** Called after someone answered the question until when, so its message is edited. */
   onShiftEndAnswer?: () => Promise<void> | void;
   onError?: (error: unknown) => void;
@@ -99,18 +108,23 @@ export class DirectMessages {
     this.#presence = new PresenceFlow({ client: deps.client, channel: CHANNEL, clock: deps.clock });
   }
 
-  /** Answers an event in the chat linked as `chat`; null when the answer went out on its own. */
+  /**
+   * Answers an event in the chat linked as `chat`, from the person whose own chat is `sender` (the
+   * chat itself in a direct message); null when the answer went out on its own. In a space only
+   * commands and presses are read (Google spec 8.5), and answers go to the thread they came from.
+   */
   async handle(
     event: ChatEvent,
     chat: ChannelLink,
     command: Command | null,
+    sender: ChannelLink = chat,
   ): Promise<ChatMessage | null> {
-    if (event.type === 'CARD_CLICKED') return this.#press(event, chat);
+    if (event.type === 'CARD_CLICKED') return this.#press(event, chat, sender);
     if (command !== null) {
-      await this.#command(event, chat, command);
+      await this.#command(event, chat, command, sender);
       return null;
     }
-    if (event.type !== 'MESSAGE') return null;
+    if (event.type !== 'MESSAGE' || chat.chatKind === 'group') return null;
     const typed = event.message?.argumentText ?? event.message?.text ?? '';
     if (this.#presence.awaitsText(chat.address)) {
       const answer = await this.#presence.typed(chat, chat.language, chat.address, typed);
@@ -123,36 +137,63 @@ export class DirectMessages {
     return null;
   }
 
-  /** Posts an answer to the chat and records it. */
+  /** Posts an answer to the chat and records it; in a space, in the thread `thread`. */
   async #reply(
     address: string,
     message: string,
     rows: Parameters<typeof messageOf>[1] = [],
+    thread?: string,
   ): Promise<string> {
-    const name = await this.#deps.outbox.reply(address, messageOf(message, rows));
+    const body = messageOf(message, rows);
+    const name = await this.#deps.outbox.reply(
+      address,
+      thread === undefined ? body : { ...body, thread: { name: thread } },
+    );
     this.#deps.record?.sent(address, name, { shelf: 'reply' });
     return name;
   }
 
-  async #command(event: ChatEvent, chat: ChannelLink, command: Command): Promise<void> {
+  /**
+   * Tells the person who pressed something about their press: in their direct message, or in a
+   * space as a message only they see, in the thread of the pressed message (Google spec 1.6).
+   */
+  async #tell(event: ChatEvent, chat: ChannelLink, notice: string): Promise<void> {
+    if (chat.chatKind !== 'group') {
+      await this.#reply(chat.address, notice);
+      return;
+    }
+    const thread = event.message?.thread?.name;
+    await this.#deps.outbox.reply(chat.address, {
+      text: notice,
+      privateMessageViewer: { name: event.user?.name ?? '' },
+      ...(thread === undefined ? {} : { thread: { name: thread } }),
+    });
+  }
+
+  async #command(
+    event: ChatEvent,
+    chat: ChannelLink,
+    command: Command,
+    sender: ChannelLink,
+  ): Promise<void> {
     const name = command.name;
+    const thread = chat.chatKind === 'group' ? event.message?.thread?.name : undefined;
+    const say = (message: string, rows: Parameters<typeof messageOf>[1] = []) =>
+      this.#reply(chat.address, message, rows, thread);
     if (isPresenceCommand(name)) {
       const fallback = languageOf(event.common?.userLocale);
       const answer = await this.#presence.command(chat, fallback, name, command.args);
-      const sent = await this.#reply(chat.address, answer.text, answer.rows);
+      const sent = await say(answer.text, answer.rows);
       answer.asked?.(sent);
       return;
     }
     switch (name) {
       case 'status':
-        await this.#reply(
-          chat.address,
-          await statusReply(this.#deps.client, chat, this.#deps.clock),
-        );
+        await say(await statusReply(this.#deps.client, chat, this.#deps.clock));
         return;
       case 'confirm': {
-        const reply = await (await this.#confirmation()).command(chat, chat, command.args);
-        await this.#reply(chat.address, reply.text, reply.rows);
+        const reply = await (await this.#confirmation()).command(chat, sender, command.args);
+        await say(reply.text, reply.rows);
         return;
       }
       case 'quiet': {
@@ -161,11 +202,10 @@ export class DirectMessages {
           { params: { path: { channel: CHANNEL, address: chat.address } } },
         );
         if (data === undefined) {
-          await this.#reply(chat.address, quietText(chat.language).failed);
+          await say(quietText(chat.language).failed);
           return;
         }
-        await this.#reply(
-          chat.address,
+        await say(
           quietStateText(chat.language, data, this.#deps.clock.now()),
           quietRows(chat.language, data),
         );
@@ -173,7 +213,7 @@ export class DirectMessages {
       }
       default:
         // /help, /link without a code in a chat that is linked already, and anything unknown.
-        await this.#reply(chat.address, connectText(chat.language).help);
+        await say(connectText(chat.language).help);
     }
   }
 
@@ -189,7 +229,11 @@ export class DirectMessages {
   }
 
   /** A click on a button of one of the bot's messages, or of one of its dialogs. */
-  async #press(event: ChatEvent, chat: ChannelLink): Promise<ChatMessage | null> {
+  async #press(
+    event: ChatEvent,
+    chat: ChannelLink,
+    sender: ChannelLink,
+  ): Promise<ChatMessage | null> {
     const data = pressedData(event);
     if (data === null) return null;
     const message = pressedMessage(event);
@@ -199,13 +243,21 @@ export class DirectMessages {
       messageId: message,
       action: pressAction(data),
     });
+    const presence = this.#deps.spacePresence;
+    if (presence?.handles(data) === true && chat.chatKind === 'group') {
+      const { answer, notice } = await presence.press(event, chat, sender, data);
+      if (notice !== undefined) await this.#tell(event, chat, notice);
+      return answer;
+    }
     const inDialog = event.isDialogEvent === true;
     const dialogSubmit = inDialog && event.dialogEventType !== 'REQUEST_DIALOG';
     const outbox = this.#deps.outbox;
     // A dialog's answer closes it, so the message it came from changes through the API.
-    if (dialogSubmit) return outbox.inDialog(() => this.#dialogPress(event, chat, data, message));
+    if (dialogSubmit) {
+      return outbox.inDialog(() => this.#dialogPress(event, chat, sender, data, message));
+    }
     const { result, update } = await outbox.pressed(chat.address, message, () =>
-      this.#act(event, chat, data, message),
+      this.#act(event, chat, sender, data, message),
     );
     if (result !== null && 'dialog' in result) return result.dialog;
     if (update === null) return null;
@@ -220,6 +272,7 @@ export class DirectMessages {
   async #act(
     event: ChatEvent,
     chat: ChannelLink,
+    sender: ChannelLink,
     data: string,
     message: string | null,
   ): Promise<{ dialog: ChatMessage } | null> {
@@ -228,7 +281,7 @@ export class DirectMessages {
 
     const clear = CLEAR_DATA.exec(data);
     if (clear !== null && clear[1] === 'x') {
-      return this.#rejectsDialog(chat, clear[2] as string, message);
+      return this.#rejectsDialog(event, chat, sender, clear[2] as string, message);
     }
 
     const control = controlPressOf(data);
@@ -237,7 +290,7 @@ export class DirectMessages {
         this.#deps.client,
         CHANNEL,
         chat,
-        chat,
+        sender,
         control,
         this.#deps.onError,
       );
@@ -246,7 +299,7 @@ export class DirectMessages {
       }
       // A refusal, or a repeat that did not start, says so; the note on the line says the rest.
       if (!result.ok || result.notice === texts.repeatNotStartedAnswer) {
-        await this.#reply(chat.address, result.notice);
+        await this.#tell(event, chat, result.notice);
       }
       return null;
     }
@@ -254,14 +307,19 @@ export class DirectMessages {
     const confirm = CONFIRM_DATA.exec(data);
     if (confirm !== null) {
       const confirmation = await this.#confirmation();
-      const result = await confirmation.press(chat, chat, confirm[1] as string, confirm[2] === 's');
+      const result = await confirmation.press(
+        chat,
+        sender,
+        confirm[1] as string,
+        confirm[2] === 's',
+      );
       if (!result.ok) {
-        await this.#reply(chat.address, result.notice);
+        await this.#tell(event, chat, result.notice);
         return null;
       }
       // The list as it stands now: the confirmed start has left it.
       if (message !== null) {
-        const list = await confirmation.command(chat, chat, '');
+        const list = await confirmation.command(chat, sender, '');
         await this.#deps.outbox.edit(chat.address, message, messageOf(list.text, list.rows));
       }
       return null;
@@ -278,7 +336,7 @@ export class DirectMessages {
         },
       );
       if (state === undefined) {
-        await this.#reply(chat.address, quietText(chat.language).failed);
+        await this.#tell(event, chat, quietText(chat.language).failed);
         return null;
       }
       if (message !== null) {
@@ -300,7 +358,7 @@ export class DirectMessages {
         message,
         Number(option[1]),
       );
-      if ('notice' in result) await this.#reply(chat.address, result.notice);
+      if ('notice' in result) await this.#tell(event, chat, result.notice);
       else if (message !== null) {
         await this.#deps.outbox.edit(chat.address, message, messageOf(result.edit, result.rows));
       }
@@ -315,7 +373,7 @@ export class DirectMessages {
       if (await answerShiftEnd(this.#deps.client, CHANNEL, chat.address, locationId, body)) {
         await this.#deps.onShiftEndAnswer?.();
       } else {
-        await this.#reply(chat.address, shiftEndText(chat.language).closed);
+        await this.#tell(event, chat, shiftEndText(chat.language).closed);
       }
       return null;
     }
@@ -327,13 +385,17 @@ export class DirectMessages {
         this.#deps.client,
         CHANNEL,
         chat,
-        chat,
+        sender,
         going,
         way[2],
         this.#deps.onError,
       );
-      if (result.ok) await this.#deps.onOnMyWayChange?.();
-      else await this.#reply(chat.address, result.notice);
+      if (result.ok) {
+        await this.#deps.onOnMyWayChange?.();
+        if (chat.chatKind === 'group') await this.#deps.onSpaceOnMyWay?.(chat, sender, going);
+      } else {
+        await this.#tell(event, chat, result.notice);
+      }
       return null;
     }
     return null;
@@ -343,6 +405,7 @@ export class DirectMessages {
   async #dialogPress(
     event: ChatEvent,
     chat: ChannelLink,
+    sender: ChannelLink,
     data: string,
     message: string | null,
   ): Promise<ChatMessage> {
@@ -350,7 +413,13 @@ export class DirectMessages {
     const stepper = STEPPER_DATA.exec(data);
     if (stepper !== null && stepper[1] === 'd') {
       const runId = stepper[2] as string;
-      const found = await rejectableParts(this.#deps.client, runId, chat, chat, this.#deps.onError);
+      const found = await rejectableParts(
+        this.#deps.client,
+        runId,
+        chat,
+        sender,
+        this.#deps.onError,
+      );
       if ('notice' in found) return closeDialog(found.notice);
       const rejects = Object.fromEntries(
         found.parts.map((part) => [
@@ -362,7 +431,7 @@ export class DirectMessages {
         this.#deps.client,
         CHANNEL,
         chat,
-        chat,
+        sender,
         { kind: 'rejects', runId, rejects },
         this.#deps.onError,
       );
@@ -378,7 +447,7 @@ export class DirectMessages {
         this.#deps.client,
         CHANNEL,
         chat,
-        chat,
+        sender,
         control,
         this.#deps.onError,
       );
@@ -430,18 +499,20 @@ export class DirectMessages {
    * gets a message that says so.
    */
   async #rejectsDialog(
+    event: ChatEvent,
     chat: ChannelLink,
+    sender: ChannelLink,
     runId: string,
     message: string | null,
   ): Promise<{ dialog: ChatMessage } | null> {
-    const texts = text(chat.language);
-    if (!chat.permissions.includes('printers.operate')) {
-      await this.#reply(chat.address, texts.cannotOperate);
+    const texts = text(sender.language);
+    if (!sender.permissions.includes('printers.operate')) {
+      await this.#tell(event, chat, texts.cannotOperate);
       return null;
     }
-    const found = await rejectableParts(this.#deps.client, runId, chat, chat, this.#deps.onError);
+    const found = await rejectableParts(this.#deps.client, runId, chat, sender, this.#deps.onError);
     if ('notice' in found) {
-      await this.#reply(chat.address, found.notice);
+      await this.#tell(event, chat, found.notice);
       return null;
     }
     const tooMany = found.parts.length > MAX_STEPPER_PARTS;

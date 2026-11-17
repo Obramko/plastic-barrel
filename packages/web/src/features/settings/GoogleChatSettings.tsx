@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { chatName } from '../account/chatName.ts';
+import { type SpaceSettings, SpaceSettingsDialog } from './SpaceSettingsDialog.tsx';
 
 const CHANNEL = 'google-chat';
 const GOOGLE_KEY = [...SETTINGS_KEY, 'google'] as const;
@@ -48,6 +49,7 @@ export function GoogleChatSettings({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [configuring, setConfiguring] = useState<string | null>(null);
 
   const bot = useQuery({
     queryKey: BOT_KEY,
@@ -102,6 +104,15 @@ export function GoogleChatSettings({
     if (data === undefined) return errorMessage(failure) ?? t`The server did not remove the key.`;
     await queryClient.invalidateQueries({ queryKey: GOOGLE_KEY });
     return null;
+  }
+
+  /** What a space's row says of its day thread. */
+  function dayThreadLine(settings: SpaceSettings | null): string | null {
+    if (settings === null) return null;
+    if (settings.dayThread === 'off') return t`no day thread`;
+    if (settings.openAt === 'first_on_shift') return t`day thread with the first person on shift`;
+    const at = settings.openAt;
+    return t`day thread at ${at}`;
   }
 
   const missing = [
@@ -173,8 +184,9 @@ export function GoogleChatSettings({
       </p>
       <p className="m-0 max-w-prose text-muted">
         <Trans>
-          The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs
-          as the google-chat service next to the server.
+          The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps
+          a day thread in the spaces it is added to. It runs as the google-chat service next to the
+          server.
         </Trans>
       </p>
       <div className="flex flex-col gap-1.5">
@@ -223,8 +235,10 @@ export function GoogleChatSettings({
         ) : (
           <ul className="m-0 list-none p-0">
             {spaces.data.map((space) => {
-              const name = chatName(i18n, { ...space, channel: CHANNEL });
+              // Under "Linked spaces" a space is named as it is in Chat.
+              const name = space.title ?? chatName(i18n, { ...space, channel: CHANNEL });
               const by = space.username;
+              const thread = dayThreadLine(space.settings);
               return (
                 <li
                   key={space.address}
@@ -234,11 +248,25 @@ export function GoogleChatSettings({
                     <span className="wrap-anywhere">{name}</span>
                     <span className="text-meta text-muted">
                       <Trans>Linked by {by}</Trans>
+                      {thread === null ? null : ` · ${thread}`}
                     </span>
                   </span>
-                  <Button isDisabled aria-label={t`Configure ${name}`}>
+                  <Button
+                    aria-label={t`Configure ${name}`}
+                    isDisabled={space.settings === null}
+                    onPress={() => setConfiguring(space.address)}
+                  >
                     <Trans>Configure</Trans>
                   </Button>
+                  {space.settings !== null && (
+                    <SpaceSettingsDialog
+                      name={name}
+                      address={space.address}
+                      settings={space.settings}
+                      isOpen={configuring === space.address}
+                      onClose={() => setConfiguring(null)}
+                    />
+                  )}
                 </li>
               );
             })}

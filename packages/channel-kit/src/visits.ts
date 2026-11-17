@@ -32,6 +32,11 @@ export interface VisitAnnouncerOptions<Ref extends MessageRef = number> {
    * a message is sent anew. Without it every failed edit counts as passing trouble.
    */
   cannotEdit?: (error: unknown) => boolean;
+  /**
+   * Whether the channel announces visits to the chat in its own way, such as a Google Chat space's
+   * day thread (Google spec 8.2): such a chat gets no next-visit messages from here.
+   */
+  skips?: (link: ChannelLink) => boolean;
   /** How often the core is asked which next-visit messages are due, in ms; 30 seconds by default. */
   pollMs?: number;
   /** Where each message sent and edited is reported (notifications plan R2). */
@@ -180,7 +185,7 @@ export class VisitAnnouncer<Ref extends MessageRef = number> {
       const key = keyOf(notice.address, notice.location.id);
       if (this.#told.get(key) === notice.workAt) continue;
       const link = await this.#options.links.get(notice.address);
-      if (link === null || !mayHear(link)) {
+      if (link === null || !mayHear(link) || this.#options.skips?.(link) === true) {
         this.#told.set(key, notice.workAt);
         continue;
       }

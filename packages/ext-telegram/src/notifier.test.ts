@@ -242,6 +242,29 @@ describe('Notifier', () => {
     expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
   });
 
+  it('leaves out a chat the channel says it handles in its own way', async () => {
+    const { chatId, cookie } = await linkedChat({ roles: ['operator'] });
+    const group = nextChat++;
+    await link(cookie, group, 'group');
+    const n = new Notifier({
+      links: new LinkCache(client, 0),
+      send: (address, text) => api.sendMessage(address, text),
+      edit: (address, messageId, text) => api.editMessageText(address, messageId, text),
+      skips: (link) => link.chatKind === 'group',
+    });
+    await n.push(event('Mittens'));
+    await n.push(
+      holdEvent('clearing_hold_set', {
+        by: 'whiskers',
+        note: 'visitors on site',
+        endsAt: '2026-10-26T17:00:00.000Z',
+      }),
+    );
+    await n.stop();
+    expect(sentTo(chatId)).toHaveLength(2);
+    expect(sentTo(group)).toEqual([]);
+  });
+
   it('sends a printer notification to the private chats of the people on shift only', async () => {
     const tiger = await linkedChat();
     const nala = await linkedChat();

@@ -1,5 +1,6 @@
 import { type ButtonRow, CLEAR_DATA } from '@plastic-barrel/channel-kit';
 import type { Card, CardButton, ChatEvent, ChatMessage } from './chat-types.ts';
+import { opensPresenceDialog } from './presence-data.ts';
 
 /**
  * The function every button of the bot names. A click comes back as a `CARD_CLICKED` event with it
@@ -12,9 +13,12 @@ const DATA = 'data';
 /** The parameter of a dialog's button that names the message the dialog was opened from. */
 const MESSAGE = 'message';
 
-/** Whether a button's data opens a dialog rather than acting at once: "Rejects…" does. */
+/**
+ * Whether a button's data opens a dialog rather than acting at once: "Rejects…" does, and so do the
+ * presence buttons of a space that ask for a time.
+ */
 function opensDialog(data: string): boolean {
-  return CLEAR_DATA.exec(data)?.[1] === 'x';
+  return CLEAR_DATA.exec(data)?.[1] === 'x' || opensPresenceDialog(data);
 }
 
 /** A card button for a button of the channel kit. */

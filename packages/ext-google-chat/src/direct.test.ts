@@ -147,7 +147,7 @@ beforeEach(() => {
     clock: t.clock,
     onError: (error) => errors.push(error),
   });
-  bot.onLinked((event, linked, command) => direct.handle(event, linked, command));
+  bot.onLinked((event, linked, command, sender) => direct.handle(event, linked, command, sender));
 });
 
 afterAll(async () => {
@@ -491,6 +491,60 @@ describe('notifications in a direct message', () => {
     const marked = fake.messages.get(sent.name);
     expect(marked?.text).toMatch(new RegExp(`^${name}: .*✓`));
     expect(rows(marked)).toEqual([]);
+  });
+});
+
+describe('presses in a space', () => {
+  const SPACE = 'spaces/AAAAcatfarm';
+
+  /** A press in the space by `who`, of the button with `data` under `message`. */
+  function pressInSpace(message: FakeMessage, data: string, who: { actor: string }) {
+    return bot.handle({
+      type: 'CARD_CLICKED',
+      eventTime: '2026-11-17T08:00:00.000Z',
+      user: { name: who.actor, type: 'HUMAN' },
+      space: { name: SPACE, spaceType: 'SPACE', displayName: 'Cat farm' },
+      message: { ...message, sender: { name: 'users/app', type: 'BOT' } },
+      common: { userLocale: 'en', invokedFunction: 'pb', parameters: { data } },
+    });
+  }
+
+  it('acts for whoever pressed, and tells only them when it refuses', async () => {
+    const code = await t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/codes',
+      cookies: { pb_session: admin },
+      payload: { channel: 'google-chat' },
+    });
+    const linked = await t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/redeem',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        channel: 'google-chat',
+        address: SPACE,
+        code: code.json().code,
+        chatKind: 'group',
+        title: 'Cat farm',
+      },
+    });
+    expect(linked.statusCode).toBe(200);
+    links.invalidate();
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    await announce(event('print_finished', printerId, name));
+    const sent = last(SPACE);
+
+    // Pumpkin may only look: the refusal is Pumpkin's alone, in the thread of the message.
+    expect(await pressInSpace(sent, clearButtonData('c', runId), PUMPKIN)).toBeNull();
+    const refusal = last(SPACE);
+    expect(refusal.privateMessageViewer).toEqual({ name: PUMPKIN.actor });
+    expect(refusal.thread?.name).toBe(sent.thread?.name);
+    expect(await isCleared(printerId)).toBe(false);
+
+    const answer = await pressInSpace(sent, clearButtonData('c', runId), GINGER);
+    expect(answer?.text).toBe(`${name}: print finished ✓ cleared by ginger`);
+    expect(await isCleared(printerId)).toBe(true);
   });
 });
 

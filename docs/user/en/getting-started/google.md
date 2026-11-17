@@ -227,8 +227,20 @@ person has written to it. While it says **Waiting for Google**, no request from 
 bot yet: compare the HTTP endpoint address in the Chat app's configuration with the one on the farm's
 page. **Off** names what is missing, such as "Not set: the service account key".
 
-The **Linked spaces** list stays empty for now: the bot works in direct messages, and spaces come with a
-later release.
+### Add the bot to the team's space
+
+The bot keeps a thread a day in the team's space, with when to go, the day's visits and who will be
+there ([Work from the chat bot](../daily-work/chat-bot.md#the-day-thread-in-a-google-chat-space)).
+
+1. In Google Chat, open the space, such as "Cat farm", then its menu, **Apps & integrations**, and add
+   the farm's app.
+2. The bot writes "Connect this space to the farm." with **Connect**. Press it, sign in to the farm if
+   asked, and press **Connect** on the page. The space then gets what you may see, and you become the
+   person who linked it.
+3. On the farm's **Google** page the space appears under **Linked spaces**, with **Configure** for its
+   settings.
+
+`/link CODE` sent in the space links it too, with a code from your account page.
 
 ### Link your chat
 

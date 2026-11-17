@@ -244,6 +244,25 @@ describe('VisitAnnouncer', () => {
     expect(errors).toEqual([]);
   });
 
+  it('leaves out the chats the channel announces visits to in its own way', async () => {
+    const first = lastId();
+    const visits = new VisitAnnouncer({
+      client,
+      links: new LinkCache(client, 0),
+      ...plainOutbox(api),
+      skips: (link) => link.chatKind === 'group',
+      onError: (error) => errors.push(error),
+    });
+    const next = visit(farmId, '13:30', people(), [['Luna', 'clear']]);
+    await visits.notify([
+      notice(SOCKS, '12:15', '12:00', next),
+      notice(GROUP, '12:15', '12:00', next),
+    ]);
+    expect(shown(SOCKS, first)).toHaveLength(1);
+    expect(shown(GROUP, first)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   it('a next-visit message is recorded as a planned visit of its location and printers', async () => {
     const record = new ChannelRecord({ client, onError: (error) => errors.push(error) });
     const visits = announcer(record);

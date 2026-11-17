@@ -19,11 +19,14 @@ import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { CHANNEL, GoogleChatBot } from './bot.ts';
 import { AccessTokens, ChatApi, credentialsOf } from './chat-api.ts';
 import { EventAddress, type GoogleChatConfig, loadConfig } from './config.ts';
+import { DayReplies } from './day-replies.ts';
+import { DayThreads, keepsDayThread } from './day-thread.ts';
 import { DirectMessages } from './direct.ts';
 import { LastEventReporter } from './last-event.ts';
 import {
   ChatOutbox,
   HeldInQuietHours,
+  LeftOut,
   notifierOutbox,
   plainOutbox,
   remindersOutbox,
@@ -31,6 +34,7 @@ import {
 } from './outbox.ts';
 import { QuietDigest } from './quiet.ts';
 import { startEventServer } from './server.ts';
+import { presenceButtons, SpacePresence } from './space-presence.ts';
 import { EventVerifier } from './verify.ts';
 
 /** The farm's public address is re-read at least this often, so a change applies without a restart. */
@@ -99,15 +103,41 @@ const record = new ChannelRecord({
   channel: CHANNEL,
   onError: (error) => log('could not write to the record of sent messages', error),
 });
+// A space with a day thread shows when to go in its head message instead (Google spec 8.2).
+const dayThreads = new DayThreads({
+  client,
+  links,
+  chat,
+  record,
+  clock: systemClock,
+  pollMs: POLL_MS,
+  extra: (space, several) => ({ who_will_be_there: presenceButtons(space.language, several) }),
+  onError: (error) => log('could not keep a day thread', error),
+});
 // Chat cannot send a direct message without a sound: in quiet hours ordinary messages are held.
+// New messages to a space with an open day thread reply in it.
 const outbox = new ChatOutbox({
   chat,
   holds: async (address) =>
     inQuietStretch(await links.get(address).catch(() => null), systemClock.now()),
+  threadOf: (address) => dayThreads.threadOf(address),
 });
-/** Logs a failure, but not a message held through quiet hours: that is no failure. */
+// What a space's day thread hears, by its settings (Google spec 8.4).
+const replies = new DayReplies({
+  client,
+  links,
+  outbox,
+  threads: dayThreads,
+  clock: systemClock,
+  record,
+  onError: (error) => log('could not reply in a day thread', error),
+});
+/**
+ * Logs a failure, but not a message held through quiet hours or left out of a day thread: neither
+ * is a failure.
+ */
 const failed = (what: string) => (error: unknown) => {
-  if (!(error instanceof HeldInQuietHours)) log(what, error);
+  if (!(error instanceof HeldInQuietHours) && !(error instanceof LeftOut)) log(what, error);
 };
 // Links in notifications go to the farm's public address as it is when the bot starts.
 const webUrl = await address.publicUrl().catch(() => null);
@@ -117,12 +147,13 @@ const notifier = new Notifier<string>({
   waitingRuns: waitingRunsOf(client),
   ...(webUrl === null ? {} : { webUrl }),
   record,
+  skips: (link, event) => replies.skipsNotification(link, event),
   onError: failed('could not send a notification'),
 });
 const reminders = new VisitReminders<string>({
   client,
   links,
-  ...remindersOutbox(outbox),
+  ...replies.reminders(remindersOutbox(outbox)),
   pollMs: POLL_MS,
   record,
   onError: failed('could not send a visit reminder'),
@@ -140,6 +171,7 @@ const announcer = new VisitAnnouncer<string>({
   client,
   links,
   ...plainOutbox(outbox),
+  skips: keepsDayThread,
   pollMs: POLL_MS,
   record,
   onError: failed('could not announce a visit'),
@@ -152,14 +184,27 @@ const quietDigest = new QuietDigest({
   clock: systemClock,
   onError: failed('could not send what waited through quiet hours'),
 });
+// The presence buttons of a day thread act for whoever pressed them; the head follows.
+const spacePresence = new SpacePresence({
+  client,
+  clock: systemClock,
+  onNoted: async (noted) => {
+    void dayThreads.refresh();
+    await replies.noted(noted);
+  },
+});
 const direct = new DirectMessages({
   client,
   outbox,
+  spacePresence,
   clock: systemClock,
   publicUrl: () => address.publicUrl(),
   buttons: notifier,
   record,
-  onOnMyWayChange: () => reminders.refresh(),
+  onOnMyWayChange: async () => {
+    await Promise.all([reminders.refresh(), dayThreads.refresh()]);
+  },
+  onSpaceOnMyWay: (space, sender, going) => replies.onMyWay(space, sender, going),
   onShiftEndAnswer: () => shiftEndQuestions.refresh(),
   onError: (error) => log('a press failed', error),
 });
@@ -169,6 +214,8 @@ const events = new EventsClient({
   client,
   onNotification: (event) => {
     notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
+    void replies.notification(event);
+    void dayThreads.refresh();
   },
   // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
   onClosed: ({ id, closedReason }) => {
@@ -176,8 +223,14 @@ const events = new EventsClient({
       .close(id, closedReason)
       .catch((error: unknown) => log('could not close a notification', error));
   },
-  onOnMyWay: () => void reminders.refresh(),
-  onVisits: (forecast) => void announcer.push(forecast),
+  onOnMyWay: () => {
+    void reminders.refresh();
+    void dayThreads.refresh();
+  },
+  onVisits: (forecast) => {
+    void announcer.push(forecast);
+    void dayThreads.refresh();
+  },
   onError: (error) => log('event stream problem', error),
 });
 const bot = new GoogleChatBot({
@@ -188,7 +241,7 @@ const bot = new GoogleChatBot({
   clock: systemClock,
   onError: (error) => log('could not link a chat', error),
 });
-bot.onLinked((event, linked, command) => direct.handle(event, linked, command));
+bot.onLinked((event, linked, command, sender) => direct.handle(event, linked, command, sender));
 const lastEvent = new LastEventReporter({
   clock: systemClock,
   report: async (lastEventAt) => {
@@ -223,6 +276,7 @@ async function shutdown(reason: string): Promise<void> {
     ['visit reminders', () => reminders.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
     ['visit announcements', () => announcer.stop()],
+    ['day threads', () => dayThreads.stop()],
     ['quiet hours', () => quietDigest.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
@@ -241,6 +295,7 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 // The messages sent before a restart are edited as before: a notification that closes marks them.
 try {
   const sentBefore = await record.editable();
+  dayThreads.restore(sentBefore);
   const { data: recent } = await client.GET('/api/notifications', {
     params: { query: { limit: 500 } },
   });
@@ -253,4 +308,5 @@ log(`following events from ${config.apiUrl}`);
 await reminders.start();
 await shiftEndQuestions.start();
 await announcer.start();
+await dayThreads.start();
 await quietDigest.start();

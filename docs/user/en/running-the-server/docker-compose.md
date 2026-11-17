@@ -130,7 +130,8 @@ a missing or wrong variable.
 ## Google Chat
 
 1. Create an API token on an admin's account page, with the permissions `channels.link`,
-   `channels.credentials`, `notifications.view` and `printers.view`.
+   `channels.credentials`, `notifications.view` and `printers.view`. Add `presence.view` for the day
+   thread of a space to say who will not come today.
 2. In `.env`, set `PB_API_TOKEN_GOOGLE_CHAT` to that token and add `google-chat` to `COMPOSE_PROFILES`.
 3. Start the bot:
 

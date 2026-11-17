@@ -209,7 +209,7 @@ them. No request reaches Google.
 1. Set the farm's public address under Farm settings, General, for example `http://127.0.0.1:18080`. The
    bot accepts only events signed for `{public address}/ext/google-chat/events`.
 2. Create the extension's API token as for Telegram, with the permissions `channels.link`,
-   `channels.credentials`, `notifications.view` and `printers.view`.
+   `channels.credentials`, `notifications.view`, `printers.view` and `presence.view`.
 3. Create `.local-data/google-chat.env` (gitignored):
 
    ```

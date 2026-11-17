@@ -2058,6 +2058,10 @@ msgstr "A colour rule names a part or a colour this order does not have."
 msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "A danger reply mentions"
+msgstr "A danger reply mentions"
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
@@ -3482,6 +3486,7 @@ msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Ask someone who manages the farm settings to replace or remove it."
 
 #: src/features/farm/HoldDialog.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "At a time"
 msgstr "At a time"
 
@@ -4096,6 +4101,7 @@ msgstr "Can go"
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/RepackPanel.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -5584,6 +5590,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/TelegramBot.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
@@ -5789,6 +5796,10 @@ msgstr "Customers"
 msgid "cut at 64 KiB"
 msgstr "cut at 64 KiB"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Danger to the hardware"
+msgstr "Danger to the hardware"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Danger to the hardware still rings"
 msgstr "Danger to the hardware still rings"
@@ -5826,6 +5837,18 @@ msgstr "day off"
 #: src/features/calendar/DayList.tsx
 msgid "Day off on this day"
 msgstr "Day off on this day"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Day thread"
+msgstr "Day thread"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "day thread at {at}"
+msgstr "day thread at {at}"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "day thread with the first person on shift"
+msgstr "day thread with the first person on shift"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Days of break {number}"
@@ -6247,6 +6270,10 @@ msgstr "Each accepted colour is its own group: a black print may move to another
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Each day the bot starts a thread here and keeps its first message up to date: when to go, today’s visits and who will be there."
+msgstr "Each day the bot starts a thread here and keeps its first message up to date: when to go, today’s visits and who will be there."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
 msgstr "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
@@ -6611,6 +6638,10 @@ msgstr "Every filament is accepted."
 msgid "Every kiosk"
 msgstr "Every kiosk"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Every location"
+msgstr "Every location"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Every open batch has its parts or running prints that will give them."
 msgstr "Every open batch has its parts or running prints that will give them."
@@ -6651,6 +6682,10 @@ msgstr "Every week: {stretches}"
 #: src/features/farm/NextVisit.tsx
 msgid "Everyone is reminded again at {until} if nobody comes by then"
 msgstr "Everyone is reminded again at {until} if nobody comes by then"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Everyone who comes today"
+msgstr "Everyone who comes today"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
@@ -7725,6 +7760,7 @@ msgstr "Give the queue a name."
 msgid "Give the source a name."
 msgstr "Give the source a name."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/ui/ClockTimeField.tsx
 msgid "Give the time as hours and minutes, such as 18 or 18.30."
 msgstr "Give the time as hours and minutes, such as 18 or 18.30."
@@ -9639,6 +9675,7 @@ msgstr "Loading…"
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/schedule/MySchedulePanel.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Location"
 msgstr "Location"
 
@@ -10044,6 +10081,10 @@ msgstr "Median, 99th percentile and longest over the last minute: how late the s
 #: src/features/settings/system/HealthSection.tsx
 msgid "Memory"
 msgstr "Memory"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Mentioned people get a notification on their phone."
+msgstr "Mentioned people get a notification on their phone."
 
 #: src/app/MoreView.tsx
 msgid "Menu"
@@ -10740,6 +10781,10 @@ msgstr "No customer"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "No customers yet. A product or an order may name the customer it is made for."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "no day thread"
+msgstr "no day thread"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
 msgstr "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
@@ -11284,6 +11329,7 @@ msgstr "No, the same spool is on {0}"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Nobody"
 msgstr "Nobody"
 
@@ -12351,6 +12397,10 @@ msgstr "Open the Password tab"
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Open the plate"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Open the thread"
+msgstr "Open the thread"
 
 #: src/features/farm/status.ts
 msgid "Open warnings"
@@ -13520,6 +13570,10 @@ msgstr "Printer models"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models need the printers.manage or files.upload permission."
 msgstr "Printer models need the printers.manage or files.upload permission."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Printer notifications with their buttons"
+msgstr "Printer notifications with their buttons"
 
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -14705,6 +14759,7 @@ msgstr "Same plate in {same} of {total}"
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PowerSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/SpoolArchiveForm.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
@@ -15278,6 +15333,7 @@ msgid "Settings for the plugin"
 msgstr "Settings for the plugin"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Settings of {name}"
 msgstr "Settings of {name}"
 
@@ -16736,6 +16792,10 @@ msgstr "The bed temperature when no plate is queued for the printer."
 msgid "The bot is reachable"
 msgstr "The bot is reachable"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The bot replies in the thread with"
+msgstr "The bot replies in the thread with"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
@@ -16887,6 +16947,10 @@ msgstr "The farm needs no visit right now."
 msgid "The farm no longer has this file"
 msgstr "The farm no longer has this file"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The farm now"
+msgstr "The farm now"
+
 #: src/features/settings/Personalisation.tsx
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
@@ -16916,8 +16980,8 @@ msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "The farm’s bot: <0>{handle}</0>"
 
 #: src/features/settings/GoogleChatSettings.tsx
-msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
-msgstr "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
+msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
+msgstr "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
@@ -17087,6 +17151,10 @@ msgstr "The file’s thumbnail"
 #: src/features/printing/PlatePicker.tsx
 msgid "The filters hide the plates of this order."
 msgstr "The filters hide the plates of this order."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The first message shows"
+msgstr "The first message shows"
 
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
@@ -17509,6 +17577,10 @@ msgstr "The parts must add up to what one print of this plate makes. Check the a
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The people on shift"
+msgstr "The people on shift"
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -18499,6 +18571,10 @@ msgstr "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating a
 msgid "the service account key"
 msgstr "the service account key"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The settings were not saved."
+msgstr "The settings were not saved."
+
 #: src/features/settings/texts.ts
 msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
 msgstr "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
@@ -18559,6 +18635,10 @@ msgstr "The slowest you change a spool."
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The source was not deleted."
 msgstr "The source was not deleted."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The space gets notifications as they come, as a Telegram group does."
+msgstr "The space gets notifications as they come, as a Telegram group does."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The spool inventory the farm reads."
@@ -18685,6 +18765,10 @@ msgstr "The visit after"
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The visit after <0>{afterClock}</0>"
 msgstr "The visit after <0>{afterClock}</0>"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The visits, people and printers the space hears about."
+msgstr "The visits, people and printers the space hears about."
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
@@ -19329,6 +19413,7 @@ msgid "Ticked as in the farm settings; a change here is for this plate only."
 msgstr "Ticked as in the farm settings; a change here is for this plate only."
 
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Time"
 msgstr "Time"
 
@@ -19359,6 +19444,10 @@ msgstr "Time to go"
 msgctxt "tab badge"
 msgid "Time to go"
 msgstr "Time to go"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Time to go, mentioning the people on shift"
+msgstr "Time to go, mentioning the people on shift"
 
 #: src/features/locations/LocationDialog.tsx
 #: src/features/settings/texts.ts
@@ -19420,6 +19509,10 @@ msgstr "today {time}"
 #: src/features/files/OneOffFiles.tsx
 msgid "today at {time}"
 msgstr "today at {time}"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Today’s visits"
+msgstr "Today’s visits"
 
 #: src/features/settings/lightTexts.ts
 msgid "Together with the printer"
@@ -20409,6 +20502,10 @@ msgstr "When the newest bed measurement ran"
 msgid "When the top plate is not the cheapest"
 msgstr "When the top plate is not the cheapest"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "When to go"
+msgstr "When to go"
+
 #: src/features/printing/StartOverrides.tsx
 msgid "When to start"
 msgstr "When to start"
@@ -20509,6 +20606,14 @@ msgstr "Who controls"
 msgid "Who controls the light"
 msgstr "Who controls the light"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Who said they come or leave, without mentions"
+msgstr "Who said they come or leave, without mentions"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Who will be there, with buttons to say it"
+msgstr "Who will be there, with buttons to say it"
+
 #: src/features/blocks/scope.ts
 msgid "Whole farm"
 msgstr "Whole farm"
@@ -20549,6 +20654,10 @@ msgstr "With exact filaments the material is theirs."
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "With it the printer <0>stands idle {less} less</0>. The scheduler does not replace a confirmed plate by itself: to switch, press Print in its row."
 msgstr "With it the printer <0>stands idle {less} less</0>. The scheduler does not replace a confirmed plate by itself: to switch, press Print in its row."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "With the first person on shift"
+msgstr "With the first person on shift"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "With the key"

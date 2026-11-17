@@ -410,6 +410,25 @@ async function linkedTelegramChat(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** The team's Google Chat space, linked by the admin, so the Google page lists it. */
+async function linkedSpace(farm: DocsFarm): Promise<void> {
+  const now = farm.t.clock.now();
+  const code = 'docs-space-code';
+  await farm.t.channels.createCode(
+    await adminId(farm),
+    'google-chat',
+    createHash('sha256').update(code.toUpperCase()).digest('hex'),
+    new Date(now.getTime() + 600_000),
+  );
+  await farm.send('admin', 'POST', '/api/channel-links/redeem', {
+    channel: 'google-chat',
+    address: 'spaces/catfarm',
+    code,
+    chatKind: 'group',
+    title: 'Cat farm',
+  });
+}
+
 /** The token in the address of a bot's Connect button in the docs. */
 const DOCS_OFFER = 'docs-farm-only-offer';
 
@@ -589,6 +608,23 @@ export const shots: readonly Shot[] = [
     prepare: async (_farm, page) => {
       await page.getByRole('button', { name: /^(Replace file|Замінити файл)$/ }).waitFor();
       await page.getByText(/^(The bot is reachable|Бот на зв’язку)$/).waitFor();
+    },
+  },
+  {
+    name: 'space-settings',
+    route: '/settings?tab=external-services&section=google',
+    viewport: 'desktop',
+    crop: 'role=dialog',
+    height: 1100,
+    setUp: async (farm) => {
+      await googleChatBot(farm);
+      await linkedSpace(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('button', { name: /^(Configure Cat farm|Налаштувати: Cat farm)$/ })
+        .click();
+      await page.getByRole('dialog').waitFor();
     },
   },
   {

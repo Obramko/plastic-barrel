@@ -65,6 +65,45 @@ describe('ChatApi', () => {
     expect(chat.messages.has(created.name)).toBe(false);
   });
 
+  it('starts a thread by its key and replies in it', async () => {
+    const chatApi = api();
+    const head = await chatApi.create(
+      'spaces/AAAAcat',
+      { text: 'Monday', thread: { threadKey: 'pb-day-2026-11-17' } },
+      { id: 'client-pb-day-2026-11-17', reply: true },
+    );
+    expect(head.name).toBe('spaces/AAAAcat/messages/client-pb-day-2026-11-17');
+    const query = new URLSearchParams(chat.requests[0]?.query);
+    expect(query.get('messageReplyOption')).toBe('REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD');
+    const reply = await chatApi.create(
+      'spaces/AAAAcat',
+      { text: 'Time to go', thread: { threadKey: 'pb-day-2026-11-17' } },
+      { reply: true },
+    );
+    expect(reply.thread?.name).toBe(head.thread?.name);
+    const other = await chatApi.create('spaces/AAAAcat', { text: 'Elsewhere' });
+    expect(other.thread?.name).not.toBe(head.thread?.name);
+  });
+
+  it('reads a message back by its own id, or says it is gone', async () => {
+    const chatApi = api();
+    await chatApi.create('spaces/AAAAcat', { text: 'Monday' }, { id: 'client-pb-day-2026-11-16' });
+    expect((await chatApi.get('spaces/AAAAcat/messages/client-pb-day-2026-11-16'))?.text).toBe(
+      'Monday',
+    );
+    expect(await chatApi.get('spaces/AAAAcat/messages/client-gone')).toBeNull();
+  });
+
+  it('finds the direct message with a person, or says there is none', async () => {
+    chat.directMessages.set('users/1001', 'spaces/AAAAginger');
+    const chatApi = api();
+    expect(await chatApi.findDirectMessage('users/1001')).toBe('spaces/AAAAginger');
+    expect(await chatApi.findDirectMessage('users/1002')).toBeNull();
+    const query = new URLSearchParams(chat.requests[0]?.query);
+    expect(chat.requests[0]?.path).toBe('/v1/spaces:findDirectMessage');
+    expect(query.get('name')).toBe('users/1001');
+  });
+
   it('sends at most one message a second per space, and spaces do not wait for each other', async () => {
     const chatApi = api({ gapMs: 150 });
     await Promise.all([

@@ -2058,6 +2058,10 @@ msgstr "Правило кольору вказує деталь або колі�
 msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 msgstr "Копія, що потрапить у чужі руки, не відкриє ключів принтерів і паролів. Зберігайте PB_SECRET_KEY з файлу .env сервера окремо: відновлення попросить його."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "A danger reply mentions"
+msgstr "Кого згадувати у відповіді про небезпеку"
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
@@ -3482,6 +3486,7 @@ msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Попросіть того, хто керує налаштуваннями ферми, замінити або видалити його."
 
 #: src/features/farm/HoldDialog.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "At a time"
 msgstr "У певний час"
 
@@ -4096,6 +4101,7 @@ msgstr "Можна йти"
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/RepackPanel.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -5584,6 +5590,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/TelegramBot.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
@@ -5789,6 +5796,10 @@ msgstr "Замовники"
 msgid "cut at 64 KiB"
 msgstr "обрізано до 64 КіБ"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Danger to the hardware"
+msgstr "Небезпека для обладнання"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Danger to the hardware still rings"
 msgstr "Небезпека для обладнання все одно дзвонить"
@@ -5826,6 +5837,18 @@ msgstr "вихідний"
 #: src/features/calendar/DayList.tsx
 msgid "Day off on this day"
 msgstr "Вихідний цього дня"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Day thread"
+msgstr "Денний тред"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "day thread at {at}"
+msgstr "денний тред о {at}"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "day thread with the first person on shift"
+msgstr "денний тред із початком першої зміни"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Days of break {number}"
@@ -6247,6 +6270,10 @@ msgstr "Кожен прийнятний колір — окрема група: 
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Each day the bot starts a thread here and keeps its first message up to date: when to go, today’s visits and who will be there."
+msgstr "Щодня бот відкриває тут тред і оновлює його перше повідомлення: коли йти, обходи сьогодні й хто буде."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
 msgstr "Кожен перерахунок рішень (чому він стався, скільки тривав, що отримав кожен принтер) і заплановані запуски."
@@ -6611,6 +6638,10 @@ msgstr "Підходить будь-який філамент."
 msgid "Every kiosk"
 msgstr "Усі кіоски"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Every location"
+msgstr "Усі локації"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Every open batch has its parts or running prints that will give them."
 msgstr "Кожна відкрита партія має свої деталі або друки, що їх дадуть."
@@ -6651,6 +6682,10 @@ msgstr "Щотижня: {stretches}"
 #: src/features/farm/NextVisit.tsx
 msgid "Everyone is reminded again at {until} if nobody comes by then"
 msgstr "Якщо до {until} ніхто не прийде, нагадування отримають усі знову"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Everyone who comes today"
+msgstr "Усіх, хто сьогодні прийде"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
@@ -7725,6 +7760,7 @@ msgstr "Дайте черзі назву."
 msgid "Give the source a name."
 msgstr "Дайте джерелу назву."
 
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/ui/ClockTimeField.tsx
 msgid "Give the time as hours and minutes, such as 18 or 18.30."
 msgstr "Вкажіть час у годинах і хвилинах, наприклад 18 або 18.30."
@@ -9639,6 +9675,7 @@ msgstr "Завантаження…"
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/schedule/MySchedulePanel.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Location"
 msgstr "Локація"
 
@@ -10044,6 +10081,10 @@ msgstr "Медіана, 99-й процентиль і найдовша за ос
 #: src/features/settings/system/HealthSection.tsx
 msgid "Memory"
 msgstr "Пам’ять"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Mentioned people get a notification on their phone."
+msgstr "Згадані люди отримають сповіщення на телефон."
 
 #: src/app/MoreView.tsx
 msgid "Menu"
@@ -10740,6 +10781,10 @@ msgstr "Без замовника"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "Замовників ще нема. Виріб чи замовлення може вказувати, для кого його роблять."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "no day thread"
+msgstr "без денного треду"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
 msgstr "Порівнювати ще нічого. Рядок з’явиться, коли після рішення планувальника хтось запустить друк або коли планувальник запустив би плиту, а ніхто нічого не запустив."
@@ -11284,6 +11329,7 @@ msgstr "Ні, на {0} та сама котушка"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Nobody"
 msgstr "Нікого"
 
@@ -12351,6 +12397,10 @@ msgstr "Відкрити вкладку «Пароль»"
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Відкрити плиту"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Open the thread"
+msgstr "Відкривати тред"
 
 #: src/features/farm/status.ts
 msgid "Open warnings"
@@ -13520,6 +13570,10 @@ msgstr "Моделі принтерів"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models need the printers.manage or files.upload permission."
 msgstr "Для моделей принтерів потрібен дозвіл printers.manage або files.upload."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Printer notifications with their buttons"
+msgstr "Сповіщення принтерів із кнопками"
 
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -14705,6 +14759,7 @@ msgstr "Та сама плита в {same} з {total}"
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PowerSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/SpoolArchiveForm.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
@@ -15278,6 +15333,7 @@ msgid "Settings for the plugin"
 msgstr "Налаштування для плагіна"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Settings of {name}"
 msgstr "Налаштування {name}"
 
@@ -16736,6 +16792,10 @@ msgstr "Температура столу, коли для принтера не
 msgid "The bot is reachable"
 msgstr "Бот на зв’язку"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The bot replies in the thread with"
+msgstr "Що бот пише в тред"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
@@ -16887,6 +16947,10 @@ msgstr "Зараз на ферму йти не потрібно."
 msgid "The farm no longer has this file"
 msgstr "На фермі більше немає цього файлу"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The farm now"
+msgstr "Ферма зараз"
+
 #: src/features/settings/Personalisation.tsx
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "На сторінці ферми групи йдуть у цьому порядку. Перетягніть групу за ручку або пересуньте стрілками."
@@ -16916,8 +16980,8 @@ msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "Бот ферми: <0>{handle}</0>"
 
 #: src/features/settings/GoogleChatSettings.tsx
-msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
-msgstr "Chat-застосунок ферми надсилає сповіщення з кнопками в особисті повідомлення людей. Він працює як служба google-chat поруч із сервером."
+msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
+msgstr "Chat-застосунок ферми надсилає сповіщення з кнопками в особисті повідомлення людей і веде денний тред у просторах, куди його додали. Він працює як служба google-chat поруч із сервером."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
@@ -17087,6 +17151,10 @@ msgstr "Мініатюра файлу"
 #: src/features/printing/PlatePicker.tsx
 msgid "The filters hide the plates of this order."
 msgstr "Фільтри сховали плити цього замовлення."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The first message shows"
+msgstr "Що показує перше повідомлення"
 
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
@@ -17509,6 +17577,10 @@ msgstr "Деталей має бути стільки, скільки дає о�
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "Пароль передається відкритим текстом: адреса починається з http:// і веде за межі вашої мережі. Використовуйте https://, якщо Spoolman його підтримує."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The people on shift"
+msgstr "Тих, хто на зміні"
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -18499,6 +18571,10 @@ msgstr "Змінна сервера PB_PRINT_WRITE_HOSTS його не міст�
 msgid "the service account key"
 msgstr "ключ сервісного акаунта"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The settings were not saved."
+msgstr "Налаштування не збережено."
+
 #: src/features/settings/texts.ts
 msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
 msgstr "Частка тривалості плити у відсотках, яка має завершитися до початку блокування друку разом із його перевищенням. Діє більше з цього значення та мінімального запасу."
@@ -18559,6 +18635,10 @@ msgstr "Найповільніше, як ви міняєте котушку."
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The source was not deleted."
 msgstr "Джерело не видалено."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The space gets notifications as they come, as a Telegram group does."
+msgstr "Простір отримує сповіщення одразу, як група в Telegram."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The spool inventory the farm reads."
@@ -18685,6 +18765,10 @@ msgstr "Обхід після нього"
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The visit after <0>{afterClock}</0>"
 msgstr "Обхід після цього <0>{afterClock}</0>"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The visits, people and printers the space hears about."
+msgstr "Обходи, люди й принтери, про які бот пише в цьому просторі."
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
@@ -19329,6 +19413,7 @@ msgid "Ticked as in the farm settings; a change here is for this plate only."
 msgstr "Позначено як у налаштуваннях ферми; зміна тут лише для цієї плити."
 
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Time"
 msgstr "Час"
 
@@ -19359,6 +19444,10 @@ msgstr "Пора йти"
 msgctxt "tab badge"
 msgid "Time to go"
 msgstr "Пора"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Time to go, mentioning the people on shift"
+msgstr "Час іти, зі згадкою тих, хто на зміні"
 
 #: src/features/locations/LocationDialog.tsx
 #: src/features/settings/texts.ts
@@ -19420,6 +19509,10 @@ msgstr "сьогодні {time}"
 #: src/features/files/OneOffFiles.tsx
 msgid "today at {time}"
 msgstr "сьогодні {time}"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Today’s visits"
+msgstr "Обходи сьогодні"
 
 #: src/features/settings/lightTexts.ts
 msgid "Together with the printer"
@@ -20409,6 +20502,10 @@ msgstr "Коли було найновіше вимірювання столу"
 msgid "When the top plate is not the cheapest"
 msgstr "Коли верхня плита — не найдешевша"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "When to go"
+msgstr "Коли йти"
+
 #: src/features/printing/StartOverrides.tsx
 msgid "When to start"
 msgstr "Коли запускати"
@@ -20509,6 +20606,14 @@ msgstr "Хто керує"
 msgid "Who controls the light"
 msgstr "Хто керує світлом"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Who said they come or leave, without mentions"
+msgstr "Хто сказав, що прийде чи піде, без згадок"
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Who will be there, with buttons to say it"
+msgstr "Хто буде, з кнопками, щоб сказати про себе"
+
 #: src/features/blocks/scope.ts
 msgid "Whole farm"
 msgstr "Уся ферма"
@@ -20549,6 +20654,10 @@ msgstr "У режимі конкретних філаментів матеріа
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "With it the printer <0>stands idle {less} less</0>. The scheduler does not replace a confirmed plate by itself: to switch, press Print in its row."
 msgstr "З нею принтер <0>простоїть на {less} менше</0>. Підтверджену плиту планувальник сам не замінює: щоб перейти на кращу, натисніть «Друкувати» в її рядку."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "With the first person on shift"
+msgstr "З початком першої зміни"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "With the key"

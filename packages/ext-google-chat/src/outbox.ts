@@ -23,6 +23,17 @@ export class HeldInQuietHours extends Error {
   }
 }
 
+/**
+ * A message a space with a day thread does not take (Google spec 8.4): its settings leave that
+ * kind of reply out. Not a failure.
+ */
+export class LeftOut extends Error {
+  constructor(address: string) {
+    super(`left a message to ${address} out of its day thread`);
+    this.name = 'LeftOut';
+  }
+}
+
 /** A press being answered: edits of its message go into the synchronous answer. */
 interface Press {
   address: string;
@@ -41,6 +52,11 @@ export interface ChatOutboxOptions {
    * quiet stretch; never without it.
    */
   holds?: (address: string) => Promise<boolean>;
+  /**
+   * The key of the thread new messages to the chat at `address` reply in, such as a space's day
+   * thread; null for a message of its own.
+   */
+  threadOf?: (address: string) => string | null;
 }
 
 /**
@@ -65,12 +81,19 @@ export class ChatOutbox {
     if (!ring && (await this.#options.holds?.(address)) === true) {
       throw new HeldInQuietHours(address);
     }
-    return (await this.#options.chat.create(address, message)).name;
+    const threadKey = this.#options.threadOf?.(address) ?? null;
+    if (threadKey === null) return (await this.#options.chat.create(address, message)).name;
+    const reply = { ...message, thread: { threadKey } };
+    return (await this.#options.chat.create(address, reply, { reply: true })).name;
   }
 
-  /** Posts a message that answers the person, never held: they asked for it. */
+  /**
+   * Posts a message that answers the person, never held: they asked for it. One that names a thread
+   * replies in it.
+   */
   async reply(address: string, message: ChatMessage): Promise<string> {
-    return (await this.#options.chat.create(address, message)).name;
+    const reply = message.thread !== undefined;
+    return (await this.#options.chat.create(address, message, { reply })).name;
   }
 
   /** Changes the text and the buttons of a message the bot sent. */

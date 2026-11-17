@@ -1,7 +1,25 @@
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type Language, languageOf } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
+
+/**
+ * The settings of a linked group chat (Google spec 6.6, 8.7), with every default filled. Google Chat
+ * keeps a day thread by them; other channels ignore them for now.
+ */
+export type GroupSettings = NonNullable<
+  paths['/api/channel-links']['get']['responses'][200]['content']['application/json'][number]['settings']
+>;
+
+/** What a group chat's settings are when the server sends none (spec 8.7). */
+export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
+  dayThread: 'on',
+  openAt: '07:00',
+  replies: ['time_to_go', 'danger', 'presence_trace'],
+  mentionOnDanger: 'on_shift',
+  headParts: ['when_to_go', 'visits_today', 'who_will_be_there', 'farm_now'],
+  locationId: null,
+};
 
 /** A linked chat of one channel, with what its user may do and how to write to it. */
 export interface ChannelLink {
@@ -23,6 +41,10 @@ export interface ChannelLink {
    * spec 6.3).
    */
   actor: string | null;
+  /** The chat's name as the channel reported it when it was linked, such as a space's; or null. */
+  title: string | null;
+  /** The settings of a group chat; null for a private chat. */
+  settings: GroupSettings | null;
   /** What to write in: the user's language in a private chat, the farm's in a group (spec 4.8.4a). */
   language: Language;
   /** The time zone to write times in, by the same rule as `language`. */
@@ -111,6 +133,8 @@ export class LinkCache {
       // An older server knows no switch: every chat hears everything.
       notify: link.notify ?? true,
       actor: link.actor ?? null,
+      title: link.title ?? null,
+      settings: link.chatKind === 'group' ? (link.settings ?? DEFAULT_GROUP_SETTINGS) : null,
       language: languageOf(link.language),
       timeZone: link.timeZone,
       groupS: link.groupS,

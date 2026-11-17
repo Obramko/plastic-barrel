@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: dd4960a4bb9f4e4bccbf6b9b5801e6b0c59fd7f4
+translates: 237d654f007e5be55a2c0c1859e72eefdad77ec7
 ---
 
 # Ферма в Docker Compose
@@ -136,7 +136,8 @@ nginx власний проксі, додайте його адресу або �
 ## Google Chat
 
 1. Створіть API-токен на сторінці акаунта адміністратора з дозволами `channels.link`,
-   `channels.credentials`, `notifications.view` і `printers.view`.
+   `channels.credentials`, `notifications.view` і `printers.view`. Додайте `presence.view`, щоб денний
+   тред простору казав, хто сьогодні не прийде.
 2. У `.env` задайте в `PB_API_TOKEN_GOOGLE_CHAT` цей токен і додайте `google-chat` до `COMPOSE_PROFILES`.
 3. Запустіть бот:
 

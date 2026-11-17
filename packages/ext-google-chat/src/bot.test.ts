@@ -231,17 +231,146 @@ describe('linking a direct message', () => {
     expect(connectButton(answer)).toBeUndefined();
   });
 
-  it('leaves group spaces to later and answers a linked chat with help', async () => {
+  it('answers a linked chat with help', async () => {
     const ginger = await person();
-    const space = await bot.handle({
-      ...dm(ginger, say('hello')),
-      space: { name: 'spaces/AAAAcatfarm', spaceType: 'SPACE', displayName: 'Cat farm' },
-    });
-    expect(space).toBeNull();
     await bot.handle(dm(ginger, say(`/link ${await code(ginger.cookie)}`)));
     const answer = await bot.handle(dm(ginger, say('hello')));
     expect(answer?.text).toBe(
       'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
     );
+  });
+});
+
+/** An event in the space "Cat farm", from `who`. */
+function inSpace(
+  who: { actor: string },
+  message: ChatMessage | null,
+  type = 'MESSAGE',
+  space = 'spaces/AAAAcatfarm',
+): ChatEvent {
+  return {
+    type,
+    eventTime: '2026-11-17T08:00:00.000Z',
+    user: { name: who.actor, displayName: 'Tabby', type: 'HUMAN' },
+    space: { name: space, spaceType: 'SPACE', displayName: 'Cat farm' },
+    common: { userLocale: 'en' },
+    ...(message === null ? {} : { message }),
+  };
+}
+
+function openLinkOf(button: CardButton | undefined): string {
+  return button !== undefined && 'openLink' in button.onClick ? button.onClick.openLink.url : '';
+}
+
+describe('linking a space', () => {
+  it('offers to connect the space when someone adds the bot, and links it as a group with its name', async () => {
+    const tabby = await person(['admin']);
+    const space = `spaces/AAAAroom${tabby.n}`;
+    const answer = await bot.handle(inSpace(tabby, null, 'ADDED_TO_SPACE', space));
+    expect(answer?.text).toBe('Connect this space to the farm.');
+    const button = connectButton(answer);
+    expect(button?.text).toBe('Connect');
+    const token = openLinkOf(button).split('/').at(-1);
+    const offer = await t.app.inject({
+      method: 'GET',
+      url: `/api/channel-links/offers/${token}`,
+      cookies: { pb_session: tabby.cookie },
+    });
+    expect(offer.json()).toMatchObject({
+      channel: 'google-chat',
+      chatKind: 'group',
+      title: 'Cat farm',
+    });
+    const accepted = await t.app.inject({
+      method: 'POST',
+      url: `/api/channel-links/offers/${token}/accept`,
+      cookies: { pb_session: tabby.cookie },
+    });
+    expect(accepted.statusCode).toBe(200);
+    await until(() => chat.messagesIn(space).length > 0, 'the Done message');
+    expect(chat.messagesIn(space)[0]?.text).toMatch(/^Done\./);
+    expect(await links.get(space)).toMatchObject({
+      chatKind: 'group',
+      userId: tabby.userId,
+      title: 'Cat farm',
+    });
+  });
+
+  it('links a space with /link CODE, and leaves a press in a space it does not know alone', async () => {
+    const tabby = await person(['admin']);
+    const space = `spaces/AAAAroom${tabby.n}`;
+    expect(await bot.handle(inSpace(tabby, say('hi'), 'CARD_CLICKED', space))).toBeNull();
+    const answer = await bot.handle(
+      inSpace(tabby, say(`/link ${await code(tabby.cookie)}`), 'MESSAGE', space),
+    );
+    expect(answer?.text).toMatch(/^Done\./);
+    expect(await links.get(space)).toMatchObject({ chatKind: 'group', title: 'Cat farm' });
+  });
+
+  it('tells someone who pressed without a linked direct message, privately, how to connect', async () => {
+    const tabby = await person(['admin']);
+    const space = `spaces/AAAAroom${tabby.n}`;
+    await bot.handle(inSpace(tabby, say(`/link ${await code(tabby.cookie)}`), 'MESSAGE', space));
+    const ginger = await person(['operator']);
+    const gingerDm = `spaces/AAAAdm${ginger.n}`;
+    chat.directMessages.set(ginger.actor, gingerDm);
+    const press: ChatEvent = {
+      ...inSpace(
+        ginger,
+        { name: `${space}/messages/head`, thread: { name: `${space}/threads/day` } },
+        'CARD_CLICKED',
+        space,
+      ),
+      common: { userLocale: 'en', invokedFunction: 'pb', parameters: { data: 'dp:leaving' } },
+    };
+    expect(await bot.handle(press)).toBeNull();
+    const [notice] = chat.messagesIn(space);
+    expect(notice?.privateMessageViewer).toEqual({ name: ginger.actor });
+    expect(notice?.thread?.name).toBe(`${space}/threads/day`);
+    expect(notice?.text).toBe(
+      'Connect your Google Chat to the farm, so the buttons here act for you.',
+    );
+    const button = notice?.cardsV2?.[0]?.card.sections[0]?.widgets.flatMap((widget) =>
+      'buttonList' in widget ? widget.buttonList.buttons : [],
+    )[0];
+    expect(button?.text).toBe('Connect');
+    const token = openLinkOf(button).split('/').at(-1);
+    const offer = await t.app.inject({
+      method: 'GET',
+      url: `/api/channel-links/offers/${token}`,
+      cookies: { pb_session: ginger.cookie },
+    });
+    expect(offer.json()).toMatchObject({ chatKind: 'private' });
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/channel-links/offers/${token}/accept`,
+      cookies: { pb_session: ginger.cookie },
+    });
+    await until(() => chat.messagesIn(gingerDm).length > 0, 'the Done message');
+    expect(await links.get(gingerDm)).toMatchObject({ actor: ginger.actor, chatKind: 'private' });
+
+    const stranger = await person(['operator']);
+    await bot.handle({ ...press, user: { name: stranger.actor, type: 'HUMAN' } });
+    expect(chat.messagesIn(space).at(-1)?.text).toBe(
+      'Connect your Google Chat to the farm: write to me in a direct message, then press the button again.',
+    );
+  });
+
+  it('hands a press in a linked space to the linked handler with the presser', async () => {
+    const tabby = await person(['admin']);
+    const space = `spaces/AAAAroom${tabby.n}`;
+    await bot.handle(inSpace(tabby, say(`/link ${await code(tabby.cookie)}`), 'MESSAGE', space));
+    const ginger = await person(['operator']);
+    await bot.handle(dm(ginger, say(`/link ${await code(ginger.cookie)}`)));
+    const seen: Array<[string, string]> = [];
+    bot.onLinked(async (_event, linked, _command, sender) => {
+      seen.push([linked.address, sender.address]);
+      return null;
+    });
+    await bot.handle({
+      ...inSpace(ginger, { name: `${space}/messages/head` }, 'CARD_CLICKED', space),
+      common: { invokedFunction: 'pb', parameters: { data: 'dp:leaving' } },
+    });
+    expect(seen).toEqual([[space, ginger.space]]);
   });
 });

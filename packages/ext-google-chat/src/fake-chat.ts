@@ -59,6 +59,10 @@ export class FakeChat {
   /** Message names by request id, so a repeated create returns the message it made. */
   readonly #byRequest = new Map<string, string>();
   readonly messages = new Map<string, FakeMessage>();
+  /** The direct message of each person with the app (`users/…` to `spaces/…`). */
+  readonly directMessages = new Map<string, string>();
+  /** The thread each key started, by `space|key`. */
+  readonly #threads = new Map<string, string>();
   readonly requests: FakeRequest[] = [];
   /** How many times the certificates were fetched. */
   certFetches = 0;
@@ -143,6 +147,24 @@ export class FakeChat {
     await new Promise<void>((resolve) => this.#server.close(() => resolve()));
   }
 
+  /**
+   * The thread a new message lands in: the one its key or name names when it replies, else a new
+   * one, as Chat does in a space with threads.
+   */
+  #threadOf(space: string, body: ChatMessage, url: URL): { name: string; threadKey?: string } {
+    const replies = url.searchParams.get('messageReplyOption') !== null;
+    const key = body.thread?.threadKey;
+    if (replies && body.thread?.name !== undefined) return { name: body.thread.name };
+    if (key !== undefined) {
+      const known = this.#threads.get(`${space}|${key}`);
+      if (replies && known !== undefined) return { name: known, threadKey: key };
+      const name = `${space}/threads/${randomUUID()}`;
+      this.#threads.set(`${space}|${key}`, name);
+      return { name, threadKey: key };
+    }
+    return { name: `${space}/threads/${randomUUID()}` };
+  }
+
   private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://fake');
     const send = (status: number, body: unknown, headers: Record<string, string> = {}) => {
@@ -181,13 +203,27 @@ export class FakeChat {
       );
       return;
     }
+    if (url.pathname === '/v1/spaces:findDirectMessage' && request.method === 'GET') {
+      const space = this.directMessages.get(url.searchParams.get('name') ?? '');
+      if (space === undefined) {
+        send(404, { error: { code: 404, status: 'NOT_FOUND', message: 'No direct message' } });
+        return;
+      }
+      send(200, { name: space, spaceType: 'DIRECT_MESSAGE', singleUserBotDm: true });
+      return;
+    }
     const create = /^\/v1\/(spaces\/[^/]+)\/messages$/.exec(url.pathname);
     if (create !== null && request.method === 'POST') {
       const space = create[1] ?? '';
       const requestId = url.searchParams.get('requestId');
       const known = requestId === null ? undefined : this.#byRequest.get(`${space}|${requestId}`);
       if (known !== undefined) {
-        send(200, this.messages.get(known));
+        const message = this.messages.get(known);
+        if (message === undefined) {
+          send(409, { error: { code: 409, status: 'ALREADY_EXISTS', message: 'Exists' } });
+        } else {
+          send(200, message);
+        }
         return;
       }
       const name = `${space}/messages/${url.searchParams.get('messageId') ?? randomUUID()}`;
@@ -195,7 +231,7 @@ export class FakeChat {
         send(409, { error: { code: 409, status: 'ALREADY_EXISTS', message: 'Exists' } });
         return;
       }
-      const message: FakeMessage = { ...body, name };
+      const message: FakeMessage = { ...body, name, thread: this.#threadOf(space, body, url) };
       this.messages.set(name, message);
       if (requestId !== null) this.#byRequest.set(`${space}|${requestId}`, name);
       send(200, message);
@@ -203,6 +239,15 @@ export class FakeChat {
     }
     const one = /^\/v1\/(spaces\/[^/]+\/messages\/[^/]+)$/.exec(url.pathname);
     const name = one?.[1];
+    if (name !== undefined && request.method === 'GET') {
+      const message = this.messages.get(name);
+      if (message === undefined) {
+        send(404, { error: { code: 404, status: 'NOT_FOUND', message: 'No such message' } });
+        return;
+      }
+      send(200, message);
+      return;
+    }
     if (name !== undefined && request.method === 'PATCH') {
       const message = this.messages.get(name);
       if (message === undefined) {
