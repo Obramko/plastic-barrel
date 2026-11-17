@@ -3,6 +3,7 @@ import {
   allocateRun,
   BookRuleError,
   type FarmHooks,
+  type LotCount,
   type LotFilament,
   ordersByClaim,
   type RunningWork,
@@ -36,6 +37,16 @@ const Note = Type.Optional(
   Type.String({ maxLength: 500, description: 'Optional; it lands in the history.' }),
 );
 const Count = Type.Integer({ minimum: 0, maximum: 1_000_000 });
+const LotCounts = Type.Array(
+  Type.Object({
+    batchId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+      description: 'Null for the free parts; else the batch whose parts are counted.',
+    }),
+    filaments: Filaments,
+    count: Count,
+  }),
+  { minItems: 1, maxItems: 100 },
+);
 
 const LotSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
@@ -172,10 +183,14 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
               note: Type.String(),
               counted: Type.Union([
                 Type.Object(
-                  { from: Type.Integer(), to: Type.Integer() },
+                  {
+                    from: Type.Integer(),
+                    to: Type.Integer(),
+                    scope: Type.Union([Type.Literal('part'), Type.Literal('lot')]),
+                  },
                   {
                     description:
-                      "For a count made by hand: the part's total before it and the total counted, free and held together.",
+                      "For a count made by hand: how many there were before it and how many were counted. `part` counts the part's total, free and held together; `lot` counts this movement's lot: the free parts of a colour, or one batch's parts of a colour.",
                   },
                 ),
                 Type.Null(),
@@ -262,7 +277,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          "Sets a part to the number of parts a person counted, free and held together. Give `count` for the whole part or `colours` for some of its colours; the part's other colours stay as they are. More parts go to free stock: for `count`, in the colour `filaments` names, by default the one colour the part has on hand, else an unknown colour. Fewer come out of free stock first, then out of lots of batches, the newest batch first. The history records the total before and after. 400 `invalid_request` without exactly one of `count` and `colours`, 400 `duplicate_colour`, 404 `part_not_found`, 409 `stock_off` while stock is off.",
+          "Sets a part to the number of parts a person counted. Give exactly one of three. `lots` sets lots one by one: the free parts of a colour (`batchId` null) or one batch's parts of a colour, each to its count, moving nothing else; a free lot is made when missing. `count` sets the whole part, free and held together, and `colours` some of its colours that way: more parts go to free stock, for `count` in the colour `filaments` names, by default the one colour the part has on hand, else an unknown colour; fewer come out of free stock first, then out of lots of batches, the newest batch first. Lots and colours left out stay as they are. The history records the count before and after. 400 `invalid_request` without exactly one of `count`, `colours` and `lots`, 400 `duplicate_colour` for a colour or lot named twice, 404 `part_not_found`, 404 `batch_not_found`, 409 `batch_closed`, 409 `stock_off` while stock is off.",
         params: IdParams,
         body: Type.Object({
           count: Type.Optional(Count),
@@ -273,32 +288,41 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
               maxItems: 100,
             }),
           ),
+          lots: Type.Optional(LotCounts),
           note: Note,
         }),
         response: { 200: Touched, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
-      const { count, filaments, colours, note } = request.body as {
+      const { count, filaments, colours, lots, note } = request.body as {
         count?: number;
         filaments?: Record<string, LotFilament>;
         colours?: Array<{ filaments: Record<string, LotFilament>; count: number }>;
+        lots?: Array<{
+          batchId: string | null;
+          filaments: Record<string, LotFilament>;
+          count: number;
+        }>;
         note?: string;
       };
-      if ((count === undefined) === (colours === undefined) || (colours && filaments)) {
+      const given = [count, colours, lots].filter((entry) => entry !== undefined).length;
+      if (given !== 1 || (count === undefined && filaments !== undefined)) {
         return reply
           .code(400)
           .send(
             fail(
               'invalid_request',
-              'Give either `count` (with `filaments` if needed) or `colours`',
+              'Give one of `count` (with `filaments` if needed), `colours` and `lots`',
             ),
           );
       }
       const counted =
-        colours === undefined
-          ? { count: count ?? 0, ...(filaments === undefined ? {} : { filaments }) }
-          : { colours };
+        lots !== undefined
+          ? { lots }
+          : colours !== undefined
+            ? { colours }
+            : { count: count ?? 0, ...(filaments === undefined ? {} : { filaments }) };
       return written(
         reply,
         200,
@@ -310,6 +334,48 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
           ),
         'part_not_found',
       );
+    },
+  );
+
+  api.post(
+    '/api/stock/parts/:id/count/preview',
+    {
+      config: adjust,
+      schema: {
+        tags,
+        description:
+          "What setting lots of a part to counts (`lots`, as in `PUT /api/stock/parts/{id}/count`) would do with its free parts, without writing anything: `takes` lists the free parts open batches would take right after (spec 3.3), per batch and colour, so a person can put them in the batch's box first. `batchId` is null for a batch the count would open. Refuses as the count does.",
+        params: IdParams,
+        body: Type.Object({ lots: LotCounts }),
+        response: {
+          200: Type.Object({
+            takes: Type.Array(
+              Type.Object({
+                batchId: Type.Union([Type.String(), Type.Null()]),
+                orderId: Type.String(),
+                batchNumber: Type.Integer(),
+                filaments: Filaments,
+                count: Type.Integer(),
+              }),
+            ),
+          }),
+          400: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { lots } = request.body as { lots: LotCount[] };
+      try {
+        const takes = await deps.stock.previewLotCounts(request.params.id, lots);
+        return reply.code(200).send({ takes });
+      } catch (error) {
+        if (error instanceof BookRuleError) {
+          return sendBookRuleError(reply, error, 'part_not_found');
+        }
+        throw error;
+      }
     },
   );
 

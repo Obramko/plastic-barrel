@@ -1,7 +1,7 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { type CountStep, colourGroups, countSteps, type LotFilament } from '@plastic-barrel/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { colourGroups, type LotFilament, lotColourKey } from '@plastic-barrel/core';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -10,101 +10,203 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { LotColours, useLotColours } from './PartDetail.tsx';
-import { namedColoursQuery, ORDERS_KEY, type Part, STOCK_KEY, type StockLot } from './queries.ts';
+import { LotColours } from './PartDetail.tsx';
+import {
+  namedColoursQuery,
+  ORDERS_KEY,
+  type Order,
+  type Part,
+  STOCK_KEY,
+  type StockLot,
+} from './queries.ts';
 
 const MAX = 1_000_000;
 const UNKNOWN = 'unknown';
 
+/** One lot a person can count: the free parts of a colour or one batch's parts of a colour. */
+interface Place {
+  key: string;
+  /** Null for the free parts. */
+  batchId: string | null;
+  filaments: Record<string, LotFilament>;
+  now: number;
+}
+
+/** A colour of the part on hand: its free parts first, then the batches that hold it. */
+interface ColourPlaces {
+  filaments: Record<string, LotFilament>;
+  places: Place[];
+}
+
+function colourPlaces(lots: StockLot[]): ColourPlaces[] {
+  return colourGroups(lots).map((group) => {
+    const free = group.lots.filter((lot) => lot.batchId === null);
+    const colour = lotColourKey(group.filaments);
+    return {
+      filaments: group.filaments,
+      places: [
+        {
+          key: `${colour} free`,
+          batchId: null,
+          filaments: free[0]?.filaments ?? group.filaments,
+          now: free.reduce((sum, lot) => sum + lot.count, 0),
+        },
+        ...group.lots
+          .filter((lot) => lot.batchId !== null)
+          .map((lot) => ({
+            key: `${colour} ${lot.batchId}`,
+            batchId: lot.batchId,
+            filaments: lot.filaments,
+            now: lot.count,
+          })),
+      ],
+    };
+  });
+}
+
 /**
- * Setting a part to the number a person counted on the table (F192): one field for the whole
- * part, or one per colour when the part is on hand in several. More parts go to free stock; fewer
- * come out of free stock first, then out of batches, the newest first, and the dialog says which.
- * The note is optional.
+ * Setting a part to what a person counted (F198), by place: the free parts lying loose first, then
+ * the box of each batch that holds the part, per colour when the part is on hand in several. Only
+ * the lines a person changed are saved, each moving only its own lot, so counting the free parts
+ * leaves what batches hold alone. The total is shown, not asked. The note is optional. Before
+ * saving, the dialog says which open batches will take free parts (spec 3.3), so the person can put
+ * them in those boxes, and how many stay free.
  */
 export function SetCountDialog({
   part,
   lots,
-  batchName,
+  orders,
   onClose,
 }: {
   part: Part;
   /** The part's lots in the stock page's order: free first, then batches as they opened. */
   lots: StockLot[];
-  batchName: (batchId: string) => string;
+  /** The orders and their batches, to name batches; undefined while they load. */
+  orders: Order[] | undefined;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const groups = colourGroups(lots);
-  const perColour = groups.length > 1;
-  const colourText = useLotColours(part, lots);
-  const named = useQuery({ ...namedColoursQuery(api), enabled: groups.length === 0 });
-  const [counts, setCounts] = useState(() =>
-    groups.map((group) => group.lots.reduce((sum, lot) => sum + lot.count, 0)),
-  );
-  const [count, setCount] = useState(() => lots.reduce((sum, lot) => sum + lot.count, 0));
+  const colours = colourPlaces(lots);
+  const perColour = colours.length > 1;
+  const named = useQuery({ ...namedColoursQuery(api), enabled: colours.length === 0 });
+  // Only the numbers a person typed; a line left alone follows the stock as it changes.
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [colour, setColour] = useState(UNKNOWN);
   const [note, setNote] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const changesId = useId();
   const name = part.name;
 
-  const newColour: Record<string, LotFilament> =
-    colour === UNKNOWN
-      ? {}
-      : Object.fromEntries(
-          part.roles.map((role) => [role.id, { kind: 'named', namedColourId: colour }]),
-        );
-  const steps: CountStep[] = perColour
-    ? groups.flatMap((group, index) => countSteps(group.lots, counts[index] ?? 0, group.filaments))
-    : countSteps(lots, count, groups[0]?.filaments ?? newColour);
-  const free = lots.filter((lot) => lot.batchId === null).reduce((sum, l) => sum + l.count, 0);
-  const held = lots.filter((lot) => lot.batchId !== null).reduce((sum, l) => sum + l.count, 0);
-  const total = free + held;
+  // A part with nothing on hand has one place: its free parts, in the colour chosen below.
+  const places: Place[] =
+    colours.length === 0
+      ? [
+          {
+            key: 'new',
+            batchId: null,
+            filaments:
+              colour === UNKNOWN
+                ? {}
+                : Object.fromEntries(
+                    part.roles.map((role) => [role.id, { kind: 'named', namedColourId: colour }]),
+                  ),
+            now: 0,
+          },
+        ]
+      : colours.flatMap((c) => c.places);
+  const countOf = (place: Place) => counts[place.key] ?? place.now;
+  const total = places.reduce((sum, place) => sum + countOf(place), 0);
+  const setCount = (key: string) => (next: number) =>
+    setCounts((before) => ({ ...before, [key]: next }));
+  const changed = places.filter((place) => countOf(place) !== place.now);
+  const counted = changed.map((place) => ({
+    batchId: place.batchId,
+    filaments: place.filaments,
+    count: countOf(place),
+  }));
 
-  function describe(step: CountStep): string {
-    const n = Math.abs(step.delta);
-    if (step.batchId !== null) {
-      const batch = batchName(step.batchId);
-      return t({
-        message: plural(n, { one: `# comes out of ${batch}`, other: `# come out of ${batch}` }),
+  // Where free parts go once saved: open batches that still need the part take them.
+  const preview = useQuery({
+    queryKey: ['stock-count-preview', part.id, counted],
+    queryFn: async () => {
+      const { data } = await api.POST('/api/stock/parts/{id}/count/preview', {
+        params: { path: { id: part.id } },
+        body: { lots: counted },
       });
+      return data?.takes ?? [];
+    },
+    enabled: counted.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  const takes = counted.length === 0 ? [] : (preview.data ?? []);
+
+  const batchOf = (batchId: string) => {
+    for (const order of orders ?? []) {
+      const batch = order.batches.find((candidate) => candidate.id === batchId);
+      if (batch !== undefined) return { number: batch.number, name: order.name };
     }
-    if (step.delta > 0) {
-      return t({
-        message: plural(n, { one: '# goes to free stock', other: '# go to free stock' }),
-      });
-    }
-    return t({
-      message: plural(n, { one: '# comes out of free stock', other: '# come out of free stock' }),
-    });
-  }
+    return undefined;
+  };
+  const boxName = (batchId: string): string => {
+    const found = batchOf(batchId);
+    if (found === undefined) return t`A batch box`;
+    const { number, name } = found;
+    return t`Batch ${number} box, ${name}`;
+  };
+  const batchTitle = (orderId: string, number: number): string => {
+    const name = orders?.find((order) => order.id === orderId)?.name;
+    return name === undefined ? t`A batch` : t`Batch ${number} of “${name}”`;
+  };
+
+  /** The takes of one colour (all of them for null) and what stays free of it. */
+  const going = (colourKey: string | null, freeCount: number) => {
+    const mine = takes.filter(
+      (take) => colourKey === null || lotColourKey(take.filaments) === colourKey,
+    );
+    if (mine.length === 0) return null;
+    const left = Math.max(0, freeCount - mine.reduce((sum, take) => sum + take.count, 0));
+    return (
+      <Going
+        lines={[
+          ...mine.map((take) => {
+            const batch = batchTitle(take.orderId, take.batchNumber);
+            return t({
+              message: plural(take.count, {
+                one: `${batch} takes # of these: put it in its box.`,
+                other: `${batch} takes # of these: put them in its box.`,
+              }),
+            });
+          }),
+          t({
+            message: plural(left, {
+              0: 'None stay free.',
+              one: '# stays free.',
+              other: '# stay free.',
+            }),
+          }),
+        ]}
+      />
+    );
+  };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (steps.length === 0) {
+    if (changed.length === 0) {
       onClose();
       return;
     }
     setPending(true);
     setError(null);
     const trimmed = note.trim();
-    const body = perColour
-      ? {
-          colours: groups.flatMap((group, index) => {
-            const now = group.lots.reduce((sum, lot) => sum + lot.count, 0);
-            const counted = counts[index] ?? now;
-            return counted === now ? [] : [{ filaments: group.filaments, count: counted }];
-          }),
-        }
-      : { count, ...(groups.length === 0 && colour !== UNKNOWN ? { filaments: newColour } : {}) };
     try {
       const { data, error: failure } = await api.PUT('/api/stock/parts/{id}/count', {
         params: { path: { id: part.id } },
-        body: { ...body, ...(trimmed === '' ? {} : { note: trimmed }) },
+        body: {
+          lots: counted,
+          ...(trimmed === '' ? {} : { note: trimmed }),
+        },
       });
       if (data === undefined) {
         setError(errorMessage(failure) ?? t`The count was not saved.`);
@@ -120,6 +222,28 @@ export function SetCountDialog({
     }
   }
 
+  const row = (place: Place, label: string, first: boolean) => (
+    <div key={place.key} className="flex items-center justify-between gap-4">
+      <span aria-hidden="true" className="min-w-0">
+        {label}
+      </span>
+      <NumberField
+        label={label}
+        labelHidden
+        minValue={0}
+        maxValue={MAX}
+        value={countOf(place)}
+        onChange={setCount(place.key)}
+        incrementLabel={t`One more`}
+        decrementLabel={t`One less`}
+        autoFocus={first}
+      />
+    </div>
+  );
+  const batchRows = (batches: Place[]) =>
+    batches.map((place) => row(place, boxName(place.batchId ?? ''), false));
+  const [main] = places;
+
   return (
     <Modal
       title={t`Set count: ${name}`}
@@ -130,55 +254,50 @@ export function SetCountDialog({
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         {perColour ? (
-          <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-            <legend className="mb-2 p-0 font-medium">
-              <Trans>How many of each colour do you have?</Trans>
-            </legend>
-            {groups.map((group, index) => {
-              const now = group.lots.reduce((sum, lot) => sum + lot.count, 0);
-              const label = colourText(group)
-                .map((entry) => entry.text)
-                .join(', ');
+          <div className="flex flex-col gap-4">
+            <p className="m-0 font-medium text-label">
+              <Trans>How many free ones do you have?</Trans>
+            </p>
+            {colours.map((c, index) => {
+              const [free, ...batches] = c.places;
               return (
-                <div
-                  key={JSON.stringify(group.filaments)}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
-                >
-                  <span className="flex flex-col gap-1">
-                    <LotColours part={part} lot={group} />
-                    <span className="text-meta text-muted">{t`Now ${now}`}</span>
-                  </span>
-                  <NumberField
-                    label={label}
-                    labelHidden
-                    minValue={0}
-                    maxValue={MAX}
-                    value={counts[index] ?? now}
-                    onChange={(next) =>
-                      setCounts((before) => before.map((v, i) => (i === index ? next : v)))
-                    }
-                    incrementLabel={t`One more`}
-                    decrementLabel={t`One less`}
-                    autoFocus={index === 0}
-                  />
-                </div>
+                <fieldset key={free?.key ?? index} className="m-0 flex flex-col gap-3 border-0 p-0">
+                  <legend className="mb-3 p-0">
+                    <LotColours part={part} lot={c} />
+                  </legend>
+                  {free !== undefined && row(free, t`Free`, index === 0)}
+                  {batchRows(batches)}
+                  {free !== undefined && going(lotColourKey(c.filaments), countOf(free))}
+                </fieldset>
               );
             })}
-          </fieldset>
+          </div>
         ) : (
-          <NumberField
-            label={t`How many do you have?`}
-            minValue={0}
-            maxValue={MAX}
-            value={count}
-            onChange={setCount}
-            incrementLabel={t`One more`}
-            decrementLabel={t`One less`}
-            description={t`Now ${total}: ${free} free, ${held} held by batches.`}
-            autoFocus
-          />
+          main !== undefined && (
+            <>
+              <NumberField
+                label={t`How many free ones do you have?`}
+                minValue={0}
+                maxValue={MAX}
+                value={countOf(main)}
+                onChange={setCount(main.key)}
+                incrementLabel={t`One more`}
+                decrementLabel={t`One less`}
+                autoFocus
+              />
+              {places.length > 1 && (
+                <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+                  <legend className="mb-3 p-0 text-meta text-muted">
+                    <Trans>In batch boxes, if you counted them too</Trans>
+                  </legend>
+                  {batchRows(places.slice(1))}
+                </fieldset>
+              )}
+              {going(null, countOf(main))}
+            </>
+          )
         )}
-        {groups.length === 0 && count > 0 && (
+        {colours.length === 0 && total > 0 && (
           <Select
             label={t`Colour`}
             layout="stacked"
@@ -190,23 +309,7 @@ export function SetCountDialog({
             onChange={setColour}
           />
         )}
-        {steps.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <p id={changesId} className="m-0 text-meta text-muted">
-              <Trans>What changes</Trans>
-            </p>
-            <ul aria-labelledby={changesId} className="m-0 flex list-none flex-col gap-1 p-0">
-              {steps.map((step) => (
-                <li
-                  key={`${step.batchId ?? 'free'} ${JSON.stringify(step.filaments)}`}
-                  className={step.batchId === null ? '' : 'font-medium'}
-                >
-                  {describe(step)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {places.length > 1 && <p className="m-0 font-medium">{t`In all: ${total}`}</p>}
         <TextField
           label={t`Note`}
           value={note}
@@ -225,5 +328,22 @@ export function SetCountDialog({
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Where the loose parts go once saved, one line each. */
+function Going({ lines }: { lines: string[] }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1" aria-live="polite">
+      <p id={id} className="m-0 text-meta text-muted">
+        <Trans>Where the free ones go</Trans>
+      </p>
+      <ul aria-labelledby={id} className="m-0 flex list-none flex-col gap-1 p-0">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
   );
 }

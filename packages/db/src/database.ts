@@ -527,6 +527,7 @@ export interface StockMovementsTable {
   note: Generated<string>;
   counted_from: number | null;
   counted_to: number | null;
+  counted_scope: 'part' | 'lot' | null;
   seq: Generated<string>;
   created_at: Generated<Date>;
 }

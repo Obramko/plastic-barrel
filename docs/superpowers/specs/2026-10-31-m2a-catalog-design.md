@@ -305,12 +305,16 @@ and is never shown.
 
 The stock page shows each part with its free and held totals and one row per lot above 0: its colours,
 its count and who holds it. Free lots come first, then lots of batches. "Set count" on a part, also one
-with no stock, sets it to the number a person counted (F192): one field for the whole part, or one per
-colour when the part is on hand in several. More parts go to free stock, in the one colour the part has
-on hand, else in an unknown colour or the named colour the person picks. Fewer come out of free stock
-first, then out of lots of batches, the newest batch first, and the dialog names each batch that gives
-parts before saving. The movements remember the part's total before and after the count. The API can
-still correct one lot by a delta.
+with no stock, sets it to what a person counted (F198, replacing the total of F192). The first field is
+the free parts, the ones lying loose; under it each batch that holds the part has a field for its box
+("Batch 4 box, Cat wand toys"), and the total is shown, not asked. A part on hand in several colours gets the same split per colour, free first. Only the fields a
+person changed are saved, each moving only its own lot, so counting the free parts leaves what batches
+hold alone. A part with nothing on hand gets one free field and the named colour the person picks, else
+an unknown colour. The movements remember the lot's count before and after and that it was a lot's count
+(`counted_scope`). Open batches still take free parts after a count (3.3), so before saving the dialog asks
+the server what they would take (`POST /api/stock/parts/{id}/count/preview`, nothing written) and says which
+batch takes how many, for the person to put in its box, and how many stay free. The API still sets a whole part or some of its colours to a total, as F192 did, and
+still corrects one lot by a delta.
 
 The filament of a role is one of:
 

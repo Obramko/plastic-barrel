@@ -13,6 +13,8 @@ export function sendBookRuleError(
   switch (error.code) {
     case 'not_found':
       return answer(404, notFound);
+    case 'batch_not_found':
+      return answer(404, 'batch_not_found');
     case 'below_closed':
       return answer(409, 'below_closed');
     case 'stock_off':

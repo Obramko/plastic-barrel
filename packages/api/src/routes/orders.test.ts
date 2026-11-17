@@ -137,6 +137,53 @@ describe('order routes', () => {
     expect(missing.json().code).toBe('part_not_found');
   });
 
+  it('an operator sets the free parts of a part apart from what batches hold', async () => {
+    const mouse = seeded.parts.mouse;
+    const set = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
+      lots: [{ batchId: null, filaments: {}, count: 5 }],
+      note: 'counted on the table',
+    });
+    expect(set.statusCode).toBe(200);
+    const [movement] = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
+    expect(movement).toMatchObject({
+      batchId: null,
+      delta: 2,
+      note: 'counted on the table',
+      counted: { from: 3, to: 5, scope: 'lot' },
+    });
+    const both = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
+      count: 1,
+      lots: [{ batchId: null, filaments: {}, count: 1 }],
+    });
+    expect(both.json().code).toBe('invalid_request');
+    const noBatch = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
+      lots: [{ batchId: '99999999-9999-4999-8999-999999999999', filaments: {}, count: 1 }],
+    });
+    expect(noBatch.statusCode).toBe(404);
+    expect(noBatch.json().code).toBe('batch_not_found');
+    const back = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
+      lots: [{ batchId: null, filaments: {}, count: 3 }],
+    });
+    expect(back.statusCode).toBe(200);
+  });
+
+  it('an operator sees which batches would take counted free parts, before saving', async () => {
+    const mouse = seeded.parts.mouse;
+    const before = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
+    const preview = await send('POST', `/api/stock/parts/${mouse}/count/preview`, operator, {
+      lots: [{ batchId: null, filaments: {}, count: 9 }],
+    });
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json()).toEqual({ takes: expect.any(Array) });
+    expect((await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json()).toEqual(
+      before,
+    );
+    const noBatch = await send('POST', `/api/stock/parts/${mouse}/count/preview`, operator, {
+      lots: [{ batchId: '99999999-9999-4999-8999-999999999999', filaments: {}, count: 1 }],
+    });
+    expect(noBatch.json().code).toBe('batch_not_found');
+  });
+
   it('closing a batch needs batches.close', async () => {
     const order = (await send('GET', `/api/orders/${orderId}`, operator)).json();
     const batchId = order.batches[0].id;

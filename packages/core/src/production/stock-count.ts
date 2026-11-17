@@ -1,5 +1,6 @@
 import type { LotFilament } from './colour-rules.ts';
-import { lotFilaments } from './order-book.ts';
+import type { Batch } from './model.ts';
+import { type BookChange, BookRuleError, lotFilaments, type OrderBook } from './order-book.ts';
 
 /**
  * A lot of one part as a count sees it. Lists of them come in the stock page's order: free lots
@@ -67,4 +68,105 @@ export function countSteps(
     left -= taken;
   }
   return steps;
+}
+
+/** One lot of a part set to a count a person made (F198): its free parts or one batch's, of a colour. */
+export interface LotCount {
+  /** Null for the free parts. */
+  batchId: string | null;
+  filaments: Record<string, LotFilament>;
+  count: number;
+}
+
+/**
+ * The changes that set lots of a part to the counts a person made (F198), each lot moved alone and
+ * remembering its count before and after. A count below 0 is `below_zero`, a lot named twice
+ * `duplicate_colour`; a batch must exist (`batch_not_found`) and not be closed (`closed`).
+ */
+export function lotCountChanges(book: OrderBook, partId: string, lines: LotCount[]): BookChange[] {
+  if (lines.some((line) => !Number.isInteger(line.count) || line.count < 0)) {
+    throw new BookRuleError('below_zero', 'A count is a whole number of 0 or more');
+  }
+  const keys = lines.map((line) => `${line.batchId} ${lotColourKey(line.filaments)}`);
+  if (new Set(keys).size !== keys.length) {
+    throw new BookRuleError('duplicate_colour', 'A lot is counted twice');
+  }
+  const changes: BookChange[] = [];
+  for (const line of lines) {
+    if (line.batchId !== null) {
+      const batch = book.batches.find((candidate) => candidate.id === line.batchId);
+      if (batch === undefined) throw new BookRuleError('batch_not_found', 'No such batch');
+      if (batch.state === 'closed') throw new BookRuleError('closed', 'The batch is closed');
+    }
+    const colour = lotColourKey(line.filaments);
+    const before = book.lots
+      .filter(
+        (lot) =>
+          lot.partId === partId &&
+          lot.batchId === line.batchId &&
+          lotColourKey(lot.filaments) === colour,
+      )
+      .reduce((sum, lot) => sum + lot.count, 0);
+    const delta = line.count - before;
+    if (delta === 0) continue;
+    const key = { partId, batchId: line.batchId, filaments: lotFilaments(line.filaments) };
+    changes.push({
+      kind: 'move',
+      from: delta < 0 ? key : null,
+      to: delta < 0 ? null : key,
+      count: Math.abs(delta),
+      reason: 'corrected',
+      batchId: line.batchId,
+      counted: { from: before, to: line.count, scope: 'lot' },
+    });
+  }
+  return changes;
+}
+
+/** Free parts an open batch takes as the book settles (spec 3.3), for one batch and colour. */
+export interface FreeTake {
+  /** Null for a batch the settling opens, which has no id yet. */
+  batchId: string | null;
+  orderId: string;
+  batchNumber: number;
+  filaments: Record<string, LotFilament>;
+  count: number;
+}
+
+/**
+ * The free parts of `partId` that open batches take in `settling`, the changes that settle `book`:
+ * a person who counted loose parts can put these in the batch's box (F198).
+ */
+export function freePartsTaken(
+  book: OrderBook,
+  settling: BookChange[],
+  partId: string,
+): FreeTake[] {
+  const opened = new Map<string, Batch>();
+  const takes = new Map<string, FreeTake>();
+  for (const change of settling) {
+    if (change.kind === 'open_batch') opened.set(change.batch.id, change.batch);
+    if (
+      change.kind !== 'move' ||
+      change.reason !== 'reserved' ||
+      change.from?.batchId !== null ||
+      change.from.partId !== partId ||
+      change.to?.batchId == null
+    ) {
+      continue;
+    }
+    const batchId = change.to.batchId;
+    const batch = book.batches.find((b) => b.id === batchId) ?? opened.get(batchId);
+    if (batch === undefined) continue;
+    const key = `${batchId} ${lotColourKey(change.from.filaments)}`;
+    const take = takes.get(key) ?? {
+      batchId: opened.has(batchId) ? null : batchId,
+      orderId: batch.orderId,
+      batchNumber: batch.number,
+      filaments: change.from.filaments,
+      count: 0,
+    };
+    takes.set(key, { ...take, count: take.count + change.count });
+  }
+  return [...takes.values()];
 }

@@ -39,6 +39,11 @@ msgstr "“Maybe until” must come after the end of the hours, within a day of 
 msgid "“Spool replaced”"
 msgstr "“Spool replaced”"
 
+#. placeholder {0}: take.count
+#: src/features/production/SetCountDialog.tsx
+msgid "{0, plural, one {{batch} takes # of these: put it in its box.} other {{batch} takes # of these: put them in its box.}}"
+msgstr "{0, plural, one {{batch} takes # of these: put it in its box.} other {{batch} takes # of these: put them in its box.}}"
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -940,6 +945,10 @@ msgstr "{language}, linked on {date}"
 msgid "{later} get it later"
 msgstr "{later} get it later"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "{left, plural, =0 {None stay free.} one {# stays free.} other {# stay free.}}"
+msgstr "{left, plural, =0 {None stay free.} one {# stays free.} other {# stay free.}}"
+
 #: src/features/condition/columns.tsx
 #: src/features/farm/PrinterTables.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -1015,18 +1024,6 @@ msgstr "{models, plural, one {# model} other {# models}}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# comes out of {batch}} other {# come out of {batch}}}"
-msgstr "{n, plural, one {# comes out of {batch}} other {# come out of {batch}}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# comes out of free stock} other {# come out of free stock}}"
-msgstr "{n, plural, one {# comes out of free stock} other {# come out of free stock}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# goes to free stock} other {# go to free stock}}"
-msgstr "{n, plural, one {# goes to free stock} other {# go to free stock}}"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
@@ -2012,9 +2009,14 @@ msgid "60 min"
 msgstr "60 min"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "A batch"
 msgstr "A batch"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "A batch box"
+msgstr "A batch box"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "why a printer waits, short"
@@ -3750,7 +3752,12 @@ msgstr "batch {batchNumber} of {orderName}"
 msgid "Batch {number}"
 msgstr "Batch {number}"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "Batch {number} box, {name}"
+msgstr "Batch {number} box, {name}"
+
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "Batch {number} of “{name}”"
 msgstr "Batch {number} of “{name}”"
@@ -7367,6 +7374,7 @@ msgid "Found {found} of {total} spools"
 msgstr "Found {found} of {total} spools"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "Free"
 msgstr "Free"
@@ -7418,18 +7426,16 @@ msgstr "Free space to keep (MiB)"
 msgid "free stock"
 msgstr "free stock"
 
+#: src/features/production/StockHistory.tsx
+msgid "free: from {from} to {to}"
+msgstr "free: from {from} to {to}"
+
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "From"
 msgstr "From"
-
-#. placeholder {0}: movement.counted.from
-#. placeholder {1}: movement.counted.to
-#: src/features/production/StockHistory.tsx
-msgid "from {0} to {1}"
-msgstr "from {0} to {1}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "from {from}"
@@ -8281,8 +8287,8 @@ msgid "How many cameras the printer has"
 msgstr "How many cameras the printer has"
 
 #: src/features/production/SetCountDialog.tsx
-msgid "How many do you have?"
-msgstr "How many do you have?"
+msgid "How many free ones do you have?"
+msgstr "How many free ones do you have?"
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -8307,10 +8313,6 @@ msgstr "How many minutes the bed takes to heat up for a print. This is a conserv
 #: src/features/settings/texts.ts
 msgid "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
 msgstr "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
-
-#: src/features/production/SetCountDialog.tsx
-msgid "How many of each colour do you have?"
-msgstr "How many of each colour do you have?"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "How many one print gives"
@@ -8486,6 +8488,18 @@ msgstr "Importing printer models needs the printers.manage permission."
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "In all: {total}"
+msgstr "In all: {total}"
+
+#: src/features/production/StockHistory.tsx
+msgid "in all: from {from} to {to}"
+msgstr "in all: from {from} to {to}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "In batch boxes, if you counted them too"
+msgstr "In batch boxes, if you counted them too"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
 msgstr "In force now"
@@ -8521,6 +8535,10 @@ msgstr "In Spoolman, g/cm³:"
 #: src/features/production/PartDetail.tsx
 msgid "In stock"
 msgstr "In stock"
+
+#: src/features/production/StockHistory.tsx
+msgid "in the batch: from {from} to {to}"
+msgstr "in the batch: from {from} to {to}"
 
 #: src/features/production/CloseBatchDialog.tsx
 msgid "In the box"
@@ -11866,14 +11884,6 @@ msgstr "now"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Now"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "Now {now}"
-msgstr "Now {now}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "Now {total}: {free} free, {held} held by batches."
-msgstr "Now {total}: {free} free, {held} held by batches."
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
@@ -20546,10 +20556,6 @@ msgstr "What a visit is worth (minutes of idle time)"
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
 
-#: src/features/production/SetCountDialog.tsx
-msgid "What changes"
-msgstr "What changes"
-
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
 msgstr "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
@@ -20701,6 +20707,10 @@ msgstr "Where new pictures are stored"
 #: src/features/settings/FilesSettings.tsx
 msgid "Where sliced files are kept"
 msgstr "Where sliced files are kept"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "Where the free ones go"
+msgstr "Where the free ones go"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "where the manager puts its files"

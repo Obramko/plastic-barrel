@@ -120,10 +120,14 @@ file, the service plate box included. Confirm, and the file becomes a plate vers
 All earlier prints of the file then belong to that version. The history names the plate and the version,
 and the version's real print time counts the complete prints. No parts land for those prints, because
 nobody counted them when they were made. If the keychains are on a shelf, count them, open **Stock**, find
-the part by its name and press **Set count** beside it. Type how many you have and save; a note is optional.
-More parts go to free stock. Fewer come out of free stock first, then out of batches, the newest batch first,
-and the dialog says which batch gives parts before you save. A part on hand in several colours gets one field
-per colour. The part's history shows each count as **Counted**, from the old total to the new one.
+the part by its name and press **Set count** beside it. Type how many free ones you have into the first field
+and save; a note is optional. Parts that batches hold stay as they are. Under that field each batch that holds
+the part has a line for its box, such as **Batch 4 box, Cat wand toys**; change it only if you counted the parts
+in that box too. If an open batch still needs the part, it takes free ones as soon as you save; the dialog says
+before that which batch takes how many, so you can put them in its box, and how many stay free. The dialog
+adds everything up under **In all**. A part on hand in several colours gets the same lines per colour, the free ones first. The
+part's history shows each count as **Counted**, with what was counted (the free parts or the batch's) and the
+old and new numbers.
 
 ## Service plates
 

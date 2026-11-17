@@ -5,9 +5,13 @@ import {
   type CountStep,
   colourGroups,
   countSteps,
+  type FreeTake,
+  freePartsTaken,
+  type LotCount,
   type LotFilament,
   land,
   lotColourKey,
+  lotCountChanges,
   lotFilaments,
   type MovementReason,
 } from '@plastic-barrel/core';
@@ -36,8 +40,11 @@ export interface StockMovement {
   runId: string | null;
   userId: string | null;
   note: string;
-  /** For a count made by hand: the part's total before it and the total counted (F192). */
-  counted: { from: number; to: number } | null;
+  /**
+   * For a count made by hand: how many there were and how many the person counted, of the whole
+   * part (`part`, F192) or of this movement's lot (`lot`, F198).
+   */
+  counted: { from: number; to: number; scope: 'part' | 'lot' } | null;
   at: Date;
 }
 
@@ -49,14 +56,19 @@ export interface StockSummary {
 }
 
 /**
- * A count a person made of a part (F192): the whole part, or some of its colours. A whole-part
- * count that goes up adds to `filaments`, by default the one colour the part has on hand, else an
- * unknown colour.
+ * A count a person made of a part: the whole part or some of its colours, free and held together
+ * (F192), or some of its lots, each the free parts of a colour or one batch's parts of a colour
+ * (F198). A whole-part count that goes up adds to `filaments`, by default the one colour the part
+ * has on hand, else an unknown colour.
  */
 export type StockCount =
   | { count: number; filaments?: Record<string, LotFilament>; note?: string }
   | {
       colours: Array<{ filaments: Record<string, LotFilament>; count: number }>;
+      note?: string;
+    }
+  | {
+      lots: LotCount[];
       note?: string;
     };
 
@@ -157,6 +169,7 @@ export class StockRepository {
         'stock_movements.note',
         'stock_movements.counted_from',
         'stock_movements.counted_to',
+        'stock_movements.counted_scope',
         'stock_movements.created_at',
       ]);
     if (options.partId !== undefined)
@@ -188,7 +201,7 @@ export class StockRepository {
       counted:
         row.counted_from === null || row.counted_to === null
           ? null
-          : { from: row.counted_from, to: row.counted_to },
+          : { from: row.counted_from, to: row.counted_to, scope: row.counted_scope ?? 'part' },
       at: row.created_at,
     }));
   }
@@ -249,6 +262,7 @@ export class StockRepository {
    * the part's other colours alone; naming a colour twice is `duplicate_colour`.
    */
   async setCount(partId: string, counted: StockCount, actor: BookActor): Promise<Touched> {
+    if ('lots' in counted) return this.#setLotCounts(partId, counted, actor);
     const lines = 'colours' in counted ? counted.colours : [counted];
     if (lines.some((line) => !Number.isInteger(line.count) || line.count < 0)) {
       throw new BookRuleError('below_zero', 'A count is a whole number of 0 or more');
@@ -292,7 +306,7 @@ export class StockRepository {
               count: Math.abs(step.delta),
               reason: 'corrected',
               batchId: step.batchId,
-              counted: { from: before, to: after },
+              counted: { from: before, to: after, scope: 'part' as const },
             };
           }),
         );
@@ -300,6 +314,51 @@ export class StockRepository {
       { ...actor, note: counted.note?.trim() ?? '' },
     );
     return touched;
+  }
+
+  /**
+   * Sets lots of a part to the counts a person made (F198): the free parts of a colour, or one
+   * batch's parts of a colour, each moved alone (`lotCountChanges`). Lots left out stay as they
+   * are. Open batches then take free parts as after any write (spec 3.3).
+   */
+  async #setLotCounts(
+    partId: string,
+    counted: Extract<StockCount, { lots: unknown }>,
+    actor: BookActor,
+  ): Promise<Touched> {
+    const { touched } = await this.#store.transaction(
+      async (book, apply, trx) => {
+        if (book.stock === 'off') throw new BookRuleError('stock_off', 'Stock is switched off');
+        await this.#requirePart(partId, trx);
+        const changes = lotCountChanges(book, partId, counted.lots);
+        if (changes.length > 0) await apply(changes);
+      },
+      { ...actor, note: counted.note?.trim() ?? '' },
+    );
+    return touched;
+  }
+
+  /**
+   * What setting lots of a part to counts would do with its free parts, without writing: the free
+   * parts open batches would take right after (spec 3.3), so a person can put them in the batch's
+   * box before saving (F198). Refuses as `setCount` does.
+   */
+  async previewLotCounts(partId: string, lines: LotCount[]): Promise<FreeTake[]> {
+    await this.#requirePart(partId, this.#db);
+    const { book, settling } = await this.#store.preview((before) => {
+      if (before.stock === 'off') throw new BookRuleError('stock_off', 'Stock is switched off');
+      return lotCountChanges(before, partId, lines);
+    });
+    return freePartsTaken(book, settling, partId);
+  }
+
+  async #requirePart(partId: string, db: Kysely<Database> | Transaction<Database>): Promise<void> {
+    const part = await db
+      .selectFrom('parts')
+      .select('id')
+      .where('id', '=', partId)
+      .executeTakeFirst();
+    if (part === undefined) throw new BookRuleError('not_found', 'No such part');
   }
 
   /**

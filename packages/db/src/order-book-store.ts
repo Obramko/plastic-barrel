@@ -1,4 +1,5 @@
 import {
+  applyChanges,
   type BookChange,
   type BookLot,
   type Clock,
@@ -69,6 +70,20 @@ export class OrderBookStore {
   /** The order book as it is now, read without the lock; for reads that compute counts. */
   async read(): Promise<OrderBook> {
     return loadBook(this.#db, await this.#filaments());
+  }
+
+  /**
+   * What the book would do with `changes` without writing anything: the book after them and the
+   * changes that would settle it. Read without the lock, so a write in between may differ.
+   */
+  async preview(
+    changes: (book: OrderBook) => BookChange[],
+  ): Promise<{ book: OrderBook; settling: BookChange[] }> {
+    const before = await this.read();
+    const book = applyChanges(before, changes(before));
+    const open = book.batches.filter((b) => b.state === 'open').map((b) => b.id);
+    const running = await this.#running.forBatches(open);
+    return { book, settling: settleBook(book, running, this.#clock.now()) };
   }
 
   /** Sets where the farm's Spoolman filaments come from, once the server has its directory. */
@@ -297,6 +312,7 @@ async function applyToDatabase(
               note: actor.note ?? '',
               counted_from: change.counted?.from ?? null,
               counted_to: change.counted?.to ?? null,
+              counted_scope: change.counted?.scope ?? null,
               created_at: now,
             })
             .execute();

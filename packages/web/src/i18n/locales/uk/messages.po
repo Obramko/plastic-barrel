@@ -39,6 +39,11 @@ msgstr "«Можливо до» має бути пізніше за кінець
 msgid "“Spool replaced”"
 msgstr "«Котушку замінено»"
 
+#. placeholder {0}: take.count
+#: src/features/production/SetCountDialog.tsx
+msgid "{0, plural, one {{batch} takes # of these: put it in its box.} other {{batch} takes # of these: put them in its box.}}"
+msgstr "{0, plural, one {{batch} забере # деталь: покладіть її в коробку партії.} few {{batch} забере # деталі: покладіть їх у коробку партії.} many {{batch} забере # деталей: покладіть їх у коробку партії.} other {{batch} забере # деталі: покладіть їх у коробку партії.}}"
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -940,6 +945,10 @@ msgstr "{language}, прив’язано {date}"
 msgid "{later} get it later"
 msgstr "отримають пізніше: {later}"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "{left, plural, =0 {None stay free.} one {# stays free.} other {# stay free.}}"
+msgstr "{left, plural, =0 {Вільних не лишиться.} one {Вільною лишиться # деталь.} few {Вільними лишаться # деталі.} many {Вільними лишаться # деталей.} other {Вільними лишаться # деталі.}}"
+
 #: src/features/condition/columns.tsx
 #: src/features/farm/PrinterTables.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -1015,18 +1024,6 @@ msgstr "{models, plural, one {# модель} few {# моделі} many {# мо�
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Показати ще #}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# comes out of {batch}} other {# come out of {batch}}}"
-msgstr "{n, plural, one {{batch} віддасть # деталь} few {{batch} віддасть # деталі} many {{batch} віддасть # деталей} other {{batch} віддасть # деталі}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# comes out of free stock} other {# come out of free stock}}"
-msgstr "{n, plural, one {Вільний склад віддасть # деталь} few {Вільний склад віддасть # деталі} many {Вільний склад віддасть # деталей} other {Вільний склад віддасть # деталі}}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "{n, plural, one {# goes to free stock} other {# go to free stock}}"
-msgstr "{n, plural, one {# деталь додасться до вільного складу} few {# деталі додадуться до вільного складу} many {# деталей додасться до вільного складу} other {# деталі додадуться до вільного складу}}"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
@@ -2012,9 +2009,14 @@ msgid "60 min"
 msgstr "60 хв"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "A batch"
 msgstr "Партія"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "A batch box"
+msgstr "Коробка партії"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "why a printer waits, short"
@@ -3750,7 +3752,12 @@ msgstr "партія {batchNumber} замовлення «{orderName}»"
 msgid "Batch {number}"
 msgstr "Партія {number}"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "Batch {number} box, {name}"
+msgstr "Коробка партії {number}, {name}"
+
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "Batch {number} of “{name}”"
 msgstr "Партія {number} замовлення «{name}»"
@@ -7367,6 +7374,7 @@ msgid "Found {found} of {total} spools"
 msgstr "Знайдено {found} із {total} котушок"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/production/SetCountDialog.tsx
 #: src/features/production/StockView.tsx
 msgid "Free"
 msgstr "Вільні"
@@ -7418,18 +7426,16 @@ msgstr "Скільки вільного місця залишати (МіБ)"
 msgid "free stock"
 msgstr "вільний склад"
 
+#: src/features/production/StockHistory.tsx
+msgid "free: from {from} to {to}"
+msgstr "вільні: з {from} до {to}"
+
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "From"
 msgstr "Від"
-
-#. placeholder {0}: movement.counted.from
-#. placeholder {1}: movement.counted.to
-#: src/features/production/StockHistory.tsx
-msgid "from {0} to {1}"
-msgstr "з {0} до {1}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "from {from}"
@@ -8281,8 +8287,8 @@ msgid "How many cameras the printer has"
 msgstr "Скільки камер має принтер"
 
 #: src/features/production/SetCountDialog.tsx
-msgid "How many do you have?"
-msgstr "Скільки у вас є?"
+msgid "How many free ones do you have?"
+msgstr "Скільки у вас вільних деталей?"
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -8307,10 +8313,6 @@ msgstr "Скільки хвилин стіл нагрівається до др�
 #: src/features/settings/texts.ts
 msgid "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
 msgstr "Скільки хвилин займає власна сітка столу принтера на початку друку. Оцінка слайсера її не враховує, тому її додають до кожної плити. Це обережне значення: принтер гарантовано вкладається в нього, тому воно ніколи не буває меншим."
-
-#: src/features/production/SetCountDialog.tsx
-msgid "How many of each colour do you have?"
-msgstr "Скільки у вас є кожного кольору?"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "How many one print gives"
@@ -8486,6 +8488,18 @@ msgstr "Для імпорту моделей принтерів потрібен
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
+#: src/features/production/SetCountDialog.tsx
+msgid "In all: {total}"
+msgstr "Усього: {total}"
+
+#: src/features/production/StockHistory.tsx
+msgid "in all: from {from} to {to}"
+msgstr "усього: з {from} до {to}"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "In batch boxes, if you counted them too"
+msgstr "У коробках партій, якщо ви порахували і їх"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
 msgstr "Діють зараз"
@@ -8521,6 +8535,10 @@ msgstr "У Spoolman, г/см³:"
 #: src/features/production/PartDetail.tsx
 msgid "In stock"
 msgstr "На складі"
+
+#: src/features/production/StockHistory.tsx
+msgid "in the batch: from {from} to {to}"
+msgstr "у партії: з {from} до {to}"
 
 #: src/features/production/CloseBatchDialog.tsx
 msgid "In the box"
@@ -11866,14 +11884,6 @@ msgstr "досі"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Зараз"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "Now {now}"
-msgstr "Зараз {now}"
-
-#: src/features/production/SetCountDialog.tsx
-msgid "Now {total}: {free} free, {held} held by batches."
-msgstr "Зараз {total}: {free} вільних, {held} закріплено за партіями."
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
@@ -20546,10 +20556,6 @@ msgstr "Чого вартий обхід (хвилини простою)"
 msgid "What automatic names carry"
 msgstr "Що додавати до автоматичних назв"
 
-#: src/features/production/SetCountDialog.tsx
-msgid "What changes"
-msgstr "Що зміниться"
-
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
 msgstr "Що важливіше, коли котушка закінчується. «Спершу продукт» рахує очікування заміни котушки простоєм, як і будь-яке інше. «Спершу час заміни котушки» ставить плиту, яка закінчилася б, коли нікого немає її поміняти, в кінець."
@@ -20701,6 +20707,10 @@ msgstr "Де зберігати нові зображення"
 #: src/features/settings/FilesSettings.tsx
 msgid "Where sliced files are kept"
 msgstr "Де зберігати нарізані файли"
+
+#: src/features/production/SetCountDialog.tsx
+msgid "Where the free ones go"
+msgstr "Куди підуть вільні"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "where the manager puts its files"

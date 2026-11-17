@@ -33,6 +33,16 @@ export function StockHistory({ partId }: { partId: string }) {
     cancelled: t`Order cancelled`,
     untracked: t`Not counted`,
   };
+  // What a count was of: the whole part (F192), or the free parts or a batch's parts (F198).
+  const countedText = (
+    batchId: string | null,
+    { from, to, scope }: { from: number; to: number; scope: 'part' | 'lot' },
+  ): string => {
+    if (scope === 'part') return t`in all: from ${from} to ${to}`;
+    return batchId === null
+      ? t`free: from ${from} to ${to}`
+      : t`in the batch: from ${from} to ${to}`;
+  };
   const who = (userId: string | null): string => {
     if (userId === null) return '';
     if (me != null && userId === me.id) return me.username;
@@ -94,7 +104,7 @@ export function StockHistory({ partId }: { partId: string }) {
                       <span className="flex flex-wrap items-center gap-2">
                         <Chip>{t`Counted`}</Chip>
                         <span className="whitespace-nowrap text-muted">
-                          {t`from ${movement.counted.from} to ${movement.counted.to}`}
+                          {countedText(movement.batchId, movement.counted)}
                         </span>
                       </span>
                     )}

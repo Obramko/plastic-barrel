@@ -932,6 +932,7 @@ erDiagram
     timestamptz created_at
     integer counted_from
     integer counted_to
+    text counted_scope
   }
   stored_file_bytes {
     text sha256 PK,FK
@@ -3000,14 +3001,16 @@ Every change of a lot with its reason (M2a spec 2.8); counters are sums of these
 | `note` | `text` | no | `''::text` | What a person wrote; required for a correction by hand. |
 | `seq` | `bigint` | no |  | The order movements happened in, also within one transaction. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When it happened. |
-| `counted_from` | `integer` | yes |  | For a movement of a count made by hand: how many parts of the part were in stock before the count, free and held together. Null for every other movement. |
-| `counted_to` | `integer` | yes |  | For a movement of a count made by hand: how many parts of the part the person counted, free and held together. Null for every other movement. |
+| `counted_from` | `integer` | yes |  | For a movement of a count made by hand: how many parts were there before the count, of what counted_scope names. Null for every other movement. |
+| `counted_to` | `integer` | yes |  | For a movement of a count made by hand: how many parts the person counted, of what counted_scope names. Null for every other movement. |
+| `counted_scope` | `text` | yes |  | For a movement of a count made by hand: 'part' when the person counted the whole part, free and held together, 'lot' when they counted the lot the movement is in (free parts of a colour, or one batch's parts of a colour). counted_from and counted_to are of that. Null for every other movement. |
 
 - Primary key: `id`
 - `batch_id` → [`batches`](#batches)`.id` (on delete set null)
 - `lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
 - `run_id` → [`print_runs`](#print_runs)`.id` (on delete restrict)
 - `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((counted_scope = ANY (ARRAY['part'::text, 'lot'::text])))`
 - Check: `CHECK ((reason = ANY (ARRAY['printed'::text, 'reserved'::text, 'released'::text, 'boxed'::text, 'corrected'::text, 'cancelled'::text, 'untracked'::text])))`
 
 ## stored_file_bytes

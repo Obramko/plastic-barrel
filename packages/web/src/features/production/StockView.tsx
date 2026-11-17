@@ -123,11 +123,11 @@ export function StockView() {
         </div>
       )}
       <AddKitsDialog isOpen={adding} onClose={() => setAdding(false)} />
-      {counting !== null && (
+      {counting !== null && lots.data !== undefined && (
         <SetCountDialog
           part={counting}
           lots={(lots.data ?? []).filter((lot) => lot.partId === counting.id)}
-          batchName={batchName}
+          orders={orders.data}
           onClose={() => setCounting(null)}
         />
       )}
