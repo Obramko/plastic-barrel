@@ -252,7 +252,7 @@ export async function registerEvents(
     reservations: ReservationStore;
     plates: Pick<PlateRepository, 'version'>;
     plateFiles: Pick<PlateFileRepository, 'files'>;
-    colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
+    colours: Pick<ColourRepository, 'getProfile' | 'linkProfile' | 'listNamed' | 'namedFilaments'>;
     /** Where streams opening and closing go when the `notifications` category is on. */
     debug?: DebugLog;
   },

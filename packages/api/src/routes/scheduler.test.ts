@@ -127,6 +127,18 @@ describe('scheduler routes', () => {
       },
     });
     await until('the spool', () => t.farm.view(mittens.id)?.spool?.id === '1');
+    // The farm calls the spool's filament by a named colour; Spoolman knows only its code.
+    const midnight = await t.colours.createNamed({ name: 'Midnight whisker', hex: '#222222' });
+    const filament = {
+      id: '11',
+      name: 'Cat PLA Black',
+      vendor: null,
+      material: 'PLA',
+      colourHex: '#222222',
+      multiColourHexes: null,
+      multiColourKind: null,
+    };
+    await t.colours.linkFilament('11', midnight.id, new Map([['11', filament]]));
     await t.queues.setServing(mittens.id, [(await t.queues.top()).id]);
     await setMode('shadow');
   });
@@ -150,7 +162,7 @@ describe('scheduler routes', () => {
         unmappedSlots: [
           { slot: 0, filamentProfileId: farm.pla, filamentProfileName: 'Cat PLA Black' },
         ],
-        loadedSpool: { spoolId: '1', material: 'PLA' },
+        loadedSpool: { spoolId: '1', material: 'PLA', colourName: 'Midnight whisker' },
       },
     });
     expect(decision.start.confirmationReasons).toContain('filament_unmapped');

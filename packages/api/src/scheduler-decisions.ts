@@ -7,6 +7,7 @@ import {
   type SchedulerMode,
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
+import { spoolColourName } from './colour-names.ts';
 import { DateTime } from './schemas.ts';
 
 const NullableDateTime = Type.Union([DateTime, Type.Null()]);
@@ -220,7 +221,17 @@ const StartSchema = Type.Object({
         spoolId: Type.Union([Type.String(), Type.Null()]),
         filamentId: Type.Union([Type.String(), Type.Null()]),
         material: Type.String(),
-        colour: Type.String({ description: 'Hex digits without `#`; empty when unknown.' }),
+        colour: Type.String({
+          description:
+            'For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words ' +
+            'a person typed; empty when unknown.',
+        }),
+        colourName: Type.Union([Type.String(), Type.Null()], {
+          description:
+            'The farm’s name for the colour, to show people instead of a code: the named colour of ' +
+            'a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the ' +
+            'farm has no name for it.',
+        }),
       }),
       Type.Null(),
     ],
@@ -276,12 +287,14 @@ export const DecisionSchema = Type.Object({
 });
 export type DecisionOut = Static<typeof DecisionSchema>;
 
-/** What the plates of a version say about their filament profiles, for `unmappedSlots`. */
+/** What the catalog says about plates and filaments that a decision shows. */
 export interface SlotProfiles {
   /** The filament profile of each slot of a plate version, with its name. */
   slots(versionId: string): Promise<Array<{ slot: number; id: string; name: string }>>;
   /** Where a plate version's thumbnail is served; null when its file has none. */
   thumbnailUrl(versionId: string): Promise<string | null>;
+  /** The farm's name for each Spoolman filament's colour, by filament id (`colourNamesOf`). */
+  colourNames(): Promise<ReadonlyMap<string, string>>;
 }
 
 /** What a decision is read from: the loop's last run. */
@@ -461,6 +474,7 @@ export async function decisionOut(
               filamentId: printer.spool.filamentId,
               material: printer.spool.material,
               colour: printer.spool.colour,
+              colourName: spoolColourName(printer.spool, await profiles.colourNames()),
             },
     },
   };

@@ -11,11 +11,18 @@ import {
   readyEntriesOf,
   type Settings,
   type ShiftResolver,
+  type Spool,
   type VisitMessageState,
   type VisitPlan,
 } from '@plastic-barrel/core';
-import type { AccountRepository, ChannelRepository, PrintRunRepository } from '@plastic-barrel/db';
+import type {
+  AccountRepository,
+  ChannelRepository,
+  ColourRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { colourNamesOf, spoolWords } from '../colour-names.ts';
 import { fail } from '../errors.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import type { SchedulerInputs } from '../scheduler-input.ts';
@@ -111,11 +118,36 @@ const VisitMessageSchema = Type.Object({
       Type.Literal('clear'),
     ]),
   ),
-  take: Type.Array(Type.Object({ filament: Type.String(), spools: Type.Integer() }), {
-    description: 'What to bring: the filament of each printer waiting for a spool, with a count.',
-  }),
+  take: Type.Array(
+    Type.Object({
+      filament: Type.String({
+        description:
+          'The filament in words that need no translation: the material and the farm’s name for ' +
+          'the colour (`PETG, black`), or the material alone when the colour has no name; never ' +
+          'a colour code.',
+      }),
+      spools: Type.Integer(),
+    }),
+    {
+      description: 'What to bring: the filament of each printer waiting for a spool, with a count.',
+    },
+  ),
   doneAt: Type.Union([DateTime, Type.Null()]),
-  cleared: Type.Integer({ description: 'For a done visit, how many printers were seen to.' }),
+  cleared: Type.Integer({
+    description: 'For a done visit, how many printers had their plate cleared during it.',
+  }),
+  spoolsReplaced: Type.Integer({
+    description: 'For a done visit, how many printers had their spool replaced during it.',
+  }),
+  checked: Type.Integer({
+    description: 'For a done visit, how many printers had their check confirmed during it.',
+  }),
+  resumed: Type.Integer({
+    description:
+      'For a done visit, how many printers with no action recorded printed again when it ' +
+      'ended, such as a print that went on after a runout. A printer that stopped waiting any ' +
+      'other way counts in none of these four.',
+  }),
 });
 export type VisitMessageOut = Static<typeof VisitMessageSchema>;
 
@@ -130,6 +162,7 @@ export interface VisitMessagesDeps {
   schedulerInputs: Pick<SchedulerInputs, 'presenceFor'>;
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
+  colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
 }
 
 /** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
@@ -206,14 +239,12 @@ async function contentOf(
       postponable = mayPostpone(oldest, now, settings.visitIntervalMin * 60);
     }
   }
-  const filaments = new Map<string, number>();
-  for (const printer of printers) {
-    if (printer.action !== 'spool_change') continue;
+  const spools = printers.flatMap((printer) => {
+    if (printer.action !== 'spool_change') return [];
     const spool = views.find((view) => view.id === printer.id)?.spool ?? null;
-    if (spool === null) continue;
-    const filament = `${spool.material} ${spool.colour}`.trim();
-    filaments.set(filament, (filaments.get(filament) ?? 0) + 1);
-  }
+    return spool === null ? [] : [spool];
+  });
+  const take = spools.length === 0 ? [] : takeOf(spools, await colourNamesOf(deps.colours));
   return {
     call,
     plan,
@@ -221,8 +252,21 @@ async function contentOf(
     printers,
     next,
     postponable,
-    take: [...filaments].map(([filament, spools]) => ({ filament, spools })),
+    take,
   };
+}
+
+/** What to bring for the spools that run out: each filament in words, with how many spools. */
+export function takeOf(
+  spools: readonly Spool[],
+  names: ReadonlyMap<string, string>,
+): Array<{ filament: string; spools: number }> {
+  const filaments = new Map<string, number>();
+  for (const spool of spools) {
+    const filament = spoolWords(spool, names);
+    filaments.set(filament, (filaments.get(filament) ?? 0) + 1);
+  }
+  return [...filaments].map(([filament, count]) => ({ filament, spools: count }));
 }
 
 /** The state of a chat's message about a call, from the call and the answer. */
@@ -287,6 +331,9 @@ export async function visitMessages(
         next: null as VisitMessageOut['next'],
         doneAt: null as Date | null,
         cleared: 0,
+        spoolsReplaced: 0,
+        checked: 0,
+        resumed: 0,
       };
       if (call === null || call.doneAt !== null) {
         if (call !== null) {
@@ -299,7 +346,7 @@ export async function visitMessages(
             noNeedToGo: false,
             buttons: [],
             doneAt: call.doneAt,
-            cleared: call.cleared,
+            ...call.outcome,
           });
         }
         const planned = plannedVisit(deps, content, location.id, settings, now);

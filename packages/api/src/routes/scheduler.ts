@@ -18,6 +18,7 @@ import type {
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
+import { colourNamesOf } from '../colour-names.ts';
 import { fail } from '../errors.ts';
 import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import {
@@ -83,17 +84,23 @@ export interface SchedulerRouteDeps {
   reservations: ReservationStore;
   plates: Pick<PlateRepository, 'version'>;
   plateFiles: Pick<PlateFileRepository, 'files'>;
-  colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
+  colours: Pick<ColourRepository, 'getProfile' | 'linkProfile' | 'listNamed' | 'namedFilaments'>;
   orders: Pick<OrderRepository, 'get'>;
   channels: ChannelRepository;
   accounts: AccountRepository;
 }
 
-/** The filament profiles of a plate version's slots, read from the catalog. */
+/** The filament profiles of a plate version's slots and the colours' names, read from the catalog. */
 export function slotProfiles(
   deps: Pick<SchedulerRouteDeps, 'plates' | 'plateFiles' | 'colours'>,
 ): SlotProfiles {
+  // Read once for all the decisions of one answer.
+  let colourNames: Promise<Map<string, string>> | undefined;
   return {
+    colourNames: () => {
+      colourNames ??= colourNamesOf(deps.colours);
+      return colourNames;
+    },
     thumbnailUrl: async (versionId) =>
       (await deps.plateFiles.files(versionId)).thumbnail === null
         ? null

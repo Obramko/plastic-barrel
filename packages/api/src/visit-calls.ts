@@ -14,6 +14,11 @@ const KEEP_DONE_MS = 2 * 3_600_000;
 const RESTORE_MS = 12 * 3_600_000;
 /** Messages sent this close to the first of a call belong to its first wave. */
 const SAME_WAVE_MS = 60_000;
+/**
+ * How long after a visit is done its record is read again: the farm may record a spool replacement
+ * a moment after the print it ran out on resumed.
+ */
+const LATE_ACTION_MS = 2 * 60_000;
 /** How often every location is looked at, by default. */
 const DEFAULT_CHECK_MS = 30_000;
 
@@ -42,11 +47,26 @@ export interface VisitCall {
   declined: string[];
   /** Everyone on site declined it (plan R11). */
   nobodyGoing: boolean;
-  /** When its last printer was cleared or checked; null while it lasts. */
+  /** When none of its printers waited any more; null while it lasts. */
   doneAt: Date | null;
-  /** How many of its printers were seen to, for "Visit done at 11:06: 8 printers cleared". */
-  cleared: number;
+  /** What the visit did, from the farm's record; all zero while it lasts. */
+  outcome: VisitOutcome;
 }
+
+/**
+ * What a visit did, counted in printers, for "Visit done at 11:06: 2 printers cleared, 1 spool
+ * replaced". A printer counts once for each kind of action recorded on it during the visit; one
+ * with none whose print runs again counts as resumed. A printer that stopped waiting any other way
+ * counts nowhere, so the visit never claims what nobody did.
+ */
+export interface VisitOutcome {
+  cleared: number;
+  spoolsReplaced: number;
+  checked: number;
+  resumed: number;
+}
+
+const NOTHING: VisitOutcome = { cleared: 0, spoolsReplaced: 0, checked: 0, resumed: 0 };
 
 export interface VisitCallsDeps {
   clock: Clock;
@@ -60,6 +80,10 @@ export interface VisitCallsDeps {
   onSite: (locationId: string, at: Date) => Promise<string[]>;
   /** The location's actions since the start of its own day. */
   actionsToday: (locationId: string, now: Date) => Promise<FarmAction[]>;
+  /** The location's actions since `from`. */
+  actionsSince: (locationId: string, from: Date) => Promise<FarmAction[]>;
+  /** Whether the printer's print runs now. */
+  printing: (printerId: string) => boolean;
   /** Whether the person is in quiet hours now. */
   quiet: (userId: string, at: Date) => Promise<boolean>;
   /** What channels sent and what people pressed since `from`, to rebuild the calls after a restart. */
@@ -212,7 +236,7 @@ export class VisitCalls {
         declined,
         nobodyGoing: false,
         doneAt: null,
-        cleared: 0,
+        outcome: NOTHING,
       });
     }
   }
@@ -223,8 +247,10 @@ export class VisitCalls {
     if (call?.doneAt != null && now.getTime() - call.doneAt.getTime() > KEEP_DONE_MS) {
       this.#calls.delete(locationId);
       this.#quietWhenCalled.delete(call.id);
+      this.#settling.delete(call.id);
       call = undefined;
     }
+    if (call !== undefined) await this.#settleLate(call, now);
     const waiting = await this.#deps.waiting(locationId, now);
     const way = this.#deps.onMyWay(locationId);
     // A postponed answer whose time has come calls its person again, with every printer (5.3).
@@ -247,7 +273,9 @@ export class VisitCalls {
       if (still.length === 0) {
         const last = this.#deps.lastVisitAt(locationId);
         call.doneAt = last !== null && last >= call.calledAt ? last : now;
-        call.cleared = call.printerIds.length;
+        const running = call.printerIds.filter((id) => this.#deps.printing(id));
+        this.#settling.set(call.id, { until: now.getTime() + LATE_ACTION_MS, running });
+        await this.#settle(call);
         return;
       }
       if (way === null) await this.#turn(call, now);
@@ -272,8 +300,45 @@ export class VisitCalls {
     await this.#open(locationId, now, printerIds, first);
   }
 
+  /**
+   * Done calls whose record is still read, by call id, with the printers whose print ran when the
+   * call was done.
+   */
+  readonly #settling = new Map<string, { until: number; running: string[] }>();
+
+  /** Reads a done call's record again while an action may still land late. */
+  async #settleLate(call: VisitCall, now: Date): Promise<void> {
+    const settling = this.#settling.get(call.id);
+    if (call.doneAt === null || settling === undefined) return;
+    await this.#settle(call);
+    if (now.getTime() >= settling.until) this.#settling.delete(call.id);
+  }
+
+  /** Counts what the visit did from the actions recorded on its printers since the call. */
+  async #settle(call: VisitCall): Promise<void> {
+    const settling = this.#settling.get(call.id);
+    const until = settling?.until ?? Number.POSITIVE_INFINITY;
+    const actions = (await this.#deps.actionsSince(call.locationId, call.calledAt)).filter(
+      (action) =>
+        action.printerId !== null &&
+        call.printerIds.includes(action.printerId) &&
+        action.at.getTime() <= until,
+    );
+    const did = (kind: FarmAction['kind']) =>
+      new Set(actions.filter((action) => action.kind === kind).map((action) => action.printerId));
+    const acted = new Set(actions.map((action) => action.printerId));
+    call.outcome = {
+      cleared: did('plate_cleared').size,
+      spoolsReplaced: did('spool_replaced').size,
+      checked: did('check_confirmed').size,
+      resumed: (settling?.running ?? []).filter((id) => !acted.has(id)).length,
+    };
+  }
+
   /** Starts a call with its first wave; a wave all in quiet hours passes the turn on at once. */
   async #open(locationId: string, now: Date, printerIds: string[], first: string[]) {
+    const before = this.#calls.get(locationId);
+    if (before !== undefined) this.#settling.delete(before.id);
     const call: VisitCall = {
       id: `${locationId}@${now.toISOString()}`,
       locationId,
@@ -283,7 +348,7 @@ export class VisitCalls {
       declined: [],
       nobodyGoing: false,
       doneAt: null,
-      cleared: 0,
+      outcome: NOTHING,
     };
     this.#calls.set(locationId, call);
     await this.#wave(call, now, first);

@@ -167,7 +167,14 @@ beforeEach(() => {
   farm.decisions = [
     start(MITTENS, 'Wand handles x4', ['filament_unmapped'], {
       unmappedSlots: [{ slot: 0, filamentProfileId: 'pla', filamentProfileName: 'Cat PLA Black' }],
-      loadedSpool: { spoolId: '7', filamentId: '11', material: 'PLA', colour: '222222' },
+      // A Spoolman spool carries only the colour code; its filament's named colour gives the words.
+      loadedSpool: {
+        spoolId: '7',
+        filamentId: '11',
+        material: 'PLA',
+        colour: '1a1a1a',
+        colourName: 'чорний',
+      },
     }),
     start(LUNA, 'Laser mice x8', ['block', 'pause_change']),
   ];
@@ -181,8 +188,9 @@ describe('start confirmation in the bot', () => {
     expect(message.text).toContain('Чекають підтвердження старту');
     expect(message.text).toContain('Mittens: Wand handles x4, нагрів о 08:10');
     expect(message.text).toContain(
-      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері PLA #222222, котушка 7',
+      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері PLA, чорний, котушка 7',
     );
+    expect(message.text).not.toContain('1a1a1a');
     expect(message.text).toContain(`${WEB}/printers/${MITTENS}`);
     expect(message.text).toContain('Luna: Laser mice x8');
     expect(message.text).toContain('після блокування друку');
@@ -193,6 +201,26 @@ describe('start confirmation in the bot', () => {
       'Mittens: Лише цього разу',
       'Mittens: Зберегти сумісність',
     ]);
+  });
+
+  it('names a spool whose colour has no name by its material alone, never by the code', async () => {
+    farm.decisions = [
+      start(MITTENS, 'Wand handles x4', ['filament_unmapped'], {
+        unmappedSlots: [
+          { slot: 0, filamentProfileId: 'pla', filamentProfileName: 'Cat PLA Black' },
+        ],
+        loadedSpool: {
+          spoolId: '7',
+          filamentId: '11',
+          material: 'PLA',
+          colour: '1a1a1a',
+          colourName: null,
+        },
+      }),
+    ];
+    const message = await say(WHISKERS, '/confirm');
+    expect(message.text).toContain('на принтері PLA, котушка 7');
+    expect(message.text).not.toContain('1a1a1a');
   });
 
   it('shows only the buttons the chat user may press', async () => {

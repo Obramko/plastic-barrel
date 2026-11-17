@@ -52,7 +52,7 @@ function reasonsOf(language: Language, decision: Decision): string[] {
       start.unmappedSlots.map((slot) => slot.filamentProfileName),
       spool === null
         ? texts.confirmNoSpool
-        : texts.confirmSpool(spool.material, spool.colour, spool.spoolId),
+        : texts.confirmSpool(spool.material, spool.colourName, spool.spoolId),
     );
   });
 }

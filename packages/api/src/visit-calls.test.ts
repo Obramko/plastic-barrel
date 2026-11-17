@@ -33,6 +33,8 @@ interface World {
   onSite: string[];
   quiet: Set<string>;
   actions: FarmAction[];
+  /** Printers whose print runs now. */
+  printing: Set<string>;
   way: OnMyWay | null;
   lastVisitAt: Date | null;
   cancelled: OnMyWay[];
@@ -48,6 +50,7 @@ function world(overrides: Partial<World> = {}): World {
     onSite: ['u-ann', 'u-bob'],
     quiet: new Set(),
     actions: [action('u-ann', '09:30')],
+    printing: new Set(),
     way: null,
     lastVisitAt: at('09:30'),
     cancelled: [],
@@ -57,12 +60,17 @@ function world(overrides: Partial<World> = {}): World {
   };
 }
 
-function action(userId: string, hhmm: string): FarmAction {
+function action(
+  userId: string,
+  hhmm: string,
+  kind: FarmAction['kind'] = 'plate_cleared',
+  printer = 'Ginger',
+): FarmAction {
   return {
-    id: `${userId}-${hhmm}`,
-    kind: 'plate_cleared',
-    printerId: 'Ginger',
-    printerName: 'Ginger',
+    id: `${userId}-${hhmm}-${printer}`,
+    kind,
+    printerId: printer,
+    printerName: printer,
     locationId: FARM,
     runId: null,
     userId,
@@ -100,6 +108,8 @@ function calls(w: World): VisitCalls {
     onMyWay: () => w.way,
     onSite: async () => w.onSite,
     actionsToday: async () => w.actions,
+    actionsSince: async (_locationId, from) => w.actions.filter((entry) => entry.at >= from),
+    printing: (printerId) => w.printing.has(printerId),
     quiet: async (userId) => w.quiet.has(userId),
     history: async () => w.history,
     cancelPostponed: async (way) => {
@@ -226,13 +236,70 @@ describe('VisitCalls (notifications design 5.2 to 5.5)', () => {
     const w = world();
     const c = calls(w);
     await advanceTo(w, c, '10:40');
-    for (const name of ['Mittens', 'Socks', 'Tiger']) w.cleared.add(name);
+    for (const name of ['Mittens', 'Socks', 'Tiger']) {
+      w.cleared.add(name);
+      w.actions.push(action('u-ann', '10:48', 'plate_cleared', name));
+    }
     w.lastVisitAt = at('10:48');
     await advanceTo(w, c, '10:48');
-    expect(c.current(FARM)).toMatchObject({ doneAt: at('10:48'), cleared: 3 });
+    expect(c.current(FARM)).toMatchObject({
+      doneAt: at('10:48'),
+      outcome: { cleared: 3, spoolsReplaced: 0, checked: 0, resumed: 0 },
+    });
     // Luna, ready at 10:50, is the next visit's: a call of its own.
     await advanceTo(w, c, '10:55');
     expect(c.current(FARM)).toMatchObject({ calledAt: at('10:55'), printerIds: ['Luna'] });
+  });
+
+  it('a visit says what it did: a spool replaced and a print resumed are no clears', async () => {
+    const w = world({
+      printers: [
+        ready('Mittens', '10:34'),
+        { ...ready('Socks', '10:38'), action: 'look' },
+        { ...ready('Tiger', '10:40'), action: 'spool_change' },
+      ],
+    });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    expect(c.current(FARM)?.printerIds).toEqual(['Mittens', 'Socks', 'Tiger']);
+    // Ann clears Mittens and replaces Tiger's spool; Socks's paused print goes on by itself.
+    w.actions.push(action('u-ann', '10:44', 'plate_cleared', 'Mittens'));
+    w.actions.push(action('u-ann', '10:45', 'spool_replaced', 'Tiger'));
+    for (const name of ['Mittens', 'Socks', 'Tiger']) w.cleared.add(name);
+    w.printing = new Set(['Socks', 'Tiger']);
+    w.lastVisitAt = at('10:44');
+    await advanceTo(w, c, '10:46');
+    expect(c.current(FARM)?.outcome).toEqual({
+      cleared: 1,
+      spoolsReplaced: 1,
+      checked: 0,
+      resumed: 1,
+    });
+  });
+
+  it('a spool replacement recorded just after the print resumed still counts as one', async () => {
+    const w = world({ printers: [{ ...ready('Tiger', '10:34'), action: 'spool_change' }] });
+    const c = calls(w);
+    await advanceTo(w, c, '10:40');
+    expect(c.current(FARM)?.printerIds).toEqual(['Tiger']);
+    w.cleared.add('Tiger');
+    w.printing = new Set(['Tiger']);
+    await advanceTo(w, c, '10:46');
+    expect(c.current(FARM)?.outcome).toEqual({
+      cleared: 0,
+      spoolsReplaced: 0,
+      checked: 0,
+      resumed: 1,
+    });
+    // The farm finds the spool empty after the resume and records the replacement itself.
+    w.actions.push({ ...action('u-ann', '10:46', 'spool_replaced', 'Tiger'), userId: null });
+    await advanceTo(w, c, '10:47');
+    expect(c.current(FARM)?.outcome).toEqual({
+      cleared: 0,
+      spoolsReplaced: 1,
+      checked: 0,
+      resumed: 0,
+    });
   });
 
   it('a postponed answer calls nobody until the next visit’s time, then calls that person', async () => {

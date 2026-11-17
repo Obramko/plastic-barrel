@@ -134,9 +134,14 @@ you get one message, "ann is on the way (since 10:41), no need to go." When ever
 it.
 
 A printer that becomes ready after the call joins the message. The message names printers whose spool
-must be changed, those to look at and those to check, and what to bring, such as "Take: PLA black, 2
-spools". When the last printer of the visit is cleared, it reads "Visit done at 11:06: 3 printers
-cleared".
+must be changed, those to look at and those to check, and what to bring, such as "Take: PLA, black, 2
+spools". The colour is the farm's name for it: the named colour of the spool's filament, or the words
+typed for a filament entered by hand. A filament whose colour has no name shows its material alone.
+
+When no printer of the visit waits any more, the message says what the visit did, such as "Visit done
+at 11:06: 2 printers cleared, 1 spool replaced". It counts only what the farm recorded: plates
+cleared, spools replaced and checks confirmed. A print that went on after a runout with nobody pressing
+**Spool replaced** counts as "1 print resumed".
 
 Google Chat cannot send a message without a sound, so a Google Chat chat gets no planned visit; it gets
 the message once it is called. The owner sets the three times under **Farm settings**: **Call when no

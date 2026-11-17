@@ -89,7 +89,7 @@ announcement of 4.8.10 and the reminder of 4.8.6 in channels. **[owner]**
 | Time to go | "Time to go: Mittens, Socks, Tiger (3 printers)" | once | "I'm going", and "I'll go on the next one" when 5.3 applies |
 | Someone is on the way | "You are on the way" for that person, "Ann is on the way (since 10:41)" for the others | none | For the person: the clearing buttons of each printer (M2c design 7) and "Not going" |
 | Postponed | "You go at 10:50" | none | "Going now" |
-| Done | "Visit done at 11:06: 8 printers cleared" | none | none |
+| Done | "Visit done at 11:06: 8 printers cleared", or whatever else the visit did ("1 spool replaced", "1 print resumed") | none | none |
 
 A channel that cannot ring by editing sends "Time to go" as a new message and removes the planned one.
 Every other change is an edit of that message, without a sound.

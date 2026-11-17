@@ -222,8 +222,8 @@ const TEXT = {
     confirmSpoolFirst: 'change the spool first',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
-    confirmSpool: (material: string, colour: string, spoolId: string | null) =>
-      `${material || 'filament'}${colour === '' ? '' : ` #${colour}`}${spoolId === null ? '' : `, spool ${spoolId}`}`,
+    confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
+      `${material || 'filament'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, spool ${spoolId}`}`,
     confirmNoSpool: 'no known spool',
     confirmShadow: 'The scheduler runs in shadow mode: a confirmation reaches no printer.',
     confirmButton: 'Confirm start',
@@ -369,8 +369,8 @@ const TEXT = {
     confirmSpoolFirst: 'спершу треба замінити котушку',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
-    confirmSpool: (material: string, colour: string, spoolId: string | null) =>
-      `${material || 'філамент'}${colour === '' ? '' : ` #${colour}`}${spoolId === null ? '' : `, котушка ${spoolId}`}`,
+    confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
+      `${material || 'філамент'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, котушка ${spoolId}`}`,
     confirmNoSpool: 'невідома котушка',
     confirmShadow: 'Планувальник працює в тіньовому режимі: підтвердження не дійде до принтера.',
     confirmButton: 'Підтвердити старт',

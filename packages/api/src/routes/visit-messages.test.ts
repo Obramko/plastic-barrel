@@ -178,6 +178,8 @@ describe('GET /api/channel-links/visit-messages (notifications design 5)', () =>
       via: 'bot',
     });
     const chats = await feed();
-    expect(chats['4002']).toMatchObject([{ state: 'done', cleared: 2 }]);
+    expect(chats['4002']).toMatchObject([
+      { state: 'done', cleared: 0, checked: 2, spoolsReplaced: 0, resumed: 0 },
+    ]);
   });
 });

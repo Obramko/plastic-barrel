@@ -41,6 +41,9 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
     take: [],
     doneAt: null,
     cleared: 0,
+    spoolsReplaced: 0,
+    checked: 0,
+    resumed: 0,
     ...overrides,
   };
 }
@@ -268,6 +271,40 @@ describe('VisitMessages (notifications design 5.1)', () => {
     expect(edits).toEqual([
       { ref: 101, text: 'Visit done at 11:06: 3 printers cleared', rows: [] },
     ]);
+  });
+
+  it('a visit that only changed a spool says so and claims no clear, in both languages', () => {
+    const done = (language: 'en' | 'uk', counts: Partial<VisitMessageItem>) =>
+      visitMessageText(
+        item({
+          language,
+          state: 'done',
+          doneAt: '2026-11-17T14:33:00.000Z',
+          printers: [{ id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null }],
+          ...counts,
+        }),
+      );
+    expect(done('en', { spoolsReplaced: 1 })).toBe('Visit done at 14:33: 1 spool replaced');
+    expect(done('uk', { spoolsReplaced: 1 })).toBe('Обхід завершено о 14:33: замінено 1 котушку');
+    // Nobody pressed "Spool replaced": the print simply went on.
+    expect(done('en', { resumed: 1 })).toBe('Visit done at 14:33: 1 print resumed');
+    expect(done('uk', { resumed: 1 })).toBe('Обхід завершено о 14:33: продовжено 1 друк');
+    expect(done('en', {})).toBe('Visit done at 14:33');
+    expect(done('uk', {})).toBe('Обхід завершено о 14:33');
+  });
+
+  it('names each kind of thing a visit did, with its count', () => {
+    const counts = { cleared: 2, spoolsReplaced: 2, checked: 1, resumed: 5 };
+    const done = (language: 'en' | 'uk') =>
+      visitMessageText(
+        item({ language, state: 'done', doneAt: '2026-11-17T14:33:00.000Z', ...counts }),
+      );
+    expect(done('en')).toBe(
+      'Visit done at 14:33: 2 printers cleared, 2 spools replaced, 1 printer checked, 5 prints resumed',
+    );
+    expect(done('uk')).toBe(
+      'Обхід завершено о 14:33: знято 2 принтери, замінено 2 котушки, перевірено 1 принтер, продовжено 5 друків',
+    );
   });
 
   it('names what to change and what to bring', async () => {

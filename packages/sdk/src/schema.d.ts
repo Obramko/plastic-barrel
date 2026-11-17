@@ -38407,12 +38407,19 @@ export interface paths {
                             buttons: ("going" | "not_going" | "postpone" | "going_now" | "decline" | "clear")[];
                             /** @description What to bring: the filament of each printer waiting for a spool, with a count. */
                             take: {
+                                /** @description The filament in words that need no translation: the material and the farm’s name for the colour (`PETG, black`), or the material alone when the colour has no name; never a colour code. */
                                 filament: string;
                                 spools: number;
                             }[];
                             doneAt: string | null;
-                            /** @description For a done visit, how many printers were seen to. */
+                            /** @description For a done visit, how many printers had their plate cleared during it. */
                             cleared: number;
+                            /** @description For a done visit, how many printers had their spool replaced during it. */
+                            spoolsReplaced: number;
+                            /** @description For a done visit, how many printers had their check confirmed during it. */
+                            checked: number;
+                            /** @description For a done visit, how many printers with no action recorded printed again when it ended, such as a print that went on after a runout. A printer that stopped waiting any other way counts in none of these four. */
+                            resumed: number;
                         }[];
                     };
                 };
@@ -42529,8 +42536,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */
@@ -49790,8 +49799,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */
@@ -50197,8 +50208,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */
@@ -50532,8 +50545,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */
@@ -50855,8 +50870,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */
@@ -51161,8 +51178,10 @@ export interface paths {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
-                                        /** @description Hex digits without `#`; empty when unknown. */
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
+                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        colourName: string | null;
                                     } | null;
                                 } | null;
                                 /** @description For `wait`; null otherwise. */

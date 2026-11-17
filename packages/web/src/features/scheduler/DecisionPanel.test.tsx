@@ -409,7 +409,13 @@ describe('the decision panel', () => {
         start: start({
           awaitsConfirmation: true,
           confirmationReasons: ['pause_change'],
-          loadedSpool: { spoolId: '7', filamentId: '3', material: 'PLA', colour: 'ff8800' },
+          loadedSpool: {
+            spoolId: '7',
+            filamentId: '3',
+            material: 'PLA',
+            colour: 'ff8800',
+            colourName: null,
+          },
         }),
       }),
     );

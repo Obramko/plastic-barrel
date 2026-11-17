@@ -45,6 +45,25 @@ export function visitAnswerOf(letter: string): VisitAnswer | null {
   return (ANSWERS as Record<string, VisitAnswer>)[letter] ?? null;
 }
 
+/** Spools and prints as a Ukrainian count after "замінено" or "продовжено" takes them. */
+const SPOOLS_UK: Record<Intl.LDMLPluralRule, string> = {
+  zero: 'котушок',
+  one: 'котушку',
+  two: 'котушки',
+  few: 'котушки',
+  many: 'котушок',
+  other: 'котушки',
+};
+const PRINTS_UK: Record<Intl.LDMLPluralRule, string> = {
+  zero: 'друків',
+  one: 'друк',
+  two: 'друки',
+  few: 'друки',
+  many: 'друків',
+  other: 'друку',
+};
+const ukPlural = (count: number) => new Intl.PluralRules('uk').select(count);
+
 const TEXTS = {
   en: {
     planned: (at: string, list: string, count: string) => `Visit at ${at}: ${list} (${count})`,
@@ -55,7 +74,12 @@ const TEXTS = {
       `${name} is on the way (since ${since}): ${list}`,
     youGo: (at: string, list: string) => `You go at ${at}: ${list}`,
     goes: (name: string, at: string, list: string) => `${name} goes at ${at}: ${list}`,
-    done: (at: string, count: string) => `Visit done at ${at}: ${count} cleared`,
+    done: (at: string, did: string[]) =>
+      did.length === 0 ? `Visit done at ${at}` : `Visit done at ${at}: ${did.join(', ')}`,
+    cleared: (printers: string) => `${printers} cleared`,
+    spoolsReplaced: (count: number) => `${count} ${count === 1 ? 'spool' : 'spools'} replaced`,
+    checked: (printers: string) => `${printers} checked`,
+    resumed: (count: number) => `${count} ${count === 1 ? 'print' : 'prints'} resumed`,
     noNeedToGo: (name: string, since: string) =>
       `${name} is on the way (since ${since}), no need to go.`,
     spool: (list: string) => `Change the spool: ${list}`,
@@ -83,7 +107,12 @@ const TEXTS = {
       `${name} уже в дорозі (з ${since}): ${list}`,
     youGo: (at: string, list: string) => `Ви йдете о ${at}: ${list}`,
     goes: (name: string, at: string, list: string) => `${name} іде о ${at}: ${list}`,
-    done: (at: string, count: string) => `Обхід завершено о ${at}: знято ${count}`,
+    done: (at: string, did: string[]) =>
+      did.length === 0 ? `Обхід завершено о ${at}` : `Обхід завершено о ${at}: ${did.join(', ')}`,
+    cleared: (printers: string) => `знято ${printers}`,
+    spoolsReplaced: (count: number) => `замінено ${count} ${SPOOLS_UK[ukPlural(count)]}`,
+    checked: (printers: string) => `перевірено ${printers}`,
+    resumed: (count: number) => `продовжено ${count} ${PRINTS_UK[ukPlural(count)]}`,
     noNeedToGo: (name: string, since: string) => `${name} уже в дорозі (з ${since}), йти не треба.`,
     spool: (list: string) => `Замініть котушку: ${list}`,
     look: (list: string) => `Погляньте на: ${list}`,
@@ -147,10 +176,12 @@ export function visitMessageText(item: VisitMessageItem): string {
         : texts.goes(way?.username ?? '', item.at === null ? '' : time(item.at), list);
       break;
     default:
-      head = texts.done(
-        item.doneAt === null ? '' : time(item.doneAt),
-        printerCount(language, item.cleared),
-      );
+      head = texts.done(item.doneAt === null ? '' : time(item.doneAt), [
+        ...(item.cleared > 0 ? [texts.cleared(printerCount(language, item.cleared))] : []),
+        ...(item.spoolsReplaced > 0 ? [texts.spoolsReplaced(item.spoolsReplaced)] : []),
+        ...(item.checked > 0 ? [texts.checked(printerCount(language, item.checked))] : []),
+        ...(item.resumed > 0 ? [texts.resumed(item.resumed)] : []),
+      ]);
   }
   const prefix = item.severalLocations ? `${item.location.name}. ` : '';
   if (item.state === 'done') return `${prefix}${head}`;

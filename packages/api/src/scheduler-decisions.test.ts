@@ -6,7 +6,7 @@ import {
   type SchedulerInput,
   type SchedulerMode,
 } from '@plastic-barrel/core';
-import { laserMouse } from '@plastic-barrel/core/testing';
+import { LASER_MOUSE_FILAMENTS, laserMouse } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import {
   decisionOut,
@@ -16,7 +16,11 @@ import {
   type SlotProfiles,
 } from './scheduler-decisions.ts';
 
-const noProfiles: SlotProfiles = { slots: async () => [], thumbnailUrl: async () => null };
+const noProfiles: SlotProfiles = {
+  slots: async () => [],
+  thumbnailUrl: async () => null,
+  colourNames: async () => new Map(),
+};
 
 /** The loop's last run, as a source of decisions, over `input`. */
 function source(input: SchedulerInput, mode: SchedulerMode = 'shadow') {
@@ -100,7 +104,7 @@ describe('decisionOut', () => {
 
   it('gives each plate its grams and thumbnail', async () => {
     const profiles: SlotProfiles = {
-      slots: async () => [],
+      ...noProfiles,
       thumbnailUrl: async (versionId) => `/api/plate-versions/${versionId}/files/thumbnail`,
     };
     const input = laserMouse();
@@ -153,7 +157,7 @@ describe('decisionOut', () => {
       })),
     };
     const profiles: SlotProfiles = {
-      thumbnailUrl: async () => null,
+      ...noProfiles,
       slots: async (versionId) =>
         versionId === 'mouse-bodies-v1' ? [{ slot: 0, id: 'pla-cat', name: 'Cat PLA' }] : [],
     };
@@ -162,6 +166,20 @@ describe('decisionOut', () => {
     expect(out?.start?.unmappedSlots).toEqual([
       { slot: 0, filamentProfileId: 'pla-cat', filamentProfileName: 'Cat PLA' },
     ]);
+  });
+
+  it('names the colour of a Spoolman spool by its filament’s named colour, never by its code', async () => {
+    const profiles: SlotProfiles = {
+      ...noProfiles,
+      colourNames: async () => new Map([[LASER_MOUSE_FILAMENTS.black, 'Midnight whisker']]),
+    };
+    const out = await decisionOut(source(laserMouse()), 'luna', undefined, profiles);
+    expect(out?.start?.loadedSpool).toMatchObject({
+      material: 'PLA',
+      colourName: 'Midnight whisker',
+    });
+    const unnamed = await decisionOut(source(laserMouse()), 'luna', undefined, noProfiles);
+    expect(unnamed?.start?.loadedSpool?.colourName).toBeNull();
   });
 
   it('has nothing while the scheduler is off or for an unknown printer', async () => {

@@ -556,6 +556,11 @@ async function startVisitCalls(
         localToInstant(localDate(now, zone), '00:00', zone),
       );
     },
+    actionsSince: (locationId, from) => deps.farmActions.since(locationId, from),
+    printing: (printerId) => {
+      const state = deps.farm.view(printerId)?.state;
+      return state === 'heating' || state === 'printing';
+    },
     quiet: async (userId, at) => (await deps.quiet.quietAt(userId, at)) !== null,
     history: (from) => deps.channelRecord.between(from, null),
     cancelPostponed: async (way) => {
