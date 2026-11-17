@@ -111,6 +111,7 @@ const reminders = new VisitReminders({
 });
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
+  links,
   ...rowsOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
   record,

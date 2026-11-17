@@ -7,6 +7,7 @@ import { fail } from '../errors.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { ShiftEndEntry, ShiftEndQuestions, ShiftEndReply } from '../shift-end-questions.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const NoQuestion = fail('question_not_found', 'No question until when is open there today');
 
@@ -92,11 +93,6 @@ const AnswerBody = Type.Object(
   },
   { additionalProperties: false },
 );
-
-const ChatParams = Type.Object({
-  channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
-  address: Type.String({ minLength: 1, maxLength: 200 }),
-});
 
 function replyOf(body: Static<typeof AnswerBody>): ShiftEndReply | string {
   if (body.answer === 'time') {
@@ -257,20 +253,14 @@ export function shiftEndQuestionRoutes(
           '`POST /api/presence/shift-end/answer`. 404 for a chat that is not a linked private ' +
           'chat, or a person with no question there today.',
         params: ChatParams,
+        querystring: ActorQuery,
         body: AnswerBody,
         response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const link = (await deps.channels.listLinks(request.params.channel)).find(
-        (candidate) =>
-          candidate.address === request.params.address && candidate.chatKind === 'private',
-      );
-      if (link === undefined || (await deps.accounts.getUser(link.userId)) === null) {
-        return reply
-          .code(404)
-          .send(fail('link_not_found', 'No private chat is linked at that address'));
-      }
+      const link = await linkedChatUser(deps, request.params, reply, null, request.query.actor);
+      if (link === null) return reply;
       const answer = replyOf(request.body);
       if (typeof answer === 'string') return reply.code(400).send(fail('invalid_request', answer));
       const found = await deps.shiftEnds.answer(

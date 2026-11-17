@@ -81,6 +81,11 @@ import type { FarmBackups } from './backup/farm-backups.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
+import {
+  type AccessTokenMinter,
+  GoogleChatCredentials,
+  googleTokenMinter,
+} from './channel-credentials.ts';
 import { PlateClearing } from './clearing.ts';
 import { tapDebugLog, trackDispatchJobs } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
@@ -128,6 +133,7 @@ import { cameraRoutes } from './routes/cameras.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelClearRoutes } from './routes/channel-clear.ts';
 import { channelControlRoutes } from './routes/channel-control.ts';
+import { channelCredentialRoutes } from './routes/channel-credentials.ts';
 import { channelRecordRoutes } from './routes/channel-record.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
@@ -297,6 +303,8 @@ export interface AppDeps {
   identities: IdentityRepository;
   /** The OpenID Connect issuer of sign-in with Google; Google itself unless a test fakes it. */
   googleIssuer?: OidcIssuer;
+  /** Exchanges the Chat app's service account key for a token; Google itself unless a test fakes it. */
+  googleTokenMinter?: AccessTokenMinter;
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
@@ -950,6 +958,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   notificationRoutes(app, { ...deps, notificationChanges });
   const quiet = new QuietHoursService({ repository: deps.quietHours, settings, clock: deps.clock });
   channelRoutes(app, { ...deps, settings, quiet });
+  channelCredentialRoutes(app, {
+    googleChat: new GoogleChatCredentials({
+      secrets: deps.secrets,
+      mint: deps.googleTokenMinter ?? googleTokenMinter(),
+      clock: deps.clock,
+    }),
+    log: app.log,
+  });
   quietHoursRoutes(app, { ...deps, quiet });
   // The loop starts later; until then a switch has no run to wait for.
   let syncScheduler: (() => Promise<void>) | null = null;

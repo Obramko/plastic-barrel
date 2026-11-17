@@ -2,10 +2,11 @@
  * Every screenshot in docs/user/screenshots, in both languages. `pnpm docs:screenshots` takes them;
  * `pnpm docs:user --check` fails on a shot without its files and on a file without its shot.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
-import { type Account, type DocsFarm, until } from './farm.ts';
+import { type Account, DOCS_ADMIN, type DocsFarm, until } from './farm.ts';
 
 export type Shot = {
   /** The file name without `.png`, in kebab case. */
@@ -365,6 +366,51 @@ async function googleSignIn(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** The id of the admin the shots sign in as. */
+async function adminId(farm: DocsFarm): Promise<string> {
+  const row = await farm.t.database.db
+    .selectFrom('users')
+    .select('id')
+    .where('username', '=', DOCS_ADMIN.username)
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** The admin's own Telegram chat, linked, so the account page lists it with its switch. */
+async function linkedTelegramChat(farm: DocsFarm): Promise<void> {
+  const now = farm.t.clock.now();
+  await farm.t.channels.createCode(
+    await adminId(farm),
+    'telegram',
+    'docs-code',
+    new Date(now.getTime() + 600_000),
+  );
+  await farm.t.channels.redeemCode('docs-code', 'telegram', '4242', now, {
+    locale: 'en',
+    actor: '4242',
+  });
+}
+
+/** The token in the address of a bot's Connect button in the docs. */
+const DOCS_OFFER = 'docs-farm-only-offer';
+
+/** An offer to link the team's Google Chat space, as the bot's Connect button carries it. */
+async function googleChatOffer(farm: DocsFarm): Promise<void> {
+  const now = farm.t.clock.now();
+  await farm.t.channels.createOffer(
+    {
+      tokenHash: createHash('sha256').update(DOCS_OFFER).digest('hex'),
+      channel: 'google-chat',
+      address: 'spaces/catfarm',
+      chatKind: 'group',
+      title: 'Cat farm',
+      actor: 'users/101',
+      expiresAt: new Date(now.getTime() + 15 * 60_000),
+    },
+    now,
+  );
+}
+
 /** Clicks the button whose name matches, in either language, and waits for its menu. */
 function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -483,6 +529,21 @@ export const shots: readonly Shot[] = [
     route: '/account?tab=notifications',
     viewport: 'desktop',
     crop: 'role=region[name="Telegram"]',
+    setUp: linkedTelegramChat,
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('switch', { name: /^(Send notifications here|Надсилати сповіщення сюди)$/ })
+        .waitFor();
+    },
+  },
+  {
+    name: 'connect-chat',
+    route: `/connect/${DOCS_OFFER}`,
+    viewport: 'phone',
+    setUp: googleChatOffer,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Connect|Підключити)$/ }).waitFor();
+    },
   },
   {
     name: 'sign-in-google',

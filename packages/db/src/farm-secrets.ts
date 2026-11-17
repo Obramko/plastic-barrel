@@ -3,7 +3,11 @@ import type { Database } from './database.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
 /** What a farm secret is for. New ones are added here. */
-export type FarmSecretKey = 'github_token' | 'spoolman_password' | 'google_client_secret';
+export type FarmSecretKey =
+  | 'github_token'
+  | 'spoolman_password'
+  | 'google_client_secret'
+  | 'google_service_account_key';
 
 /**
  * Credentials the farm uses to reach outside services, encrypted at rest like printer API keys.

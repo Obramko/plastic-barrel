@@ -89,6 +89,7 @@ const CalendarPage = lazyRouteComponent(
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
 const PairPage = lazyRouteComponent(() => import('../pages/PairPage.tsx'), 'PairPage');
+const ConnectPage = lazyRouteComponent(() => import('../pages/ConnectPage.tsx'), 'ConnectPage');
 const ConditionPage = lazyRouteComponent(
   () => import('../pages/ConditionPage.tsx'),
   'ConditionPage',
@@ -234,6 +235,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/printers',
     component: PrintersPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/connect/$token',
+    component: ConnectPage,
   }),
 ]);
 

@@ -223,6 +223,9 @@ export class VisitReminders {
       if (visit.shouldGoAt === null) continue;
       const key = `${address}|${reminder.location.id}`;
       due.add(key);
+      const link = await this.#options.links.get(address);
+      // A chat with notifications off gets no new reminder, and the one it has stays as it is.
+      if (link !== null && !link.notify) continue;
       const shouldGoMinute = Math.floor(Date.parse(visit.shouldGoAt) / 60_000);
       const printerIds = new Set(visit.printers.map((printer) => printer.id));
       const last = this.#sent.get(key);
@@ -241,7 +244,6 @@ export class VisitReminders {
             message: last?.message ?? null,
           };
       this.#sent.set(key, entry);
-      const link = await this.#options.links.get(address);
       if (link === null || !link.permissions.includes(NOTIFICATIONS_VIEW)) continue;
       const language = languageOf(reminder.language);
       if (!same && primed && !reminder.quiet) {

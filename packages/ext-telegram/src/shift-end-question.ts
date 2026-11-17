@@ -36,6 +36,11 @@ export interface ShiftEndQuestionsOptions {
     text: string,
     buttons: ReminderButton[][],
   ) => Promise<unknown>;
+  /**
+   * The linked chats, so a chat with notifications off is not asked (Google spec 6.1); without it,
+   * every chat the core names is asked.
+   */
+  links?: { get(address: string): Promise<{ notify: boolean } | null> };
   /** How often the core is asked for the questions; one goes out at most this late. */
   pollMs?: number;
   /** Where every question sent and every edit of one is reported (notifications plan R2). */
@@ -202,6 +207,9 @@ export class ShiftEndQuestionMessages {
           this.#sent.set(key, sent(-1));
           continue;
         }
+        // A chat with notifications off is not asked; once they are on, the next ask goes out.
+        const link = await this.#options.links?.get(address);
+        if (link?.notify === false) continue;
         // The message of the ask before keeps its text and loses its buttons.
         if (last !== undefined && last.messageId >= 0 && last.hasButtons) {
           await this.#options.edit(address, last.messageId, last.text, []);

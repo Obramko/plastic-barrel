@@ -76,12 +76,12 @@ export class ChannelRecord {
   }
 
   /**
-   * A person pressed a button in the chat at `address`; `from` is their own private chat, which
+   * A person pressed a button in the chat at `address`; `actor` is their Telegram user id, which
    * they are known by, and `messageId` the message the button was under.
    */
   pressed(press: {
     address: string;
-    from: string;
+    actor: string;
     messageId: number | null;
     action: string;
   }): void {
@@ -91,7 +91,7 @@ export class ChannelRecord {
           params: { path: { channel: CHANNEL } },
           body: {
             address: press.address,
-            from: press.from,
+            actor: press.actor,
             ref: press.messageId === null ? null : String(press.messageId),
             action: press.action,
           },
@@ -196,7 +196,7 @@ export function recording(record: ChannelRecord): MiddlewareFn<Context> {
     if (query?.data !== undefined && ctx.chat !== undefined) {
       record.pressed({
         address: String(ctx.chat.id),
-        from: String(query.from.id),
+        actor: String(query.from.id),
         messageId: query.message?.message_id ?? null,
         action: pressAction(query.data),
       });

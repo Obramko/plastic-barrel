@@ -102,8 +102,9 @@ interface Sent {
   dirty: boolean;
 }
 
+/** Whether the chat gets notifications: its user may see them and the chat has them on. */
 function canReceive(link: TelegramLink | null): link is TelegramLink {
-  return link?.permissions.includes(NOTIFICATIONS_VIEW) === true;
+  return link?.notify === true && link.permissions.includes(NOTIFICATIONS_VIEW);
 }
 
 /**
@@ -123,7 +124,10 @@ function addressedTo(event: FarmEvent, link: TelegramLink): boolean {
 }
 
 function canReceiveHold(link: TelegramLink): boolean {
-  return [NOTIFICATIONS_VIEW, PRINTERS_OPERATE].some((name) => link.permissions.includes(name));
+  return (
+    link.notify &&
+    [NOTIFICATIONS_VIEW, PRINTERS_OPERATE].some((name) => link.permissions.includes(name))
+  );
 }
 
 function retryAfterS(error: unknown): number | null {

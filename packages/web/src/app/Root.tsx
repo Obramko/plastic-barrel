@@ -1,4 +1,5 @@
 import { Trans } from '@lingui/react/macro';
+import { useRouter } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   forgetKioskDevice,
@@ -7,6 +8,7 @@ import {
 } from '../features/kiosk/kioskDevice.ts';
 import { Button } from '../ui/Button.tsx';
 import { AwaitingRole } from './AwaitingRole.tsx';
+import { takeReturnPath } from './returnPath.ts';
 import { SignIn } from './SignIn.tsx';
 import { useMe } from './session.ts';
 
@@ -31,6 +33,14 @@ export function Root() {
       setKioskDevice(true);
     }
   }, [kiosk]);
+  // Signed in through another site, the person comes back to the page they opened before.
+  const router = useRouter();
+  const signedIn = me.data != null && kiosk === null;
+  useEffect(() => {
+    if (!signedIn) return;
+    const path = takeReturnPath();
+    if (path !== null) router.history.replace(path);
+  }, [signedIn, router]);
   const loading = (
     <main className="flex min-h-dvh items-center justify-center">
       <p role="status" className="m-0 text-muted">

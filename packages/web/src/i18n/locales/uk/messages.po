@@ -1177,6 +1177,10 @@ msgstr "{name} не прийде"
 msgid "{name} not found on this printer"
 msgstr "{name} не знайдено на цьому принтері"
 
+#: src/features/account/ConnectChatView.tsx
+msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
+msgstr "Підключено: {name}. Тепер чат отримує те, що можете бачити ви, а його кнопки діють від вашого імені. Вимкнути сповіщення або відв’язати чат можна на сторінці «{accountLink}»."
+
 #: src/features/calendar/DayList.tsx
 msgid "{name} on this day"
 msgstr "{name} цього дня"
@@ -4039,6 +4043,7 @@ msgstr "Можна йти"
 
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/ConnectChatView.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -4412,6 +4417,10 @@ msgstr "Умовні позначення графіка"
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "чат-боти"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Chat connected"
+msgstr "Чат підключено"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
@@ -4963,9 +4972,14 @@ msgstr "підтверджено о {time}, {who}"
 msgid "Confirmed at the printer at {time}, so the plate stays."
 msgstr "Плиту підтверджено на принтері о {time}, тому вона лишається."
 
+#: src/features/account/ConnectChatView.tsx
 #: src/features/kiosk/PairView.tsx
 msgid "Connect"
 msgstr "Підключити"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Connect a chat"
+msgstr "Підключити чат"
 
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/kiosk/PairView.tsx
@@ -5227,6 +5241,10 @@ msgstr "Не вдалося завантажити календар."
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Could not load the changes of the mode."
 msgstr "Не вдалося завантажити зміни режиму."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Could not load the chat to connect."
+msgstr "Не вдалося завантажити чат для підключення."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -5492,6 +5510,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/ConnectChatView.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
@@ -7571,6 +7590,10 @@ msgstr "Отримати код прив’язки"
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 msgstr "Отримайте одноразовий код і надішліть його боту ферми. Після цього чат отримуватиме те, що можете бачити ви."
 
+#: src/features/access/permissions.ts
+msgid "Get chat bot tokens"
+msgstr "Отримувати токени чат-бота"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "gets printed"
 msgstr "друкуватиметься"
@@ -7738,6 +7761,22 @@ msgstr "Видалено"
 #: src/features/printing/Recount.tsx
 msgid "Good"
 msgstr "Придатні"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat space"
+msgstr "Простір Google Chat"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat space “{title}”"
+msgstr "Простір Google Chat «{title}»"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat: direct message"
+msgstr "Google Chat: особисті повідомлення"
+
+#: src/app/api.ts
+msgid "Google refused the farm’s service account key or could not be reached."
+msgstr "Google не прийняв ключ сервісного акаунта ферми або недоступний."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "grams"
@@ -9253,6 +9292,10 @@ msgstr "Завантажуємо календар…"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Loading the changes of the mode…"
 msgstr "Завантажуємо зміни режиму…"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Loading the chat to connect…"
+msgstr "Завантаження чату для підключення…"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
@@ -11571,6 +11614,10 @@ msgstr "Нічого зберігати"
 #: src/features/control/refusals.ts
 msgid "Nothing to save: the Z offset is unchanged"
 msgstr "Нічого зберігати: зміщення Z не змінювали"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Nothing was connected. You can close this page."
+msgstr "Нічого не підключено. Цю сторінку можна закрити."
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Nothing was logged."
@@ -14954,6 +15001,10 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Send notifications here"
+msgstr "Надсилати сповіщення сюди"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Sending the archive"
 msgstr "Надсилання архіву"
@@ -15215,6 +15266,10 @@ msgstr "Спільне з іншими принтерами"
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
 msgstr "бракує: {missing}"
+
+#: src/features/access/permissions.ts
+msgid "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
+msgstr "короткочасні токени для чат-бота, що говорить від імені ферми, наприклад у Google Chat"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
@@ -16275,7 +16330,15 @@ msgstr "Ціль: {name}, °C"
 msgid "Target:"
 msgstr "Ціль:"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/chatName.ts
+msgid "Telegram chat"
+msgstr "Чат Telegram"
+
+#: src/features/account/chatName.ts
+msgid "Telegram chat “{title}”"
+msgstr "Чат Telegram «{title}»"
+
+#: src/features/account/chatName.ts
 msgid "Telegram chat {address}"
 msgstr "Чат Telegram {address}"
 
@@ -16609,6 +16672,10 @@ msgstr "Зміна тримається тут, доки ви не натисн�
 msgid "The change was not saved."
 msgstr "Зміну не збережено."
 
+#: src/features/account/ConnectChatView.tsx
+msgid "The chat will get what you may see, and its buttons will act as you."
+msgstr "Чат отримуватиме те, що можете бачити ви, а його кнопки діятимуть від вашого імені."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "the chosen one saves"
 msgstr "обрана заощаджує"
@@ -16750,6 +16817,10 @@ msgstr "Ферма підказує плити, але сама не старт�
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "The farm will heat beds and start the next plate by itself on every printer in Auto."
 msgstr "Ферма сама грітиме столи й стартуватиме наступну плиту на кожному принтері в режимі «Авто»."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "The farm’s bot asks to connect this chat to your account, {username}:"
+msgstr "Бот ферми просить підключити цей чат до вашого акаунта {username}:"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "The farm’s bot is <0>{mention}</0>."
@@ -18042,6 +18113,10 @@ msgstr "Сервер не змінив камери."
 msgid "The server did not change the chart."
 msgstr "Сервер не змінив графік."
 
+#: src/features/account/TelegramPanel.tsx
+msgid "The server did not change the chat."
+msgstr "Сервер не змінив чат."
+
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The server did not change the mode."
@@ -18054,6 +18129,10 @@ msgstr "Сервер не змінив порядок. Спробуйте ще �
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "Сервер не змінив пароль."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "The server did not connect the chat."
+msgstr "Сервер не підключив чат."
 
 #: src/features/kiosk/PairView.tsx
 msgid "The server did not connect the screen."
@@ -18821,6 +18900,10 @@ msgstr "Це не файл gcode."
 msgid "This is not available on a kiosk screen. Open it on your own phone or computer."
 msgstr "На екрані кіоска цього немає. Відкрийте це на своєму телефоні чи комп’ютері."
 
+#: src/app/api.ts
+msgid "This is not set up on the farm yet."
+msgstr "На фермі це ще не налаштовано."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This is not the encryption key of the archive’s farm."
 msgstr "Це не ключ шифрування ферми, з якої архів."
@@ -18853,6 +18936,14 @@ msgstr "цього кіоска"
 #: src/app/api.ts
 msgid "This kiosk no longer exists. Reload the page."
 msgstr "Цього кіоска вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "This link is unknown, used or expired. Ask the bot for a new one."
+msgstr "Це посилання невідоме, уже використане або застаріле. Попросіть у бота нове."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "This link no longer works."
+msgstr "Це посилання більше не працює."
 
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."
@@ -20569,6 +20660,10 @@ msgstr "Він потрібен лише тоді, коли імпорт зуп�
 #: src/features/farm/NextVisit.tsx
 msgid "You’re on your way"
 msgstr "Ви в дорозі"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "your account"
+msgstr "Ваш акаунт"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

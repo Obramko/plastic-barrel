@@ -11,6 +11,16 @@ export interface TelegramLink {
   /** Telegram language code of the chat when it was linked. Message texts follow `language`. */
   locale: string | null;
   chatKind: 'private' | 'group';
+  /**
+   * Whether new notifications, visit announcements, reminders and questions go to the chat (Google
+   * spec 6.1). Off, the chat stays linked: commands and buttons still work.
+   */
+  notify: boolean;
+  /**
+   * The person's Telegram user id, for a private chat; null for a group. A press in a group finds
+   * the presser's own link by it (Google spec 6.3).
+   */
+  actor: string | null;
   /** What to write in: the user's language in a private chat, the farm's in a group (spec 4.8.4a). */
   language: Language;
   /** The time zone to write times in, by the same rule as `language`. */
@@ -89,6 +99,9 @@ export class LinkCache {
       permissions: link.permissions,
       locale: link.locale,
       chatKind: link.chatKind,
+      // An older server knows no switch: every chat hears everything.
+      notify: link.notify ?? true,
+      actor: link.actor ?? null,
       language: languageOf(link.language),
       timeZone: link.timeZone,
       groupS: link.groupS,
@@ -102,4 +115,27 @@ export class LinkCache {
   async get(address: string): Promise<TelegramLink | null> {
     return (await this.all()).find((link) => link.address === address) ?? null;
   }
+
+  /** The private chat of the person with this Telegram user id, or null. */
+  async byActor(actor: string): Promise<TelegramLink | null> {
+    return (
+      (await this.all()).find((link) => link.chatKind === 'private' && link.actor === actor) ?? null
+    );
+  }
+}
+
+/**
+ * The path and query that make the core act for the person who pressed: their own private chat, or
+ * in a group the group with their Telegram user id as `actor` (Google spec 6.3).
+ */
+export function pressParams<P extends object>(
+  chat: TelegramLink,
+  sender: TelegramLink,
+  path: P,
+): { path: { channel: string; address: string } & P; query: { actor?: string } } {
+  const inGroup = chat.chatKind === 'group' && sender.actor !== null;
+  return {
+    path: { channel: 'telegram', address: inGroup ? chat.address : sender.address, ...path },
+    query: inGroup && sender.actor !== null ? { actor: sender.actor } : {},
+  };
 }

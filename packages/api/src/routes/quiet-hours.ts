@@ -6,6 +6,7 @@ import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
 import type { QuietHoursService, QuietUntilChoice } from '../quiet-hours.ts';
 import { DateTime } from '../schemas.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const Hhmm = Type.String({ pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' });
 const Window = Type.Object({
@@ -125,18 +126,6 @@ export function quietHoursRoutes(
     },
   );
 
-  const ChatParams = Type.Object({
-    channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
-    address: Type.String({ minLength: 1, maxLength: 200 }),
-  });
-  const userOfChat = async (channel: string, address: string) => {
-    const link = (await deps.channels.listLinks(channel)).find(
-      (candidate) => candidate.address === address && candidate.chatKind === 'private',
-    );
-    return link === undefined ? null : await deps.accounts.getUser(link.userId);
-  };
-  const NOT_LINKED = fail('link_not_found', 'No private chat is linked at that address');
-
   api.get(
     '/api/channel-links/:channel/:address/quiet-until',
     {
@@ -147,13 +136,14 @@ export function quietHoursRoutes(
           'A channel extension reads the quiet hours of a linked private chat’s user. 404 for a ' +
           'chat that is not a linked private chat.',
         params: ChatParams,
+        querystring: ActorQuery,
         response: { 200: QuietStateBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const user = await userOfChat(request.params.channel, request.params.address);
-      if (user === null) return reply.code(404).send(NOT_LINKED);
-      return deps.quiet.state(user.id);
+      const user = await linkedChatUser(deps, request.params, reply, null, request.query.actor);
+      if (user === null) return reply;
+      return deps.quiet.state(user.userId);
     },
   );
 
@@ -168,14 +158,15 @@ export function quietHoursRoutes(
           'with the same body as `PUT /api/me/quiet-hours/until`. 404 for a chat that is not a ' +
           'linked private chat (a group is not one person).',
         params: ChatParams,
+        querystring: ActorQuery,
         body: UntilBody,
         response: { 200: QuietStateBody, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const user = await userOfChat(request.params.channel, request.params.address);
-      if (user === null) return reply.code(404).send(NOT_LINKED);
-      const state = await deps.quiet.setUntil(user.id, choiceOf(request.body));
+      const user = await linkedChatUser(deps, request.params, reply, null, request.query.actor);
+      if (user === null) return reply;
+      const state = await deps.quiet.setUntil(user.userId, choiceOf(request.body));
       return state === null ? reply.code(400).send(BAD_UNTIL) : state;
     },
   );

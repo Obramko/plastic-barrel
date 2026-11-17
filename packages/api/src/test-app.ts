@@ -83,6 +83,7 @@ import type { OidcIssuer } from './auth/google.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { FarmBackups } from './backup/farm-backups.ts';
 import type { RestoreOutcome } from './backup/pending-restore.ts';
+import type { AccessTokenMinter } from './channel-credentials.ts';
 import type { PlateClearing } from './clearing.ts';
 import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
@@ -228,6 +229,8 @@ export interface TestAppOptions {
   printWriteHosts?: string[];
   /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
   googleIssuer?: OidcIssuer;
+  /** What exchanges the Chat app's key for a token: a fake one, as no test reaches Google. */
+  googleTokenMinter?: AccessTokenMinter;
   /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
   trustedProxies?: string[];
   /**
@@ -446,6 +449,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     identities,
     ...(options.googleIssuer === undefined ? {} : { googleIssuer: options.googleIssuer }),
+    // No test reaches Google: without a fake, minting a token fails at once.
+    googleTokenMinter:
+      options.googleTokenMinter ??
+      (async () => {
+        throw new Error('No test reaches Google');
+      }),
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     printerLog,

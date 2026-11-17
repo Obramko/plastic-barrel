@@ -51,10 +51,14 @@ Each person links their own chats, and a chat gets what that person may see.
 3. Scan the QR code with your phone, or open the link, then press **Start** in Telegram. You can also
    send `/link` and the code to the bot. The code works once, for 10 minutes.
 
-![The Telegram section of the Notifications tab, with the farm's bot and the Get a link code button](../../screenshots/en/telegram-link.png)
+![The Telegram section of the Notifications tab, with the farm's bot, the Get a link code button and a linked chat with its Send notifications here switch](../../screenshots/en/telegram-link.png)
 
 The chat appears under **Linked chats**. A private chat gets messages in your language and time zone.
 To stop them, send `/unlink` to the bot or press **Unlink** on the same tab.
+
+To keep a chat linked but quiet, turn off **Send notifications here** under it. The chat then gets no
+notifications, visit reminders or questions until you turn it on again, while its commands and the
+buttons of earlier messages keep working.
 
 ## 5. Link a group chat
 
@@ -66,6 +70,9 @@ farm.
 
 A group chat gets messages in the farm's language and time zone. Visits of the location's staffed hours,
 which name nobody, are announced in group chats only.
+
+The group appears under **Linked chats** of the person who linked it, with its own **Send notifications
+here**. That person or an admin can turn it off.
 
 ## What the bot sends
 

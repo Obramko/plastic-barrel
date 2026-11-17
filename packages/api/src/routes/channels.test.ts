@@ -370,7 +370,7 @@ describe('channel bot', () => {
   it('is unknown until the extension reports it', async () => {
     const response = await read();
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ username: null, reportedAt: null });
+    expect(response.json()).toEqual({ username: null, reportedAt: null, lastEventAt: null });
   });
 
   it('keeps the first reported bot and lets every signed-in user read it', async () => {
@@ -383,8 +383,13 @@ describe('channel bot', () => {
     expect((await read()).json()).toEqual({
       username: 'cat_bot',
       reportedAt: new Date(t.clock.now().getTime() - 60_000).toISOString(),
+      lastEventAt: null,
     });
-    expect((await read('google-chat')).json()).toEqual({ username: null, reportedAt: null });
+    expect((await read('google-chat')).json()).toEqual({
+      username: null,
+      reportedAt: null,
+      lastEventAt: null,
+    });
   });
 
   it('does not take a different username from another token, but keeps it for an admin', async () => {
@@ -420,6 +425,7 @@ describe('channel bot', () => {
     expect((await read()).json()).toEqual({
       username: 'mittens_bot',
       reportedAt: t.clock.now().toISOString(),
+      lastEventAt: null,
     });
     expect((await pending(admin)).json()).toBeNull();
     expect((await accept('mittens_bot', admin)).statusCode).toBe(409);
@@ -434,7 +440,7 @@ describe('channel bot', () => {
 
   it('lets an admin clear the bot, after which the next report is stored', async () => {
     expect((await clear(admin)).statusCode).toBe(204);
-    expect((await read()).json()).toEqual({ username: null, reportedAt: null });
+    expect((await read()).json()).toEqual({ username: null, reportedAt: null, lastEventAt: null });
     expect((await report('cat_bot')).json()).toEqual({ outcome: 'stored' });
     expect((await read()).json()).toMatchObject({ username: 'cat_bot' });
   });

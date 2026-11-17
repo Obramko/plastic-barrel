@@ -46,7 +46,14 @@ async function link(cookie: string, chatId: number, chatKind: 'private' | 'group
     method: 'POST',
     url: '/api/channel-links/redeem',
     headers: { authorization: `Bearer ${token}` },
-    payload: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+    payload: {
+      channel: 'telegram',
+      address: String(chatId),
+      code: code.json().code,
+      chatKind,
+      // The bot records whose a private chat is, as Telegram's user id.
+      ...(chatKind === 'private' ? { actor: String(chatId) } : {}),
+    },
   });
 }
 

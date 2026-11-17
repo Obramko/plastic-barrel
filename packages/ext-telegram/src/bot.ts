@@ -3,7 +3,7 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import { addClearButtons, type ControlHost } from './clear-buttons.ts';
 import { removeChatMenu, setChatMenu } from './commands.ts';
-import type { LinkCache } from './links.ts';
+import { type LinkCache, pressParams } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
@@ -103,6 +103,10 @@ export function createBot(deps: BotDeps): Bot {
         address: address(ctx),
         code,
         chatKind: ctx.chat?.type === 'private' ? 'private' : 'group',
+        // A private chat records whose it is, so a press of theirs in a group finds them.
+        ...(ctx.chat?.type === 'private' && ctx.from !== undefined
+          ? { actor: String(ctx.from.id) }
+          : {}),
         ...(ctx.from?.language_code === undefined ? {} : { locale: ctx.from.language_code }),
       },
     });
@@ -170,7 +174,8 @@ export function createBot(deps: BotDeps): Bot {
   bot.callbackQuery(BUTTON_DATA, async (ctx) => {
     const chat = await deps.links.get(address(ctx));
     if (chat === null) return ctx.answerCallbackQuery();
-    const sender = ctx.chat?.type === 'private' ? chat : await deps.links.get(String(ctx.from.id));
+    const sender =
+      ctx.chat?.type === 'private' ? chat : await deps.links.byActor(String(ctx.from.id));
     if (sender === null || sender.chatKind !== 'private') {
       return ctx.answerCallbackQuery({
         text: text(chat.language).linkYourOwnChat,
@@ -178,10 +183,14 @@ export function createBot(deps: BotDeps): Bot {
       });
     }
     const texts = text(sender.language);
-    const path = { channel: 'telegram', address: sender.address };
+    const by = pressParams(chat, sender, {});
     const going = ctx.match[1] === undefined;
     // A button from before locations has none; the core takes that for the only location.
-    const query = ctx.match[2] === undefined ? {} : { locationId: ctx.match[2] };
+    const query = {
+      ...by.query,
+      ...(ctx.match[2] === undefined ? {} : { locationId: ctx.match[2] }),
+    };
+    const path = by.path;
     let result: { ok: boolean; status: number; code: string | undefined };
     try {
       const { response, error } = going

@@ -656,6 +656,20 @@ export interface ChannelLinksTable {
   locale: string | null;
   chat_kind: Generated<string>;
   created_at: Date;
+  notify: Generated<boolean>;
+  actor: string | null;
+  title: string | null;
+  settings: JsonWithDefault;
+}
+
+export interface ChannelLinkOffersTable {
+  token_hash: string;
+  channel: string;
+  address: string;
+  chat_kind: string;
+  title: string | null;
+  actor: string | null;
+  expires_at: Date;
 }
 
 export interface ChannelBotsTable {
@@ -666,6 +680,7 @@ export interface ChannelBotsTable {
   pending_username: string | null;
   pending_reported_by: string | null;
   pending_reported_at: Date | null;
+  last_event_at: Date | null;
 }
 
 export interface FarmSettingsTable {
@@ -1103,6 +1118,7 @@ export interface Database {
   system_state: SystemStateTable;
   channel_link_codes: ChannelLinkCodesTable;
   channel_links: ChannelLinksTable;
+  channel_link_offers: ChannelLinkOffersTable;
   channel_bots: ChannelBotsTable;
   farm_settings: FarmSettingsTable;
   user_settings: UserSettingsTable;

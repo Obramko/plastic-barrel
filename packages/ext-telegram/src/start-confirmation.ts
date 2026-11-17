@@ -2,7 +2,7 @@ import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
 import type { ButtonRow } from './clear-buttons.ts';
-import type { LinkCache, TelegramLink } from './links.ts';
+import { type LinkCache, pressParams, type TelegramLink } from './links.ts';
 import { endTime, type Language, languageOf, text } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -78,12 +78,12 @@ export function addStartConfirmation(bot: Bot, deps: StartConfirmationDeps): voi
     const chat = await deps.links.get(String(ctx.chat?.id ?? ''));
     if (chat === null) return { chat, sender: null };
     if (ctx.chat?.type === 'private') return { chat, sender: chat };
-    const sender = await deps.links.get(String(ctx.from?.id ?? ''));
-    return { chat, sender: sender?.chatKind === 'private' ? sender : null };
+    return { chat, sender: await deps.links.byActor(String(ctx.from?.id ?? '')) };
   }
 
   /** Asks the core to confirm, for the sender; the answer says how it went. */
   async function confirm(
+    chat: TelegramLink,
     sender: TelegramLink,
     printerId: string,
     save: boolean,
@@ -92,7 +92,7 @@ export function addStartConfirmation(bot: Bot, deps: StartConfirmationDeps): voi
       const { response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/start-confirmation',
         {
-          params: { path: { channel: 'telegram', address: sender.address, printerId } },
+          params: pressParams(chat, sender, { printerId }),
           body: { saveCompatibility: save },
         },
       );
@@ -196,7 +196,7 @@ export function addStartConfirmation(bot: Bot, deps: StartConfirmationDeps): voi
         return ctx.reply(texts.unknownPrinter(asked, all));
       }
       if (!sender.permissions.includes('printers.operate')) return ctx.reply(texts.cannotConfirm);
-      const answer = await confirm(sender, printer.id, false);
+      const answer = await confirm(chat, sender, printer.id, false);
       if (answer.ok) return ctx.reply(texts.confirmedNamed(printer.name));
       if (answer.code === 'nothing_to_confirm')
         return ctx.reply(texts.nothingToConfirm(printer.name));
@@ -246,7 +246,7 @@ export function addStartConfirmation(bot: Bot, deps: StartConfirmationDeps): voi
     if (save && !sender.permissions.includes('filaments.map')) {
       return ctx.answerCallbackQuery({ text: texts.cannotMap });
     }
-    const answer = await confirm(sender, printerId, save);
+    const answer = await confirm(chat, sender, printerId, save);
     if (!answer.ok) {
       return ctx.answerCallbackQuery({ text: refusal(sender.language, answer, save, sender) });
     }

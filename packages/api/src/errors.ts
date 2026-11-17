@@ -147,7 +147,10 @@ export const ERROR_CODES = [
   'permissions_not_held',
   // Linked chats
   'invalid_link_code',
+  'invalid_link_offer',
   'link_not_found',
+  'not_configured',
+  'credentials_refused',
   'invalid_quiet_week',
   'invalid_quiet_until',
   'message_not_found',

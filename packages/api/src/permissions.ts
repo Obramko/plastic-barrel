@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   'blocks.manage',
   'catalog.manage',
   'catalog.view',
+  'channels.credentials',
   'channels.link',
   'clearing.hold',
   'farm.backup',
@@ -77,6 +78,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'blocks.manage': false,
   'catalog.manage': false,
   'catalog.view': false,
+  // Never on a kiosk: it hands out tokens that speak as the farm's chat bot (Google spec 6.4).
+  'channels.credentials': false,
   'channels.link': false,
   'clearing.hold': false,
   'farm.backup': false,

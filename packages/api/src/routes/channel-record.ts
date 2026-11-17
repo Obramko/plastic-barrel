@@ -110,7 +110,15 @@ const PressBody = Type.Object({
       minLength: 1,
       maxLength: 200,
       description:
-        'The private chat of the person who pressed, by which they are known; the chat itself when left out. A press in a group names the person this way.',
+        'The private chat of the person who pressed, by which they are known; the chat itself when left out. `actor` is the newer way to name the person in a group.',
+    }),
+  ),
+  actor: Type.Optional(
+    Type.String({
+      minLength: 1,
+      maxLength: 200,
+      description:
+        'Who pressed, by their own id in the channel (Google spec 6.3); the person whose private chat in the channel records it. Wins over `from`.',
     }),
   ),
   ref: Type.Optional(
@@ -138,8 +146,7 @@ export function channelRecordRoutes(
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['channels'];
 
-  const linkOf = async (channel: string, address: string) =>
-    (await deps.channels.listLinks(channel)).find((link) => link.address === address) ?? null;
+  const linkOf = (channel: string, address: string) => deps.channels.getLink(channel, address);
 
   api.post(
     '/api/channel-links/:channel/messages',
@@ -245,7 +252,7 @@ export function channelRecordRoutes(
       schema: {
         tags,
         description:
-          'A channel extension records a press of a button: the chat it was in, the person (through the private chat `from`, which they linked), the message (by the channel’s own id) and the action. A person or a message the record does not know is kept as null.',
+          'A channel extension records a press of a button: the chat it was in, the person (by their id in the channel, `actor`, or through the private chat `from`, which they linked), the message (by the channel’s own id) and the action. A person or a message the record does not know is kept as null.',
         params: ChannelParams,
         body: PressBody,
         response: { 201: Type.Object({ press: ChannelPressSchema }) },
@@ -254,7 +261,10 @@ export function channelRecordRoutes(
     async (request, reply) => {
       const { channel } = request.params;
       const body = request.body;
-      const from = await linkOf(channel, body.from ?? body.address);
+      const from =
+        body.actor === undefined
+          ? await linkOf(channel, body.from ?? body.address)
+          : await deps.channels.linkByActor(channel, body.actor);
       const press = await deps.channelRecord.addPress({
         channel,
         address: body.address,

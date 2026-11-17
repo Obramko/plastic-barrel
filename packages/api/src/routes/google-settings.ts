@@ -3,6 +3,8 @@ import { type Clock, effectiveSettings, ON_OFF, type OnOff } from '@plastic-barr
 import type { FarmSecretRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { parseServiceAccountKey } from '../channel-credentials.ts';
+import { fail } from '../errors.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -30,12 +32,23 @@ const SecretState = Type.Object({
   updatedAt: Type.Union([DateTime, Type.Null()], { description: 'When it was last set.' }),
 });
 
+const KeyState = Type.Object({
+  configured: Type.Boolean({
+    description: 'Whether the Chat app’s service account key is set. The key itself is never sent.',
+  }),
+  clientEmail: Type.Union([Type.String(), Type.Null()], {
+    description: 'The service account’s email from the key file; null while no key is set.',
+  }),
+  updatedAt: Type.Union([DateTime, Type.Null()], { description: 'When the key was last set.' }),
+});
+
 const GoogleSettings = Type.Object({
   clientId: Type.String({
     description:
       'The OAuth client ID (`googleClientId` of the farm settings, changed with `PUT /api/settings/farm`); empty while unset.',
   }),
   clientSecret: SecretState,
+  serviceAccountKey: KeyState,
   newUsers: Type.Unsafe<OnOff>({
     type: 'string',
     enum: [...ON_OFF],
@@ -73,6 +86,16 @@ export function googleSettingsRoutes(
     return { configured: updatedAt !== null, updatedAt };
   }
 
+  async function keyState() {
+    const text = await deps.secrets.get('google_service_account_key');
+    const key = text === null ? null : parseServiceAccountKey(text);
+    if (key === null || 'refused' in key) {
+      return { configured: false, clientEmail: null, updatedAt: null };
+    }
+    const updatedAt = await deps.secrets.updatedAt('google_service_account_key');
+    return { configured: true, clientEmail: key.clientEmail, updatedAt };
+  }
+
   api.get(
     '/api/settings/google',
     {
@@ -89,6 +112,7 @@ export function googleSettingsRoutes(
       return {
         clientId: farm.googleClientId,
         clientSecret: await secretState(),
+        serviceAccountKey: await keyState(),
         newUsers: farm.googleNewUsers,
         domains: farm.googleDomains,
         ...googleAddresses(farm.publicUrl),
@@ -129,6 +153,43 @@ export function googleSettingsRoutes(
     async () => {
       await deps.secrets.clear('google_client_secret');
       return secretState();
+    },
+  );
+
+  api.put(
+    '/api/settings/google/service-account-key',
+    {
+      config,
+      schema: {
+        tags,
+        description:
+          'Sets the Chat app’s service account key: `value` is the whole key file (JSON) as Google Cloud gives it. The file must be a service account key with `client_email` and `private_key`; it is kept whole and encrypted and never sent back. The answer says only the account’s email and when the key was saved. The Chat extension gets short-lived tokens from it (`POST /api/channel-credentials/google-chat`), never the key.',
+        body: Type.Object({ value: Type.String({ minLength: 2, maxLength: 16_384 }) }),
+        response: { 200: KeyState, 400: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const key = parseServiceAccountKey(request.body.value);
+      if ('refused' in key) return reply.code(400).send(fail('invalid_request', key.refused));
+      await deps.secrets.set('google_service_account_key', request.body.value, deps.clock.now());
+      return keyState();
+    },
+  );
+
+  api.delete(
+    '/api/settings/google/service-account-key',
+    {
+      config,
+      schema: {
+        tags,
+        description:
+          'Removes the Chat app’s service account key, after which no Google Chat tokens are handed out.',
+        response: { 200: KeyState },
+      },
+    },
+    async () => {
+      await deps.secrets.clear('google_service_account_key');
+      return keyState();
     },
   );
 }

@@ -2,7 +2,7 @@ import { Chat, Launch } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
@@ -11,7 +11,9 @@ import { Button, buttonClass } from '../../ui/Button.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
 import { QrCode } from '../../ui/QrCode.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { Switch } from '../../ui/Switch.tsx';
 import { botQuery, botUrl, CHANNEL } from '../settings/TelegramBot.tsx';
+import { chatName } from './chatName.ts';
 
 type Link =
   paths['/api/channel-links/mine']['get']['responses'][200]['content']['application/json'][number];
@@ -44,10 +46,10 @@ function LinkedChat({ link }: { link: Link }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const address = link.address;
-  const name =
-    link.channel === CHANNEL ? t`Telegram chat ${address}` : `${link.channel} ${address}`;
+  const nameId = useId();
+  const name = chatName(i18n, link);
   let language: string | null = null;
   try {
     language =
@@ -79,11 +81,40 @@ function LinkedChat({ link }: { link: Link }) {
     }
   }
 
+  // Off, the chat stays linked and its buttons work; only new messages stop (Google spec 6.1).
+  async function setNotify(notify: boolean) {
+    setSwitching(true);
+    setError(null);
+    try {
+      const { data, error: failure } = await api.PATCH('/api/channel-links/{channel}/{address}', {
+        params: { path: { channel: link.channel, address: link.address } },
+        body: { notify },
+      });
+      if (data === undefined) {
+        setError(errorMessage(failure) ?? t`The server did not change the chat.`);
+        return;
+      }
+      queryClient.setQueryData<Link[]>(LINKS_KEY, (links) =>
+        links?.map((each) =>
+          each.channel === link.channel && each.address === link.address
+            ? { ...each, notify: data.notify }
+            : each,
+        ),
+      );
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   return (
     <li className="flex flex-col gap-1 border-rule border-t py-2">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-col leading-tight">
-          <span>{name}</span>
+          <span id={nameId} className="wrap-anywhere">
+            {name}
+          </span>
           <span className="text-meta text-muted">
             {language === null ? (
               <Trans>Linked on {date}</Trans>
@@ -98,6 +129,15 @@ function LinkedChat({ link }: { link: Link }) {
           <Trans>Unlink</Trans>
         </Button>
       </div>
+      <Switch
+        isSelected={link.notify}
+        isDisabled={switching}
+        onChange={(notify) => void setNotify(notify)}
+        aria-describedby={nameId}
+        className="self-start"
+      >
+        <Trans>Send notifications here</Trans>
+      </Switch>
       {error !== null && <Alert tone="error">{error}</Alert>}
     </li>
   );
@@ -122,7 +162,7 @@ function NoBotHint() {
  * Codes come only from a signed-in browser session; the server says so.
  */
 export function TelegramPanel() {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const dates = useDates();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -188,14 +228,7 @@ export function TelegramPanel() {
     }
   }
 
-  // Named like in LinkedChat, so both share one message.
-  const address = linked?.address ?? '';
-  const linkedName =
-    linked === null
-      ? null
-      : linked.channel === CHANNEL
-        ? t`Telegram chat ${address}`
-        : `${linked.channel} ${address}`;
+  const linkedName = linked === null ? null : chatName(i18n, linked);
   const command = code === null ? '' : `/link ${code.code}`;
   const until = code === null ? '' : dates.time(new Date(code.expiresAt));
   const list = links.data ?? [];

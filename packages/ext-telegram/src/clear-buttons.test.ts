@@ -40,6 +40,9 @@ const TIGER = 803;
 const PUMPKIN = 804;
 const GROUP = -805;
 const STRANGER = 999;
+/** A private chat whose address is not its person's Telegram id; the link records the id instead. */
+const GINGER_CHAT = 806;
+const GINGER = 1806;
 const userIds: Record<string, string> = {};
 
 const sentTo = (chatId: number) => telegram.sent.filter((m) => m.chatId === chatId);
@@ -247,7 +250,14 @@ async function link(cookie: string, chatId: number, chatKind: 'private' | 'group
     method: 'POST',
     url: '/api/channel-links/redeem',
     headers: { authorization: `Bearer ${token}` },
-    payload: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+    payload: {
+      channel: 'telegram',
+      address: String(chatId),
+      code: code.json().code,
+      chatKind,
+      // The bot records whose a private chat is, as Telegram's user id.
+      ...(chatKind === 'private' ? { actor: String(chatId) } : {}),
+    },
   });
 }
 
@@ -292,6 +302,11 @@ beforeAll(async () => {
   await link(await t.login('tiger', 'mrrp-mrrp'), TIGER, 'private', token);
   await link(await t.login('pumpkin', 'prrr-prrr'), PUMPKIN, 'private', token);
   await link(socks, GROUP, 'group', token);
+  userIds.ginger = (await t.createUser('ginger', 'mew-mew-mew', ['operator'])).id;
+  await t.channels.createCode(userIds.ginger, 'telegram', 'ginger-code', new Date('2099-01-01'));
+  await t.channels.redeemCode('ginger-code', 'telegram', String(GINGER_CHAT), t.clock.now(), {
+    actor: String(GINGER),
+  });
 
   const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   const client = createPlasticBarrelClient(baseUrl, { token });
@@ -511,6 +526,24 @@ describe('pressing Cleared', () => {
         sentTo(GROUP).find((m) => m.text.startsWith(name)),
       ).text,
     ).toBe(`${name}: print finished ✓ cleared by tiger, repeat`);
+  });
+
+  it('a press in a group finds the presser by their Telegram id, not by a chat of that id', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    await announce(event('print_finished', printerId, name));
+    const answer = await press(GROUP, clearButtonData('c', runId), {
+      chatType: 'group',
+      fromId: GINGER,
+    });
+    expect(answer.alert).not.toBe(true);
+    expect(await isCleared(printerId)).toBe(true);
+    expect(
+      shown(
+        GROUP,
+        sentTo(GROUP).find((m) => m.text.startsWith(name)),
+      ).text,
+    ).toBe(`${name}: print finished ✓ cleared by ginger`);
   });
 
   it('a press in a group by someone without a private link gets the refusal', async () => {

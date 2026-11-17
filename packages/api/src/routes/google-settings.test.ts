@@ -46,6 +46,7 @@ describe('Google settings', () => {
     expect(response.json()).toEqual({
       clientId: '',
       clientSecret: { configured: false, updatedAt: null },
+      serviceAccountKey: { configured: false, clientEmail: null, updatedAt: null },
       newUsers: 'off',
       domains: '',
       redirectUrl: null,

@@ -609,3 +609,17 @@ describe('closed notifications', { timeout: 15_000 }, () => {
     ]);
   });
 });
+
+describe('a chat with notifications switched off', () => {
+  it('gets no notification and no hold announcement, while the others still do', async () => {
+    const quiet = await linkedChat();
+    const loud = await linkedChat();
+    await t.channels.setNotify('telegram', String(quiet.chatId), false);
+    const n = notifier();
+    await n.push(event('Mittens'));
+    await n.push(holdEvent('clearing_hold_set', { by: 'whiskers', note: '', endsAt: null }));
+    await n.stop();
+    expect(sentTo(quiet.chatId)).toEqual([]);
+    expect(sentTo(loud.chatId)).toHaveLength(2);
+  });
+});

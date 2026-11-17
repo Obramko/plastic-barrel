@@ -7,7 +7,7 @@ import { fail } from '../errors.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import { ControlFailed, ControlRefused, type PrinterControl } from '../printer-control.ts';
 import { ErrorBody, PrinterView } from '../schemas.ts';
-import { ChatParams, linkedChatUser } from './channel-clear.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const PrinterParams = Type.Object({
   ...ChatParams.properties,
@@ -42,6 +42,7 @@ export function channelControlRoutes(
         description:
           'A channel extension changes a printer’s mode for a linked private chat, such as “Back to auto” under the reminder of a printer left in manual (`manual_left`): the chat’s user does what `PUT /api/printers/{id}/mode` does. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`.',
         params: PrinterParams,
+        querystring: ActorQuery,
         body: Type.Object({
           mode: Type.Union([
             Type.Literal('auto'),
@@ -53,7 +54,13 @@ export function channelControlRoutes(
       },
     },
     async (request, reply) => {
-      const user = await linkedChatUser(deps, request.params, reply, 'printers.operate');
+      const user = await linkedChatUser(
+        deps,
+        request.params,
+        reply,
+        'printers.operate',
+        request.query.actor,
+      );
       if (user === null) return reply;
       const { printerId } = request.params;
       if (deps.farm.view(printerId) === null) {
@@ -72,6 +79,7 @@ export function channelControlRoutes(
         description:
           'A channel extension switches off what a printer with no print left on, for a linked private chat (the button under a `left_on` warning, printer control spec 11.1): every heater when one has a target, the motors when they are powered. The printer’s mode stays. Answers 204, also when nothing was on. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`; 409 `printing`, `paused`, `start_in_progress`, `offline` or `print_writes_off` when the printer does not take it now; 502 `command_failed` when the printer refused.',
         params: PrinterParams,
+        querystring: ActorQuery,
         response: {
           204: Type.Null(),
           403: ErrorBody,
@@ -82,7 +90,13 @@ export function channelControlRoutes(
       },
     },
     async (request, reply) => {
-      const user = await linkedChatUser(deps, request.params, reply, 'printers.operate');
+      const user = await linkedChatUser(
+        deps,
+        request.params,
+        reply,
+        'printers.operate',
+        request.query.actor,
+      );
       if (user === null) return reply;
       const { printerId } = request.params;
       const view = deps.farm.view(printerId);

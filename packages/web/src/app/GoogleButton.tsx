@@ -39,10 +39,20 @@ export function GoogleMark({ size = 20 }: { size?: number }) {
  * grey edge and light text beside the "G". It is a plain link, since the server answers with a
  * redirect to Google.
  */
-export function GoogleLink({ href, children }: { href: string; children: ReactNode }) {
+export function GoogleLink({
+  href,
+  children,
+  onClick,
+}: {
+  href: string;
+  children: ReactNode;
+  /** Runs before the browser leaves for Google. */
+  onClick?: () => void;
+}) {
   return (
     <a
       href={href}
+      onClick={onClick}
       className="inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-control border border-[#8e918f] bg-[#131314] px-3 font-medium text-[#e3e3e3] no-underline outline-brass-hi hover:bg-[#1f1f20] focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <GoogleMark />

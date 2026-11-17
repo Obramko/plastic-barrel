@@ -68,11 +68,21 @@ erDiagram
     text pending_username
     text pending_reported_by
     timestamptz pending_reported_at
+    timestamptz last_event_at
   }
   channel_link_codes {
     text code_hash PK
     uuid user_id FK
     text channel
+    timestamptz expires_at
+  }
+  channel_link_offers {
+    text token_hash PK
+    text channel
+    text address
+    text chat_kind
+    text title
+    text actor
     timestamptz expires_at
   }
   channel_links {
@@ -82,6 +92,10 @@ erDiagram
     text locale
     timestamptz created_at
     text chat_kind
+    boolean notify
+    text actor
+    text title
+    jsonb settings
   }
   channel_messages {
     uuid id PK
@@ -1236,6 +1250,7 @@ The bot account each messaging channel extension speaks as. The first report is 
 | `pending_username` | `text` | yes |  | A different username reported later and not yet accepted; null when nothing waits. |
 | `pending_reported_by` | `text` | yes |  | Who reported the pending username, as in `reported_by`. |
 | `pending_reported_at` | `timestamp with time zone` | yes |  | When the pending username was last reported. |
+| `last_event_at` | `timestamp with time zone` | yes |  | When the channel’s service last called the extension, as the extension reported it (Google spec 6.5); null before any report of it. |
 
 - Primary key: `channel`
 
@@ -1253,6 +1268,23 @@ One-time codes that link a chat or space to a user.
 - Primary key: `code_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
+## channel_link_offers
+
+Offers to link a chat that a channel extension shows as a button (Google spec 6.2). Whoever signs in and accepts one links the chat to themselves; an offer works once.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `token_hash` | `text` | no |  | SHA-256 hash of the token in the button’s address; the token is never stored. |
+| `channel` | `text` | no |  | Channel kind of the chat, for example `google-chat`. |
+| `address` | `text` | no |  | The chat’s address in the channel. |
+| `chat_kind` | `text` | no |  | Whether the chat is `private` (one person) or a `group`. |
+| `title` | `text` | yes |  | The chat’s name, shown on the page that accepts the offer; null when it has none. |
+| `actor` | `text` | yes |  | The id in the channel of the person who asked for the offer; kept on the link of a private chat. |
+| `expires_at` | `timestamp with time zone` | no |  | When the offer stops working, 15 minutes after it was made. |
+
+- Primary key: `token_hash`
+- Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
+
 ## channel_links
 
 Chats or spaces of a messaging channel linked to a user.
@@ -1265,6 +1297,10 @@ Chats or spaces of a messaging channel linked to a user.
 | `locale` | `text` | yes |  | Language code the chat reported when it was linked, for message texts; null if unknown. |
 | `created_at` | `timestamp with time zone` | no |  | When the link was made. |
 | `chat_kind` | `text` | no | `'private'::text` | Whether the chat is `private` (one person) or a `group`; a group gets the farm language, a private chat its user’s. |
+| `notify` | `boolean` | no | `true` | Whether new notifications, visit announcements and reminders go to the chat (Google spec 6.1). Off, the chat stays linked and its commands and buttons keep working. |
+| `actor` | `text` | yes |  | The person’s own id in the channel, for a private chat only: the Telegram user id, or `users/{id}` in Google Chat. A press in a group chat finds its person by it (Google spec 6.3); null for a group. |
+| `title` | `text` | yes |  | The chat’s name as the channel reported it when it was linked; null when it has none. |
+| `settings` | `jsonb` | no | `'{}'::jsonb` | Settings of a group chat that only some channels use, such as the Google Chat day thread (Google spec 6.6 and 8.7). Empty means every default. |
 
 - Primary key: `channel`, `address`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)

@@ -145,7 +145,14 @@ async function link(
     method: 'POST',
     url: '/api/channel-links/redeem',
     headers: { authorization: `Bearer ${token}` },
-    payload: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+    payload: {
+      channel: 'telegram',
+      address: String(chatId),
+      code: code.json().code,
+      chatKind,
+      // The bot records whose a private chat is, as Telegram's user id.
+      ...(chatKind === 'private' ? { actor: String(chatId) } : {}),
+    },
   });
 }
 
@@ -538,5 +545,23 @@ describe('VisitAnnouncer', () => {
       'No visit planned at Annex yet: nobody is on shift. Luna will wait.',
     ]);
     expect(errors).toEqual([]);
+  });
+});
+
+describe('a chat with notifications switched off', () => {
+  it('hears of no visit until they are on again', async () => {
+    const first = lastId();
+    await t.channels.setNotify('telegram', String(GROUP), false);
+    try {
+      const next = visit(farmId, '15:30', [ids.socks as string], [['Luna', 'clear']]);
+      await announcer().notify([
+        notice(SOCKS, '14:15', '14:00', next),
+        notice(GROUP, '14:15', '14:00', next),
+      ]);
+      expect(shown(SOCKS, first)).toHaveLength(1);
+      expect(shown(GROUP, first)).toEqual([]);
+    } finally {
+      await t.channels.setNotify('telegram', String(GROUP), true);
+    }
   });
 });

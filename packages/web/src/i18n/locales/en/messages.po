@@ -1177,6 +1177,10 @@ msgstr "{name} not coming"
 msgid "{name} not found on this printer"
 msgstr "{name} not found on this printer"
 
+#: src/features/account/ConnectChatView.tsx
+msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
+msgstr "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
+
 #: src/features/calendar/DayList.tsx
 msgid "{name} on this day"
 msgstr "{name} on this day"
@@ -4039,6 +4043,7 @@ msgstr "Can go"
 
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/ConnectChatView.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -4412,6 +4417,10 @@ msgstr "Chart key"
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "chat bots"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Chat connected"
+msgstr "Chat connected"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
@@ -4963,9 +4972,14 @@ msgstr "confirmed at {time}, {who}"
 msgid "Confirmed at the printer at {time}, so the plate stays."
 msgstr "Confirmed at the printer at {time}, so the plate stays."
 
+#: src/features/account/ConnectChatView.tsx
 #: src/features/kiosk/PairView.tsx
 msgid "Connect"
 msgstr "Connect"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Connect a chat"
+msgstr "Connect a chat"
 
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/kiosk/PairView.tsx
@@ -5227,6 +5241,10 @@ msgstr "Could not load the calendar."
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Could not load the changes of the mode."
 msgstr "Could not load the changes of the mode."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Could not load the chat to connect."
+msgstr "Could not load the chat to connect."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -5492,6 +5510,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/ConnectChatView.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
@@ -7571,6 +7590,10 @@ msgstr "Get a link code"
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 msgstr "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 
+#: src/features/access/permissions.ts
+msgid "Get chat bot tokens"
+msgstr "Get chat bot tokens"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "gets printed"
 msgstr "gets printed"
@@ -7738,6 +7761,22 @@ msgstr "Gone"
 #: src/features/printing/Recount.tsx
 msgid "Good"
 msgstr "Good"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat space"
+msgstr "Google Chat space"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat space “{title}”"
+msgstr "Google Chat space “{title}”"
+
+#: src/features/account/chatName.ts
+msgid "Google Chat: direct message"
+msgstr "Google Chat: direct message"
+
+#: src/app/api.ts
+msgid "Google refused the farm’s service account key or could not be reached."
+msgstr "Google refused the farm’s service account key or could not be reached."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "grams"
@@ -9253,6 +9292,10 @@ msgstr "Loading the calendar…"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Loading the changes of the mode…"
 msgstr "Loading the changes of the mode…"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Loading the chat to connect…"
+msgstr "Loading the chat to connect…"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
@@ -11571,6 +11614,10 @@ msgstr "Nothing to save"
 #: src/features/control/refusals.ts
 msgid "Nothing to save: the Z offset is unchanged"
 msgstr "Nothing to save: the Z offset is unchanged"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "Nothing was connected. You can close this page."
+msgstr "Nothing was connected. You can close this page."
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Nothing was logged."
@@ -14954,6 +15001,10 @@ msgstr "Send every new version to the printers by itself"
 msgid "Send files to printers"
 msgstr "Send files to printers"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Send notifications here"
+msgstr "Send notifications here"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Sending the archive"
 msgstr "Sending the archive"
@@ -15215,6 +15266,10 @@ msgstr "Shared with other printers"
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
 msgstr "short of {missing}"
+
+#: src/features/access/permissions.ts
+msgid "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
+msgstr "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
@@ -16275,7 +16330,15 @@ msgstr "Target for {name}, °C"
 msgid "Target:"
 msgstr "Target:"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/chatName.ts
+msgid "Telegram chat"
+msgstr "Telegram chat"
+
+#: src/features/account/chatName.ts
+msgid "Telegram chat “{title}”"
+msgstr "Telegram chat “{title}”"
+
+#: src/features/account/chatName.ts
 msgid "Telegram chat {address}"
 msgstr "Telegram chat {address}"
 
@@ -16609,6 +16672,10 @@ msgstr "The change is kept here until you press Save under My week."
 msgid "The change was not saved."
 msgstr "The change was not saved."
 
+#: src/features/account/ConnectChatView.tsx
+msgid "The chat will get what you may see, and its buttons will act as you."
+msgstr "The chat will get what you may see, and its buttons will act as you."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "the chosen one saves"
 msgstr "the chosen one saves"
@@ -16750,6 +16817,10 @@ msgstr "The farm suggests plates and starts none."
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "The farm will heat beds and start the next plate by itself on every printer in Auto."
 msgstr "The farm will heat beds and start the next plate by itself on every printer in Auto."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "The farm’s bot asks to connect this chat to your account, {username}:"
+msgstr "The farm’s bot asks to connect this chat to your account, {username}:"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "The farm’s bot is <0>{mention}</0>."
@@ -18042,6 +18113,10 @@ msgstr "The server did not change the cameras."
 msgid "The server did not change the chart."
 msgstr "The server did not change the chart."
 
+#: src/features/account/TelegramPanel.tsx
+msgid "The server did not change the chat."
+msgstr "The server did not change the chat."
+
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The server did not change the mode."
@@ -18054,6 +18129,10 @@ msgstr "The server did not change the order. Try again."
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "The server did not change the password."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "The server did not connect the chat."
+msgstr "The server did not connect the chat."
 
 #: src/features/kiosk/PairView.tsx
 msgid "The server did not connect the screen."
@@ -18821,6 +18900,10 @@ msgstr "This is not a gcode file."
 msgid "This is not available on a kiosk screen. Open it on your own phone or computer."
 msgstr "This is not available on a kiosk screen. Open it on your own phone or computer."
 
+#: src/app/api.ts
+msgid "This is not set up on the farm yet."
+msgstr "This is not set up on the farm yet."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This is not the encryption key of the archive’s farm."
 msgstr "This is not the encryption key of the archive’s farm."
@@ -18853,6 +18936,14 @@ msgstr "this kiosk"
 #: src/app/api.ts
 msgid "This kiosk no longer exists. Reload the page."
 msgstr "This kiosk no longer exists. Reload the page."
+
+#: src/app/api.ts
+msgid "This link is unknown, used or expired. Ask the bot for a new one."
+msgstr "This link is unknown, used or expired. Ask the bot for a new one."
+
+#: src/features/account/ConnectChatView.tsx
+msgid "This link no longer works."
+msgstr "This link no longer works."
 
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."
@@ -20569,6 +20660,10 @@ msgstr "You need one only when imports stop on the limit. A classic token with n
 #: src/features/farm/NextVisit.tsx
 msgid "You’re on your way"
 msgstr "You’re on your way"
+
+#: src/features/account/ConnectChatView.tsx
+msgid "your account"
+msgstr "your account"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

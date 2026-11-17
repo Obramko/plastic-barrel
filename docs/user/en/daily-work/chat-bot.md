@@ -88,6 +88,25 @@ such as "✓ cleared by socks".
 Buttons in a group chat work for anyone who has also linked their own private chat with the bot. The
 bot needs that link to know who pressed. Without it, the bot asks you to link your chat first.
 
+## A quiet chat
+
+To stop the messages in a chat without unlinking it, open **Your account**, then the **Notifications**
+tab, and turn off **Send notifications here** under the chat. No new notification, visit reminder or
+question goes there until you turn it on again. Commands and the buttons of earlier messages still work.
+
+## Connect a chat from the bot's button
+
+A bot can offer a **Connect** button instead of asking for a code. The button opens a page of the farm:
+
+1. Sign in, if the browser is not signed in yet. The page comes back after signing in, with Google too.
+2. The page names the chat, such as "Google Chat space “Cat farm”". Press **Connect**, or **Cancel** if
+   it is not your chat.
+
+![The Connect a chat page naming a Google Chat space, with Connect and Cancel](../../screenshots/en/connect-chat.png)
+
+The chat then gets what you may see, and its buttons act as you, exactly as after a code. The button
+works once, for 15 minutes; after that, ask the bot for a new one.
+
 ## Next
 
 [Use the kiosk](kiosk.md).

@@ -29,6 +29,8 @@ const LINKS = [
   { address: String(GROUP), username: 'whiskers', permissions: ALL, chatKind: 'group' },
 ].map((link) => ({
   ...link,
+  // A private chat records whose it is: its person's Telegram user id, here the chat's own.
+  actor: link.chatKind === 'private' ? link.address : null,
   userId: `user-${link.username}`,
   locale: 'uk',
   language: 'uk',
@@ -60,7 +62,7 @@ function start(printerId: string, plate: string, reasons: string[], extra: objec
 /** The farm as the bot reads it, and what the bot asked of it. */
 const farm = {
   decisions: [] as object[],
-  confirmations: [] as Array<{ address: string; printerId: string; save: boolean }>,
+  confirmations: [] as Array<{ address: string; actor?: string; printerId: string; save: boolean }>,
   refuse: null as { status: number; code: string } | null,
 };
 
@@ -74,7 +76,7 @@ function json(body: unknown, status = 200): Response {
 /** A plastic-barrel API with just what the confirmation reads and does. */
 async function fakeApi(input: Request | string | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : new Request(input, init);
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   if (pathname === '/api/channel-links') return json(LINKS);
   if (pathname === '/api/settings') return json({ farm: { notificationGroupS: 0 } });
   if (pathname === '/api/printers') {
@@ -94,8 +96,10 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
     if (farm.refuse !== null) {
       return json({ error: 'refused', code: farm.refuse.code }, farm.refuse.status);
     }
+    const actor = searchParams.get('actor');
     farm.confirmations.push({
       address: match[1] as string,
+      ...(actor === null ? {} : { actor }),
       printerId: match[2] as string,
       save: body.saveCompatibility === true,
     });
@@ -239,7 +243,10 @@ describe('start confirmation in the bot', () => {
     expect(
       await press(GROUP, confirmButtonData(LUNA, false), { chatType: 'group', fromId: SOCKS }),
     ).toBe('Старт підтверджено.');
-    expect(farm.confirmations).toEqual([{ address: String(SOCKS), printerId: LUNA, save: false }]);
+    // The group and the presser's Telegram id, not the presser's private chat (Google spec 6.3).
+    expect(farm.confirmations).toEqual([
+      { address: String(GROUP), actor: String(SOCKS), printerId: LUNA, save: false },
+    ]);
   });
 
   it('/confirm with a printer’s name confirms it for this print only', async () => {

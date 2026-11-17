@@ -28,6 +28,7 @@ import type { PrintBlocks } from '../print-blocks.ts';
 import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const VisitPrinterSchema = Type.Object({
   id: Type.String(),
@@ -836,39 +837,22 @@ export function visitRoutes(
     },
   );
 
-  const ChatParams = Type.Object({
-    channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
-    address: Type.String({ minLength: 1, maxLength: 200 }),
-  });
-
   /**
-   * The user of a linked private chat, who must be allowed to operate printers when `operate`;
-   * otherwise the refusal is sent. A group is refused: it is not one person, and acting as whoever
-   * linked it would answer for someone who did not.
+   * The person a chat acts for (see `linkedChatUser`), who must be allowed to operate printers when
+   * `operate`; otherwise the refusal is sent.
    */
-  async function chatUser(
-    params: { channel: string; address: string },
+  const chatUser = (
+    request: { params: { channel: string; address: string }; query: { actor?: string } },
     reply: FastifyReply,
     operate: boolean,
-  ): Promise<{ userId: string; username: string } | null> {
-    const link = (await deps.channels.listLinks(params.channel)).find(
-      (candidate) => candidate.address === params.address && candidate.chatKind === 'private',
+  ) =>
+    linkedChatUser(
+      deps,
+      request.params,
+      reply,
+      operate ? 'printers.operate' : null,
+      request.query.actor,
     );
-    const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
-    if (user === null) {
-      await reply
-        .code(404)
-        .send(fail('link_not_found', 'No private chat is linked at that address'));
-      return null;
-    }
-    if (operate && !user.permissions.includes('printers.operate')) {
-      await reply
-        .code(403)
-        .send(fail('missing_permission', 'The chat’s user lacks printers.operate'));
-      return null;
-    }
-    return { userId: user.id, username: user.username };
-  }
 
   app.withTypeProvider<TypeBoxTypeProvider>().post(
     '/api/channel-links/:channel/:address/on-my-way',
@@ -881,7 +865,7 @@ export function visitRoutes(
           `on the way to a location, ${goingDescription} 404 for a chat that is not a linked ` +
           'private chat (a group is not one person), 403 when its user lacks `printers.operate`.',
         params: ChatParams,
-        querystring: GoingQuery,
+        querystring: Type.Object({ ...GoingQuery.properties, ...ActorQuery.properties }),
         response: {
           200: OnMyWayBody,
           400: ErrorBody,
@@ -892,7 +876,7 @@ export function visitRoutes(
       },
     },
     async (request, reply) => {
-      const user = await chatUser(request.params, reply, true);
+      const user = await chatUser(request, reply, true);
       if (user === null) return reply;
       const locationId = await goingTo(request.query.locationId, reply);
       if (locationId === null) return reply;
@@ -914,12 +898,12 @@ export function visitRoutes(
           '`printers.operate` since. Everyone is reminded again. 404 for a chat that is not a ' +
           'linked private chat or whose user is not the one on the way there.',
         params: ChatParams,
-        querystring: CancelQuery,
+        querystring: Type.Object({ ...CancelQuery.properties, ...ActorQuery.properties }),
         response: { 204: Type.Null(), 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const user = await chatUser(request.params, reply, false);
+      const user = await chatUser(request, reply, false);
       if (user === null) return reply;
       const ended = await deps.farm.cancelOnMyWay(user.userId, request.query.locationId);
       if (ended.length === 0) return reply.code(404).send(notOnMyWay);

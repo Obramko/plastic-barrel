@@ -55,7 +55,14 @@ async function link(cookie: string, chatId: number, chatKind: 'private' | 'group
     payload: { channel: 'telegram' },
   });
   await client.POST('/api/channel-links/redeem', {
-    body: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+    body: {
+      channel: 'telegram',
+      address: String(chatId),
+      code: code.json().code,
+      chatKind,
+      // The bot records whose a private chat is, as Telegram's user id.
+      ...(chatKind === 'private' ? { actor: String(chatId) } : {}),
+    },
   });
 }
 
@@ -203,6 +210,24 @@ describe('VisitReminders', () => {
     // The one that was running sends it.
     await sender.poll();
     expect(sentTo(GROUP).at(-1)?.text).toBe('Time to go to the farm: Ginger (1 printer)');
+  });
+
+  it('neither sends nor edits a reminder in a chat with notifications off', async () => {
+    await t.channels.setNotify('telegram', String(GROUP), false);
+    const sent = sentTo(GROUP).length;
+    const edited = telegram.edits.length;
+    await waitingPrinter('Pumpkin');
+    await sender.poll();
+    expect(sentTo(GROUP)).toHaveLength(sent);
+    expect(telegram.edits.filter((edit) => edit.chatId === GROUP)).toHaveLength(
+      telegram.edits.slice(0, edited).filter((edit) => edit.chatId === GROUP).length,
+    );
+    // Back on, the reminder the chat has names the printer that came meanwhile.
+    await t.channels.setNotify('telegram', String(GROUP), true);
+    await sender.poll();
+    expect(telegram.edits.filter((edit) => edit.chatId === GROUP).at(-1)?.text).toBe(
+      'Time to go to the farm: Ginger, Pumpkin (2 printers)',
+    );
   });
 });
 

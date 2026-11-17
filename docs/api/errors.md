@@ -143,7 +143,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_permissions` | 400 | The farm knows none of these permissions. A role may keep a permission a later version dropped, but cannot be given a new unknown one. |
 | `permissions_not_held` | 400 | A token was asked for permissions its owner does not have. |
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
+| `invalid_link_offer` | 400 | An offer to link a chat, from a button the bot sent, is unknown, already used or expired. |
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |
+| `not_configured` | 409 | The farm has not set up what the request needs, such as a service account key for short-lived Google Chat credentials. |
+| `credentials_refused` | 502 | The outside service refused to give a short-lived token for the farm's key, or could not be reached. |
 | `invalid_quiet_week` | 400 | Quiet hours have more than one window on a weekday. |
 | `invalid_quiet_until` | 400 | "Do not disturb" ends before now or more than a week ahead. |
 | `message_not_found` | 404 | The record of sent messages has no message of that channel with that id. |

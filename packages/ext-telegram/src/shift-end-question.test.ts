@@ -183,6 +183,36 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
     ]);
     expect(recorded).toEqual([`sent ${ANN} 1 visit mittens`, `edited ${ANN} 1`]);
   });
+
+  it('asks nothing in a chat with notifications off, and asks once they are on again', async () => {
+    const sends: string[] = [];
+    let notify = false;
+    const messages = new ShiftEndQuestionMessages({
+      client,
+      links: { get: async () => ({ notify }) },
+      send: async (_address, text) => {
+        sends.push(text);
+        return sends.length;
+      },
+      edit: async () => {},
+    });
+    await messages.poll();
+    const ask = (askedAt: string) => [
+      {
+        channel: 'telegram',
+        address: String(ANN),
+        language: 'en',
+        question: question({ askedAt }),
+      },
+    ];
+    farm.feed = ask(at('16:00'));
+    await messages.poll();
+    expect(sends).toEqual([]);
+    notify = true;
+    farm.feed = ask(at('17:00'));
+    await messages.poll();
+    expect(sends).toHaveLength(1);
+  });
 });
 
 describe('answers from the chat', () => {

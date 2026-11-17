@@ -121,7 +121,14 @@ beforeAll(async () => {
       method: 'POST',
       url: '/api/channel-links/redeem',
       headers: { authorization: `Bearer ${token}` },
-      payload: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+      payload: {
+        channel: 'telegram',
+        address: String(chatId),
+        code: code.json().code,
+        chatKind,
+        // The bot records whose a private chat is, as Telegram's user id.
+        ...(chatKind === 'private' ? { actor: String(chatId) } : {}),
+      },
     });
   }
   const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });

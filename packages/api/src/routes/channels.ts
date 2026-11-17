@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   CLOSED_MESSAGES,
@@ -8,17 +8,27 @@ import {
   LANGUAGES,
   type Language,
 } from '@plastic-barrel/core';
-import type { AccountRepository, BotReportOutcome, ChannelRepository } from '@plastic-barrel/db';
-import type { FastifyInstance } from 'fastify';
+import type {
+  AccountRepository,
+  BotReportOutcome,
+  ChannelRepository,
+  LocationRepository,
+} from '@plastic-barrel/db';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
+import type { Principal } from '../auth/plugin.ts';
 import { fail } from '../errors.ts';
 import type { QuietHoursService } from '../quiet-hours.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { Actor, LINK_NOT_FOUND } from './chat-person.ts';
+import { GroupChatSettings, GroupChatSettingsInput, groupChatSettings } from './chat-settings.ts';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
 const CODE_MINUTES = 10;
+/** How long a link offer works (Google spec 6.2). */
+const OFFER_MINUTES = 15;
 
 const Channel = Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' });
 const Address = Type.String({ minLength: 1, maxLength: 200 });
@@ -33,7 +43,20 @@ const Link = Type.Object({
   locale: Type.Union([Type.String(), Type.Null()]),
   chatKind: ChatKind,
   createdAt: DateTime,
+  notify: Type.Boolean({
+    description:
+      'Whether new notifications, visit announcements and reminders go to the chat (Google spec 6.1). Off, the chat stays linked and its commands and buttons keep working.',
+  }),
+  title: Type.Union([Type.String(), Type.Null()], {
+    description: 'The chat’s name as the channel reported it when it was linked; null when none.',
+  }),
+  actor: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'The person’s own id in the channel, for a private chat (Google spec 6.3); null for a group and for a chat linked without it.',
+  }),
 });
+const ChatTitle = Type.String({ minLength: 1, maxLength: 200 });
+const OfferToken = Type.String({ minLength: 1, maxLength: 128 });
 /** Letters, digits, `_`, `.` and `-`: safe in a URL path without escaping, as bot usernames are. */
 const BotUsername = Type.String({
   pattern: '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$',
@@ -94,12 +117,26 @@ const LinkQuiet = Type.Object(
   { description: 'Quiet hours of the chat’s user; a group chat has none.' },
 );
 
+/**
+ * Whether the principal may change a linked chat: its own person from a signed-in session (for a
+ * group, whoever linked it), or anyone with `settings.manage`.
+ */
+function mayChange(principal: Principal | null, link: { userId: string }): boolean {
+  if (principal === null) return false;
+  if (principal.permissions.has('settings.manage')) return true;
+  return principal.via === 'session' && principal.userId === link.userId;
+}
+
 function newCode(): string {
   return Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 }
 
 function hashCode(code: string): string {
   return createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
+}
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
 }
 
 /**
@@ -116,6 +153,7 @@ export function channelRoutes(
     settings: SettingsService;
     clock: Clock;
     quiet: QuietHoursService;
+    locations: Pick<LocationRepository, 'get'>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -169,6 +207,8 @@ export function channelRoutes(
           code: Type.String({ minLength: 1, maxLength: 64 }),
           locale: Type.Optional(Type.String({ maxLength: 16 })),
           chatKind: Type.Optional(ChatKind),
+          actor: Type.Optional(Actor),
+          title: Type.Optional(ChatTitle),
         }),
         response: {
           200: Type.Object({ userId: Type.String(), username: Type.String() }),
@@ -177,19 +217,126 @@ export function channelRoutes(
       },
     },
     async (request, reply) => {
-      const { channel, address, code, locale, chatKind } = request.body;
+      const { channel, address, code, locale, chatKind, actor, title } = request.body;
       const linked = await deps.channels.redeemCode(
         hashCode(code),
         channel,
         address,
         deps.clock.now(),
-        { locale: locale ?? null, ...(chatKind === undefined ? {} : { chatKind }) },
+        {
+          locale: locale ?? null,
+          actor: actor ?? null,
+          title: title ?? null,
+          ...(chatKind === undefined ? {} : { chatKind }),
+        },
       );
       const user = linked === null ? null : await deps.accounts.getUser(linked.userId);
       if (user === null) {
         return reply.code(400).send(fail('invalid_link_code', 'Unknown, used or expired code'));
       }
       return { userId: user.id, username: user.username };
+    },
+  );
+
+  api.post(
+    '/api/channel-links/offers',
+    {
+      config: extension,
+      schema: {
+        tags,
+        description:
+          'A channel extension offers to link a chat it does not know (Google spec 6.2): it shows a button that opens `{publicUrl}/connect/{token}`, where a signed-in person accepts. The token works once, for 15 minutes; the farm keeps only its hash. `actor` is the id in the channel of the person who asked, kept on the link of a private chat.',
+        body: Type.Object({
+          channel: Channel,
+          address: Address,
+          chatKind: Type.Optional(ChatKind),
+          title: Type.Optional(ChatTitle),
+          actor: Type.Optional(Actor),
+        }),
+        response: { 201: Type.Object({ token: Type.String(), expiresAt: DateTime }) },
+      },
+    },
+    async (request, reply) => {
+      const token = randomBytes(24).toString('base64url');
+      const now = deps.clock.now();
+      const expiresAt = new Date(now.getTime() + OFFER_MINUTES * 60_000);
+      const { channel, address, chatKind, title, actor } = request.body;
+      await deps.channels.createOffer(
+        {
+          tokenHash: hashToken(token),
+          channel,
+          address,
+          chatKind: chatKind ?? 'private',
+          title: title ?? null,
+          actor: actor ?? null,
+          expiresAt,
+        },
+        now,
+      );
+      return reply.code(201).send({ token, expiresAt });
+    },
+  );
+
+  const NO_OFFER = fail('invalid_link_offer', 'Unknown, used or expired link offer');
+  const SESSION_ONLY = fail('session_required', 'Accept link offers from a signed-in session');
+
+  api.get(
+    '/api/channel-links/offers/:token',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'What a link offer would link, for the page that asks whether to accept it. Only from a signed-in session. 400 `invalid_link_offer` for an unknown, used or expired offer.',
+        params: Type.Object({ token: OfferToken }),
+        response: {
+          200: Type.Object({
+            channel: Type.String(),
+            chatKind: ChatKind,
+            title: Type.Union([Type.String(), Type.Null()]),
+            expiresAt: DateTime,
+          }),
+          400: ErrorBody,
+          403: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (request.principal?.via !== 'session') return reply.code(403).send(SESSION_ONLY);
+      const offer = await deps.channels.offer(hashToken(request.params.token), deps.clock.now());
+      if (offer === null) return reply.code(400).send(NO_OFFER);
+      return {
+        channel: offer.channel,
+        chatKind: offer.chatKind,
+        title: offer.title,
+        expiresAt: offer.expiresAt,
+      };
+    },
+  );
+
+  api.post(
+    '/api/channel-links/offers/:token/accept',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'Links the offered chat to the signed-in person, exactly as a redeemed code would, and uses the offer up. The chat then gets that person’s permissions, so only a signed-in session may accept. 400 `invalid_link_offer` for an unknown, used or expired offer.',
+        params: Type.Object({ token: OfferToken }),
+        response: { 200: Link, 400: ErrorBody, 403: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if (request.principal?.via !== 'session') return reply.code(403).send(SESSION_ONLY);
+      const offer = await deps.channels.acceptOffer(
+        hashToken(request.params.token),
+        request.principal.userId,
+        deps.clock.now(),
+      );
+      const link =
+        offer === null ? null : await deps.channels.getLink(offer.channel, offer.address);
+      if (link === null) return reply.code(400).send(NO_OFFER);
+      return link;
     },
   );
 
@@ -215,6 +362,10 @@ export function channelRoutes(
                 groupS: LinkGroupS,
                 closedMessages: LinkClosedMessages,
                 quiet: LinkQuiet,
+                settings: Type.Union([GroupChatSettings, Type.Null()], {
+                  description:
+                    'The settings of a group chat with every default filled (Google spec 6.6, `GET /api/channel-links/{channel}/{address}/settings`); null for a private chat.',
+                }),
               }),
             ]),
           ),
@@ -243,6 +394,7 @@ export function channelRoutes(
               link.chatKind === 'group'
                 ? { stretches: [], dangerRings: true }
                 : (quiet.get(link.userId) ?? { stretches: [], dangerRings: true }),
+            settings: link.chatKind === 'group' ? groupChatSettings(link.settings) : null,
           };
         }),
       );
@@ -279,7 +431,16 @@ export function channelRoutes(
           'token cannot move everyone’s links to another bot (spec 4.8.4b). Telegram usernames ' +
           'must also match `^[A-Za-z][A-Za-z0-9_]{3,31}$`.',
         params: Type.Object({ channel: Channel }),
-        body: Type.Object({ username: BotUsername }),
+        body: Type.Object({
+          username: BotUsername,
+          lastEventAt: Type.Optional(
+            Type.String({
+              format: 'date-time',
+              description:
+                'When the channel’s service last called the extension, such as Google’s last event to a Chat app (Google spec 6.5); only a newer time than the one stored is kept. An extension reports it at most once a minute.',
+            }),
+          ),
+        }),
         response: {
           200: Type.Object({
             outcome: Type.Unsafe<BotReportOutcome>({
@@ -300,10 +461,12 @@ export function channelRoutes(
         return reply.code(400).send({ error: rule.rule });
       }
       const principal = request.principal;
+      const { username, lastEventAt } = request.body;
       const outcome = await deps.channels.reportBot(request.params.channel, {
-        username: request.body.username,
+        username,
         reportedBy: principal?.tokenName ?? principal?.username ?? '',
         reportedAt: deps.clock.now(),
+        ...(lastEventAt === undefined ? {} : { lastEventAt: new Date(lastEventAt) }),
       });
       return { outcome };
     },
@@ -324,13 +487,21 @@ export function channelRoutes(
           200: Type.Object({
             username: Type.Union([BotUsername, Type.Null()]),
             reportedAt: Type.Union([DateTime, Type.Null()]),
+            lastEventAt: Type.Union([DateTime, Type.Null()], {
+              description:
+                'When the channel’s service last called the extension, as it reported; null before any report of it.',
+            }),
           }),
         },
       },
     },
     async (request) => {
       const bot = await deps.channels.bot(request.params.channel);
-      return { username: bot?.username ?? null, reportedAt: bot?.reportedAt ?? null };
+      return {
+        username: bot?.username ?? null,
+        reportedAt: bot?.reportedAt ?? null,
+        lastEventAt: bot?.lastEventAt ?? null,
+      };
     },
   );
 
@@ -409,6 +580,99 @@ export function channelRoutes(
     async (request, reply) => {
       await deps.channels.deleteBot(request.params.channel);
       return reply.code(204).send(null);
+    },
+  );
+
+  api.patch(
+    '/api/channel-links/:channel/:address',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'Turns notifications to a linked chat on or off (Google spec 6.1). The chat’s own person may change it, which for a group chat is the person who linked it, and so may anyone with `settings.manage`; everyone else gets 403. 404 `link_not_found` for a chat that is not linked.',
+        params: Type.Object({ channel: Channel, address: Address }),
+        body: Type.Object({ notify: Type.Boolean() }),
+        response: { 200: Link, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { channel, address } = request.params;
+      const link = await deps.channels.getLink(channel, address);
+      if (link === null) {
+        return reply.code(404).send(fail('link_not_found', 'No chat is linked at that address'));
+      }
+      if (!mayChange(request.principal, link)) {
+        return reply
+          .code(403)
+          .send(fail('missing_permission', 'Only the chat’s person or settings.manage'));
+      }
+      await deps.channels.setNotify(channel, address, request.body.notify);
+      return { ...link, notify: request.body.notify };
+    },
+  );
+
+  /** The linked group chat at the address the principal may change, or the refusal sent. */
+  async function changeableGroup(
+    request: { params: { channel: string; address: string }; principal: Principal | null },
+    reply: FastifyReply,
+  ) {
+    const link = await deps.channels.getLink(request.params.channel, request.params.address);
+    if (link === null || link.chatKind !== 'group') {
+      await reply.code(404).send(LINK_NOT_FOUND);
+      return null;
+    }
+    if (!mayChange(request.principal, link)) {
+      await reply
+        .code(403)
+        .send(fail('missing_permission', 'Only whoever linked the chat or settings.manage'));
+      return null;
+    }
+    return link;
+  }
+
+  const settingsAccess =
+    ' The person who linked the chat may read and change them from a signed-in session, and so may anyone with `settings.manage`; everyone else gets 403. 404 `link_not_found` for an address that is not a linked group chat.';
+
+  api.get(
+    '/api/channel-links/:channel/:address/settings',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description: `The settings of a linked group chat (Google spec 6.6 and 8.7), with every default filled.${settingsAccess}`,
+        params: Type.Object({ channel: Channel, address: Address }),
+        response: { 200: GroupChatSettings, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const link = await changeableGroup(request, reply);
+      if (link === null) return reply;
+      return groupChatSettings(link.settings);
+    },
+  );
+
+  api.put(
+    '/api/channel-links/:channel/:address/settings',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description: `Replaces the settings of a linked group chat; a setting left out takes its default. The answer has every default filled. 404 \`location_not_found\` for a location that does not exist.${settingsAccess}`,
+        params: Type.Object({ channel: Channel, address: Address }),
+        body: GroupChatSettingsInput,
+        response: { 200: GroupChatSettings, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const link = await changeableGroup(request, reply);
+      if (link === null) return reply;
+      const { locationId } = request.body;
+      if (typeof locationId === 'string' && (await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(fail('location_not_found', 'No such location'));
+      }
+      await deps.channels.setSettings(link.channel, link.address, request.body);
+      return groupChatSettings(request.body);
     },
   );
 

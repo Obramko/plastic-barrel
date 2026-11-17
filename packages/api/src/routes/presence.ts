@@ -12,6 +12,7 @@ import { fail } from '../errors.ts';
 import { announcePresence, presenceAndFreeAt, presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const LocationNotFound = fail('location_not_found', 'No such location');
 const UserNotFound = fail('user_not_found', 'No such user');
@@ -100,11 +101,6 @@ const SaidChangeSchema = Type.Object({
     { description: 'Who said it: the person themselves or someone who said it for them.' },
   ),
   via: Type.Union([Type.Literal('web'), Type.Literal('bot'), Type.Literal('printer'), Type.Null()]),
-});
-
-const ChatParams = Type.Object({
-  channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
-  address: Type.String({ minLength: 1, maxLength: 200 }),
 });
 
 type ChangeInput = Static<typeof ChangeBody>;
@@ -424,6 +420,7 @@ export function presenceRoutes(
           'not a linked private chat (a group is not one person), 403 when its user lacks ' +
           '`printers.operate`.',
         params: ChatParams,
+        querystring: ActorQuery,
         body: ChatChangeBody,
         response: {
           201: Type.Object({ ids: Type.Array(Type.String({ format: 'uuid' })) }),
@@ -434,27 +431,20 @@ export function presenceRoutes(
       },
     },
     async (request, reply) => {
-      const link = (await deps.channels.listLinks(request.params.channel)).find(
-        (candidate) =>
-          candidate.address === request.params.address && candidate.chatKind === 'private',
+      const user = await linkedChatUser(
+        deps,
+        request.params,
+        reply,
+        'printers.operate',
+        request.query.actor,
       );
-      const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
-      if (user === null) {
-        return reply
-          .code(404)
-          .send(fail('link_not_found', 'No private chat is linked at that address'));
-      }
-      if (!user.permissions.includes('printers.operate')) {
-        return reply
-          .code(403)
-          .send(fail('missing_permission', 'The chat’s user lacks printers.operate'));
-      }
+      if (user === null) return reply;
       const shape = shapeError(request.body);
       if (shape !== null) return reply.code(400).send(fail('invalid_request', shape));
       return record(
         request.body,
-        { id: user.id, name: user.username },
-        user.id,
+        { id: user.userId, name: user.username },
+        user.userId,
         false,
         'bot',
         reply,

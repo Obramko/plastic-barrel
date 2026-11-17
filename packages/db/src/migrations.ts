@@ -120,6 +120,7 @@ import * as m0114 from './migrations/0114-schedule-free-hours.ts';
 import * as m0115 from './migrations/0115-one-off-files.ts';
 import * as m0116 from './migrations/0116-scheduler-mode-changes.ts';
 import * as m0117 from './migrations/0117-google-identities.ts';
+import * as m0118 from './migrations/0118-channel-link-switches.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -288,6 +289,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0115-one-off-files': m0115,
   '0116-scheduler-mode-changes': m0116,
   '0117-google-identities': m0117,
+  '0118-channel-link-switches': m0118,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

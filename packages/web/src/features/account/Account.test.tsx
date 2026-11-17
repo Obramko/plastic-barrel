@@ -33,7 +33,10 @@ const chat = {
   userId: whiskers.id,
   username: 'whiskers',
   locale: 'uk',
+  chatKind: 'private',
   createdAt: '2026-10-25T09:00:00.000Z',
+  notify: true,
+  title: null,
 };
 
 interface Options {
@@ -126,6 +129,10 @@ function serve({
     if (method === 'DELETE' && path === '/api/channel-links/mine/telegram/505') {
       links = [];
       return { status: 204 };
+    }
+    if (method === 'PATCH' && path === '/api/channel-links/telegram/505') {
+      links = links.map((link) => ({ ...link, ...(body as { notify: boolean }) }));
+      return { status: 200, body: links[0] };
     }
     return { status: 404, body: { error: 'Not found' } };
   });
@@ -576,6 +583,28 @@ describe('account', () => {
       }),
     );
     await waitFor(() => expect(within(telegram).queryByText('Telegram chat 505')).toBeNull());
+  });
+
+  it('turns notifications to a linked chat off and on', async () => {
+    const fetch = serve();
+    renderAccount(fetch, 'notifications');
+    const user = userEvent.setup();
+
+    const telegram = await screen.findByRole('region', { name: 'Telegram' });
+    const toggle = await within(telegram).findByRole('switch', { name: 'Send notifications here' });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAccessibleDescription('Telegram chat 505');
+    await user.click(toggle);
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/api/channel-links/telegram/505',
+        body: { notify: false },
+      }),
+    );
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toBeChecked());
   });
 
   it('links to the bot with a QR code, then to a deep link that carries the code', async () => {

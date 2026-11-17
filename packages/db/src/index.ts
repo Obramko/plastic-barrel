@@ -36,6 +36,7 @@ export {
   ChannelRepository,
   type ChatDetails,
   type ChatKind,
+  type LinkOffer,
 } from './channels.ts';
 export {
   ColourRepository,

@@ -10,6 +10,7 @@ import { tooManyAttemptsText } from './api.ts';
 import { Brand } from './Brand.tsx';
 import { GoogleLink } from './GoogleButton.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
+import { rememberReturnPath } from './returnPath.ts';
 import {
   TooManyAttemptsError,
   useSignIn,
@@ -76,6 +77,7 @@ export function SignIn({ onKioskMode }: SignInProps) {
   const [pending, setPending] = useState(false);
   const google = useSignInProviders().data?.google === true;
   const returned = useGoogleReturn();
+  const location = useRouterState({ select: (state) => state.location });
 
   async function submit() {
     setPending(true);
@@ -141,7 +143,11 @@ export function SignIn({ onKioskMode }: SignInProps) {
           {google && (
             <>
               <OrRule />
-              <GoogleLink href="/api/auth/google/start?purpose=sign-in">
+              <GoogleLink
+                href="/api/auth/google/start?purpose=sign-in"
+                // Google brings the browser back to `/`; the page opened before comes after that.
+                onClick={() => rememberReturnPath(location.href)}
+              >
                 <Trans>Sign in with Google</Trans>
               </GoogleLink>
             </>

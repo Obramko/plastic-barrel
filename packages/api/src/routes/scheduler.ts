@@ -33,7 +33,7 @@ import {
   thumbnailsOf,
 } from '../scheduler-decisions.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
-import { ChatParams, linkedChatUser } from './channel-clear.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('shadow'), Type.Literal('on')], {
   description:
@@ -323,12 +323,19 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           ...ChatParams.properties,
           printerId: Type.String({ format: 'uuid' }),
         }),
+        querystring: ActorQuery,
         body: ConfirmBody,
         response: { 200: ConfirmAnswer, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
-      const user = await linkedChatUser(deps, request.params, reply, 'printers.operate');
+      const user = await linkedChatUser(
+        deps,
+        request.params,
+        reply,
+        'printers.operate',
+        request.query.actor,
+      );
       if (user === null) return reply;
       const save = request.body.saveCompatibility === true;
       if (save && !user.permissions.includes('filaments.map')) {

@@ -7,12 +7,8 @@ import { ClearError, type PlateClearing } from '../clearing.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, PrinterView, RepeatResult } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { keepSpoolFor, replaceSpoolFor, SpoolRefused } from './spools.ts';
-
-export const ChatParams = Type.Object({
-  channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
-  address: Type.String({ minLength: 1, maxLength: 200 }),
-});
 
 const ClearBody = Type.Object({
   outcome: Type.Union(
@@ -34,32 +30,6 @@ const ClearBody = Type.Object({
 });
 
 /**
- * The user of a linked private chat, who must hold `permission`; otherwise the refusal is sent and
- * the answer is null. A group is refused: it is not one person, and acting as whoever linked it
- * would answer for someone who did not.
- */
-export async function linkedChatUser(
-  deps: { channels: ChannelRepository; accounts: AccountRepository },
-  params: { channel: string; address: string },
-  reply: FastifyReply,
-  permission: string,
-): Promise<{ userId: string; username: string; permissions: string[] } | null> {
-  const link = (await deps.channels.listLinks(params.channel)).find(
-    (candidate) => candidate.address === params.address && candidate.chatKind === 'private',
-  );
-  const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
-  if (user === null) {
-    await reply.code(404).send(fail('link_not_found', 'No private chat is linked at that address'));
-    return null;
-  }
-  if (!user.permissions.includes(permission)) {
-    await reply.code(403).send(fail('missing_permission', `The chat’s user lacks ${permission}`));
-    return null;
-  }
-  return { userId: user.id, username: user.username, permissions: user.permissions };
-}
-
-/**
  * What a linked chat's person does on a printer's plate or spool: clear a plate with an outcome,
  * and say a spool was replaced. Both act as the person the private chat is linked to, with their
  * permissions, so a bot answers a button press for the person who pressed it.
@@ -76,10 +46,10 @@ export function channelClearRoutes(
   },
 ): void {
   const chatUser = (
-    params: { channel: string; address: string },
+    request: { params: { channel: string; address: string }; query: { actor?: string } },
     reply: FastifyReply,
     permission: string,
-  ) => linkedChatUser(deps, params, reply, permission);
+  ) => linkedChatUser(deps, request.params, reply, permission, request.query.actor);
 
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -104,6 +74,7 @@ export function channelClearRoutes(
           ...ChatParams.properties,
           runId: Type.String({ format: 'uuid' }),
         }),
+        querystring: ActorQuery,
         body: ClearBody,
         response: {
           200: Type.Object({
@@ -118,7 +89,7 @@ export function channelClearRoutes(
       },
     },
     async (request, reply) => {
-      const user = await chatUser(request.params, reply, 'printers.operate');
+      const user = await chatUser(request, reply, 'printers.operate');
       if (user === null) return reply;
       const { outcome, rejects } = request.body;
       if ((outcome === 'rejects') !== (rejects !== undefined)) {
@@ -183,6 +154,7 @@ export function channelClearRoutes(
           ...ChatParams.properties,
           printerId: Type.String({ format: 'uuid' }),
         }),
+        querystring: ActorQuery,
         response: {
           200: PrinterView,
           403: ErrorBody,
@@ -193,7 +165,7 @@ export function channelClearRoutes(
       },
     },
     async (request, reply) => {
-      const user = await chatUser(request.params, reply, 'printers.operate');
+      const user = await chatUser(request, reply, 'printers.operate');
       if (user === null) return reply;
       return replaceSpoolFor(
         deps,
@@ -219,11 +191,12 @@ export function channelClearRoutes(
           ...ChatParams.properties,
           printerId: Type.String({ format: 'uuid' }),
         }),
+        querystring: ActorQuery,
         response: { 200: PrinterView, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
-      const user = await chatUser(request.params, reply, 'printers.operate');
+      const user = await chatUser(request, reply, 'printers.operate');
       if (user === null) return reply;
       return keepSpoolFor(deps, request.params.printerId, reply);
     },

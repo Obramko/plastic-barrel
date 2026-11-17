@@ -379,8 +379,13 @@ function keyOf(address: string, locationId: string): string {
 }
 
 /** Whether the chat's user may see notifications and printers. */
+/** Whether the chat hears of visits: it has notifications on and its user may see the printers. */
 function mayHear(link: TelegramLink): boolean {
-  return link.permissions.includes(NOTIFICATIONS_VIEW) && link.permissions.includes(PRINTERS_VIEW);
+  return (
+    link.notify &&
+    link.permissions.includes(NOTIFICATIONS_VIEW) &&
+    link.permissions.includes(PRINTERS_VIEW)
+  );
 }
 
 function named(

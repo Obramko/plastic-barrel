@@ -1,7 +1,7 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
-import type { LinkCache, TelegramLink } from './links.ts';
+import { type LinkCache, pressParams, type TelegramLink } from './links.ts';
 import { type DoneWhat, doneNote, type Language, text } from './messages.ts';
 import type { NotifierOptions } from './notifier.ts';
 
@@ -305,7 +305,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       return null;
     }
     const sender =
-      ctx.chat?.type === 'private' ? chat : await deps.links.get(String(ctx.from?.id ?? ''));
+      ctx.chat?.type === 'private' ? chat : await deps.links.byActor(String(ctx.from?.id ?? ''));
     if (sender === null || sender.chatKind !== 'private') {
       await ctx.answerCallbackQuery({
         text: text(chat.language).linkYourOwnChat,
@@ -479,7 +479,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       const { response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/runs/{runId}/clear',
         {
-          params: { path: { channel: 'telegram', address: sender.address, runId } },
+          params: pressParams(chat, sender, { runId }),
           body: { outcome: 'rejects', rejects },
         },
       );
@@ -514,7 +514,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       const { data, response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/runs/{runId}/clear',
         {
-          params: { path: { channel: 'telegram', address: sender.address, runId } },
+          params: pressParams(chat, sender, { runId }),
           body: { outcome: OUTCOMES[action] },
         },
       );
@@ -544,7 +544,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     const answer = await call(async () => {
       const { response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/spool-replaced',
-        { params: { path: { channel: 'telegram', address: sender.address, printerId } } },
+        { params: pressParams(chat, sender, { printerId }) },
       );
       return { ok: response.ok, status: response.status, code: error?.code };
     });
@@ -564,7 +564,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     const answer = await call(async () => {
       const { response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/switch-off',
-        { params: { path: { channel: 'telegram', address: sender.address, printerId } } },
+        { params: pressParams(chat, sender, { printerId }) },
       );
       return { ok: response.ok, status: response.status, code: error?.code };
     });
@@ -583,7 +583,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       const { response, error } = await deps.client.PUT(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/mode',
         {
-          params: { path: { channel: 'telegram', address: sender.address, printerId } },
+          params: pressParams(chat, sender, { printerId }),
           body: { mode: 'auto' },
         },
       );
@@ -603,7 +603,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     const answer = await call(async () => {
       const { response, error } = await deps.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/spool-kept',
-        { params: { path: { channel: 'telegram', address: sender.address, printerId } } },
+        { params: pressParams(chat, sender, { printerId }) },
       );
       return { ok: response.ok, status: response.status, code: error?.code };
     });
