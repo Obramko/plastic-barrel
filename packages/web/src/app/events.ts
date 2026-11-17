@@ -419,7 +419,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         } else if (message.type === 'block_warnings') {
           queryClient.setQueryData(BLOCK_WARNINGS_KEY, message.warnings);
         } else if (message.type === 'scheduler') {
-          // The stream leaves out the likely decisions of printing printers, so all are read again.
+          // A printer's decision changed, a printing printer's likely one included; one message
+          // carries one printer, and the list is read again whole.
           void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
         } else if (message.type === 'scheduler_mode') {
           queryClient.setQueryData<SchedulerModeState>(SCHEDULER_MODE_KEY, message.state);

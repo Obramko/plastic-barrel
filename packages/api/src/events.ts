@@ -349,9 +349,14 @@ export async function registerEvents(
   /**
    * What each printer's last `scheduler` message said, so a decision run that changes nothing for
    * a printer sends nothing: its plate, order, wait reason or confirmation changed, or its start
-   * moved by five minutes or more (the decision log's rule), or it lost its decision.
+   * moved by five minutes or more (the decision log's rule), it went from a likely decision to a
+   * ready one or back, or it lost its decision. A printing printer's likely decision counts too: a
+   * presence change or a pick can move only those (F199).
    */
-  const sentDecisions = new Map<string, { logged: LoggedDecision; confirmedAt: number | null }>();
+  const sentDecisions = new Map<
+    string,
+    { logged: LoggedDecision; confirmedAt: number | null; likely: boolean }
+  >();
 
   /**
    * The printers whose decision changed since it was last sent, null for one that lost its
@@ -363,7 +368,7 @@ export async function registerEvents(
     const mode = loop.mode();
     const out = new Map<string, DecisionOut | null>();
     if (all) {
-      for (const printerId of loop.decisions().keys()) {
+      for (const printerId of new Set([...loop.decisions().keys(), ...loop.likely().keys()])) {
         const decision = await printerDecision({ ...deps, loop }, printerId);
         if (decision !== null) out.set(printerId, decision);
       }
@@ -374,20 +379,23 @@ export async function registerEvents(
     );
     const seen = new Set<string>();
     for (const printer of input?.printers ?? []) {
-      const decision = loop.decisions().get(printer.id);
+      const ready = loop.decisions().get(printer.id);
+      const decision = ready ?? loop.likely().get(printer.id);
       if (decision === undefined || input === null || mode === 'off') continue;
       seen.add(printer.id);
+      const likely = ready === undefined;
       const logged = loggedOf(printer, decision, input, mode, (at) => at.toISOString());
       const confirmedAt = reservations.get(printer.id)?.confirmedAt?.getTime() ?? null;
       const before = sentDecisions.get(printer.id);
       if (
         before !== undefined &&
         before.confirmedAt === confirmedAt &&
+        before.likely === likely &&
         sameLoggedDecision(before.logged, logged)
       ) {
         continue;
       }
-      sentDecisions.set(printer.id, { logged, confirmedAt });
+      sentDecisions.set(printer.id, { logged, confirmedAt, likely });
       out.set(printer.id, await printerDecision({ ...deps, loop }, printer.id));
     }
     for (const printerId of [...sentDecisions.keys()]) {

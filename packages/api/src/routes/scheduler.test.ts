@@ -34,6 +34,12 @@ describe('scheduler routes', () => {
     expect(saved.statusCode).toBe(200);
     await farm.t.schedulerLoop.poke({ kind: 'settings_changed' });
   };
+  let listening: string | undefined;
+  /** The address of the event stream; the app listens once for every test that needs it. */
+  const eventsBase = async () => {
+    listening ??= (await farm.t.app.listen({ port: 0, host: '127.0.0.1' })).replace('http', 'ws');
+    return listening;
+  };
   const reservation = async () =>
     (await farm.t.reservations.list()).find((candidate) => candidate.printerId === mittens.id);
   const decisionOf = async () => {
@@ -186,7 +192,7 @@ describe('scheduler routes', () => {
   });
 
   it('the event stream sends each decision on connect and again when it changes', async () => {
-    const base = (await farm.t.app.listen({ port: 0, host: '127.0.0.1' })).replace('http', 'ws');
+    const base = await eventsBase();
     const socket = new WebSocket(`${base}/api/events`, {
       headers: { cookie: `pb_session=${sessions.nala}` },
     });
@@ -303,6 +309,56 @@ describe('scheduler routes', () => {
     ]);
     expect(await reservation()).toMatchObject({ confirmedBy: 'whiskers' });
     expect((await farm.t.colours.getProfile(farm.pla))?.filamentIds).toEqual(['11']);
+  });
+
+  it('the event stream sends a printing printer’s likely decision again when presence moves it', async () => {
+    const base = await eventsBase();
+    const socket = new WebSocket(`${base}/api/events`, {
+      headers: { cookie: `pb_session=${sessions.nala}` },
+    });
+    const messages: Array<{ type: string; printerId?: string; decision?: DecisionOut | null }> = [];
+    socket.on('message', (data) => messages.push(JSON.parse(String(data))));
+    await new Promise<void>((resolve, reject) => {
+      socket.once('open', () => resolve());
+      socket.once('error', reject);
+    });
+    const likely = () =>
+      messages.flatMap((message) =>
+        message.type === 'scheduler' &&
+        message.printerId === mittens.id &&
+        message.decision?.likely === true
+          ? [message.decision]
+          : [],
+      );
+    const locationId = (await farm.t.locations.default()).id;
+    const coming = (from: string, to: string) =>
+      send('socks', 'POST', '/api/presence/changes', { kind: 'coming', locationId, from, to });
+    try {
+      // The clock stands at 03:00; the print ends about half an hour later.
+      mittens.sim.files.put('cat-toy-long.gcode', new TextEncoder().encode('G1 X1\n'));
+      mittens.sim.setFileMetadata('cat-toy-long.gcode', { estimated_time: 1800 });
+      mittens.sim.startPrint('cat-toy-long.gcode');
+      await until('the print', () => farm.t.farm.view(mittens.id)?.remainingS != null);
+      // Someone comes at 07:00 to clear it, so the printer has a likely next plate.
+      expect((await coming('2026-10-26T07:00:00Z', '2026-10-26T08:00:00Z')).statusCode).toBe(201);
+      await until('the likely decision', () => likely().length > 0);
+      const later = likely().at(-1)?.start?.plate.heatAt ?? '';
+      // Coming at 04:00 instead clears it earlier: only the likely decision changes.
+      expect((await coming('2026-10-26T04:00:00Z', '2026-10-26T05:00:00Z')).statusCode).toBe(201);
+      await until('the likely decision moved', () =>
+        likely().some((decision) => (decision.start?.plate.heatAt ?? later) < later),
+      );
+    } finally {
+      socket.close();
+      mittens.sim.finishPrint('complete');
+      await until(
+        'the plate waits',
+        () => farm.t.farm.view(mittens.id)?.state === 'awaiting_clear',
+      );
+      await send('socks', 'POST', '/api/printers/plate-cleared', {
+        printers: [{ id: mittens.id }],
+      });
+    }
   });
 
   it('while off there is nothing to decide, skip or switch', async () => {
