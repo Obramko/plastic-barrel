@@ -544,6 +544,32 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Luna's Klipper probes a bed mesh, and a cancel waits behind it (F188).
+    name: 'printer-cancel-waiting',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: async (farm) => {
+      farm.sims.Luna.beginLongCommand('BED_MESH_CALIBRATE');
+      const cancel = farm.send(
+        'operator',
+        'POST',
+        `/api/printers/${farm.printerIds.Luna}/cancel-print`,
+      );
+      await until('the cancel at Luna', () =>
+        farm.sims.Luna.received.some(({ method }) => method === 'printer.print.cancel'),
+      );
+      await farm.t.lightSchedule.advance(5_000);
+      await cancel;
+      await until('the cancel to wait', () => {
+        return farm.t.farm.view(farm.printerIds.Luna)?.queuedAction?.action === 'cancel';
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(The cancel waits|Скасування чекає)/).waitFor();
+    },
+  },
+  {
     name: 'kiosk-control',
     route: '/printers/{Ginger}',
     viewport: 'tablet',

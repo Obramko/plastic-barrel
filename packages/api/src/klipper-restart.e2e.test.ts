@@ -96,6 +96,8 @@ describe('POST /api/printers/:id/restart', { timeout: 20_000 }, () => {
     const { id } = await farm.addPrinter(`Smokey ${kind}`);
     await shutDown(id);
     await press(id, kind);
+    // The entry is written after the answer.
+    await until('the restart to finish', () => !farm.t.printStarts.holds(id));
     const entries = await farm.t.printerLog.list(id, { limit: 10 });
     expect(entries).toContainEqual(
       expect.objectContaining({ condition, subject: 'mittens', severity: 'info' }),
@@ -132,17 +134,22 @@ describe('POST /api/printers/:id/restart', { timeout: 20_000 }, () => {
     expect(restarts(sim)).toEqual([]);
   });
 
-  it('waits for a start under way with `start_in_progress`', async () => {
+  it('takes the printer from whatever holds it, and halts it (F188)', async () => {
     const { id, sim } = await farm.addPrinter('Bella');
     await shutDown(id);
-    let finish = () => {};
-    const held = farm.t.printStarts.withLock(id, () => new Promise<void>((r) => (finish = r)));
+    await until('the stop to finish', () => !farm.t.printStarts.holds(id));
+    // A holder that would wait for ever unless something halts it.
+    const held = farm.t.printStarts.withLock(
+      id,
+      ({ halt }) =>
+        new Promise<void>((_, reject) => halt.addEventListener('abort', () => reject(halt.reason))),
+    );
+
     const answer = await press(id, 'firmware');
-    finish();
-    await held;
-    expect(answer.statusCode).toBe(409);
-    expect(answer.json().code).toBe('start_in_progress');
-    expect(restarts(sim)).toEqual([]);
+
+    expect(answer.statusCode).toBe(204);
+    expect(restarts(sim)).toEqual(['printer.firmware_restart']);
+    await expect(held).rejects.toThrow('firmware_restart');
   });
 
   it('says so when the printer does not take it, and logs nothing', async () => {

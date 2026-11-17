@@ -21,10 +21,15 @@ const CONTROLLER = me({
   ],
 });
 
-function show(view: PrinterView, user: Me = CONTROLLER, onStart = vi.fn()) {
+function show(
+  view: PrinterView,
+  user: Me = CONTROLLER,
+  onStart = vi.fn(),
+  answer: (path: string) => { status: number; body?: unknown } = () => ({ status: 204 }),
+) {
   const fetch = fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
-    if (method === 'POST') return { status: 204 };
+    if (method === 'POST') return answer(path);
     return { status: 404 };
   });
   renderInApp(<PrintActions printer={view} onStart={onStart} />, { clock, fetch });
@@ -94,5 +99,71 @@ describe('PrintActions', () => {
     expect(await screen.findByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pause the print' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filament' })).not.toBeInTheDocument();
+  });
+
+  it('closes the question when the cancel waits for Klipper', async () => {
+    const waiting = {
+      status: 202,
+      body: { code: 'waiting_for_klipper', message: 'Klipper is still running a command' },
+    };
+    show(printing(), CONTROLLER, vi.fn(), () => waiting);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Cancel the print' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel the print' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('says why a pause did not go', async () => {
+    show(printing(), CONTROLLER, vi.fn(), () => ({
+      status: 409,
+      body: { code: 'action_waiting', error: 'Klipper is still running a command' },
+    }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Pause the print' }));
+    expect(
+      await screen.findByText(/Klipper is still running a command, and a pause or cancel waits/),
+    ).toBeInTheDocument();
+  });
+
+  describe('while a cancel waits for Klipper (F188)', () => {
+    const queued = () =>
+      printing({ queuedAction: { action: 'cancel', since: TEST_NOW.toISOString() } });
+
+    it('says so, keeps the stop and leaves out pause and cancel', async () => {
+      show(queued());
+      expect(
+        await screen.findByText(/The cancel waits: Klipper is still running a command/),
+      ).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Pause the print' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancel the print' })).not.toBeInTheDocument();
+    });
+
+    it('offers a firmware restart that may interrupt, after asking', async () => {
+      const { fetch } = show(queued());
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Restart firmware' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Restart firmware on Mittens?' });
+      expect(dialog).toHaveTextContent('The print is lost');
+      expect(posts(fetch, `/api/printers/${ID}/restart`)).toEqual([]);
+      await user.click(within(dialog).getByRole('button', { name: 'Restart firmware' }));
+      await waitFor(() =>
+        expect(posts(fetch, `/api/printers/${ID}/restart`).map((call) => call.body)).toEqual([
+          { kind: 'firmware', interrupt: true },
+        ]),
+      );
+    });
+
+    it('offers no restart on a kiosk, which may stop but not restart', async () => {
+      show(queued(), { ...CONTROLLER, kiosk: { kind: 'touch', screenName: 'Hall' } } as Me);
+      expect(await screen.findByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Restart firmware' })).not.toBeInTheDocument();
+    });
+
+    it('offers no restart to someone who may not operate the printer', async () => {
+      show(queued(), me({ permissions: ['printers.view', 'prints.cancel'] }));
+      expect(await screen.findByText(/The cancel waits/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Restart firmware' })).not.toBeInTheDocument();
+    });
   });
 });

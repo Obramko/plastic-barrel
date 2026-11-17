@@ -129,6 +129,12 @@ export interface SpoolRunoutView {
   tool: number | null;
 }
 
+/** A person's command that waits for Klipper; see `PrinterView.queuedAction`. */
+export interface QueuedAction {
+  action: 'pause' | 'cancel';
+  since: Date;
+}
+
 /** Everything a client needs to show one printer. Contains no secrets. */
 export interface PrinterView {
   id: string;
@@ -191,6 +197,13 @@ export interface PrinterView {
    * 4.8.7); any other wait counts from when the manager started after a restart.
    */
   waitingSince: Date | null;
+  /**
+   * A person's pause or cancel that Klipper has not answered after a few seconds, with when it was
+   * sent: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends
+   * (F188). The emergency stop and a firmware restart still go at once. Null or missing when nothing
+   * waits.
+   */
+  queuedAction?: QueuedAction | null;
   /**
    * Who switched the printer to manual by acting on it from the farm, how and when (printer control
    * spec 3.2); null or missing while it is not in manual that way.

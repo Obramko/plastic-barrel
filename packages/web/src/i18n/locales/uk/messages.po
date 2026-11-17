@@ -3222,6 +3222,14 @@ msgstr "Архівована плита не друкується."
 msgid "An archived product or part cannot go in a new order."
 msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
 
+#: src/app/api.ts
+msgid "An emergency stop or a restart is finishing on this printer. Try again in a moment."
+msgstr "На цьому принтері ще завершується аварійна зупинка чи перезапуск. Спробуйте за мить."
+
+#: src/features/control/refusals.ts
+msgid "An emergency stop or a restart is finishing. The controls come back in a moment."
+msgstr "Аварійна зупинка чи перезапуск ще завершується. Керування повернеться за мить."
+
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "An empty field follows the farm."
 msgstr "Порожнє поле бере значення ферми."
@@ -3297,6 +3305,14 @@ msgstr "Анімації"
 #: src/features/schedule/QuickChange.tsx
 msgid "Announce"
 msgstr "Оголосити"
+
+#: src/features/control/refusals.ts
+msgid "Another action is under way on this printer. The controls wait until it is done."
+msgstr "На цьому принтері ще виконується інша дія. Керування чекає, доки вона завершиться."
+
+#: src/app/api.ts
+msgid "Another action is under way on this printer. Try again when it is done."
+msgstr "На цьому принтері ще виконується інша дія. Спробуйте, коли вона завершиться."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
@@ -8758,6 +8774,22 @@ msgstr "Klipper вимкнений."
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
 msgstr "Klipper запускається"
+
+#: src/features/control/refusals.ts
+msgid "Klipper is still running a command, and a pause or cancel waits for it. The controls wait until it ends."
+msgstr "Klipper ще виконує команду, і пауза чи скасування чекає на неї. Керування чекає, доки вона завершиться."
+
+#: src/app/api.ts
+msgid "Klipper is still running a command, and a pause or cancel waits for it. The emergency stop still works."
+msgstr "Klipper ще виконує команду, і пауза чи скасування чекає на неї. Аварійна зупинка працює й зараз."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. The print is lost, and the printer then waits for a check."
+msgstr "Klipper ще виконує команду. Плати керування принтера перезавантажаться й одразу її зупинять, і Klipper запуститься знову. Друк буде втрачено, а принтер потім чекатиме перевірки."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. This does not mark the printer as checked."
+msgstr "Klipper ще виконує команду. Плати керування принтера перезавантажаться й одразу її зупинять, і Klipper запуститься знову. Це не позначає принтер перевіреним."
 
 #: src/features/settings/lightTexts.ts
 msgid "Klipper LED"
@@ -16809,6 +16841,10 @@ msgstr "Світло камери втратило зв’язок із цією
 msgid "The cameras are hidden in the printer settings."
 msgstr "Камери приховано в налаштуваннях принтера."
 
+#: src/features/control/PrintActions.tsx
+msgid "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
+msgstr "Скасування чекає: Klipper ще виконує команду, наприклад карту столу, і скасує друк, коли вона завершиться."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The change is kept here until you press Save under My week."
 msgstr "Зміна тримається тут, доки ви не натиснете «Зберегти» біля «Мій тиждень»."
@@ -17577,6 +17613,10 @@ msgstr "Деталей має бути стільки, скільки дає о�
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "Пароль передається відкритим текстом: адреса починається з http:// і веде за межі вашої мережі. Використовуйте https://, якщо Spoolman його підтримує."
+
+#: src/features/control/PrintActions.tsx
+msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
+msgstr "Пауза чекає: Klipper ще виконує команду, наприклад карту столу, і призупинить друк, коли вона завершиться."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
@@ -19487,6 +19527,10 @@ msgstr "До"
 #: src/features/printer/PrinterSettings.tsx
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "Щоб видалити принтер назовсім, спершу заархівуйте його. Кнопка видалення є на його сторінці в архіві."
+
+#: src/features/control/PrintActions.tsx
+msgid "To stop the printer now, use the emergency stop or restart its firmware."
+msgstr "Щоб зупинити принтер зараз, скористайтеся аварійною зупинкою або перезапустіть прошивку."
 
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "To the printer"

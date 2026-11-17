@@ -63,7 +63,28 @@ export interface StartRequest {
   replacedSpools?: string[];
 }
 
-export type StartConflictCode = 'start_in_progress' | 'too_late' | 'not_found' | 'not_unclear';
+export type StartConflictCode =
+  | 'start_in_progress'
+  | 'action_in_progress'
+  | 'action_waiting'
+  | 'stop_in_progress'
+  | 'too_late'
+  | 'not_found'
+  | 'not_unclear';
+
+/**
+ * Who holds a printer's lock: a print start, a person's action on the printer, or the bookkeeping
+ * after an emergency stop or a restart, which take the printer from any other holder (F188).
+ */
+export type LockHolder = 'start' | 'action' | 'stop' | 'restart';
+
+/** What the work under a printer's lock is given. */
+export interface PrinterLock {
+  /** Aborted when an emergency stop or a restart takes the printer: the work stops waiting. */
+  readonly halt: AbortSignal;
+  /** Says that the work waits for Klipper, so whoever meets the lock is told so. */
+  waiting(): void;
+}
 
 /** A start or its follow-up cannot be done now; the code says why. */
 export class StartConflict extends Error {
@@ -78,6 +99,18 @@ export class StartConflict extends Error {
 
 /** The reason of a run an emergency stop ended. */
 const EMERGENCY_STOP = 'emergency_stop';
+
+/** Why a start or an action ended when the server stopped. */
+const MANAGER_STOPPED = 'the manager stopped';
+
+/** The reason of a run a firmware restart of a running Klipper ended. */
+const FIRMWARE_RESTART = 'firmware_restart';
+
+/**
+ * How long an emergency stop or a restart lets the holder it took the printer from wind down before
+ * it writes down what it cut off. Holders stop at the halt, so this only bounds a holder that hangs.
+ */
+const TAKE_OVER_WAIT_MS = 10_000;
 
 /** A person cancelled the start (spec 5.7). */
 class StartCancelled extends Error {}
@@ -105,6 +138,27 @@ export interface ScheduledStartRequest {
   check(step: ScheduledStep): Promise<void>;
   /** Called once the printer acknowledged the pre-heat. */
   preheatSent(): Promise<void>;
+}
+
+/**
+ * Settles as `work` does, or rejects with the halt's reason as soon as an emergency stop or a
+ * restart takes the printer: the command may still be queued in Klipper, but nobody waits for it.
+ */
+export function untilHalted<T>(work: Promise<T>, halt: AbortSignal): Promise<T> {
+  if (halt.aborted) return Promise.reject(halt.reason);
+  return new Promise((resolve, reject) => {
+    const onHalt = () => reject(halt.reason);
+    halt.addEventListener('abort', onHalt, { once: true });
+    work.then(resolve, reject).finally(() => halt.removeEventListener('abort', onHalt));
+  });
+}
+
+/** Whether the printer took a command; its failure is the caller's to answer. */
+function tookIt(sent: Promise<void>): Promise<boolean> {
+  return sent.then(
+    () => true,
+    () => false,
+  );
 }
 
 /** The bed did not reach its temperature in time; the message is the run's reason. */
@@ -138,11 +192,17 @@ interface Printed {
   upload: PlateUpload | null;
 }
 
-/** One start under way: what cancels it and what it holds. */
+/** One holder of a printer's lock, mostly a start under way: what cancels it and what it holds. */
 interface OpenStart {
+  holder: LockHolder;
+  /** Whether the holder waits for Klipper; see `PrinterLock.waiting`. */
+  waiting: boolean;
   runId: string | null;
   control: AbortController;
-  /** Aborted by an emergency stop, which also ends the wait for the printer to report the print. */
+  /**
+   * Aborted by an emergency stop or a restart, which also ends the wait for the printer to report
+   * the print, or for Klipper to answer a person's action.
+   */
   halt: AbortController;
   claim: PowerClaim | null;
   finished: Promise<void>;
@@ -197,21 +257,47 @@ export class PrinterStarts {
     return this.#open.has(printerId);
   }
 
-  /** Holds the printer's lock while `work` runs; a second holder is refused, not queued. */
-  async withLock<T>(printerId: string, work: () => Promise<T>): Promise<T> {
-    if (this.#open.has(printerId)) {
-      throw new StartConflict('start_in_progress', 'A start is under way on this printer');
+  /** Why the lock refuses another holder now, or null while it is free. */
+  conflict(printerId: string): StartConflict | null {
+    const open = this.#open.get(printerId);
+    if (open === undefined) return null;
+    if (open.holder === 'start') {
+      return new StartConflict('start_in_progress', 'A start is under way on this printer');
     }
-    const open: OpenStart = {
-      runId: null,
-      control: new AbortController(),
-      halt: new AbortController(),
-      claim: null,
-      finished: Promise.resolve(),
-      scheduled: false,
-    };
+    if (open.holder === 'action') {
+      return open.waiting
+        ? new StartConflict(
+            'action_waiting',
+            'Klipper is still running a command, and an action waits for it',
+          )
+        : new StartConflict('action_in_progress', 'Another action is under way on this printer');
+    }
+    return new StartConflict(
+      'stop_in_progress',
+      'An emergency stop or a restart is under way on this printer',
+    );
+  }
+
+  /**
+   * Holds the printer's lock while `work` runs; a second holder is refused, not queued. An emergency
+   * stop or a restart may take the printer meanwhile: `lock.halt` then aborts, and `work` should
+   * stop waiting for the printer.
+   */
+  async withLock<T>(
+    printerId: string,
+    work: (lock: PrinterLock) => Promise<T>,
+    holder: LockHolder = 'start',
+  ): Promise<T> {
+    const conflict = this.conflict(printerId);
+    if (conflict !== null) throw conflict;
+    const open = this.#newOpen(holder);
     this.#open.set(printerId, open);
-    const running = work();
+    const running = work({
+      halt: open.halt.signal,
+      waiting: () => {
+        open.waiting = true;
+      },
+    });
     open.finished = running.then(
       () => {},
       () => {},
@@ -219,8 +305,68 @@ export class PrinterStarts {
     try {
       return await running;
     } finally {
-      this.#open.delete(printerId);
-      await this.#deps.farm.noteStart(printerId, null);
+      await this.#release(printerId, open);
+    }
+  }
+
+  #newOpen(holder: LockHolder): OpenStart {
+    return {
+      holder,
+      waiting: false,
+      runId: null,
+      control: new AbortController(),
+      halt: new AbortController(),
+      claim: null,
+      finished: Promise.resolve(),
+      scheduled: false,
+    };
+  }
+
+  /** Lets go of the lock, unless an emergency stop or a restart took it in the meantime. */
+  async #release(printerId: string, open: OpenStart): Promise<void> {
+    if (this.#open.get(printerId) !== open) return;
+    this.#open.delete(printerId);
+    await this.#deps.farm.noteStart(printerId, null);
+  }
+
+  /**
+   * Takes the printer from whoever holds it, at once: the holder is halted with `reason`, and the
+   * lock passes to `holder` until `after` has run. `after` gets the holder it took over from, which
+   * it may wait for with `#woundDown`. A failure in `after` is only logged.
+   */
+  #takeOver(
+    printerId: string,
+    holder: 'stop' | 'restart',
+    reason: StartCancelled,
+    after: (previous: OpenStart | undefined) => Promise<void>,
+  ): void {
+    const previous = this.#open.get(printerId);
+    previous?.halt.abort(reason);
+    previous?.control.abort(reason);
+    const open = this.#newOpen(holder);
+    this.#open.set(printerId, open);
+    open.finished = (async () => {
+      try {
+        await after(previous);
+      } catch (failure) {
+        this.#deps.onHookError(failure, 'print-start');
+      } finally {
+        await this.#release(printerId, open);
+      }
+    })();
+  }
+
+  /** Waits for a holder that was taken over to wind down, but never longer than a hang allows. */
+  async #woundDown(previous: OpenStart | undefined): Promise<void> {
+    if (previous === undefined) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, TAKE_OVER_WAIT_MS);
+    });
+    try {
+      await Promise.race([previous.finished, late]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -326,35 +472,29 @@ export class PrinterStarts {
   }
 
   /**
-   * Halts the printer, then ends what that cut off: a start under way is cancelled and gives its
-   * power slot back, a run the printer had is an error and lands no parts. Rejects only when the
-   * printer did not take it; a start not yet at the printer is cancelled even then, since a person
-   * wanted it to stop.
+   * Halts the printer, and resolves as soon as the printer took the stop: nothing that holds the
+   * printer delays it (F188). Whoever held the printer is halted; a start under way is cancelled and
+   * gives its power slot back. After the answer the stop ends what it cut off: a run the printer had
+   * is an error and lands no parts, and the printer needs a check. No new start or action goes
+   * until that is done. Rejects only when the printer did not take the stop; a start not yet at the
+   * printer is cancelled even then, since a person wanted it to stop.
    */
   async emergencyStop(printerId: string, by: string | null): Promise<void> {
     const adapter = this.#deps.farm.adapter(printerId);
     if (adapter?.emergencyStop === undefined) throw new Error('This printer has no emergency stop');
     const sent = adapter.emergencyStop();
-    const open = this.#open.get(printerId);
-    // No new start until the stop has ended what it cut off.
-    if (open === undefined)
-      return this.withLock(printerId, () => this.#afterStop(printerId, sent, by));
-    // Before the answer: the news of the shutdown may come first, and would read as a failed start.
-    const cancelled = new StartCancelled(EMERGENCY_STOP);
-    open.halt.abort(cancelled);
-    open.control.abort(cancelled);
-    await this.#afterStop(printerId, sent, by, open);
+    // Halt the holder before the answer: the news of the shutdown may come first, and would read as
+    // a failed start.
+    this.#takeOver(printerId, 'stop', new StartCancelled(EMERGENCY_STOP), async (previous) => {
+      if (!(await tookIt(sent))) return;
+      await this.#afterStop(printerId, by, previous);
+    });
+    await sent;
   }
 
   /** Once the printer took the stop it has stopped, so a failure from here on is only logged. */
-  async #afterStop(
-    printerId: string,
-    sent: Promise<void>,
-    by: string | null,
-    open?: OpenStart,
-  ): Promise<void> {
+  async #afterStop(printerId: string, by: string | null, previous?: OpenStart): Promise<void> {
     const { farm, printerLog, clock, dispatcher, onHookError } = this.#deps;
-    await sent;
     const note = (failure: unknown) => onHookError(failure, 'print-start');
     if (farm.view(printerId)?.mode !== 'out_of_service') {
       await farm.latchNeedsCheck(printerId, 'emergency_stop').catch(note);
@@ -362,26 +502,45 @@ export class PrinterStarts {
     await printerLog
       .addEvent(printerId, { condition: 'emergency_stop', subject: by }, clock.now())
       .catch(note);
-    await open?.finished;
+    await this.#woundDown(previous);
     await dispatcher.endRun(printerId, 'error', EMERGENCY_STOP).catch(note);
   }
 
   /**
-   * Restarts a stopped Klipper and logs who asked. A check the printer latched stays: a person still
-   * looks it over. Rejects when the printer did not take it, or with `StartConflict` while a start
-   * holds the printer.
+   * Restarts Klipper and logs who asked, and resolves as soon as the printer took it: nothing that
+   * holds the printer refuses or delays it (F188). A restart goes to a Klipper in `shutdown` or
+   * `error`; a firmware restart with `interrupt` also to one that runs, which ends what it does: a
+   * start under way is cancelled, a print is an error, and the printer needs a check. A check the
+   * printer latched stays: a person still looks it over. Rejects when the printer did not take it.
    */
-  async restart(printerId: string, kind: KlipperRestartKind, by: string | null): Promise<void> {
-    const { farm, printerLog, clock, onHookError } = this.#deps;
+  async restart(
+    printerId: string,
+    kind: KlipperRestartKind,
+    by: string | null,
+    interrupt = false,
+  ): Promise<void> {
+    const { farm, printerLog, clock, dispatcher, onHookError } = this.#deps;
     const adapter = farm.adapter(printerId);
     if (adapter?.restart === undefined) throw new Error('This printer has no restart');
     const condition = kind === 'firmware' ? 'firmware_restart' : 'klipper_restart';
-    await this.withLock(printerId, async () => {
-      await adapter.restart?.(kind);
-      await printerLog
-        .addEvent(printerId, { condition, subject: by }, clock.now())
-        .catch((failure: unknown) => onHookError(failure, 'print-start'));
+    const view = farm.view(printerId);
+    const running = view?.snapshot.klippy === 'ready' || view?.snapshot.klippy === 'startup';
+    const job = view?.snapshot.job.state;
+    const printing = running && (job === 'printing' || job === 'paused');
+    const sent = adapter.restart(kind, { interrupt });
+    this.#takeOver(printerId, 'restart', new StartCancelled(condition), async (previous) => {
+      if (!(await tookIt(sent))) return;
+      const note = (failure: unknown) => onHookError(failure, 'print-start');
+      await printerLog.addEvent(printerId, { condition, subject: by }, clock.now()).catch(note);
+      await this.#woundDown(previous);
+      // A start the restart cancelled has ended its run itself; a print is cut off here.
+      if (!printing) return;
+      if (farm.view(printerId)?.mode !== 'out_of_service') {
+        await farm.latchNeedsCheck(printerId, 'print_failed').catch(note);
+      }
+      await dispatcher.endRun(printerId, 'error', FIRMWARE_RESTART).catch(note);
     });
+    await sent;
   }
 
   /**
@@ -390,12 +549,16 @@ export class PrinterStarts {
    */
   heatersOff(printerId: string, by: string | null, actor: HeaterActor): Promise<void> {
     const { dispatcher, printerLog, clock, onHookError } = this.#deps;
-    return this.withLock(printerId, async () => {
-      await dispatcher.everyHeaterOff(printerId, actor);
-      await printerLog
-        .addEvent(printerId, { condition: 'heaters_off', subject: by }, clock.now())
-        .catch((failure: unknown) => onHookError(failure, 'print-start'));
-    });
+    return this.withLock(
+      printerId,
+      async ({ halt }) => {
+        await untilHalted(dispatcher.everyHeaterOff(printerId, actor), halt);
+        await printerLog
+          .addEvent(printerId, { condition: 'heaters_off', subject: by }, clock.now())
+          .catch((failure: unknown) => onHookError(failure, 'print-start'));
+      },
+      'action',
+    );
   }
 
   /** A person's answer to an unclear start (M2b plan R11). */
@@ -418,11 +581,18 @@ export class PrinterStarts {
     await callSafely(hooks.runChanged, { runId, printerId: run.printerId }, onHookError);
   }
 
-  /** Cancels what is under way; a shutdown leaves the rest to the next start (M2b plan R10). */
+  /**
+   * Cancels what is under way; a shutdown leaves the rest to the next start (M2b plan R10). An
+   * action that waits for Klipper stops waiting, or the shutdown would wait with it (F188).
+   */
   async stop(): Promise<void> {
     const open = [...this.#open.values()];
-    for (const start of open) start.control.abort(new StartCancelled('the manager stopped'));
-    await Promise.all(open.map((start) => start.finished));
+    for (const holder of open) {
+      const stopped = new StartCancelled(MANAGER_STOPPED);
+      if (holder.holder !== 'start') holder.halt.abort(stopped);
+      holder.control.abort(stopped);
+    }
+    await Promise.all(open.map((holder) => holder.finished));
   }
 
   async #printed(target: StartTarget): Promise<Printed> {

@@ -61,6 +61,7 @@ import {
   type PrinterPlace,
   type PrinterPower,
   type PrinterView,
+  type QueuedAction,
   type SpoolQuestion,
   type UploadNotice,
 } from './hooks.ts';
@@ -436,6 +437,8 @@ interface Entry {
   leftOnSince: Date | null;
   /** When the print of a start under way should end, until the printer reports its own estimate. */
   startEndsAt: Date | null;
+  /** See `PrinterView.queuedAction`; in memory only. */
+  queuedAction: QueuedAction | null;
   /** The print time from history of the plate version the printer's open run prints; see `notePrintTime`. */
   printTimeS: number | null;
   /** When the spool runs out, as last estimated; see `noteSpoolRunout`. */
@@ -850,6 +853,16 @@ export class FarmRuntime {
     if (entry === undefined || entry.startEndsAt === endsAt) return;
     await this.#enqueue(entry, async () => {
       entry.startEndsAt = endsAt;
+      await this.#publish(entry);
+    });
+  }
+
+  /** Records a person's pause or cancel that waits for Klipper, null once it went or gave up. */
+  async noteQueuedAction(id: string, queued: QueuedAction | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined || entry.queuedAction === queued) return;
+    await this.#enqueue(entry, async () => {
+      entry.queuedAction = queued;
       await this.#publish(entry);
     });
   }
@@ -2291,6 +2304,7 @@ export class FarmRuntime {
       unreachableSince: null,
       leftOnSince: null,
       startEndsAt: null,
+      queuedAction: null,
       printTimeS: null,
       spoolRunout: null,
       sightLost,
@@ -2936,6 +2950,7 @@ export class FarmRuntime {
         remainingS === null ? null : now + remainingS * 1000,
       ),
       waitingSince: entry.waitingSince,
+      queuedAction: entry.queuedAction,
       manualBy: manualByOf(entry.runtime),
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,

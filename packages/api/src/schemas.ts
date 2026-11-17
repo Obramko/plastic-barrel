@@ -785,6 +785,20 @@ export const PrinterView = Type.Object({
     ),
   ),
   waitingSince: Nullable(DateTime),
+  queuedAction: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          action: Type.Union([Type.Literal('pause'), Type.Literal('cancel')]),
+          since: DateTime,
+        },
+        {
+          description:
+            'A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits.',
+        },
+      ),
+    ),
+  ),
   manualBy: Type.Optional(
     Nullable(
       Type.Object(

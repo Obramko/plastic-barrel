@@ -19,15 +19,18 @@ function RestartButton({
   printer,
   kind,
   size = 'md',
+  interrupt = false,
   onAsking,
-}: RestartProps & { kind: KlipperRestartKind }) {
+}: RestartProps & { kind: KlipperRestartKind; interrupt?: boolean }) {
   const { t } = useLingui();
   const api = useApi();
   const [asking, setAsking] = useState(false);
   const firmware = kind === 'firmware';
+  const job = printer.snapshot.job.state;
+  const printLost = interrupt && (job === 'printing' || job === 'paused');
 
   // The question goes away by itself when Klipper comes back some other way.
-  const questionOpen = asking && restartRefusal(printer.snapshot) === null;
+  const questionOpen = asking && restartRefusal(printer.snapshot, { kind, interrupt }) === null;
   useEffect(() => {
     if (!questionOpen) setAsking(false);
     onAsking?.(questionOpen);
@@ -37,7 +40,7 @@ function RestartButton({
   async function restart(): Promise<string | null> {
     const { response, error } = await api.POST('/api/printers/{id}/restart', {
       params: { path: { id: printer.id } },
-      body: { kind },
+      body: interrupt ? { kind, interrupt } : { kind },
     });
     if (response.ok || error?.code === 'not_shut_down') return null;
     return errorMessage(error) ?? t`The server did not answer. Try again in a moment.`;
@@ -46,7 +49,11 @@ function RestartButton({
   const label = firmware ? t`Restart firmware` : t`Restart Klipper`;
   return (
     <>
-      <Button variant={firmware ? 'brass' : 'plain'} size={size} onPress={() => setAsking(true)}>
+      <Button
+        variant={firmware && !interrupt ? 'brass' : 'plain'}
+        size={size}
+        onPress={() => setAsking(true)}
+      >
         <Restart size={size === 'lg' ? 20 : 16} aria-hidden="true" />
         {label}
       </Button>
@@ -60,10 +67,22 @@ function RestartButton({
         onClose={() => setAsking(false)}
         confirmLabel={label}
         confirmIcon={Restart}
-        tone="brass"
+        tone={interrupt ? 'danger' : 'brass'}
         onConfirm={restart}
       >
-        {firmware ? (
+        {interrupt ? (
+          printLost ? (
+            <Trans>
+              Klipper is still running a command. The printer’s boards reset and stop it at once,
+              and Klipper starts again. The print is lost, and the printer then waits for a check.
+            </Trans>
+          ) : (
+            <Trans>
+              Klipper is still running a command. The printer’s boards reset and stop it at once,
+              and Klipper starts again. This does not mark the printer as checked.
+            </Trans>
+          )
+        ) : firmware ? (
           <Trans>
             The printer’s boards reset and Klipper starts again. This does not mark the printer as
             checked.
@@ -76,6 +95,22 @@ function RestartButton({
         )}
       </ConfirmDialog>
     </>
+  );
+}
+
+/**
+ * A firmware restart for a printer whose Klipper runs but is stuck in a command, such as a bed mesh
+ * that a cancel waits behind (F188). It ends whatever the printer does, so it asks first and says
+ * when a print is lost. Only for who may operate the printer, never on a kiosk, and only while the
+ * printer can take it.
+ */
+export function InterruptingRestart({ printer, size = 'md', onAsking }: RestartProps) {
+  const me = useMe().data;
+  // A kiosk may stop a printer but never restart it.
+  if (me == null || me.kiosk != null || !can(me, 'printers.operate')) return null;
+  if (restartRefusal(printer.snapshot, { kind: 'firmware', interrupt: true }) !== null) return null;
+  return (
+    <RestartButton printer={printer} kind="firmware" size={size} interrupt onAsking={onAsking} />
   );
 }
 

@@ -167,6 +167,14 @@ function heaterId(objectName: string): string {
   return objectName.replace(/^heater_generic /, '');
 }
 
+/** The methods Klipper runs through its G-code queue, which wait behind a long command. */
+const QUEUED_BEHIND_GCODE: ReadonlySet<string> = new Set([
+  'printer.print.cancel',
+  'printer.print.pause',
+  'printer.print.resume',
+  'printer.gcode.script',
+]);
+
 const METHODS = new Set([
   'server.connection.identify',
   'server.info',
@@ -550,6 +558,12 @@ export class MoonrakerSim {
   /** The boards stay shut down through a restart of Klipper alone. */
   #boardsShutDown = false;
   #restart: { firmware: boolean; elapsedS: number } | null = null;
+  /**
+   * A long G-code command under way, such as `BED_MESH_CALIBRATE` from a start macro, with the
+   * requests that wait behind it in Klipper's G-code queue; null when none.
+   */
+  #long: { name: string; waiting: Array<{ run(): void; drop(error: RpcError): void }> } | null =
+    null;
   /** Every line sent through `printer.gcode.script`, in order. */
   readonly sentScripts: string[] = [];
   /** The bed's height over each screw of `[screws_tilt_adjust]`, in mm, as the probe finds it. */
@@ -650,6 +664,11 @@ export class MoonrakerSim {
     this.#stateMessage = message ?? (state === 'ready' ? 'Printer is ready' : `Klipper ${state}`);
     this.#objects.webhooks = { state, state_message: this.#stateMessage };
     if (state === 'disconnected') {
+      const long = this.#long;
+      this.#long = null;
+      for (const request of long?.waiting ?? []) {
+        request.drop(new RpcError(503, 'Klippy Disconnected'));
+      }
       for (const connection of this.#connections) connection.subscription = null;
       this.#broadcast('notify_klippy_disconnected', []);
     } else if (state === 'shutdown') {
@@ -1301,6 +1320,29 @@ export class MoonrakerSim {
     this.#delays.set(method, ms);
   }
 
+  /**
+   * Starts a long G-code command, such as the bed mesh a start macro probes. Until
+   * `finishLongCommand`, every request that goes through Klipper's G-code queue (a cancel, a pause,
+   * a resume, a script) waits behind it, as in Klipper. An emergency stop goes out at once and leaves
+   * them waiting with no answer, as the farm's printer did on 17.11; a restart takes Klipper away,
+   * and then Moonraker fails them with `Klippy Disconnected`.
+   */
+  beginLongCommand(name = 'BED_MESH_CALIBRATE'): void {
+    this.#long = { name, waiting: [] };
+  }
+
+  /** Ends the long command; what waited behind it runs in order. */
+  finishLongCommand(): void {
+    const long = this.#long;
+    this.#long = null;
+    for (const request of long?.waiting ?? []) request.run();
+  }
+
+  /** The long command under way, or null. */
+  get longCommand(): string | null {
+    return this.#long?.name ?? null;
+  }
+
   /** Stops answering one method, as an overloaded or wedged host would. */
   ignore(method: string): void {
     this.#ignored.add(method);
@@ -1447,6 +1489,21 @@ export class MoonrakerSim {
     }
     if (this.#apiKey !== null && !connection.authorized) {
       throw new RpcError(401, 'Unauthorized');
+    }
+    const long = this.#long;
+    if (long !== null && QUEUED_BEHIND_GCODE.has(method)) {
+      return new Promise((resolve, reject) => {
+        long.waiting.push({
+          run: () => {
+            try {
+              resolve(this.#handle(connection, method, params));
+            } catch (error) {
+              reject(error);
+            }
+          },
+          drop: reject,
+        });
+      });
     }
     switch (method) {
       case 'server.info':

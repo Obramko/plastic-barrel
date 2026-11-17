@@ -63,6 +63,10 @@ Klipper stopped with an error, with **Restart firmware** (and **Restart Klipper*
 Restarting does not mark the printer as checked: look it over and press **Checked, ready to run**
 afterwards. The kiosk cannot restart Klipper.
 
+The restart goes at once, even while a cancel or another action still waits for the printer. A firmware
+restart also helps a Klipper that runs but is stuck in a command; see [When Klipper is
+busy](printer-control.md#when-klipper-is-busy).
+
 ## Next
 
 [Confirm a start](confirm-starts.md).

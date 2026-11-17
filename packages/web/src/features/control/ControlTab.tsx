@@ -29,6 +29,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { GaugeRing, HeaterGauge } from '../printer/HeaterGauge.tsx';
 import { useHeaterName } from '../printer/heaterName.ts';
+import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
 import { ColdPullDialog } from './ColdPullDialog.tsx';
 import { type FilamentAction, FilamentDialog } from './FilamentDialog.tsx';
 import {
@@ -967,7 +968,8 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
   const whole = data.actions.set_heater ?? null;
   // A screw measurement holds the printer for minutes, so the tab says that rather than a start.
   const wholeText =
-    whole === 'start_in_progress' && data.screwsTilt?.run != null
+    (whole === 'start_in_progress' || whole === 'action_in_progress') &&
+    data.screwsTilt?.run != null
       ? t`The printer is measuring its bed screws. The controls wait until it is done.`
       : whole !== null && PRINTER_REFUSALS.has(whole)
         ? printerRefusalText(whole)
@@ -995,6 +997,11 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
   return (
     <div className="flex flex-col gap-6">
       {wholeText !== null && <Alert tone="warning">{wholeText}</Alert>}
+      {whole === 'action_in_progress' && (
+        <div>
+          <InterruptingRestart printer={printer} />
+        </div>
+      )}
       {wholeText === null && printer.mode === 'auto' && idle && (
         <Alert tone="info">
           <Trans>

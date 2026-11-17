@@ -21,10 +21,28 @@ Under the printer's name sit its actions as icons; hover or long-press one to se
   starts on it (see [Check a printer](checks.md)).
 - **Filament** (a spool) opens **Load filament…** and **Unload filament…**. While the printer prints, both
   are greyed with the reason.
-- **Emergency stop** (a red octagon) stands apart at the right. It asks once, as before.
+- **Emergency stop** (a red octagon) stands apart at the right. It asks once, as before. It reaches the
+  printer at once, whatever else the printer or the manager is doing, and answers as soon as the printer
+  has stopped.
 
 On a phone the icons sit on one row with the stop at the right edge, and the mode switch takes the width
 under them.
+
+### When Klipper is busy
+
+Klipper takes a pause or a cancel only after the command it is running. At the start of a print that can
+be a bed mesh, which takes minutes. When the printer has not answered within five seconds, the question
+closes and the page says that the cancel waits: Klipper cancels when the command ends. Pause and cancel
+are gone from the row until then.
+
+![Luna's page on a phone: the cancel waits while Klipper is still running a command, with the emergency stop and Restart firmware](../../screenshots/en/printer-cancel-waiting.png)
+
+If the printer must stop now, use **Emergency stop**, or **Restart firmware**. The restart asks first and
+says that the print is lost: it resets the printer's boards and ends whatever they run, and the printer
+then needs a check. Neither waits for the cancel. The kiosk shows the stop but not the restart.
+
+Another action, such as a bed mesh from the **Control** tab, holds the printer the same way: the tab says
+so at the top and offers **Restart firmware** under it.
 
 ## The Control tab
 

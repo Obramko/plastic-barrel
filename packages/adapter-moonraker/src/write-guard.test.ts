@@ -347,6 +347,27 @@ describe('restarting Klipper', () => {
     },
   );
 
+  it('a firmware restart may interrupt a Klipper that runs when a person said so', () => {
+    for (const klippy of ['ready', 'startup'] as const) {
+      expect(() =>
+        guard.rpc('printer.firmware_restart', {}, { ...tiger, klippy, interrupt: true }),
+      ).not.toThrow();
+    }
+    expect(() =>
+      guard.rpc(
+        'printer.firmware_restart',
+        {},
+        { ...tiger, klippy: 'disconnected', interrupt: true },
+      ),
+    ).toThrow(WriteRefusedError);
+  });
+
+  it('a Klipper restart never interrupts a Klipper that runs', () => {
+    expect(() =>
+      guard.rpc('printer.restart', {}, { ...tiger, klippy: 'ready', interrupt: true }),
+    ).toThrow(WriteRefusedError);
+  });
+
   it('a restart with a parameter is refused', () => {
     expect(() => guard.rpc('printer.restart', { script: 'SAVE_CONFIG' }, stopped)).toThrow(
       WriteRefusedError,

@@ -1,4 +1,6 @@
 /** Klipper's own state as Moonraker reports it. */
+
+import type { KlipperRestartKind } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected';
 
@@ -334,16 +336,23 @@ export function emergencyStopRefusal(snapshot: {
 }
 
 /**
- * Why a restart of Klipper cannot go now, or null when it can. It belongs to a Klipper in `shutdown`
- * or `error`: on one that runs it would end whatever the printer is doing.
+ * Why a restart of Klipper cannot go now, or null when it can. A restart belongs to a Klipper in
+ * `shutdown` or `error`. A firmware restart may also go to a Klipper that is `ready` or in `startup`
+ * when the person said it may interrupt what the printer does: it resets the boards, so it stops a
+ * print or a command that does not end (F188). A Klipper restart stays for `shutdown` and `error`:
+ * it leaves the boards as they are, so it cannot stop anything they run.
  */
-export function restartRefusal(snapshot: {
-  connection: string;
-  klippy: string | null;
-}): 'offline' | 'not_shut_down' | null {
+export function restartRefusal(
+  snapshot: { connection: string; klippy: string | null },
+  restart: { kind: KlipperRestartKind; interrupt: boolean } = {
+    kind: 'firmware',
+    interrupt: false,
+  },
+): 'offline' | 'not_shut_down' | null {
   if (snapshot.connection !== 'online') return 'offline';
   if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') return null;
-  return snapshot.klippy === 'ready' || snapshot.klippy === 'startup' ? 'not_shut_down' : 'offline';
+  if (snapshot.klippy !== 'ready' && snapshot.klippy !== 'startup') return 'offline';
+  return restart.kind === 'firmware' && restart.interrupt ? null : 'not_shut_down';
 }
 
 /**

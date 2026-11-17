@@ -58,6 +58,11 @@ async function landedBy(runId: string): Promise<number> {
   return rows.length;
 }
 
+/** Waits until the stop has written down what it cut off, after its answer: it lets go then. */
+async function settled(printerId: string): Promise<void> {
+  await until('the stop to finish', () => !farm.t.printStarts.holds(printerId));
+}
+
 const stopped = (sim: MoonrakerSim) =>
   sim.received.filter(({ method }) => method === 'printer.emergency_stop').length;
 
@@ -89,6 +94,7 @@ describe('POST /api/printers/:id/emergency-stop', { timeout: 20_000 }, () => {
 
     expect(answer.statusCode).toBe(204);
     expect(stopped(sim)).toBe(1);
+    await settled(id);
     expect(await farm.t.runs.get(runId)).toMatchObject({
       state: 'ended',
       outcome: 'error',
@@ -123,6 +129,7 @@ describe('POST /api/printers/:id/emergency-stop', { timeout: 20_000 }, () => {
   it('records who pressed it in the printer log', async () => {
     const { id } = await farm.addPrinter('Pumpkin');
     await press(id);
+    await settled(id);
     const entries = await farm.t.printerLog.list(id, { limit: 10 });
     expect(entries).toContainEqual(
       expect.objectContaining({ condition: 'emergency_stop', subject: 'mittens' }),
@@ -191,6 +198,7 @@ describe('POST /api/printers/:id/emergency-stop', { timeout: 20_000 }, () => {
 
     expect((await press(id)).statusCode).toBe(204);
 
+    await settled(id);
     expect((await farm.t.runs.get(runId))?.reason).toBe('emergency_stop');
   });
 
@@ -214,6 +222,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
 
     expect((await press(id)).statusCode).toBe(204);
 
+    await settled(id);
     expect(await farm.t.runs.get(runId)).toMatchObject({
       state: 'ended',
       outcome: 'cancelled',
@@ -260,6 +269,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
 
     expect((await press(id)).statusCode).toBe(204);
 
+    await settled(id);
     expect(await farm.t.runs.get(runId)).toMatchObject({
       state: 'ended',
       outcome: 'cancelled',
@@ -303,10 +313,11 @@ describe('a start under way', { timeout: 20_000 }, () => {
       () => vi.mocked(adapter.emergencyStop)?.mock.calls.length === 1,
     );
 
-    await expect(start(id)).rejects.toMatchObject({ code: 'start_in_progress' });
+    await expect(start(id)).rejects.toMatchObject({ code: 'stop_in_progress' });
 
     answer();
     expect((await pressed).statusCode).toBe(204);
+    await settled(id);
     expect((await farm.t.runs.get(runId))?.reason).toBe('emergency_stop');
   });
 
@@ -322,6 +333,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
 
     expect((await press(id)).statusCode).toBe(204);
 
+    await settled(id);
     expect(await farm.t.runs.get(runId)).toMatchObject({
       state: 'ended',
       outcome: 'error',

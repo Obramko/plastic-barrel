@@ -30,9 +30,23 @@ const NoContent = {
   502: ErrorBody,
 };
 
+/** What a pause or a cancel answers when Klipper has not answered it within a few seconds. */
+const Queued = {
+  ...NoContent,
+  202: Type.Object({
+    code: Type.Literal('waiting_for_klipper'),
+    message: Type.String(),
+  }),
+};
+
+const QueuedText =
+  'Klipper runs it only after the command in progress, such as a bed mesh: when the printer has not answered within five seconds, the answer is 202 `waiting_for_klipper`, the action goes on and `queuedAction` of the printer’s view shows it until Klipper takes it. Meanwhile other actions answer 409 `action_waiting`; the emergency stop and a firmware restart still go, and end the wait.';
+
 const RefusalText =
   '409 with the refusal when the printer does not take the action now: `offline`, `not_ready`, ' +
-  '`start_in_progress` (a start or another action holds the printer), `needs_check`, `printing`, ' +
+  '`start_in_progress` (a start holds the printer), `action_in_progress` (another action does), ' +
+  '`action_waiting` (a pause or a cancel waits for Klipper), `stop_in_progress` (an emergency stop ' +
+  'or a restart is ending what it cut off), `needs_check`, `printing`, ' +
   '`paused` or `no_print` (`GET /api/printers/{id}/control` tells them in advance), and ' +
   '`print_writes_off` on a server that may not write to this printer. 502 `command_failed` when ' +
   'the printer refused the command or did not answer; `error` holds its answer and the printer log ' +
@@ -232,6 +246,14 @@ function actorOf(request: FastifyRequest): ControlActor {
   };
 }
 
+/** The body of a pause or a cancel that waits for Klipper. */
+function waiting(action: 'pause' | 'cancel') {
+  return {
+    code: 'waiting_for_klipper' as const,
+    message: `Klipper is still running a command; the ${action} goes when it ends`,
+  };
+}
+
 /** Sends the answer of a control action that failed; rethrows what is no control error. */
 function answerFailure(
   request: FastifyRequest,
@@ -300,14 +322,15 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'prints.pause', kiosk: true },
       schema: {
         tags,
-        description: `Pauses the running print by the printer’s own pause (its \`PAUSE\` macro). Answers 204 once the printer took it. ${RefusalText}`,
+        description: `Pauses the running print by the printer’s own pause (its \`PAUSE\` macro). Answers 204 once the printer took it. ${QueuedText} ${RefusalText}`,
         params: IdParams,
-        response: NoContent,
+        response: Queued,
       },
     },
     async (request, reply) => {
       try {
-        await control.pause(request.params.id, actorOf(request));
+        const answer = await control.pause(request.params.id, actorOf(request));
+        if (answer === 'waiting') return reply.code(202).send(waiting('pause'));
       } catch (error) {
         return answerFailure(request, reply, error);
       }
@@ -358,14 +381,15 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'prints.cancel', kiosk: true },
       schema: {
         tags,
-        description: `Cancels the running or paused print. The plate is lost: a client asks first (spec 8). The run ends \`cancelled\` and the printer waits for a check, as for any cancel. Answers 204 once the printer took it. ${RefusalText}`,
+        description: `Cancels the running or paused print. The plate is lost: a client asks first (spec 8). The run ends \`cancelled\` and the printer waits for a check, as for any cancel. Answers 204 once the printer took it. ${QueuedText} ${RefusalText}`,
         params: IdParams,
-        response: NoContent,
+        response: Queued,
       },
     },
     async (request, reply) => {
       try {
-        await control.cancelPrint(request.params.id, actorOf(request));
+        const answer = await control.cancelPrint(request.params.id, actorOf(request));
+        if (answer === 'waiting') return reply.code(202).send(waiting('cancel'));
       } catch (error) {
         return answerFailure(request, reply, error);
       }

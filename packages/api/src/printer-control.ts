@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   babystepRefusal,
   type Clock,
@@ -30,11 +31,18 @@ import {
 } from '@plastic-barrel/core';
 import type { HeaterVia } from '@plastic-barrel/db';
 import type { HeaterActor, HeaterWrites } from './heat-watch.ts';
-import { StartConflict } from './print-start.ts';
+import {
+  type LockHolder,
+  type PrinterLock,
+  StartConflict,
+  type StartConflictCode,
+  untilHalted,
+} from './print-start.ts';
 
 /** Why a control action did not go: the codes of `ControlRefusal` and a few of the API's own. */
 export type ControlRefusalCode =
   | ControlRefusal
+  | Extract<StartConflictCode, 'action_in_progress' | 'action_waiting' | 'stop_in_progress'>
   | 'printer_not_found'
   | 'print_writes_off'
   | 'not_supported'
@@ -127,6 +135,30 @@ function sameResults(a: readonly ScrewResult[], b: readonly ScrewResult[]): bool
         other.adjust === result.adjust
       );
     })
+  );
+}
+
+/**
+ * How long a pause or a cancel waits for Klipper before it answers that it waits: Klipper runs them
+ * only after the command in progress, such as a bed mesh, which may take minutes (F188).
+ */
+const ANSWER_MS = 5_000;
+
+/** What a pause or a cancel answers: done, or still waiting for Klipper and going later. */
+export type QueuedAnswer = 'done' | 'waiting';
+
+/** Why an action stopped waiting for Klipper, by the halt's reason. */
+const HALTED: Record<string, string> = {
+  emergency_stop: 'The emergency stop took the printer before Klipper answered',
+  firmware_restart: 'A firmware restart took the printer before Klipper answered',
+  klipper_restart: 'A Klipper restart took the printer before Klipper answered',
+  'the manager stopped': 'The server stopped before Klipper answered',
+};
+
+function haltedFailure(reason: unknown): ControlFailed {
+  const key = reason instanceof Error ? reason.message : String(reason);
+  return new ControlFailed(
+    HALTED[key] ?? 'Another command took the printer before Klipper answered',
   );
 }
 
@@ -230,8 +262,13 @@ export interface PrinterControlDeps {
   farm: FarmRuntime;
   /** The printer's lock, shared with print starts. */
   printStarts: {
-    withLock<T>(printerId: string, work: () => Promise<T>): Promise<T>;
+    withLock<T>(
+      printerId: string,
+      work: (lock: PrinterLock) => Promise<T>,
+      holder?: LockHolder,
+    ): Promise<T>;
     holds(printerId: string): boolean;
+    conflict(printerId: string): StartConflict | null;
   };
   printerLog: {
     addEvent(
@@ -281,6 +318,14 @@ export interface PrinterControlDeps {
   clock: Clock;
   schedule: Scheduler;
   onHookError: (error: unknown, tap: string) => void;
+}
+
+/** The refusal a holder of the printer's lock gives another action. */
+function lockRefusal(conflict: StartConflict): ControlRefusalCode {
+  const { code } = conflict;
+  return code === 'action_in_progress' || code === 'action_waiting' || code === 'stop_in_progress'
+    ? code
+    : 'start_in_progress';
 }
 
 function messageOf(error: unknown): string {
@@ -335,6 +380,8 @@ function toolHeater(tool: number): string {
  */
 export class PrinterControl {
   readonly #deps: PrinterControlDeps;
+  /** The lock of the action whose work runs, so every command it sends checks for a halt. */
+  readonly #lock = new AsyncLocalStorage<PrinterLock>();
   /** The screw measurements under way, by printer, with where the probe touched so far. */
   readonly #screwRuns = new Map<
     string,
@@ -355,13 +402,17 @@ export class PrinterControl {
     const view = this.#view(printerId);
     const adapter = this.#deps.farm.adapter(printerId);
     const settings = this.#deps.settings(printerId);
-    const startInProgress = this.#deps.printStarts.holds(printerId);
+    const conflict = this.#deps.printStarts.conflict(printerId);
     const writesOff = !(await this.#deps.writesAllowed(printerId));
-    const state = controlState({ ...this.#controlView(view), startInProgress });
+    const state = controlState({ ...this.#controlView(view), startInProgress: conflict !== null });
     const actions = Object.fromEntries(
       Object.entries(state).map(([action, refusal]) => [
         action,
-        writesOff ? 'print_writes_off' : refusal,
+        writesOff
+          ? 'print_writes_off'
+          : refusal === 'start_in_progress' && conflict !== null
+            ? lockRefusal(conflict)
+            : refusal,
       ]),
     ) as Record<ControlAction, ControlRefusalCode | null>;
     const objects = await this.#objects(view, adapter);
@@ -498,12 +549,13 @@ export class PrinterControl {
     return macroCandidates((await this.#deps.farm.adapter(printerId)?.macros?.()) ?? []);
   }
 
-  pause(printerId: string, actor: ControlActor): Promise<void> {
-    return this.#act(printerId, 'pause', actor, (adapter) =>
-      this.#send(printerId, 'pause', actor, null, () =>
-        this.#need(adapter.pausePrint?.bind(adapter))(),
-      ),
-    );
+  /**
+   * Pauses the print. Klipper pauses only after the command it runs, so after a few seconds without
+   * its answer this resolves `waiting`: the pause still goes when Klipper is free, and the printer's
+   * view shows it waiting (F188).
+   */
+  pause(printerId: string, actor: ControlActor): Promise<QueuedAnswer> {
+    return this.#queued(printerId, 'pause', actor, (adapter) => adapter.pausePrint?.bind(adapter));
   }
 
   /**
@@ -530,12 +582,54 @@ export class PrinterControl {
     });
   }
 
-  cancelPrint(printerId: string, actor: ControlActor): Promise<void> {
-    return this.#act(printerId, 'cancel', actor, (adapter) =>
-      this.#send(printerId, 'cancel', actor, null, () =>
-        this.#need(adapter.cancelPrint?.bind(adapter))(),
-      ),
+  /** Cancels the print; like `pause`, it answers `waiting` while Klipper runs another command. */
+  cancelPrint(printerId: string, actor: ControlActor): Promise<QueuedAnswer> {
+    return this.#queued(printerId, 'cancel', actor, (adapter) =>
+      adapter.cancelPrint?.bind(adapter),
     );
+  }
+
+  /**
+   * Sends a pause or a cancel, which Klipper queues behind the command it runs. Resolves `done` once
+   * Klipper answered, or `waiting` when it has not within `ANSWER_MS`: the action then keeps the
+   * printer and goes on in the background, says so in the printer's view, and ends when Klipper
+   * answers, gives up, or an emergency stop or a restart takes the printer. A failure after the
+   * answer is in the printer log only.
+   */
+  #queued(
+    printerId: string,
+    action: 'pause' | 'cancel',
+    actor: ControlActor,
+    method: (adapter: PrinterAdapter) => (() => Promise<void>) | undefined,
+  ): Promise<QueuedAnswer> {
+    const { farm, schedule, clock } = this.#deps;
+    return new Promise((resolve, reject) => {
+      let answered = false;
+      this.#act(printerId, action, actor, async (adapter, _view, lock) => {
+        const command = this.#need(method(adapter));
+        const sending = this.#send(printerId, action, actor, null, command);
+        const since = clock.now();
+        const cancelTimer = schedule.after(ANSWER_MS, () => {
+          answered = true;
+          lock.waiting();
+          resolve('waiting');
+          void farm.noteQueuedAction(printerId, { action, since });
+        });
+        try {
+          await sending;
+        } finally {
+          cancelTimer();
+          if (answered) await farm.noteQueuedAction(printerId, null);
+        }
+      }).then(
+        () => {
+          if (!answered) resolve('done');
+        },
+        (error: unknown) => {
+          if (!answered) reject(error);
+        },
+      );
+    });
   }
 
   /** Sets one heater's target, recorded in `heater_actions` (spec 4.4). */
@@ -859,7 +953,7 @@ export class PrinterControl {
     printerId: string,
     action: ControlAction,
     actor: ControlActor,
-    work: (adapter: PrinterAdapter, view: PrinterView) => Promise<T>,
+    work: (adapter: PrinterAdapter, view: PrinterView, lock: PrinterLock) => Promise<T>,
     takeFromScheduler = true,
   ): Promise<T> {
     this.#view(printerId);
@@ -867,26 +961,34 @@ export class PrinterControl {
       throw new ControlRefused('print_writes_off', 'This server may not write to this printer');
     }
     try {
-      return await this.#deps.printStarts.withLock(printerId, async () => {
-        const view = this.#view(printerId);
-        const refusal = controlRefusal(
-          { ...this.#controlView(view), startInProgress: false },
-          action,
-        );
-        if (refusal !== null) throw new ControlRefused(refusal);
-        const adapter = this.#deps.farm.adapter(printerId);
-        if (adapter === null) throw new ControlRefused('printer_not_found');
-        if (takeFromScheduler && !isPrintAction(action)) {
-          await this.#deps.farm.takeForControl(printerId, actor, action, this.#deps.clock.now());
-        }
-        return work(adapter, view);
-      });
+      return await this.#deps.printStarts.withLock(
+        printerId,
+        async (lock) => {
+          const view = this.#view(printerId);
+          const refusal = controlRefusal(
+            { ...this.#controlView(view), startInProgress: false },
+            action,
+          );
+          if (refusal !== null) throw new ControlRefused(refusal);
+          const adapter = this.#deps.farm.adapter(printerId);
+          if (adapter === null) throw new ControlRefused('printer_not_found');
+          if (takeFromScheduler && !isPrintAction(action)) {
+            await this.#deps.farm.takeForControl(printerId, actor, action, this.#deps.clock.now());
+          }
+          // An emergency stop or a restart may take the printer while this waits for Klipper: the
+          // action lets go at once, and sends nothing more.
+          return await untilHalted(
+            this.#lock.run(lock, () => work(adapter, view, lock)),
+            lock.halt,
+          ).catch((error: unknown) => {
+            throw lock.halt.aborted ? haltedFailure(lock.halt.reason) : error;
+          });
+        },
+        'action',
+      );
     } catch (error) {
       if (error instanceof StartConflict) {
-        throw new ControlRefused(
-          'start_in_progress',
-          'A start or another action holds the printer',
-        );
+        throw new ControlRefused(lockRefusal(error), error.message);
       }
       throw error;
     }
@@ -900,12 +1002,14 @@ export class PrinterControl {
     message: string | null,
     command: () => Promise<void>,
   ): Promise<void> {
+    const halt = this.#lock.getStore()?.halt;
     try {
-      await command();
+      await (halt === undefined ? command() : untilHalted(command(), halt));
     } catch (error) {
       if (error instanceof ControlRefused) throw error;
-      await this.#log(printerId, action, actor, messageOf(error), null, true);
-      throw new ControlFailed(messageOf(error));
+      const failure = halt?.aborted === true ? haltedFailure(halt.reason) : error;
+      await this.#log(printerId, action, actor, messageOf(failure), null, true);
+      throw new ControlFailed(messageOf(failure));
     }
     await this.#log(printerId, action, actor, message, null, false);
   }
@@ -1038,8 +1142,13 @@ export class PrinterControl {
   }
 
   /** The adapter method, or a refusal when the printer's adapter does not offer it. */
-  #need<A extends unknown[], R>(method: ((...args: A) => Promise<R>) | undefined) {
+  /** The adapter's command, which sends nothing once an emergency stop or a restart halted the action. */
+  #need<A extends unknown[], R>(
+    method: ((...args: A) => Promise<R>) | undefined,
+  ): (...args: A) => Promise<R> {
     if (method === undefined) throw new ControlRefused('not_supported');
-    return method;
+    const halt = this.#lock.getStore()?.halt;
+    return (...args: A) =>
+      halt?.aborted === true ? Promise.reject(haltedFailure(halt.reason)) : method(...args);
   }
 }

@@ -25,6 +25,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { SpoolIcon } from '../../ui/heaterIcons.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
+import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
 import type { FilamentAction } from './FilamentDialog.tsx';
 import { controlErrorText, useControlRequest } from './queries.ts';
 
@@ -153,6 +154,8 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
   const iconSize = size === 'lg' ? 'iconLg' : 'icon';
   const name = printer.name;
   const stoppable = may('printers.operate') && emergencyStopRefusal(printer.snapshot) === null;
+  // A pause or cancel Klipper has not answered: nothing else goes until it does (F188).
+  const queued = printer.queuedAction ?? null;
 
   const actions: ReactNode[] = [];
   if (!printing && !paused && onStart !== undefined && may('prints.start')) {
@@ -167,7 +170,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
       />,
     );
   }
-  if (printing && may('prints.pause')) {
+  if (printing && queued === null && may('prints.pause')) {
     actions.push(
       <IconAction
         key="pause"
@@ -183,7 +186,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
       />,
     );
   }
-  if (paused && may('prints.pause')) {
+  if (paused && queued === null && may('prints.pause')) {
     actions.push(
       <IconAction
         key="resume"
@@ -200,7 +203,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
       />,
     );
   }
-  if ((printing || paused) && may('prints.cancel')) {
+  if ((printing || paused) && queued === null && may('prints.cancel')) {
     actions.push(
       <IconAction
         key="cancel"
@@ -216,7 +219,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
   }
 
   const error = errors.pause ?? errors.resume ?? null;
-  if (actions.length === 0 && !stoppable) return null;
+  if (actions.length === 0 && !stoppable && queued === null) return null;
   return (
     <div className="flex w-full flex-col gap-2 desk:w-auto">
       <div className="flex w-full items-center gap-2 desk:w-auto">
@@ -231,6 +234,29 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
         )}
       </div>
       {error !== null && <Alert tone="error">{error}</Alert>}
+      {queued !== null && (
+        <div className="flex flex-col items-start gap-2">
+          <Alert tone="warning">
+            {queued.action === 'cancel' ? (
+              <Trans>
+                The cancel waits: Klipper is still running a command, such as a bed mesh, and
+                cancels when it ends.
+              </Trans>
+            ) : (
+              <Trans>
+                The pause waits: Klipper is still running a command, such as a bed mesh, and pauses
+                when it ends.
+              </Trans>
+            )}{' '}
+            {stoppable && (
+              <Trans>
+                To stop the printer now, use the emergency stop or restart its firmware.
+              </Trans>
+            )}
+          </Alert>
+          <InterruptingRestart printer={printer} size={size} />
+        </div>
+      )}
       <ConfirmDialog
         title={t`Cancel the print on ${name}?`}
         isOpen={asking && (printing || paused)}

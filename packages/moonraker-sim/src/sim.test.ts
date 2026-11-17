@@ -201,6 +201,49 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('a cancel waits behind a long command, and an emergency stop goes out at once', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.files.put('wand.gcode', new Uint8Array(1));
+    sim.startPrint('wand.gcode');
+    sim.beginLongCommand('BED_MESH_CALIBRATE');
+    expect(sim.longCommand).toBe('BED_MESH_CALIBRATE');
+
+    let cancelled: { result?: unknown; error?: { code: number } } | null = null;
+    void client.call('printer.print.cancel').then((reply) => {
+      cancelled = reply;
+    });
+    let paused = false;
+    void client.call('printer.print.pause').then(() => {
+      paused = true;
+    });
+    expect((await client.call('printer.emergency_stop')).result).toBe('ok');
+    await client.flush();
+    // As on the farm's printer: the queued cancel got no answer after the stop.
+    expect(cancelled).toBeNull();
+    expect(paused).toBe(false);
+
+    // A restart takes Klipper away, and Moonraker fails what still waited for it.
+    expect((await client.call('printer.firmware_restart')).result).toBe('ok');
+    await client.flush();
+    expect(cancelled).toMatchObject({ error: { code: 503 } });
+    expect(sim.longCommand).toBeNull();
+  });
+
+  it('a cancel queued behind a long command runs once the command ends', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.files.put('wand.gcode', new Uint8Array(1));
+    sim.startPrint('wand.gcode');
+    sim.beginLongCommand();
+    const cancelled = client.call('printer.print.cancel');
+    await client.flush();
+    sim.finishLongCommand();
+    expect((await cancelled).result).toBe('ok');
+    const reply = await client.call('printer.objects.query', { objects: { print_stats: null } });
+    expect(reply.result).toMatchObject({ status: { print_stats: { state: 'cancelled' } } });
+  });
+
   it('printer.emergency_stop is refused while Klipper is away', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

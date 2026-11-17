@@ -156,6 +156,11 @@ export interface GuardedPrinter {
   recordedPaths?: ReadonlySet<string>;
   /** Klipper's state as last seen; without it every restart is refused. */
   klippy?: KlippyState | null;
+  /**
+   * A person said the firmware restart may end what a Klipper that runs is doing (F188); without it
+   * a restart goes only to a Klipper in `shutdown` or `error`.
+   */
+  interrupt?: boolean;
   /** The `gcode_macro` names the printer lists; without them only light macros are known. */
   macros?: readonly string[];
   /** How many tools (extruders) the printer has; without it a tool parameter is refused. */
@@ -199,7 +204,9 @@ export interface WriteGuard {
    * `printer.emergency_stop` with no parameters: Klipper
    * halts at once, where a queued `M112` would wait behind the G-code before it, which is why `gcode`
    * refuses that line. `printer.restart` and `printer.firmware_restart` with no parameters, only
-   * while `printer.klippy` is `shutdown` or `error`: on a Klipper that runs they end the print.
+   * while `printer.klippy` is `shutdown` or `error`: on a Klipper that runs they end the print. A
+   * firmware restart also goes to a Klipper that is `ready` or in `startup` when `printer.interrupt`
+   * says a person allowed it.
    * `printer.gcode.script` is refused here: its lines go through `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
@@ -502,7 +509,10 @@ export function createWriteGuard(): WriteGuard {
       }
       if (method === 'printer.restart' || method === 'printer.firmware_restart') {
         if (Object.keys(values).length > 0) refuse('A restart takes no parameters');
-        if (printer?.klippy !== 'shutdown' && printer?.klippy !== 'error') {
+        const stopped = printer?.klippy === 'shutdown' || printer?.klippy === 'error';
+        const runs = printer?.klippy === 'ready' || printer?.klippy === 'startup';
+        const interrupts = method === 'printer.firmware_restart' && printer?.interrupt === true;
+        if (!stopped && !(runs && interrupts)) {
           refuse('Only a Klipper in shutdown or error is restarted');
         }
         return;

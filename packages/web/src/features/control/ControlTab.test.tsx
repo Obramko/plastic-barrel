@@ -215,6 +215,23 @@ describe('ControlTab', () => {
     expect(screen.getByRole('button', { name: 'Home all axes' })).toBeDisabled();
   });
 
+  it('says another action holds the printer, and offers a firmware restart (F188)', async () => {
+    show(
+      withHeaters(printer()),
+      control({
+        actions: Object.fromEntries(
+          Object.keys(IDLE_ACTIONS).map((key) => [key, 'action_in_progress']),
+        ),
+      }),
+    );
+    expect(
+      await screen.findByText(
+        'Another action is under way on this printer. The controls wait until it is done.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Restart firmware' })).toBeInTheDocument();
+  });
+
   it('starts a guided cold pull by heating the nozzle, and switches it off on Stop', async () => {
     const fetch = show(withHeaters(printer()));
     const user = userEvent.setup();

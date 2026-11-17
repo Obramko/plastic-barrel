@@ -564,6 +564,8 @@ describe('the start sequence', () => {
       await heatUp(sim, id);
       await until('the stop', () => stopping !== undefined);
       await stopping;
+      // The stop answers first, and ends the start after.
+      await until('the run to end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
       expect(sim.printStarts).toEqual([]);
       expect(await farm.t.runs.get(runId)).toMatchObject({ outcome: 'cancelled' });
     });

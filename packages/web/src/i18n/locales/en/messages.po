@@ -3222,6 +3222,14 @@ msgstr "An archived plate does not print."
 msgid "An archived product or part cannot go in a new order."
 msgstr "An archived product or part cannot go in a new order."
 
+#: src/app/api.ts
+msgid "An emergency stop or a restart is finishing on this printer. Try again in a moment."
+msgstr "An emergency stop or a restart is finishing on this printer. Try again in a moment."
+
+#: src/features/control/refusals.ts
+msgid "An emergency stop or a restart is finishing. The controls come back in a moment."
+msgstr "An emergency stop or a restart is finishing. The controls come back in a moment."
+
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "An empty field follows the farm."
 msgstr "An empty field follows the farm."
@@ -3297,6 +3305,14 @@ msgstr "Animations"
 #: src/features/schedule/QuickChange.tsx
 msgid "Announce"
 msgstr "Announce"
+
+#: src/features/control/refusals.ts
+msgid "Another action is under way on this printer. The controls wait until it is done."
+msgstr "Another action is under way on this printer. The controls wait until it is done."
+
+#: src/app/api.ts
+msgid "Another action is under way on this printer. Try again when it is done."
+msgstr "Another action is under way on this printer. Try again when it is done."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
@@ -8758,6 +8774,22 @@ msgstr "Klipper is shut down."
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
 msgstr "Klipper is starting"
+
+#: src/features/control/refusals.ts
+msgid "Klipper is still running a command, and a pause or cancel waits for it. The controls wait until it ends."
+msgstr "Klipper is still running a command, and a pause or cancel waits for it. The controls wait until it ends."
+
+#: src/app/api.ts
+msgid "Klipper is still running a command, and a pause or cancel waits for it. The emergency stop still works."
+msgstr "Klipper is still running a command, and a pause or cancel waits for it. The emergency stop still works."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. The print is lost, and the printer then waits for a check."
+msgstr "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. The print is lost, and the printer then waits for a check."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. This does not mark the printer as checked."
+msgstr "Klipper is still running a command. The printer’s boards reset and stop it at once, and Klipper starts again. This does not mark the printer as checked."
 
 #: src/features/settings/lightTexts.ts
 msgid "Klipper LED"
@@ -16809,6 +16841,10 @@ msgstr "The camera light lost track of this page. It starts again by itself."
 msgid "The cameras are hidden in the printer settings."
 msgstr "The cameras are hidden in the printer settings."
 
+#: src/features/control/PrintActions.tsx
+msgid "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
+msgstr "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The change is kept here until you press Save under My week."
 msgstr "The change is kept here until you press Save under My week."
@@ -17577,6 +17613,10 @@ msgstr "The parts must add up to what one print of this plate makes. Check the a
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
+
+#: src/features/control/PrintActions.tsx
+msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
+msgstr "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
@@ -19487,6 +19527,10 @@ msgstr "To"
 #: src/features/printer/PrinterSettings.tsx
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "To delete a printer for good, archive it first. Its page in the archive has the delete button."
+
+#: src/features/control/PrintActions.tsx
+msgid "To stop the printer now, use the emergency stop or restart its firmware."
+msgstr "To stop the printer now, use the emergency stop or restart its firmware."
 
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "To the printer"

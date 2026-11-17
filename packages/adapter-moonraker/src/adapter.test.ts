@@ -1855,6 +1855,13 @@ describe('print writes', () => {
     expect(sim.received.map(({ method }) => method)).not.toContain('printer.firmware_restart');
   });
 
+  it('a firmware restart a person allowed to interrupt goes to a Klipper that runs', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await adapter?.restart?.('firmware', { interrupt: true });
+    expect(sim.received.map(({ method }) => method)).toContain('printer.firmware_restart');
+  });
+
   it('a restart the printer refuses rejects', async () => {
     const { sim, waitFor } = await connect();
     await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');

@@ -828,4 +828,34 @@ describe('restartRefusal', () => {
   ] as const)('%s with Klipper %s answers %s', (connection, klippy, refusal) => {
     expect(restartRefusal({ connection, klippy })).toBe(refusal);
   });
+
+  it.each([
+    ['firmware', 'ready', null],
+    ['firmware', 'startup', null],
+    ['firmware', 'shutdown', null],
+    ['klipper', 'ready', 'not_shut_down'],
+    ['klipper', 'startup', 'not_shut_down'],
+    ['klipper', 'error', null],
+  ] as const)(
+    'a %s restart that may interrupt, with Klipper %s, answers %s',
+    (kind, klippy, refusal) => {
+      expect(restartRefusal({ connection: 'online', klippy }, { kind, interrupt: true })).toBe(
+        refusal,
+      );
+    },
+  );
+
+  it('a firmware restart of a Klipper that runs needs leave to interrupt', () => {
+    const ready = { connection: 'online', klippy: 'ready' };
+    expect(restartRefusal(ready, { kind: 'firmware', interrupt: false })).toBe('not_shut_down');
+    expect(
+      restartRefusal(
+        { connection: 'online', klippy: 'disconnected' },
+        {
+          kind: 'firmware',
+          interrupt: true,
+        },
+      ),
+    ).toBe('offline');
+  });
 });
