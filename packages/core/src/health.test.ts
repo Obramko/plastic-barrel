@@ -3,6 +3,7 @@ import { emptySnapshot } from './adapter.ts';
 import {
   DEFAULT_HEALTH_LIMITS,
   detectWarnings,
+  OVERHEAT_CONFIRM_S,
   type PrinterWarning,
   WARNING_CONDITIONS,
   WARNING_QUIET_S,
@@ -237,16 +238,28 @@ const at = (seconds: number) => new Date(T0 + seconds * 1000);
 const hostOnly = new Set(['host', 'software', 'klippy', 'klipper'] as const);
 
 describe('WarningTracker', () => {
-  it('raises a warning once and keeps it open while it lasts', () => {
+  it('raises a warning once it lasts and keeps it open while it lasts', () => {
     const tracker = new WarningTracker();
+    // An overheating board must read hot for a while before it counts (F189).
     const first = tracker.update(at(0), { warnings: [warning()], sources: hostOnly });
-    expect(first.raised).toEqual([warning()]);
-    tracker.open(warning(), 'log-1', at(0));
-    expect(tracker.update(at(1), { warnings: [warning()], sources: hostOnly })).toEqual({
+    expect(first.raised).toEqual([]);
+    const later = OVERHEAT_CONFIRM_S;
+    const confirmed = tracker.update(at(later), { warnings: [warning()], sources: hostOnly });
+    expect(confirmed.raised).toEqual([warning()]);
+    tracker.open(warning(), 'log-1', at(later));
+    expect(tracker.update(at(later + 1), { warnings: [warning()], sources: hostOnly })).toEqual({
       raised: [],
       cleared: [],
     });
-    expect(tracker.list()).toEqual([{ ...warning(), id: 'log-1', raisedAt: at(0) }]);
+    expect(tracker.list()).toEqual([{ ...warning(), id: 'log-1', raisedAt: at(later) }]);
+  });
+
+  it('raises a warning that needs no confirming at once', () => {
+    const tracker = new WarningTracker();
+    const throttled = warning({ condition: 'host_throttled', value: null });
+    expect(tracker.update(at(0), { warnings: [throttled], sources: hostOnly }).raised).toEqual([
+      throttled,
+    ]);
   });
 
   it('clears a warning only after it has stayed away for the quiet period', () => {
@@ -263,9 +276,13 @@ describe('WarningTracker', () => {
     const cleared = tracker.update(at(100 + WARNING_QUIET_S), { warnings: [], sources: hostOnly });
     expect(cleared.cleared.map((open) => open.id)).toEqual(['log-1']);
     expect(tracker.list()).toEqual([]);
-    expect(tracker.update(at(1000), { warnings: [warning()], sources: hostOnly }).raised).toEqual([
-      warning(),
-    ]);
+    expect(tracker.update(at(1000), { warnings: [warning()], sources: hostOnly }).raised).toEqual(
+      [],
+    );
+    expect(
+      tracker.update(at(1000 + OVERHEAT_CONFIRM_S), { warnings: [warning()], sources: hostOnly })
+        .raised,
+    ).toEqual([warning()]);
   });
 
   it('tells warnings apart by condition and subject', () => {
@@ -411,5 +428,75 @@ describe('bed_out_of_level', () => {
     const tracker = new WarningTracker();
     tracker.retitle('bed_out_of_level', 'quick', 'controlled');
     expect(tracker.list()).toEqual([]);
+  });
+});
+
+describe('a temperature that does not last (F189)', () => {
+  const mcu = (temperature: number, overrides: Partial<PrinterSnapshot> = {}) =>
+    ready(
+      { host: coolHost },
+      {
+        sensors: [{ id: 'temperature_sensor mcu_temp', kind: 'mcu', temperature }],
+        ...overrides,
+      },
+    );
+  const detect = (snapshot: PrinterSnapshot) => detectWarnings(snapshot, DEFAULT_HEALTH_LIMITS);
+
+  it('takes a reading no board can reach for a sensor fault, not overheating', () => {
+    expect(conditions(mcu(162.09))).toEqual([]);
+    expect(
+      conditions(ready({ host: { ...coolHost, cpuTemperature: 151 } }, { sensors: [] })),
+    ).toEqual([]);
+  });
+
+  it('one hot reading as Tiger loses power, among normal ones, raises nothing', () => {
+    const tracker = new WarningTracker();
+    const raised: string[] = [];
+    const step = (seconds: number, snapshot: PrinterSnapshot) => {
+      for (const warning of tracker.update(at(seconds), detect(snapshot)).raised) {
+        raised.push(warning.condition);
+        tracker.open(warning, `log-${seconds}`, at(seconds));
+      }
+    };
+    step(0, mcu(30.2));
+    step(1, mcu(30.3));
+    // The plug is pulled: one reading of 95 °C, then the printer is gone.
+    step(2, mcu(95));
+    step(3, emptySnapshot('unreachable'));
+    step(60, emptySnapshot('unreachable'));
+    // It comes back with the same wild reading cached, then cool.
+    step(120, mcu(95));
+    step(121, mcu(31.2, { klippy: 'startup' }));
+    step(125, mcu(31.1));
+    step(140, mcu(31.0));
+    expect(raised).toEqual([]);
+    expect(tracker.list()).toEqual([]);
+  });
+
+  it('a hot reading in a burst under a second raises nothing', () => {
+    const tracker = new WarningTracker();
+    expect(tracker.update(at(0), detect(mcu(90))).raised).toEqual([]);
+    expect(tracker.update(at(0.5), detect(mcu(91))).raised).toEqual([]);
+    expect(tracker.update(at(1), detect(mcu(30))).raised).toEqual([]);
+    expect(tracker.update(at(20), detect(mcu(30))).raised).toEqual([]);
+  });
+
+  it('a board that climbs and stays hot still warns, once', () => {
+    const tracker = new WarningTracker();
+    const raised: number[] = [];
+    for (const [seconds, temperature] of [
+      [0, 70],
+      [5, 79],
+      [10, 82],
+      [15, 84],
+      [20, 85],
+      [25, 86],
+    ] as const) {
+      for (const warning of tracker.update(at(seconds), detect(mcu(temperature))).raised) {
+        raised.push(warning.value ?? 0);
+        tracker.open(warning, `log-${seconds}`, at(seconds));
+      }
+    }
+    expect(raised).toEqual([85]);
   });
 });

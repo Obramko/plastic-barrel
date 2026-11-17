@@ -25,6 +25,7 @@ import {
 import type { Actor, FarmAction, NewFarmAction } from './farm-action.ts';
 import {
   type OpenWarning,
+  OVERHEAT_CONFIRM_S,
   type PrinterLogEvent,
   type PrinterWarning,
   WARNING_QUIET_S,
@@ -2594,6 +2595,11 @@ describe('FarmRuntime', () => {
     it('logs and notifies a warning once, and clears it after a quiet period', async () => {
       const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       const adapter = adapters.get('a');
+      // A board counts as overheating once it has read hot for a while (F189).
+      adapter?.push(hot(85));
+      await farm.whenIdle();
+      expect(store.notifications).toEqual([]);
+      clock.advance(OVERHEAT_CONFIRM_S * 1000);
       adapter?.push(hot(85));
       adapter?.push(hot(86));
       await farm.whenIdle();
@@ -2611,7 +2617,7 @@ describe('FarmRuntime', () => {
           severity: 'warning',
           message: null,
           value: 85,
-          raisedAt: new Date('2026-10-26T01:00:00Z'),
+          raisedAt: new Date('2026-10-26T01:00:10Z'),
         },
       ]);
 
@@ -2745,7 +2751,7 @@ describe('FarmRuntime', () => {
     });
 
     it('uses the printer’s limit in a warning', async () => {
-      const { store, adapters, farm } = await setup([
+      const { store, adapters, farm, clock } = await setup([
         printer('a', {
           everConnected: true,
           overrides: { model: {}, profile: {}, printer: { hostTemperatureLimitC: 70 } },
@@ -2753,14 +2759,17 @@ describe('FarmRuntime', () => {
         printer('b', { everConnected: true }),
       ]);
       await farm.setFarmSettings({ hostTemperatureLimitC: 90 });
-      adapters.get('a')?.push(hot(75));
-      adapters.get('b')?.push(hot(75));
-      await farm.whenIdle();
+      for (const step of [0, OVERHEAT_CONFIRM_S * 1000]) {
+        clock.advance(step);
+        adapters.get('a')?.push(hot(75));
+        adapters.get('b')?.push(hot(75));
+        await farm.whenIdle();
+      }
       expect(store.log).toMatchObject([{ printerId: 'a', condition: 'host_overheating' }]);
     });
 
     it('lets a printer’s own MCU limit win over the farm’s', async () => {
-      const { adapters, farm } = await setup([
+      const { adapters, farm, clock } = await setup([
         printer('a', {
           everConnected: true,
           overrides: { model: { mcuTemperatureLimitC: 100 }, profile: {}, printer: {} },
@@ -2780,8 +2789,11 @@ describe('FarmRuntime', () => {
         ...online(),
         sensors: [{ id: 'mcu', kind: 'mcu', temperature: 75 }],
       };
-      for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(mcuAt75);
-      await farm.whenIdle();
+      for (const step of [0, OVERHEAT_CONFIRM_S * 1000]) {
+        clock.advance(step);
+        for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(mcuAt75);
+        await farm.whenIdle();
+      }
       const overheating = (id: string) =>
         farm.view(id)?.warnings.map((warning) => warning.condition) ?? [];
       expect(overheating('a')).toEqual([]);
@@ -2790,7 +2802,10 @@ describe('FarmRuntime', () => {
     });
 
     it('keeps open warnings when a printer reconnects with a new address', async () => {
-      const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(hot(85));
+      await farm.whenIdle();
+      clock.advance(OVERHEAT_CONFIRM_S * 1000);
       adapters.get('a')?.push(hot(85));
       await farm.whenIdle();
       await farm.reload('a');

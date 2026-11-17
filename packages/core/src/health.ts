@@ -146,6 +146,12 @@ interface ConditionRule {
    * one. Without it, every repeat does.
    */
   same?: (open: PrinterWarning, next: PrinterWarning) => boolean;
+  /**
+   * How long, in seconds, it must keep showing before it is raised: it is raised only once a later
+   * snapshot still shows it at least this long after the first. Without it, the first snapshot
+   * raises it.
+   */
+  confirmS?: number;
 }
 
 /** How far two readings of a host's start time may be apart and still name the same boot. */
@@ -162,6 +168,21 @@ function sameMessage(open: PrinterWarning, next: PrinterWarning): boolean {
 }
 
 const STATE = { quiet: true, shown: true } as const;
+
+/**
+ * How long a board must read hot before it counts as overheating (F189). A board heats over
+ * minutes, while a sensor that loses power, or Klipper shutting down, can report one wild value. Ten
+ * seconds is several of the snapshots a printer sends while its temperatures move, so a reading
+ * that a burst repeats within a second does not count, and a board that really overheats warns
+ * only ten seconds later.
+ */
+export const OVERHEAT_CONFIRM_S = 10;
+
+/**
+ * No board of a printer reaches this temperature and keeps working: a reading at or above it is a
+ * sensor that lost power or contact, not heat (F189). Solder starts to soften well above it.
+ */
+export const BOARD_TEMPERATURE_MAX_C = 150;
 const EVENT = { quiet: false, shown: true, same: sameMessage } as const;
 
 export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRule } = {
@@ -176,8 +197,20 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
     same: sameBoot,
   },
   host_throttled: { severity: 'warning', source: 'host', notifies: true, ...STATE },
-  host_overheating: { severity: 'warning', source: 'host', notifies: true, ...STATE },
-  mcu_overheating: { severity: 'warning', source: 'klipper', notifies: true, ...STATE },
+  host_overheating: {
+    severity: 'warning',
+    source: 'host',
+    notifies: true,
+    ...STATE,
+    confirmS: OVERHEAT_CONFIRM_S,
+  },
+  mcu_overheating: {
+    severity: 'warning',
+    source: 'klipper',
+    notifies: true,
+    ...STATE,
+    confirmS: OVERHEAT_CONFIRM_S,
+  },
   driver_overheating: { severity: 'warning', source: 'klipper', notifies: true, ...STATE },
   driver_overheated: { severity: 'critical', source: 'klipper', notifies: true, ...STATE },
   driver_short_circuit: { severity: 'critical', source: 'klipper', notifies: true, ...STATE },
@@ -281,7 +314,11 @@ export function detectWarnings(snapshot: PrinterSnapshot, limits: HealthLimits):
     if (host.throttled.some((flag) => flag !== 'under_voltage')) {
       warnings.push(make('host_throttled'));
     }
-    if (host.cpuTemperature !== null && host.cpuTemperature >= limits.hostTemperatureC) {
+    if (
+      host.cpuTemperature !== null &&
+      host.cpuTemperature >= limits.hostTemperatureC &&
+      host.cpuTemperature < BOARD_TEMPERATURE_MAX_C
+    ) {
       warnings.push(make('host_overheating', { value: host.cpuTemperature }));
     }
   }
@@ -314,7 +351,11 @@ export function detectWarnings(snapshot: PrinterSnapshot, limits: HealthLimits):
           : sensor.kind === 'host'
             ? limits.hostTemperatureC
             : null;
-      if (limit !== null && sensor.temperature >= limit) {
+      if (
+        limit !== null &&
+        sensor.temperature >= limit &&
+        sensor.temperature < BOARD_TEMPERATURE_MAX_C
+      ) {
         warnings.push(
           make(sensor.kind === 'mcu' ? 'mcu_overheating' : 'host_overheating', {
             subject: sensor.id,
@@ -340,10 +381,14 @@ function keyOf(warning: Pick<PrinterWarning, 'condition' | 'subject'>): string {
 
 /**
  * The open warnings of one printer. Each condition is one occurrence from when it appears until it
- * has stayed away for `quietS`, however often snapshots repeat it in between.
+ * has stayed away for `quietS`, however often snapshots repeat it in between. A condition with
+ * `confirmS` is raised only once it has kept showing that long; any snapshot without it starts the
+ * count again.
  */
 export class WarningTracker {
   readonly #open = new Map<string, { warning: OpenWarning; seenAt: Date }>();
+  /** Conditions seen but not yet shown long enough to raise, by key, with when they were first seen. */
+  readonly #pending = new Map<string, Date>();
   readonly #quietMs: number;
 
   /** `open` are warnings still open from before, such as after a restart, seen last at `seenAt`. */
@@ -372,9 +417,13 @@ export class WarningTracker {
         this.#open.delete(key);
         cleared.push(open.warning);
         raised.push(warning);
-      } else if (open === undefined) raised.push(warning);
-      else open.seenAt = now;
+      } else if (open === undefined) {
+        if (this.#confirmed(key, warning, now)) raised.push(warning);
+      } else open.seenAt = now;
     }
+    // A snapshot without it, one that cannot tell (offline, Klipper down) included, starts the count
+    // again: the last reading before a printer drops off is not trusted after it comes back.
+    for (const key of this.#pending.keys()) if (!present.has(key)) this.#pending.delete(key);
     for (const [key, open] of this.#open) {
       if (present.has(key)) continue;
       const rule = WARNING_CONDITIONS[open.warning.condition];
@@ -384,6 +433,20 @@ export class WarningTracker {
       cleared.push(open.warning);
     }
     return { raised, cleared };
+  }
+
+  /** Whether a condition that needs confirming has kept showing long enough to raise. */
+  #confirmed(key: string, warning: PrinterWarning, now: Date): boolean {
+    const confirmS = WARNING_CONDITIONS[warning.condition].confirmS;
+    if (confirmS === undefined) return true;
+    const first = this.#pending.get(key);
+    if (first === undefined) {
+      this.#pending.set(key, now);
+      return false;
+    }
+    if (now.getTime() - first.getTime() < confirmS * 1000) return false;
+    this.#pending.delete(key);
+    return true;
   }
 
   /** Starts an occurrence after it was recorded under `id`. */

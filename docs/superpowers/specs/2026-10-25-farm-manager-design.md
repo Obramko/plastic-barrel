@@ -1270,7 +1270,9 @@ temperature and its power and clock limits (low voltage, throttling), the MCU te
 driver flags (overheating, overheated, short circuit), whether its stepper motors are powered
 (Klipper's `stepper_enable`), the printer software's own warnings and Klipper shutdowns with their
 reason. The temperatures at which the host and MCU boards count as overheating are farm settings
-(13.5).
+(13.5). A board counts as overheating only when it reads at or above its limit in snapshots at least
+ten seconds apart with no cooler snapshot between, and a reading of 150 °C or more is a sensor that
+lost power or contact, not heat (F189): a sensor can report one wild value as a printer loses power.
 
 {4.13.4} Each warning is one occurrence from when it appears until it has stayed away for five
 minutes, however often snapshots repeat it. It raises one `printer_warning` notification when it

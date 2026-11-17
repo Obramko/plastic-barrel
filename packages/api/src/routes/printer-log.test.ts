@@ -1,3 +1,4 @@
+import { OVERHEAT_CONFIRM_S } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -69,9 +70,18 @@ describe('printer warnings and the error log', () => {
       payload: { hostTemperatureLimitC: 85 },
     });
     sim.setHost({ cpuTemp: 90.5 });
+    await until(
+      'the hotter host',
+      () => t.farm.view(id)?.snapshot.health.host?.cpuTemperature === 90.5,
+    );
+    await t.farm.whenIdle();
+    // A host counts as overheating once it has read hot for a while (F189).
+    expect(t.farm.view(id)?.warnings).toEqual([]);
+    t.clock.advance(OVERHEAT_CONFIRM_S * 1000);
+    sim.setHost({ cpuTemp: 90.6 });
     await until('the warning', () => (t.farm.view(id)?.warnings.length ?? 0) > 0);
     expect(t.farm.view(id)?.warnings).toMatchObject([
-      { condition: 'host_overheating', severity: 'warning', value: 90.5 },
+      { condition: 'host_overheating', severity: 'warning', value: 90.6 },
     ]);
   });
 
@@ -103,7 +113,7 @@ describe('printer warnings and the error log', () => {
       severity: 'critical',
       message: null,
       value: null,
-      raisedAt: '2026-10-26T03:00:00.000Z',
+      raisedAt: '2026-10-26T03:00:10.000Z',
       clearedAt: null,
       via: null,
       failed: false,
