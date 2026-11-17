@@ -10,13 +10,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@plastic-barrel/channel-kit": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
     "@plastic-barrel/sdk": "workspace:*",
-    "grammy": "1.46.0",
-    "ws": "8.22.0"
+    "grammy": "1.46.0"
   },
   "devDependencies": {
-    "@plastic-barrel/api": "workspace:*",
-    "@types/ws": "8.18.2"
+    "@plastic-barrel/api": "workspace:*"
   }
 }

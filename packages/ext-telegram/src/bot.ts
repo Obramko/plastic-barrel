@@ -1,14 +1,20 @@
-import { type Clock, strayHeat, systemClock } from '@plastic-barrel/core';
+import {
+  BUTTON_DATA,
+  type ControlHost,
+  languageOf,
+  pressOnMyWay,
+  statusReply,
+  text,
+} from '@plastic-barrel/channel-kit';
+import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
-import { addClearButtons, type ControlHost } from './clear-buttons.ts';
+import { addClearButtons } from './clear-buttons.ts';
 import { removeChatMenu, setChatMenu } from './commands.ts';
-import { type LinkCache, pressParams } from './links.ts';
-import { languageOf, statusText, text } from './messages.ts';
+import type { LinkCache } from './links.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
-import { BUTTON_DATA } from './reminders.ts';
 import { addShiftEndAnswers } from './shift-end-question.ts';
 import { addStartConfirmation } from './start-confirmation.ts';
 
@@ -41,22 +47,6 @@ export interface BotDeps {
    */
   quiet?: QuietSends;
   onError?: (error: unknown) => void;
-}
-
-/** What the bot says to a press of "I'm going" or "Not going", by how the core answered. */
-function answerText(
-  texts: ReturnType<typeof text>,
-  going: boolean,
-  result: { ok: boolean; status: number; code: string | undefined },
-): string {
-  if (result.ok) return going ? texts.goingAnswer : texts.notGoingAnswer;
-  if (result.status === 403) return texts.cannotOperate;
-  if (result.code === 'link_not_found') return texts.notLinked;
-  if (result.code === 'not_on_my_way') return texts.notOnYourWay;
-  if (result.code === 'no_visit_planned') return texts.noVisit;
-  if (result.code === 'location_required') return texts.locationRequired;
-  if (result.code === 'location_not_found') return texts.locationGone;
-  return texts.apiDown;
 }
 
 /**
@@ -151,24 +141,7 @@ export function createBot(deps: BotDeps): Bot {
   bot.command('status', async (ctx) => {
     const link = await deps.links.get(address(ctx));
     if (link === null) return help(ctx);
-    const language = link.language;
-    if (!link.permissions.includes('printers.view')) return ctx.reply(text(language).noPrinters);
-    const [{ data }, runs, scheduler] = await Promise.all([
-      deps.client.GET('/api/printers'),
-      deps.client.GET('/api/print-runs', { params: { query: { open: true } } }),
-      deps.client.GET('/api/scheduler/mode'),
-    ]);
-    if (data === undefined) return ctx.reply(text(language).apiDown);
-    const now = (deps.clock ?? systemClock).now().toISOString();
-    // Without the runs, no heat can be told apart from a start's: all of it counts as heating.
-    const open = runs.data === undefined ? null : new Set(runs.data.map((run) => run.printerId));
-    const printers = data.map((printer) => ({
-      ...printer,
-      strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
-    }));
-    // Without the mode the status goes out without its first line.
-    const mode = scheduler.data?.mode ?? null;
-    return ctx.reply(statusText(language, link.timeZone, printers, now, mode));
+    return ctx.reply(await statusReply(deps.client, link, deps.clock ?? systemClock));
   });
 
   bot.callbackQuery(BUTTON_DATA, async (ctx) => {
@@ -182,31 +155,17 @@ export function createBot(deps: BotDeps): Bot {
         show_alert: true,
       });
     }
-    const texts = text(sender.language);
-    const by = pressParams(chat, sender, {});
     const going = ctx.match[1] === undefined;
-    // A button from before locations has none; the core takes that for the only location.
-    const query = {
-      ...by.query,
-      ...(ctx.match[2] === undefined ? {} : { locationId: ctx.match[2] }),
-    };
-    const path = by.path;
-    let result: { ok: boolean; status: number; code: string | undefined };
-    try {
-      const { response, error } = going
-        ? await deps.client.POST('/api/channel-links/{channel}/{address}/on-my-way', {
-            params: { path, query },
-          })
-        : await deps.client.DELETE('/api/channel-links/{channel}/{address}/on-my-way', {
-            params: { path, query },
-          });
-      result = { ok: response.ok, status: response.status, code: error?.code };
-    } catch (error) {
-      // plastic-barrel cannot be reached; the person still gets an answer, not a spinner.
-      deps.onError?.(error);
-      result = { ok: false, status: 0, code: undefined };
-    }
-    await ctx.answerCallbackQuery({ text: answerText(texts, going, result) });
+    const result = await pressOnMyWay(
+      deps.client,
+      'telegram',
+      chat,
+      sender,
+      going,
+      ctx.match[2],
+      deps.onError,
+    );
+    await ctx.answerCallbackQuery({ text: result.notice });
     if (result.ok) await deps.onOnMyWayChange?.();
   });
 

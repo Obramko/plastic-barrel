@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: 6e911bcb373648c4bdcf54a8a054c14ee912813c
+translates: dd4960a4bb9f4e4bccbf6b9b5801e6b0c59fd7f4
 ---
 
 # Ферма в Docker Compose
@@ -17,6 +17,7 @@ Compose v2.
 | `db` | PostgreSQL 18. |
 | `nginx` | Єдина служба з опублікованим портом, `PB_HTTP_PORT` (типово 8080). Передає запити до `app` і віддає збережені файли. |
 | `telegram` | Бот Telegram із того самого образу. Працює лише з профілем `telegram`. |
+| `google-chat` | Бот Google Chat із того самого образу. Працює лише з профілем `google-chat`; nginx передає йому запити Google на `/ext/google-chat/`. |
 | `cloudflared` | Тунель Cloudflare до nginx, щоб мати HTTPS без опублікованого порту. Працює лише з профілем `cloudflared`. |
 
 Проєкт Compose називається `plastic-barrel-farm`. Дані лежать у двох іменованих томах:
@@ -38,7 +39,7 @@ Compose збирає два образи на тій машині, де його
 яка стягує образи.
 
 Необов'язкові служби запускаються лише зі своїми профілями. Увімкніть їх у `.env` списком через кому,
-наприклад `COMPOSE_PROFILES=telegram,cloudflared`.
+наприклад `COMPOSE_PROFILES=telegram,google-chat,cloudflared`.
 
 ## Перший запуск
 
@@ -131,6 +132,27 @@ nginx власний проксі, додайте його адресу або �
 
 Сторінка [Налаштуйте бота в Telegram](../getting-started/telegram-bot.md) описує, що робить бот і як під'єднати
 чат. `docker compose logs telegram` називає змінну, якої бракує або яка неправильна.
+
+## Google Chat
+
+1. Створіть API-токен на сторінці акаунта адміністратора з дозволами `channels.link`,
+   `channels.credentials`, `notifications.view` і `printers.view`.
+2. У `.env` задайте в `PB_API_TOKEN_GOOGLE_CHAT` цей токен і додайте `google-chat` до `COMPOSE_PROFILES`.
+3. Запустіть бот:
+
+   ```sh
+   docker compose up -d
+   ```
+
+Решту налаштування, Chat-застосунок у Google Cloud і ключ сервісного акаунта, описано на сторінці
+[Налаштуйте Google](../getting-started/google.md#10-налаштуйте-бота-google-chat). Бот слухає порт 8090
+всередині стеку й не публікує жодного порту. nginx запускається і без нього, а поки профіль вимкнено,
+відповідає 502 на `/ext/google-chat/`.
+
+Google надсилає запити на `{публічна адреса}/ext/google-chat/events` і ніде не може увійти. Якщо перед
+фермою стоїть Cloudflare Access чи інший вхід, пропустіть цей шлях без його входу: бот сам перевіряє
+підпис Google на кожному запиті. `docker compose logs google-chat` називає змінну, якої бракує, і пояснює,
+чому бот відхилив запит.
 
 ## Тека профілів Orca
 

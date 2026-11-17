@@ -1,24 +1,29 @@
 ---
-title: Work from the Telegram bot
-description: The bot's commands for the people at the farm, the messages it sends them, and what each button under a message does.
+title: Work from the chat bot
+description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, and quiet hours in Google Chat.
 ---
 
-# Work from the Telegram bot
+# Work from the chat bot
 
-If the farm runs the Telegram bot, you can do much of the daily work without opening the app: say when
-you are at the farm, answer "I'm going", clear plates and confirm starts. At the end of this page you know
-every command and button the bot has for you.
+If the farm runs a bot in Telegram or in Google Chat, you can do much of the daily work without opening the
+app: say when you are at the farm, answer "I'm going", clear plates and confirm starts. Both bots send the
+same messages with the same buttons and read the same commands. At the end of this page you know every
+command and button the bot has for you, and where Google Chat differs.
 
 The owner sets the bot up, and you link your own chat once; both are in
-[Set up the Telegram bot](../getting-started/telegram-bot.md). A button acts as you, with your
-permissions. Most need `printers.operate`, which operators and admins have.
+[Set up the Telegram bot](../getting-started/telegram-bot.md) and
+[Set up Google](../getting-started/google.md#10-set-up-the-google-chat-bot). If you link chats in both,
+each gets your notifications. A button acts as you, with your permissions. Most need `printers.operate`,
+which operators and admins have.
 
 The bot speaks the language of your link. A group chat gets the farm's language.
 
 ## Commands
 
-Type `/` in the chat to see the list. In a group chat only `/status`, `/confirm`, `/link`, `/unlink`
-and `/help` work; the rest are about one person and work in your private chat.
+Type `/` in the chat to see the list. In Google Chat the list holds the commands the owner entered in the
+Chat app's configuration; the bot also reads any command below typed as text. In a Telegram group chat
+only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work; the rest are about one person and work
+in your private chat. The Google Chat bot works in direct messages only for now.
 
 | Command | What it does |
 |---|---|
@@ -83,9 +88,15 @@ yet** and **Don't ask today**. See [Tell the farm when you are there](presence.m
 After someone presses a button, the buttons go from every copy of the message and it says who did what,
 such as "✓ cleared by socks".
 
+In Google Chat the buttons sit on a card under the message's text. **Rejects…** opens a dialog with
+**All rejected**, **Some rejected** and a drop-down with the count for each part, then **Done**. **Other
+time** under "Until when are you staying today?" opens a dialog where you type the time, such as 20:15.
+When the farm refuses a press, such as for a missing permission, the bot says why in a message of its
+own.
+
 ## In a group chat
 
-Buttons in a group chat work for anyone who has also linked their own private chat with the bot. The
+This is about Telegram groups. Buttons in a group chat work for anyone who has also linked their own private chat with the bot. The
 bot needs that link to know who pressed. Without it, the bot asks you to link your chat first.
 
 ## A quiet chat
@@ -93,6 +104,21 @@ bot needs that link to know who pressed. Without it, the bot asks you to link yo
 To stop the messages in a chat without unlinking it, open **Your account**, then the **Notifications**
 tab, and turn off **Send notifications here** under the chat. No new notification, visit reminder or
 question goes there until you turn it on again. Commands and the buttons of earlier messages still work.
+
+## Quiet hours in Google Chat
+
+Google Chat cannot send a direct message without a sound, so the Google Chat bot holds what it would have
+sent during your [quiet hours](../getting-started/telegram-bot.md#quiet-hours). Danger to the hardware
+still comes at once, unless you turned off **Danger to the hardware still rings**.
+
+When your quiet hours end, the bot sends one message with what is still open for you: the notifications
+of the night that nobody has dealt with, with their buttons. What someone else closed in the meantime is
+left out, and when everything closed, no message comes. For example, Whiskers is quiet from 23:00 to
+07:00. Luna finishes at 02:10, Mittens runs out of filament at 03:40 and Tiger's stepper driver
+overheats at 04:00. Whiskers gets the Tiger message at 04:00 and, at 07:00, one message with Luna and
+Mittens.
+
+Answers to your own commands and presses come at any hour.
 
 ## Connect a chat from the bot's button
 

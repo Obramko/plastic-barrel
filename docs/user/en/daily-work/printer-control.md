@@ -153,7 +153,7 @@ on top. The manager records what was done there under the kiosk's name.
 | Set up the macros (next section) | `printers.manage` | admins |
 
 The Telegram bot does none of this, apart from **Switch off** under the warning about heaters or motors left
-on and **Back to auto** under the reminder about manual (see [Work from the Telegram bot](chat-bot.md)).
+on and **Back to auto** under the reminder about manual (see [Work from the chat bot](chat-bot.md)).
 
 ## What the manager records
 

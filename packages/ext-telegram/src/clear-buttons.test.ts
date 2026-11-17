@@ -1,25 +1,26 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import { rectangleBed } from '@plastic-barrel/core';
-import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
-import type { Bot } from 'grammy';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createBot } from './bot.ts';
 import {
   autoButtonData,
   type ControlHost,
   clearButtonData,
-  notifierOutbox,
+  EventsClient,
+  type FarmEvent,
+  Notifier,
   spoolButtonData,
   spoolKeptButtonData,
   stepButtonData,
   stepperButtonData,
   switchOffButtonData,
   waitingRunsOf,
-} from './clear-buttons.ts';
-import { EventsClient, type FarmEvent } from './events-client.ts';
+} from '@plastic-barrel/channel-kit';
+import { rectangleBed } from '@plastic-barrel/core';
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import type { Bot } from 'grammy';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createBot } from './bot.ts';
+import { notifierOutbox } from './clear-buttons.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import { Notifier } from './notifier.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;

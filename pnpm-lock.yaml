@@ -292,6 +292,25 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/channel-kit:
+    dependencies:
+      '@plastic-barrel/core':
+        specifier: workspace:*
+        version: link:../core
+      '@plastic-barrel/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      ws:
+        specifier: 8.22.0
+        version: 8.22.0
+    devDependencies:
+      '@plastic-barrel/api':
+        specifier: workspace:*
+        version: link:../api
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
+
   packages/core:
     dependencies:
       tapable:
@@ -314,8 +333,30 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
 
+  packages/ext-google-chat:
+    dependencies:
+      '@plastic-barrel/channel-kit':
+        specifier: workspace:*
+        version: link:../channel-kit
+      '@plastic-barrel/core':
+        specifier: workspace:*
+        version: link:../core
+      '@plastic-barrel/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      google-auth-library:
+        specifier: 11.3.2
+        version: 11.3.2(supports-color@7.2.0)
+    devDependencies:
+      '@plastic-barrel/api':
+        specifier: workspace:*
+        version: link:../api
+
   packages/ext-telegram:
     dependencies:
+      '@plastic-barrel/channel-kit':
+        specifier: workspace:*
+        version: link:../channel-kit
       '@plastic-barrel/core':
         specifier: workspace:*
         version: link:../core
@@ -325,16 +366,10 @@ importers:
       grammy:
         specifier: 1.46.0
         version: 1.46.0(supports-color@7.2.0)
-      ws:
-        specifier: 8.22.0
-        version: 8.22.0
     devDependencies:
       '@plastic-barrel/api':
         specifier: workspace:*
         version: link:../api
-      '@types/ws':
-        specifier: 8.18.2
-        version: 8.18.2
 
   packages/moonraker-sim:
     dependencies:

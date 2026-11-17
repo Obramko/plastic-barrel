@@ -74,7 +74,7 @@ There is no "I am here" choice. You are at the farm when your week, an exception
 **Dropping by…** says so.
 
 The Telegram bot takes the same changes as commands, such as `/leaving 18:00` or `/break 14:00`. See
-[Work from the Telegram bot](chat-bot.md).
+[Work from the chat bot](chat-bot.md).
 
 ## Until when are you staying today?
 

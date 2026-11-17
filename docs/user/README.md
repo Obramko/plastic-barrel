@@ -24,8 +24,8 @@ From nothing to a first print.
 5. [Connect Spoolman](en/getting-started/spoolman.md): spools, filaments and colour names; optional.
 6. [Set up the Telegram bot](en/getting-started/telegram-bot.md): messages, reminders and buttons in
    Telegram; optional.
-7. [Set up Google](en/getting-started/google.md): sign in with a Google account, and new people from the
-   farm's Workspace domain; optional.
+7. [Set up Google](en/getting-started/google.md): sign in with a Google account, new people from the
+   farm's Workspace domain, and the Google Chat bot; optional.
 8. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
    profile.
 9. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
@@ -52,7 +52,7 @@ For the people who work with the printers.
    first.
 9. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
    filament, a cold pull and the allowed macros.
-10. [Work from the Telegram bot](en/daily-work/chat-bot.md): commands, messages and buttons.
+10. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
 11. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
 
 ## Running the server

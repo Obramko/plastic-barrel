@@ -91,7 +91,7 @@ works only for someone who has linked their own private chat with the bot.
 
 In a private chat you can also tell the manager when you are at the farm, with commands such as
 `/leaving 18:00` or `/break 14:00`. Type `/` in the chat for the list. `/help` says what the bot does and
-how to link a chat. [Work from the Telegram bot](../daily-work/chat-bot.md) describes every command and
+how to link a chat. [Work from the chat bot](../daily-work/chat-bot.md) describes every command and
 button.
 
 ## Quiet hours

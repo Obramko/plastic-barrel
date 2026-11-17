@@ -1,3 +1,5 @@
+import { readApiConfig, readOptionalUrl } from '@plastic-barrel/channel-kit';
+
 export interface TelegramConfig {
   botToken: string;
   /** Bot API root for a self-hosted Bot API server; null for Telegram's own. */
@@ -30,23 +32,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
   if (apiRoot !== '' && !/^https?:\/\//.test(apiRoot))
     problems.push(`TELEGRAM_API_ROOT must start with http:// or https://, got ${apiRoot}`);
 
-  const apiUrl = (env.PB_API_URL ?? '').replace(/\/+$/, '');
-  if (apiUrl === '')
-    problems.push("PB_API_URL is not set: the server's address, such as http://127.0.0.1:18080");
-  else if (!/^https?:\/\//.test(apiUrl))
-    problems.push(`PB_API_URL must start with http:// or https://, got ${apiUrl}`);
-
-  const webUrl = (env.PB_WEB_URL ?? '').replace(/\/+$/, '');
-  if (webUrl !== '' && !/^https?:\/\//.test(webUrl))
-    problems.push(`PB_WEB_URL must start with http:// or https://, got ${webUrl}`);
-
-  const apiToken = env.PB_API_TOKEN ?? '';
-  if (apiToken === '')
-    problems.push(
-      'PB_API_TOKEN is not set: an API token (pb_…) with channels.link, notifications.view and ' +
-        'printers.view, created under Access tokens on an admin account page',
-    );
-  else if (!apiToken.startsWith('pb_')) problems.push('PB_API_TOKEN must be a pb_… API token');
+  const { apiUrl, apiToken } = readApiConfig(
+    env,
+    problems,
+    'channels.link, notifications.view and printers.view',
+  );
+  const webUrl = readOptionalUrl(env, 'PB_WEB_URL', problems);
 
   if (problems.length > 0) {
     throw new Error(
@@ -59,7 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
     apiRoot: apiRoot === '' ? null : apiRoot,
     apiUrl,
     apiToken,
-    webUrl: webUrl === '' ? null : webUrl,
+    webUrl,
   };
 }
 

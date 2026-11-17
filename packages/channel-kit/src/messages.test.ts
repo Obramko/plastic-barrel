@@ -2,6 +2,7 @@ import { CLOSE_REASONS, type NotificationKind } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import {
   closedSuffix,
+  connectText,
   doneNote,
   notificationLine,
   notificationLink,
@@ -428,5 +429,28 @@ describe('the words for rejects', () => {
     expect(uk.tooManyParts).toContain('«Усе в брак» чи «Частковий брак»');
     expect(doneNote('uk', 'all_rejected', 'Мурка')).toBe('знято: Мурка, усе в брак');
     expect(doneNote('uk', 'some_rejected', 'Мурка')).toBe('знято: Мурка, частковий брак');
+  });
+});
+
+describe('connectText', () => {
+  it('names the printers whose notifications will come, with the language’s list', () => {
+    expect(connectText('en').linked(['Luna', 'Mittens', 'Tiger'])).toBe(
+      'Done. Notifications for Luna, Mittens and Tiger will come here.',
+    );
+    expect(connectText('uk').linked(['Luna', 'Mittens', 'Tiger'])).toBe(
+      'Готово. Сповіщення щодо Luna, Mittens і Tiger приходитимуть сюди.',
+    );
+  });
+
+  it('counts the printers past six and says nothing of printers when none are seen', () => {
+    const names = ['Luna', 'Mittens', 'Tiger', 'Nala', 'Simba', 'Felix', 'Oscar', 'Pixel'];
+    expect(connectText('en').linked(names)).toBe(
+      'Done. Notifications for Luna, Mittens, Tiger, Nala, Simba, Felix and 2 more will come here.',
+    );
+    expect(connectText('uk').linked(names)).toBe(
+      'Готово. Сповіщення щодо Luna, Mittens, Tiger, Nala, Simba, Felix і ще 2 приходитимуть сюди.',
+    );
+    expect(connectText('en').linked([])).toBe('Done. Notifications will come here.');
+    expect(connectText('uk').linked([])).toBe('Готово. Сповіщення приходитимуть сюди.');
   });
 });

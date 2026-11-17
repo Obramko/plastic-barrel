@@ -1,18 +1,18 @@
 ---
 title: Set up Google
-description: How to let people sign in with their Google accounts: the farm's public address, a Google Cloud project with an OAuth client, the farm's Google settings, linking accounts and new users.
+description: How to let people sign in with their Google accounts and get the farm's notifications in Google Chat: the farm's public address, a Google Cloud project with an OAuth client and a Chat app, the farm's Google settings, linking accounts and new users.
 ---
 
 # Set up Google
 
-At the end of this page people can sign in to the farm with their Google account instead of a password.
-If you allow it, new people from the farm's Google Workspace domain also get an account on their first
-sign-in, and you give them a role.
+At the end of this page people can sign in to the farm with their Google account instead of a password,
+and the farm's Google Chat bot sends them notifications with buttons in Google Chat. If you allow it, new
+people from the farm's Google Workspace domain also get an account on their first sign-in, and you give
+them a role.
 
-You set it up once, as an admin. After that, each person links their own Google account. Passwords keep
-working either way, and a farm can skip this page.
-
-The same Google Cloud project will also hold the farm's Google Chat bot in a later release.
+You set it up once, as an admin, in one Google Cloud project. Sections 1 to 9 set up sign-in and
+section 10 the Chat bot; each works without the other. After that, each person links their own Google
+account and their own chat. Passwords keep working either way, and a farm can skip this page.
 
 You need:
 
@@ -39,8 +39,8 @@ While the public address is empty, sign-in with Google stays off.
    `https://farm.catfarm.example/api/auth/google/callback`. Press **Copy** beside it. You paste it into
    Google Cloud in step 5.
 
-The second address, **HTTP endpoint address of the Google Chat app**, is for the Google Chat bot. You do
-not need it for sign-in.
+The second address, **HTTP endpoint address of the Google Chat app**, is for the Google Chat bot in
+section 10. You do not need it for sign-in.
 
 ## 3. Create a Google Cloud project
 
@@ -78,7 +78,7 @@ In the new project, open **Google Auth Platform** and fill in three pages.
    what happens to these people.
 4. Press **Save Google settings**.
 
-![The Google section of Farm settings: the addresses for Google Cloud, sign-in with Google turned on, the client ID, a saved secret and new users from catfarm.example](../../screenshots/en/google-settings.png)
+![The Google section of Farm settings: the addresses for Google Cloud, sign-in with Google turned on, the client ID, a saved secret, new users from catfarm.example, and Google Chat with a saved key and a reachable bot](../../screenshots/en/google-settings.png)
 
 The line under **Sign in with Google** says **On** when everything is in place. While something is
 missing it says **Off** and names it, such as "Not set: the client secret".
@@ -154,11 +154,105 @@ To set a first password:
 
 From then on you can sign in either way.
 
+## 10. Set up the Google Chat bot
+
+The bot is the farm's Chat app. It sends each person's notifications to their direct message with the app,
+with the same buttons as the Telegram bot, and reads the same commands. Google Chat for a farm that runs
+its own server needs a Google Workspace Business or Enterprise account, and the app reaches only the people
+of the farm's own Workspace organisation.
+
+The bot needs the farm's public address (section 1) and runs as the `google-chat` service next to the
+server ([Running a farm with Docker Compose](../running-the-server/docker-compose.md#google-chat) says how
+to start it).
+
+### Turn on the Chat API
+
+In the farm's Google Cloud project, open **APIs & Services**, then **Library**, find **Google Chat API**
+and press **Enable**.
+
+### Configure the Chat app
+
+Open the Google Chat API's **Configuration** page and fill it in:
+
+1. **App name**, **Avatar URL** and **Description**: what people see in Google Chat, such as "Cat farm".
+2. Under **Interactive features**, turn on **Enable interactive features** and **Join spaces and group
+   conversations**.
+3. Under **Connection settings**, choose **HTTP endpoint URL** and paste the **HTTP endpoint address of
+   the Google Chat app** from the farm's **Google** page, such as
+   `https://farm.catfarm.example/ext/google-chat/events`.
+4. Under **Authentication Audience**, choose **HTTP endpoint URL**. The bot checks that every request
+   was signed by Google for exactly this address, and refuses any other.
+5. Under **Commands**, add a slash command for each line of the table below, with the same name and
+   command ID. They give people the list of commands when they type `/`. The bot also reads a command
+   that is not listed, typed as text.
+6. Under **Visibility**, make the app available to the people and groups of the farm's organisation who
+   should use it, or to everyone in it.
+7. Press **Save**.
+
+| Command | Command ID | Description |
+|---|---|---|
+| `/status` | 1 | Printer states |
+| `/help` | 2 | What this bot does |
+| `/link` | 3 | Link this chat: /link CODE |
+| `/unlink` | 4 | Stop the messages in this chat |
+| `/confirm` | 5 | Starts that wait for a confirmation |
+| `/quiet` | 6 | Do not disturb for a while, or see your quiet hours |
+| `/leaving` | 7 | I am leaving the farm |
+| `/break` | 8 | I take a break until a time |
+| `/staying` | 9 | I stay until a time |
+| `/coming` | 10 | I come at a time |
+| `/dropby` | 11 | I drop by |
+| `/free` | 12 | I have time for plates that take attention |
+| `/busy` | 13 | I have no time for plates that take attention |
+| `/skip` | 14 | I skip part of a day |
+
+### Create the service account and its key
+
+The bot writes to people on its own, through a service account. The farm keeps its key and gives the bot
+a token that lasts an hour, so the key never leaves the server.
+
+1. In the Google Cloud project, open **IAM & Admin**, then **Service accounts**, and press **Create
+   service account**. Give it a name, such as "farm-bot". It needs no role.
+2. Open the new account, then **Keys**, press **Add key**, then **Create new key**, choose **JSON** and
+   press **Create**. The browser saves the key file.
+3. On the farm, open **Farm settings**, then **External services**, then **Google**. Under **Google
+   Chat**, press **Choose the key file** and pick the file you saved.
+
+The page then shows the service account's email and the day the key was saved, with **Replace file** and
+**Remove**. The farm keeps the key encrypted and never shows it again; delete the downloaded file once it
+is saved. **Remove** stops the bot's messages until you save a new key.
+
+The line under **Google Chat** says **The bot is reachable** and when Google last reached the bot, once a
+person has written to it. While it says **Waiting for Google**, no request from Google has reached the
+bot yet: compare the HTTP endpoint address in the Chat app's configuration with the one on the farm's
+page. **Off** names what is missing, such as "Not set: the service account key".
+
+The **Linked spaces** list stays empty for now: the bot works in direct messages, and spaces come with a
+later release.
+
+### Link your chat
+
+Each person links their own direct message with the app once.
+
+1. In Google Chat, find the farm's app by its name and send it any message.
+2. The bot answers "I don’t know who you are on the farm yet." with a **Connect to the farm** button.
+   Press it, sign in to the farm if asked, and press **Connect**.
+3. The bot writes "Done. Notifications for Luna, Mittens and Tiger will come here."
+
+A link code works too: open **Your account**, then the **Notifications** tab, press **Get a link code**
+under **Google Chat** and send `/link CODE` to the app. The same panel lists the linked chat with **Send
+notifications here**. [Work from the chat bot](../daily-work/chat-bot.md) describes what the bot sends
+and what its buttons do.
+
 ## Behind Cloudflare Access or another sign-in gate
 
 If the farm's address sits behind Cloudflare Access or another gate that asks people to sign in before
 they reach the farm, sign-in with Google still works. The browser that comes back from Google is the
 person's own, and it already carries their access through the gate.
+
+Google Chat cannot sign in at such a gate. Make the gate let the path `/ext/google-chat/events` through
+without its own sign-in, such as with a Bypass policy for that path in Cloudflare Access. The bot checks
+Google's signature on every request itself.
 
 ## When it does not work
 
@@ -170,6 +264,9 @@ person's own, and it already carries their access through the gate.
 - "Too many failed attempts. Wait a few minutes and try again.": sign-ins with Google count toward the
   same limit as wrong passwords
   ([Failed sign-ins](../running-the-server/docker-compose.md#failed-sign-ins-and-client-addresses)).
+- The Chat app says it is not responding: the `google-chat` service is not running, or a gate in front of
+  the farm stops Google. `docker compose logs google-chat` says why it refused a request, such as a
+  wrong audience when the farm's public address and the Chat app's HTTP endpoint differ.
 
 ## Next
 

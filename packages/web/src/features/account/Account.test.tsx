@@ -51,6 +51,8 @@ interface Options {
   lights?: boolean;
   /** Signs in as someone who may change farm settings (`settings.manage`). */
   admin?: boolean;
+  /** Whiskers's Google Chat direct message is linked too. */
+  googleChat?: boolean;
 }
 
 const FARM_SETTINGS = {
@@ -71,6 +73,7 @@ function serve({
   bot: reported,
   lights,
   admin,
+  googleChat,
 }: Options = {}) {
   const bot = reported;
   const signedIn = {
@@ -82,7 +85,18 @@ function serve({
     ],
   };
   let tokens = [shelfDisplay];
-  let links = [chat];
+  let links = googleChat
+    ? [
+        chat,
+        {
+          ...chat,
+          channel: 'google-chat',
+          address: 'spaces/AAAAwhiskers',
+          locale: 'en',
+          createdAt: '2026-10-26T09:00:00.000Z',
+        },
+      ]
+    : [chat];
   let mine: Record<string, unknown> = language === undefined ? {} : { language };
   const settings = () => ({
     farm: FARM_SETTINGS,
@@ -129,6 +143,9 @@ function serve({
     if (method === 'DELETE' && path === '/api/channel-links/mine/telegram/505') {
       links = [];
       return { status: 204 };
+    }
+    if (path === '/api/channel-links/google-chat/bot' && method === 'GET') {
+      return { status: 200, body: { username: null, reportedAt: null, lastEventAt: null } };
     }
     if (method === 'PATCH' && path === '/api/channel-links/telegram/505') {
       links = links.map((link) => ({ ...link, ...(body as { notify: boolean }) }));
@@ -605,6 +622,40 @@ describe('account', () => {
     await waitFor(() => expect(toggle).not.toBeChecked());
     await user.click(toggle);
     await waitFor(() => expect(toggle).toBeChecked());
+  });
+
+  it('lists a Google Chat chat in its own panel, with its switch', async () => {
+    const fetch = serve({ googleChat: true });
+    renderAccount(fetch, 'notifications');
+
+    const google = await screen.findByRole('region', { name: 'Google Chat' });
+    const toggle = await within(google).findByRole('switch', { name: 'Send notifications here' });
+    expect(toggle).toHaveAccessibleDescription('Google Chat: direct message');
+    const telegram = screen.getByRole('region', { name: 'Telegram' });
+    expect(within(telegram).queryByText('Google Chat: direct message')).toBeNull();
+    expect(within(telegram).getByText('Telegram chat 505')).toBeInTheDocument();
+  });
+
+  it('gives a link code for Google Chat', async () => {
+    const fetch = serve({ googleChat: true });
+    renderAccount(fetch, 'notifications');
+    const user = userEvent.setup();
+
+    const google = await screen.findByRole('region', { name: 'Google Chat' });
+    await user.click(within(google).getByRole('button', { name: 'Get a link code' }));
+    expect(await within(google).findByText('K7QM2XPA')).toBeInTheDocument();
+    expect(within(google).getByText('/link K7QM2XPA')).toBeInTheDocument();
+    expect(fetch.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/channel-links/codes',
+      body: { channel: 'google-chat' },
+    });
+  });
+
+  it('shows no Google Chat panel to a farm without the bot', async () => {
+    renderAccount(serve(), 'notifications');
+    await screen.findByRole('region', { name: 'Telegram' });
+    expect(screen.queryByRole('region', { name: 'Google Chat' })).toBeNull();
   });
 
   it('links to the bot with a QR code, then to a deep link that carries the code', async () => {

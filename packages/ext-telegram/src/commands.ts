@@ -1,5 +1,5 @@
+import type { Language } from '@plastic-barrel/channel-kit';
 import type { Api } from 'grammy';
-import type { Language } from './messages.ts';
 
 /** One entry of the menu Telegram shows next to the message field and when someone types "/". */
 export interface MenuCommand {

@@ -932,7 +932,7 @@ msgstr "{label}: перерви"
 msgid "{label}: free hours"
 msgstr "{label}: вільні години"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
 
@@ -4540,6 +4540,10 @@ msgstr "Вибрати колір {0}"
 msgid "Choose the colour"
 msgstr "Вибрати колір"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Choose the key file"
+msgstr "Вибрати файл ключа"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose the printer profile the file was sliced for."
 msgstr "Оберіть профіль принтера, для якого нарізано файл."
@@ -4948,6 +4952,14 @@ msgstr "Змінилися файли конфігурації: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Скільки версій кожного файлу конфігурації зберігати"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Configure"
+msgstr "Налаштувати"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Configure {name}"
+msgstr "Налаштувати: {name}"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -5112,6 +5124,7 @@ msgstr "Копіювати понеділок на всі дні"
 msgid "Copy the Google Chat address"
 msgstr "Копіювати адресу Google Chat"
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Copy the link command"
 msgstr "Копіювати команду прив’язки"
@@ -5511,7 +5524,9 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
+#: src/features/account/LinkedChats.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -5566,6 +5581,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/features/settings/TelegramBot.tsx
@@ -7582,9 +7598,14 @@ msgstr "Загальне"
 msgid "General settings"
 msgstr "Загальні налаштування"
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
 msgstr "Отримати код прив’язки"
+
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Get a new link code"
+msgstr "Отримати новий код прив’язки"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
@@ -7761,6 +7782,11 @@ msgstr "Видалено"
 #: src/features/printing/Recount.tsx
 msgid "Good"
 msgstr "Придатні"
+
+#: src/features/account/GoogleChatPanel.tsx
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Google Chat"
+msgstr "Google Chat"
 
 #: src/features/account/chatName.ts
 msgid "Google Chat space"
@@ -8821,6 +8847,14 @@ msgstr "Останній друк, спершу нові"
 msgid "Last printed, oldest first"
 msgstr "Останній друк, спершу давні"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Last request from Google at {time}"
+msgstr "останній запит від Google о {time}"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Last request from Google on {day} at {time}"
+msgstr "останній запит від Google {day} о {time}"
+
 #. placeholder {0}: when(scheduler.lastRun.at)
 #. placeholder {1}: ms(scheduler.lastRun.tookMs)
 #: src/features/settings/system/HealthSection.tsx
@@ -9136,17 +9170,26 @@ msgstr "Прив’язати…"
 msgid "Linked by"
 msgstr "Прив’язав(ла)"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Linked by {by}"
+msgstr "Прив’язано: {by}"
+
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
 msgstr "Прив’язані чати"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Linked on {date}"
 msgstr "Прив’язано {date}"
 
 #: src/features/files/SlicerLinks.tsx
 msgid "Linked slicer plates:"
 msgstr "Пов’язані плити слайсера:"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Linked spaces"
+msgstr "Прив’язані простори"
 
 #. placeholder {0}: profile?.name ?? ''
 #: src/features/spools/SpoolPicker.tsx
@@ -10666,6 +10709,7 @@ msgstr "Перерв немає."
 msgid "No change of the mode recorded yet."
 msgstr "Змін режиму ще не записано."
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
@@ -11148,6 +11192,10 @@ msgstr "причину не вказано"
 msgid "no rejects, {goodWords}"
 msgstr "браку немає, {goodWords}"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "No request from Google has reached the bot yet."
+msgstr "Жоден запит від Google ще не дійшов до бота."
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No screen is connected."
 msgstr "Жоден екран не підключено."
@@ -11167,6 +11215,10 @@ msgstr "Без джерела"
 #: src/features/power/PrinterPower.tsx
 msgid "No source: no limit"
 msgstr "Без джерела: без обмеження"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "No space is linked yet."
+msgstr "Жоден простір ще не прив’язано."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "No spool matches the filters."
@@ -11491,6 +11543,7 @@ msgstr "Зараз не тихо."
 msgid "Not set up"
 msgstr "Не налаштовано"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Not set: {missing}"
 msgstr "Не задано: {missing}"
@@ -11820,6 +11873,7 @@ msgstr "вимкнено"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -14122,6 +14176,7 @@ msgstr "Запам’ятати для цієї плити слайсера"
 
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Remove"
 msgstr "Вилучити"
@@ -14203,6 +14258,10 @@ msgstr "Прибрати виняток на {day}"
 msgid "Remove the flexible end of {dayName} stretch {number}"
 msgstr "Прибрати гнучкий кінець проміжку {number}: {dayName}"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Remove the key"
+msgstr "Видалити ключ"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Remove the link"
 msgstr "Прибрати зв’язок"
@@ -14226,6 +14285,10 @@ msgstr "Прибрати проєкт версії {number}?"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Remove the secret"
 msgstr "Видалити секрет"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Remove the service account key?"
+msgstr "Видалити ключ сервісного акаунта?"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -14321,6 +14384,10 @@ msgstr "Повтор плити"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Replace"
 msgstr "Замінити"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Replace file"
+msgstr "Замінити файл"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -14719,10 +14786,12 @@ msgstr "Зберегти в конфіг {name}?"
 msgid "Save…"
 msgstr "Зберегти…"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved"
 msgstr "Збережено"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved on {savedOn}"
 msgstr "Збережено {savedOn}"
@@ -14989,6 +15058,10 @@ msgstr "Вибрати всі"
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}</1>."
 
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Send <0>{command}</0> to the farm’s Chat app by <1>{until}</1>."
+msgstr "Надішліть <0>{command}</0> Chat-застосунку ферми до <1>{until}</1>."
+
 #: src/features/access/permissions.ts
 msgid "send a plate's newest version to printers ahead of a start"
 msgstr "надсилати найновішу версію плити на принтери до старту"
@@ -15001,7 +15074,7 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Надсилати сповіщення сюди"
 
@@ -15098,6 +15171,10 @@ msgstr "Сервісні"
 msgctxt "a service plate"
 msgid "Service"
 msgstr "Сервісна"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Service account key"
+msgstr "Ключ сервісного акаунта"
 
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -16408,6 +16485,10 @@ msgstr "У цей день"
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "Цього профілю філаменту вже немає. Перезавантажте сторінку."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "That file is too big for a service account key. Choose the JSON key file."
+msgstr "Цей файл завеликий для ключа сервісного акаунта. Виберіть JSON-файл ключа."
+
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
 msgstr "Тобто файл, який поклала людина, файл, перейнятий із принтера, і файл, що змінився після того, як менеджер його надіслав. Інакше видаляються лише файли, надіслані менеджером."
@@ -16651,6 +16732,10 @@ msgstr "Температура столу під час контрольного
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "Температура столу, коли для принтера немає плити в черзі."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The bot is reachable"
+msgstr "Бот на зв’язку"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
@@ -16830,10 +16915,15 @@ msgstr "Бот ферми: <0>{mention}</0>."
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "Бот ферми: <0>{handle}</0>"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
+msgstr "Chat-застосунок ферми надсилає сповіщення з кнопками в особисті повідомлення людей. Він працює як служба google-chat поруч із сервером."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
 msgstr "Колірні слова ферми. Типовий вибір."
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "the farm’s public address"
 msgstr "публічна адреса ферми"
@@ -17014,6 +17104,10 @@ msgstr "Тека на принтерах для разових файлів, н�
 msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
 msgstr "Акаунт Google <0>{email}</0> не прив’язаний до жодного акаунта ферми. Увійдіть паролем і прив’яжіть Google на сторінці свого акаунта."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The Google Chat bot stops sending messages until a new key is saved."
+msgstr "Бот Google Chat перестане надсилати повідомлення, доки не буде збережено новий ключ."
+
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
 msgstr "Нагрівачі вимкнено, місце в джерелі живлення знову вільне. Жодна деталь не зараховується партії. Надрукуйте ще раз, коли {printerName} буде готовий."
@@ -17052,6 +17146,14 @@ msgstr "Хост, драйвери, Klipper і Moonraker, стіл"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 msgstr "Значки біля назви показують, де можна змінити налаштування: від усієї ферми до окремого принтера чи людини. Нижчий рівень має перевагу над вищим."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The JSON key of the Chat app’s service account, from Google Cloud."
+msgstr "JSON-ключ сервісного акаунта Chat-застосунку з Google Cloud."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
+msgstr "Ключ зберігається зашифрованим і не залишає сервер: бот отримує від ферми лише пропуск на годину."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "The key is not in these settings: the farm showed it only once. Type it into the key field of the plugin's settings, or replace the key to get settings with it."
@@ -18113,7 +18215,7 @@ msgstr "Сервер не змінив камери."
 msgid "The server did not change the chart."
 msgstr "Сервер не змінив графік."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "The server did not change the chat."
 msgstr "Сервер не змінив чат."
 
@@ -18182,6 +18284,7 @@ msgstr "Сервер не видалив користувача."
 msgid "The server did not end the hold."
 msgstr "Сервер не завершив заборону зняття."
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not give a code."
 msgstr "Сервер не видав код."
@@ -18197,6 +18300,10 @@ msgstr "Сервер не перемістив принтер."
 #: src/features/queues/QueuesView.tsx
 msgid "The server did not move the queue."
 msgstr "Сервер не пересунув чергу."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The server did not remove the key."
+msgstr "Сервер не видалив ключ."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
@@ -18284,6 +18391,10 @@ msgstr "Сервер не прийняв виняток."
 msgid "The server did not take the hours."
 msgstr "Сервер не прийняв години."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The server did not take the key file."
+msgstr "Сервер не прийняв файл ключа."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "Сервер не прийняв локацію."
@@ -18320,7 +18431,7 @@ msgstr "Сервер не прийняв ваш тиждень."
 msgid "The server did not unlink Google."
 msgstr "Сервер не відв’язав Google."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "The server did not unlink the chat."
 msgstr "Сервер не відв’язав чат."
 
@@ -18383,6 +18494,10 @@ msgstr "Сервер несподівано зупинився"
 #: src/features/printing/PlatePicker.tsx
 msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
 msgstr "Змінна сервера PB_PRINT_WRITE_HOSTS його не містить. Надсилання файлів, нагрів і запуски відхиляються; усе інше працює."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "the service account key"
+msgstr "ключ сервісного акаунта"
 
 #: src/features/settings/texts.ts
 msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
@@ -19446,11 +19561,11 @@ msgid "unknown slicer"
 msgstr "невідомий слайсер"
 
 #: src/features/account/GooglePanel.tsx
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Unlink"
 msgstr "Відв’язати"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
@@ -20017,6 +20132,10 @@ msgstr "Чекаємо, поки {printerName} повідомить про др�
 msgid "Waiting for a role"
 msgstr "Чекає на роль"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Waiting for Google"
+msgstr "Чекає на Google"
+
 #: src/features/printing/useOpenRuns.ts
 #: src/features/scheduler/scheduledStart.ts
 msgid "Waiting for power"
@@ -20512,6 +20631,10 @@ msgstr "записувати в Spoolman густину, яку дають ві�
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Write the whole address with https:// and no slash at the end."
 msgstr "Напишіть повну адресу з https:// і без скісної риски в кінці."
+
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
+msgstr "Напишіть Chat-застосунку ферми в особисті повідомлення в Google Chat. Він відповість кнопкою <0>Під’єднатися до ферми</0>, яка прив’яже чат до цього облікового запису."
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx

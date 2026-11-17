@@ -2,7 +2,7 @@
  * Every screenshot in docs/user/screenshots, in both languages. `pnpm docs:screenshots` takes them;
  * `pnpm docs:user --check` fails on a shot without its files and on a file without its shot.
  */
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
@@ -366,6 +366,25 @@ async function googleSignIn(farm: DocsFarm): Promise<void> {
   });
 }
 
+/**
+ * The Google Chat bot set up and heard from: a service account key made here for the shots (not a
+ * real account), and a request from Google a quarter of an hour ago.
+ */
+async function googleChatBot(farm: DocsFarm): Promise<void> {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  await farm.send('admin', 'PUT', '/api/settings/google/service-account-key', {
+    value: JSON.stringify({
+      type: 'service_account',
+      client_email: 'farm-bot@catfarm-123.iam.gserviceaccount.com',
+      private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    }),
+  });
+  await farm.send('admin', 'PUT', '/api/channel-links/google-chat/bot', {
+    username: 'google-chat-app',
+    lastEventAt: new Date(farm.now().getTime() - 15 * 60_000).toISOString(),
+  });
+}
+
 /** The id of the admin the shots sign in as. */
 async function adminId(farm: DocsFarm): Promise<string> {
   const row = await farm.t.database.db
@@ -562,10 +581,14 @@ export const shots: readonly Shot[] = [
     name: 'google-settings',
     route: '/settings?tab=external-services&section=google',
     viewport: 'desktop',
-    height: 1110,
-    setUp: googleSignIn,
+    height: 1470,
+    setUp: async (farm) => {
+      await googleSignIn(farm);
+      await googleChatBot(farm);
+    },
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Replace|Замінити)$/ }).waitFor();
+      await page.getByRole('button', { name: /^(Replace file|Замінити файл)$/ }).waitFor();
+      await page.getByText(/^(The bot is reachable|Бот на зв’язку)$/).waitFor();
     },
   },
   {

@@ -16,6 +16,7 @@ Compose v2.
 | `db` | PostgreSQL 18. |
 | `nginx` | The only service with a published port, `PB_HTTP_PORT` (8080 by default). It proxies to `app` and sends stored files. |
 | `telegram` | The Telegram bot, from the same image. It runs only with the `telegram` profile. |
+| `google-chat` | The Google Chat bot, from the same image. It runs only with the `google-chat` profile; nginx sends it Google's requests on `/ext/google-chat/`. |
 | `cloudflared` | A Cloudflare tunnel to nginx, for HTTPS without a published port. It runs only with the `cloudflared` profile. |
 
 The compose project is `plastic-barrel-farm`. Two named volumes hold the data:
@@ -35,7 +36,7 @@ nginx image is then `ghcr.io/cat-farm/plastic-barrel-nginx:2026-11-09`. Compose 
 when the registry has no such tag. A private registry needs `docker login` on the machine that pulls.
 
 The optional services wait for their profiles. Turn them on in `.env` with a comma-separated list, such as
-`COMPOSE_PROFILES=telegram,cloudflared`.
+`COMPOSE_PROFILES=telegram,google-chat,cloudflared`.
 
 ## First start
 
@@ -125,6 +126,27 @@ visitor's, not the tunnel container's.
 [Set up the Telegram bot](../getting-started/telegram-bot.md) describes what the bot does and how a
 chat is linked. `docker compose logs telegram` names
 a missing or wrong variable.
+
+## Google Chat
+
+1. Create an API token on an admin's account page, with the permissions `channels.link`,
+   `channels.credentials`, `notifications.view` and `printers.view`.
+2. In `.env`, set `PB_API_TOKEN_GOOGLE_CHAT` to that token and add `google-chat` to `COMPOSE_PROFILES`.
+3. Start the bot:
+
+   ```sh
+   docker compose up -d
+   ```
+
+The rest of the setup, the Chat app in Google Cloud and the service account key, is in
+[Set up Google](../getting-started/google.md#10-set-up-the-google-chat-bot). The bot listens on port 8090
+inside the stack and publishes no port. nginx starts without it and answers 502 on `/ext/google-chat/`
+while the profile is off.
+
+Google sends its requests to `{public address}/ext/google-chat/events` and cannot sign in anywhere. If
+Cloudflare Access or another sign-in gate stands in front of the farm, let that path through without the
+gate's sign-in; the bot checks Google's signature on every request. `docker compose logs google-chat`
+names a missing variable and says why the bot refused a request.
 
 ## Orca profiles folder
 

@@ -473,6 +473,61 @@ const QUIET = {
   },
 } as const;
 
+/** A link names at most this many printers; the rest are counted. */
+const MAX_LINKED_NAMES = 6;
+
+/** "Luna, Mittens and Tiger", "Luna, Mittens і Tiger": names as the language lists them. */
+function listOf(language: Language, names: string[]): string {
+  return new Intl.ListFormat(LOCALES[language], { type: 'conjunction' }).format(names);
+}
+
+/** The names to list, the seventh and later counted as one more item ("and 2 more"). */
+function namedPrinters(language: Language, names: string[]): string {
+  const shown = names.slice(0, MAX_LINKED_NAMES);
+  const more = names.length - shown.length;
+  return listOf(language, more > 0 ? [...shown, CONNECT[language].more(more)] : shown);
+}
+
+/**
+ * Linking a chat with a button from the bot (Google spec 6.2, 7.4): what a chat the farm does not
+ * know is told, and what the bot says once it is linked.
+ */
+const CONNECT = {
+  en: {
+    unknownPerson: 'I don’t know who you are on the farm yet.',
+    connectButton: 'Connect to the farm',
+    orCode:
+      'Or create a link code on your account page in plastic-barrel and send it here: /link CODE',
+    noButton:
+      'The farm’s public address is not set, so I have no button to connect you. Create a link code on your account page in plastic-barrel and send it here: /link CODE',
+    more: (count: number) => `${count} more`,
+    linked: (printers: string[]) =>
+      printers.length === 0
+        ? 'Done. Notifications will come here.'
+        : `Done. Notifications for ${namedPrinters('en', printers)} will come here.`,
+    help: 'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
+  },
+  uk: {
+    unknownPerson: 'Я ще не знаю, хто ви на фермі.',
+    connectButton: 'Під’єднатися до ферми',
+    orCode:
+      'Або створіть код прив’язки на сторінці свого облікового запису в plastic-barrel і надішліть його сюди: /link КОД',
+    noButton:
+      'Публічну адресу ферми не задано, тому кнопки, щоб під’єднатися, немає. Створіть код прив’язки на сторінці свого облікового запису в plastic-barrel і надішліть його сюди: /link КОД',
+    more: (count: number) => `ще ${count}`,
+    linked: (printers: string[]) =>
+      printers.length === 0
+        ? 'Готово. Сповіщення приходитимуть сюди.'
+        : `Готово. Сповіщення щодо ${namedPrinters('uk', printers)} приходитимуть сюди.`,
+    help: 'Я надсилаю сюди сповіщення з вашої ферми plastic-barrel. Щоб вони більше не приходили, надішліть /unlink.',
+  },
+} as const;
+
+/** The texts of linking a chat with a button from the bot, in the chat's language. */
+export function connectText(language: Language) {
+  return CONNECT[language];
+}
+
 /** The texts of quiet hours (spec 4.8.3a), in the chat's language. */
 export function quietText(language: Language) {
   return QUIET[language];

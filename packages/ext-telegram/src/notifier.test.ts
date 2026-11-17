@@ -1,11 +1,11 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import { type FarmEvent, Notifier } from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot } from 'grammy';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { FarmEvent } from './events-client.ts';
+import { retryAfterS } from './clear-buttons.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import { Notifier } from './notifier.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
@@ -148,6 +148,7 @@ function notifier(errors: unknown[] = [], delayMs = 0): Notifier {
     links: new LinkCache(client, 0),
     send: (address, text) => later(() => api.sendMessage(address, text)),
     edit: (address, messageId, text) => later(() => api.editMessageText(address, messageId, text)),
+    retryAfterS,
     onError: (error) => errors.push(error),
   });
 }

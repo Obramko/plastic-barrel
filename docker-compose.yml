@@ -118,6 +118,23 @@ services:
     depends_on:
       app: { condition: service_healthy }
 
+  # The Google Chat bot (docs/user/en/getting-started/google.md). Google sends its events to
+  # {public address}/ext/google-chat/events, which nginx passes on to this service.
+  google-chat:
+    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
+    profiles: [google-chat]
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    command: ["node", "packages/ext-google-chat/src/main.ts"]
+    environment:
+      PB_API_URL: http://app:8080
+      # Not required here: compose reads it even with the profile off. The bot names a missing one.
+      PB_API_TOKEN: ${PB_API_TOKEN_GOOGLE_CHAT:-}
+      PB_GOOGLE_CHAT_PORT: 8090
+    depends_on:
+      app: { condition: service_healthy }
+
 volumes:
   db:
   files:

@@ -5,9 +5,9 @@ import {
   type ControlHost,
   controlRows,
   type Done,
-} from './clear-buttons.ts';
+} from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
-import type { LinkCache, TelegramLink } from './links.ts';
+import type { ChannelLink, LinkCache } from './links.ts';
 import {
   closedSuffix,
   doneNote,
@@ -19,25 +19,39 @@ import {
   notificationLink,
   text,
 } from './messages.ts';
-import type { About, ChannelRecord } from './record.ts';
+import type { About, ChannelRecord, MessageRef } from './record.ts';
 
-export interface NotifierOptions {
+/**
+ * `Ref` is how the channel knows a message: a number in Telegram, a name in Google Chat.
+ */
+export interface NotifierOptions<Ref extends MessageRef = number> {
   links: LinkCache;
   /**
-   * Sends one message to a chat and returns it; throws a Bot API error on failure. `rows` are the
-   * buttons under it, none when empty or left out. `ring` true means it rings even in quiet hours.
+   * Sends one message to a chat and returns it; throws the channel's error on failure. `rows` are
+   * the buttons under it, none when empty or left out. `ring` true means it rings even in quiet
+   * hours.
    */
   send: (
     address: string,
     text: string,
     rows?: ButtonRow[],
     ring?: boolean,
-  ) => Promise<{ message_id: number }>;
+  ) => Promise<{ message_id: Ref }>;
   /**
    * Replaces the text of a message the bot sent and its buttons, which are gone when `rows` is
-   * empty or left out; throws a Bot API error on failure.
+   * empty or left out; throws the channel's error on failure.
    */
-  edit: (address: string, messageId: number, text: string, rows?: ButtonRow[]) => Promise<unknown>;
+  edit: (address: string, messageId: Ref, text: string, rows?: ButtonRow[]) => Promise<unknown>;
+  /**
+   * How a message ref the record kept reads back as the channel's own; `Number` by default, as
+   * Telegram numbers its messages.
+   */
+  refOf?: (recorded: string) => Ref;
+  /**
+   * How long to wait before trying a send or an edit once more after `error`, in seconds; null when
+   * it is not worth another try. Without it nothing is tried twice.
+   */
+  retryAfterS?: (error: unknown) => number | null;
   /**
    * The run waiting on each printer's plate, by printer id. "Print finished" gets its clear buttons
    * from it; without it, or when it fails, the notification comes without them.
@@ -56,7 +70,7 @@ export interface NotifierOptions {
 /** A message the record kept, as `restore` takes it. */
 export interface RecordedNotice {
   address: string;
-  /** The Telegram message id. */
+  /** The message ref in the channel, as the record keeps it. */
   ref: string;
   shelf: string;
   notificationIds: string[];
@@ -78,9 +92,9 @@ interface Pending {
 }
 
 /** A message the bot sent, kept so its lines can be marked once their notifications close. */
-interface Sent {
+interface Sent<Ref extends MessageRef> {
   address: string;
-  messageId: number;
+  messageId: Ref;
   sentAt: number;
   /** The reasons of the notifications in it that closed, by notification id. */
   closed: Map<string, string>;
@@ -103,7 +117,7 @@ interface Sent {
 }
 
 /** Whether the chat gets notifications: its user may see them and the chat has them on. */
-function canReceive(link: TelegramLink | null): link is TelegramLink {
+function canReceive(link: ChannelLink | null): link is ChannelLink {
   return link?.notify === true && link.permissions.includes(NOTIFICATIONS_VIEW);
 }
 
@@ -112,7 +126,7 @@ function canReceive(link: TelegramLink | null): link is TelegramLink {
  * anyone when it names nobody, unless it stays out of private chats or its user was not on shift
  * when it was created (spec 4.8.9); a group chat when it goes to the group chats.
  */
-function addressedTo(event: FarmEvent, link: TelegramLink): boolean {
+function addressedTo(event: FarmEvent, link: ChannelLink): boolean {
   if (link.chatKind === 'group') return event.toGroupChats ?? true;
   if (event.toPrivateChats === false) return false;
   const recipients = event.recipientIds ?? null;
@@ -123,16 +137,11 @@ function addressedTo(event: FarmEvent, link: TelegramLink): boolean {
   );
 }
 
-function canReceiveHold(link: TelegramLink): boolean {
+function canReceiveHold(link: ChannelLink): boolean {
   return (
     link.notify &&
     [NOTIFICATIONS_VIEW, PRINTERS_OPERATE].some((name) => link.permissions.includes(name))
   );
-}
-
-function retryAfterS(error: unknown): number | null {
-  const candidate = error as { error_code?: number; parameters?: { retry_after?: number } };
-  return candidate?.error_code === 429 ? (candidate.parameters?.retry_after ?? 1) : null;
 }
 
 /**
@@ -149,22 +158,22 @@ function retryAfterS(error: unknown): number | null {
  * `notifications.view` or `printers.operate`, with times in the link's time zone (spec 4.2.15). A
  * chat that fails (blocked bot, rate limit) never holds up the others.
  */
-export class Notifier implements ControlHost {
-  readonly #options: NotifierOptions;
+export class Notifier<Ref extends MessageRef = number> implements ControlHost {
+  readonly #options: NotifierOptions<Ref>;
   readonly #pending = new Map<string, Pending>();
   readonly #sending = new Set<Promise<void>>();
   readonly #announcing = new Map<string, Promise<void>>();
   /** The messages sent with each notification in them, by notification id. */
-  readonly #sent = new Map<string, Sent[]>();
+  readonly #sent = new Map<string, Sent<Ref>[]>();
   /** The same messages by chat and message id, kept after their notifications closed, for presses. */
-  readonly #byMessage = new Map<string, Sent>();
+  readonly #byMessage = new Map<string, Sent<Ref>>();
   /**
    * Recent closings, by notification id, so one that closes while its notification is being
    * queued or sent still counts.
    */
   readonly #closed = new Map<string, { reason: string; at: number }>();
 
-  constructor(options: NotifierOptions) {
+  constructor(options: NotifierOptions<Ref>) {
     this.#options = options;
   }
 
@@ -235,7 +244,7 @@ export class Notifier implements ControlHost {
    * message go one at a time, and a line that closes meanwhile is marked by one more edit, so the
    * last edit carries every mark. Resolves when the message is current.
    */
-  #mark(message: Sent): Promise<void> {
+  #mark(message: Sent<Ref>): Promise<void> {
     message.dirty = true;
     if (message.editing !== null) return message.editing;
     const editing = (async () => {
@@ -254,7 +263,7 @@ export class Notifier implements ControlHost {
     return editing;
   }
 
-  async #editOnce(message: Sent): Promise<void> {
+  async #editOnce(message: Sent<Ref>): Promise<void> {
     const link = await this.#options.links.get(message.address);
     if (link === null) return;
     // A chat that leaves closed lines alone still loses buttons that no longer do anything.
@@ -289,9 +298,9 @@ export class Notifier implements ControlHost {
       if (carried.some((event) => isHoldKind(event.kind) || isModeKind(event.kind))) continue;
       const link = await this.#options.links.get(recorded.address);
       if (link === null) continue;
-      const message: Sent = {
+      const message: Sent<Ref> = {
         address: recorded.address,
-        messageId: Number(recorded.ref),
+        messageId: this.#options.refOf?.(recorded.ref) ?? (Number(recorded.ref) as Ref),
         sentAt: performance.now(),
         closed: new Map(),
         done: new Map(),
@@ -319,7 +328,7 @@ export class Notifier implements ControlHost {
   }
 
   /** The buttons that still do something: those of a notification that is neither closed nor answered. */
-  #rows(message: Sent): ButtonRow[] {
+  #rows(message: Sent<Ref>): ButtonRow[] {
     return message.controls
       .filter(({ eventId }) => !message.closed.has(eventId) && !message.done.has(eventId))
       .flatMap((control) => controlRows(message.language, control, message.named));
@@ -331,7 +340,7 @@ export class Notifier implements ControlHost {
    */
   async show(
     address: string,
-    messageId: number,
+    messageId: MessageRef,
     id: string,
     rows: ButtonRow[] | null,
   ): Promise<boolean> {
@@ -348,7 +357,7 @@ export class Notifier implements ControlHost {
    * copy of the notification, and its line says who did what. False when this message is not
    * remembered, such as after a restart.
    */
-  async finish(address: string, messageId: number, id: string, done: Done): Promise<boolean> {
+  async finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean> {
     const pressed = this.#byMessage.get(`${address}/${messageId}`);
     if (pressed?.controls.some((control) => control.id === id) !== true) return false;
     const copies = [...this.#byMessage.values()].filter((message) =>
@@ -362,6 +371,28 @@ export class Notifier implements ControlHost {
         return this.#mark(message);
       }),
     );
+    return true;
+  }
+
+  /**
+   * Sends the notifications of `events` that are for the chat at `address` and still open, at once
+   * and as one message with their buttons, as a channel that held them through its person's quiet
+   * hours does when the stretch ends (Google spec 7.7). Hold and mode announcements are left out:
+   * they were news only when they happened. Resolves to whether a message went out.
+   */
+  async digest(address: string, events: FarmEvent[]): Promise<boolean> {
+    const link = await this.#options.links.get(address);
+    if (!canReceive(link)) return false;
+    const open = events.filter(
+      (event) =>
+        event.closedAt == null &&
+        !this.#closed.has(event.id) &&
+        !isHoldKind(event.kind) &&
+        !isModeKind(event.kind) &&
+        addressedTo(event, link),
+    );
+    if (open.length === 0) return false;
+    await this.#deliver(address, open);
     return true;
   }
 
@@ -386,7 +417,7 @@ export class Notifier implements ControlHost {
   }
 
   /** Sends a farm announcement to every chat it is for at once, outside the grouping window. */
-  async #announceNow(event: FarmEvent, textFor: (link: TelegramLink) => string): Promise<void> {
+  async #announceNow(event: FarmEvent, textFor: (link: ChannelLink) => string): Promise<void> {
     for (const link of await this.#options.links.all()) {
       if (!canReceiveHold(link) || !addressedTo(event, link)) continue;
       const text = textFor(link);
@@ -427,7 +458,7 @@ export class Notifier implements ControlHost {
    * repeat when they may start prints too); a group chat always, since whoever presses is judged
    * on their own permissions.
    */
-  async #controlsFor(link: TelegramLink, events: FarmEvent[]): Promise<Control[]> {
+  async #controlsFor(link: ChannelLink, events: FarmEvent[]): Promise<Control[]> {
     const group = link.chatKind === 'group';
     if (!group && !link.permissions.includes(PRINTERS_OPERATE)) return [];
     const repeat = group || link.permissions.includes(PRINTS_START);
@@ -479,17 +510,17 @@ export class Notifier implements ControlHost {
   async #sendRemembered(
     address: string,
     events: FarmEvent[],
-    render: Sent['render'],
-    buttons: Pick<Sent, 'controls' | 'named' | 'language'> = {
+    render: Sent<Ref>['render'],
+    buttons: Pick<Sent<Ref>, 'controls' | 'named' | 'language'> = {
       controls: [],
       named: false,
       language: 'en',
     },
   ): Promise<void> {
     const text = render(new Map(), new Map());
-    const message: Sent = {
+    const message: Sent<Ref> = {
       address,
-      messageId: 0,
+      messageId: 0 as Ref,
       sentAt: 0,
       closed: new Map(),
       done: new Map(),
@@ -538,7 +569,7 @@ export class Notifier implements ControlHost {
     message: string,
     rows: ButtonRow[],
     ring: boolean,
-  ): Promise<{ message_id: number }> {
+  ): Promise<{ message_id: Ref }> {
     return this.#retrying(() => this.#options.send(address, message, rows, ring));
   }
 
@@ -552,12 +583,12 @@ export class Notifier implements ControlHost {
     return link?.chatKind === 'private' && link.quiet.dangerRings;
   }
 
-  /** Makes one Bot API call, waiting out a rate limit once. */
+  /** Makes one call to the channel, waiting out a rate limit once. */
   async #retrying<T>(call: () => Promise<T>): Promise<T> {
     try {
       return await call();
     } catch (error) {
-      const waitS = retryAfterS(error);
+      const waitS = this.#options.retryAfterS?.(error) ?? null;
       if (waitS === null) throw error;
       await new Promise((resolve) => setTimeout(resolve, waitS * 1000));
       return await call();

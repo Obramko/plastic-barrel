@@ -1,7 +1,7 @@
 ---
 title: Як користуватися plastic-barrel
 description: Зміст документації для користувачів, від встановлення менеджера до роботи сервера.
-translates: f92258f4442168f88087ad99fe4c9491f61dab17
+translates: cb41fe50d5bbbf5d48de03ac15792cf3ba7e52fb
 ---
 
 # Як користуватися plastic-barrel
@@ -26,8 +26,8 @@ translates: f92258f4442168f88087ad99fe4c9491f61dab17
    обов'язково.
 6. [Налаштуйте бота в Telegram](getting-started/telegram-bot.md): повідомлення, нагадування й кнопки в
    Telegram; не обов'язково.
-7. [Налаштуйте Google](getting-started/google.md): вхід акаунтом Google і нові люди з домену Workspace
-   ферми; не обов'язково.
+7. [Налаштуйте Google](getting-started/google.md): вхід акаунтом Google, нові люди з домену Workspace
+   ферми і бот Google Chat; не обов'язково.
 8. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
    принтера.
 9. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
@@ -54,7 +54,7 @@ translates: f92258f4442168f88087ad99fe4c9491f61dab17
 8. [Стежте за станом принтерів](daily-work/printer-condition.md): який принтер першим потребує уваги.
 9. [Керуйте принтером](daily-work/printer-control.md): пауза й скасування друку, нагрів, рух,
    завантаження філаменту, cold pull і дозволені макроси.
-10. [Працюйте через бота в Telegram](daily-work/chat-bot.md): команди, повідомлення й кнопки.
+10. [Працюйте через бота в чаті](daily-work/chat-bot.md): команди, повідомлення й кнопки в Telegram і Google Chat.
 11. [Користуйтеся кіоском](daily-work/kiosk.md): спільний екран біля принтерів і як його підключити.
 
 ## Сервер

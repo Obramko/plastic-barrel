@@ -199,6 +199,48 @@ makes the next message in the chat the answer. A pressed button writes the chang
 question into the answer. A question lasts ten minutes, and only the newest one in a chat counts; the
 bot keeps them in memory, so a restart forgets them. `/link` without a code asks for it the same way.
 
+### Running the Google Chat bot locally
+
+The Google Chat bot is an extension like the Telegram bot (`packages/ext-google-chat`). Google sends it
+events over HTTPS, which a local run cannot receive, so a fake Chat stands in for Google: it serves the
+Chat API and Google's signing certificates, and turns what you type into events signed as Google signs
+them. No request reaches Google.
+
+1. Set the farm's public address under Farm settings, General, for example `http://127.0.0.1:18080`. The
+   bot accepts only events signed for `{public address}/ext/google-chat/events`.
+2. Create the extension's API token as for Telegram, with the permissions `channels.link`,
+   `channels.credentials`, `notifications.view` and `printers.view`.
+3. Create `.local-data/google-chat.env` (gitignored):
+
+   ```
+   PB_API_URL=http://127.0.0.1:18080
+   PB_API_TOKEN=<pb_… token from step 2>
+   PB_GOOGLE_CHAT_PORT=8090
+   GOOGLE_CHAT_API_ROOT=http://127.0.0.1:18091
+   GOOGLE_CHAT_CERTS_URL=http://127.0.0.1:18091/oauth2/v1/certs
+   GOOGLE_CHAT_FAKE_TOKEN=fake-local
+   ```
+
+   `GOOGLE_CHAT_FAKE_TOKEN` is sent to the fake Chat API instead of a token the server mints from the
+   service account key, so a local run needs no key. The bot refuses it unless `GOOGLE_CHAT_API_ROOT`
+   points at a fake. Without these three variables the bot talks to Google.
+4. In one terminal, `pnpm dev:fake-chat` (port `FAKE_CHAT_PORT`, 18091 by default; `PB_PUBLIC_URL` if the
+   public address differs from `http://127.0.0.1:18080`). In another, `pnpm dev:google-chat`.
+5. Type into the fake: any text is a direct message from one person, such as `hello` or `/status`, and
+   `click <data>` presses the newest button whose data is `<data>`, such as `click q:60`. The fake prints
+   the bot's answer and every message the bot posts or edits through the API.
+
+The first message gets the **Connect to the farm** card. Open its link in a browser where you are signed
+in and press **Connect**, or create a code with `POST /api/channel-links/codes` and
+`{"channel":"google-chat"}` and send `/link <code>`. From then on the chat gets notifications, reminders
+and questions as a Telegram private chat does, with the buttons on a card. A press answers with
+`UPDATE_MESSAGE` when its message changes; "Rejects…" and "Other time" answer with a dialog, which the
+fake prints but cannot fill in.
+
+While the person is in a quiet stretch, the bot holds what it would send and, when the stretch ends,
+sends one message with the notifications still open for them (Google spec 7.7). The bot reports to the
+server when Google last called it, at most once a minute, for the Google page of Farm settings.
+
 ## Taking an issue
 
 Tasks for contributors are issues labelled `agent-task`. Each one links a spec and a plan in

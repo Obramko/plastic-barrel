@@ -22,9 +22,24 @@ interface Options {
   publicUrl?: string;
   clientId?: string;
   secret?: boolean;
+  /** Whether the Chat app's service account key is saved. */
+  key?: boolean;
+  /** When Google last called the bot, as the bot reported. */
+  lastEventAt?: string | null;
 }
 
-function serve({ publicUrl = FARM_URL, clientId = '', secret = false }: Options = {}) {
+const BOT_EMAIL = 'farm-bot@catfarm-123.iam.gserviceaccount.com';
+
+function serve({
+  publicUrl = FARM_URL,
+  clientId = '',
+  secret = false,
+  key = false,
+  lastEventAt = null,
+}: Options = {}) {
+  let serviceAccountKey = key
+    ? { configured: true, clientEmail: BOT_EMAIL, updatedAt: '2026-10-20T10:00:00.000Z' }
+    : { configured: false, clientEmail: null, updatedAt: null };
   let farm: Record<string, unknown> = {
     language: 'en',
     timeZone: 'UTC',
@@ -50,6 +65,7 @@ function serve({ publicUrl = FARM_URL, clientId = '', secret = false }: Options 
         body: {
           clientId: farm.googleClientId,
           clientSecret,
+          serviceAccountKey,
           newUsers: farm.googleNewUsers,
           domains: farm.googleDomains,
           redirectUrl: url === '' ? null : `${url}/api/auth/google/callback`,
@@ -65,6 +81,36 @@ function serve({ publicUrl = FARM_URL, clientId = '', secret = false }: Options 
       clientSecret = { configured: false, updatedAt: null };
       return { status: 200, body: clientSecret };
     }
+    if (path === '/api/settings/google/service-account-key' && method === 'PUT') {
+      const value = JSON.parse((body as { value: string }).value) as { client_email?: string };
+      if (value.client_email === undefined) {
+        return {
+          status: 400,
+          body: { error: 'invalid_request', message: 'This is not a service account key.' },
+        };
+      }
+      serviceAccountKey = {
+        configured: true,
+        clientEmail: value.client_email,
+        updatedAt: TEST_NOW.toISOString(),
+      };
+      return { status: 200, body: serviceAccountKey };
+    }
+    if (path === '/api/settings/google/service-account-key' && method === 'DELETE') {
+      serviceAccountKey = { configured: false, clientEmail: null, updatedAt: null };
+      return { status: 200, body: serviceAccountKey };
+    }
+    if (path === '/api/channel-links/google-chat/bot') {
+      return {
+        status: 200,
+        body: {
+          username: lastEventAt === null ? null : 'google-chat-app',
+          reportedAt: lastEventAt,
+          lastEventAt,
+        },
+      };
+    }
+    if (path === '/api/channel-links?channel=google-chat') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -220,5 +266,71 @@ describe('the Google section of External services', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove the secret' }));
     await waitFor(() => expect(fetch.calls.some((call) => call.method === 'DELETE')).toBe(true));
     expect(await within(signIn).findByLabelText(/^Client secret/)).toBeInTheDocument();
+  });
+
+  it('takes the service account key as a file and shows only its email', async () => {
+    const fetch = serve();
+    renderAt(GOOGLE, fetch);
+    const user = userEvent.setup();
+
+    const chat = await screen.findByRole('region', { name: 'Google Chat' });
+    expect(within(chat).getByText(/Not set: the service account key/)).toBeInTheDocument();
+    const fake = JSON.stringify({
+      type: 'service_account',
+      client_email: BOT_EMAIL,
+      private_key: 'not-a-real-key',
+    });
+    const input = chat.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no file input');
+    await user.upload(input, new File([fake], 'catfarm-key.json', { type: 'application/json' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/google/service-account-key',
+        body: { value: fake },
+      }),
+    );
+    expect(await within(chat).findByText(BOT_EMAIL)).toBeInTheDocument();
+    expect(within(chat).getByText(/Saved on/)).toBeInTheDocument();
+    expect(within(chat).queryByText(/not-a-real-key/)).not.toBeInTheDocument();
+    expect(within(chat).getByRole('button', { name: 'Replace file' })).toBeInTheDocument();
+  });
+
+  it('shows why a file was refused', async () => {
+    renderAt(GOOGLE, serve());
+    const user = userEvent.setup();
+    const chat = await screen.findByRole('region', { name: 'Google Chat' });
+    const input = chat.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no file input');
+    await user.upload(
+      input,
+      new File(['{"type":"other"}'], 'cat.json', { type: 'application/json' }),
+    );
+    expect(await within(chat).findByText('This is not a service account key.')).toBeInTheDocument();
+  });
+
+  it('says when Google last reached the bot, lists no spaces yet and removes the key', async () => {
+    const fetch = serve({ key: true, lastEventAt: '2026-10-26T13:18:00.000Z' });
+    renderAt(GOOGLE, fetch);
+    const user = userEvent.setup();
+
+    const chat = await screen.findByRole('region', { name: 'Google Chat' });
+    expect(await within(chat).findByText('The bot is reachable')).toBeInTheDocument();
+    expect(within(chat).getByText(/Last request from Google at 13:18/)).toBeInTheDocument();
+    expect(within(chat).getByText('No space is linked yet.')).toBeInTheDocument();
+
+    await user.click(within(chat).getByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove the key' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'DELETE',
+        path: '/api/settings/google/service-account-key',
+      }),
+    );
+    expect(
+      await within(chat).findByRole('button', { name: 'Choose the key file' }),
+    ).toBeInTheDocument();
   });
 });

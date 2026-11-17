@@ -1,0 +1,294 @@
+import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import type { ChannelLink } from './links.ts';
+import { type DoneWhat, type Language, text } from './messages.ts';
+import type { MessageRef } from './record.ts';
+
+type Client = ReturnType<typeof createPlasticBarrelClient>;
+
+/**
+ * What the buttons under "print finished" and a runout say in their callback data (spec M2c 7,
+ * R15): `pb:<action>:<run id>`, `pb:sp:<printer id>` for "Spool replaced" (also "Yes" to "Spool
+ * replaced?") and `pb:sk:<printer id>` for "No" to it (main design 4.5.16). Telegram allows 64
+ * bytes of callback data; an action and an id take at most 45.
+ *
+ * - `c` Cleared, `r` Cleared, repeat, `x` Rejects… (opens the next buttons),
+ * - `all` All rejected, `some` Some rejected.
+ */
+export type ClearAction = 'c' | 'r' | 'x' | 'all' | 'some';
+
+const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+export const CLEAR_DATA = new RegExp(`^pb:(c|r|x|all|some):(${ID})$`);
+export const SPOOL_DATA = new RegExp(`^pb:sp:(${ID})$`);
+export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
+/** "Switch off" under a left-on warning and "Back to auto" under a printer left in manual. */
+export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
+export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
+
+/** The rejects stepper: `pb:s:<run id>:<part index>:<+|->`, and `pb:sd|sb|sn:<run id>` for Done, Back and the label. */
+export const STEP_DATA = new RegExp(`^pb:s:(${ID}):(\\d{1,2}):([+-])$`);
+export const STEPPER_DATA = new RegExp(`^pb:s([dbn]):(${ID})$`);
+
+export const stepButtonData = (runId: string, part: number, sign: '+' | '-'): string =>
+  `pb:s:${runId}:${part}:${sign}`;
+export const stepperButtonData = (action: 'd' | 'b' | 'n', runId: string): string =>
+  `pb:s${action}:${runId}`;
+
+export const clearButtonData = (action: ClearAction, runId: string): string =>
+  `pb:${action}:${runId}`;
+export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId}`;
+export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
+export const switchOffButtonData = (printerId: string): string => `pb:off:${printerId}`;
+export const autoButtonData = (printerId: string): string => `pb:auto:${printerId}`;
+
+/**
+ * A button under a message: what it says and the data a press sends back. Each channel draws it in
+ * its own way (an inline keyboard in Telegram, a card button in Google Chat).
+ */
+export interface Button {
+  text: string;
+  data: string;
+}
+export type ButtonRow = Button[];
+
+/** What a person did with a button, for the note it leaves: who and what. */
+export interface Done {
+  what: DoneWhat;
+  who: string;
+  /** How many parts were rejected, for `rejects`. */
+  count?: number;
+}
+
+/**
+ * The buttons of one plate or spool under a sent message. `id` is the run a clear names, or the
+ * printer a spool change or "Spool replaced?" (`spool_question`) names.
+ */
+export interface Control {
+  kind: 'clear' | 'spool' | 'spool_question' | 'switch_off' | 'auto';
+  id: string;
+  /** The notification the buttons belong to; its line carries the note once someone pressed. */
+  eventId: string;
+  printerName: string;
+  /** Whether the chat offers the repeat. */
+  repeat: boolean;
+  /** The rows that stand in place of the buttons while the rejects stepper is open; null otherwise. */
+  open: ButtonRow[] | null;
+}
+
+/**
+ * The rows of buttons for a control; `named` puts the printer's name on every button, for a grouped
+ * message, so a press in the wrong row cannot pass for one in the right one.
+ */
+export function controlRows(language: Language, control: Control, named: boolean): ButtonRow[] {
+  const texts = text(language);
+  const label = (name: string) => (named ? texts.printerButton(control.printerName, name) : name);
+  if (control.kind === 'spool') {
+    return [[{ text: label(texts.spoolReplacedButton), data: spoolButtonData(control.id) }]];
+  }
+  if (control.kind === 'switch_off') {
+    return [[{ text: label(texts.switchOffButton), data: switchOffButtonData(control.id) }]];
+  }
+  if (control.kind === 'auto') {
+    return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
+  }
+  if (control.kind === 'spool_question') {
+    return [
+      [
+        { text: label(texts.yesButton), data: spoolButtonData(control.id) },
+        { text: label(texts.noButton), data: spoolKeptButtonData(control.id) },
+      ],
+    ];
+  }
+  if (control.open !== null) return control.open;
+  return [
+    [
+      { text: label(texts.clearedButton), data: clearButtonData('c', control.id) },
+      ...(control.repeat
+        ? [{ text: label(texts.clearedRepeatButton), data: clearButtonData('r', control.id) }]
+        : []),
+      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id) },
+    ],
+  ];
+}
+
+/**
+ * The most parts the stepper counts: each takes three buttons and Telegram allows 100 in a
+ * keyboard, with room left for the message's other buttons.
+ */
+export const MAX_STEPPER_PARTS = 20;
+
+/** One part of a run the stepper counts: its rejects may go from what the printer skipped up to what the run made. */
+export interface StepperPart {
+  id: string;
+  name: string;
+  min: number;
+  max: number;
+  count: number;
+}
+
+/** What the stepper needs of a run (`GET /api/print-runs/{id}`). */
+export interface StepperRun {
+  versionId: string | null;
+  source: string;
+  yields: Record<string, number>;
+  allocation: Array<{ partId: string; partName: string; count: number }>;
+  excludedParts: Record<string, number>;
+}
+
+/**
+ * The parts a run lands, as the server checks rejects against them (`reject_above_yield`): its
+ * allocation lines summed, or its yields for a print started from the printer; none for a run with
+ * no plate version. Each starts at what the printer skipped, which cannot be taken back.
+ */
+export function stepperParts(
+  run: StepperRun,
+  partNames: ReadonlyMap<string, string>,
+  anonymous: string,
+): StepperPart[] {
+  if (run.versionId === null) return [];
+  const made = new Map<string, number>();
+  // The parts list names every part; the run's own lines win, as in the web dialog.
+  const names = new Map(partNames);
+  for (const line of run.allocation) names.set(line.partId, line.partName);
+  if (run.source === 'printer') {
+    for (const [partId, count] of Object.entries(run.yields)) made.set(partId, count);
+  } else {
+    for (const line of run.allocation) {
+      made.set(line.partId, (made.get(line.partId) ?? 0) + line.count);
+    }
+  }
+  // By name, so the rows come in the same order whichever way the run lists its parts.
+  return [...made]
+    .filter(([, max]) => max > 0)
+    .map(([id, max]) => {
+      const min = Math.min(run.excludedParts[id] ?? 0, max);
+      return { id, name: names.get(id) ?? anonymous, min, max, count: min };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The rows that stand in place of a plate's buttons while its rejects are counted: All rejected
+ * and Some rejected, a row for each part with its count and minus and plus, then Done and Back.
+ */
+export function stepperRows(
+  language: Language,
+  runId: string,
+  parts: readonly StepperPart[],
+): ButtonRow[] {
+  const texts = text(language);
+  return [
+    [
+      { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
+      { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
+    ],
+    ...parts.map((part, index) => [
+      {
+        text: texts.stepperPart(part.name, part.count, part.max),
+        data: stepperButtonData('n', runId),
+      },
+      { text: '−', data: stepButtonData(runId, index, '-') },
+      { text: '+', data: stepButtonData(runId, index, '+') },
+    ]),
+    [
+      ...(parts.length === 0
+        ? []
+        : [{ text: texts.doneButton, data: stepperButtonData('d', runId) }]),
+      { text: texts.backButton, data: stepperButtonData('b', runId) },
+    ],
+  ];
+}
+
+/** What the bot asks of the message it sent, to change its buttons and the note under a press. */
+export interface ControlHost {
+  /** Shows `rows` in place of a plate's buttons, or the plate's own again for null; false when the message is not remembered. */
+  show(
+    address: string,
+    messageId: MessageRef,
+    id: string,
+    rows: ButtonRow[] | null,
+  ): Promise<boolean>;
+  /** Takes the buttons off every copy of the notification and notes who did what; false when the message is not remembered. */
+  finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean>;
+}
+
+/** The run waiting on each printer's plate, by printer id: the token "Cleared" names. */
+export function waitingRunsOf(client: Client): () => Promise<ReadonlyMap<string, string>> {
+  return async () => {
+    const { data } = await client.GET('/api/print-runs', { params: { query: { waiting: true } } });
+    if (data === undefined) throw new Error('Could not load the runs waiting for a clear');
+    return new Map(
+      data.flatMap((run) => (run.printerId === null ? [] : [[run.printerId, run.id] as const])),
+    );
+  };
+}
+
+/** How long the stepper's counts are kept in memory after the last press (M2c R15). */
+export const STEPPER_MS = 3_600_000;
+
+/** The outcome the core records for each clear action. */
+export const OUTCOMES = {
+  c: 'good',
+  r: 'repeat',
+  all: 'all_rejected',
+  some: 'some_rejected',
+} as const;
+
+/** What the note under a message says each clear action did. */
+export const WHAT: Record<keyof typeof OUTCOMES, DoneWhat> = {
+  c: 'cleared',
+  r: 'repeat',
+  all: 'all_rejected',
+  some: 'some_rejected',
+};
+
+/** How the core answered a press: the status and the code of its error, 0 when it did not answer. */
+export interface Answer {
+  ok: boolean;
+  status: number;
+  code: string | undefined;
+}
+
+export type Texts = ReturnType<typeof text>;
+
+/** What the bot says when the core refused a clear. */
+export function clearRefusal(
+  texts: Texts,
+  action: ClearAction | 'done',
+  answer: Answer,
+  sender: ChannelLink,
+): string {
+  if (answer.status === 403) {
+    const mayClear = sender.permissions.includes('printers.operate');
+    if (action === 'r' && mayClear) return texts.cannotStart;
+    return (action === 'all' || action === 'done' || action === 'x') && mayClear
+      ? texts.cannotReject
+      : texts.cannotOperate;
+  }
+  if (answer.code === 'link_not_found') return texts.notLinked;
+  // The plate was cleared meanwhile, or the run is gone: either way nothing is left to do.
+  if (['stale_clear', 'not_found', 'printer_not_found'].includes(answer.code ?? '')) {
+    return texts.alreadyCleared;
+  }
+  if (answer.code === 'plate_in_use') return texts.plateInUse;
+  return texts.apiDown;
+}
+
+/** What the bot says when the core refused "Spool replaced". */
+/** Why a "Switch off" or "Back to auto" did not go, for the person who pressed (spec 11.2). */
+export function controlRefusal(texts: Texts, answer: Answer): string {
+  if (answer.status === 403) return texts.mayNotDoThat;
+  if (answer.code === 'link_not_found') return texts.notLinked;
+  if (answer.code === 'printer_not_found') return texts.printerGone;
+  if (answer.code === 'printing' || answer.code === 'paused') return texts.stillPrinting;
+  return texts.apiDown;
+}
+
+export function spoolRefusal(texts: Texts, answer: Answer): string {
+  if (answer.status === 403) return texts.cannotOperate;
+  if (answer.code === 'link_not_found') return texts.notLinked;
+  if (answer.code === 'printer_not_found') return texts.printerGone;
+  if (answer.code === 'no_filament_known') return texts.noFilamentKnown;
+  if (answer.code === 'no_unused_spool') return texts.noUnusedSpool;
+  if (answer.code === 'spoolman_unreachable') return texts.spoolmanDown;
+  return texts.apiDown;
+}

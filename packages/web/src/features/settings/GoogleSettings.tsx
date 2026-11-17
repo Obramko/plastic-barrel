@@ -15,6 +15,7 @@ import { CopyButton } from '../../ui/CopyButton.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { GoogleChatSettings } from './GoogleChatSettings.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 
 const GOOGLE_KEY = [...SETTINGS_KEY, 'google'] as const;
@@ -62,8 +63,8 @@ function CopyField({
 
 /**
  * Farm settings > External services > Google (Google spec 4.3): the addresses to register in Google
- * Cloud, and sign-in with Google. The client secret is write-only: the page shows when it was saved,
- * never the value. The Google Chat part comes with the bot.
+ * Cloud, sign-in with Google and Google Chat. The client secret and the service account key are
+ * write-only: the page shows when each was saved, never the value.
  */
 export function GoogleSettings() {
   const { t } = useLingui();
@@ -326,6 +327,7 @@ function GoogleSettingsParts({ google }: { google: GoogleState }) {
           </div>
         </SettingsForm>
       </Section>
+      <GoogleChatSettings keyState={google.serviceAccountKey} eventUrl={google.eventUrl} />
       <ConfirmDialog
         title={t`Remove the client secret?`}
         isOpen={removing}

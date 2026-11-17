@@ -25,6 +25,8 @@
     "dev:seed": "node --env-file=.local-data/server.env tools/dev-seed/seed.ts",
     "dev:server": "node --env-file=.local-data/server.env packages/api/src/main.ts",
     "dev:telegram": "node --env-file-if-exists=.local-data/telegram.env packages/ext-telegram/src/main.ts",
+    "dev:google-chat": "node --env-file-if-exists=.local-data/google-chat.env packages/ext-google-chat/src/main.ts",
+    "dev:fake-chat": "node packages/ext-google-chat/src/fake-chat-cli.ts",
     "dev:web": "pnpm --filter @plastic-barrel/web dev",
     "build:web": "pnpm --filter @plastic-barrel/web build",
     "size:web": "node tools/bundle-size/check.ts",

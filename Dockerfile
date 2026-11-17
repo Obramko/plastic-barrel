@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# One image for the server and the Telegram extension: the command picks which one runs. Nothing here
-# names an architecture, so the same file builds for linux/amd64 and linux/arm64.
+# One image for the server and the chat extensions (Telegram, Google Chat): the command picks which
+# one runs. Nothing here names an architecture, so the same file builds for linux/amd64 and
+# linux/arm64.
 FROM node:24-bookworm-slim AS pnpm
 ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable pnpm
@@ -20,7 +21,8 @@ FROM pnpm AS prod-deps
 COPY . .
 RUN --mount=type=cache,id=plastic-barrel-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts --prod --store-dir /pnpm-store \
-      --filter-prod "@plastic-barrel/api..." --filter-prod "@plastic-barrel/ext-telegram..."
+      --filter-prod "@plastic-barrel/api..." --filter-prod "@plastic-barrel/ext-telegram..." \
+      --filter-prod "@plastic-barrel/ext-google-chat..."
 RUN rm -rf tools packages/web packages/moonraker-sim packages/orca-plugin/tests
 
 FROM node:24-bookworm-slim AS runtime

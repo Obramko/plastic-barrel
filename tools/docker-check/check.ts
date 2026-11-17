@@ -134,10 +134,17 @@ async function optionalServicesWaitForAProfile(): Promise<void> {
   const services = (extra: string[] = []) =>
     compose(['config', '--services'], extra).stdout.trim().split('\n').sort().join(' ');
   expect(services() === 'app db nginx', 'app, db and nginx without a profile', services());
-  const all = services(['--profile', 'telegram', '--profile', 'cloudflared']);
+  const all = services([
+    '--profile',
+    'telegram',
+    '--profile',
+    'google-chat',
+    '--profile',
+    'cloudflared',
+  ]);
   expect(
-    all === 'app cloudflared db nginx telegram',
-    'the bot and the tunnel with their profiles',
+    all === 'app cloudflared db google-chat nginx telegram',
+    'the bots and the tunnel with their profiles',
     all,
   );
 }
@@ -420,6 +427,22 @@ async function sameImageRunsTheBot(): Promise<void> {
   expect(output.includes('TELEGRAM_BOT_TOKEN is not set'), 'the missing token named', output);
 }
 
+/** The Google Chat bot runs from the same image and names the token it lacks. */
+async function sameImageRunsTheGoogleChatBot(): Promise<void> {
+  const { status, output } = compose(
+    ['run', '--rm', '--no-deps', 'google-chat'],
+    ['--profile', 'google-chat'],
+  );
+  expect(status === 1, 'the Google Chat bot to exit with code 1', `${status}: ${output}`);
+  expect(output.includes('PB_API_TOKEN is not set'), 'the missing token named', output);
+}
+
+/** nginx starts without the Google Chat bot and answers 502 on its path while the profile is off. */
+async function googleChatPathWaitsForTheBot(): Promise<void> {
+  const response = await fetch(`${BASE}/ext/google-chat/events`, { method: 'POST', body: '{}' });
+  expect(response.status === 502, '/ext/google-chat/events to answer 502', response.status);
+}
+
 const steps: Array<[string, () => Promise<void>]> = [
   ['docker compose is there', dockerIsThere],
   ['env file written', writeEnvFile],
@@ -443,7 +466,9 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['account and picture survive a restart', dataSurvivesARestart],
   ['backup restores into an empty farm', backupRestores],
   ['nginx follows app to a new address', nginxFollowsTheApp],
+  ['nginx answers 502 for the Google Chat bot that is off', googleChatPathWaitsForTheBot],
   ['same image starts the telegram bot', sameImageRunsTheBot],
+  ['same image starts the Google Chat bot', sameImageRunsTheGoogleChatBot],
 ];
 
 function report(step: string, error: unknown): void {

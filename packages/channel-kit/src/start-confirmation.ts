@@ -1,0 +1,237 @@
+import type { Clock } from '@plastic-barrel/core';
+import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
+import type { Answer, ButtonRow } from './controls.ts';
+import { type ChannelLink, pressParams } from './links.ts';
+import { endTime, type Language, text } from './messages.ts';
+
+type Client = ReturnType<typeof createPlasticBarrelClient>;
+type Decision =
+  paths['/api/scheduler/decisions']['get']['responses'][200]['content']['application/json']['decisions'][number];
+
+const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/**
+ * A press of a confirmation button: `pb:cs:<printer id>:o` confirms this time only,
+ * `pb:cs:<printer id>:s` also saves the filament compatibility. 46 bytes, within Telegram's 64.
+ */
+export const CONFIRM_DATA = new RegExp(`^pb:cs:(${ID}):([os])$`);
+export const confirmButtonData = (printerId: string, save: boolean): string =>
+  `pb:cs:${printerId}:${save ? 's' : 'o'}`;
+
+export interface StartConfirmationOptions {
+  client: Client;
+  /** The channel whose chats ask, such as `telegram`. */
+  channel: string;
+  clock: Clock;
+  /** The web app's address, for a link to each printer's page; none without it. */
+  webUrl?: string;
+  onError?: (error: unknown) => void;
+}
+
+/** A start that waits for a person and has none yet. */
+function waits(decision: Decision): boolean {
+  return (
+    decision.kind === 'start' &&
+    decision.start !== null &&
+    decision.start.awaitsConfirmation &&
+    decision.start.confirmation === null
+  );
+}
+
+/** Why a start waits, one phrase per reason, in the chat's language. */
+function reasonsOf(language: Language, decision: Decision): string[] {
+  const texts = text(language);
+  const start = decision.start;
+  if (start === null) return [];
+  return start.confirmationReasons.map((reason) => {
+    if (reason === 'block') return texts.confirmBlock;
+    if (reason === 'pause_change') return texts.confirmPauseChange;
+    if (reason === 'spool_first') return texts.confirmSpoolFirst;
+    const spool = start.loadedSpool;
+    return texts.confirmUnmapped(
+      start.unmappedSlots.map((slot) => slot.filamentProfileName),
+      spool === null
+        ? texts.confirmNoSpool
+        : texts.confirmSpool(spool.material, spool.colour, spool.spoolId),
+    );
+  });
+}
+
+/** What the bot says: a text and the buttons under it. */
+export interface Reply {
+  text: string;
+  rows: ButtonRow[];
+}
+
+/**
+ * Start confirmation in any channel (M3 plan Task 7.6). `/confirm` lists the starts the scheduler
+ * reserved that wait for a person, with why and a link to each printer's page, and a button for
+ * each; `/confirm <printer>` confirms that printer's start for this print only. A start waiting
+ * because its filament profile is linked to no filament gets two buttons: "This time only" and, for
+ * a user with `filaments.map`, "Save this compatibility".
+ *
+ * Buttons follow the permissions of the person who reads: one without `printers.operate` sees the
+ * list without buttons. A press acts for the person who pressed and the core checks their
+ * permissions again.
+ */
+export class StartConfirmation {
+  readonly #options: StartConfirmationOptions;
+
+  constructor(options: StartConfirmationOptions) {
+    this.#options = options;
+  }
+
+  /** Asks the core to confirm, for the sender; the answer says how it went. */
+  async #confirm(
+    chat: ChannelLink,
+    sender: ChannelLink,
+    printerId: string,
+    save: boolean,
+  ): Promise<Answer> {
+    try {
+      const { response, error } = await this.#options.client.POST(
+        '/api/channel-links/{channel}/{address}/printers/{printerId}/start-confirmation',
+        {
+          params: pressParams(this.#options.channel, chat, sender, { printerId }),
+          body: { saveCompatibility: save },
+        },
+      );
+      return { ok: response.ok, status: response.status, code: error?.code };
+    } catch (error) {
+      this.#options.onError?.(error);
+      return { ok: false, status: 0, code: undefined };
+    }
+  }
+
+  /** What the bot says when the core refused a confirmation. */
+  #refusal(language: Language, answer: Answer, save: boolean, sender: ChannelLink): string {
+    const texts = text(language);
+    if (answer.status === 403) {
+      return save && sender.permissions.includes('printers.operate')
+        ? texts.cannotMap
+        : texts.cannotConfirm;
+    }
+    if (answer.code === 'link_not_found') return texts.notLinked;
+    if (answer.code === 'printer_not_found') return texts.printerGone;
+    if (answer.code === 'nothing_to_confirm') return texts.nothingToConfirmAnswer;
+    return texts.apiDown;
+  }
+
+  /** The list of waiting starts and its buttons, for a reader with `sender`'s permissions. */
+  #listOf(
+    language: Language,
+    timeZone: string,
+    sender: ChannelLink,
+    waiting: Array<{ name: string; decision: Decision }>,
+    shadow: boolean,
+  ): Reply {
+    const texts = text(language);
+    const now = this.#options.clock.now().toISOString();
+    const lines: string[] = [texts.confirmHeader];
+    const rows: ButtonRow[] = [];
+    const mayConfirm = sender.permissions.includes('printers.operate');
+    const mayMap = sender.permissions.includes('filaments.map');
+    for (const { name, decision } of waiting) {
+      const start = decision.start;
+      if (start === null) continue;
+      const heat = texts.atTime(endTime(language, timeZone, String(start.plate.heatAt), now));
+      lines.push(texts.confirmLine(name, start.plate.plateName ?? '?', heat));
+      for (const reason of reasonsOf(language, decision)) lines.push(`  · ${reason}`);
+      if (this.#options.webUrl !== undefined) {
+        lines.push(`  ${this.#options.webUrl}/printers/${decision.printerId}`);
+      }
+      if (!mayConfirm) continue;
+      const label = (button: string) => texts.printerButton(name, button);
+      if (start.confirmationReasons.includes('filament_unmapped')) {
+        rows.push([
+          {
+            text: label(texts.confirmOnceButton),
+            data: confirmButtonData(decision.printerId, false),
+          },
+          ...(mayMap
+            ? [
+                {
+                  text: label(texts.confirmSaveButton),
+                  data: confirmButtonData(decision.printerId, true),
+                },
+              ]
+            : []),
+        ]);
+      } else {
+        rows.push([
+          { text: label(texts.confirmButton), data: confirmButtonData(decision.printerId, false) },
+        ]);
+      }
+    }
+    if (shadow) lines.push(texts.confirmShadow);
+    return { text: lines.join('\n'), rows };
+  }
+
+  /**
+   * The answer to `/confirm <asked>` in `chat`, sent by `sender` (the chat itself in a private chat,
+   * the presser's own private chat in a group, null when they have none).
+   */
+  async command(chat: ChannelLink, sender: ChannelLink | null, asked: string): Promise<Reply> {
+    const texts = text(chat.language);
+    const plain = (message: string): Reply => ({ text: message, rows: [] });
+    if (sender === null) return plain(texts.linkYourOwnChat);
+    if (!sender.permissions.includes('printers.view')) return plain(texts.noPrinters);
+    const [printers, decisions] = await Promise.all([
+      this.#options.client.GET('/api/printers'),
+      this.#options.client.GET('/api/scheduler/decisions'),
+    ]);
+    if (printers.data === undefined || decisions.data === undefined) return plain(texts.apiDown);
+    const names = new Map(printers.data.map((printer) => [printer.id, printer.name]));
+    const wanted = asked.trim();
+    if (wanted !== '') {
+      const printer = printers.data.find(
+        (candidate) => candidate.name.toLocaleLowerCase() === wanted.toLocaleLowerCase(),
+      );
+      if (printer === undefined) {
+        const all = printers.data.map((candidate) => candidate.name).sort();
+        return plain(texts.unknownPrinter(wanted, all));
+      }
+      if (!sender.permissions.includes('printers.operate')) return plain(texts.cannotConfirm);
+      const answer = await this.#confirm(chat, sender, printer.id, false);
+      if (answer.ok) return plain(texts.confirmedNamed(printer.name));
+      if (answer.code === 'nothing_to_confirm') return plain(texts.nothingToConfirm(printer.name));
+      return plain(this.#refusal(chat.language, answer, false, sender));
+    }
+    const waiting = decisions.data.decisions
+      .filter(waits)
+      .map((decision) => ({ name: names.get(decision.printerId) ?? '?', decision }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (waiting.length === 0) return plain(texts.confirmNone);
+    return this.#listOf(
+      chat.language,
+      chat.timeZone,
+      sender,
+      waiting,
+      decisions.data.mode === 'shadow',
+    );
+  }
+
+  /**
+   * A press of a confirmation button: whether it went through and what to tell the person who
+   * pressed, in their language.
+   */
+  async press(
+    chat: ChannelLink,
+    sender: ChannelLink,
+    printerId: string,
+    save: boolean,
+  ): Promise<{ ok: boolean; notice: string }> {
+    const texts = text(sender.language);
+    if (!sender.permissions.includes('printers.operate')) {
+      return { ok: false, notice: texts.cannotConfirm };
+    }
+    if (save && !sender.permissions.includes('filaments.map')) {
+      return { ok: false, notice: texts.cannotMap };
+    }
+    const answer = await this.#confirm(chat, sender, printerId, save);
+    if (!answer.ok) {
+      return { ok: false, notice: this.#refusal(sender.language, answer, save, sender) };
+    }
+    return { ok: true, notice: save ? texts.confirmedSavedAnswer : texts.confirmedAnswer };
+  }
+}

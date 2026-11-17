@@ -49,6 +49,8 @@ repository.
 | `pnpm i18n:extract` | update the message catalogs in `packages/web/src/i18n/locales` from the source |
 | `pnpm i18n:check` | fail when the catalogs are out of date or a Ukrainian message is missing |
 | `pnpm dev:telegram` | the Telegram bot extension with `.local-data/telegram.env` (see `CONTRIBUTING.md`) |
+| `pnpm dev:google-chat` | the Google Chat bot extension with `.local-data/google-chat.env` (see `CONTRIBUTING.md`) |
+| `pnpm dev:fake-chat` | a fake Google Chat that signs typed messages as events for a local Google Chat bot |
 
 ## Repository layout
 

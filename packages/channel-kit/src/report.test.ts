@@ -31,7 +31,7 @@ function run(answers: Answer[], retryDelaysMs = [10, 20, 30]) {
   const { client, attempts } = serve(answers);
   const lines: string[] = [];
   const waits: number[] = [];
-  const done = announceBot(client, 'cat_bot', {
+  const done = announceBot(client, 'telegram', 'cat_bot', {
     timeoutMs: 50,
     retryDelaysMs,
     log: (message) => lines.push(message),

@@ -14,6 +14,7 @@ import {
 } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
+import { GoogleChatPanel } from './GoogleChatPanel.tsx';
 import { GooglePanel } from './GooglePanel.tsx';
 import { PasswordPanel } from './PasswordPanel.tsx';
 import { QuietHoursPanel } from './QuietHoursPanel.tsx';
@@ -112,12 +113,13 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
             <MyLightSettings />
           </TabPanel>
         )}
-        {/* The person's notification settings and their one channel today, a linked chat; the
-            in-app centre needs no setup. */}
+        {/* The person's notification settings and their chats in each channel; the in-app centre
+            needs no setup. */}
         <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
           <MyNotificationSettings />
           <QuietHoursPanel />
           <TelegramPanel />
+          <GoogleChatPanel />
         </TabPanel>
         <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
           <MyPersonalisation />

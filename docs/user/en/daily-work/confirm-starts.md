@@ -33,7 +33,7 @@ printer.
   opens the **Print** tab, where the **Next plate** panel has the button.
 - On the kiosk, in the same **Confirm start** group.
 - In the Telegram bot: `/confirm` lists every start that waits. See
-  [Work from the Telegram bot](chat-bot.md).
+  [Work from the chat bot](chat-bot.md).
 
 ## Confirm it
 

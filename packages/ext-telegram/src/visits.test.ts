@@ -1,12 +1,12 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import { VisitAnnouncer, type VisitForecast, type VisitNotice } from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot } from 'grammy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { VisitForecast } from './events-client.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
 import { ChannelRecord } from './record.ts';
-import { plainOutbox, VisitAnnouncer, type VisitNotice } from './visits.ts';
+import { plainOutbox } from './visits.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;

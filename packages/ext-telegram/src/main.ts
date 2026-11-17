@@ -1,3 +1,12 @@
+import {
+  announceBot,
+  EventsClient,
+  Notifier,
+  ShiftEndQuestionMessages,
+  VisitAnnouncer,
+  VisitReminders,
+  waitingRunsOf,
+} from '@plastic-barrel/channel-kit';
 /**
  * Telegram extension entry point: `node packages/ext-telegram/src/main.ts`. Configuration comes from
  * the environment (see config.ts and CONTRIBUTING.md).
@@ -5,18 +14,15 @@
 import { systemClock } from '@plastic-barrel/core';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
-import { notifierOutbox, waitingRunsOf } from './clear-buttons.ts';
+import { notifierOutbox } from './clear-buttons.ts';
 import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
-import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
-import { Notifier } from './notifier.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
-import { botOutbox, VisitReminders } from './reminders.ts';
-import { announceBot } from './report.ts';
-import { rowsOutbox, ShiftEndQuestionMessages } from './shift-end-question.ts';
-import { plainOutbox, VisitAnnouncer } from './visits.ts';
+import { botOutbox } from './reminders.ts';
+import { rowsOutbox } from './shift-end-question.ts';
+import { plainOutbox } from './visits.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
@@ -111,6 +117,7 @@ const reminders = new VisitReminders({
 });
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
+  channel: 'telegram',
   links,
   ...rowsOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
@@ -198,7 +205,7 @@ await events.start();
 log(`following events from ${config.apiUrl}`);
 // Reported in the background, so visit reminders do not wait for the core to answer. Without the
 // report the account page offers only the code to type.
-void announceBot(client, username, { log });
+void announceBot(client, 'telegram', username, { log });
 void setCommandMenus(bot.api, { log });
 // A linked chat's menu follows its link's language; a language changed later applies on restart.
 links

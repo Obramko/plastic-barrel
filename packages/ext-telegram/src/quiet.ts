@@ -1,13 +1,20 @@
+import {
+  type ButtonRow,
+  inQuietStretch,
+  languageOf,
+  type MessageRef,
+  QUIET_DATA,
+  quietChoiceBody,
+  quietRows,
+  quietStateText,
+  quietText,
+} from '@plastic-barrel/channel-kit';
 import type { Clock } from '@plastic-barrel/core';
-import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
+import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context, MiddlewareFn, Transformer } from 'grammy';
-import type { ButtonRow } from './clear-buttons.ts';
 import type { LinkCache } from './links.ts';
-import { endTime, type Language, languageOf, quietText } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
-type QuietState =
-  paths['/api/channel-links/{channel}/{address}/quiet-until']['get']['responses'][200]['content']['application/json'];
 
 /** How long a silent message is remembered for the record, which asks right after sending. */
 const REMEMBER_MS = 60_000;
@@ -32,9 +39,7 @@ export class QuietSends {
   /** Whether the chat at `address` is a private chat in a quiet stretch now. */
   async isQuiet(address: string): Promise<boolean> {
     const link = await this.#links.get(address).catch(() => null);
-    if (link === null || link.chatKind !== 'private') return false;
-    const now = this.#clock.now();
-    return link.quiet.stretches.some((stretch) => stretch.from <= now && now < stretch.to);
+    return inQuietStretch(link, this.#clock.now());
   }
 
   transformer(): Transformer {
@@ -60,7 +65,7 @@ export class QuietSends {
   }
 
   /** Whether this message went out silently because of quiet hours. */
-  wasSilent(address: string, messageId: number): boolean {
+  wasSilent(address: string, messageId: MessageRef): boolean {
     return this.#silent.has(`${address}/${messageId}`);
   }
 
@@ -89,38 +94,10 @@ export function ownAnswersRing(): MiddlewareFn<Context> {
   };
 }
 
-const QUIET_DATA = /^q:(60|180|m|off)$/;
-
 export interface QuietCommandDeps {
   client: Client;
   links: LinkCache;
   clock: Clock;
-}
-
-/** What the state says, in the chat's language and time zone. */
-export function quietStateText(language: Language, state: QuietState, now: Date): string {
-  const texts = quietText(language);
-  const time = (at: string) => endTime(language, state.timeZone, at, now.toISOString());
-  if (state.quietUntil !== null) {
-    const head = texts.quietUntil(time(state.quietUntil));
-    return state.dangerRings ? `${head} ${texts.dangerRings}` : head;
-  }
-  return state.next === null
-    ? texts.notQuiet
-    : `${texts.notQuiet} ${texts.next(time(state.next.from), time(state.next.to))}`;
-}
-
-function quietRows(language: Language, state: QuietState): ButtonRow[] {
-  const texts = quietText(language);
-  const rows: ButtonRow[] = [
-    [
-      { text: texts.hourButton, data: 'q:60' },
-      { text: texts.threeHoursButton, data: 'q:180' },
-      { text: texts.morningButton, data: 'q:m' },
-    ],
-  ];
-  if (state.until !== null) rows.push([{ text: texts.soundButton, data: 'q:off' }]);
-  return rows;
 }
 
 function markup(rows: ButtonRow[]) {
@@ -165,17 +142,8 @@ export function addQuietCommand(bot: Bot, deps: QuietCommandDeps): void {
       await ctx.answerCallbackQuery({ text: quietText(language).personal, show_alert: true });
       return;
     }
-    const choice = ctx.match[1];
     const now = deps.clock.now();
-    const body =
-      choice === 'm'
-        ? { morning: true as const }
-        : {
-            until:
-              choice === 'off'
-                ? null
-                : new Date(now.getTime() + Number(choice) * 60_000).toISOString(),
-          };
+    const body = quietChoiceBody(ctx.match[1] ?? '', now);
     const { data } = await deps.client.PUT('/api/channel-links/{channel}/{address}/quiet-until', {
       ...path(address),
       body,

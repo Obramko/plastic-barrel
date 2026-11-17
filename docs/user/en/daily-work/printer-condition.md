@@ -43,4 +43,4 @@ to its page.
 
 ## Next
 
-[Work from the Telegram bot](chat-bot.md).
+[Work from the chat bot](chat-bot.md).

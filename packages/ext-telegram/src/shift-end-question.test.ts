@@ -1,11 +1,15 @@
+import {
+  type ReminderButton,
+  ShiftEndQuestionMessages,
+  shiftEndButtonData,
+  shiftEndView as viewOf,
+} from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import type { ReminderButton } from './reminders.ts';
-import { ShiftEndQuestionMessages, shiftEndButtonData, viewOf } from './shift-end-question.ts';
 
 const FARM = '33333333-3333-4333-8333-333333333333';
 const ANN = 911;
@@ -129,6 +133,7 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
     const recorded: string[] = [];
     const messages = new ShiftEndQuestionMessages({
       client,
+      channel: 'telegram',
       record: {
         sent: (address, id, about) =>
           recorded.push(`sent ${address} ${id} ${about.shelf} ${about.printerIds?.join(',')}`),
@@ -189,6 +194,7 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
     let notify = false;
     const messages = new ShiftEndQuestionMessages({
       client,
+      channel: 'telegram',
       links: { get: async () => ({ notify }) },
       send: async (_address, text) => {
         sends.push(text);

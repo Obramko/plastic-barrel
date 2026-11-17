@@ -932,7 +932,7 @@ msgstr "{label}: breaks"
 msgid "{label}: free hours"
 msgstr "{label}: free hours"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, linked on {date}"
 
@@ -4540,6 +4540,10 @@ msgstr "Choose colour {0}"
 msgid "Choose the colour"
 msgstr "Choose the colour"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Choose the key file"
+msgstr "Choose the key file"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose the printer profile the file was sliced for."
 msgstr "Choose the printer profile the file was sliced for."
@@ -4948,6 +4952,14 @@ msgstr "Configuration files changed: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Configuration versions kept per file"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Configure"
+msgstr "Configure"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Configure {name}"
+msgstr "Configure {name}"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -5112,6 +5124,7 @@ msgstr "Copy Monday to every day"
 msgid "Copy the Google Chat address"
 msgstr "Copy the Google Chat address"
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Copy the link command"
 msgstr "Copy the link command"
@@ -5511,7 +5524,9 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
+#: src/features/account/LinkedChats.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -5566,6 +5581,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/features/settings/TelegramBot.tsx
@@ -7582,9 +7598,14 @@ msgstr "General"
 msgid "General settings"
 msgstr "General settings"
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
 msgstr "Get a link code"
+
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Get a new link code"
+msgstr "Get a new link code"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
@@ -7761,6 +7782,11 @@ msgstr "Gone"
 #: src/features/printing/Recount.tsx
 msgid "Good"
 msgstr "Good"
+
+#: src/features/account/GoogleChatPanel.tsx
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Google Chat"
+msgstr "Google Chat"
 
 #: src/features/account/chatName.ts
 msgid "Google Chat space"
@@ -8821,6 +8847,14 @@ msgstr "Last printed, newest first"
 msgid "Last printed, oldest first"
 msgstr "Last printed, oldest first"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Last request from Google at {time}"
+msgstr "Last request from Google at {time}"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Last request from Google on {day} at {time}"
+msgstr "Last request from Google on {day} at {time}"
+
 #. placeholder {0}: when(scheduler.lastRun.at)
 #. placeholder {1}: ms(scheduler.lastRun.tookMs)
 #: src/features/settings/system/HealthSection.tsx
@@ -9136,17 +9170,26 @@ msgstr "Link…"
 msgid "Linked by"
 msgstr "Linked by"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Linked by {by}"
+msgstr "Linked by {by}"
+
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
 msgstr "Linked chats"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Linked on {date}"
 msgstr "Linked on {date}"
 
 #: src/features/files/SlicerLinks.tsx
 msgid "Linked slicer plates:"
 msgstr "Linked slicer plates:"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Linked spaces"
+msgstr "Linked spaces"
 
 #. placeholder {0}: profile?.name ?? ''
 #: src/features/spools/SpoolPicker.tsx
@@ -10666,6 +10709,7 @@ msgstr "No breaks."
 msgid "No change of the mode recorded yet."
 msgstr "No change of the mode recorded yet."
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
@@ -11148,6 +11192,10 @@ msgstr "no reason given"
 msgid "no rejects, {goodWords}"
 msgstr "no rejects, {goodWords}"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "No request from Google has reached the bot yet."
+msgstr "No request from Google has reached the bot yet."
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No screen is connected."
 msgstr "No screen is connected."
@@ -11167,6 +11215,10 @@ msgstr "No source"
 #: src/features/power/PrinterPower.tsx
 msgid "No source: no limit"
 msgstr "No source: no limit"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "No space is linked yet."
+msgstr "No space is linked yet."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "No spool matches the filters."
@@ -11491,6 +11543,7 @@ msgstr "Not quiet now."
 msgid "Not set up"
 msgstr "Not set up"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Not set: {missing}"
 msgstr "Not set: {missing}"
@@ -11820,6 +11873,7 @@ msgstr "off"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -14122,6 +14176,7 @@ msgstr "Remember for this slicer plate"
 
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -14203,6 +14258,10 @@ msgstr "Remove the exception on {day}"
 msgid "Remove the flexible end of {dayName} stretch {number}"
 msgstr "Remove the flexible end of {dayName} stretch {number}"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Remove the key"
+msgstr "Remove the key"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Remove the link"
 msgstr "Remove the link"
@@ -14226,6 +14285,10 @@ msgstr "Remove the project of version {number}?"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Remove the secret"
 msgstr "Remove the secret"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Remove the service account key?"
+msgstr "Remove the service account key?"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -14321,6 +14384,10 @@ msgstr "Repeating a plate"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Replace"
 msgstr "Replace"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Replace file"
+msgstr "Replace file"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -14719,10 +14786,12 @@ msgstr "Save to the config of {name}?"
 msgid "Save…"
 msgstr "Save…"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved"
 msgstr "Saved"
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved on {savedOn}"
 msgstr "Saved on {savedOn}"
@@ -14989,6 +15058,10 @@ msgstr "Select all"
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Send <0>{command}</0> to the farm’s Chat app by <1>{until}</1>."
+msgstr "Send <0>{command}</0> to the farm’s Chat app by <1>{until}</1>."
+
 #: src/features/access/permissions.ts
 msgid "send a plate's newest version to printers ahead of a start"
 msgstr "send a plate's newest version to printers ahead of a start"
@@ -15001,7 +15074,7 @@ msgstr "Send every new version to the printers by itself"
 msgid "Send files to printers"
 msgstr "Send files to printers"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Send notifications here"
 
@@ -15098,6 +15171,10 @@ msgstr "Service"
 msgctxt "a service plate"
 msgid "Service"
 msgstr "Service"
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Service account key"
+msgstr "Service account key"
 
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -16408,6 +16485,10 @@ msgstr "That day"
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "That filament profile no longer exists. Reload the page."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "That file is too big for a service account key. Choose the JSON key file."
+msgstr "That file is too big for a service account key. Choose the JSON key file."
+
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
 msgstr "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
@@ -16651,6 +16732,10 @@ msgstr "The bed temperature of a controlled measurement. As the next plate measu
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "The bed temperature when no plate is queued for the printer."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The bot is reachable"
+msgstr "The bot is reachable"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
@@ -16830,10 +16915,15 @@ msgstr "The farm’s bot is <0>{mention}</0>."
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "The farm’s bot: <0>{handle}</0>"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
+msgstr "The farm’s Chat app sends notifications with buttons to people’s direct messages. It runs as the google-chat service next to the server."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
 msgstr "The farm’s colour words. The default."
 
+#: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "the farm’s public address"
 msgstr "the farm’s public address"
@@ -17014,6 +17104,10 @@ msgstr "The folder on the printers for one-off files, such as {example}."
 msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
 msgstr "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The Google Chat bot stops sending messages until a new key is saved."
+msgstr "The Google Chat bot stops sending messages until a new key is saved."
+
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
 msgstr "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -17052,6 +17146,14 @@ msgstr "The host, the drivers, Klipper and Moonraker, the bed"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 msgstr "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The JSON key of the Chat app’s service account, from Google Cloud."
+msgstr "The JSON key of the Chat app’s service account, from Google Cloud."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
+msgstr "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "The key is not in these settings: the farm showed it only once. Type it into the key field of the plugin's settings, or replace the key to get settings with it."
@@ -18113,7 +18215,7 @@ msgstr "The server did not change the cameras."
 msgid "The server did not change the chart."
 msgstr "The server did not change the chart."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "The server did not change the chat."
 msgstr "The server did not change the chat."
 
@@ -18182,6 +18284,7 @@ msgstr "The server did not delete the user."
 msgid "The server did not end the hold."
 msgstr "The server did not end the hold."
 
+#: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not give a code."
 msgstr "The server did not give a code."
@@ -18197,6 +18300,10 @@ msgstr "The server did not move the printer."
 #: src/features/queues/QueuesView.tsx
 msgid "The server did not move the queue."
 msgstr "The server did not move the queue."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The server did not remove the key."
+msgstr "The server did not remove the key."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
@@ -18284,6 +18391,10 @@ msgstr "The server did not take the exception."
 msgid "The server did not take the hours."
 msgstr "The server did not take the hours."
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "The server did not take the key file."
+msgstr "The server did not take the key file."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "The server did not take the location."
@@ -18320,7 +18431,7 @@ msgstr "The server did not take your week."
 msgid "The server did not unlink Google."
 msgstr "The server did not unlink Google."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
 
@@ -18383,6 +18494,10 @@ msgstr "The server stopped unexpectedly"
 #: src/features/printing/PlatePicker.tsx
 msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
 msgstr "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
+
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "the service account key"
+msgstr "the service account key"
 
 #: src/features/settings/texts.ts
 msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
@@ -19446,11 +19561,11 @@ msgid "unknown slicer"
 msgstr "unknown slicer"
 
 #: src/features/account/GooglePanel.tsx
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 msgid "Unlink"
 msgstr "Unlink"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/account/LinkedChats.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Unlink {name}"
@@ -20017,6 +20132,10 @@ msgstr "Waiting for {printerName} to report the print. From here the print is {p
 msgid "Waiting for a role"
 msgstr "Waiting for a role"
 
+#: src/features/settings/GoogleChatSettings.tsx
+msgid "Waiting for Google"
+msgstr "Waiting for Google"
+
 #: src/features/printing/useOpenRuns.ts
 #: src/features/scheduler/scheduledStart.ts
 msgid "Waiting for power"
@@ -20512,6 +20631,10 @@ msgstr "write the density used-up spools give to Spoolman"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Write the whole address with https:// and no slash at the end."
 msgstr "Write the whole address with https:// and no slash at the end."
+
+#: src/features/account/GoogleChatPanel.tsx
+msgid "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
+msgstr "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx

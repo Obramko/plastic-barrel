@@ -1,0 +1,256 @@
+/**
+ * Google Chat extension entry point: `node packages/ext-google-chat/src/main.ts`. Configuration comes
+ * from the environment (see config.ts and CONTRIBUTING.md).
+ */
+import {
+  ChannelRecord,
+  EventsClient,
+  inQuietStretch,
+  LinkCache,
+  Notifier,
+  reportBot,
+  ShiftEndQuestionMessages,
+  VisitAnnouncer,
+  VisitReminders,
+  waitingRunsOf,
+} from '@plastic-barrel/channel-kit';
+import { systemClock } from '@plastic-barrel/core';
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import { CHANNEL, GoogleChatBot } from './bot.ts';
+import { AccessTokens, ChatApi, credentialsOf } from './chat-api.ts';
+import { EventAddress, type GoogleChatConfig, loadConfig } from './config.ts';
+import { DirectMessages } from './direct.ts';
+import { LastEventReporter } from './last-event.ts';
+import {
+  ChatOutbox,
+  HeldInQuietHours,
+  notifierOutbox,
+  plainOutbox,
+  remindersOutbox,
+  rowsOutbox,
+} from './outbox.ts';
+import { QuietDigest } from './quiet.ts';
+import { startEventServer } from './server.ts';
+import { EventVerifier } from './verify.ts';
+
+/** The farm's public address is re-read at least this often, so a change applies without a restart. */
+const SETTINGS_TTL_MS = 60_000;
+/** Linked chats, their permissions and languages are re-read at least this often. */
+const LINKS_TTL_MS = 60_000;
+/**
+ * What the bot report names the bot by. A Chat app has no username of its own that the extension
+ * could read, so it is the same for every farm.
+ */
+const BOT_USERNAME = 'google-chat-app';
+/**
+ * How often the core is asked which visit reminders, next-visit messages and questions are due;
+ * one is at most this late.
+ */
+const POLL_MS = 30_000;
+
+let config: GoogleChatConfig;
+try {
+  config = loadConfig(process.env);
+} catch (error) {
+  console.error(`[google-chat] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
+/** The error's message and the messages of the errors it wraps. */
+function describe(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current !== undefined && current !== null; depth++) {
+    parts.push(current instanceof Error ? current.message : String(current));
+    current = (current as { cause?: unknown }).cause;
+  }
+  return parts.join(': ');
+}
+
+/** The only way this process writes to its output; the API token never reaches it. */
+function log(message: string, error?: unknown): void {
+  const detail = error === undefined ? '' : `: ${describe(error)}`;
+  console.error(`[google-chat] ${message}${detail}`.replaceAll(config.apiToken, '<api-token>'));
+}
+
+process.on('unhandledRejection', (error) => {
+  log('unexpected failure', error);
+  process.exit(1);
+});
+process.on('uncaughtException', (error) => {
+  log('unexpected failure', error);
+  process.exit(1);
+});
+
+const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
+const address = new EventAddress(client, SETTINGS_TTL_MS);
+const links = new LinkCache(client, LINKS_TTL_MS, CHANNEL);
+const chat = new ChatApi({
+  root: config.chatApiRoot,
+  // A fake Chat API takes any token; the real one gets tokens the core mints from the key.
+  tokens:
+    config.fakeToken === null
+      ? new AccessTokens(credentialsOf(client), systemClock)
+      : { get: async () => config.fakeToken ?? '', invalidate: () => {} },
+});
+// What the bot sends and what people press go to the record (notifications plan R2).
+const record = new ChannelRecord({
+  client,
+  channel: CHANNEL,
+  onError: (error) => log('could not write to the record of sent messages', error),
+});
+// Chat cannot send a direct message without a sound: in quiet hours ordinary messages are held.
+const outbox = new ChatOutbox({
+  chat,
+  holds: async (address) =>
+    inQuietStretch(await links.get(address).catch(() => null), systemClock.now()),
+});
+/** Logs a failure, but not a message held through quiet hours: that is no failure. */
+const failed = (what: string) => (error: unknown) => {
+  if (!(error instanceof HeldInQuietHours)) log(what, error);
+};
+// Links in notifications go to the farm's public address as it is when the bot starts.
+const webUrl = await address.publicUrl().catch(() => null);
+const notifier = new Notifier<string>({
+  links,
+  ...notifierOutbox(outbox),
+  waitingRuns: waitingRunsOf(client),
+  ...(webUrl === null ? {} : { webUrl }),
+  record,
+  onError: failed('could not send a notification'),
+});
+const reminders = new VisitReminders<string>({
+  client,
+  links,
+  ...remindersOutbox(outbox),
+  pollMs: POLL_MS,
+  record,
+  onError: failed('could not send a visit reminder'),
+});
+const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
+  client,
+  channel: CHANNEL,
+  links,
+  ...rowsOutbox(outbox),
+  pollMs: POLL_MS,
+  record,
+  onError: failed('could not ask until when'),
+});
+const announcer = new VisitAnnouncer<string>({
+  client,
+  links,
+  ...plainOutbox(outbox),
+  pollMs: POLL_MS,
+  record,
+  onError: failed('could not announce a visit'),
+});
+// When a person's quiet stretch ends, one message lists what is still open for them.
+const quietDigest = new QuietDigest({
+  client,
+  links,
+  digest: (to, held) => notifier.digest(to, held),
+  clock: systemClock,
+  onError: failed('could not send what waited through quiet hours'),
+});
+const direct = new DirectMessages({
+  client,
+  outbox,
+  clock: systemClock,
+  publicUrl: () => address.publicUrl(),
+  buttons: notifier,
+  record,
+  onOnMyWayChange: () => reminders.refresh(),
+  onShiftEndAnswer: () => shiftEndQuestions.refresh(),
+  onError: (error) => log('a press failed', error),
+});
+const events = new EventsClient({
+  baseUrl: config.apiUrl,
+  token: config.apiToken,
+  client,
+  onNotification: (event) => {
+    notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
+  },
+  // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
+  onClosed: ({ id, closedReason }) => {
+    notifier
+      .close(id, closedReason)
+      .catch((error: unknown) => log('could not close a notification', error));
+  },
+  onOnMyWay: () => void reminders.refresh(),
+  onVisits: (forecast) => void announcer.push(forecast),
+  onError: (error) => log('event stream problem', error),
+});
+const bot = new GoogleChatBot({
+  client,
+  links,
+  chat,
+  address,
+  clock: systemClock,
+  onError: (error) => log('could not link a chat', error),
+});
+bot.onLinked((event, linked, command) => direct.handle(event, linked, command));
+const lastEvent = new LastEventReporter({
+  clock: systemClock,
+  report: async (lastEventAt) => {
+    await reportBot(client, CHANNEL, { username: BOT_USERNAME, lastEventAt });
+  },
+  onError: (error) => log('could not report the last event', error),
+});
+
+const server = await startEventServer({
+  port: config.port,
+  verifier: new EventVerifier({ certsUrl: config.certsUrl }),
+  audience: () => address.eventsUrl(),
+  handle: (event) => bot.handle(event),
+  onVerified: () => lastEvent.seen(),
+  log,
+});
+log(`listening for Google Chat events on port ${server.port}`);
+if ((await address.eventsUrl().catch(() => null)) === null) {
+  log("the farm's public address is not set: every event is refused until it is");
+}
+
+let stopping = false;
+async function shutdown(reason: string): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  log(`shutting down (${reason})`);
+  for (const [name, stop] of [
+    ['the events endpoint', () => server.stop()],
+    ['link offers', () => bot.stop()],
+    ['the last event report', () => lastEvent.stop()],
+    ['event stream', () => events.stop()],
+    ['visit reminders', () => reminders.stop()],
+    ['questions until when', () => shiftEndQuestions.stop()],
+    ['visit announcements', () => announcer.stop()],
+    ['quiet hours', () => quietDigest.stop()],
+    ['notifications', () => notifier.stop()],
+    ['the record', () => record.whenIdle()],
+  ] as const) {
+    try {
+      await stop();
+    } catch (error) {
+      log(`could not stop ${name} cleanly`, error);
+    }
+  }
+  process.exit(0);
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+// The messages sent before a restart are edited as before: a notification that closes marks them.
+try {
+  const sentBefore = await record.editable();
+  const { data: recent } = await client.GET('/api/notifications', {
+    params: { query: { limit: 500 } },
+  });
+  await notifier.restore(sentBefore, recent ?? []);
+} catch (error) {
+  log('could not restore the messages sent before', error);
+}
+await events.start();
+log(`following events from ${config.apiUrl}`);
+await reminders.start();
+await shiftEndQuestions.start();
+await announcer.start();
+await quietDigest.start();
