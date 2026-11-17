@@ -65,6 +65,61 @@ const MEASUREMENT_SKIPPED_TEXT: Record<NonNullable<StartDecision['measurementSki
   waiting_for_power: 'waiting for a power slot',
 };
 
+/** Kits short, whole or to a tenth. */
+const kits = (count: number) => (Number.isInteger(count) ? `${count}` : count.toFixed(1));
+
+/** How many parts a plate gives to orders. */
+const partsOf = (o: Option) =>
+  o.allocation.reduce(
+    (sum, share) => sum + Object.values(share.parts).reduce((n, count) => n + count, 0),
+    0,
+  );
+
+/**
+ * Why a plate of the same priority as the chosen one was passed over, so every such plate in a
+ * decision has its reason (scheduler spec 6.2, 18.10): the balanced kits key, the cost and what
+ * makes it up, or the tie-break that settled a cost level to the minute.
+ */
+function levelReason(other: Option, chosen: Option): string {
+  if (other.kitsShort !== chosen.kitsShort) {
+    return `balanced kits rank first: its parts are ${kits(other.kitsShort)} kits short, the chosen plate's ${kits(chosen.kitsShort)}`;
+  }
+  const idleS = other.costS - chosen.costS;
+  const setupS = other.setupS - chosen.setupS;
+  const visits = other.addedVisits - chosen.addedVisits;
+  const totalS = idleS + setupS + other.visitCostS - chosen.visitCostS;
+  const more = [
+    ...(visits > 0 ? [`add ${visits} more ${visits === 1 ? 'visit' : 'visits'}`] : []),
+    ...(setupS >= 60
+      ? [`spend ${formatDuration(setupS)} more on pre-heat, start mesh and cooling`]
+      : []),
+  ];
+  if (idleS <= -60 && more.length > 0) {
+    return `it would idle ${formatDuration(-idleS)} less but ${more.join(' and ')}`;
+  }
+  if (totalS <= -60) {
+    return `it would cost ${formatDuration(-totalS)} less in idle time, pre-heat and visits`;
+  }
+  if (idleS >= 60) more.unshift(`idle ${formatDuration(idleS)} more`);
+  if (totalS >= 60) {
+    return more.length > 0
+      ? `it would ${more.join(' and ')}`
+      : `it would cost ${formatDuration(totalS)} more in idle time, pre-heat and visits`;
+  }
+  if (totalS > 0) return 'it would cost less than a minute more';
+  const tie = 'the cost is level to the minute';
+  if (chosen.samePartInVisit !== other.samePartInVisit) {
+    return `${tie}; the chosen plate ${chosen.samePartInVisit ? 'ends' : 'does not end'} a part another printer ends in the same visit`;
+  }
+  if (chosen.surplus !== other.surplus) {
+    return `${tie}; the chosen plate makes ${chosen.surplus} parts no order needs, it makes ${other.surplus}`;
+  }
+  if (partsOf(chosen) !== partsOf(other)) {
+    return `${tie}; the chosen plate gives the orders ${partsOf(chosen)} parts, it gives ${partsOf(other)}`;
+  }
+  return tie;
+}
+
 /**
  * The reasons behind one decision as English lines (spec 4.3.8, 11.2). The UI will build its own
  * translated text from the same structured decision; this is for logs, tests and the simulation.
@@ -220,15 +275,8 @@ export function explain(
       );
     } else if (entry.reason === 'hassle_busy') {
       lines.push(`left out ${label(other)}: a hassle plate while nobody on site has time`);
-    } else if (
-      entry.reason === 'same_priority' &&
-      other.costS < chosen.costS &&
-      other.addedVisits > chosen.addedVisits
-    ) {
-      const more = other.addedVisits - chosen.addedVisits;
-      lines.push(
-        `passed over ${label(other)}: it would idle ${formatDuration(chosen.costS - other.costS)} less and add ${more} more ${more === 1 ? 'visit' : 'visits'}`,
-      );
+    } else if (entry.reason === 'same_priority') {
+      lines.push(`passed over ${label(other)}: ${levelReason(other, chosen)}`);
     } else if (entry.reason === 'swapped_out') {
       if (decision.rule === 'free_swap' && other.clearAt !== null) {
         lines.push(

@@ -28,12 +28,17 @@ function luna(options: { mice: number; visitCostMin?: number }): SchedulerInput 
 }
 
 describe('the price of a visit (scheduler spec 18.2, 18.3)', () => {
-  it('while visits are free, three short plates beat one that waits for a visit', () => {
-    // Three plates of one end 13:15, 15:30 and 17:45; the last waits 5 minutes for the visit Oscar
-    // needs at 17:50. The plate of three ends 17:30 and waits 20.
+  it('three pre-heats cost more than the wait, so the plate of three wins even when visits are free', () => {
+    // Three plates of one end 13:15, 15:30 and 17:45 and idle 5 minutes; the plate of three ends
+    // 17:30 and waits 20 for the visit Oscar needs at 17:50. The plates of one heat the bed three
+    // times: 20 minutes more for the same three mice (scheduler spec 18.10).
     const [decision] = decide(luna({ mice: 3 }));
-    expect(start(decision).chosen.plateId).toBe('mouse-x1');
     expect(start(decision).chosen.visitCostS).toBe(0);
+    const chosen = start(decision).chosen;
+    const x1 = optionOf(decision, 'mouse-x1') as Option;
+    expect(chosen.plateId).toBe('mouse-x3');
+    expect(x1.costS).toBeLessThan(chosen.costS);
+    expect(x1.setupS - chosen.setupS).toBe(20 * MIN);
   });
 
   it('a plate that ends into a visit the farm already needs adds none', () => {
@@ -60,11 +65,12 @@ describe('the price of a visit (scheduler spec 18.2, 18.3)', () => {
 
   it("the price is the person's own when they set one", () => {
     const input = luna({ mice: 3, visitCostMin: 60 });
+    expect(optionOf(decide(input)[0], 'mouse-x1')?.visitCostS).toBe(2 * 60 * MIN);
     const [decision] = decide({
       ...input,
       people: { whiskers: { name: 'Whiskers', visitCostS: 0 } },
     });
-    expect(start(decision).chosen.plateId).toBe('mouse-x1');
+    expect(optionOf(decision, 'mouse-x1')?.visitCostS).toBe(0);
   });
 
   it('a visit never makes priority give way', () => {
@@ -106,7 +112,7 @@ describe('the price of a visit (scheduler spec 18.2, 18.3)', () => {
     const [decision] = decide(input);
     const lines = explain(decision as Decision, input, time);
     expect(lines).toContain(
-      'passed over Laser mouse x1 (Laser mice, priority 1.1): it would idle 15 min less and add 2 more visits',
+      'passed over Laser mouse x1 (Laser mice, priority 1.1): it would idle 15 min less but add 2 more visits and spend 20 min more on pre-heat, start mesh and cooling',
     );
   });
 });

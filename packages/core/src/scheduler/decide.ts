@@ -9,7 +9,7 @@ import {
   surplus,
   waitReasonFor,
 } from './candidates.ts';
-import { farmPlan, visitsHavePrice } from './farm-plan.ts';
+import { farmPlan, setupS, visitsHavePrice } from './farm-plan.ts';
 import { placeMeasurement } from './measurement.ts';
 import type {
   BlockedStretch,
@@ -304,8 +304,11 @@ function samePriority(a: Option, b: Option): boolean {
   );
 }
 
-/** What options of one priority are compared by: idle time plus the visits added (18.3). */
-const totalS = (o: Option) => o.costS + o.visitCostS;
+/**
+ * What options of one priority are compared by: idle time, the time spent on pre-heat, start mesh
+ * and cooling, and the price of the visits added (18.3, 18.10).
+ */
+const totalS = (o: Option) => o.costS + o.setupS + o.visitCostS;
 
 /**
  * What `next` saves against `pick`. Within one priority visits count; a step between priorities
@@ -557,6 +560,7 @@ function equalSpans(printer: SchedulerPrinter, options: Option[], context: StepC
     return {
       ...o,
       costS,
+      setupS: chain.reduce((sum, plate) => sum + setupS(printer, plate, spanEnd), 0),
       addedVisits: visits.reduce((sum, v) => sum + v.addedVisits, 0),
       visitCostS: visits.reduce((sum, v) => sum + v.visitCostS, 0),
       spanEndsAt: date(spanEnd),
@@ -630,6 +634,12 @@ function option(
     idleS: played.idleS,
     followUp,
     costS: played.idleS + (followUp?.idleS ?? 0),
+    setupS:
+      setupS(printer, {
+        heatAt: date(played.heatAt),
+        printAt: date(played.printAt),
+        endsAt: date(played.endsAt),
+      }) + (next === null ? 0 : setupS(printer, next)),
     addedVisits: played.addedVisits + (next?.addedVisits ?? 0),
     visitCostS: played.visitCostS + (next?.visitCostS ?? 0),
     spanEndsAt: null,

@@ -459,6 +459,7 @@ reservation waits for a start confirmation.
 - plus, when the spool runs out mid-print, the wait from the runout until the visit that swaps it
   (the sensor pauses the print, spec 4.5.7), as section 8 allows;
 - plus the idle time of the plate likely to follow (6.6);
+- plus the time these plates spend on pre-heat, start mesh and cooling (18.10);
 - plus the price of every visit these plates add (18.3).
 
 Waiting for a power slot is not part of the cost: every candidate on that printer waits the same.
@@ -772,7 +773,7 @@ A plate chosen over one with less idle time, and a plate the farm plan chose (se
 ```text
 Luna: Laser mouse x3 (Laser mice, priority 1.1), pre-heat at 11:00
 ends 17:30, cleared 17:50 (idle 20 min)
-passed over Laser mouse x1 (Laser mice, priority 1.1): it would idle 15 min less and add 2 more visits
+passed over Laser mouse x1 (Laser mice, priority 1.1): it would idle 15 min less but add 2 more visits and spend 20 min more on pre-heat, start mesh and cooling
 
 Tiger: Laser mouse x3 (Laser mice, priority 1.1), pre-heat at 11:00
 chosen for the farm as a whole over Laser mouse x1: 0 visits until 17:50 instead of 2
@@ -1143,8 +1144,10 @@ visit takes the value in force when it is called.
 
 Example: at 11:00 Luna is ready and Oscar prints until 17:50. Three laser mice are left. Three plates
 of one end 13:15, 15:30 and 17:45 and wait 5 minutes in all; the plate of three ends 17:30 and waits
-20 minutes for Oscar's visit. With free visits the plates of one win by 15 minutes. With a visit
-worth 60 minutes they add two visits, 120 minutes against 15, and Luna prints the plate of three.
+20 minutes for Oscar's visit. The plates of one idle 15 minutes less. With a visit worth 60 minutes
+they add two visits, 120 minutes against 15, and Luna prints the plate of three. Since 18.10 the
+plate of three wins even with free visits: the plates of one heat the bed three times, 20 minutes
+more than the plate of three.
 
 Visits decide between candidates of one priority, and when a reserved plate is weighed against a new
 pick (3.5). A step down in priority still compares idle time alone (6.3), so a visit never makes
@@ -1256,9 +1259,88 @@ logged on 16 and 17 November were replayed with the engine before and after: 6 o
 two moves of 17 November among them, and one move of 16 November from a plate of three to a plate of
 two that the step no longer makes.
 
-A printer's own pick can still take the short plate when the price of a visit outweighs the idle
+A printer's own pick could still take the short plate when the price of a visit outweighs the idle
 time it saves: its lookahead does not know the plates the printers on the walk will start. In the
 replay of the two days one own pick, in shadow mode, took a plate with fewer parts per hour than a
-level one. Counting the cost of a plan per part made, instead of
-guarding the step, would cover both and is left for later.
+level one. Section 18.10 is what happened next.
 
+{18.10} Parts in the cost. Three minutes after 18.9 went live on 17 November, at 10:00, a person
+cleared every printer and switched the scheduler on. Oscar was about to finish a plate of three
+scratching posts that had paused for a spool in the night. Luna and Mittens, the two printers that
+had both a plate of one feather clip and one wand handle (16 minutes) and a plate of five clips (50
+minutes), each picked the clip and handle again. This time the farm plan step had nothing to do with
+it: the printers' own picks chose it.
+
+A replay of that moment on a copy of the farm's database reproduces every logged pick when Oscar ends
+between 10:05 and 10:15. The printer's own estimate, which the farm used, is not kept; the history
+alone puts the end at 10:23, after the replay tool learned to add the time a print spent paused to
+the end of a print that resumed. Luna's two chains over its span to 20:20:
+
+| First plate | Then | Idle | Visits added |
+|---|---|---|---|
+| clip and handle, ends 10:29 into Oscar's visit | five clips, then wand rods | 16 min | 3 |
+| five clips, ends 11:03, waits 14 min for the others | wand rods | 19 min | 3 |
+
+Both chains add the same visits, so idle time decided, and the clip and handle won by 3 minutes. The
+cost did not see what the short plate spends to make its two parts: a pre-heat of 10 minutes and a
+start mesh of 3, for two parts instead of five. Parts per hour (18.9) counts exactly that, and the
+farm plan step was guarded by it, but the printer's own pick was not.
+
+The cost now counts it. Every plate a candidate's chain plays (6.1, 17.9) adds its pre-heat, start
+mesh and cooling, the part of each before the end of the span, as idle time is counted. Options of
+one priority compare idle time, this time and the price of visits; a step down in priority still
+weighs idle time alone (6.3). The farm plan step (18.4) adds the same time for every plate it plays
+before the end of its span. In the replay of 10:00 Luna's clip and handle now costs 13 minutes more
+than the plate of five, and the explanation says so:
+
+```text
+passed over Feather clip x1, wand handle x1 (wide bed) (Cat wand toys, priority 1.1): it would idle 2 min less but spend 13 min more on pre-heat, start mesh and cooling
+```
+
+Every plate of the same priority that a decision passed over now gets a line with its reason: the
+balanced kits key, the cost and what makes it up (idle time, pre-heat, visits), or the tie-break
+that settled a cost level to the minute. Before, such a plate showed only when it idled less and
+added visits, so a log could not say why a printer took the plate it took.
+
+Luna takes the five clips and Mittens ten wand handles, the plate with the most parts per hour on its
+bed once Luna has the clips. The other five printers keep their plates. This is no second guard on
+the printer's pick: a short plate still wins where it saves more idle time than its pre-heat costs,
+such as a plate that ends before people leave with a long plate for the night after it (18.5).
+
+The guard of 18.9 on the farm plan step stays: with this cost it rarely has anything to remove, and
+it keeps the step from trading parts for a visit where the visit's price is larger than any pre-heat.
+
+The owner also asked why Daisy, a printer with the closed bed, took ten wand handles that end at
+11:17, 11 minutes after the plates of five clips on the small beds, and so a later visit. The
+balanced kits key decided, not the cost. Daisy chooses after Abby, Bella and Coco, which have just
+taken fifteen clips, so more kits lack a handle (37) than a clip (33), and the key ranks before cost
+(6.2, 18.6). Both plates cost the same give or take a minute, with the same visits. Its explanation
+now says so:
+
+```text
+passed over Feather clip x5 (closed bed) (Cat wand toys, priority 1.1): balanced kits rank first: its parts are 33 kits short, the chosen plate's 37
+```
+
+With this change the ends of the seven plates started at 10:00 fall between 11:03 and 11:17 and the
+clears between 11:08 and 11:24, in two visits; before, the two short plates ended at 10:29 and the
+clears ran from 10:33 to 11:22, in three.
+
+What it does not cover. The price of a visit is 120 minutes and a pre-heat 10 to 15, so a chain that
+adds one visit fewer still beats one that makes more parts. Where a long plate's chain ends in a
+visit of its own inside the span and the short plate's chain ends just after it, the long plate pays
+for that visit and the short one does not. The replay of 16 and 17 November met this once, in shadow
+mode (below); a copy of the 10:00 farm with other end times for Oscar meets it more often.
+
+The decisions the farm logged on 16 and 17 November (170, in modes `on` and `shadow`) were decided
+again with the engine before and after. Nine changed. Picks with fewer parts per hour than a plate
+level with them went from five to two:
+
+- 16 November, 08:38, shadow: a scratching post plate of one over a plate of three. The plate of three
+  would idle 7 minutes less but adds one more visit over the span, worth 120 minutes. Before this
+  change the decision logged half a second earlier made the same pick.
+- 16 November, 10:56: a plate of two scratching posts over a plate of three. Two plates of two end
+  at 15:26 and 19:57, before people leave at 20:00. A plate of three ends at 17:15 and needs a plate
+  of one after it to fill the day, one pre-heat more for the same four posts.
+
+The fixture `fixtures/wand-morning.ts` is the farm of 08:23 and 10:00 in cats: the farm's numbers
+with the names, ids and time zone changed.

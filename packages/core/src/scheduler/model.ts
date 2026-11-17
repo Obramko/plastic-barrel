@@ -726,6 +726,12 @@ export interface Option {
    */
   costS: number;
   /**
+   * The time the plates counted in `costS` spend on pre-heat, start mesh and cooling, inside the
+   * span when there is one (scheduler spec 18.10). A short plate pays it for fewer parts, so it is
+   * what makes a plate of one cost more than a plate of five over the same hours.
+   */
+  setupS: number;
+  /**
    * How many visits the plates counted in `costS` add: visits the location would not have without
    * them (scheduler spec 18.3).
    */

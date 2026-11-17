@@ -160,6 +160,7 @@ const option = {
   idleS: 13_800,
   followUp: null,
   costS: 13_800,
+  setupS: 0,
   addedVisits: 0,
   visitCostS: 0,
   samePartInVisit: false,

@@ -32,7 +32,10 @@ export interface FarmEngine {
   busyEnd(printer: SchedulerPrinter, input: SchedulerInput): Date;
 }
 
-/** What a plan costs until the end of the span: idle time, and the visits its plates add. */
+/**
+ * What a plan costs until the end of the span: idle time, pre-heat, start mesh and cooling, and the
+ * visits its plates add.
+ */
 interface PlanCost {
   costS: number;
   visits: number;
@@ -69,6 +72,25 @@ export function partsPerHour(
     printer.coolingS +
     input.farmValues.clearMaxS;
   return cycleS <= 0 ? 0 : (parts * 3600) / cycleS;
+}
+
+/**
+ * The time a plate keeps its printer from printing parts: pre-heat, start mesh and cooling
+ * (scheduler spec 18.10). With `untilMs`, only the part of each before that moment counts, as idle
+ * time does in a span (17.9).
+ */
+export function setupS(
+  printer: SchedulerPrinter,
+  plate: { heatAt: Date; printAt: Date; endsAt: Date },
+  untilMs: number | null = null,
+): number {
+  const within = (from: Date, lengthS: number) =>
+    untilMs === null ? lengthS : Math.min(lengthS, Math.max(0, (untilMs - ms(from)) / MS));
+  return (
+    within(plate.heatAt, printer.preheatS) +
+    within(plate.printAt, printer.startMeshS) +
+    within(plate.endsAt, printer.coolingS)
+  );
 }
 
 /**
@@ -116,7 +138,7 @@ function locked(state: SchedulerPrinterState): boolean {
  * printer the plate the plan names. After that each printer chooses again when it is cleared, by
  * the rule of section 6 without lookahead, from one demand and into one set of visits, until
  * `spanEnd`. The cost is the price of every visit the plates started before then add, plus their
- * idle time up to `spanEnd`, counted as in 17.9.
+ * idle time, pre-heat, start mesh and cooling up to `spanEnd`, counted as in 17.9 and 18.10.
  */
 function play(
   input: SchedulerInput,
@@ -219,6 +241,9 @@ function play(
         // time counts up to the end of the span.
         costS += chosen.visitCostS;
         visits += chosen.addedVisits;
+        // Pre-heat, start mesh and cooling count like idle time: a shorter plate spends them on
+        // fewer parts (18.10).
+        if (printer !== undefined) costS += setupS(printer, chosen, spanEnd);
         if (readyAt < spanEnd) {
           const until =
             chosen.clearAt === null ? Math.max(horizonEnd, readyAt) : ms(chosen.clearAt);

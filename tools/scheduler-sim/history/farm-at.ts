@@ -309,11 +309,13 @@ export function stateAt(farm: Farm, printerId: string, at: number): SchedulerPri
     const start = ms(printStart(run));
     const durationMs = (farm.durationOf(run.version_id) ?? 0) * 1000;
     const paused = farm.conditionAt(printerId, 'paused', at);
-    // A paused print ends, as the printer reports it, the time it has left after now (H13).
-    const printedMs = start === null ? 0 : at - start - farm.pausedMs(printerId, start, at);
+    // A paused print ends, as the printer reports it, the time it has left after now (H13); a
+    // print that was paused and resumed ends that much later too.
+    const pausedMs = start === null ? 0 : farm.pausedMs(printerId, start, at);
+    const printedMs = start === null ? 0 : at - start - pausedMs;
     const endsAt = paused
       ? at + Math.max(0, durationMs - printedMs)
-      : (ended ?? (start ?? at) + durationMs);
+      : (ended ?? (start ?? at) + durationMs + pausedMs);
     return {
       kind: 'busy',
       endsAt: new Date(endsAt),

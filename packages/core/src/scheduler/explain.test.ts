@@ -53,6 +53,7 @@ function option(
     idleS: 0,
     followUp: null,
     costS: 0,
+    setupS: 0,
     addedVisits: 0,
     visitCostS: 0,
     samePartInVisit: false,
