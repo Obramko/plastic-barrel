@@ -20,6 +20,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { LightFields } from './LightFields.tsx';
 import { LightSettingsFields } from './LightSettingsFields.tsx';
@@ -36,19 +37,24 @@ import {
   tuningOf,
 } from './lightDraft.ts';
 import { useKindNames } from './lightTexts.ts';
+import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
 
 /** The farm-wide camera light values: what every light follows until a model, a profile or a printer says otherwise. */
 function LightDefaultsForm({ farm }: { farm: FarmSettings }) {
   const { t } = useLingui();
+  const texts = useSettingTexts();
   const save = useSaveSettings();
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
 
   const changes: Record<string, unknown> = {};
-  for (const key of LIGHT_SETTING_KEYS) if (draft[key] !== farm[key]) changes[key] = draft[key];
+  for (const key of [...LIGHT_SETTING_KEYS, 'visitLights'] as const) {
+    if (draft[key] !== farm[key]) changes[key] = draft[key];
+  }
 
   async function submit(): Promise<boolean> {
     setState('pending');
@@ -75,6 +81,21 @@ function LightDefaultsForm({ farm }: { farm: FarmSettings }) {
           setDraft((previous) => ({ ...previous, [key]: value }));
           setState('idle');
         }}
+      />
+      <SegmentedControl
+        label={texts.visitLightsLabel}
+        layout="stacked"
+        value={draft.visitLights}
+        onChange={(choice) => {
+          setDraft((previous) => ({ ...previous, visitLights: choice }));
+          setState('idle');
+        }}
+        options={[
+          { id: 'on', label: texts.on },
+          { id: 'off', label: texts.off },
+        ]}
+        description={texts.visitLightsHelp}
+        labelAside={<SettingLevels setting="visitLights" editing="farm" />}
       />
     </SettingsForm>
   );

@@ -103,7 +103,7 @@ to clear, a check, a paused print. Printers that are still printing stay dark, s
 where to go. A printer that starts to wait while you are on your way gets its light then. A light that
 someone watches through a camera, or one set to off by hand, is left as it is.
 
-If the farm owner switched on nozzle heating, the farm also heats the nozzle of a print that paused
+If the farm owner switched on **Heat the nozzle for a visit**, the farm also heats the nozzle of a print that paused
 because the filament ran out, jammed or has to be changed. It heats to the temperature the print's file
 gives that filament, or to what the print ran at when the file does not say. Tiger runs out of filament,
 its runout macro switches the nozzle off, and you press **I'm going**: by the time you reach Tiger its
@@ -120,6 +120,17 @@ If you press **Not going**, or your 30 minutes run out before you did anything, 
 the heat goes back at once. If someone takes over, the farm keeps everything ready for them. Clearing a
 plate or checking a printer without pressing **I'm going** starts the same, so the rest of the farm
 is ready while you walk round.
+
+The two switches live in the settings. **Light the printers for a visit** is on by default; it is with
+the light defaults on the **Lights** tab of the farm settings, and each person can change it for
+themselves in their own light settings, which count while they are the one on the way. **Heat the
+nozzle for a visit** is off by default; it is beside **A long pause with a hot nozzle** in the farm
+settings, and a model, a profile or a printer can set its own. Leave it off on printers whose own
+filament change macro heats the nozzle.
+
+![Light the printers for a visit, set to On, with the farm and personal level icons](../../screenshots/en/visit-lights-setting.png)
+
+![Heat the nozzle for a visit, set to Off, with the farm, model, profile and printer level icons](../../screenshots/en/visit-heat-setting.png)
 
 Saying "I'm going" needs the `printers.operate` permission; operators and admins have it.
 

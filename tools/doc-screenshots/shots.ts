@@ -903,6 +903,18 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'visit-lights-setting',
+    route: '/settings?tab=lights',
+    viewport: 'desktop',
+    crop: 'role=radiogroup[name=/^(Light the printers for a visit|Світло на принтерах для обходу)$/]',
+  },
+  {
+    name: 'visit-heat-setting',
+    route: '/settings',
+    viewport: 'desktop',
+    crop: 'role=radiogroup[name=/^(Heat the nozzle for a visit|Гріти сопло до обходу)$/]',
+  },
+  {
     name: 'notification-settings',
     route: '/account?tab=notifications',
     viewport: 'desktop',

@@ -64,6 +64,7 @@ const FARM_SETTINGS = {
   closedMessages: 'leave',
   lightAuto: 'off',
   lightIdleMin: 5,
+  visitLights: 'on',
 } as const;
 
 function serve({
@@ -418,13 +419,14 @@ describe('account', () => {
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Light settings' });
+    const autoLight = within(form).getByRole('radiogroup', { name: 'Auto light' });
     // Both show the farm's value they override.
-    expect(within(form).getByRole('radio', { name: 'Off' })).toBeChecked();
+    expect(within(autoLight).getByRole('radio', { name: 'Off' })).toBeChecked();
     expect(within(form).getByText(/Follows the farm: off/)).toBeInTheDocument();
     expect(within(form).getByText(/Follows the farm: 5 minutes/)).toBeInTheDocument();
     expect(within(form).queryByRole('button', { name: /Use the farm’s/ })).toBeNull();
 
-    await user.click(within(form).getByRole('radio', { name: 'On' }));
+    await user.click(within(autoLight).getByRole('radio', { name: 'On' }));
     expect(within(form).getByText(/The farm’s value: off/)).toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: /Idle limit/ }));
     await user.click(await screen.findByRole('option', { name: 'Never' }));

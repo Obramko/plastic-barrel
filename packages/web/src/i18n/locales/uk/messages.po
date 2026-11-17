@@ -312,6 +312,11 @@ msgstr "{0} відкритих, {1} за останню годину"
 msgid "{0} saved"
 msgstr "заощаджено {0}"
 
+#. placeholder {0}: texts.visitLightsHelp
+#: src/features/settings/MySettings.tsx
+msgid "{0} Your choice counts while you are the one on the way. {source}"
+msgstr "{0} Ваш вибір діє, поки в дорозі саме ви. {source}"
+
 #. placeholder {0}: stretch.manual.material
 #. placeholder {1}: stretch.manual.colour
 #: src/features/printer/SpoolHistory.tsx
@@ -7989,6 +7994,10 @@ msgstr "Нагріти"
 msgid "Heat and fans"
 msgstr "Нагрів і обдув"
 
+#: src/features/settings/texts.ts
+msgid "Heat the nozzle for a visit"
+msgstr "Гріти сопло до обходу"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Нагріте"
@@ -8599,6 +8608,10 @@ msgstr "Успадковано: {inheritedHot}"
 msgid "Inherited: {inheritedUtf8}"
 msgstr "Успадковано: {inheritedUtf8}"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedVisitHeat}"
+msgstr "Успадковано: {inheritedVisitHeat}"
+
 #: src/features/settings/inheritedLabel.ts
 msgid "Inherited: {value}, {source}"
 msgstr "Успадковано: {value}, {source}"
@@ -9162,6 +9175,10 @@ msgstr "Світло увімкнено вручну"
 #: src/features/settings/Personalisation.tsx
 msgid "Light the neighbours"
 msgstr "Підсвічувати сусідів"
+
+#: src/features/settings/texts.ts
+msgid "Light the printers for a visit"
+msgstr "Світло на принтерах для обходу"
 
 #: src/features/printer/LightControl.tsx
 msgid "Light: {camera}"
@@ -12128,6 +12145,7 @@ msgstr "увімкнено"
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/texts.ts
 msgid "On"
 msgstr "Увімкнено"
 
@@ -20060,6 +20078,10 @@ msgstr "Використати кнопки ферми"
 msgid "Use the farm’s choice for sent messages"
 msgstr "Використовувати вибір ферми для надісланих повідомлень"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s choice for visit lights"
+msgstr "Використовувати вибір ферми для світла на обхід"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
 msgstr "Використати вигляд ферми"
@@ -20675,6 +20697,14 @@ msgstr "Коли хтось її завершить"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "Коли хтось каже «зазирну», але не каже, на скільки."
+
+#: src/features/settings/texts.ts
+msgid "When someone says “I’m going”, a print paused because the filament ran out, jammed or has to be changed gets its nozzle heated to the print’s temperature. If nobody comes, the farm sets it back. Off until you switch it on: it heats a printer from afar."
+msgstr "Коли хтось каже «Я йду», сопло друку, що став на паузу, бо філамент закінчився, застряг або його треба змінити, гріється до температури друку. Якщо ніхто не прийде, ферма повертає попередню температуру. Вимкнено, доки ви не ввімкнете: це нагрів принтера на відстані."
+
+#: src/features/settings/texts.ts
+msgid "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
+msgstr "Коли хтось каже «Я йду» або починає знімати друк, не сказавши цього, вмикається світло на принтерах, які чекають на людину. Кожне гасне за дві хвилини після того, як із принтером закінчено. Світло, яке хтось дивиться через камеру або вимкнув вручну, лишається як є."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"

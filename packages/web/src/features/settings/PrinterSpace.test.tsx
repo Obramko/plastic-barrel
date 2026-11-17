@@ -61,6 +61,7 @@ function printerAnswer(timing: Parameters<typeof timingLevels>[0]) {
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),
     pausedHotNozzle: level('warn'),
+    visitNozzleHeat: level('off'),
   };
 }
 

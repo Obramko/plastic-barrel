@@ -521,6 +521,8 @@ async function startVisitCalls(
     blocks: PrintBlocks;
     schedulerInputs: SchedulerInputs;
     quiet: QuietHoursService;
+    /** The nozzle temperature a visit's preparation heats a printer to, once it runs. */
+    heating: (printerId: string) => number | null;
   },
 ): Promise<void> {
   const onSite = shiftResolver({ schedulerInputs: deps.schedulerInputs, settings: deps.settings });
@@ -1172,7 +1174,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   fileRepackRoutes(app, { service: repack });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
-  await startVisitCalls(app, { ...deps, settings, blocks, schedulerInputs, quiet });
+  // The preparation starts further down, with the dispatcher; the visit message asks it then.
+  let preparation: VisitPreparation | null = null;
+  await startVisitCalls(app, {
+    ...deps,
+    settings,
+    blocks,
+    schedulerInputs,
+    quiet,
+    heating: (printerId) => preparation?.heating(printerId) ?? null,
+  });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
   // The service files are made further down; until then their names alone tell a job of one.
@@ -1236,7 +1247,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
-  await startVisitPreparation(app, {
+  preparation = await startVisitPreparation(app, {
     ...deps,
     settings,
     blocks,

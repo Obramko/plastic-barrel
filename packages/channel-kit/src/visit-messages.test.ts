@@ -34,6 +34,7 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
       name,
       action: 'clear' as const,
       runId: null,
+      nozzleC: null,
     })),
     next: null,
     onMyWay: null,
@@ -120,7 +121,10 @@ const planned = item({
   at: '2026-11-17T10:50:00.000Z',
   ring: false,
   buttons: [],
-  printers: [...item().printers, { id: 'Luna', name: 'Luna', action: 'clear', runId: null }],
+  printers: [
+    ...item().printers,
+    { id: 'Luna', name: 'Luna', action: 'clear', runId: null, nozzleC: null },
+  ],
 });
 const labels = (rows: ButtonRow[]) => rows.map((row) => row.map((button) => button.text));
 
@@ -184,7 +188,9 @@ describe('VisitMessages (notifications design 5.1)', () => {
         ring: false,
         you: true,
         buttons: ['clear', 'not_going'],
-        printers: [{ id: 'Mittens', name: 'Mittens', action: 'clear', runId: 'run-m' }],
+        printers: [
+          { id: 'Mittens', name: 'Mittens', action: 'clear', runId: 'run-m', nozzleC: null },
+        ],
       }),
     ]);
     expect(edits[0]?.text).toBe('You are on the way: Mittens');
@@ -280,7 +286,9 @@ describe('VisitMessages (notifications design 5.1)', () => {
           language,
           state: 'done',
           doneAt: '2026-11-17T14:33:00.000Z',
-          printers: [{ id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null }],
+          printers: [
+            { id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null, nozzleC: null },
+          ],
           ...counts,
         }),
       );
@@ -312,14 +320,39 @@ describe('VisitMessages (notifications design 5.1)', () => {
       visitMessageText(
         item({
           printers: [
-            { id: 'Mittens', name: 'Mittens', action: 'clear', runId: null },
-            { id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null },
+            { id: 'Mittens', name: 'Mittens', action: 'clear', runId: null, nozzleC: null },
+            { id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null, nozzleC: null },
           ],
           take: [{ filament: 'PLA black', spools: 1 }],
         }),
       ),
     ).toBe(
       'Time to go: Mittens, Tiger (2 printers)\nChange the spool: Tiger\nTake: PLA black, 1 spool',
+    );
+  });
+
+  it('says beside a printer which nozzle the farm heats, and nothing for one it does not', () => {
+    const heated = (language: 'en' | 'uk') =>
+      visitMessageText(
+        item({
+          language,
+          state: 'on_the_way',
+          you: true,
+          printers: [
+            { id: 'Tiger', name: 'Tiger', action: 'spool_change', runId: null, nozzleC: 220 },
+            { id: 'Luna', name: 'Luna', action: 'spool_change', runId: null, nozzleC: null },
+            { id: 'Socks', name: 'Socks', action: 'look', runId: null, nozzleC: 235 },
+          ],
+        }),
+      );
+    expect(heated('en')).toBe(
+      'You are on the way: Tiger, Luna, Socks\n' +
+        'Change the spool: Tiger (nozzle heating to 220 °C), Luna\n' +
+        'Look at: Socks (nozzle heating to 235 °C)',
+    );
+    expect(heated('uk')).toContain(
+      'Замініть котушку: Tiger (сопло гріється до 220 °C), Luna\n' +
+        'Погляньте на: Socks (сопло гріється до 235 °C)',
     );
   });
 

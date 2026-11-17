@@ -15,6 +15,26 @@ let sim: MoonrakerSim;
 let dispatcher: MoonrakerDispatcher;
 
 const NEVER = new AbortController().signal;
+let extensionToken: string;
+
+/** What Ann's chat is told about Tiger in the visit message feed. */
+async function tigerInAnnsMessage(): Promise<{ action: string; nozzleC: number | null } | null> {
+  const response = await farm.t.app.inject({
+    method: 'GET',
+    url: '/api/channel-links/visit-messages?channel=telegram',
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+  expect(response.statusCode).toBe(200);
+  const messages = response.json() as Array<{
+    address: string;
+    printers: Array<{ id: string; action: string; nozzleC: number | null }>;
+  }>;
+  const printer = messages
+    .filter((message) => message.address === '4001')
+    .flatMap((message) => message.printers)
+    .find((candidate) => candidate.id === tiger);
+  return printer === undefined ? null : { action: printer.action, nozzleC: printer.nozzleC };
+}
 const view = () => farm.t.farm.view(tiger);
 const nozzle = () => view()?.snapshot.heaters.find((heater) => heater.id === 'extruder');
 
@@ -63,8 +83,36 @@ beforeAll(async () => {
   await t.lightService.reload();
   await advance(0);
   await t.createUser('whiskers', 'purr-purr', ['admin']);
-  await t.createUser('ann', 'mew-mew-mew', ['operator']);
+  const ann = await t.createUser('ann', 'mew-mew-mew', ['operator']);
+  const farmId = (await t.locations.list())[0]?.id ?? '';
+  // Ann is on shift all day; the clock stands on a Monday.
+  await t.schedules.setPersonSchedule(
+    ann.id,
+    farmId,
+    [{ day: 1, from: '00:00', to: '23:59' }],
+    t.clock.now(),
+  );
   const admin = await t.login('whiskers', 'purr-purr');
+  const token = await t.app.inject({
+    method: 'POST',
+    url: '/api/tokens',
+    cookies: { pb_session: admin },
+    payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
+  });
+  extensionToken = token.json().token;
+  const code = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/codes',
+    cookies: { pb_session: await t.login('ann', 'mew-mew-mew') },
+    payload: { channel: 'telegram' },
+  });
+  const linked = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/redeem',
+    headers: { authorization: `Bearer ${extensionToken}` },
+    payload: { channel: 'telegram', address: '4001', code: code.json().code, chatKind: 'private' },
+  });
+  expect(linked.statusCode).toBe(200);
   const set = await t.app.inject({
     method: 'PUT',
     url: '/api/settings/farm',
@@ -128,6 +176,7 @@ describe('getting Tiger ready for Ann', () => {
     await until('the nozzle at 220', () => nozzle()?.target === 220);
     expect(sim.sentScripts).toContain('SET_HEATER_TEMPERATURE HEATER=extruder TARGET=220');
     expect(sim.sentScripts.some((script) => script.includes('TURN_OFF_HEATERS'))).toBe(false);
+    expect(await tigerInAnnsMessage()).toEqual({ action: 'spool_change', nozzleC: 220 });
 
     farm.t.clock.advance(3 * 60_000);
     const cancel = await farm.t.app.inject({
@@ -137,6 +186,7 @@ describe('getting Tiger ready for Ann', () => {
     });
     expect(cancel.statusCode).toBe(204);
     await until('the nozzle back at 0', () => nozzle()?.target === 0);
+    expect((await tigerInAnnsMessage())?.nozzleC ?? null).toBeNull();
     await advance(30_000);
     await until('the light off', () => sim.light('case_light') === 0);
     expect(await heaterRows()).toEqual([

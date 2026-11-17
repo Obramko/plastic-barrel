@@ -38738,6 +38738,8 @@ export interface paths {
                                 action: "clear" | "spool_change" | "check" | "look";
                                 /** @description The run whose plate waits to be cleared, for the clearing buttons of the person on the way; null otherwise. */
                                 runId: string | null;
+                                /** @description The temperature the farm heats this paused printer’s nozzle to for the person on the way (`visitNozzleHeat`), in °C; null when it heats none. */
+                                nozzleC: number | null;
                             }[];
                             /** @description A printer that becomes ready soon after the call (5.3). */
                             next: {

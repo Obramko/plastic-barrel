@@ -226,6 +226,18 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.pausedHotHelp}
         labelAside={<SettingLevels setting="pausedHotNozzle" editing="farm" />}
       />
+      <SegmentedControl
+        label={texts.visitHeatLabel}
+        layout="stacked"
+        value={draft.visitNozzleHeat}
+        onChange={(choice) => set('visitNozzleHeat', choice)}
+        options={[
+          { id: 'on', label: texts.on },
+          { id: 'off', label: texts.off },
+        ]}
+        description={texts.visitHeatHelp}
+        labelAside={<SettingLevels setting="visitNozzleHeat" editing="farm" />}
+      />
       <NumberField
         label={texts.groupLabel}
         value={draft.notificationGroupS}

@@ -137,6 +137,9 @@ A printer that becomes ready after the call joins the message. The message names
 must be changed, those to look at and those to check, and what to bring, such as "Take: PLA, black, 2
 spools". The colour is the farm's name for it: the named colour of the spool's filament, or the words
 typed for a filament entered by hand. A filament whose colour has no name shows its material alone.
+When the farm heats a paused nozzle for the person on the way, the printer says so: "Change the spool:
+Tiger (nozzle heating to 220 °C)". A printer the farm does not heat gets no words about its nozzle. See
+[The farm gets ready for you](your-day.md#the-farm-gets-ready-for-you).
 
 When no printer of the visit waits any more, the message says what the visit did, such as "Visit done
 at 11:06: 2 printers cleared, 1 spool replaced". It counts only what the farm recorded: plates

@@ -52,6 +52,8 @@ const FARM = {
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
   visitCallTurnMin: 10,
+  visitLights: 'on',
+  visitNozzleHeat: 'off',
   stockFeature: 'on',
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
@@ -207,6 +209,24 @@ describe('settings', () => {
     );
     expect(await within(form).findByRole('status')).toHaveTextContent('Збережено');
   }, 15_000);
+
+  it('keeps nozzle heating for a visit off until the owner switches it on', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const heat = within(form).getByRole('radiogroup', { name: 'Heat the nozzle for a visit' });
+    expect(within(heat).getByRole('radio', { name: 'Off' })).toBeChecked();
+    await user.click(within(heat).getByRole('radio', { name: 'On' }));
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { visitNozzleHeat: 'on' },
+      }),
+    );
+  });
 
   it('sets what channels do with messages already sent, for the farm', async () => {
     const fetch = serve();

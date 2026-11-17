@@ -120,6 +120,13 @@ function openProfile(
             model: null,
             profile: null,
           },
+          visitNozzleHeat: {
+            value: 'off',
+            from: 'farm',
+            farm: 'off',
+            model: null,
+            profile: null,
+          },
         },
       };
     }
@@ -163,6 +170,7 @@ function settingsAnswer(
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),
     pausedHotNozzle: level('warn'),
+    visitNozzleHeat: level('off'),
   };
 }
 

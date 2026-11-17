@@ -31,6 +31,7 @@ export type InheritedValues = Pick<
   | NumberKey
   | 'homeWhileHeating'
   | 'pausedHotNozzle'
+  | 'visitNozzleHeat'
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
   | (typeof PRINTER_SPACE_KEYS)[number]
@@ -161,6 +162,7 @@ export function OwnSettingsFields({
   const degree = [t`A degree more`, t`A degree less`] as const;
   const inheritedHot =
     inherited.pausedHotNozzle.value === 'off' ? texts.pausedHotOff : texts.pausedHotWarn;
+  const inheritedVisitHeat = inherited.visitNozzleHeat.value === 'on' ? texts.on : texts.off;
   return (
     <>
       {field('coolingMin', texts.coolingLabel, ...minute)}
@@ -188,6 +190,27 @@ export function OwnSettingsFields({
         ]}
         description={texts.pausedHotHelp}
         labelAside={<SettingLevels setting="pausedHotNozzle" editing={level} />}
+      />
+      <Select
+        label={texts.visitHeatLabel}
+        layout="stacked"
+        value={values.visitNozzleHeat ?? INHERITED}
+        onChange={(value) =>
+          onChange({
+            ...values,
+            visitNozzleHeat: value === INHERITED ? null : (value as 'on' | 'off'),
+          })
+        }
+        options={[
+          {
+            id: INHERITED,
+            label: t`Inherited: ${inheritedVisitHeat}`,
+          },
+          { id: 'on', label: texts.on },
+          { id: 'off', label: texts.off },
+        ]}
+        description={texts.visitHeatHelp}
+        labelAside={<SettingLevels setting="visitNozzleHeat" editing={level} />}
       />
       {!withoutStart && <StartSettingsFields {...props} />}
       <FieldGroup

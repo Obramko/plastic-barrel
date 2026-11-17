@@ -312,6 +312,11 @@ msgstr "{0} open, {1} raised in the last hour"
 msgid "{0} saved"
 msgstr "{0} saved"
 
+#. placeholder {0}: texts.visitLightsHelp
+#: src/features/settings/MySettings.tsx
+msgid "{0} Your choice counts while you are the one on the way. {source}"
+msgstr "{0} Your choice counts while you are the one on the way. {source}"
+
 #. placeholder {0}: stretch.manual.material
 #. placeholder {1}: stretch.manual.colour
 #: src/features/printer/SpoolHistory.tsx
@@ -7989,6 +7994,10 @@ msgstr "Heat"
 msgid "Heat and fans"
 msgstr "Heat and fans"
 
+#: src/features/settings/texts.ts
+msgid "Heat the nozzle for a visit"
+msgstr "Heat the nozzle for a visit"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Heated"
@@ -8599,6 +8608,10 @@ msgstr "Inherited: {inheritedHot}"
 msgid "Inherited: {inheritedUtf8}"
 msgstr "Inherited: {inheritedUtf8}"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedVisitHeat}"
+msgstr "Inherited: {inheritedVisitHeat}"
+
 #: src/features/settings/inheritedLabel.ts
 msgid "Inherited: {value}, {source}"
 msgstr "Inherited: {value}, {source}"
@@ -9162,6 +9175,10 @@ msgstr "Light switched on by hand"
 #: src/features/settings/Personalisation.tsx
 msgid "Light the neighbours"
 msgstr "Light the neighbours"
+
+#: src/features/settings/texts.ts
+msgid "Light the printers for a visit"
+msgstr "Light the printers for a visit"
 
 #: src/features/printer/LightControl.tsx
 msgid "Light: {camera}"
@@ -12128,6 +12145,7 @@ msgstr "on"
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/texts.ts
 msgid "On"
 msgstr "On"
 
@@ -20060,6 +20078,10 @@ msgstr "Use the farm’s buttons"
 msgid "Use the farm’s choice for sent messages"
 msgstr "Use the farm’s choice for sent messages"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s choice for visit lights"
+msgstr "Use the farm’s choice for visit lights"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
 msgstr "Use the farm’s display"
@@ -20675,6 +20697,14 @@ msgstr "When someone ends it"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "When someone says “I’ll drop by” and not for how long."
+
+#: src/features/settings/texts.ts
+msgid "When someone says “I’m going”, a print paused because the filament ran out, jammed or has to be changed gets its nozzle heated to the print’s temperature. If nobody comes, the farm sets it back. Off until you switch it on: it heats a printer from afar."
+msgstr "When someone says “I’m going”, a print paused because the filament ran out, jammed or has to be changed gets its nozzle heated to the print’s temperature. If nobody comes, the farm sets it back. Off until you switch it on: it heats a printer from afar."
+
+#: src/features/settings/texts.ts
+msgid "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
+msgstr "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"

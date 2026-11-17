@@ -51,6 +51,8 @@ const FARM = {
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
   visitCallTurnMin: 10,
+  visitLights: 'on',
+  visitNozzleHeat: 'off',
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
 };
@@ -198,7 +200,8 @@ describe('the Lights tab of the farm settings', () => {
     expect(delay).toHaveValue('2');
     await user.clear(delay);
     await user.type(delay, '3');
-    await user.click(within(form).getByRole('radio', { name: 'On' }));
+    const auto = within(form).getByRole('radiogroup', { name: 'Auto light' });
+    await user.click(within(auto).getByRole('radio', { name: 'On' }));
     await user.click(within(form).getByRole('radio', { name: /Enforced by the manager/ }));
     await user.click(within(form).getByRole('button', { name: 'Save light defaults' }));
 
@@ -210,6 +213,24 @@ describe('the Lights tab of the farm settings', () => {
       }),
     );
     expect(await within(form).findByRole('status')).toHaveTextContent('Saved.');
+  });
+
+  it('lights the printers for a visit by default, and saves it off', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=lights', fetch);
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Light defaults' });
+    const visit = within(form).getByRole('radiogroup', { name: 'Light the printers for a visit' });
+    expect(within(visit).getByRole('radio', { name: 'On' })).toBeChecked();
+    await user.click(within(visit).getByRole('radio', { name: 'Off' }));
+    await user.click(within(form).getByRole('button', { name: 'Save light defaults' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { visitLights: 'off' },
+      }),
+    );
   });
 
   it('offers who controls the light with a line for each value', async () => {

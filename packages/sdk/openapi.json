@@ -258468,7 +258468,8 @@
                             "id",
                             "name",
                             "action",
-                            "runId"
+                            "runId",
+                            "nozzleC"
                           ],
                           "properties": {
                             "id": {
@@ -258515,6 +258516,17 @@
                                 }
                               ],
                               "description": "The run whose plate waits to be cleared, for the clearing buttons of the person on the way; null otherwise."
+                            },
+                            "nozzleC": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The temperature the farm heats this paused printer’s nozzle to for the person on the way (`visitNozzleHeat`), in °C; null when it heats none."
                             }
                           }
                         },

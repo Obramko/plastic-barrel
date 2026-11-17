@@ -86,6 +86,7 @@ const TEXTS = {
     look: (list: string) => `Look at: ${list}`,
     check: (list: string) => `Check: ${list}`,
     next: (at: string, list: string) => `Next visit at ${at}: ${list}`,
+    heating: (name: string, targetC: number) => `${name} (nozzle heating to ${targetC} °C)`,
     take: (filament: string, spools: number) =>
       `Take: ${filament}, ${spools} ${spools === 1 ? 'spool' : 'spools'}`,
     more: (count: number) => `and ${count} more`,
@@ -118,6 +119,7 @@ const TEXTS = {
     look: (list: string) => `Погляньте на: ${list}`,
     check: (list: string) => `Перевірте: ${list}`,
     next: (at: string, list: string) => `Наступний обхід о ${at}: ${list}`,
+    heating: (name: string, targetC: number) => `${name} (сопло гріється до ${targetC} °C)`,
     take: (filament: string, spools: number) => `Взяти: ${filament}, котушок: ${spools}`,
     more: (count: number) => `і ще ${count}`,
     going: 'Я йду',
@@ -185,8 +187,13 @@ export function visitMessageText(item: VisitMessageItem): string {
   }
   const prefix = item.severalLocations ? `${item.location.name}. ` : '';
   if (item.state === 'done') return `${prefix}${head}`;
+  // A nozzle the farm heats for the person on the way is said beside its printer (preparation spec 5).
   const by = (action: string) =>
-    item.printers.filter((printer) => printer.action === action).map((printer) => printer.name);
+    item.printers
+      .filter((printer) => printer.action === action)
+      .map((printer) =>
+        printer.nozzleC === null ? printer.name : texts.heating(printer.name, printer.nozzleC),
+      );
   const lines = [`${prefix}${head}`];
   const spool = by('spool_change');
   if (spool.length > 0) lines.push(texts.spool(names(language, spool)));

@@ -27,7 +27,7 @@ type RangeKey = 'clearMinS' | 'clearMaxS' | 'spoolChangeMinS' | 'spoolChangeMaxS
 type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
-const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin'];
+const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin', 'visitLights'];
 const NOTIFICATION_KEYS: UserSettingKey[] = [
   'notificationGroupS',
   'closedMessages',
@@ -473,6 +473,7 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
 
 function LightFields({ settings, draft, set }: FieldsProps) {
   const { t } = useLingui();
+  const texts = useSettingTexts();
   const idle = useIdleWords();
   const { farm } = settings;
   const farmAuto = farm.lightAuto === 'on' ? t`on` : t`off`;
@@ -520,6 +521,26 @@ function LightFields({ settings, draft, set }: FieldsProps) {
                 <span>{source}</span>
               </>
             }
+          />
+        )}
+      />
+      <Personal
+        own={draft.visitLights !== null}
+        farmValue={farm.visitLights === 'on' ? t`on` : t`off`}
+        resetLabel={t`Use the farm’s choice for visit lights`}
+        onReset={() => set('visitLights', null)}
+        control={(source) => (
+          <SegmentedControl
+            label={texts.visitLightsLabel}
+            layout="stacked"
+            value={draft.visitLights ?? farm.visitLights}
+            onChange={(next) => set('visitLights', next)}
+            options={[
+              { id: 'on', label: texts.on },
+              { id: 'off', label: texts.off },
+            ]}
+            description={t`${texts.visitLightsHelp} Your choice counts while you are the one on the way. ${source}`}
+            labelAside={<SettingLevels setting="visitLights" editing="user" />}
           />
         )}
       />

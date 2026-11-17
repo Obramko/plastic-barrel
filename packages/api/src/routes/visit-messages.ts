@@ -57,6 +57,11 @@ const PrinterOut = Type.Object({
       'The run whose plate waits to be cleared, for the clearing buttons of the person on the way; ' +
       'null otherwise.',
   }),
+  nozzleC: Type.Union([Type.Integer(), Type.Null()], {
+    description:
+      'The temperature the farm heats this paused printer’s nozzle to for the person on the way ' +
+      '(`visitNozzleHeat`), in °C; null when it heats none.',
+  }),
 });
 
 const VisitMessageSchema = Type.Object({
@@ -163,6 +168,8 @@ export interface VisitMessagesDeps {
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+  /** The temperature the farm heats a printer's nozzle to for a visit; null when it heats none. */
+  heating?: (printerId: string) => number | null;
 }
 
 /** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
@@ -436,6 +443,7 @@ async function printersOut(
       name: printer.name,
       action: printer.action,
       runId: run?.id ?? null,
+      nozzleC: deps.heating?.(printer.id) ?? null,
     });
   }
   return out;

@@ -66,6 +66,7 @@ export type OwnSettingKey =
   | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
   | 'pausedHotNozzle'
+  | 'visitNozzleHeat'
   | 'preheatMin'
   | 'startMeshMin'
   | 'homeWhileHeating'
@@ -102,6 +103,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'linkLossPrintingMin',
   'leftOnWarnMin',
   'pausedHotNozzle',
+  'visitNozzleHeat',
   'preheatMin',
   'startMeshMin',
   'homeWhileHeating',

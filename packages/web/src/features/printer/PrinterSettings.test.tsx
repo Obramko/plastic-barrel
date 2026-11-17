@@ -87,6 +87,7 @@ function serve(
     offlineNotifyMin: null,
     leftOnWarnMin: null,
     pausedHotNozzle: null,
+    visitNozzleHeat: null,
     cameraAccess: null,
   };
   const levels = () => ({
@@ -140,6 +141,14 @@ function serve(
       model: null,
       profile: null,
       printer: own.pausedHotNozzle,
+    },
+    visitNozzleHeat: {
+      value: own.visitNozzleHeat ?? 'off',
+      from: own.visitNozzleHeat === null ? 'farm' : 'printer',
+      farm: 'off',
+      model: null,
+      profile: null,
+      printer: own.visitNozzleHeat,
     },
     // The printer's location shows its cameras straight from the printers.
     cameraAccess: {
@@ -461,6 +470,26 @@ describe('printer settings', () => {
         method: 'PUT',
         path: `/api/printers/${luna.id}/settings`,
         body: { homeWhileHeating: 'on' },
+      }),
+    );
+  });
+
+  it('heats the nozzle for a visit only once someone switches it on, for this printer too', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    await openSection('Own settings');
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const field = within(own).getByRole('button', { name: /Heat the nozzle for a visit/ });
+    expect(field).toHaveTextContent('Inherited: Off');
+    await user.click(field);
+    await user.click(screen.getByRole('option', { name: 'On' }));
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { visitNozzleHeat: 'on' },
       }),
     );
   });
