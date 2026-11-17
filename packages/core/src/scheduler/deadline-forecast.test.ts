@@ -6,6 +6,22 @@ import { forecastDeadlines, nextAtRisk } from './forecast.ts';
 import type { PrintBlock, SchedulerInput } from './model.ts';
 
 /**
+ * The least CPU time of five runs, in ms. The forecast blocks the scheduler loop while it runs, so
+ * its cost is what counts. CPU time leaves out the time the process waited for a core on a busy
+ * machine, and the least of five leaves out a garbage collection or the first, unoptimised run.
+ */
+function leastCpuMs(run: () => void): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < 5; i += 1) {
+    const before = process.cpuUsage();
+    run();
+    const used = process.cpuUsage(before);
+    least = Math.min(least, (used.user + used.system) / 1000);
+  }
+  return least;
+}
+
+/**
  * The draft's simulation (scheduler draft 12.3) on the worked example's farm: 200 cat wand kits,
  * 400 mouse shells and ten scratching post bases due at 20:00 on the second day; the operator works
  * 08:00 to 18:00, drops by at 20:00 and 22:00 on the first evening and at 22:00 on the second.
@@ -163,9 +179,7 @@ describe('the deadline forecast', () => {
         ...input,
         orders: input.orders.map((order) => ({ ...order, deadline: exampleTime('20:00', 1) })),
       };
-      const started = performance.now();
-      forecastDeadlines(timed);
-      expect(performance.now() - started).toBeLessThan(200);
+      expect(leastCpuMs(() => forecastDeadlines(timed))).toBeLessThan(200);
     },
   );
 
@@ -198,10 +212,9 @@ describe('the deadline forecast', () => {
         liftedBy: null,
       };
       const input = draftScenario();
-      forecastDeadlines({ ...input, blocks: [nightly] });
-      const started = performance.now();
-      forecastDeadlines({ ...input, blocks: [nightly] });
-      expect(performance.now() - started).toBeLessThan(200);
+      expect(leastCpuMs(() => forecastDeadlines({ ...input, blocks: [nightly] }))).toBeLessThan(
+        200,
+      );
     },
   );
 });

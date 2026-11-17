@@ -417,6 +417,9 @@ describe('printer control from the API', () => {
     expect(view()?.snapshot.heaters.find((heater) => heater.id === 'heater_bed')?.target).toBe(60);
 
     tiger.sim.setScrewHeights([2.36, 2.38, 2.34, 2.37]);
+    // Two real measurements are seconds apart. On the test's clock they can share a time, and the
+    // log orders entries of one time by their random ids, so the newest might not come first.
+    await farm.t.lightSchedule.advance(1000);
     expect((await send(operator, 'POST', path, { bedC: 0 })).statusCode).toBe(204);
     expect((await control()).screwsTilt.last).toMatchObject({ bedC: 0, out: 0, of: 3 });
     expect((await log()).find((entry) => entry.condition === 'screws_measured')?.message).toBe(

@@ -325,7 +325,20 @@ describe('the camera light end to end on the simulator', () => {
         return 'picture';
       },
     );
-    await until('the pin on', () => sim.light('case_light') === 1);
+    // The simulator has the pin on before the printer answers; the turn-on delay counts from the
+    // answer, so the clock moves only once the farm knows the light is on.
+    const [light] = (
+      await t.app.inject({
+        method: 'GET',
+        url: `/api/printers/${nala}/lights`,
+        cookies: { pb_session: admin },
+      })
+    ).json();
+    await until(
+      'the farm to know the pin is on',
+      () => t.lightService.light(light.id)?.on === true,
+    );
+    expect(sim.light('case_light')).toBe(1);
     await advance(1_000, 1_000);
     expect(seen).toBe('not yet');
     await advance(1_000, 1_000);

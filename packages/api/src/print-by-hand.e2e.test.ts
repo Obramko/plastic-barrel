@@ -47,7 +47,10 @@ afterAll(async () => {
   await farm?.close();
 });
 
-describe('printing by hand', () => {
+// The whole journey waits on about a dozen printer status updates in a row (online, target, bed
+// warm, printing, complete, cleared, and again for the one-off file). A real printer reports every
+// 250 ms or so, which puts the test past vitest's default 5 s on a busy machine.
+describe('printing by hand', { timeout: 20_000 }, () => {
   it('a sliced file goes from the slicer to parts landed in their batch', async () => {
     const { t, catTower, handle } = farm;
     await t.settings.setFarm(
