@@ -15947,6 +15947,10 @@ msgstr "Запускається на {printerName}"
 msgid "Starting…"
 msgstr "Запускається…"
 
+#: src/features/scheduler/scheduledStart.ts
+msgid "Starts at {at}"
+msgstr "Старт о {at}"
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Starts at once:"
 msgstr "Одразу стартують:"
@@ -15958,6 +15962,10 @@ msgstr "запуститься сам"
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
 msgstr "після нього стартує сам"
+
+#: src/features/scheduler/scheduledStart.ts
+msgid "Starts now"
+msgstr "Старт зараз"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
@@ -19919,8 +19927,18 @@ msgid "Waiting for a role"
 msgstr "Чекає на роль"
 
 #: src/features/printing/useOpenRuns.ts
+#: src/features/scheduler/scheduledStart.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
+
+#: src/features/scheduler/scheduledStart.ts
+msgctxt "a tile, beside the pre-heat time"
+msgid "Waiting for power"
+msgstr "Чекає живлення"
+
+#: src/features/scheduler/scheduledStart.ts
+msgid "Waiting for power · pre-heat at {at}"
+msgstr "Чекає на живлення · нагрів о {at}"
 
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Waiting for your answer until {waitsUntil}: {waiting}"

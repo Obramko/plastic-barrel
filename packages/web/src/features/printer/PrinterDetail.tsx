@@ -28,6 +28,7 @@ import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts'
 import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { ShadowComparison } from '../scheduler/ShadowComparison.tsx';
+import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
@@ -98,8 +99,11 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
   const stale = useIsStale();
   const now = useNow();
   const printerLook = usePrinterLook()(printer, now);
-  // A start under way says its step, as the tile does, and what it prints.
-  const step = useRunStep()(printer);
+  // A start under way says its step, as the tile does, and what it prints; a start the scheduler
+  // reserved says when it begins.
+  const runStep = useRunStep()(printer);
+  const scheduledStep = useScheduledStep()(printer, now);
+  const step = runStep ?? scheduledStep;
   const look = step ?? printerLook;
   const run = useCurrentRun()(printer);
   const printTitle = run === undefined ? null : runTitle(run);

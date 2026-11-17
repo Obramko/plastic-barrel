@@ -12,6 +12,7 @@ import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
 import { useWaitShort } from '../scheduler/decisionText.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
+import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 import {
   overrunS,
   pausedFilamentStuck,
@@ -97,7 +98,10 @@ export interface TileBodyProps extends PrinterTileProps {
 export function TileBody({ printer, now, named = true, nameId, stateId }: TileBodyProps) {
   const { t } = useLingui();
   const time = useTimeText();
-  const step = useRunStep()(printer);
+  // A start under way says its step; a start the scheduler reserved says when it begins.
+  const runStep = useRunStep()(printer);
+  const scheduledStep = useScheduledStep()(printer, now);
+  const step = runStep ?? scheduledStep;
   const printerLook = usePrinterLook()(printer, now);
   const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
@@ -164,6 +168,20 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           {percent !== null && <span>{percent}</span>}
           {end}
         </span>
+      </span>
+    );
+  } else if (runStep === null && scheduledStep?.at != null) {
+    // The whole label does not fit a tile; the pre-heat time stays whole at the end, as a print's
+    // end time does.
+    stateText = scheduledStep.label;
+    state = (
+      <span className="flex w-full min-w-0 items-center justify-between gap-2">
+        <StatusMark
+          icon={scheduledStep.icon}
+          tone={scheduledStep.tone}
+          label={scheduledStep.word}
+        />
+        <span className="mono shrink-0 text-body text-muted">{scheduledStep.at}</span>
       </span>
     );
   } else if (wait !== null) {

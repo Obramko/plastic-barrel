@@ -750,6 +750,51 @@ describe('the scheduler input', () => {
     expect(state.endsAt.getTime()).toBeGreaterThanOrEqual(t.clock.now().getTime() + printS * 1000);
     expect(state.plateId).toBeNull();
   });
+
+  it('a start that still sends its file holds its power slot before it claims it', async () => {
+    const location = await t.locations.default();
+    const source = await t.powerSources.create({
+      locationId: location.id,
+      name: 'Scratching post socket',
+      capacity: 1,
+    });
+    const { id } = await t.printers.create({
+      adapter: 'moonraker',
+      name: 'Socket Simba',
+      baseUrl: sim.url,
+      apiKey: 'cat-key',
+      powerSourceId: source.id,
+    });
+    await t.farm.reload(id);
+    const holdsOf = async () =>
+      (await inputs.snapshot()).input.powerHolds.filter((hold) => hold.sourceId === source.id);
+    expect(await holdsOf()).toEqual([]);
+    // A dispatch job opened Simba's run; it claims the socket only once the file is on the printer.
+    await t.runs.create({
+      printerId: id,
+      printerName: 'Socket Simba',
+      versionId: null,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'uploading',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    const now = t.clock.now();
+    expect(await holdsOf()).toEqual([
+      {
+        sourceId: source.id,
+        cost: 1,
+        from: now,
+        // The default pre-heat, ten minutes.
+        to: new Date(now.getTime() + 600_000),
+      },
+    ]);
+  });
 });
 
 describe('the plates a printer may consider (filterCandidates)', () => {

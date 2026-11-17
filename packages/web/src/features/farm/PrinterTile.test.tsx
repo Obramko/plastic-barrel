@@ -10,6 +10,8 @@ import {
   printing,
   printRun,
   schedulerDecision,
+  schedulerPlate,
+  schedulerStart,
   TEST_NOW,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
@@ -154,10 +156,58 @@ describe('PrinterTile', () => {
       }
     });
 
-    it('keeps Idle for a free printer the scheduler gives a plate', async () => {
+    it('says when a reserved start begins instead of Idle', async () => {
+      // The pre-heat is due at 23:45, two minutes from now.
       const link = await decidedTile(printer(), schedulerDecision());
-      await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Starts at 23:45'));
+      expect(link).not.toHaveTextContent('Idle');
       expect(link).not.toHaveTextContent('Waits');
+    });
+
+    it('says a reserved start waits for power and when it heats', async () => {
+      const start = schedulerStart({ powerWaitS: 600 });
+      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      await waitFor(() =>
+        expect(link).toHaveAccessibleDescription('Waiting for power · pre-heat at 23:45'),
+      );
+      // The whole label does not fit a tile: the time stands apart, where it is never cut.
+      expect(within(link).getByText('Waiting for power')).toBeVisible();
+      expect(within(link).getByText('23:45')).toBeVisible();
+    });
+
+    it('says the same of a start a person confirmed, in Ukrainian too', async () => {
+      activateLocale('uk');
+      try {
+        const start = schedulerStart({
+          powerWaitS: 600,
+          awaitsConfirmation: true,
+          confirmation: { confirmedAt: '2026-10-26T23:40:00.000Z', confirmedBy: 'oreo' },
+        });
+        const link = await decidedTile(printer(), schedulerDecision({ start }));
+        await waitFor(() =>
+          expect(link).toHaveAccessibleDescription('Чекає на живлення · нагрів о 23:45'),
+        );
+      } finally {
+        activateLocale('en');
+      }
+    });
+
+    it('says a reserved start whose time has come starts now', async () => {
+      const plate = schedulerPlate({ heatAt: '2026-10-26T23:40:00.000Z' });
+      const start = schedulerStart({ plate });
+      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Starts now'));
+    });
+
+    it('keeps Idle while a reserved start waits for a person to confirm it', async () => {
+      const start = schedulerStart({ awaitsConfirmation: true, confirmationReasons: ['block'] });
+      const link = await decidedTile(printer(), schedulerDecision({ start }));
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
+    });
+
+    it('says nothing of a start in shadow mode, where nothing would start', async () => {
+      const link = await decidedTile(printer(), schedulerDecision({ mode: 'shadow' }), 'shadow');
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
     });
 
     it('leaves a printing printer’s tile alone, whatever follows its print', async () => {

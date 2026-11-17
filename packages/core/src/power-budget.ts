@@ -148,9 +148,12 @@ export class PowerBudget implements PowerGate {
 
   /**
    * The holds a decision run plans around (scheduler spec 7.2): the claims, each to the end of its
-   * pre-heat time, or a minute from now when that has passed.
+   * pre-heat time, or a minute from now when that has passed. `starting` names printers whose start
+   * is under way but has not claimed yet, such as one that still sends its file: each holds its
+   * pre-heat from now, so a run in that gap does not see the slot as free and hand it to another
+   * printer.
    */
-  holds(now: Date): PowerHold[] {
+  holds(now: Date, starting: Iterable<string> = []): PowerHold[] {
     const result: PowerHold[] = [];
     for (const claim of this.#claims.values()) {
       if (claim.sourceId === null) continue;
@@ -160,6 +163,16 @@ export class PowerBudget implements PowerGate {
         cost: claim.cost,
         from: claim.from,
         to: new Date(Math.max(claim.from.getTime() + preheatS * 1000, now.getTime() + 60_000)),
+      });
+    }
+    for (const printerId of starting) {
+      if (this.#claims.has(printerId)) continue;
+      const printer = this.#deps.printer(printerId);
+      if (printer?.power == null) continue;
+      result.push({
+        ...printer.power,
+        from: now,
+        to: new Date(now.getTime() + Math.max(printer.preheatS * 1000, 60_000)),
       });
     }
     return result;

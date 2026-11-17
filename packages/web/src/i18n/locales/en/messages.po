@@ -15947,6 +15947,10 @@ msgstr "Starting on {printerName}"
 msgid "Starting…"
 msgstr "Starting…"
 
+#: src/features/scheduler/scheduledStart.ts
+msgid "Starts at {at}"
+msgstr "Starts at {at}"
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Starts at once:"
 msgstr "Starts at once:"
@@ -15958,6 +15962,10 @@ msgstr "starts by itself"
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
 msgstr "starts by itself after"
+
+#: src/features/scheduler/scheduledStart.ts
+msgid "Starts now"
+msgstr "Starts now"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
@@ -19919,8 +19927,18 @@ msgid "Waiting for a role"
 msgstr "Waiting for a role"
 
 #: src/features/printing/useOpenRuns.ts
+#: src/features/scheduler/scheduledStart.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
+
+#: src/features/scheduler/scheduledStart.ts
+msgctxt "a tile, beside the pre-heat time"
+msgid "Waiting for power"
+msgstr "Waiting for power"
+
+#: src/features/scheduler/scheduledStart.ts
+msgid "Waiting for power · pre-heat at {at}"
+msgstr "Waiting for power · pre-heat at {at}"
 
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Waiting for your answer until {waitsUntil}: {waiting}"

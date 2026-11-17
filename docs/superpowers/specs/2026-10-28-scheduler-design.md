@@ -554,7 +554,10 @@ the same way while it heats (bed level 6.4).
 
 {7.2} The earliest slot is the first moment at or after now when the printer's cost fits under the
 source's capacity for the whole pre-heat, counting the farm's heat-ups under way and the slots handed
-out earlier in the same run. Heat the manager did not start is not counted (spec 4.4.3).
+out earlier in the same run. Heat the manager did not start is not counted (spec 4.4.3). A start whose
+run is open but has not claimed its power yet, because it still sends its file or waits for the slot,
+counts as a heat-up from now: otherwise a run in that gap would see the slot as free and give it to another
+printer, and the next run would take it back.
 
 {7.3} A staggered start moves the print's end, and with it the visit and the idle time. The scheduler
 plays every candidate forward from the printer's slot, not from now (spec 4.3.12). In section 10 the

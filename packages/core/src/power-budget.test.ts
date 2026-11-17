@@ -141,4 +141,30 @@ describe('PowerBudget', () => {
     expect(load(budget, clock)).toBe(0);
     expect(budget.tryClaim('tiger', 'preheat', clock.now())).not.toBeNull();
   });
+
+  it('a start under way that claims later holds its pre-heat from now', () => {
+    const { budget, clock } = setup(2, ['smokey']);
+    clock.advance(60_000);
+    // Tiger's start uploads its file and will claim before it heats; Luna claimed already, and
+    // Smokey has no source.
+    const claim = budget.tryClaim('luna', 'preheat', start);
+    const holds = budget.holds(clock.now(), ['tiger', 'luna', 'smokey']);
+    expect(holds).toEqual([
+      {
+        sourceId: 'inverter',
+        cost: 1,
+        from: start,
+        to: new Date(start.getTime() + 600_000),
+      },
+      {
+        sourceId: 'inverter',
+        cost: 1,
+        from: clock.now(),
+        to: new Date(clock.now().getTime() + 600_000),
+      },
+    ]);
+    claim?.release();
+    // Nothing is claimed by these holds: Whiskers still finds room.
+    expect(budget.tryClaim('whiskers', 'preheat', clock.now())).not.toBeNull();
+  });
 });

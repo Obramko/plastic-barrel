@@ -170,6 +170,15 @@ const STARTING: ReadonlySet<RunState> = new Set<RunState>([
   'unclear',
 ]);
 
+/**
+ * Run states of a start that heats next and has not claimed its power yet: the claim comes once the
+ * file is on the printer, or when the slot frees up. Its slot is held all the same (power holds).
+ */
+const CLAIMS_POWER_NEXT: ReadonlySet<RunState> = new Set<RunState>([
+  'waiting_for_power',
+  'uploading',
+]);
+
 /** What an open run tells about its printer's state. */
 interface RunFacts {
   /** The start is under way: the printer is busy, whatever its view shows. */
@@ -641,7 +650,12 @@ export class SchedulerInputs {
       orders: books.orders,
       spareSpools: books.spareSpools,
       powerSources: sources,
-      powerHolds: power.holds(now),
+      powerHolds: power.holds(
+        now,
+        openRuns.flatMap((run) =>
+          run.printerId !== null && CLAIMS_POWER_NEXT.has(run.state) ? [run.printerId] : [],
+        ),
+      ),
       blocks: blocks.featureOn() ? blocks.open() : [],
     };
     const allowed = await this.#allowedIn(whole);

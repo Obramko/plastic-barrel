@@ -40,10 +40,24 @@ printer.
 1. Press **Confirm start**. The dialog **Confirm the start on** and the printer's name shows the plate,
    the orders it serves, when it heats, ends and is cleared, and the loaded spool.
 2. Read the reasons at the bottom. For **change the spool first**, put the new spool on now.
-3. Press **Confirm start**. The bed starts heating at once.
+3. Press **Confirm start**. The bed starts heating at once, unless the power source has no room.
 
 Once confirmed, the plate stays this printer's next one. If the scheduler finds a better plate later,
 the panel says so, but it does not swap the plate by itself.
+
+## Before the bed heats
+
+A start the scheduler will run by itself, confirmed or never in need of a confirmation, does not always
+heat at once. Until it does, the printer's tile, its row in the table and its page say when it begins
+instead of **Idle**:
+
+| What the printer says | What it means |
+|---|---|
+| **Starts at 22:31** | the plate is reserved; the bed starts heating at that time |
+| **Waiting for power · pre-heat at 22:31** | another printer on the same power source is heating its bed; this one heats once a slot is free, which the scheduler expects at that time |
+
+Once the start begins, the printer shows its steps, such as **Sending the file** and **Heating the bed**.
+A start that still waits for a person stays under **Needs you**, and the printer keeps saying **Idle**.
 
 ## Another plate, or none
 

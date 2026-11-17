@@ -377,6 +377,15 @@ describe('printer page', () => {
     expect(screen.queryByRole('region', { name: 'Last print' })).toBeNull();
   });
 
+  it('before a reserved start opens its run, the header says when it begins, not Idle', async () => {
+    const decisions = [schedulerDecision({ printerId: luna.id })];
+    renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions } }));
+    const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    const header = title.closest('header') as HTMLElement;
+    expect(await within(header).findByText('Starts at 23:45')).toBeInTheDocument();
+    expect(within(header).queryByText('Idle')).toBeNull();
+  });
+
   it('says how far a print is past its estimate instead of an end time (review S8)', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
     renderPrinter(
