@@ -4016,6 +4016,75 @@ describe('on my way', () => {
     ]);
   });
 
+  describe('ends once the person did what a paused print waited for', () => {
+    const runout = (): PrinterSnapshot => {
+      const snapshot = online('paused');
+      return { ...snapshot, job: { ...snapshot.job, pauseCause: 'runout' } };
+    };
+    const filament = { material: 'PLA', colour: 'tabby', remainingG: 0, initialG: 1000 };
+
+    it('a runout pause: the spool replaced on the printer and the print resumed', async () => {
+      const { adapters, store, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(runout());
+      await farm.whenIdle();
+      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'bot' });
+
+      clock.advance(6 * 60_000);
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.onMyWay()).toBeNull();
+      expect(farm.lastVisitAt()).toEqual(at('01:06:00'));
+      expect(store.ways[0]).toMatchObject({ endedAt: at('01:06:00'), endReason: 'visit' });
+    });
+
+    it('a spool replaced in the bot or the app while the print still waits', async () => {
+      const { adapters, store, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = fakeAdapter(adapters, 'a');
+      await farm.changeFilament('a', filament);
+      adapter.push(online('printing'));
+      adapter.push(runout());
+      await farm.whenIdle();
+      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'bot' });
+
+      clock.advance(5 * 60_000);
+      await farm.replaceSpool('a', 1000, { userId: 'u-whiskers', via: 'bot' });
+      expect(farm.onMyWay()).toBeNull();
+      expect(farm.lastVisitAt()).toEqual(at('01:05:00'));
+      expect(store.ways[0]).toMatchObject({ endedAt: at('01:05:00'), endReason: 'visit' });
+    });
+
+    it('a print resumed on a printer out of service is no visit', async () => {
+      const { adapters, farm } = await setup([
+        printer('a', { everConnected: true, mode: 'out_of_service' }),
+      ]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(runout());
+      await farm.whenIdle();
+      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'bot' });
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.onMyWay()).not.toBeNull();
+      expect(farm.lastVisitAt()).toBeNull();
+    });
+  });
+
+  it('ends as a visit when the visit has nothing left, and records the visit', async () => {
+    const { store, farm, clock } = await setup([]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'bot' });
+    clock.advance(7 * 60_000);
+    await farm.visitDone(FARM.id);
+    expect(farm.onMyWay()).toBeNull();
+    expect(farm.lastVisitAt()).toEqual(at('01:07:00'));
+    expect(store.ways[0]).toMatchObject({ endedAt: at('01:07:00'), endReason: 'visit' });
+    // Nobody on the way: a visit with nothing left records nothing more.
+    clock.advance(60_000);
+    await farm.visitDone(FARM.id);
+    expect(farm.lastVisitAt()).toEqual(at('01:07:00'));
+  });
+
   it('ends with a cleared plate too', async () => {
     const { adapters, store, farm } = await setup([
       printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),

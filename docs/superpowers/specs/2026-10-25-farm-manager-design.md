@@ -988,9 +988,10 @@ and the reminder at the should-go time describe one plan.
 {4.8.6a} "On my way". A person who gets a reminder can answer "I'm going". The farm then knows who is
 on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
 5 to 240) from the answer. One person is on the way at a time; a later answer by anyone replaces the
-earlier one. It ends when anyone records a visit (a confirmed check or a cleared plate on a printer in
-service, as in 2.1.8; a print started on a plate that waited counts as cleared, 4.2.12), when the
-person takes it back, or when the time runs out. The answer is kept
+earlier one. It ends when anyone records a visit (a confirmed check, a cleared plate, a spool replaced
+or a paused print resumed, on a printer in service, as in 2.1.8; a print started on a plate that waited
+counts as cleared, 4.2.12), when the visit has nothing left because none of its printers waits for a
+person any more (which records a visit too), when the person takes it back, or when the time runs out. The answer is kept
 across a restart.
 
 - While someone is on the way, nobody else gets a new reminder for that visit: they were told. The

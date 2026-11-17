@@ -87,9 +87,11 @@ else then sees that you are on your way, and the bot stops reminding the others 
 
 ![The Next visit card after I'm going: You're on your way, with the Not going button](../../screenshots/en/next-visit-going.png)
 
-The card now says **You're on your way**. If nobody clears a plate or checks a printer within 30
-minutes, everyone is reminded again. Changed your mind? Press **Not going**; the others are reminded
-again too. Taking it back within two minutes reminds nobody.
+The card now says **You're on your way** until you have done what the visit was for: cleared a plate,
+checked a printer, replaced a spool or let a paused print go on. Once no printer of the visit waits for
+a person, you are no longer on the way either. If nobody does any of that within 30 minutes, everyone is
+reminded again. Changed your mind? Press **Not going**; the others are reminded again too. Taking it
+back within two minutes reminds nobody.
 
 Only one person is on the way at a time. If someone else presses **I'm going** after you, they take
 over. Your visit counts as done as soon as anyone clears a plate or checks a printer at the farm.

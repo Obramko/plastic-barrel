@@ -563,6 +563,7 @@ async function startVisitCalls(
     },
     quiet: async (userId, at) => (await deps.quiet.quietAt(userId, at)) !== null,
     history: (from) => deps.channelRecord.between(from, null),
+    visitDone: (locationId) => deps.farm.visitDone(locationId),
     cancelPostponed: async (way) => {
       if (way.userId !== null) await deps.farm.cancelOnMyWay(way.userId, way.locationId);
     },

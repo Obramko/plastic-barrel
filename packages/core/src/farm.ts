@@ -1388,6 +1388,17 @@ export class FarmRuntime {
   }
 
   /**
+   * The visit at a location has nothing left to do: none of its printers waits for a person any
+   * more. Whoever was on the way came, or is not needed now, so their "on my way" ends as a visit
+   * and the visit is recorded. Nothing happens when nobody is on the way.
+   */
+  async visitDone(locationId: string): Promise<void> {
+    if (this.onMyWay(locationId) === null) return;
+    await this.#recordVisit([locationId]);
+    await this.#cameOnMyWay([locationId]);
+  }
+
+  /**
    * Records a visit now at each of these locations, before the printers are published, so listeners
    * plan from it.
    */
@@ -1466,6 +1477,8 @@ export class FarmRuntime {
   ): Promise<SpoolReplaced | null> {
     const entry = this.#entries.get(printerId);
     if (entry === undefined) return null;
+    // A spool replaced on a printer in service is a visit: whoever was on the way came.
+    const visit = this.#inService([printerId]).length > 0;
     let recorded: FarmAction | null = null;
     // The printer's event queue as well, so a spool report cannot land between the bind and the
     // record of it.
@@ -1482,12 +1495,14 @@ export class FarmRuntime {
         } else {
           return 'no_filament_known';
         }
+        if (visit) await this.#recordVisit([entry.printer.location.id]);
         recorded = await this.#recordAction(entry, 'spool_replaced', actor);
         await this.#publish(entry);
         return null;
       }),
     );
     if (refused !== null) return { ok: false, reason: refused };
+    if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
     await this.#actionsRecorded(recorded === null ? [] : [recorded]);
     await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
       this.#hookError(error, tap),
@@ -2679,7 +2694,11 @@ export class FarmRuntime {
     // A print that starts on a plate that waited means a person cleared it (spec 4.2.12), even
     // without saying so in the app. On a printer in service that is a visit (2.1.8), which also
     // ends "on my way" (4.8.6a), as pressing "Cleared" would.
-    const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
+    // A paused print that goes on means a person did what it waited for, such as a new spool after
+    // a runout: a visit as well.
+    const resumed = previous.lastJobState === 'paused' && next.lastJobState === 'printing';
+    const visit =
+      ((!previous.plateCleared && next.plateCleared) || resumed) && next.mode !== 'out_of_service';
     if (visit) await this.#recordVisit([entry.printer.location.id]);
     const cleared =
       !previous.plateCleared && next.plateCleared

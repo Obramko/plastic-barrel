@@ -90,6 +90,11 @@ export interface VisitCallsDeps {
   history?: (from: Date) => Promise<{ messages: ChannelMessage[]; presses: ChannelPress[] }>;
   /** Ends a postponed answer whose time has come: its person is called again. */
   cancelPostponed: (way: OnMyWay) => Promise<void>;
+  /**
+   * The call has nothing left: none of its printers waits. Whoever is on the way came or is not
+   * needed now (`FarmRuntime.visitDone`).
+   */
+  visitDone: (locationId: string) => Promise<void>;
   /** Everyone on site declined the call: tell the dispatchers (plan R11). */
   declinedByAll: (call: VisitCall) => Promise<void>;
   onError: (error: unknown) => void;
@@ -276,6 +281,7 @@ export class VisitCalls {
         const running = call.printerIds.filter((id) => this.#deps.printing(id));
         this.#settling.set(call.id, { until: now.getTime() + LATE_ACTION_MS, running });
         await this.#settle(call);
+        await this.#deps.visitDone(locationId);
         return;
       }
       if (way === null) await this.#turn(call, now);

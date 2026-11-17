@@ -39,6 +39,8 @@ interface World {
   lastVisitAt: Date | null;
   cancelled: OnMyWay[];
   declinedAll: number;
+  /** The locations whose call had nothing left, in order. */
+  visitsDone: string[];
   history: { messages: ChannelMessage[]; presses: ChannelPress[] };
 }
 
@@ -55,6 +57,7 @@ function world(overrides: Partial<World> = {}): World {
     lastVisitAt: at('09:30'),
     cancelled: [],
     declinedAll: 0,
+    visitsDone: [],
     history: { messages: [], presses: [] },
     ...overrides,
   };
@@ -118,6 +121,9 @@ function calls(w: World): VisitCalls {
     },
     declinedByAll: async () => {
       w.declinedAll += 1;
+    },
+    visitDone: async (locationId) => {
+      w.visitsDone.push(locationId);
     },
     onError: (error) => {
       throw error;
@@ -246,6 +252,10 @@ describe('VisitCalls (notifications design 5.2 to 5.5)', () => {
       doneAt: at('10:48'),
       outcome: { cleared: 3, spoolsReplaced: 0, checked: 0, resumed: 0 },
     });
+    // Whoever is on the way is not needed any more, once.
+    expect(w.visitsDone).toEqual([FARM]);
+    await advanceTo(w, c, '10:49');
+    expect(w.visitsDone).toEqual([FARM]);
     // Luna, ready at 10:50, is the next visit's: a call of its own.
     await advanceTo(w, c, '10:55');
     expect(c.current(FARM)).toMatchObject({ calledAt: at('10:55'), printerIds: ['Luna'] });
