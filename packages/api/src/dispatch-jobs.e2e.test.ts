@@ -95,11 +95,23 @@ async function reserve(
 /** Starts a job and keeps how it ends. */
 function runJob(reservation: Reservation, target: SchedulerPlate = plate) {
   const state: { end: DispatchJobEnd | null } = { end: null };
+  const since = farm.t.lightSchedule.delays.length;
   const job = farm.t.dispatchJobs.start(reservation, target, (end) => {
     state.end = end;
   });
   return {
     job,
+    /**
+     * Resolves once the job waits for the bed: its start recorded the pre-heat and set its timeout
+     * of 3 × preheatMin. The bed target shows before that; a timeout set after a test moved the
+     * schedule would count from the moved time.
+     */
+    async waitingForBed(): Promise<void> {
+      const preheatMin = farm.t.farm.printerSettings(reservation.printerId)?.preheatMin.value ?? 10;
+      await until('the job to wait for the bed', () =>
+        farm.t.lightSchedule.delays.slice(since).includes(3 * preheatMin * MINUTE),
+      );
+    },
     async ended(): Promise<DispatchJobEnd> {
       await until('the job to end', () => state.end !== null, 2000);
       return state.end as DispatchJobEnd;
@@ -119,16 +131,6 @@ async function runState(printerId: string, state: string): Promise<void> {
 
 async function bedTargetSent(printerId: string): Promise<void> {
   await until('a bed target', () => (view(printerId).snapshot.heaters[0]?.target ?? 0) > 0);
-}
-
-/** The job recorded its pre-heat and waits for the bed, its timeout armed. */
-async function waitingForBed(printerId: string): Promise<void> {
-  await bedTargetSent(printerId);
-  await until('the pre-heat recorded', async () => {
-    const stored = (await farm.t.reservations.list()).find((one) => one.printerId === printerId);
-    return (stored?.preheatSentAt ?? null) !== null;
-  });
-  await new Promise((resolve) => setTimeout(resolve, 50));
 }
 
 /** A reservation for a fresh printer and a fresh order of four handles. */
@@ -511,7 +513,7 @@ describe('a dispatch job', () => {
     const { id, sim, reservation } = await ready('Cleo');
     sim.setHeatRate('heater_bed', 0);
     const running = runJob(reservation);
-    await waitingForBed(id);
+    await running.waitingForBed();
     await until('the farm’s target shown', () => view(id).snapshot.heaters[0]?.target === 60);
     // Klipper's idle timeout, or the firmware, takes the target away.
     sim.setStatus({ heater_bed: { target: 0 } });
@@ -525,7 +527,7 @@ describe('a dispatch job', () => {
     const { id, sim, reservation } = await ready('Oreo');
     sim.setHeatRate('heater_bed', 0);
     const running = runJob(reservation);
-    await waitingForBed(id);
+    await running.waitingForBed();
     await farm.t.lightSchedule.advance(30 * MINUTE);
     const end = await running.ended();
     expect(end).toEqual({
@@ -595,7 +597,7 @@ describe('a dispatch job', () => {
     expect(block.statusCode).toBe(201);
     sim.setHeatRate('heater_bed', 0);
     const running = runJob(reservation);
-    await waitingForBed(id);
+    await running.waitingForBed();
     await farm.t.lightSchedule.advance(6 * MINUTE);
     sim.setHeatRate('heater_bed', 5);
     sim.tick(1000);
@@ -634,7 +636,7 @@ describe('a printer taken from the scheduler during the bed wait', () => {
     const printer = await ready(name, change);
     printer.sim.setHeatRate('heater_bed', 0);
     const running = runJob(printer.reservation);
-    await waitingForBed(printer.id);
+    await running.waitingForBed();
     return { ...printer, running };
   }
 
@@ -822,6 +824,8 @@ describe('after a restart (H11)', () => {
     await until('the old heat', () => view(id).snapshot.heaters[0]?.target === 60);
     await farm.t.dispatchJobs.interrupted({ ...reservation, preheatSentAt: farm.t.clock.now() });
     await until('heaters off', () => sim.sentScripts.at(-1) === BED_OFF);
+    // The simulator has the command; the printer reports the new target after it.
+    await until('the bed off', () => view(id).snapshot.heaters[0]?.target !== 60);
     expect(view(id).snapshot.heaters[0]?.target).toBe(0);
   });
 

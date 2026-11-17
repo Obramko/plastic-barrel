@@ -171,14 +171,20 @@ describe('the scheduler loop with dispatch jobs', () => {
       () => luna.sim.sentScripts.at(-1) === 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
       1000,
     );
+    // The simulator has the command before the printer answers it; the run ends after the answer.
+    await until('the start taken back', async () => (await farm.t.runs.open(luna.id)) === null);
     const ended = await farm.t.runs.list({ printerId: luna.id, limit: 5 });
     expect(ended.map((run) => run.outcome)).toContain('cancelled');
     expect(ended.find((run) => run.outcome === 'cancelled')?.reason).toBe(
       'the scheduler left the mode on',
     );
-    expect(await farm.t.runs.open(luna.id)).toBeNull();
-    // The plate stays Luna's next one, for a person to start.
-    expect((await reservation())?.plateId).toBe(plate.id);
+    // The plate stays Luna's next one, for a person to start. Until Luna reports the bed off, the
+    // loop reads the pre-heat's target as heat by hand and lets the reservation go; it comes back.
+    await until(
+      'the plate back on Luna',
+      async () => (await reservation())?.plateId === plate.id,
+      1000,
+    );
     luna.sim.setHeatRate('heater_bed', 5);
     luna.sim.tick(1000);
     expect(luna.sim.printStarts).toHaveLength(starts);

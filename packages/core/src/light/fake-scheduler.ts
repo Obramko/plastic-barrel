@@ -10,12 +10,18 @@ export class FakeScheduler implements Scheduler {
   #timers: Array<{ at: number; fn: () => void; id: number }> = [];
   #next = 0;
   readonly clock: FakeClock;
+  /**
+   * The delay of every timer set so far, in order. A test that moves the schedule waits until the
+   * timer it means to fire is here: one set after `advance` counts from the moved time.
+   */
+  readonly delays: number[] = [];
 
   constructor(clock: FakeClock) {
     this.clock = clock;
   }
 
   after(ms: number, fn: () => void): () => void {
+    this.delays.push(ms);
     const id = ++this.#next;
     this.#timers.push({ at: this.clock.now().getTime() + ms, fn, id });
     return () => {

@@ -43,6 +43,21 @@ async function heatUp(sim: MoonrakerSim, id: string): Promise<void> {
   sim.tick(1000);
 }
 
+/** How many timers the farm's schedule has had set; `waitingForBed` looks at the ones after it. */
+const timersSoFar = () => farm.t.lightSchedule.delays.length;
+
+/**
+ * Resolves once the start waits for the bed: it set its timeout of 3 × preheatMin after `since`.
+ * The bed target can show before that. A test that moves the schedule or the printer's link during
+ * the wait waits for this first: a timeout set after the move counts from the moved time.
+ */
+async function waitingForBed(id: string, since: number): Promise<void> {
+  const preheatMin = farm.t.farm.printerSettings(id)?.preheatMin.value ?? 10;
+  await until('the start to wait for the bed', () =>
+    farm.t.lightSchedule.delays.slice(since).includes(3 * preheatMin * 60_000),
+  );
+}
+
 /** A source of one unit that the farm's own pre-heat on another printer holds: its bed never warms. */
 async function fullSource(name: string): Promise<{ id: string }> {
   const location = await farm.t.locations.default();
@@ -214,9 +229,10 @@ describe('the start sequence', () => {
   it('a bed that never reaches its temperature times out after 3 × preheatMin, switches off, releases and latches the printer', async () => {
     const { id, sim } = await farm.addPrinter('Oscar');
     sim.setHeatRate('heater_bed', 0);
+    const since = timersSoFar();
     const runId = await farm.t.printStarts.start(request(id));
     await runState(runId, 'preheating');
-    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await waitingForBed(id, since);
     await farm.t.lightSchedule.advance(30 * 60_000);
     await runState(runId, 'ended');
     expect(await farm.t.runs.get(runId)).toMatchObject({
@@ -346,8 +362,9 @@ describe('the start sequence', () => {
 
   it('a short drop of the connection during pre-heat is waited out and the print starts', async () => {
     const { id, sim } = await farm.addPrinter('Blip');
+    const since = timersSoFar();
     const runId = await farm.t.printStarts.start(request(id));
-    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await waitingForBed(id, since);
     sim.dropConnections();
     await until('Blip away', () => view(id).snapshot.connection !== 'online');
     await until('Blip back', () => view(id).snapshot.klippy === 'ready');
@@ -370,8 +387,9 @@ describe('the start sequence', () => {
     farm.t.hooks.powerFreed.tapPromise('offline-test', async ({ sourceId }) => {
       freed.push(sourceId);
     });
+    const since = timersSoFar();
     const runId = await farm.t.printStarts.start(request(id));
-    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await waitingForBed(id, since);
     // The offline delay starts when the start hears the change, not when the view shows it.
     const away = farm.published(id, (seen) => seen.snapshot.klippy !== 'ready');
     sim.setKlippy('disconnected');
@@ -407,8 +425,9 @@ describe('the start sequence', () => {
 
   it('a printer back without the farm’s targets gets no command', async () => {
     const { id, sim } = await farm.addPrinter('Patch');
+    const since = timersSoFar();
     const runId = await farm.t.printStarts.start(request(id));
-    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await waitingForBed(id, since);
     const sent = sim.sentScripts.length;
     // The offline delay starts when the start hears the change, not when the view shows it.
     const away = farm.published(id, (seen) => seen.snapshot.klippy !== 'ready');
@@ -560,6 +579,8 @@ describe('the start sequence', () => {
       );
       await runState(runId, 'preheating');
       expect(sim.files.get('One-off/Keychain cat.gcode')).not.toBeNull();
+      // The run reads `preheating` before the target goes out; the printer reports it after.
+      await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
       expect(view(id).snapshot.heaters[0]?.target).toBe(60);
       const { preheatMin } = farm.t.farm.printerSettings(id) ?? {};
       const expected = startedAt + ((preheatMin?.value ?? 0) * 60 + 8045) * 1000;
