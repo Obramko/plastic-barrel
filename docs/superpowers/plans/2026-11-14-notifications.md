@@ -5,8 +5,9 @@
 **Goal:** Make channels speak about visits instead of single printers: record what is sent and who acted
 from where, send stopped and lost prints at once with their reason, send one message per visit that rings
 once and calls people in turn, ask a person who works off their shift whether they are at the farm, tell
-the person who starts prints about free printers, give the first call of a shift what happened overnight,
-and then get the farm ready for the person who is coming.
+the person who starts prints about free printers, greet a person with what happened while nobody was
+there and say goodbye when the farm needs nothing more from them, and then get the farm ready for the
+person who is coming.
 
 **Architecture:** The server decides; a channel renders. Pure rules go to `packages/core`: the route of
 each notification (`notification-route.ts`), the call of a visit and its turn (`visit-call.ts`), the free
@@ -264,7 +265,7 @@ ruled on those marked so there and on every **[default]** value of both specs.
 2. **The turn after a restart.** The manager restarts four minutes after Ann was called: Bob is not called
    at once, and is called at minute ten. Pinned in Task 3.2.
 3. **Night and day on one notification.** A pause raised at 05:50 with nobody on site goes to nobody, and
-   the same pause appears in Ann's first call at 08:00; a pause raised at 08:30 goes at once. Pinned in
+   the same pause appears in Ann's greeting at 08:00; a pause raised at 08:30 goes at once. Pinned in
    Tasks 2.2 and 5.1.
 4. **A message that cannot ring by editing.** "Time to go" is a new message and the planned one is
    removed, so a chat never holds two live messages for one visit. Pinned in Task 3.5.
@@ -288,7 +289,7 @@ packages/db/src/
 packages/api/src/
   delivery-log.ts         prune job for deliveryLogDays
   now-repeats.ts          the Now repeat after 15 minutes
-  visit-calls.ts          VisitCalls: call, turn, postponed, done, overnight block
+  visit-calls.ts          VisitCalls: call, turn, postponed, done
   free-printers.ts        FreePrinters feed
   presence-questions.ts   PresenceQuestions
   visit-prep.ts           (Part 3) VisitPreparation
@@ -312,7 +313,7 @@ packages/web/src/features/settings/  MySettings.tsx, FarmSettingsView.tsx (new s
 | 2 The Now shelf and the routes | 1 | shelves, night, dispatchers, the Now messages, the hot nozzle warning, two personal switches | 1 | 6, 7 |
 | 3 The visit message | 2 | one message per visit, the earlier call, the turn, "next one", what to bring, the repeat that follows the advice, the question | 2 | 4, 6, 7 |
 | 4 Dispatcher messages | 2 | free printers, failed starts and repeats to the dispatcher | 2 | 3, 6, 7 |
-| 5 The first call of a shift | 2 | the overnight block | 3 | 4, 6, 7 |
+| 5 The greeting and the farewell | 2 | the greeting with what happened while nobody was there, the farewell, the apology after it | 3 | 4, 6, 7 |
 | 6 Three faults of section 9 | 2 | who set a block, closing kinds, the form's warning | nothing | everything |
 | 7 Nozzle temperatures of a print | 3 | the temperature per filament from files, the longest target of a job, every heater write with its heat-up time | nothing | everything |
 | 8 Visit preparation | 3 | lights and nozzle heat for the person who is coming | 3, 7 | nothing |
@@ -914,32 +915,116 @@ the location, whichever is earlier.
   section; style guide Review.
 - [ ] **Step 5: Commit** `feat: tell the dispatcher about free printers`
 
-## Phase 5: The first call of a shift
+## Phase 5: The greeting and the farewell
 
-### Task 5.1: The overnight block
+Rewritten on 2026-11-18 with the owner (spec 5.8, rewritten the same day). The overnight block of the first
+call becomes the block "While nobody was here" of a greeting, and a farewell comes when the farm needs
+nothing more from a person that day.
+
+Rulings added on 2026-11-18 **[default]**:
+
+- **R33. The greeting is part of the visit message.** `GET /api/channel-links/visit-messages` gains
+  `greeting: { head: 'morning' | 'afternoon' | 'evening'; whileNobody: WhileNobodyLine[]; nothingHappened:
+  boolean } | null`, set on a private chat's first visit message of the person's stretch at the location
+  (no visit message in `channel_messages` for that chat and location since the stretch began) and kept
+  while that message lasts: a planned message removed when the call rang does not count, so the call
+  carries the greeting on; a finished call that called the person this stretch ends it at once, before
+  the record says it is done. For the greeting the planned state is listed at once, without waiting for
+  `visitNoticeDelayMin`, and with no visit planned it is listed with `at` null. A stretch is a
+  `presenceAt` stretch; one that begins within a break of the same day (scheduler design 4.1b) carries the
+  stretch before it on. `WhileNobodyLine` is `{ printerIds; names; kind; reason; at }`: the held
+  notifications of 2.2 of the location still open, raised since the location was last empty, joined by
+  kind and reason. `nothingHappened` is true when the location was empty before the stretch and the block
+  is empty.
+- **R34. The reply to the question greets.** `POST /api/channel-links/:channel/:address/shift-end` and the
+  presence answer of section 6 return the same `greeting` when the person was not on site before the
+  answer; the channel appends it to "Until 22:00, noted.", and that person's next visit message carries
+  none. The question of section 6 is Task 3.6, which is not built (found on 2026-11-18), so R34 lands
+  with it. Until then a person without a schedule who says `/staying` is greeted by the visit message,
+  as anyone whose stretch begins.
+- **R35. The farewell feed.** `GET /api/channel-links/farewells?channel=` (`channels.link`) lists, per
+  private chat and location, the farewell due now: `visitNoticeDelayMin` after `lastWorkAt` when that
+  work fell in the person's stretch, no call live and nobody on the way, the person on shift now and not
+  on shift at the next visit's `shouldGoAt` (the shift resolver of F204), or no visit planned. It carries
+  `stretchFrom`, `waits: [{ printerId; name; readyAt; until }]` (`until` is when the next person is
+  there, null without one), `printing: [{ printerId; name; endsAt }]` and `next: { name; at } | null`;
+  with someone staying on after the person, `waits` and `printing` are empty. Runouts wait: the
+  forecast's `runoutAt` is computed only with running prints, which `currentForecast` does not pass
+  (found on 2026-11-18). One message per person, location and stretch, sent without a sound, stored in
+  `channel_messages` with shelf `visit` and a new state `farewell` (a migration widens the check), edited
+  when its content changes and never removed. A group chat gets none.
+- **R36. The apology.** A chat told goodbye is owed an apology until its person's shift ends, their
+  tolerance counted (the farewell feed's `until`). The first Now message (section 7) or ringing call to
+  that chat after the farewell opens with "Sorry, something came up after all. Have a look if you still
+  can." and keeps it when edited; the next ones carry none. The channel extension keeps the ledger
+  (`Apologies` in `packages/channel-kit/src/farewells.ts`), shared by `Farewells`, `Notifier` and
+  `VisitMessages`, because only the extension knows which message reaches the chat first; changed on
+  2026-11-18 from flags on the feeds. A restart forgets what it owed.
+
+### Task 5.1: The greeting
 
 **Files:**
-- Modify: `packages/api/src/visit-calls.ts` (an `overnight` list on the call), `packages/api/src/routes/visit-messages.ts`,
-  `packages/ext-telegram/src/visit-messages.ts`, `messages.ts`
-- Test: `packages/api/src/visit-calls.test.ts`, `packages/ext-telegram/src/visit-messages.test.ts`
+- Create: `packages/api/src/greetings.ts` (the rules: the stretch, the break, the first message, the head,
+  the block) and its test
+- Modify: `packages/api/src/routes/visit-messages.ts` (`greeting`, R33),
+  `packages/api/src/scheduler-input.ts` (`recentBreaks`), `NotificationRepository.heldOpen`,
+  `ChannelMessageRepository.visitSince`, `packages/channel-kit/src/visit-messages.ts`, `docs/user/` in both languages; R34 waits for Task 3.6
+- Test: `packages/api/src/routes/visit-messages.test.ts` or a file of its own,
+  `packages/channel-kit/src/visit-messages.test.ts`
 
 **Interfaces:**
-- Consumes: `notifications.held` (2.2), `channel_messages` (1.2), presence.
-- Produces: the visit message gains `overnight: Array<{ printers: string[]; kind; reason; at }>`, the held
-  notifications of the location still open, joined by the same cause, for a person's first `time_to_go`
-  of their shift (no `time_to_go` in `channel_messages` for that person since their stretch of presence
-  began). With nothing ready and a non-empty block, a message with the block alone goes out at the start of
-  the shift. A person without a schedule gets the block in the first call after they answered the question
-  of section 6.
+- Consumes: `notifications.held` (2.2), `channel_messages` (1.2), presence, the shift resolver.
+- Produces: `greeting` on the visit message (R33) and on the answer to the question (R34).
 
-- [ ] **Step 1: Write the failing tests:** `Ann's first call at 08:00 lists Whiskers, Smokey: Klipper
-  stopped at 05:50, lost communication with the MCU`, `her second call has no block`, `a pause that
-  someone resumed at 07:00 is not listed`, `nothing ready and a block sends the block alone at the start of
-  the shift`, `an empty block makes an ordinary call`, `Bob without a schedule gets it after Until 22:00`.
+- [ ] **Step 1: Write the failing tests:** `Ann's first message at 08:00 is Time to go: Mittens with
+  While nobody was here: Whiskers, Smokey: Klipper stopped at 05:50, lost communication with the MCU`,
+  `with nothing ready it is a silent planned visit with the block`, `after a quiet night it says Nothing
+  happened`, `with Bob on site before her it names the next visit alone`, `her second message has no
+  greeting`, `a pause someone resumed at 07:00 is not listed`, `after lunch she is not greeted again`,
+  `the head says Good evening at 19:00`; with Task 3.6, `Bob without a schedule is greeted by the reply
+  to Until 22:00`.
 - [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement.**
+- [ ] **Step 3: Implement** R33 (R34 with Task 3.6).
 - [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`.
-- [ ] **Step 5: Commit** `feat: tell the first call of a shift what happened overnight`
+- [ ] **Step 5: Commit** `feat: greet a person when their time at the farm begins`
+
+### Task 5.2: The farewell
+
+**Files:**
+- Create: `packages/api/src/farewells.ts` (the rules), `packages/api/src/routes/farewells.ts`,
+  `packages/channel-kit/src/farewells.ts`, their tests, a migration for the state `farewell` (its
+  `describeTable` updates the column's description; run `pnpm docs:schema`)
+- Modify: `packages/api/src/app.ts`, `packages/channel-kit/src/messages.ts`, the Telegram and Google Chat
+  extensions' main loops, `docs/user/` in both languages
+
+**Interfaces:**
+- Consumes: `lastWorkAt`, `planInForce`, the shift resolver, the visits forecast (`runoutAt`), presence.
+- Produces: `GET /api/channel-links/farewells` (R35) and its channel loop.
+
+- [ ] **Step 1: Write the failing tests** with a fixed `Clock`: `Ann, on shift until 22:00, who starts the
+  last prints at 20:05 with the next visit at 01:30, gets the farewell at 20:20`, `a visit at 21:00
+  inside her shift brings no farewell, nor does its call`, `it names Mittens ends at 01:30 and waits
+  until 08:00, Luna prints until 09:40, Next: Bob at 08:00`, `a later change edits it`, `a new stretch
+  says goodbye again`, `a restart edits the one sent before`, `a group chat gets none`.
+- [ ] **Step 2: Run**; expected FAIL.
+- [ ] **Step 3: Implement** R35.
+- [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`, `pnpm docs:schema`.
+- [ ] **Step 5: Commit** `feat: say goodbye when the farm needs nothing more from a person today`
+
+### Task 5.3: The apology after a farewell
+
+**Files:**
+- Modify: `packages/channel-kit/src/farewells.ts` (`Apologies`), `notifier.ts`, `visit-messages.ts`,
+  `messages.ts`, the extensions' main loops, `GET /api/channel-links/farewells` (`until`)
+- Test: their tests
+
+- [ ] **Step 1: Write the failing tests:** `Tiger stopping at 20:40 after Ann's farewell at 20:20 begins
+  with Sorry, something came up after all`, `the next message to her has no apology`, `a Time to go after
+  the farewell carries it`, `Bob, who got no farewell, gets the same message without it`.
+- [ ] **Step 2: Run**; expected FAIL.
+- [ ] **Step 3: Implement** R36.
+- [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`.
+- [ ] **Step 5: Commit** `feat: apologise when the farm needs a person again after the farewell`
 
 ## Phase 6: Three faults of section 9
 
@@ -1425,7 +1510,7 @@ Added by this plan, each a ruling above (the owner ruled on those marked so on 2
 ## Self-review notes
 
 - Every section of the spec maps to a task: 5.1 → 3.2, 3.5; 5.2 → 3.1; 5.3 → 3.1, 3.2; 5.4 → 3.1, 3.2;
-  5.5 → 3.2; 5.6 → 3.3; 5.7 → 3.4; 5.8 → 5.1; 5.9 → 2.2, 3.5; 6 → 3.6; 7.1 and 7.2 → 2.1 to 2.3; 7.3 → 2.1;
+  5.5 → 3.2; 5.6 → 3.3; 5.7 → 3.4; 5.8 → 5.1 to 5.3; 5.9 → 2.2, 3.5; 6 → 3.6; 7.1 and 7.2 → 2.1 to 2.3; 7.3 → 2.1;
   7.4 → 2.4; 8 → 4.1, 4.2; 9 → 2.1, 2.2, 6.1; 10 → 1.1 to 1.3; 11 → 1.2, 2.2, 2.4, 3.1, 4.1.
 - Section 13 lists the designs this changes. Task 3.4 adds a pointer in the M2c design; the main design's
   4.8.x sections are left as they are and the spec stands over them, as the spec says.
@@ -1444,7 +1529,7 @@ Calibration from the M2c plan: a task without UI ≈ 0.22 % of the weekly limit,
 | Part | Tasks without UI | Screen groups | Weekly limit |
 |---|---|---|---|
 | 1 | 6 (1.1 to 1.3, 2.1 to 2.4) | 1 (2.5) | ≈ 1.3 % + 0.75 % + review ≈ 2.3 % |
-| 2 | 10 (3.1 to 3.6, 4.1, 4.2, 5.1, 6.1) | 1 (3.7) | ≈ 2.2 % + 0.75 % + review ≈ 3.2 % |
+| 2 | 12 (3.1 to 3.6, 4.1, 4.2, 5.1 to 5.3, 6.1) | 1 (3.7) | ≈ 2.6 % + 0.75 % + review ≈ 3.6 % |
 
 | 3 | 6 (7.1, 7.2, 8.1 to 8.4) | 1 (8.5) | ≈ 1.3 % + 0.75 % + review ≈ 2.3 % |
 

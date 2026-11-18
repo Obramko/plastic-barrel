@@ -96,6 +96,8 @@ Every other change is an edit of that message, without a sound.
 
 The planned state appears `visitNoticeDelayMin` after the last work at the location, as the announcement
 of 4.8.10 does today, and follows the visit forecast.
+A private chat gets it only while its person is on shift and will still be on shift, with their own
+tolerance, at the visit's should-go time (changed on 2026-11-18, F204). **[owner]**
 
 Example. Seven printers finish between 10:34 and 10:40 and Luna ends at 10:50. Today the chat rings four
 times: "Visit at 10:50" at 10:17, seven "print finished" lines at 10:44, "Time to go" near 11:00 and one
@@ -185,22 +187,89 @@ Take: Whisker Works PLA Matte Black, 2 spools
 Today it stops on any spool warning, so the message of 5.6 and the button would disagree. This changes
 M2c design 6.2 for one warning; a refused colour and an unknown spool still stop a repeat.
 
-### 5.8 The first call of a shift
+### 5.8 The greeting and the farewell
 
-The first "time to go" a person gets in a shift carries a block "Overnight": the pauses, failures and
-checks that went to nobody while no one was on site (section 7). **[owner]**
+Rewritten with the owner on 2026-11-18. It was "The first call of a shift", whose block of what happened
+overnight now rides with the greeting. A person hears from the farm when their time at it begins, and
+again when the farm needs nothing more from them that day. **[owner]**
+
+#### The greeting
+
+The first message of a person's stretch of presence at a location greets them, and it is one message.
+**[owner]**
+
+- When a call is due as the stretch begins, the greeting is that call: "Time to go" with the block
+  "While nobody was here", ringing as a call does.
+- Otherwise it is the visit message in its planned state, without a sound: the block and the next visit.
 
 ```
-Time to go: Mittens, Socks, Tiger, Luna, Ginger (5 printers)
-Overnight:
-Whiskers, Smokey: Klipper stopped at 05:50, lost communication with the MCU
+Good morning. Time to go: Mittens
+While nobody was here:
+Whiskers: Klipper stopped at 05:50, lost communication with the MCU
 [I'm going]
 ```
 
-- With nothing ready at the start of the shift and something in the block, the message goes out with
-  the block alone. **[default]**
-- With an empty block it is an ordinary call.
-- A person without a schedule gets it after answering the question of section 6.
+```
+Good morning. Nothing happened while nobody was here.
+Visit at 08:40: Luna, Ginger
+```
+
+- The block holds the pauses, failures and checks of section 7 that went to nobody while no one was on
+  site (7.2), joined by cause, those still open when the greeting goes out. A pause someone resumed is not
+  in it.
+- It covers any stretch with nobody on site: the night, or an afternoon. **[owner]**
+- The line "Nothing happened while nobody was here" appears only when the location was empty before the
+  stretch began. With someone else on site the greeting names the next visit alone. **[default]**
+- The greeting stays on that message while it lasts, edited as the visit changes. When the planned
+  greeting makes way for a call that rings, the call carries the greeting on. **[default]**
+- A person without a schedule is greeted by the reply to their answer to the question of section 6:
+  "Until 22:00, noted.", then the block and the next visit. **[owner]**
+- A stretch announced ahead, such as "coming" or "drop by", is greeted when it begins, as a scheduled
+  one. A stretch after a break (scheduler design 4.1b) gets no greeting. **[default]**
+- The head follows the location's local time when the stretch began: "Good morning" before 12:00,
+  "Good afternoon" until 18:00, "Good evening" after. **[default]**
+- A Google Chat direct message cannot be silent, so the greeting rings there; it comes once per stretch.
+  **[default]**
+
+#### The farewell
+
+When the farm needs nothing more from a person that day, it says so and tells them what happens while
+nobody is there. It goes by what the person did, not by the clock. **[owner]**
+
+- It goes out `visitNoticeDelayMin` after the last work at the location (4.8.10), to each person on shift
+  whose presence, with their own tolerance, ends before the next visit's should-go time, or when no visit
+  is planned. That is the moment the planned visit would have reached them; a person who will be gone by
+  the visit hears nothing of it (5.1). **[owner]**
+- Only work during the person's own stretch counts, so nobody is told goodbye as they arrive; none goes
+  out while a call is live or someone is on the way, and a delay of 0 turns it off with the planned
+  visit's notice. **[default]**
+- Example. Ann's shift runs until 22:00. She starts the last prints at 20:05 and the next visit is at
+  01:30: the farewell comes at 20:20. Had she started them at 21:55, it would come at 22:10.
+
+```
+That's all for today, thank you. While nobody is here:
+Mittens ends at 01:30 and waits until 08:00
+Luna prints until 09:40
+Next: Ann at 08:00
+```
+
+- It names the printers that need a person before the next one comes, with until when they wait, the
+  prints that go on past that, and who comes next and when. When someone stays on after the person, it
+  names who comes next alone. **[default]**
+- Spools that run out are not named yet: the farm does not know when a running print's spool runs out
+  (the forecast's runout advice gets no running prints). They join once it does. **[default]**
+- It comes without a sound, once per stretch. **[default]**
+- Private chats only; a group chat has no person to say goodbye to. **[default]**
+- Later work that leaves the rule true edits the farewell without a sound. Work that brings a visit back
+  inside the person's shift brings back the planned visit (5.1). **[default]**
+- The farewell changes no presence: the person stays on shift as they announced. **[owner]**
+- After the farewell everything reaches the person as before. The first message that needs them again
+  in that stretch, a Now message of section 7 or a "Time to go", begins with an apology: "Sorry, something
+  came up after all. Have a look if you still can." **[owner]** The next ones carry no apology until
+  another farewell, and a restart of the channel forgets an apology it owed. **[default]**
+
+Example. Ann's farewell came at 20:20. At 20:40 Tiger stops with an error and her shift still runs until
+22:00. She gets the Now message about Tiger, and it begins with the apology.
 
 ### 5.9 "Print finished" outside the visit
 
@@ -250,9 +319,9 @@ warning. **[owner]**
 
 - At once, outside the grouping window, with a sound, to the people on site and to the dispatcher.
   **[owner]**
-- At night the pauses, failures and checks go to nobody. They wait for the block of 5.8. Nothing changes
-  at the printer until someone comes. A person may switch on "wake me on a failure" for their own chat.
-  **[owner]**
+- At night the pauses, failures and checks go to nobody. They wait for the greeting of 5.8. Nothing
+  changes at the printer until someone comes. A person may switch on "wake me on a failure" for their own
+  chat. **[owner]**
 - Hardware warnings, the left-on warning and the hot nozzle of 7.4 go to the dispatcher at any time,
   also at night: the heat can be switched off from the app. **[owner]**
 - The same cause on several printers within one minute is one message. **[default]**
@@ -359,7 +428,12 @@ messages a person gets in a day, and how long after a call a visit begins.
 - 5.2: the minimum interval and the idle allowance apply to the earlier call.
 - 5.4: who is first when nobody on site has made a visit today.
 - 5.5: the "no need to go" message rings only for those already called.
-- 5.8: a block with nothing ready is sent by itself.
+- 5.8: the greeting's line "Nothing happened" only after an empty location; the greeting stays on its
+  message and moves to the call; a stretch after a break is not greeted; the head by the local time
+  the stretch began; the greeting rings in Google Chat.
+- 5.8: only work during the stretch counts for the farewell, none while a call is live; what it names,
+  without spools for now; without a sound; private chats only; later work edits it; the apology only on
+  the first message after a farewell.
 - 6: the question is asked once per stretch of work.
 - 7.2: one message for the same cause within a minute; one repeat after 15 minutes.
 - 7.3: which checks go to the log.
@@ -382,7 +456,7 @@ messages a person gets in a day, and how long after a call a visit begins.
 1. The record (10).
 2. The Now shelf and the routes of section 9.
 3. The visit message (5), the turn (5.4) and the question (6).
-4. The dispatcher messages (8) and the first call of a shift (5.8).
+4. The dispatcher messages (8), and the greeting and the farewell (5.8).
 
 The preparation of the farm for a visit follows, by its own design.
 
