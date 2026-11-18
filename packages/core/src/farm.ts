@@ -1043,6 +1043,13 @@ export class FarmRuntime {
     return {
       read: async () => current().read(),
       set: async (state) => current().set(state),
+      takesColour: () => {
+        try {
+          return current().takesColour?.() ?? null;
+        } catch {
+          return null;
+        }
+      },
     };
   }
 

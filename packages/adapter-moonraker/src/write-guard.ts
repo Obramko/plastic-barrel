@@ -34,6 +34,11 @@ export type GcodeStep =
    * for the print's moves and from resetting the printer's idle timeout.
    */
   | { kind: 'set_led'; led: string; red: number; green: number; blue: number }
+  /**
+   * Sets the white channel of a Klipper LED the printer listed, from 0 to 1, with `SYNC=0` as for
+   * `set_led`. `SET_LED` sets every channel it is not given to 0, so the colours go off with it.
+   */
+  | { kind: 'set_led_white'; led: string; white: number }
   /** Runs a `gcode_macro` the printer listed, by its bare name and with no parameters. */
   | { kind: 'run_macro'; macro: string }
   /**
@@ -92,6 +97,8 @@ export function stepLine(step: GcodeStep): string {
       return `SET_PIN PIN=${step.pin} VALUE=${lightNumber(step.value)}`;
     case 'set_led':
       return `SET_LED LED=${step.led} RED=${lightNumber(step.red)} GREEN=${lightNumber(step.green)} BLUE=${lightNumber(step.blue)} SYNC=0`;
+    case 'set_led_white':
+      return `SET_LED LED=${step.led} WHITE=${lightNumber(step.white)} SYNC=0`;
     case 'run_macro':
       return step.macro;
     case 'move':
@@ -252,6 +259,7 @@ const PIN_LINE = new RegExp(`^SET_PIN PIN=${NAME} VALUE=${NUMBER}$`);
 const LED_LINE = new RegExp(
   `^SET_LED LED=${NAME} RED=${NUMBER} GREEN=${NUMBER} BLUE=${NUMBER} SYNC=0$`,
 );
+const LED_WHITE_LINE = new RegExp(`^SET_LED LED=${NAME} WHITE=${NUMBER} SYNC=0$`);
 const MACRO_LINE = new RegExp(`^${NAME}$`);
 const SIGNED = '(-?\\d+(?:\\.\\d+)?)';
 const MOVE_BLOCK = new RegExp(
@@ -298,12 +306,12 @@ function checkLightLine(line: string, printer: GuardedPrinter): void {
     }
     return;
   }
-  const led = LED_LINE.exec(line);
+  const led = LED_LINE.exec(line) ?? LED_WHITE_LINE.exec(line);
   if (led !== null) {
-    const [, name = '', red = '', green = '', blue = ''] = led;
+    const [, name = '', ...colours] = led;
     if (lights === undefined || !listed(lights.leds, name))
       refuse(`The printer has no LED ${name}`);
-    if (![red, green, blue].every(unit)) refuse(`A colour of ${name} is outside 0 to 1`);
+    if (!colours.every(unit)) refuse(`A colour of ${name} is outside 0 to 1`);
     return;
   }
   const macro = MACRO_LINE.exec(line);

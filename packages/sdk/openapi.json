@@ -155597,7 +155597,20 @@
                     "leds": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "colour"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": "boolean",
+                            "description": "Whether the LED takes a colour; false for one with a white channel alone."
+                          }
+                        }
                       }
                     },
                     "macros": {
@@ -156331,7 +156344,20 @@
                     "leds": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "colour"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": "boolean",
+                            "description": "Whether the LED takes a colour; false for one with a white channel alone."
+                          }
+                        }
                       }
                     },
                     "macros": {

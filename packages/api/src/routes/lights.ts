@@ -214,7 +214,14 @@ function viewFor(view: LightView, principal: Principal): LightView {
 
 const CandidatesSchema = Type.Object({
   pins: Type.Array(Type.Object({ name: Type.String(), pwm: Type.Boolean() })),
-  leds: Type.Array(Type.String()),
+  leds: Type.Array(
+    Type.Object({
+      name: Type.String(),
+      colour: Type.Boolean({
+        description: 'Whether the LED takes a colour; false for one with a white channel alone.',
+      }),
+    }),
+  ),
   macros: Type.Array(Type.String()),
   devices: Nullable(
     Type.Array(
@@ -292,7 +299,15 @@ function mergeCandidates(all: LightCandidates[]): LightCandidates {
   const strips = optional(all.map((one) => one.strips));
   return {
     pins: union(all.map((one) => one.pins)),
-    leds: names(all.map((one) => one.leds)),
+    // An LED named alike on several printers takes a colour when any of them does.
+    leds: [
+      ...all
+        .flatMap((one) => one.leds)
+        .reduce(
+          (merged, led) => merged.set(led.name, (merged.get(led.name) ?? false) || led.colour),
+          new Map<string, boolean>(),
+        ),
+    ].map(([name, colour]) => ({ name, colour })),
     macros: names(all.map((one) => one.macros)),
     devices: devices === null ? null : union([devices]),
     strips: strips === null ? null : names([strips]),

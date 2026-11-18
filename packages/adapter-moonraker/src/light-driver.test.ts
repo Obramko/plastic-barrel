@@ -29,6 +29,14 @@ const MITTENS: SimLights = {
   strips: ['rack'],
 };
 
+/** Tabby's chamber light has only a white pin; its rack strip has red, green, blue and white. */
+const TABBY: SimLights = {
+  leds: {
+    chamber: { section: 'led', channels: 'white' },
+    rack: { section: 'neopixel', channels: 'rgbw' },
+  },
+};
+
 let sim: MoonrakerSim | undefined;
 let adapter: PrinterAdapter | undefined;
 
@@ -100,6 +108,54 @@ describe('light candidates', () => {
     expect(objects.macros).toEqual(['LIGHTS_ON']);
   });
 
+  it('reads which channels each LED has from its section', () => {
+    const objects = lightObjectsFrom(
+      [
+        'led chamber',
+        'led status',
+        'led tail',
+        'neopixel toolhead',
+        'neopixel rack',
+        'neopixel chain',
+        'neopixel bowl',
+        'dotstar shelf',
+        'pca9533 collar',
+        'pca9632 bell',
+      ],
+      {
+        'led chamber': { white_pin: 'PB0', initial_white: 0.1 },
+        'led status': { red_pin: 'PB1', green_pin: 'PB2', blue_pin: 'PB3' },
+        'led tail': { red_pin: 'PB4', white_pin: 'PB5' },
+        'neopixel toolhead': { pin: 'PB6', color_order: ['GRB'] },
+        'neopixel rack': { pin: 'PB7', color_order: ['GRBW'] },
+        'neopixel chain': { pin: 'PB8', color_order: ['GRB', 'GRBW'] },
+        'neopixel bowl': { pin: 'PB9', color_order: 'RGBW' },
+        'dotstar shelf': { data_pin: 'PC0', clock_pin: 'PC1' },
+        'pca9533 collar': { i2c_address: 98 },
+        'pca9632 bell': { i2c_address: 98, color_order: 'RGBW' },
+      },
+    );
+    expect(
+      Object.fromEntries([...objects.leds].map(([name, led]) => [name, led.channels])),
+    ).toEqual({
+      chamber: 'white',
+      status: 'rgb',
+      tail: 'rgbw',
+      toolhead: 'rgb',
+      rack: 'rgbw',
+      chain: 'rgb',
+      bowl: 'rgbw',
+      shelf: 'rgb',
+      collar: 'rgbw',
+      bell: 'rgbw',
+    });
+  });
+
+  it('an LED whose section the settings do not show is taken for red, green and blue', () => {
+    const objects = lightObjectsFrom(['led status', 'neopixel toolhead'], {});
+    expect([...objects.leds.values()].map((led) => led.channels)).toEqual(['rgb', 'rgb']);
+  });
+
   it('power devices carry type and locked_while_printing; the simulator serves devices and strips', async () => {
     const { adapter } = await ready();
     expect(await adapter.lightCandidates?.()).toEqual({
@@ -108,7 +164,7 @@ describe('light candidates', () => {
         { name: 'chamber_relay', pwm: false },
         { name: 'toolhead_diode', pwm: true },
       ],
-      leds: ['toolhead'],
+      leds: [{ name: 'toolhead', colour: true }],
       macros: ['LIGHTS_ON', 'LIGHTS_OFF'],
       devices: [
         { name: 'frame_lamp', type: 'gpio', lockedWhilePrinting: false },
@@ -193,6 +249,76 @@ describe('the Klipper and Moonraker light driver', () => {
     const driver = adapter.lightDriver?.(light('klipper_led', { led: 'toolhead' }));
     await driver?.set({ on: true, level: { brightnessPct: 100, colour: '#ff8000' } });
     expect(sim.sentScripts).toEqual(['SET_LED LED=toolhead RED=1 GREEN=0.502 BLUE=0 SYNC=0']);
+  });
+
+  it('a white-only LED on Tabby is turned on, dimmed and off by its white channel alone', async () => {
+    const { adapter, sim } = await ready(TABBY);
+    const driver = adapter.lightDriver?.(light('klipper_led', { led: 'chamber' }));
+    await driver?.set({ on: true, level: WHITE });
+    expect(sim.light('chamber')).toEqual([[0, 0, 0, 1]]);
+    expect(await driver?.read()).toEqual({ on: true, level: WHITE });
+    await driver?.set({ on: true, level: { brightnessPct: 40, colour: null } });
+    expect(sim.light('chamber')).toEqual([[0, 0, 0, 0.4]]);
+    expect(await driver?.read()).toEqual({ on: true, level: { brightnessPct: 40, colour: null } });
+    await driver?.set({ on: false, level: null });
+    expect(await driver?.read()).toEqual({ on: false, level: null });
+    expect(sim.sentScripts).toEqual([
+      'SET_LED LED=chamber WHITE=1 SYNC=0',
+      'SET_LED LED=chamber WHITE=0.4 SYNC=0',
+      'SET_LED LED=chamber WHITE=0 SYNC=0',
+    ]);
+  });
+
+  it('a white-only LED is offered without a colour, and its driver says it takes none', async () => {
+    const { adapter } = await ready(TABBY);
+    expect((await adapter.lightCandidates?.())?.leds).toEqual([
+      { name: 'chamber', colour: false },
+      { name: 'rack', colour: true },
+    ]);
+    const chamber = adapter.lightDriver?.(light('klipper_led', { led: 'chamber' }));
+    const rack = adapter.lightDriver?.(light('klipper_led', { led: 'rack' }));
+    const missing = adapter.lightDriver?.(light('klipper_led', { led: 'whisker_lamp' }));
+    expect([chamber?.takesColour?.(), rack?.takesColour?.(), missing?.takesColour?.()]).toEqual([
+      false,
+      true,
+      null,
+    ]);
+  });
+
+  it('a white-only LED takes the brightness of a colour and leaves the colour out', async () => {
+    const { adapter, sim } = await ready(TABBY);
+    const driver = adapter.lightDriver?.(light('klipper_led', { led: 'chamber' }));
+    await driver?.set({ on: true, level: { brightnessPct: 70, colour: '#ff8000' } });
+    expect(sim.sentScripts).toEqual(['SET_LED LED=chamber WHITE=0.7 SYNC=0']);
+    expect(await driver?.read()).toEqual({ on: true, level: { brightnessPct: 70, colour: null } });
+  });
+
+  it('a white-only LED reads off while only its missing colour channels hold a value', async () => {
+    const { adapter, sim } = await ready(TABBY);
+    sim.setLed('chamber', [0.1, 0.1, 0.1, 0]);
+    const driver = adapter.lightDriver?.(light('klipper_led', { led: 'chamber' }));
+    expect(await driver?.read()).toEqual({ on: false, level: null });
+  });
+
+  it('an LED with red, green, blue and white gives plain light by white and a colour by the others', async () => {
+    const { adapter, sim } = await ready(TABBY);
+    const driver = adapter.lightDriver?.(light('klipper_led', { led: 'rack' }));
+    await driver?.set({ on: true, level: { brightnessPct: 60, colour: null } });
+    expect(sim.light('rack')).toEqual([[0, 0, 0, 0.6]]);
+    expect(await driver?.read()).toEqual({ on: true, level: { brightnessPct: 60, colour: null } });
+    await driver?.set({ on: true, level: { brightnessPct: 100, colour: '#ff8000' } });
+    expect(sim.light('rack')).toEqual([[1, 0.502, 0, 0]]);
+    expect(await driver?.read()).toEqual({
+      on: true,
+      level: { brightnessPct: 100, colour: '#ff8000' },
+    });
+    await driver?.set({ on: false, level: null });
+    expect(await driver?.read()).toEqual({ on: false, level: null });
+    expect(sim.sentScripts).toEqual([
+      'SET_LED LED=rack WHITE=0.6 SYNC=0',
+      'SET_LED LED=rack RED=1 GREEN=0.502 BLUE=0 SYNC=0',
+      'SET_LED LED=rack WHITE=0 SYNC=0',
+    ]);
   });
 
   it('a macro light calls the on macro and the off macro; read is null', async () => {

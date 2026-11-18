@@ -14,10 +14,17 @@ import type { GcodeStep } from './write-guard.ts';
 export interface LightObjects {
   /** Pins by name: the object to query (`output_pin case_light`) and whether it takes PWM. */
   pins: Map<string, { object: string; pwm: boolean }>;
-  /** LEDs by name: the object to query (`neopixel toolhead`). */
-  leds: Map<string, string>;
+  /** LEDs by name: the object to query (`neopixel toolhead`) and the channels it has. */
+  leds: Map<string, { object: string; channels: LedChannels }>;
   macros: string[];
 }
+
+/**
+ * The channels a Klipper LED has: red, green and blue, white alone, or all four. An LED with only
+ * some of red, green and blue counts as red, green and blue; Klipper ignores a channel it has no
+ * pin for.
+ */
+export type LedChannels = 'rgb' | 'white' | 'rgbw';
 
 /** What a light driver needs of the adapter; every write in it passes the write guard. */
 export interface LightPort {
@@ -90,18 +97,39 @@ function pinDriver(port: LightPort, pin: string): LightDriver {
   };
 }
 
+/**
+ * An LED drives only the channels it has. Plain light goes to the white channel where there is one;
+ * a colour goes to red, green and blue, and an LED with white alone takes only the colour's
+ * brightness. Each command names one kind of channel, as `SET_LED` sets the others to 0.
+ */
 function ledDriver(port: LightPort, led: string): LightDriver {
   return {
+    takesColour() {
+      try {
+        return find(port.objects().leds, led)[1].channels !== 'white';
+      } catch {
+        // Before Klipper was ready, or a name the printer lacks: nothing is known yet.
+        return null;
+      }
+    },
     async read() {
-      const [, object] = find(port.objects().leds, led);
+      const [, { object, channels }] = find(port.objects().leds, led);
       const data = (await port.query({ [object]: ['color_data'] }))[object]?.color_data;
       const first = Array.isArray(data) && Array.isArray(data[0]) ? (data[0] as unknown[]) : [];
-      const [red, green, blue] = [0, 1, 2].map((index) => Number(first[index] ?? 0)) as [
+      const [red, green, blue, white] = [0, 1, 2, 3].map((index) => Number(first[index] ?? 0)) as [
+        number,
         number,
         number,
         number,
       ];
-      const peak = Math.max(red, green, blue);
+      const peak = channels === 'white' ? 0 : Math.max(red, green, blue);
+      const plain = channels === 'rgb' ? 0 : white;
+      if (plain > 0 && plain >= peak) {
+        return {
+          on: true,
+          level: { brightnessPct: Math.max(1, Math.round(plain * 100)), colour: null },
+        };
+      }
       if (!(peak > 0)) return { on: false, level: null };
       const scale = 255 / peak;
       return {
@@ -113,8 +141,13 @@ function ledDriver(port: LightPort, led: string): LightDriver {
       };
     },
     async set(state) {
-      const [name] = find(port.objects().leds, led);
+      const [name, { channels }] = find(port.objects().leds, led);
       const level = state.level ?? FULL;
+      if (channels === 'white' || (channels === 'rgbw' && (!state.on || level.colour === null))) {
+        const white = state.on ? unit(level.brightnessPct / 100) : 0;
+        await port.steps([{ kind: 'set_led_white', led: name, white }]);
+        return;
+      }
       const [red, green, blue] = state.on
         ? levelRgb(level).map((value) => unit((value / 255) * (level.brightnessPct / 100)))
         : [0, 0, 0];

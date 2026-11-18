@@ -530,7 +530,8 @@ export class LightService {
       reason: this.runner.reason(light.id),
       note: cameras !== null && lightCamerasMissing(light, cameras) ? 'no_matching_camera' : null,
       supportsBrightness: kind.brightness,
-      supportsColour: kind.colour,
+      // A kind that takes a colour may still have a light that does not, such as a white LED.
+      supportsColour: kind.colour && this.runner.takesColour(light.id) !== false,
     };
   }
 

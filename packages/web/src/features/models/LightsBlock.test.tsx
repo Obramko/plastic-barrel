@@ -26,7 +26,10 @@ const CANDIDATES: LightCandidates = {
     { name: 'lamp_pwm', pwm: true },
     { name: 'exhaust_relay', pwm: false },
   ],
-  leds: ['frame_strip'],
+  leds: [
+    { name: 'frame_strip', colour: true },
+    { name: 'chamber', colour: false },
+  ],
   macros: ['LIGHT_ON', 'LIGHT_OFF'],
   devices: [{ name: 'table_lamp', type: 'gpio', lockedWhilePrinting: true }],
   strips: ['rack'],
@@ -230,6 +233,25 @@ describe('the lights block', () => {
     await chooseKind(user, 'Klipper macros');
     expect(screen.queryByRole('button', { name: /Colour/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /Brightness/ })).toBeNull();
+  });
+
+  it('an LED the printer reports with white light alone has no colour to choose', async () => {
+    show({ lights: [descriptor({ name: 'Chamber', params: { led: 'chamber' } })] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit Chamber' }));
+    expect(
+      await screen.findByText('This LED has only white light, so it has no colour.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Colour/ })).toBeNull();
+
+    const led = screen.getByRole('combobox', { name: 'LED' });
+    await user.clear(led);
+    await user.type(led, 'frame_strip');
+    // The list of reported LEDs opens while typing; closing it leaves the typed name.
+    await user.keyboard('{Escape}');
+    expect(led).toHaveValue('frame_strip');
+    expect(screen.getByRole('button', { name: /Colour/ })).toBeInTheDocument();
+    expect(screen.queryByText('This LED has only white light, so it has no colour.')).toBeNull();
   });
 
   it('a macro light shows the warning', async () => {

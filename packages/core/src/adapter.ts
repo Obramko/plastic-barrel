@@ -124,13 +124,14 @@ export interface SpoolmanSpool extends SpoolReading {
 
 /**
  * What a printer offers as a light, read without changing anything (camera light spec, section 7):
- * its Klipper pins with whether each takes PWM, its LEDs and its macros, and Moonraker's power
+ * its Klipper pins with whether each takes PWM, its LEDs with whether each takes a colour, its macros, and Moonraker's power
  * devices and WLED strips. A list is null when the printer has no such part (no `[power]`, no
  * `[wled]`), and empty when it has the part with nothing in it.
  */
 export interface LightCandidates {
   pins: Array<{ name: string; pwm: boolean }>;
-  leds: string[];
+  /** LEDs with whether each takes a colour; one with a white channel alone does not. */
+  leds: Array<{ name: string; colour: boolean }>;
   macros: string[];
   devices: Array<{ name: string; type: string; lockedWhilePrinting: boolean }> | null;
   strips: string[] | null;

@@ -19313,6 +19313,10 @@ msgstr "цього кіоска"
 msgid "This kiosk no longer exists. Reload the page."
 msgstr "Цього кіоска вже немає. Перезавантажте сторінку."
 
+#: src/features/settings/LightFields.tsx
+msgid "This LED has only white light, so it has no colour."
+msgstr "Цей LED світить лише білим, тож кольору в нього немає."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "Це посилання невідоме, уже використане або застаріле. Попросіть у бота нове."

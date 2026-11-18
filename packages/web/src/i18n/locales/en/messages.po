@@ -19313,6 +19313,10 @@ msgstr "this kiosk"
 msgid "This kiosk no longer exists. Reload the page."
 msgstr "This kiosk no longer exists. Reload the page."
 
+#: src/features/settings/LightFields.tsx
+msgid "This LED has only white light, so it has no colour."
+msgstr "This LED has only white light, so it has no colour."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "This link is unknown, used or expired. Ask the bot for a new one."

@@ -15,6 +15,11 @@ export interface LightDriver {
   read(): Promise<LightState | null>;
   /** Rejects when the device refuses or cannot be reached. */
   set(state: LightState): Promise<void>;
+  /**
+   * Whether the light takes a colour, as far as its device is known now: false for an LED with a
+   * white channel alone. Null, or no such method, when the device does not tell.
+   */
+  takesColour?(): boolean | null;
 }
 
 /**
@@ -136,6 +141,8 @@ export interface LightRunner {
   reason(lightId: string): LightReason | null;
   /** Whether the light is on as far as the manager knows; null when it does not know. */
   isOn(lightId: string): boolean | null;
+  /** Whether a running light takes a colour, as its driver tells; null when it does not tell. */
+  takesColour(lightId: string): boolean | null;
   /** The turn-on delay a light runs with, in seconds; 0 for a light that does not run. */
   onDelayS(lightId: string): number;
   /**
@@ -819,6 +826,10 @@ export function createLightRunner(options: {
 
     isOn(lightId) {
       return tracks.get(lightId)?.known?.on ?? null;
+    },
+
+    takesColour(lightId) {
+      return tracks.get(lightId)?.driver.takesColour?.() ?? null;
     },
 
     onDelayS(lightId) {

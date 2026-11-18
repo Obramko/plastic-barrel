@@ -39,7 +39,12 @@ import {
   StartUnclear,
 } from '@plastic-barrel/core';
 import { readHistorySince } from './history.ts';
-import { createLightDriver, type LightObjects, type LightPort } from './light-driver.ts';
+import {
+  createLightDriver,
+  type LedChannels,
+  type LightObjects,
+  type LightPort,
+} from './light-driver.ts';
 import {
   answeredGcodeEntry,
   bedMeshFrom,
@@ -219,8 +224,32 @@ function sameStrings(a: readonly string[], b: readonly string[]): boolean {
 }
 
 /**
+ * The channels of an LED section, from the settings Klipper parsed: the colour pins a `led` has, a
+ * W in every colour order of a `neopixel`. A `dotstar` is red, green and blue; a `pca9533` and a
+ * `pca9632` drive four channels. Settings that show nothing leave red, green and blue, which the
+ * farm always drove.
+ */
+function ledChannels(section: string, settings: Record<string, unknown>): LedChannels {
+  if (section === 'pca9533' || section === 'pca9632') return 'rgbw';
+  if (section === 'led') {
+    const rgb = ['red_pin', 'green_pin', 'blue_pin'].some(
+      (key) => typeof settings[key] === 'string',
+    );
+    const white = typeof settings.white_pin === 'string';
+    return white ? (rgb ? 'rgbw' : 'white') : 'rgb';
+  }
+  if (section === 'neopixel') {
+    const order = settings.color_order;
+    const orders = typeof order === 'string' ? [order] : strings(order);
+    return orders.length > 0 && orders.every((one) => /w/i.test(one)) ? 'rgbw' : 'rgb';
+  }
+  return 'rgb';
+}
+
+/**
  * The pins (`output_pin`, `pwm_tool`), LEDs and `gcode_macro`s among Klipper's objects. A pin takes
- * PWM when it is a `pwm_tool` or its section says `pwm: True`.
+ * PWM when it is a `pwm_tool` or its section says `pwm: True`; an LED has the channels its section
+ * shows.
  */
 export function lightObjectsFrom(
   objects: readonly string[],
@@ -236,7 +265,10 @@ export function lightObjectsFrom(
       const pwm = section === 'pwm_tool' || record(settings[object.toLowerCase()]).pwm === true;
       result.pins.set(name, { object, pwm });
     } else if (LED_SECTIONS.has(section)) {
-      result.leds.set(name, object);
+      result.leds.set(name, {
+        object,
+        channels: ledChannels(section, record(settings[object.toLowerCase()])),
+      });
     } else if (section === 'gcode_macro') {
       result.macros.push(name);
     }
@@ -960,7 +992,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       : null;
     return {
       pins: [...objects.pins].map(([name, pin]) => ({ name, pwm: pin.pwm })),
-      leds: [...objects.leds.keys()],
+      leds: [...objects.leds].map(([name, led]) => ({ name, colour: led.channels !== 'white' })),
       macros: [...objects.macros],
       devices:
         devices?.map((device) => ({

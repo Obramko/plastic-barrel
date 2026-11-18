@@ -20516,7 +20516,11 @@ export interface paths {
                                 name: string;
                                 pwm: boolean;
                             }[];
-                            leds: string[];
+                            leds: {
+                                name: string;
+                                /** @description Whether the LED takes a colour; false for one with a white channel alone. */
+                                colour: boolean;
+                            }[];
                             macros: string[];
                             devices: {
                                 name: string;
@@ -20601,7 +20605,11 @@ export interface paths {
                                 name: string;
                                 pwm: boolean;
                             }[];
-                            leds: string[];
+                            leds: {
+                                name: string;
+                                /** @description Whether the LED takes a colour; false for one with a white channel alone. */
+                                colour: boolean;
+                            }[];
                             macros: string[];
                             devices: {
                                 name: string;

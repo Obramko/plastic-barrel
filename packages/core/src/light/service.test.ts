@@ -21,6 +21,12 @@ class FakeLight implements LightDriver {
   failing = false;
   /** While set, a command stays open until this settles. */
   held: Promise<void> | null = null;
+  /** What the device tells of colour; null when it does not tell. */
+  colour: boolean | null = null;
+
+  takesColour(): boolean | null {
+    return this.colour;
+  }
 
   async read(): Promise<LightState | null> {
     if (this.failing) throw new Error('Mittens is not responding');
@@ -173,6 +179,8 @@ function setup(
     views,
     service,
     pin,
+    drivers: (printerId: string, params: Record<string, string>) =>
+      driverFor(`${printerId}/${JSON.stringify(params)}`),
     stuck,
     logs,
     changes,
@@ -201,6 +209,25 @@ describe('the light service', () => {
       }),
     ]);
     expect(service.lightsOf('whiskers').map((light) => light.id)).toEqual(['whiskers:Head']);
+    service.stop();
+  });
+
+  it('an LED takes a colour unless its driver says it has a white channel alone', async () => {
+    const store = new Store();
+    store.model = [
+      { ...head, name: 'Chamber', kind: 'klipper_led', params: { led: 'chamber' } },
+      { ...head, name: 'Rack', kind: 'klipper_led', params: { led: 'rack' } },
+    ];
+    const { service, drivers } = setup({ store, views: [view('mittens')] });
+    await service.start();
+    const colours = () =>
+      Object.fromEntries(
+        service.lightsOf('mittens').map((light) => [light.name, light.supportsColour]),
+      );
+    expect(colours()).toEqual({ Chamber: true, Rack: true });
+    drivers('mittens', { led: 'chamber' }).colour = false;
+    drivers('mittens', { led: 'rack' }).colour = true;
+    expect(colours()).toEqual({ Chamber: false, Rack: true });
     service.stop();
   });
 

@@ -105,7 +105,7 @@ export function LightFields({
     candidates === null ? t`The printer did not report its lights. Type the name.` : undefined;
   const lists: Record<string, readonly ComboBoxOption[]> = {
     pin: names(reported?.pins.map((pin) => pin.name)),
-    led: names(reported?.leds),
+    led: names(reported?.leds.map((led) => led.name)),
     onMacro: names(reported?.macros),
     offMacro: names(reported?.macros),
     device: names(reported?.devices?.map((device) => device.name)),
@@ -137,6 +137,13 @@ export function LightFields({
     reported?.devices?.some(
       (device) => device.name === (draft.params.device ?? '').trim() && device.lockedWhilePrinting,
     ) === true;
+
+  // An LED the printer reports with a white channel alone has no colour to choose.
+  const whiteOnly =
+    draft.kind === 'klipper_led' &&
+    reported?.leds.find(
+      (led) => led.name.toLowerCase() === (draft.params.led ?? '').trim().toLowerCase(),
+    )?.colour === false;
 
   const seconds = (count: number) => texts.seconds(count);
   const emptyLine = (value: string) =>
@@ -285,12 +292,15 @@ export function LightFields({
                   {draft.kind === 'klipper_pin' && (
                     <span>{t`Only a pin that can dim has brightness.`}</span>
                   )}
+                  {whiteOnly && (
+                    <span>{t`This LED has only white light, so it has no colour.`}</span>
+                  )}
                   <span>{emptyLine(brightnessFollows)}</span>
                 </>
               }
             />
           )}
-          {supportsColour(draft.kind) && (
+          {supportsColour(draft.kind) && !whiteOnly && (
             <Select
               label={t`Colour`}
               layout="stacked"

@@ -95,7 +95,10 @@ beforeAll(async () => {
   t = await createTestApp();
   sim = await MoonrakerSim.start({
     apiKey: 'cat-key',
-    lights: { pins: { case_light: { pwm: false }, frame_light: { pwm: false } } },
+    lights: {
+      pins: { case_light: { pwm: false }, frame_light: { pwm: false } },
+      leds: { chamber: { section: 'led', channels: 'white' }, rack: { section: 'neopixel' } },
+    },
   });
   sim.setWebcams([{ name: 'Whisker cam', stream_url: '/webcam/?action=stream' }]);
   await t.accounts.createRole('blind', {
@@ -546,6 +549,10 @@ describe('candidates', () => {
       ]),
     );
     expect(response.json()).toMatchObject({ devices: null, strips: null });
+    expect(response.json().leds).toEqual([
+      { name: 'chamber', colour: false },
+      { name: 'rack', colour: true },
+    ]);
   });
 
   it('need lights.manage, and an unknown printer answers 404', async () => {
@@ -597,6 +604,10 @@ describe('candidates', () => {
         .pins.map((p: { name: string }) => p.name)
         .sort(),
     ).toEqual(['case_light', 'frame_light']);
+    expect(full.json().leds).toEqual([
+      { name: 'chamber', colour: false },
+      { name: 'rack', colour: true },
+    ]);
     const unknown = await get(
       admin,
       '/api/printer-models/00000000-0000-4000-8000-000000000009/light-candidates',

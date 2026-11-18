@@ -208,6 +208,9 @@ describe('the write guard for lights', () => {
     expect(stepLine({ kind: 'set_led', led: 'toolhead', red: 0.6, green: 0.6, blue: 1 })).toBe(
       'SET_LED LED=toolhead RED=0.6 GREEN=0.6 BLUE=1 SYNC=0',
     );
+    expect(stepLine({ kind: 'set_led_white', led: 'chamber', white: 0.4 })).toBe(
+      'SET_LED LED=chamber WHITE=0.4 SYNC=0',
+    );
     expect(stepLine({ kind: 'run_macro', macro: 'LIGHTS_ON' })).toBe('LIGHTS_ON');
   });
 
@@ -248,6 +251,19 @@ describe('the write guard for lights', () => {
     expect(pass('SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1 WHITE=1 SYNC=0')).toThrow(
       WriteRefusedError,
     );
+  });
+
+  it('SET_LED with WHITE alone passes for a listed LED; any other mix of channels is refused', () => {
+    expect(pass('SET_LED LED=toolhead WHITE=0.4 SYNC=0')).not.toThrow();
+    expect(pass('SET_LED LED=toolhead WHITE=0 SYNC=0')).not.toThrow();
+    expect(pass('SET_LED LED=toolhead WHITE=1')).toThrow(WriteRefusedError);
+    expect(pass('SET_LED LED=toolhead SYNC=0')).toThrow(WriteRefusedError);
+    expect(pass('SET_LED LED=toolhead RED=1 WHITE=1 SYNC=0')).toThrow(WriteRefusedError);
+    expect(pass('SET_LED LED=toolhead WHITE=1 RED=1 GREEN=1 BLUE=1 SYNC=0')).toThrow(
+      WriteRefusedError,
+    );
+    expect(pass('SET_LED LED=toolhead WHITE=1.5 SYNC=0')).toThrow('outside 0 to 1');
+    expect(pass('SET_LED LED=frame WHITE=1 SYNC=0')).toThrow('no LED frame');
   });
 
   it('an LED value above 1 is refused, and an LED the printer lacks', () => {

@@ -209,6 +209,18 @@ const METHODS = new Set([
   'machine.wled.post_strip',
 ]);
 
+/** The settings Klipper reports for an LED section with these channels. */
+function ledSettings(section: string, channels: 'rgb' | 'white' | 'rgbw'): Record<string, unknown> {
+  if (section === 'neopixel')
+    return { pin: 'PB0', color_order: [channels === 'rgbw' ? 'GRBW' : 'GRB'] };
+  if (section !== 'led') return { data_pin: 'PB0', clock_pin: 'PB1' };
+  const pins: Record<string, string> = {};
+  if (channels !== 'white')
+    Object.assign(pins, { red_pin: 'PB0', green_pin: 'PB1', blue_pin: 'PB2' });
+  if (channels !== 'rgb') pins.white_pin = 'PB3';
+  return pins;
+}
+
 /**
  * The lights a simulated printer has: Klipper pins, LEDs and macros, and Moonraker power devices and
  * WLED strips. A printer with devices lists the `power` component, one with strips `wled`.
@@ -216,8 +228,15 @@ const METHODS = new Set([
 export interface SimLights {
   /** Pins by name; `pwm_tool` pins always take PWM. Values start at 0. */
   pins?: Record<string, { pwm: boolean; section?: 'output_pin' | 'pwm_tool' }>;
-  /** LEDs by name, with their Klipper section; colours start at 0. */
-  leds?: Record<string, { section: 'led' | 'neopixel' | 'dotstar' }>;
+  /**
+   * LEDs by name, with their Klipper section and the channels they have, red, green and blue when
+   * not given; colours start at 0. The channels show in the section's settings as Klipper reports
+   * them: the colour pins of a `led`, the colour order of a `neopixel`.
+   */
+  leds?: Record<
+    string,
+    { section: 'led' | 'neopixel' | 'dotstar'; channels?: 'rgb' | 'white' | 'rgbw' }
+  >;
   /** `gcode_macro` names; running one only records it. */
   macros?: string[];
   /** Power devices by name, off at the start. */
@@ -1743,7 +1762,7 @@ export class MoonrakerSim {
     for (const [name, led] of Object.entries(lights.leds ?? {})) {
       state.leds.set(name, led.section);
       this.#objects[`${led.section} ${name}`] = { color_data: [[0, 0, 0, 0]] };
-      settings[`${led.section} ${name}`] = { pin: 'PB0' };
+      settings[`${led.section} ${name}`] = ledSettings(led.section, led.channels ?? 'rgb');
     }
     for (const name of state.macros) {
       this.#objects[`gcode_macro ${name}`] = {};
@@ -1779,6 +1798,16 @@ export class MoonrakerSim {
     const strip = lights.strips.get(name);
     if (strip !== undefined) return { ...strip };
     return undefined;
+  }
+
+  /**
+   * Sets an LED's colours as a command typed at the printer would, red, green, blue and white from 0
+   * to 1; like Klipper, an LED keeps a value even for a channel it has no pin for.
+   */
+  setLed(name: string, colour: [number, number, number, number]): void {
+    const section = this.#lights?.leds.get(name);
+    if (section === undefined) throw new Error(`No LED ${name}`);
+    this.#objects[`${section} ${name}`] = { color_data: [colour] };
   }
 
   /** Sets a pin as the printer itself would, such as a print start that lights the room. */
