@@ -135,6 +135,24 @@ export class ChannelMessageRepository {
     return rows.map(toMessage);
   }
 
+  /**
+   * The channel's visit messages (shelf `visit` with a state) sent from `since` on, removed ones
+   * too, oldest first.
+   */
+  async visitSince(channel: string, since: Date): Promise<ChannelMessage[]> {
+    const rows = await this.#db
+      .selectFrom('channel_messages')
+      .selectAll()
+      .where('channel', '=', channel)
+      .where('shelf', '=', 'visit')
+      .where('state', 'is not', null)
+      .where('sent_at', '>=', since)
+      .orderBy('sent_at')
+      .orderBy('id')
+      .execute();
+    return rows.map(toMessage);
+  }
+
   /** Records a press; the latest message of the chat with that `ref` is the one it was on. */
   async addPress(press: NewChannelPress): Promise<ChannelPress> {
     const message =

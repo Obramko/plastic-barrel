@@ -38781,6 +38781,24 @@ export interface paths {
                                 spools: number;
                             }[];
                             doneAt: string | null;
+                            /** @description The greeting of the first visit message of the person’s stretch of presence at the location (notifications design 5.8): the part of the day by local time when the stretch began, and what happened while nobody was there. Null otherwise, in a group chat, and in a stretch after a break. */
+                            greeting: {
+                                head: "morning" | "afternoon" | "evening";
+                                /** @description What went to nobody while nobody was on site and is still open, joined by cause, oldest first; empty when someone was on site before the stretch. */
+                                whileNobody: {
+                                    /** @description The notification kind, as the centre names it. */
+                                    kind: string;
+                                    reason: string | null;
+                                    /** @description Klipper’s own words for a stop; null for most. */
+                                    detail: string | null;
+                                    /** @description The printers it struck, by name. */
+                                    printers: string[];
+                                    /** Format: date-time */
+                                    at: string;
+                                }[];
+                                /** @description The location was empty before the stretch and nothing went to nobody. */
+                                nothingHappened: boolean;
+                            } | null;
                             /** @description For a done visit, how many printers had their plate cleared during it. */
                             cleared: number;
                             /** @description For a done visit, how many printers had their spool replaced during it. */

@@ -228,6 +228,9 @@ describe('a planned visit after a shift ends, with someone on shift then (F204)'
     expect(chats['6002']).toMatchObject([
       { state: 'planned', at: expect.stringMatching(/^2026-10-26T23:30/) },
     ]);
-    expect(chats['6001']).toBeUndefined();
+    // Socks may be greeted, but hears nothing of the visit at 23:30.
+    expect(chats['6001'] ?? []).not.toContainEqual(
+      expect.objectContaining({ at: expect.stringMatching(/^2026-10-26T23:30/) }),
+    );
   });
 });

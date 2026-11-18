@@ -41,6 +41,7 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
     buttons: ['going', 'decline'],
     take: [],
     doneAt: null,
+    greeting: null,
     cleared: 0,
     spoolsReplaced: 0,
     checked: 0,
@@ -427,6 +428,69 @@ describe('VisitMessages (notifications design 5.1)', () => {
     const { sent, poll } = setup({ skips: () => true });
     await poll([item()]);
     expect(sent).toEqual([]);
+  });
+
+  it('greets with the call and what happened while nobody was here', () => {
+    const text = visitMessageText(
+      item({
+        printers: [item().printers[0] as VisitMessageItem['printers'][number]],
+        greeting: {
+          head: 'morning',
+          nothingHappened: false,
+          whileNobody: [
+            {
+              kind: 'print_failed',
+              reason: null,
+              detail: 'Lost communication with MCU',
+              printers: ['Whiskers', 'Smokey'],
+              at: '2026-11-17T05:50:00.000Z',
+            },
+          ],
+        },
+      }),
+    );
+    expect(text).toBe(
+      [
+        'Good morning. Time to go: Mittens (1 printer)',
+        'While nobody was here:',
+        '05:50 Whiskers, Smokey: print failed, Klipper stopped: Lost communication with MCU',
+      ].join('\n'),
+    );
+  });
+
+  it('greets without a call: nothing happened, and the next visit', () => {
+    const quiet = { head: 'evening' as const, whileNobody: [], nothingHappened: true };
+    expect(visitMessageText({ ...planned, greeting: quiet })).toBe(
+      [
+        'Good evening. Nothing happened while nobody was here.',
+        'Visit at 10:50: Mittens, Socks, Tiger, Luna (4 printers)',
+      ].join('\n'),
+    );
+    expect(visitMessageText({ ...planned, at: null, printers: [], greeting: quiet })).toBe(
+      'Good evening. Nothing happened while nobody was here.',
+    );
+    const afternoon = { head: 'afternoon' as const, whileNobody: [], nothingHappened: false };
+    expect(visitMessageText({ ...planned, at: null, printers: [], greeting: afternoon })).toBe(
+      'Good afternoon.',
+    );
+  });
+
+  it('greets in Ukrainian', () => {
+    const quiet = { head: 'morning' as const, whileNobody: [], nothingHappened: true };
+    expect(visitMessageText({ ...planned, language: 'uk', greeting: quiet })).toBe(
+      [
+        'Доброго ранку. Поки нікого не було, нічого не сталося.',
+        'Обхід о 10:50: Mittens, Socks, Tiger, Luna (4 принтери)',
+      ].join('\n'),
+    );
+  });
+
+  it('a chat that cannot be sent to silently still gets its greeting', async () => {
+    const { sent, poll } = setup({ sendsSilently: () => false });
+    await poll([
+      { ...planned, greeting: { head: 'morning', whileNobody: [], nothingHappened: true } },
+    ]);
+    expect(sent.map((message) => message.ring)).toEqual([false]);
   });
 
   it('answers carry their location within 64 bytes', () => {

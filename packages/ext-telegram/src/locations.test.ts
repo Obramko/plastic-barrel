@@ -58,7 +58,20 @@ async function waitingPrinter(name: string, placeId: string | null): Promise<voi
 
 const sentTo = (chatId: number) => telegram.sent.filter((m) => m.chatId === chatId);
 
-/** The latest message of the chat whose text now starts with `start`, as the chat sees it. */
+/**
+ * A message without the greeting of the first message of a stretch (notifications design 5.8):
+ * Socks's stretch began at midnight, and with no record of what was sent every call greets.
+ */
+function withoutGreeting(text: string): string {
+  return text
+    .replace('Good morning. ', '')
+    .replace('\nNothing happened while nobody was here.', '');
+}
+
+/**
+ * The latest message of the chat whose text, without its greeting, now starts with `start`, as the
+ * chat sees it.
+ */
 function shown(chatId: number, start: string) {
   const deleted = new Set(
     telegram.deleted.filter((d) => d.chatId === chatId).map((d) => d.messageId),
@@ -71,7 +84,8 @@ function shown(chatId: number, start: string) {
         .at(-1);
       return {
         messageId: message.messageId,
-        text: edit?.text ?? message.text,
+        text: withoutGreeting(edit?.text ?? message.text),
+        greeted: (edit?.text ?? message.text).includes('Good morning.'),
         buttons: edit?.buttons ?? message.buttons,
       };
     })
@@ -171,6 +185,7 @@ describe('visit messages per location', () => {
     await visits.refresh();
     const call = shown(SOCKS, 'Time to go');
     expect(call?.text).toBe('Time to go: Luna (1 printer)\nCheck: Luna');
+    expect(call?.greeted).toBe(true);
     expect(call?.buttons).toEqual([
       { text: 'I’m going', data: visitButtonData('going', farmId) },
       { text: 'Not going', data: visitButtonData('decline', farmId) },

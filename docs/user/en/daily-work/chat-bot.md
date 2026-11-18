@@ -155,6 +155,22 @@ the message once it is called. The owner sets the three times under **Farm setti
 other printer follows within**, **Offer "I'll go on the next one" within** and **Call everyone else
 after**.
 
+### The greeting
+
+The first visit message of your shift greets you. When a printer already waits, it is the call
+itself; otherwise it is the planned visit, without a sound. It also says what went to nobody while
+nobody was at the farm and is still open: pauses, failures and checks.
+
+```
+Good morning. Time to go: Mittens (1 printer)
+While nobody was here:
+05:50 Whiskers, Smokey: print failed, Klipper stopped: Lost communication with MCU
+```
+
+When the farm was empty and nothing happened, it says "Nothing happened while nobody was here." When
+someone else was already on shift, it names the next visit alone. After a break, such as lunch, you are
+not greeted again. Google Chat cannot send it without a sound, so there it rings.
+
 ### Notifications and their buttons
 
 **Print finished**, for people who asked for it, with three buttons:

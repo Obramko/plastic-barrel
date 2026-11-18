@@ -75,6 +75,8 @@ interface Stored {
   presence: Presence[];
   /** The same stretches and those that ended up to a day before `builtAt`: for the reminders. */
   recentPresence: Presence[];
+  /** The breaks that cut those stretches (scheduler spec 4.1b), as spans away: for the greeting. */
+  recentBreaks: Presence[];
   /** The free time people said they have (scheduler spec 17.4); only the engine's input reads it. */
   free: FreeMark[];
   people: SchedulerInput['people'];
@@ -493,6 +495,7 @@ export class SchedulerInputs {
     const farm = effectiveSettings(await settings.farm(), {});
     const presence: Presence[] = [];
     const recentPresence: Presence[] = [];
+    const recentBreaks: Presence[] = [];
     const free: FreeMark[] = [];
     const names = new Map<string, string>();
     const avoidRunoutsOn: Record<string, string[]> = {};
@@ -506,13 +509,25 @@ export class SchedulerInputs {
       avoidRunoutsOn[location.id] = exceptions
         .filter((exception) => exception.userId === null && exception.avoidRunouts)
         .map((exception) => exception.date);
-      const { stretches, free: marks } = await presenceAndFreeAt(
+      const {
+        stretches,
+        breaks,
+        free: marks,
+      } = await presenceAndFreeAt(
         { accounts, schedules, settings, clock },
         location,
         new Date(now.getTime() - PRESENCE_LOOKBACK_MS),
         new Date(now.getTime() + PRESENCE_SPAN_MS),
       );
       free.push(...marks);
+      for (const away of breaks) {
+        recentBreaks.push({
+          locationId: location.id,
+          userId: away.userId,
+          from: away.from,
+          to: away.to,
+        });
+      }
       for (const stretch of stretches) {
         const one: Presence = {
           locationId: location.id,
@@ -547,6 +562,7 @@ export class SchedulerInputs {
       locationIds,
       presence,
       recentPresence,
+      recentBreaks,
       free,
       people,
       farm,
@@ -563,6 +579,14 @@ export class SchedulerInputs {
    */
   async recentPresence(): Promise<Presence[]> {
     return (await this.#read(this.#deps.clock.now())).recentPresence;
+  }
+
+  /**
+   * The breaks (scheduler spec 4.1b) of the stretches `recentPresence` gives: the spans a person
+   * is away and comes back, so a stretch after one is known as the same day's work going on.
+   */
+  async recentBreaks(): Promise<Presence[]> {
+    return (await this.#read(this.#deps.clock.now())).recentBreaks;
   }
 
   /**

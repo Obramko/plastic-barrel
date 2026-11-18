@@ -8,7 +8,7 @@ import {
   type Done,
 } from './controls.ts';
 import { type ChannelLink, type LinkCache, pressParams } from './links.ts';
-import { endTime, type Language, printerCount, text } from './messages.ts';
+import { endTime, type Language, notificationLine, printerCount, text } from './messages.ts';
 import type { ChannelRecord, MessageRef } from './record.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -98,6 +98,9 @@ const TEXTS = {
     declined: 'Noted: you are not going to this visit.',
     noCall: 'This visit no longer calls anyone.',
     cannotPostpone: 'This visit cannot be put off: no printer follows soon enough.',
+    hello: { morning: 'Good morning.', afternoon: 'Good afternoon.', evening: 'Good evening.' },
+    nothingHappened: 'Nothing happened while nobody was here.',
+    whileNobody: 'While nobody was here:',
   },
   uk: {
     planned: (at: string, list: string, count: string) => `Обхід о ${at}: ${list} (${count})`,
@@ -130,6 +133,9 @@ const TEXTS = {
     declined: 'Записано: на цей обхід ви не йдете.',
     noCall: 'Цей обхід уже нікого не кличе.',
     cannotPostpone: 'Цей обхід не можна відкласти: жоден принтер не звільняється досить скоро.',
+    hello: { morning: 'Доброго ранку.', afternoon: 'Добрий день.', evening: 'Добрий вечір.' },
+    nothingHappened: 'Поки нікого не було, нічого не сталося.',
+    whileNobody: 'Поки нікого не було:',
   },
 } as const;
 
@@ -187,6 +193,7 @@ export function visitMessageText(item: VisitMessageItem): string {
   }
   const prefix = item.severalLocations ? `${item.location.name}. ` : '';
   if (item.state === 'done') return `${prefix}${head}`;
+  const greeting = item.greeting;
   // A nozzle the farm heats for the person on the way is said beside its printer (preparation spec 5).
   const by = (action: string) =>
     item.printers
@@ -195,6 +202,31 @@ export function visitMessageText(item: VisitMessageItem): string {
         printer.nozzleC === null ? printer.name : texts.heating(printer.name, printer.nozzleC),
       );
   const lines = [`${prefix}${head}`];
+  if (greeting !== null) {
+    // The greeting comes first (notifications design 5.8): with a call, on the call's line; with
+    // the planned visit, on a line of its own, and alone when no visit is planned.
+    const hello = texts.hello[greeting.head];
+    const block = greeting.whileNobody.map(
+      (line) =>
+        `${time(line.at)} ${notificationLine(language, line.kind, line.printers.join(', '), line.reason, null, null, null, line.detail)}`,
+    );
+    const said = [
+      ...(greeting.nothingHappened ? [texts.nothingHappened] : []),
+      ...(block.length > 0 ? [texts.whileNobody, ...block] : []),
+    ];
+    if (item.state === 'planned') {
+      const first = [hello, ...(greeting.nothingHappened ? [texts.nothingHappened] : [])].join(' ');
+      lines.splice(
+        0,
+        1,
+        `${prefix}${first}`,
+        ...(block.length > 0 ? [texts.whileNobody, ...block] : []),
+        ...(item.at === null ? [] : [head]),
+      );
+    } else {
+      lines.splice(0, 1, `${prefix}${hello} ${head}`, ...said);
+    }
+  }
   const spool = by('spool_change');
   if (spool.length > 0) lines.push(texts.spool(names(language, spool)));
   const look = by('look');
@@ -427,7 +459,10 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       held = undefined;
     }
     if (held === undefined) {
-      if (!live.ring && this.#options.sendsSilently?.(link) === false) return;
+      // A chat that cannot be told silently still gets its greeting, once a stretch (5.8).
+      if (!live.ring && live.greeting === null && this.#options.sendsSilently?.(link) === false) {
+        return;
+      }
       await this.#send(key, live, link);
       return;
     }

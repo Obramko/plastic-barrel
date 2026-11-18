@@ -5,8 +5,10 @@ import {
   type FarmRuntime,
   LANGUAGES,
   type Language,
+  type Location,
   mayPostpone,
   nextNear,
+  type Presence,
   type ReadyAction,
   readyEntriesOf,
   type Settings,
@@ -14,16 +16,30 @@ import {
   type Spool,
   type VisitMessageState,
   type VisitPlan,
+  zoneOf,
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
+  ChannelLink,
+  ChannelMessage,
+  ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
+  NotificationRecord,
+  NotificationRepository,
   PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { colourNamesOf, spoolWords } from '../colour-names.ts';
 import { fail } from '../errors.ts';
+import {
+  afterBreak,
+  type Greeting,
+  greetingHead,
+  stillGreeting,
+  stretchAt,
+  whileNobodyOf,
+} from '../greetings.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
@@ -31,6 +47,9 @@ import type { SettingsService } from '../settings.ts';
 import type { VisitCall, VisitCalls } from '../visit-calls.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { OnMyWaySchema, onMyWayOut, planFor } from './visit.ts';
+
+/** How far back the record is read for a stretch's first visit message: no stretch is longer. */
+const GREETING_LOOKBACK_MS = 24 * 3_600_000;
 
 /** The buttons a visit message can carry (notifications design 5.1, 5.3, plan R11). */
 export const VISIT_BUTTONS = [
@@ -138,6 +157,46 @@ const VisitMessageSchema = Type.Object({
     },
   ),
   doneAt: Type.Union([DateTime, Type.Null()]),
+  greeting: Type.Union(
+    [
+      Type.Object({
+        head: Type.Union([
+          Type.Literal('morning'),
+          Type.Literal('afternoon'),
+          Type.Literal('evening'),
+        ]),
+        whileNobody: Type.Array(
+          Type.Object({
+            kind: Type.String({ description: 'The notification kind, as the centre names it.' }),
+            reason: Type.Union([Type.String(), Type.Null()]),
+            detail: Type.Union([Type.String(), Type.Null()], {
+              description: 'Klipper’s own words for a stop; null for most.',
+            }),
+            printers: Type.Array(Type.String(), {
+              description: 'The printers it struck, by name.',
+            }),
+            at: DateTime,
+          }),
+          {
+            description:
+              'What went to nobody while nobody was on site and is still open, joined by cause, ' +
+              'oldest first; empty when someone was on site before the stretch.',
+          },
+        ),
+        nothingHappened: Type.Boolean({
+          description: 'The location was empty before the stretch and nothing went to nobody.',
+        }),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The greeting of the first visit message of the person’s stretch of presence at the ' +
+        'location (notifications design 5.8): the part of the day by local time when the ' +
+        'stretch began, and what happened while nobody was there. Null otherwise, in a group ' +
+        'chat, and in a stretch after a break.',
+    },
+  ),
   cleared: Type.Integer({
     description: 'For a done visit, how many printers had their plate cleared during it.',
   }),
@@ -164,7 +223,9 @@ export interface VisitMessagesDeps {
   accounts: AccountRepository;
   runs: Pick<PrintRunRepository, 'waitingRun'>;
   blocks: Pick<PrintBlocks, 'inForce'>;
-  schedulerInputs: Pick<SchedulerInputs, 'presenceFor'>;
+  schedulerInputs: Pick<SchedulerInputs, 'presenceFor' | 'recentPresence' | 'recentBreaks'>;
+  notifications: Pick<NotificationRepository, 'heldOpen'>;
+  channelRecord: Pick<ChannelMessageRepository, 'visitSince'>;
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
@@ -304,6 +365,7 @@ export async function visitMessages(
     const visitAt = (contents.get(location.id) as LocationContent).plan.next?.shouldGoAt ?? null;
     onSiteAtVisit.set(location.id, visitAt === null ? [] : await deps.onSite(location.id, visitAt));
   }
+  const greetings = new GreetingReader(deps, channel, now, farmSettings.timeZone);
   const out: VisitMessageOut[] = [];
   for (const link of await deps.channels.listLinks(channel)) {
     if (!link.notify) continue;
@@ -330,6 +392,13 @@ export async function visitMessages(
       const hearsOfPlanned =
         group || you || (onSiteNow && (onSiteAtVisit.get(location.id) ?? []).includes(link.userId));
       if (!present) continue;
+      // A finished call this chat was in greeted it, even before the record says it is done.
+      const doneCallAt =
+        call?.doneAt != null && deps.visitCalls.called(call, link.userId) ? call.calledAt : null;
+      const greeting =
+        group || !onSiteNow
+          ? null
+          : await greetings.of(link, location, settings.visitToleranceMin, doneCallAt);
       const base = {
         channel: link.channel,
         address: link.address,
@@ -344,6 +413,7 @@ export async function visitMessages(
         printers: [] as VisitMessageOut['printers'],
         next: null as VisitMessageOut['next'],
         doneAt: null as Date | null,
+        greeting: null as Greeting | null,
         cleared: 0,
         spoolsReplaced: 0,
         checked: 0,
@@ -363,8 +433,17 @@ export async function visitMessages(
             ...call.outcome,
           });
         }
-        const planned = plannedVisit(deps, content, location.id, settings, now);
-        if (planned !== null && hearsOfPlanned) {
+        // The greeting shows the next visit at once, without waiting for the notice's delay, when
+        // the person will be there for it.
+        const planned =
+          greeting === null
+            ? hearsOfPlanned
+              ? plannedVisit(deps, content, location.id, settings, now)
+              : null
+            : deps.farm.hold() === null && hearsOfPlanned
+              ? (content.plan.next?.shouldGoAt ?? null)
+              : null;
+        if (planned !== null || greeting !== null) {
           out.push({
             ...base,
             callId: null,
@@ -373,7 +452,8 @@ export async function visitMessages(
             ring: false,
             noNeedToGo: false,
             buttons: [],
-            printers: await printersOut(deps, content, false),
+            printers: planned === null ? [] : await printersOut(deps, content, false),
+            greeting,
           });
         }
         continue;
@@ -409,10 +489,84 @@ export async function visitMessages(
         buttons,
         printers: await printersOut(deps, content, buttons.includes('clear')),
         next: content.next,
+        greeting,
       });
     }
   }
   return out;
+}
+
+/**
+ * Works out the greeting of each private chat (notifications design 5.8), reading the presence,
+ * the record of visit messages and the held notifications once per feed, when a chat first needs
+ * them.
+ */
+class GreetingReader {
+  readonly #deps: VisitMessagesDeps;
+  readonly #channel: string;
+  readonly #now: Date;
+  readonly #farmZone: string;
+  #read: Promise<{
+    presence: Presence[];
+    breaks: Presence[];
+    messages: ChannelMessage[];
+    held: NotificationRecord[];
+  }> | null = null;
+
+  constructor(deps: VisitMessagesDeps, channel: string, now: Date, farmZone: string) {
+    this.#deps = deps;
+    this.#channel = channel;
+    this.#now = now;
+    this.#farmZone = farmZone;
+  }
+
+  /** `doneCallAt`: when a finished call called this chat's person; null without one. */
+  async of(
+    link: ChannelLink,
+    location: Location,
+    toleranceMin: number,
+    doneCallAt: Date | null,
+  ): Promise<Greeting | null> {
+    const deps = this.#deps;
+    this.#read ??= (async () => ({
+      presence: await deps.schedulerInputs.recentPresence(),
+      breaks: await deps.schedulerInputs.recentBreaks(),
+      messages: await deps.channelRecord.visitSince(
+        this.#channel,
+        new Date(this.#now.getTime() - GREETING_LOOKBACK_MS),
+      ),
+      held: await deps.notifications.heldOpen(this.#now),
+    }))();
+    const { presence, breaks, messages, held } = await this.#read;
+    const stretch = stretchAt(presence, link.userId, location.id, this.#now, toleranceMin * 60);
+    if (stretch === null || afterBreak(stretch, breaks)) return null;
+    const since = messages.filter(
+      (message) =>
+        message.address === link.address &&
+        message.locationId === location.id &&
+        message.sentAt >= stretch.from,
+    );
+    const greeted = doneCallAt !== null && doneCallAt >= stretch.from;
+    if (greeted || !stillGreeting(since)) return null;
+    const before = new Date(stretch.from.getTime() - 1000);
+    const others = (await deps.onSite(location.id, before)).filter((id) => id !== link.userId);
+    const printers = new Map(
+      deps.farm.views().map((view) => [view.id, { name: view.name, locationId: view.location.id }]),
+    );
+    const whileNobody =
+      others.length > 0
+        ? []
+        : whileNobodyOf(
+            held.filter((notification) => notification.createdAt < stretch.from),
+            printers,
+            location.id,
+          );
+    return {
+      head: greetingHead(stretch.from, zoneOf(location, this.#farmZone)),
+      whileNobody,
+      nothingHappened: others.length === 0 && whileNobody.length === 0,
+    };
+  }
 }
 
 /**
