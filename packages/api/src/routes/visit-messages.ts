@@ -297,7 +297,13 @@ export async function visitMessages(
     contents.set(location.id, await contentOf(deps, location.id, now));
   }
   const onSite = new Map<string, string[]>();
-  for (const location of locations) onSite.set(location.id, await deps.onSite(location.id, now));
+  /** Who is still on shift when the location's planned visit is due (F204). */
+  const onSiteAtVisit = new Map<string, string[]>();
+  for (const location of locations) {
+    onSite.set(location.id, await deps.onSite(location.id, now));
+    const visitAt = (contents.get(location.id) as LocationContent).plan.next?.shouldGoAt ?? null;
+    onSiteAtVisit.set(location.id, visitAt === null ? [] : await deps.onSite(location.id, visitAt));
+  }
   const out: VisitMessageOut[] = [];
   for (const link of await deps.channels.listLinks(channel)) {
     if (!link.notify) continue;
@@ -317,11 +323,12 @@ export async function visitMessages(
       const { call } = content;
       const way = deps.farm.onMyWay(location.id);
       const you = !group && way !== null && way.userId === link.userId;
-      const present =
-        group ||
-        (onSite.get(location.id) ?? []).includes(link.userId) ||
-        deps.visitCalls.called(call, link.userId) ||
-        you;
+      const onSiteNow = (onSite.get(location.id) ?? []).includes(link.userId);
+      const present = group || onSiteNow || deps.visitCalls.called(call, link.userId) || you;
+      // A planned visit is for the people who will be there for it: on shift now and still on shift
+      // at its time. Being called for the visit before it does not count (F204).
+      const hearsOfPlanned =
+        group || you || (onSiteNow && (onSiteAtVisit.get(location.id) ?? []).includes(link.userId));
       if (!present) continue;
       const base = {
         channel: link.channel,
@@ -357,7 +364,7 @@ export async function visitMessages(
           });
         }
         const planned = plannedVisit(deps, content, location.id, settings, now);
-        if (planned !== null) {
+        if (planned !== null && hearsOfPlanned) {
           out.push({
             ...base,
             callId: null,
@@ -474,7 +481,8 @@ export function visitMessageRoutes(app: FastifyInstance, deps: VisitMessagesDeps
           '(notifications design 5): per location, the planned visit once ' +
           '`visitNoticeDelayMin` after the last work there, then the call and its states. A ' +
           'private chat is listed while its person is on site, was called, or answered; a group ' +
-          'chat always. `ring` says the chat is called now; a channel sends a new message with a ' +
+          'chat always. A private chat gets the planned visit only while its person is on site ' +
+          'and will still be on site at the visit’s time. `ring` says the chat is called now; a channel sends a new message with a ' +
           'sound then and removes the planned one, and edits without a sound otherwise. A finished ' +
           'call stays listed as `done` for two hours. Chats whose user cannot see printers or ' +
           'notifications, and chats with notifications off, are left out.',

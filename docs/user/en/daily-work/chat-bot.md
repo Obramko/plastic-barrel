@@ -111,6 +111,10 @@ First the planned visit, without a sound. When a first group of the visit's prin
 other printer of it is ready within five minutes, the bot calls: the planned message goes and a new one
 rings.
 
+A private chat gets the planned visit only while its person is on shift and will still be on shift at
+the visit's time. With a shift until 22:00, a visit planned for 01:30 reaches the group chat but not your
+private chat.
+
 ```
 Time to go: Mittens, Socks, Tiger (3 printers)
 Next visit at 10:50: Luna

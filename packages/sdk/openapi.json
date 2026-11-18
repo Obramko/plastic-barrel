@@ -258289,7 +258289,7 @@
         "tags": [
           "channels"
         ],
-        "description": "The one message about a visit each linked chat of a channel should show now (notifications design 5): per location, the planned visit once `visitNoticeDelayMin` after the last work there, then the call and its states. A private chat is listed while its person is on site, was called, or answered; a group chat always. `ring` says the chat is called now; a channel sends a new message with a sound then and removes the planned one, and edits without a sound otherwise. A finished call stays listed as `done` for two hours. Chats whose user cannot see printers or notifications, and chats with notifications off, are left out.",
+        "description": "The one message about a visit each linked chat of a channel should show now (notifications design 5): per location, the planned visit once `visitNoticeDelayMin` after the last work there, then the call and its states. A private chat is listed while its person is on site, was called, or answered; a group chat always. A private chat gets the planned visit only while its person is on site and will still be on site at the visit’s time. `ring` says the chat is called now; a channel sends a new message with a sound then and removes the planned one, and edits without a sound otherwise. A finished call stays listed as `done` for two hours. Chats whose user cannot see printers or notifications, and chats with notifications off, are left out.",
         "parameters": [
           {
             "schema": {
