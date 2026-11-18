@@ -149,6 +149,7 @@ import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
 import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
+import { farewellRoutes } from './routes/farewells.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
@@ -595,6 +596,7 @@ async function startVisitCalls(
     onSite,
     visitCalls: calls,
   });
+  farewellRoutes(app, { ...deps, onSite, visitCalls: calls });
 }
 
 /**

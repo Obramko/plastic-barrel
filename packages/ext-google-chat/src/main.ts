@@ -5,6 +5,7 @@
 import {
   ChannelRecord,
   EventsClient,
+  Farewells,
   inQuietStretch,
   LinkCache,
   Notifier,
@@ -158,6 +159,17 @@ const visits = new VisitMessages<string>({
   record,
   onError: failed('could not keep a visit message'),
 });
+// The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
+const farewells = new Farewells<string>({
+  client,
+  channel: CHANNEL,
+  links,
+  ...visitOutbox(outbox, chat),
+  pollMs: POLL_MS,
+  record,
+  clock: systemClock,
+  onError: failed('could not say goodbye'),
+});
 const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
   client,
   channel: CHANNEL,
@@ -277,6 +289,7 @@ async function shutdown(reason: string): Promise<void> {
     ['the last event report', () => lastEvent.stop()],
     ['event stream', () => events.stop()],
     ['visit messages', () => visits.stop()],
+    ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
     ['day threads', () => dayThreads.stop()],
     ['quiet hours', () => quietDigest.stop()],
@@ -308,6 +321,7 @@ try {
 await events.start();
 log(`following events from ${config.apiUrl}`);
 await visits.start();
+await farewells.start();
 await shiftEndQuestions.start();
 await dayThreads.start();
 await quietDigest.start();

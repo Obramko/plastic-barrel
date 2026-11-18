@@ -235,7 +235,9 @@ export interface VisitMessagesDeps {
 
 /** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
 export async function planInForce(
-  deps: Pick<VisitMessagesDeps, 'farm' | 'settings' | 'blocks' | 'schedulerInputs'>,
+  deps: Pick<VisitMessagesDeps, 'farm' | 'settings' | 'blocks'> & {
+    schedulerInputs: Pick<SchedulerInputs, 'presenceFor'>;
+  },
   locationId: string,
   now: Date,
 ): Promise<{ plan: VisitPlan; settings: Settings }> {

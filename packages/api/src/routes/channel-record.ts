@@ -38,9 +38,14 @@ const State = Type.Union(
     Type.Literal('postponed'),
     Type.Literal('done'),
     Type.Literal('nobody_going'),
+    Type.Literal('farewell'),
     Type.Null(),
   ],
-  { description: 'The state of a visit message; null for any other message.' },
+  {
+    description:
+      'The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; ' +
+      'null for any other message.',
+  },
 );
 
 const ChannelMessageSchema = Type.Object({

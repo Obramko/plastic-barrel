@@ -260198,6 +260198,179 @@
         }
       }
     },
+    "/api/channel-links/farewells": {
+      "get": {
+        "tags": [
+          "channels"
+        ],
+        "description": "The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned. It says what waits for a person until the next one comes, what prints on, and who comes next. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "address",
+                      "language",
+                      "timeZone",
+                      "location",
+                      "severalLocations",
+                      "stretchFrom",
+                      "waits",
+                      "printing",
+                      "next"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "uk"
+                        ]
+                      },
+                      "timeZone": {
+                        "type": "string"
+                      },
+                      "location": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "severalLocations": {
+                        "type": "boolean"
+                      },
+                      "stretchFrom": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the person’s stretch of presence began: one farewell per person, location and stretch, which a channel edits as it changes."
+                      },
+                      "waits": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "printerId",
+                            "name",
+                            "readyAt",
+                            "until"
+                          ],
+                          "properties": {
+                            "printerId": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "readyAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When it needs a person; in the past for a printer that already waits."
+                            },
+                            "until": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When the next person comes; null when nobody is expected."
+                            }
+                          }
+                        },
+                        "description": "The printers that wait for a person while nobody is there, soonest first."
+                      },
+                      "printing": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "printerId",
+                            "name",
+                            "endsAt"
+                          ],
+                          "properties": {
+                            "printerId": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        "description": "The prints that go on past the next person’s arrival."
+                      },
+                      "next": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "at"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When they are there."
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Who comes next and when; null when nobody is expected."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/visits/forecast": {
       "get": {
         "tags": [
@@ -297992,10 +298165,16 @@
                         ]
                       },
                       {
+                        "type": "string",
+                        "enum": [
+                          "farewell"
+                        ]
+                      },
+                      {
                         "type": "null"
                       }
                     ],
-                    "description": "The state of a visit message; null for any other message."
+                    "description": "The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message."
                   },
                   "locationId": {
                     "anyOf": [
@@ -298191,10 +298370,16 @@
                               ]
                             },
                             {
+                              "type": "string",
+                              "enum": [
+                                "farewell"
+                              ]
+                            },
+                            {
                               "type": "null"
                             }
                           ],
-                          "description": "The state of a visit message; null for any other message."
+                          "description": "The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message."
                         },
                         "locationId": {
                           "anyOf": [
@@ -298739,10 +298924,16 @@
                                 ]
                               },
                               {
+                                "type": "string",
+                                "enum": [
+                                  "farewell"
+                                ]
+                              },
+                              {
                                 "type": "null"
                               }
                             ],
-                            "description": "The state of a visit message; null for any other message."
+                            "description": "The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message."
                           },
                           "locationId": {
                             "anyOf": [
@@ -298870,10 +299061,16 @@
                         ]
                       },
                       {
+                        "type": "string",
+                        "enum": [
+                          "farewell"
+                        ]
+                      },
+                      {
                         "type": "null"
                       }
                     ],
-                    "description": "The state of a visit message; null for any other message."
+                    "description": "The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message."
                   },
                   "printerIds": {
                     "type": "array",
@@ -299546,10 +299743,16 @@
                                 ]
                               },
                               {
+                                "type": "string",
+                                "enum": [
+                                  "farewell"
+                                ]
+                              },
+                              {
                                 "type": "null"
                               }
                             ],
-                            "description": "The state of a visit message; null for any other message."
+                            "description": "The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message."
                           },
                           "locationId": {
                             "anyOf": [

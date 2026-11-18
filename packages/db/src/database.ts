@@ -877,7 +877,15 @@ export interface ChannelMessagesTable {
   chat_kind: 'private' | 'group';
   user_id: string | null;
   shelf: 'now' | 'visit' | 'dispatcher' | 'log' | 'reply';
-  state: 'planned' | 'time_to_go' | 'on_the_way' | 'postponed' | 'done' | 'nobody_going' | null;
+  state:
+    | 'planned'
+    | 'time_to_go'
+    | 'on_the_way'
+    | 'postponed'
+    | 'done'
+    | 'nobody_going'
+    | 'farewell'
+    | null;
   location_id: string | null;
   printer_ids: Generated<string[]>;
   notification_ids: Generated<string[]>;

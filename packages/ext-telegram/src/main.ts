@@ -1,6 +1,7 @@
 import {
   announceBot,
   EventsClient,
+  Farewells,
   Notifier,
   ShiftEndQuestionMessages,
   VisitMessages,
@@ -119,6 +120,17 @@ const visits = new VisitMessages({
   record,
   onError: (error) => log('could not keep a visit message', error),
 });
+// The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
+const farewells = new Farewells({
+  client,
+  channel: 'telegram',
+  links,
+  ...visitOutbox(bot.api),
+  pollMs: REMINDERS_POLL_MS,
+  record,
+  clock: systemClock,
+  onError: (error) => log('could not say goodbye', error),
+});
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
   channel: 'telegram',
@@ -163,6 +175,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
     ['event stream', () => events.stop()],
     ['visit messages', () => visits.stop()],
+    ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
@@ -214,4 +227,5 @@ links
   .then((chats) => setChatMenus(bot.api, chats, { log }))
   .catch((error: unknown) => log('could not read the linked chats for their menus', error));
 await visits.start();
+await farewells.start();
 await shiftEndQuestions.start();

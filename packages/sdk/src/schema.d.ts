@@ -38930,6 +38930,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/channel-links/farewells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned. It says what waits for a person until the next one comes, what prints on, and who comes next. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none. */
+        get: {
+            parameters: {
+                query: {
+                    channel: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: string;
+                            address: string;
+                            /** @enum {string} */
+                            language: "en" | "uk";
+                            timeZone: string;
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            severalLocations: boolean;
+                            /**
+                             * Format: date-time
+                             * @description When the person’s stretch of presence began: one farewell per person, location and stretch, which a channel edits as it changes.
+                             */
+                            stretchFrom: string;
+                            /** @description The printers that wait for a person while nobody is there, soonest first. */
+                            waits: {
+                                printerId: string;
+                                name: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When it needs a person; in the past for a printer that already waits.
+                                 */
+                                readyAt: string;
+                                /** @description When the next person comes; null when nobody is expected. */
+                                until: string | null;
+                            }[];
+                            /** @description The prints that go on past the next person’s arrival. */
+                            printing: {
+                                printerId: string;
+                                name: string;
+                                /** Format: date-time */
+                                endsAt: string;
+                            }[];
+                            /** @description Who comes next and when; null when nobody is expected. */
+                            next: {
+                                name: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When they are there.
+                                 */
+                                at: string;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits/forecast": {
         parameters: {
             query?: never;
@@ -44086,8 +44168,8 @@ export interface paths {
                                 userId: string | null;
                                 /** @description The shelf the message is on (notifications design section 4): `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. */
                                 shelf: "now" | "visit" | "dispatcher" | "log" | "reply";
-                                /** @description The state of a visit message; null for any other message. */
-                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | null;
+                                /** @description The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message. */
+                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | "farewell" | null;
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];
@@ -44121,8 +44203,8 @@ export interface paths {
                         address: string;
                         /** @description The shelf the message is on (notifications design section 4): `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. */
                         shelf: "now" | "visit" | "dispatcher" | "log" | "reply";
-                        /** @description The state of a visit message; null for any other message. */
-                        state?: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | null;
+                        /** @description The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message. */
+                        state?: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | "farewell" | null;
                         locationId?: string | null;
                         printerIds?: string[];
                         notificationIds?: string[];
@@ -44150,8 +44232,8 @@ export interface paths {
                                 userId: string | null;
                                 /** @description The shelf the message is on (notifications design section 4): `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. */
                                 shelf: "now" | "visit" | "dispatcher" | "log" | "reply";
-                                /** @description The state of a visit message; null for any other message. */
-                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | null;
+                                /** @description The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message. */
+                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | "farewell" | null;
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];
@@ -44222,8 +44304,8 @@ export interface paths {
                         edited?: boolean;
                         /** @description The message was deleted from its chat now; sets `removedAt`. */
                         removed?: boolean;
-                        /** @description The state of a visit message; null for any other message. */
-                        state?: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | null;
+                        /** @description The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message. */
+                        state?: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | "farewell" | null;
                         printerIds?: string[];
                         notificationIds?: string[];
                         rang?: boolean;
@@ -44359,8 +44441,8 @@ export interface paths {
                                 userId: string | null;
                                 /** @description The shelf the message is on (notifications design section 4): `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. */
                                 shelf: "now" | "visit" | "dispatcher" | "log" | "reply";
-                                /** @description The state of a visit message; null for any other message. */
-                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | null;
+                                /** @description The state of a visit message, or `farewell` for the goodbye of notifications design 5.8; null for any other message. */
+                                state: "planned" | "time_to_go" | "on_the_way" | "postponed" | "done" | "nobody_going" | "farewell" | null;
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];

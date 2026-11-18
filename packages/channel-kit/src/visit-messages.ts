@@ -549,7 +549,8 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       if (message.shelf !== 'visit' || message.locationId === null || message.state === null) {
         continue;
       }
-      if (message.state === 'done') continue;
+      // A finished visit's message is not edited again; a farewell is not a visit's message.
+      if (message.state === 'done' || message.state === 'farewell') continue;
       const key = `${message.address}|${message.locationId}`;
       const known = newest.get(key);
       if (known === undefined || known.sentAt < message.sentAt) newest.set(key, message);

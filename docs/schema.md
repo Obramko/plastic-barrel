@@ -1327,7 +1327,7 @@ A message a channel extension sent to a chat (notifications design section 10, p
 | `chat_kind` | `text` | no |  | Whether the chat is `private` (one person) or a `group`, as it was linked. |
 | `user_id` | `uuid` | yes |  | The person of a private chat; null for a group, or once the account is deleted. |
 | `shelf` | `text` | no |  | The shelf the message was on: `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. |
-| `state` | `text` | yes |  | The state of a visit message (`planned`, `time_to_go`, `on_the_way`, `postponed`, `done`, `nobody_going`); null for any other message. |
+| `state` | `text` | yes |  | The state of a visit message (`planned`, `time_to_go`, `on_the_way`, `postponed`, `done`, `nobody_going`), or `farewell` for the message that says goodbye when the farm needs nothing more from the person that day (notifications design 5.8); null for any other message. |
 | `location_id` | `uuid` | yes |  | The location a visit message is about; null for others, or once it is deleted. |
 | `printer_ids` | `uuid[]` | no | `'{}'::uuid[]` | The printers the message is about, as they are now; ids without a reference. |
 | `notification_ids` | `uuid[]` | no | `'{}'::uuid[]` | The notifications the message carries, as they are now; ids without a reference. |
@@ -1342,7 +1342,7 @@ A message a channel extension sent to a chat (notifications design section 10, p
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
 - Check: `CHECK ((shelf = ANY (ARRAY['now'::text, 'visit'::text, 'dispatcher'::text, 'log'::text, 'reply'::text])))`
-- Check: `CHECK ((state = ANY (ARRAY['planned'::text, 'time_to_go'::text, 'on_the_way'::text, 'postponed'::text, 'done'::text, 'nobody_going'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['planned'::text, 'time_to_go'::text, 'on_the_way'::text, 'postponed'::text, 'done'::text, 'nobody_going'::text, 'farewell'::text])))`
 - Referenced by: [`channel_presses`](#channel_presses)`.message_id`
 
 ## channel_presses

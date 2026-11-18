@@ -171,6 +171,24 @@ When the farm was empty and nothing happened, it says "Nothing happened while no
 someone else was already on shift, it names the next visit alone. After a break, such as lunch, you are
 not greeted again. Google Chat cannot send it without a sound, so there it rings.
 
+### The farewell
+
+When the farm needs nothing more from you that day, the bot says goodbye. It goes by what you did,
+not by the clock: some minutes after the last work at the farm (the same delay as the planned visit),
+once the next visit is after your shift ends.
+
+```
+That's all for today, thank you. While nobody is here:
+Mittens ends at 01:30 and waits until 08:00
+Luna prints until 09:40
+Next: ann at 08:00
+```
+
+It names the printers that wait for a person until the next one comes, the prints that go on, and who
+comes next. It comes without a sound, once a shift, and changes in place if more work changes what
+happens overnight. It does not end your shift: if the farm needs you again before you leave, you get
+the message as usual. Group chats get no farewell.
+
 ### Notifications and their buttons
 
 **Print finished**, for people who asked for it, with three buttons:
