@@ -260231,6 +260231,7 @@
                       "location",
                       "severalLocations",
                       "stretchFrom",
+                      "until",
                       "waits",
                       "printing",
                       "next"
@@ -260274,6 +260275,11 @@
                         "type": "string",
                         "format": "date-time",
                         "description": "When the person’s stretch of presence began: one farewell per person, location and stretch, which a channel edits as it changes."
+                      },
+                      "until": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the person’s shift ends, their own tolerance counted: until then the farm may need them again, and the first message that does says sorry (notifications design 5.8)."
                       },
                       "waits": {
                         "type": "array",

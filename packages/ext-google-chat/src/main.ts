@@ -3,6 +3,7 @@
  * from the environment (see config.ts and CONTRIBUTING.md).
  */
 import {
+  Apologies,
   ChannelRecord,
   EventsClient,
   Farewells,
@@ -140,7 +141,10 @@ const failed = (what: string) => (error: unknown) => {
 };
 // Links in notifications go to the farm's public address as it is when the bot starts.
 const webUrl = await address.publicUrl().catch(() => null);
+// Who is owed an apology after their farewell (notifications design 5.8).
+const apologies = new Apologies(systemClock);
 const notifier = new Notifier<string>({
+  apologies,
   links,
   ...notifierOutbox(outbox),
   waitingRuns: waitingRunsOf(client),
@@ -151,6 +155,7 @@ const notifier = new Notifier<string>({
 });
 // One message per chat and visit (notifications design 5); a day thread gets the call as a reply.
 const visits = new VisitMessages<string>({
+  apologies,
   client,
   channel: CHANNEL,
   links,
@@ -161,6 +166,7 @@ const visits = new VisitMessages<string>({
 });
 // The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
 const farewells = new Farewells<string>({
+  apologies,
   client,
   channel: CHANNEL,
   links,

@@ -32,6 +32,12 @@ const FarewellSchema = Type.Object({
       'When the person’s stretch of presence began: one farewell per person, location and ' +
       'stretch, which a channel edits as it changes.',
   }),
+  until: Type.String({
+    format: 'date-time',
+    description:
+      'When the person’s shift ends, their own tolerance counted: until then the farm may need ' +
+      'them again, and the first message that does says sorry (notifications design 5.8).',
+  }),
   waits: Type.Array(
     Type.Object({
       printerId: Type.String(),
@@ -163,6 +169,7 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
         location: { id: location.id, name: location.name },
         severalLocations: locations.length > 1,
         stretchFrom: stretch.from.toISOString(),
+        until: new Date(stretch.to.getTime() + settings.visitToleranceMin * 60_000).toISOString(),
         waits: overnight.waits.map((wait) => ({
           ...wait,
           readyAt: wait.readyAt.toISOString(),

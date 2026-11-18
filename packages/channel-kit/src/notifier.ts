@@ -7,8 +7,10 @@ import {
   type Done,
 } from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
+import type { Apologies } from './farewells.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import {
+  apologyText,
   closedSuffix,
   doneNote,
   endTime,
@@ -74,6 +76,8 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
   skips?: (link: ChannelLink, event: FarmEvent) => boolean;
   /** Tells when a notification with `deliverAt` is due; the system clock by default. */
   clock?: Clock;
+  /** Who is owed an apology after a farewell: their first Now message says sorry (spec 5.8). */
+  apologies?: Apologies;
   onError?: (error: unknown) => void;
 }
 
@@ -677,6 +681,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     },
     delivery: Delivery & { closedTimes?: Map<string, string> } = LEGACY,
   ): Promise<void> {
+    // The first Now message after a farewell opens with an apology, and keeps it when edited.
+    if (delivery.shelf === 'now' && this.#options.apologies?.take(address) === true) {
+      const plain = render;
+      const sorry = apologyText(buttons.language);
+      render = (closed, done) => `${sorry}\n${plain(closed, done)}`;
+    }
     const text = render(new Map(), new Map());
     const message: Sent<Ref> = {
       address,

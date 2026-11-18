@@ -187,7 +187,8 @@ Next: ann at 08:00
 It names the printers that wait for a person until the next one comes, the prints that go on, and who
 comes next. It comes without a sound, once a shift, and changes in place if more work changes what
 happens overnight. It does not end your shift: if the farm needs you again before you leave, you get
-the message as usual. Group chats get no farewell.
+the message as usual, and the first one opens with "Sorry, something came up after all. Have a look if
+you still can." Group chats get no farewell.
 
 ### Notifications and their buttons
 

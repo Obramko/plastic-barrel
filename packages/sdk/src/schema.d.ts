@@ -38971,6 +38971,11 @@ export interface paths {
                              * @description When the person’s stretch of presence began: one farewell per person, location and stretch, which a channel edits as it changes.
                              */
                             stretchFrom: string;
+                            /**
+                             * Format: date-time
+                             * @description When the person’s shift ends, their own tolerance counted: until then the farm may need them again, and the first message that does says sorry (notifications design 5.8).
+                             */
+                            until: string;
                             /** @description The printers that wait for a person while nobody is there, soonest first. */
                             waits: {
                                 printerId: string;

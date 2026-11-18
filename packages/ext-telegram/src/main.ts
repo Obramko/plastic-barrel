@@ -1,4 +1,5 @@
 import {
+  Apologies,
   announceBot,
   EventsClient,
   Farewells,
@@ -102,7 +103,10 @@ const bot = createBot({
   quiet,
   onError: (error) => log('command failed', error),
 });
+// Who is owed an apology after their farewell (notifications design 5.8).
+const apologies = new Apologies(systemClock);
 const notifier = new Notifier({
+  apologies,
   links,
   ...notifierOutbox(bot.api),
   waitingRuns: waitingRunsOf(client),
@@ -112,6 +116,7 @@ const notifier = new Notifier({
 });
 // One message per chat and visit (notifications design 5).
 const visits = new VisitMessages({
+  apologies,
   client,
   channel: 'telegram',
   links,
@@ -122,6 +127,7 @@ const visits = new VisitMessages({
 });
 // The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
 const farewells = new Farewells({
+  apologies,
   client,
   channel: 'telegram',
   links,

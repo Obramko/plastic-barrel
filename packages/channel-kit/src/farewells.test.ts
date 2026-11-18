@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type FarewellItem, Farewells, type FarewellsOptions, farewellText } from './farewells.ts';
+import {
+  Apologies,
+  type FarewellItem,
+  Farewells,
+  type FarewellsOptions,
+  farewellText,
+} from './farewells.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import type { ChannelRecord, RecordedMessage } from './record.ts';
 
@@ -14,6 +20,7 @@ function item(overrides: Partial<FarewellItem> = {}): FarewellItem {
     location: { id: LOCATION, name: 'Farm' },
     severalLocations: false,
     stretchFrom: '2026-11-17T08:00:00.000Z',
+    until: '2026-11-17T22:20:00.000Z',
     waits: [
       {
         printerId: 'tiger',
@@ -158,5 +165,26 @@ describe('the farewell (notifications design 5.8)', () => {
       state: 'farewell',
       locationId: LOCATION,
     });
+  });
+
+  it('a farewell owes its chat an apology until the shift ends, taken once', () => {
+    let now = new Date('2026-11-17T20:40:00.000Z');
+    const apologies = new Apologies({ now: () => now });
+    apologies.owe('4001', new Date('2026-11-17T22:20:00.000Z'));
+    expect(apologies.take('4002')).toBe(false);
+    expect(apologies.take('4001')).toBe(true);
+    expect(apologies.take('4001')).toBe(false);
+    apologies.owe('4001', new Date('2026-11-17T22:20:00.000Z'));
+    now = new Date('2026-11-17T22:21:00.000Z');
+    expect(apologies.take('4001')).toBe(false);
+  });
+
+  it('sending the farewell owes the chat its apology', async () => {
+    const apologies = new Apologies({ now: () => new Date('2026-11-17T20:40:00.000Z') });
+    const { poll } = setup({ apologies });
+    await poll([item()]);
+    expect(apologies.take('4001')).toBe(true);
+    await poll([item({ printing: [] })]);
+    expect(apologies.take('4001')).toBe(false);
   });
 });

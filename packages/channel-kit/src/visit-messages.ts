@@ -7,8 +7,16 @@ import {
   controlRows,
   type Done,
 } from './controls.ts';
+import type { Apologies } from './farewells.ts';
 import { type ChannelLink, type LinkCache, pressParams } from './links.ts';
-import { endTime, type Language, notificationLine, printerCount, text } from './messages.ts';
+import {
+  apologyText,
+  endTime,
+  type Language,
+  notificationLine,
+  printerCount,
+  text,
+} from './messages.ts';
 import type { ChannelRecord, MessageRef } from './record.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -248,6 +256,12 @@ export function visitMessageText(item: VisitMessageItem): string {
   return lines.join('\n');
 }
 
+/** The text of a visit message, opened with the apology after a farewell when `sorry` (5.8). */
+function withSorry(sorry: boolean, item: VisitMessageItem): string {
+  const body = visitMessageText(item);
+  return sorry ? `${apologyText(item.language)}\n${body}` : body;
+}
+
 /** The "no need to go" message of 5.5. */
 export function noNeedToGoText(item: VisitMessageItem): string {
   const way = item.onMyWay;
@@ -331,6 +345,8 @@ export interface VisitMessagesOptions<Ref extends MessageRef = number> {
   refOf?: (recorded: string) => Ref;
   pollMs?: number;
   record?: ChannelRecord;
+  /** Who is owed an apology after a farewell: the first call that rings for them says sorry. */
+  apologies?: Apologies;
   onError?: (error: unknown) => void;
 }
 
@@ -350,6 +366,8 @@ interface Held<Ref extends MessageRef> {
   controls: Control[];
   /** The plates cleared from its buttons, by run id. */
   finished: Set<string>;
+  /** It opened with the apology after a farewell, which it keeps while it lasts (5.8). */
+  sorry: boolean;
 }
 
 const RESTORED = 'restored';
@@ -480,7 +498,8 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
   async #send(key: string, item: VisitMessageItem, link: ChannelLink): Promise<void> {
     const controls = controlsOf(item, link);
     const rows = visitRows(item, controls);
-    const body = visitMessageText(item);
+    const sorry = item.ring && this.#options.apologies?.take(item.address) === true;
+    const body = withSorry(sorry, item);
     const ref = await this.#options.send(item.address, body, rows, item.ring);
     this.#options.record?.sent(item.address, ref, this.#about(item, item.ring));
     this.#held.set(key, {
@@ -493,12 +512,13 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       item,
       controls,
       finished: new Set(),
+      sorry,
     });
   }
 
   async #edit(held: Held<Ref>, item: VisitMessageItem): Promise<void> {
     const rows = item.state === 'done' ? [] : visitRows(item, held.controls, held.finished);
-    const body = visitMessageText(item);
+    const body = withSorry(held.sorry && item.state !== 'done', item);
     held.item = item;
     held.state = item.state;
     const shown = JSON.stringify([body, rows]);
@@ -573,6 +593,7 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
         } as VisitMessageItem,
         controls: [],
         finished: new Set(),
+        sorry: false,
       });
     }
   }

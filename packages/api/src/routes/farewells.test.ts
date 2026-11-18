@@ -167,6 +167,7 @@ describe('GET /api/channel-links/farewells (notifications design 5.8)', () => {
       expect.objectContaining({
         address: '4001',
         stretchFrom: '2026-10-26T08:00:00.000Z',
+        until: '2026-10-26T22:20:00.000Z',
         waits: [
           expect.objectContaining({
             name: 'Mittens',

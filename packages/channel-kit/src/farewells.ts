@@ -58,6 +58,34 @@ export function farewellText(item: FarewellItem, now: Date): string {
   return [`${prefix}${head}`, ...lines, ...next].join('\n');
 }
 
+/**
+ * Who is owed an apology (notifications design 5.8): a chat told goodbye whose person's shift has
+ * not ended. The first message that needs them again takes it, once. Kept in memory: after a
+ * restart nobody is owed one.
+ */
+export class Apologies {
+  readonly #clock: Clock;
+  /** The end of the shift, by chat address. */
+  readonly #owed = new Map<string, number>();
+
+  constructor(clock: Clock) {
+    this.#clock = clock;
+  }
+
+  /** The chat was told goodbye; it is owed an apology until `until`. */
+  owe(address: string, until: Date): void {
+    this.#owed.set(address, until.getTime());
+  }
+
+  /** Whether the chat is owed an apology now; true at most once per farewell. */
+  take(address: string): boolean {
+    const until = this.#owed.get(address);
+    if (until === undefined) return false;
+    this.#owed.delete(address);
+    return this.#clock.now().getTime() <= until;
+  }
+}
+
 /** `Ref` is how the channel knows a message: a number in Telegram, a name in Google Chat. */
 export interface FarewellsOptions<Ref extends MessageRef = number> {
   client: Client;
@@ -74,6 +102,8 @@ export interface FarewellsOptions<Ref extends MessageRef = number> {
   pollMs?: number;
   record?: ChannelRecord;
   clock: Clock;
+  /** Where a farewell sent is noted, so the first message that needs the person says sorry. */
+  apologies?: Apologies;
   onError?: (error: unknown) => void;
 }
 
@@ -183,6 +213,7 @@ export class Farewells<Ref extends MessageRef = number> {
         rang: false,
       });
       this.#held.set(key, { ref, shown: text, sentAt: now.getTime() });
+      this.#options.apologies?.owe(item.address, new Date(item.until));
       return;
     }
     if (held.shown === text) return;

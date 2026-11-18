@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ButtonRow } from './controls.ts';
+import { Apologies } from './farewells.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import type { ChannelRecord } from './record.ts';
 import {
@@ -491,6 +492,19 @@ describe('VisitMessages (notifications design 5.1)', () => {
       { ...planned, greeting: { head: 'morning', whileNobody: [], nothingHappened: true } },
     ]);
     expect(sent.map((message) => message.ring)).toEqual([false]);
+  });
+
+  it('the first call after a farewell says sorry and keeps it; the next call does not', async () => {
+    const apologies = new Apologies({ now: () => new Date('2026-11-17T20:40:00.000Z') });
+    apologies.owe('4001', new Date('2026-11-17T22:20:00.000Z'));
+    const { sent, edits, poll } = setup({ apologies });
+    await poll([item()]);
+    const sorry = 'Sorry, something came up after all. Have a look if you still can.';
+    expect(sent[0]?.text.split('\n')[0]).toBe(sorry);
+    await poll([item({ printers: item().printers.slice(0, 2) })]);
+    expect(edits[0]?.text.split('\n')[0]).toBe(sorry);
+    await poll([item({ callId: 'call-2' })]);
+    expect(sent.at(-1)?.text.split('\n')[0]).toBe('Time to go: Mittens, Socks, Tiger (3 printers)');
   });
 
   it('answers carry their location within 64 bytes', () => {

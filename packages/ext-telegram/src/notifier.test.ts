@@ -1,5 +1,5 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import { type FarmEvent, Notifier } from '@plastic-barrel/channel-kit';
+import { Apologies, type FarmEvent, Notifier } from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot } from 'grammy';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -651,8 +651,9 @@ describe('a chat with notifications switched off', () => {
 describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => {
   const editsOf = (chatId: number) => telegram.edits.filter((m) => m.chatId === chatId);
   /** A notifier that passes whether a message rings or stays silent, as the real outbox does. */
-  function shelfNotifier(): Notifier {
+  function shelfNotifier(apologies?: Apologies): Notifier {
     return new Notifier({
+      ...(apologies === undefined ? {} : { apologies }),
       links: new LinkCache(client, 0),
       send: (address, text, _rows, ring, silent) =>
         api.sendMessage(address, text, {
@@ -668,6 +669,22 @@ describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => 
     printerId: crypto.randomUUID(),
     reason,
     shelf: 'now',
+  });
+
+  it('the first Now message after a farewell says sorry, the next one does not', async () => {
+    const { chatId } = await linkedChat({ notificationGroupS: 600 });
+    const apologies = new Apologies({ now: () => new Date('2026-10-26T20:40:00.000Z') });
+    apologies.owe(String(chatId), new Date('2026-10-26T22:20:00.000Z'));
+    const n = shelfNotifier(apologies);
+    await n.push(now('Tiger', 'print_paused', 'runout'));
+    await until(() => sentTo(chatId).length === 1);
+    await n.push(now('Luna', 'print_paused', 'jam'));
+    await until(() => sentTo(chatId).length === 2);
+    expect(sentTo(chatId).map((message) => message.text)).toEqual([
+      'Sorry, something came up after all. Have a look if you still can.\nTiger: print paused, out of filament',
+      'Luna: print paused, filament stuck',
+    ]);
+    await n.stop();
   });
 
   it('a pause goes out at once though the group window is ten minutes', async () => {

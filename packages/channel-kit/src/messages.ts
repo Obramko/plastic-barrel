@@ -661,6 +661,16 @@ export function shiftEndText(language: Language) {
   return SHIFT_END[language];
 }
 
+const APOLOGY: Record<Language, string> = {
+  en: 'Sorry, something came up after all. Have a look if you still can.',
+  uk: 'Вибачте, ще дещо з’явилося. Гляньте, якщо ще можете.',
+};
+
+/** The line that opens the first message needing a person after their farewell (spec 5.8). */
+export function apologyText(language: Language): string {
+  return APOLOGY[language];
+}
+
 export function text(language: Language) {
   return TEXT[language];
 }
