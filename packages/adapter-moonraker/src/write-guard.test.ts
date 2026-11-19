@@ -644,3 +644,96 @@ describe('fan speeds', () => {
     ).toThrow(WriteRefusedError);
   });
 });
+
+describe('a built-in command a printer overrides with a macro of the same name', () => {
+  // Some firmware wraps a built-in command in a `gcode_macro` of its own name (`rename_existing`),
+  // which still takes the built-in's parameters. Such a line is still the built-in step.
+  const whiskers: GuardedPrinter = {
+    heaters: [
+      { id: 'heater_bed', maxTempC: 110 },
+      { id: 'extruder', maxTempC: 300 },
+      { id: 'extruder1', maxTempC: 300 },
+    ],
+    lights: {
+      pins: { case_light: { pwm: true } },
+      leds: ['toolhead'],
+      macros: [],
+      devices: [],
+      strips: [],
+    },
+    macros: [
+      'SET_HEATER_TEMPERATURE',
+      'SET_LED',
+      'SET_PIN',
+      'M106',
+      'SET_FAN_SPEED',
+      'SET_GCODE_OFFSET',
+      'G28',
+      'TURN_OFF_HEATERS',
+      'FILAMENT_IN',
+    ],
+    fans: { part: true, generic: ['exhaust'] },
+    tools: 2,
+  };
+
+  it('lets the lines of the built-in steps through', () => {
+    const lines = [
+      stepLine({ kind: 'set_heater', heater: 'extruder1', targetC: 215 }),
+      stepLine({ kind: 'set_heater', heater: 'heater_bed', targetC: 60 }),
+      stepLine({ kind: 'set_heater', heater: 'extruder', targetC: 0 }),
+      stepLine({ kind: 'set_led', led: 'toolhead', red: 1, green: 0.5, blue: 0 }),
+      stepLine({ kind: 'set_led_white', led: 'toolhead', white: 0.4 }),
+      stepLine({ kind: 'set_pin', pin: 'case_light', value: 0.5 }),
+      stepLine({ kind: 'set_fan', fan: 'fan', speedPct: 40 }),
+      stepLine({ kind: 'set_fan', fan: 'fan_generic exhaust', speedPct: 100 }),
+      stepLine({ kind: 'babystep', adjustMm: 0.01 }),
+      stepLine({ kind: 'home' }),
+      stepLine({ kind: 'heaters_off' }),
+    ];
+    for (const line of lines) {
+      expect(() => guard.gcode([line], whiskers), line).not.toThrow();
+    }
+  });
+
+  it.each([
+    ['a heater the printer lacks', 'SET_HEATER_TEMPERATURE HEATER=extruder2 TARGET=200'],
+    ['a target above max_temp', 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=111'],
+    ['another parameter', 'SET_HEATER_TEMPERATURE HEATER=extruder TARGET=200 WAIT=1'],
+    ['an LED the printer lacks', 'SET_LED LED=chamber RED=1 GREEN=1 BLUE=1 SYNC=0'],
+    ['a colour above 1', 'SET_LED LED=toolhead RED=2 GREEN=1 BLUE=1 SYNC=0'],
+    ['an LED line in another form', 'SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1 INDEX=2'],
+    ['a pin the printer lacks', 'SET_PIN PIN=buzzer VALUE=1'],
+    ['a pin value above 1', 'SET_PIN PIN=case_light VALUE=2'],
+    ['a fan speed above 255', 'M106 S256'],
+    ['a fan the printer lacks', 'SET_FAN_SPEED FAN=hotend SPEED=1'],
+  ])('still refuses %s', (_, line) => {
+    expect(() => guard.gcode([line], whiskers)).toThrow(WriteRefusedError);
+  });
+
+  it('a macro bound under a built-in name still checks its line as the built-in', () => {
+    const binding = { macro: 'SET_HEATER_TEMPERATURE', tempParam: 'TARGET', toolParam: null };
+    expect(() =>
+      guard.gcode(['SET_HEATER_TEMPERATURE HEATER=extruder TARGET=200'], {
+        ...whiskers,
+        binding,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      guard.gcode(['SET_HEATER_TEMPERATURE HEATER=extruder TARGET=310'], {
+        ...whiskers,
+        binding,
+      }),
+    ).toThrow(WriteRefusedError);
+  });
+
+  it('a line in no built-in form still goes by the macro rules', () => {
+    const loading = { macro: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', toolParam: 'TOOL' };
+    expect(() =>
+      guard.gcode(['FILAMENT_IN EXTRUDER_TEMP=220 TOOL=1'], { ...whiskers, binding: loading }),
+    ).not.toThrow();
+    expect(() => guard.gcode(['FILAMENT_IN EXTRUDER_TEMP=220'], whiskers)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.gcode(['SET_HEATER_TEMPERATURE'], whiskers)).not.toThrow();
+  });
+});

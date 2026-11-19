@@ -1949,6 +1949,20 @@ describe('printer control', () => {
     await expect(adapter?.setHeaterTarget?.('extruder', 400)).rejects.toThrow(WriteRefusedError);
   });
 
+  it('heats a printer that overrides SET_HEATER_TEMPERATURE with a macro of the same name', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addMacros({ SET_HEATER_TEMPERATURE: {}, SET_LED: {} }),
+    );
+    await waitFor(ready, 'ready');
+    await adapter?.setBedTargets?.([{ heater: 'heater_bed', targetC: 60 }]);
+    await adapter?.setHeaterTarget?.('extruder', 215);
+    expect(sim.sentScripts).toEqual([
+      'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
+      'SET_HEATER_TEMPERATURE HEATER=extruder TARGET=215',
+    ]);
+    await expect(adapter?.setHeaterTarget?.('extruder', 400)).rejects.toThrow(WriteRefusedError);
+  });
+
   it('homes, moves an axis in a saved G-code state and switches the motors off', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');

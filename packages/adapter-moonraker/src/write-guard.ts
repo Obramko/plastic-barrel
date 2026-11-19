@@ -195,7 +195,8 @@ export interface WriteGuard {
    * restores the G-code state around a relative `G1` of a listed step; a babystep is a listed step.
    * `SAVE_CONFIG` passes only as a line of its own while `printer.job` is idle. A macro takes
    * parameters only as `printer.binding` names them: a temperature within its tool's `max_temp` and
-   * a tool the printer has.
+   * a tool the printer has. A line in the form of a built-in step is checked as that step even
+   * when the printer lists a macro of the same name, as firmware that overrides a built-in does.
    */
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
@@ -287,8 +288,11 @@ function listed(names: readonly string[], name: string): boolean {
   return names.some((candidate) => candidate.toLowerCase() === lower);
 }
 
-/** Checks a line that is not a heater step as a light step; refuses it otherwise. */
-function checkLightLine(line: string, printer: GuardedPrinter): void {
+/**
+ * Checks a line of a pin or LED step; true when it is one and passes, false when the line is not of
+ * these steps at all. Refuses a line of these steps that breaks their limits.
+ */
+function checkLightLine(line: string, printer: GuardedPrinter): boolean {
   const lights = printer.lights;
   const pin = PIN_LINE.exec(line);
   if (pin !== null) {
@@ -304,7 +308,7 @@ function checkLightLine(line: string, printer: GuardedPrinter): void {
     if (!known.pwm && value !== '0' && value !== '1') {
       refuse(`${name} has no PWM and takes only 0 or 1`);
     }
-    return;
+    return true;
   }
   const led = LED_LINE.exec(line) ?? LED_WHITE_LINE.exec(line);
   if (led !== null) {
@@ -312,11 +316,26 @@ function checkLightLine(line: string, printer: GuardedPrinter): void {
     if (lights === undefined || !listed(lights.leds, name))
       refuse(`The printer has no LED ${name}`);
     if (!colours.every(unit)) refuse(`A colour of ${name} is outside 0 to 1`);
-    return;
+    return true;
   }
-  const macro = MACRO_LINE.exec(line);
-  if (macro !== null && macroListed(printer, macro[1] ?? '')) return;
-  refuse(`Not a typed step: ${line}`);
+  return false;
+}
+
+/**
+ * Checks a heater line; true when the line is one and passes, false when it is not a heater line.
+ * Refuses a heater the printer did not list and a target outside 0 to its `max_temp`.
+ */
+function checkHeaterLine(line: string, printer: GuardedPrinter): boolean {
+  const match = HEATER_LINE.exec(line);
+  if (match === null) return false;
+  const [, id, target] = match;
+  const heater = printer.heaters.find((candidate) => candidate.id === id);
+  if (heater === undefined) refuse(`The printer has no heater ${id}`);
+  const targetC = Number(target);
+  if (!(targetC >= 0 && targetC <= heater.maxTempC)) {
+    refuse(`${targetC} °C is outside 0 to ${heater.maxTempC} °C for ${id}`);
+  }
+  return true;
 }
 
 function macroListed(printer: GuardedPrinter, name: string): boolean {
@@ -364,10 +383,22 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
     if (!isBabystep(Number(babystep[1]))) refuse(`${babystep[1]} mm is not a babystep`);
     return true;
   }
+  return false;
+}
+
+/**
+ * Checks a line that runs a macro the printer listed; true when it is one and passes, false when
+ * the line is no listed macro at all. A bare name passes; parameters pass only as `printer.binding`
+ * names them. Called after the built-in steps, so a printer that overrides a built-in command with
+ * a macro of the same name (`rename_existing`) still has that command's line checked as the
+ * built-in.
+ */
+function checkMacroLine(line: string, printer: GuardedPrinter): boolean {
   const words = line.split(' ');
   const [name = '', ...params] = words;
   const binding = printer.binding;
-  if (params.length === 0 || !MACRO_LINE.test(name) || !macroListed(printer, name)) return false;
+  if (!MACRO_LINE.test(name) || !macroListed(printer, name)) return false;
+  if (params.length === 0) return true;
   if (binding === undefined || binding.macro.toLowerCase() !== name.toLowerCase()) {
     refuse(`${name} takes no parameters`);
   }
@@ -428,20 +459,14 @@ export function createWriteGuard(): WriteGuard {
           continue;
         }
         if (FORBIDDEN.test(line)) refuse(`Refusing ${line}`);
-        if (checkControlLine(line, printer)) continue;
+        // The built-in steps come before the macros: a printer may override a built-in command
+        // with a macro of the same name, and the line is still checked as the built-in.
         if (FIXED_LINES.has(line)) continue;
-        const match = HEATER_LINE.exec(line);
-        if (match === null) {
-          checkLightLine(line, printer);
-          continue;
-        }
-        const [, id, target] = match;
-        const heater = printer.heaters.find((candidate) => candidate.id === id);
-        if (heater === undefined) refuse(`The printer has no heater ${id}`);
-        const targetC = Number(target);
-        if (!(targetC >= 0 && targetC <= heater.maxTempC)) {
-          refuse(`${targetC} °C is outside 0 to ${heater.maxTempC} °C for ${id}`);
-        }
+        if (checkHeaterLine(line, printer)) continue;
+        if (checkControlLine(line, printer)) continue;
+        if (checkLightLine(line, printer)) continue;
+        if (checkMacroLine(line, printer)) continue;
+        refuse(`Not a typed step: ${line}`);
       }
     },
 
