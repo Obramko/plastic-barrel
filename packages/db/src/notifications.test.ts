@@ -53,6 +53,26 @@ describe('NotificationRepository', () => {
     expect(await notifications.counts(at('02:00'))).toEqual({ open: 2, raisedSince: 2 });
   });
 
+  it('lists what was held for the next shift in a span, open or closed', async () => {
+    const hold = (time: string) =>
+      notifications.add({
+        kind: 'print_paused',
+        printerId: null,
+        printerName: 'Mittens',
+        reason: null,
+        createdAt: at(time),
+        held: true,
+      });
+    await hold('01:00');
+    const closed = await hold('03:00');
+    const open = await hold('04:00');
+    await add('Socks', '03:30');
+    await hold('05:00');
+    await notifications.close([closed.id], 'resumed', at('03:10'));
+    const held = await notifications.heldBetween(at('02:00'), at('05:00'));
+    expect(held.map((notification) => notification.id)).toEqual([closed.id, open.id]);
+  });
+
   it('keeps the print block a notification is about', async () => {
     const block = await new PrintBlockRepository(test.db).create(
       {

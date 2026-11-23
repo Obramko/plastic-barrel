@@ -157,9 +157,11 @@ after**.
 
 ### The greeting
 
-The first visit message of your shift greets you. When a printer already waits, it is the call
-itself; otherwise it is the planned visit, without a sound. It also says what went to nobody while
-nobody was at the farm and is still open: pauses, failures and checks.
+The bot greets you as your shift begins, in a new message. When a printer already waits, it is the
+call itself; otherwise it is the planned visit, without a sound. It also says what went to nobody
+while nobody was at the farm and is still open: pauses, failures and checks. Only the first message
+of your shift greets you: if something else reaches you first, such as a paused print, that shift has
+no greeting.
 
 ```
 Good morning. Time to go: Mittens (1 printer)
@@ -167,8 +169,9 @@ While nobody was here:
 05:50 Whiskers, Smokey: print failed, Klipper stopped: Lost communication with MCU
 ```
 
-When the farm was empty and nothing happened, it says "Nothing happened while nobody was here." When
-someone else was already on shift, it names the next visit alone. After a break, such as lunch, you are
+When the farm was empty and nothing came up in that time, not even something that has cleared since,
+it says "Nothing happened while nobody was here." When someone else was already on shift, it names
+the next visit alone. After a break, such as lunch, you are
 not greeted again. Google Chat cannot send it without a sound, so there it rings.
 
 ### The farewell

@@ -270,6 +270,23 @@ export class NotificationRepository {
   }
 
   /**
+   * Every notification held for the next shift that was raised from `from` up to `to`, open or
+   * closed since, oldest first, for everyone; `readAt` is null.
+   */
+  async heldBetween(from: Date, to: Date): Promise<NotificationRecord[]> {
+    const rows = await this.#db
+      .selectFrom('notifications')
+      .selectAll()
+      .where('held', '=', true)
+      .where('created_at', '>=', from)
+      .where('created_at', '<', to)
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+    return rows.map((row) => toRecord({ ...row, read_at: null }));
+  }
+
+  /**
    * Closes those of `ids` that are still open and returns the ids it closed. A closed notification
    * keeps its first closing; unknown ids are skipped.
    */

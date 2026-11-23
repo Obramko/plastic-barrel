@@ -135,17 +135,12 @@ export class ChannelMessageRepository {
     return rows.map(toMessage);
   }
 
-  /**
-   * The channel's visit messages (shelf `visit` with a state) sent from `since` on, removed ones
-   * too, oldest first.
-   */
-  async visitSince(channel: string, since: Date): Promise<ChannelMessage[]> {
+  /** Every message of the channel sent from `since` on, on any shelf, removed ones too, oldest first. */
+  async sentSince(channel: string, since: Date): Promise<ChannelMessage[]> {
     const rows = await this.#db
       .selectFrom('channel_messages')
       .selectAll()
       .where('channel', '=', channel)
-      .where('shelf', '=', 'visit')
-      .where('state', 'is not', null)
       .where('sent_at', '>=', since)
       .orderBy('sent_at')
       .orderBy('id')

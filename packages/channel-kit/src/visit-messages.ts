@@ -368,6 +368,8 @@ interface Held<Ref extends MessageRef> {
   finished: Set<string>;
   /** It opened with the apology after a farewell, which it keeps while it lasts (5.8). */
   sorry: boolean;
+  /** It has shown a greeting; null when not known, after a restart. */
+  greeted: boolean | null;
 }
 
 const RESTORED = 'restored';
@@ -468,11 +470,23 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
     if (live.noNeedToGo && held !== undefined && !held.toldNoNeed) {
       held.toldNoNeed = true;
       const ref = await this.#options.send(live.address, noNeedToGoText(live), [], true);
-      this.#options.record?.sent(live.address, ref, this.#about(live, true));
+      // A notice of its own, not the visit message, which stays the one the chat holds.
+      this.#options.record?.sent(live.address, ref, {
+        shelf: 'now',
+        printerIds: live.printers.map((printer) => printer.id),
+        notificationIds: [],
+        rang: true,
+      });
     }
     const sameCall = held !== undefined && (held.callId === live.callId || held.callId === null);
     if (held !== undefined && !sameCall) {
       // A new call replaces the message of the old one, so a chat never holds two (5.1).
+      await this.#remove(key, held);
+      held = undefined;
+    }
+    if (held !== undefined && live.greeting !== null && held.greeted === false) {
+      // A greeting is a new message: on one sent before the shift, such as a call still open from
+      // the day before, the person would never see it (5.8).
       await this.#remove(key, held);
       held = undefined;
     }
@@ -513,6 +527,7 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       controls,
       finished: new Set(),
       sorry,
+      greeted: item.greeting !== null,
     });
   }
 
@@ -594,6 +609,7 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
         controls: [],
         finished: new Set(),
         sorry: false,
+        greeted: null,
       });
     }
   }

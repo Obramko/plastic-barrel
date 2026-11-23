@@ -1,7 +1,15 @@
 import type { Presence } from '@plastic-barrel/core';
 import type { ChannelMessage, NotificationRecord } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
-import { afterBreak, greetingHead, stillGreeting, stretchAt, whileNobodyOf } from './greetings.ts';
+import {
+  afterBreak,
+  emptySince,
+  greetingHead,
+  raisedWhileEmpty,
+  stillGreeting,
+  stretchAt,
+  whileNobodyOf,
+} from './greetings.ts';
 
 const at = (hhmm: string) => new Date(`2026-10-26T${hhmm}:00Z`);
 const farm = 'farm';
@@ -10,7 +18,15 @@ function stretch(userId: string, from: string, to: string): Presence {
   return { locationId: farm, userId, from: at(from), to: at(to) };
 }
 
-function message(state: ChannelMessage['state'], sent: string, removed = false): ChannelMessage {
+const DAY = 24 * 3_600_000;
+
+/** A visit message sent at `sent`, removed at `removed` when given. */
+function message(
+  state: ChannelMessage['state'],
+  sent: string,
+  removed: string | null = null,
+  locationId = farm,
+): ChannelMessage {
   return {
     id: `${state}-${sent}`,
     channel: 'telegram',
@@ -19,15 +35,20 @@ function message(state: ChannelMessage['state'], sent: string, removed = false):
     userId: 'ann',
     shelf: 'visit',
     state,
-    locationId: farm,
+    locationId,
     printerIds: [],
     notificationIds: [],
     rang: state === 'time_to_go',
     ref: sent,
     sentAt: at(sent),
     editedAt: null,
-    removedAt: removed ? at(sent) : null,
+    removedAt: removed === null ? null : at(removed),
   };
+}
+
+/** A Now message, such as a paused print, sent at `sent`. */
+function notice(sent: string): ChannelMessage {
+  return { ...message(null, sent), id: `now-${sent}`, shelf: 'now', locationId: null, rang: true };
 }
 
 function held(
@@ -78,22 +99,56 @@ describe('the greeting (notifications design 5.8)', () => {
   });
 
   it('greets in the first message of the stretch and keeps it while that message lasts', () => {
-    expect(stillGreeting([])).toBe(true);
-    expect(stillGreeting([message('planned', '08:00')])).toBe(true);
-    expect(stillGreeting([message('time_to_go', '08:00')])).toBe(true);
-    expect(stillGreeting([message('on_the_way', '08:00')])).toBe(true);
-    // The planned greeting made way for the call: the call carries the greeting on.
-    expect(stillGreeting([message('planned', '08:00', true), message('time_to_go', '08:40')])).toBe(
-      true,
-    );
+    expect(stillGreeting([], farm)).toBe(true);
+    expect(stillGreeting([message('planned', '08:00')], farm)).toBe(true);
+    expect(stillGreeting([message('time_to_go', '08:00')], farm)).toBe(true);
+    expect(stillGreeting([message('on_the_way', '08:00')], farm)).toBe(true);
+    // Later messages leave the greeting on the first one.
+    expect(stillGreeting([message('planned', '08:00'), notice('08:41')], farm)).toBe(true);
+    // The planned greeting made way for a call that rang: the call carries the greeting on.
+    expect(
+      stillGreeting([message('planned', '08:00', '08:40'), message('time_to_go', '08:40')], farm),
+    ).toBe(true);
+  });
+
+  it('greets nobody once anything else went to the chat first', () => {
+    expect(stillGreeting([notice('08:41')], farm)).toBe(false);
+    expect(stillGreeting([notice('08:41'), message('planned', '10:15')], farm)).toBe(false);
+    expect(stillGreeting([message('planned', '08:00', null, 'attic')], farm)).toBe(false);
   });
 
   it('her second message has no greeting', () => {
-    expect(stillGreeting([message('done', '08:00')])).toBe(false);
-    expect(stillGreeting([message('time_to_go', '08:00'), message('time_to_go', '09:30')])).toBe(
-      false,
-    );
-    expect(stillGreeting([message('time_to_go', '08:00', true)])).toBe(false);
+    expect(stillGreeting([message('done', '08:00')], farm)).toBe(false);
+    expect(stillGreeting([message('farewell', '08:00')], farm)).toBe(false);
+    // A new call took the place of the first one.
+    expect(
+      stillGreeting(
+        [message('time_to_go', '08:00', '09:30'), message('time_to_go', '09:30')],
+        farm,
+      ),
+    ).toBe(false);
+    expect(stillGreeting([message('time_to_go', '08:00', '08:10')], farm)).toBe(false);
+  });
+
+  it('a greeting taken away stays away, so it never comes back between polls', () => {
+    // The planned greeting was removed with nothing in its place: the chat saw it, it is spent.
+    expect(stillGreeting([message('planned', '08:00', '08:01')], farm)).toBe(false);
+    // A call that rang long after is not the one that took the greeting's place.
+    expect(
+      stillGreeting([message('planned', '08:00', '08:01'), message('time_to_go', '10:45')], farm),
+    ).toBe(false);
+  });
+
+  it('the location is empty since the last stretch there ended', () => {
+    const presence = [
+      stretch('bob', '19:00', '23:00'),
+      stretch('ann', '01:00', '03:00'),
+      { ...stretch('ann', '00:00', '23:59'), userId: null },
+      stretch('ann', '08:00', '18:00'),
+    ];
+    const morning = stretch('ann', '08:00', '18:00');
+    expect(emptySince(presence, morning)).toEqual(at('03:00'));
+    expect(emptySince([morning], morning)).toEqual(new Date(at('08:00').getTime() - 7 * DAY));
   });
 
   it('the head follows the local time the stretch began', () => {
@@ -132,5 +187,34 @@ describe('the greeting (notifications design 5.8)', () => {
         at: at('05:50'),
       },
     ]);
+  });
+
+  it('something happened while the location was empty, even when it closed since', () => {
+    const names = new Map([
+      ['whiskers', { name: 'Whiskers', locationId: farm }],
+      ['luna', { name: 'Luna', locationId: 'attic' }],
+    ]);
+    const offline = { ...held('whiskers', 'printer_offline', '04:00'), closedAt: at('04:30') };
+    expect(raisedWhileEmpty([offline], names, farm, at('03:00'), at('08:00'))).toBe(true);
+    // Before the location was empty, at another location, or after the stretch began.
+    expect(raisedWhileEmpty([offline], names, farm, at('05:00'), at('08:00'))).toBe(false);
+    expect(
+      raisedWhileEmpty(
+        [held('luna', 'print_paused', '04:00')],
+        names,
+        farm,
+        at('03:00'),
+        at('08:00'),
+      ),
+    ).toBe(false);
+    expect(
+      raisedWhileEmpty(
+        [held('whiskers', 'print_paused', '08:30')],
+        names,
+        farm,
+        at('03:00'),
+        at('08:00'),
+      ),
+    ).toBe(false);
   });
 });

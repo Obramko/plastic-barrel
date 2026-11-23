@@ -34,8 +34,11 @@ import { colourNamesOf, spoolWords } from '../colour-names.ts';
 import { fail } from '../errors.ts';
 import {
   afterBreak,
+  EMPTY_LOOKBACK_MS,
+  emptySince,
   type Greeting,
   greetingHead,
+  raisedWhileEmpty,
   stillGreeting,
   stretchAt,
   whileNobodyOf,
@@ -48,7 +51,7 @@ import type { VisitCall, VisitCalls } from '../visit-calls.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { OnMyWaySchema, onMyWayOut, planFor } from './visit.ts';
 
-/** How far back the record is read for a stretch's first visit message: no stretch is longer. */
+/** How far back the record is read for a stretch's first message: no stretch is longer. */
 const GREETING_LOOKBACK_MS = 24 * 3_600_000;
 
 /** The buttons a visit message can carry (notifications design 5.1, 5.3, plan R11). */
@@ -224,8 +227,8 @@ export interface VisitMessagesDeps {
   runs: Pick<PrintRunRepository, 'waitingRun'>;
   blocks: Pick<PrintBlocks, 'inForce'>;
   schedulerInputs: Pick<SchedulerInputs, 'presenceFor' | 'recentPresence' | 'recentBreaks'>;
-  notifications: Pick<NotificationRepository, 'heldOpen'>;
-  channelRecord: Pick<ChannelMessageRepository, 'visitSince'>;
+  notifications: Pick<NotificationRepository, 'heldOpen' | 'heldBetween'>;
+  channelRecord: Pick<ChannelMessageRepository, 'sentSince'>;
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
@@ -394,13 +397,10 @@ export async function visitMessages(
       const hearsOfPlanned =
         group || you || (onSiteNow && (onSiteAtVisit.get(location.id) ?? []).includes(link.userId));
       if (!present) continue;
-      // A finished call this chat was in greeted it, even before the record says it is done.
-      const doneCallAt =
-        call?.doneAt != null && deps.visitCalls.called(call, link.userId) ? call.calledAt : null;
       const greeting =
         group || !onSiteNow
           ? null
-          : await greetings.of(link, location, settings.visitToleranceMin, doneCallAt);
+          : await greetings.of(link, location, settings.visitToleranceMin, call?.doneAt ?? null);
       const base = {
         channel: link.channel,
         address: link.address,
@@ -500,7 +500,7 @@ export async function visitMessages(
 
 /**
  * Works out the greeting of each private chat (notifications design 5.8), reading the presence,
- * the record of visit messages and the held notifications once per feed, when a chat first needs
+ * the record of sent messages and the held notifications once per feed, when a chat first needs
  * them.
  */
 class GreetingReader {
@@ -513,6 +513,7 @@ class GreetingReader {
     breaks: Presence[];
     messages: ChannelMessage[];
     held: NotificationRecord[];
+    raised: NotificationRecord[];
   }> | null = null;
 
   constructor(deps: VisitMessagesDeps, channel: string, now: Date, farmZone: string) {
@@ -522,34 +523,37 @@ class GreetingReader {
     this.#farmZone = farmZone;
   }
 
-  /** `doneCallAt`: when a finished call called this chat's person; null without one. */
+  /** `callDoneAt`: when the location's call finished; null while it is live or without one. */
   async of(
     link: ChannelLink,
     location: Location,
     toleranceMin: number,
-    doneCallAt: Date | null,
+    callDoneAt: Date | null,
   ): Promise<Greeting | null> {
     const deps = this.#deps;
     this.#read ??= (async () => ({
       presence: await deps.schedulerInputs.recentPresence(),
       breaks: await deps.schedulerInputs.recentBreaks(),
-      messages: await deps.channelRecord.visitSince(
+      messages: await deps.channelRecord.sentSince(
         this.#channel,
         new Date(this.#now.getTime() - GREETING_LOOKBACK_MS),
       ),
       held: await deps.notifications.heldOpen(this.#now),
+      raised: await deps.notifications.heldBetween(
+        new Date(this.#now.getTime() - EMPTY_LOOKBACK_MS),
+        this.#now,
+      ),
     }))();
-    const { presence, breaks, messages, held } = await this.#read;
+    const { presence, breaks, messages, held, raised } = await this.#read;
     const stretch = stretchAt(presence, link.userId, location.id, this.#now, toleranceMin * 60);
     if (stretch === null || afterBreak(stretch, breaks)) return null;
     const since = messages.filter(
-      (message) =>
-        message.address === link.address &&
-        message.locationId === location.id &&
-        message.sentAt >= stretch.from,
+      (message) => message.address === link.address && message.sentAt >= stretch.from,
     );
-    const greeted = doneCallAt !== null && doneCallAt >= stretch.from;
-    if (greeted || !stillGreeting(since)) return null;
+    // A call that finished in the stretch had the greeting while it was live; the record may not
+    // say it is done yet.
+    const greeted = callDoneAt !== null && callDoneAt >= stretch.from;
+    if (greeted || !stillGreeting(since, location.id)) return null;
     const before = new Date(stretch.from.getTime() - 1000);
     const others = (await deps.onSite(location.id, before)).filter((id) => id !== link.userId);
     const printers = new Map(
@@ -563,10 +567,17 @@ class GreetingReader {
             printers,
             location.id,
           );
+    const happened = raisedWhileEmpty(
+      raised,
+      printers,
+      location.id,
+      emptySince(presence, stretch),
+      stretch.from,
+    );
     return {
       head: greetingHead(stretch.from, zoneOf(location, this.#farmZone)),
       whileNobody,
-      nothingHappened: others.length === 0 && whileNobody.length === 0,
+      nothingHappened: others.length === 0 && whileNobody.length === 0 && !happened,
     };
   }
 }

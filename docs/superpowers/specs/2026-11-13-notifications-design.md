@@ -196,7 +196,9 @@ again when the farm needs nothing more from them that day. **[owner]**
 #### The greeting
 
 The first message of a person's stretch of presence at a location greets them, and it is one message.
-**[owner]**
+**[owner]** It goes out as the stretch begins. Only the first message of the stretch greets: when
+anything else reaches the person first, such as a Now message of section 7, that stretch has no
+greeting. **[default, F211]**
 
 - When a call is due as the stretch begins, the greeting is that call: "Time to go" with the block
   "While nobody was here", ringing as a call does.
@@ -219,9 +221,13 @@ Visit at 08:40: Luna, Ginger
   in it.
 - It covers any stretch with nobody on site: the night, or an afternoon. **[owner]**
 - The line "Nothing happened while nobody was here" appears only when the location was empty before the
-  stretch began. With someone else on site the greeting names the next visit alone. **[default]**
+  stretch began and nothing went to nobody while it was, closed since or not. With someone else on site
+  the greeting names the next visit alone. **[default, F211]**
 - The greeting stays on that message while it lasts, edited as the visit changes. When the planned
-  greeting makes way for a call that rings, the call carries the greeting on. **[default]**
+  greeting makes way for a call that rings, the call carries the greeting on. A greeting taken away in
+  any other way does not come back in that stretch. **[default, F211]**
+- The greeting is always a new message. A message sent before the stretch, such as a call still open
+  from the day before, is not edited to greet: the person would not see it. **[default, F211]**
 - A person without a schedule is greeted by the reply to their answer to the question of section 6:
   "Until 22:00, noted.", then the block and the next visit. **[owner]**
 - A stretch announced ahead, such as "coming" or "drop by", is greeted when it begins, as a scheduled
@@ -428,8 +434,9 @@ messages a person gets in a day, and how long after a call a visit begins.
 - 5.2: the minimum interval and the idle allowance apply to the earlier call.
 - 5.4: who is first when nobody on site has made a visit today.
 - 5.5: the "no need to go" message rings only for those already called.
-- 5.8: the greeting's line "Nothing happened" only after an empty location; the greeting stays on its
-  message and moves to the call; a stretch after a break is not greeted; the head by the local time
+- 5.8: only the first message of a stretch greets, whatever it is; the greeting's line "Nothing happened"
+  only after an empty location where nothing went to nobody; the greeting stays on its message, moves
+  to the call and never comes back once taken away; it is always a new message; a stretch after a break is not greeted; the head by the local time
   the stretch began; the greeting rings in Google Chat.
 - 5.8: only work during the stretch counts for the farewell, none while a call is live; what it names,
   without spools for now; without a sound; private chats only; later work edits it; the apology only on

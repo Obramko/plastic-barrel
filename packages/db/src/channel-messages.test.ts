@@ -142,6 +142,28 @@ describe('ChannelMessageRepository', () => {
     expect(old.id).not.toBe(kept.id);
   });
 
+  it('lists every message the channel sent since a time, removed ones too, oldest first', async () => {
+    const visit = await record.add(
+      message({
+        channel: 'cat',
+        ref: 'c2',
+        shelf: 'visit',
+        state: 'planned',
+        locationId: farm,
+        sentAt: at('12:00:00'),
+      }),
+    );
+    const notice = await record.add(message({ channel: 'cat', ref: 'c1', sentAt: at('11:00:00') }));
+    await record.update(visit.id, { removedAt: at('12:10:00') });
+    await record.add(message({ channel: 'cat', ref: 'c0', sentAt: at('09:00:00') }));
+    await record.add(message({ channel: 'dog', ref: 'd1', sentAt: at('11:00:00') }));
+
+    expect((await record.sentSince('cat', at('10:00:00'))).map((m) => m.id)).toEqual([
+      notice.id,
+      visit.id,
+    ]);
+  });
+
   it('pruning removes messages and presses before a time and leaves notifications', async () => {
     const notifications = new NotificationRepository(test.db);
     const notice = await notifications.add({

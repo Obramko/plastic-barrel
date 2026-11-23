@@ -5,7 +5,7 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 /**
  * The greeting of the visit message (notifications design 5.8). The clock of a test app stands at
  * Monday 2026-10-26T03:00:00Z and the farm's zone is UTC. Ann works 08:00 to 18:00 with lunch from
- * 12:00 to 13:00; Bob works 19:00 to 23:00.
+ * 12:00 to 13:00; Bob works 19:00 to 23:00; Tom and Kit work 21:00 to 23:00.
  */
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -152,6 +152,48 @@ async function sent(address: string, message: Message): Promise<string> {
   return response.json().message.id;
 }
 
+/** Records a message that is not a visit message, such as a paused print, sent to the chat. */
+async function notified(address: string): Promise<void> {
+  const response = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/telegram/messages',
+    headers: { authorization: `Bearer ${token}` },
+    payload: { address, shelf: 'now', printerIds: [], rang: true, ref: String(Math.random()) },
+  });
+  expect(response.statusCode).toBe(201);
+}
+
+async function removed(id: string): Promise<void> {
+  const response = await t.app.inject({
+    method: 'PATCH',
+    url: `/api/channel-links/telegram/messages/${id}`,
+    headers: { authorization: `Bearer ${token}` },
+    payload: { removed: true },
+  });
+  expect(response.statusCode).toBe(204);
+}
+
+/**
+ * Polls the feed `count` times a second apart with nothing else changing, keeping the chat's
+ * message as a channel extension does: sent when the feed lists one, removed when it lists none.
+ * Returns what each poll listed.
+ */
+async function polls(address: string, count: number): Promise<Array<Message | null>> {
+  let held: string | null = null;
+  const seen: Array<Message | null> = [];
+  for (let i = 0; i < count; i++) {
+    const live = (await feed(address)).find((message) => message.state !== 'done') ?? null;
+    seen.push(live);
+    if (live !== null && held === null) held = await sent(address, live);
+    else if (live === null && held !== null) {
+      await removed(held);
+      held = null;
+    }
+    t.clock.advance(1000);
+  }
+  return seen;
+}
+
 async function edited(id: string, state: string): Promise<void> {
   const response = await t.app.inject({
     method: 'PATCH',
@@ -180,6 +222,8 @@ beforeAll(async () => {
     '4001',
   );
   await person('bob', [{ day: 1, from: '19:00', to: '23:00' }], [], '4002');
+  await person('tom', [{ day: 1, from: '21:00', to: '23:00' }], [], '4003');
+  await person('kit', [{ day: 1, from: '21:00', to: '23:00' }], [], '4004');
   // 03:00: Whiskers is in service; Luna prints until 17:30.
   await addPrinter('Whiskers');
   await t.farm.clearNeedsCheck([ids.Whiskers as string], { userId: null, via: 'web' });
@@ -268,5 +312,31 @@ describe('the greeting (notifications design 5.8)', () => {
       whileNobody: [],
       nothingHappened: true,
     });
+  });
+
+  it('a message that went to Tom first leaves him without a greeting', async () => {
+    await advance(2 * HOUR);
+    expect(t.clock.now().toISOString()).toBe('2026-10-26T21:00:00.000Z');
+    await notified('4003');
+    t.clock.advance(1000);
+    const seen = await polls('4003', 3);
+    expect(seen.every((message) => message?.greeting == null)).toBe(true);
+  });
+
+  it('Kit’s message stays the same from poll to poll', async () => {
+    // A notice about the visit came first, as the "no need to go" message once was recorded.
+    await sent('4004', {
+      address: '4004',
+      state: 'on_the_way',
+      ring: true,
+      at: null,
+      greeting: null,
+    });
+    t.clock.advance(1000);
+    const seen = await polls('4004', 6);
+    expect(seen[0]).not.toBeNull();
+    expect(seen.map((message) => JSON.stringify(message))).toEqual(
+      seen.map(() => JSON.stringify(seen[0])),
+    );
   });
 });

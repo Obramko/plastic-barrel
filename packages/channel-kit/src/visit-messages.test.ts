@@ -486,6 +486,76 @@ describe('VisitMessages (notifications design 5.1)', () => {
     );
   });
 
+  it('a greeting is a new message, never an edit of one sent before the shift', async () => {
+    // Friday's call is still open on Monday morning when Ann's shift begins.
+    const { sent, edits, removed, poll } = setup();
+    await poll([item()]);
+    const morning = { head: 'morning' as const, whileNobody: [], nothingHappened: false };
+    await poll([item({ ring: false, greeting: morning })]);
+    expect(removed).toEqual([101]);
+    expect(sent.map((message) => [message.ref, message.text.split('\n')[0]])).toEqual([
+      [101, 'Time to go: Mittens, Socks, Tiger (3 printers)'],
+      [102, 'Good morning. Time to go: Mittens, Socks, Tiger (3 printers)'],
+    ]);
+    // The greeting stays on its message, edited as the visit changes.
+    await poll([item({ ring: false, greeting: morning, buttons: ['going'] })]);
+    await poll([item({ ring: false, buttons: ['going'] })]);
+    await poll([item({ ring: false, greeting: morning, buttons: ['going'] })]);
+    expect(sent).toHaveLength(2);
+    expect(edits.map((edit) => edit.ref)).toEqual([102, 102, 102]);
+  });
+
+  it('a message restored after a restart keeps its place when it greets', async () => {
+    const record = {
+      editable: async () => [
+        {
+          id: 'm1',
+          address: '4001',
+          chatKind: 'private',
+          userId: 'u-ann',
+          shelf: 'visit',
+          state: 'planned',
+          locationId: LOCATION,
+          printerIds: [],
+          notificationIds: [],
+          rang: false,
+          ref: '77',
+          sentAt: '2026-11-17T08:00:00.000Z',
+          editedAt: null,
+          removedAt: null,
+        },
+      ],
+      sent: () => {},
+      edited: () => {},
+      removed: () => {},
+    } as unknown as ChannelRecord;
+    const { sent, edits, messages, feedTo } = setup({ record });
+    const morning = { head: 'morning' as const, whileNobody: [], nothingHappened: true };
+    feedTo([{ ...planned, greeting: morning }]);
+    await messages.start();
+    await messages.stop();
+    expect(sent).toEqual([]);
+    expect(edits[0]?.ref).toBe(77);
+  });
+
+  it('records the “no need to go” notice apart from the visit message', async () => {
+    const recorded: Array<{ shelf: string; state: string | null | undefined }> = [];
+    const record = {
+      editable: async () => [],
+      sent: (_address: string, _ref: number, about: { shelf: string; state?: string | null }) =>
+        recorded.push({ shelf: about.shelf, state: about.state }),
+      edited: () => {},
+      removed: () => {},
+    } as unknown as ChannelRecord;
+    const { poll } = setup({ record });
+    await poll([item()]);
+    await poll([item({ state: 'on_the_way', ring: false, noNeedToGo: true, buttons: [] })]);
+    expect(recorded).toEqual([
+      { shelf: 'visit', state: 'time_to_go' },
+      { shelf: 'now', state: undefined },
+    ]);
+  });
+
   it('a chat that cannot be sent to silently still gets its greeting', async () => {
     const { sent, poll } = setup({ sendsSilently: () => false });
     await poll([
