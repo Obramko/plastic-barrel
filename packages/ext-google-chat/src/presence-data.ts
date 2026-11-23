@@ -7,18 +7,10 @@ export type SpacePresenceKind = PresenceCommand | 'more';
  * The data of a presence button in a space: `dp:` presses the button under the head, `dpl:` the
  * same when the space must still say which location, and `dps:` is **Done** in its dialog.
  */
-export const SPACE_PRESENCE_DATA =
-  /^dp([ls]?):(staying|coming|break|leaving|skip|more|dropby|free|busy)$/;
+export const SPACE_PRESENCE_DATA = /^dp([ls]?):(staying|coming|break|leaving|skip|more|dropby)$/;
 
 /** The kinds that ask for a time before they act. */
-const ASKS_TIME = new Set<SpacePresenceKind>([
-  'staying',
-  'coming',
-  'break',
-  'more',
-  'dropby',
-  'free',
-]);
+const ASKS_TIME = new Set<SpacePresenceKind>(['staying', 'coming', 'break', 'more', 'dropby']);
 
 /** The data of a presence button; `location` when the space must still say which location. */
 export function spacePresenceData(kind: SpacePresenceKind, location = false): string {

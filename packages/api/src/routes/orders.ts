@@ -129,12 +129,6 @@ const OrderSchema = Type.Object({
 });
 
 const OrderSettings = Type.Object({
-  deadlineWarningLeadH: Type.Optional(
-    Type.Union([Type.Integer({ minimum: 1, maximum: 168 }), Type.Null()]),
-  ),
-  deadlineMarginPct: Type.Optional(
-    Type.Union([Type.Integer({ minimum: 0, maximum: 80 }), Type.Null()]),
-  ),
   colourMatchDeltaE: Type.Optional(
     Type.Union([Type.Number({ minimum: 0.5, maximum: 30, multipleOf: 0.5 }), Type.Null()]),
   ),
@@ -172,16 +166,10 @@ function partsIn(
   }));
 }
 
-/** The order's own values of the three settings an order holds (M2a spec 2.6). */
+/** The order's own values of the settings an order holds (M2a spec 2.6). */
 function orderSettingsOf(values: object) {
-  const own = values as Partial<
-    Record<'deadlineWarningLeadH' | 'deadlineMarginPct' | 'colourMatchDeltaE', number>
-  >;
+  const own = values as Partial<Record<'colourMatchDeltaE', number>>;
   return {
-    ...(own.deadlineWarningLeadH === undefined
-      ? {}
-      : { deadlineWarningLeadH: own.deadlineWarningLeadH }),
-    ...(own.deadlineMarginPct === undefined ? {} : { deadlineMarginPct: own.deadlineMarginPct }),
     ...(own.colourMatchDeltaE === undefined ? {} : { colourMatchDeltaE: own.colourMatchDeltaE }),
   };
 }
@@ -460,7 +448,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          "The order's own values of `deadlineWarningLeadH`, `deadlineMarginPct` and `colourMatchDeltaE`; a missing one follows the farm.",
+          "The order's own value of `colourMatchDeltaE`; a missing one follows the farm.",
         params: IdParams,
         response: { 200: OrderSettings, 404: ErrorBody },
       },

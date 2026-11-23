@@ -32,7 +32,6 @@ const plate = (
   bedTempC: 60,
   yields,
   historyS: null,
-  hassle: 'normal',
   ...oneSlot(yields, 100),
 });
 
@@ -89,9 +88,6 @@ const printer = (name: string, queueIds: string[]): SchedulerPrinter => ({
   },
   state: { kind: 'ready' },
   settings: {
-    swapThresholdS: 120 * MIN,
-    swapStrategy: 'step_by_step',
-    reservationMinSavingS: 15 * MIN,
     runoutIdleMaxS: Number.POSITIVE_INFINITY,
   },
   measurement: null,
@@ -147,10 +143,7 @@ export function kitPlates(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
     zones: { farm: WORKED_EXAMPLE_ZONE },
     farmZone: WORKED_EXAMPLE_ZONE,
     blocks: [],
-    runoutPolicy: 'product_first',
-    avoidRunoutsOn: {},
     blockMargin: { share: 0.05, minS: 10 * MIN },
     fullSpoolG: 1000,
-    deadlineMarginShare: 0.2,
   };
 }

@@ -250,58 +250,10 @@ function PrintersPart({ printers }: { printers: Health['printers'] }) {
 function QueuesPart({ queues }: { queues: Health['queues'] }) {
   const { t } = useLingui();
   const bytes = useBytes();
-  const ms = useMs();
-  const when = useWhen();
-  const { scheduler, dispatchJobs, notifications, eventStreams, uploadSessions } = queues;
-  const modes: Record<string, string> = {
-    off: t`off`,
-    shadow: t`shadow`,
-    on: t`on`,
-  };
-  const failed = scheduler.failedLastHour;
-  const runs = plural(scheduler.runsLastHour, {
-    one: '# run in the last hour',
-    other: '# runs in the last hour',
-  });
+  const { notifications, eventStreams, uploadSessions } = queues;
   return (
     <Section title={t`Queues and delays`}>
       <dl className="m-0 flex flex-col">
-        <Row term={t`Scheduler`}>
-          <span>{modes[scheduler.mode] ?? scheduler.mode}</span>
-          <span className="text-muted">
-            {' · '}
-            {failed > 0 ? t`${runs}, ${failed} failed` : runs}
-          </span>
-          {scheduler.lastRun !== null && (
-            <p className="m-0 text-meta text-muted">
-              <Trans>
-                Last run at {when(scheduler.lastRun.at)}, took {ms(scheduler.lastRun.tookMs)}
-              </Trans>
-              {scheduler.lastRun.failed && (
-                <>
-                  {' · '}
-                  <Trans>failed</Trans>
-                </>
-              )}
-              {scheduler.waiting > 0 && (
-                <>
-                  {' · '}
-                  {plural(scheduler.waiting, {
-                    one: '# event waits for the next run',
-                    other: '# events wait for the next run',
-                  })}
-                </>
-              )}
-            </p>
-          )}
-        </Row>
-        <Row term={t`Scheduled starts`}>
-          {dispatchJobs.running === 0 ? (
-            <Trans>None</Trans>
-          ) : (
-            plural(dispatchJobs.running, { one: '# under way', other: '# under way' })
-          )}
-        </Row>
         <Row term={t`Notifications`}>
           <Trans>
             {notifications.open} open, {notifications.raisedLastHour} raised in the last hour

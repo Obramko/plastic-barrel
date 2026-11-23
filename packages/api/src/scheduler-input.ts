@@ -1,12 +1,9 @@
 import {
-  type CandidatePlates,
   type Clock,
   estimateEndsAt,
   FARM_TARGET,
   type FarmHooks,
   type FarmRuntime,
-  filterSafely,
-  markFree,
   type PowerBudget,
   type Presence,
   type PrinterView,
@@ -104,9 +101,6 @@ export function schedulerSettingsOf(values: SettingValues, context: SettingConte
     preheatS: seconds('preheatMin'),
     startMeshS: seconds('startMeshMin'),
     settings: {
-      swapThresholdS: seconds('swapThresholdMin'),
-      swapStrategy: resolve('swapStrategy'),
-      reservationMinSavingS: seconds('reservationMinSavingMin'),
       runoutIdleMaxS: seconds('runoutIdleMaxMin'),
     },
   };
@@ -360,8 +354,6 @@ export interface SchedulerInputsDeps {
   /** The power the farm's own heat-ups hold (scheduler spec 7.2). */
   power: Pick<PowerBudget, 'holds'>;
   blocks: Pick<PrintBlocks, 'featureOn' | 'open'>;
-  /** A `filterCandidates` tap that failed; the input goes on without what it said. */
-  onHookError: (error: unknown, tap: string) => void;
 }
 
 /**
@@ -375,13 +367,13 @@ export interface SchedulerInputsDeps {
  *   answers a printer update without a query (M11).
  *
  * A printer's values are its settings resolved for it (scheduler spec 12.1a), the same values its
- * settings route gives: the swap and reservation values over its location, place and itself, the
- * pre-heat and start mesh times over its model, profile and itself. The view carries no model, so
- * those two come from the farm runtime, which resolves them as the print start does.
+ * settings route gives: the pre-heat and start mesh times over its model, profile and itself. The
+ * view carries no model, so those two come from the farm runtime, which resolves them as the print
+ * start does.
  *
- * Presence, people, the farm settings and the days that avoid runouts come from `presence`, the
- * presence inputs (rethink spec 15.3). What the scheduler adds and takes a database read (the queues
- * and the values each printer's settings reach) is kept with the presence it was read with, until
+ * Presence, people and the farm settings come from `presence`, the presence inputs (rethink spec
+ * 15.3). What the scheduler adds and takes a database read (the queues and the values each
+ * printer's settings reach) is kept with the presence it was read with, until
  * that presence is read again, a queue changes, a printer appears, moves or gets another profile,
  * or a quarter of an hour has passed.
  */
@@ -525,10 +517,9 @@ export class SchedulerInputs {
   /**
    * The scheduler's whole input as of now (scheduler spec 2.1, M3 plan Task 7.1), and what the
    * busy printers print. A printer's pre-heat and start mesh resolve for its model, profile and
-   * itself, its swap values for its location, place and itself (ADR 0013). The demand of an order
-   * counts every open run, through the running work (I17); the scheduler's own reservations are
-   * not in it, and a printer whose start has opened its run is busy with it. `allowed` holds what
-   * the `filterCandidates` hook left, once per call.
+   * itself (ADR 0013). The demand of an order
+   * counts every open run, through the running work (I17), and a printer whose start has opened
+   * its run is busy with it.
    */
   async snapshot(): Promise<SchedulerSnapshot> {
     const { clock, catalog, runs, powerSources, power, blocks } = this.#deps;
@@ -573,20 +564,7 @@ export class SchedulerInputs {
       ),
       blocks: blocks.featureOn() ? blocks.open() : [],
     };
-    const allowed = await this.#allowedIn(whole);
-    return { input: allowed === null ? whole : { ...whole, allowed }, running };
-  }
-
-  /**
-   * The plates each printer may consider, as the `filterCandidates` taps leave them out of every
-   * plate (H7); null while nothing taps the hook, which allows every plate.
-   */
-  async #allowedIn(input: SchedulerInput): Promise<CandidatePlates | null> {
-    const { hooks, onHookError } = this.#deps;
-    if (!hooks.filterCandidates.isUsed()) return null;
-    const every = input.plates.map((plate) => plate.id);
-    const plates = Object.fromEntries(input.printers.map((printer) => [printer.id, [...every]]));
-    return filterSafely(hooks.filterCandidates, plates, { input }, onHookError);
+    return { input: whole, running };
   }
 
   /**
@@ -659,19 +637,15 @@ export class SchedulerInputs {
         spareSpools: [],
         powerSources: [],
         powerHolds: [],
-        // Free time splits the stretches but makes the same windows, so the visits do not change.
-        presence: markFree(stored.presence.presence, stored.presence.free),
+        presence: stored.presence.presence,
         people: stored.presence.people,
         farmValues: visitValuesOf(farm),
         lastVisitAt,
         zones,
         farmZone: farm.timeZone,
         blocks: [],
-        runoutPolicy: farm.runoutPolicy,
-        avoidRunoutsOn: stored.presence.avoidRunoutsOn,
         blockMargin: { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 },
         fullSpoolG: farm.fullSpoolG,
-        deadlineMarginShare: farm.deadlineMarginPct / 100,
       },
     };
   }

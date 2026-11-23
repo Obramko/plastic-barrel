@@ -202,9 +202,10 @@ Open the Google Chat API's **Configuration** page and fill it in:
 | `/staying` | 9 | I stay until a time |
 | `/coming` | 10 | I come at a time |
 | `/dropby` | 11 | I drop by |
-| `/free` | 12 | I have time for plates that take attention |
-| `/busy` | 13 | I have no time for plates that take attention |
 | `/skip` | 14 | I skip part of a day |
+
+Command IDs 12 and 13 are not used. If your Chat app still lists `/free` and `/busy` under them, delete
+both: the bot no longer reads them.
 
 ### Create the service account and its key
 

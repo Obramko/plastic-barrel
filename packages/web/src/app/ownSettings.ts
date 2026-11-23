@@ -5,7 +5,7 @@ import {
   type Settings,
 } from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { type Api, ApiError } from './api.ts';
 import { MODELS_KEY, PROFILES_KEY } from './models.ts';
 import { PRINTERS_KEY } from './printers.ts';
@@ -124,6 +124,14 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
 
 export function printerSettingsKey(id: string) {
   return [...PRINTERS_KEY, id, 'settings'] as const;
+}
+
+/** Marks every printer's settings stale, after a location its printers follow changed. */
+export async function refreshPrinterSettings(queryClient: QueryClient): Promise<void> {
+  await queryClient.invalidateQueries({
+    queryKey: PRINTERS_KEY,
+    predicate: (query) => query.queryKey[2] === 'settings',
+  });
 }
 
 export function modelSettingsKey(id: string) {

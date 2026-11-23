@@ -43,8 +43,8 @@ For the people who work with the printers.
    the calendar.
 3. [Clear a plate](en/daily-work/clear-plates.md): rejects, a repeat, several printers at once.
 4. [Check a printer](en/daily-work/checks.md): why a printer needs a check and what to look at.
-5. [Confirm a start](en/daily-work/confirm-starts.md): the starts of the scheduler that wait for a
-   person.
+5. [Confirm a start](en/daily-work/confirm-starts.md): why no start waits for a person today, and what
+   a start shows before the bed heats.
 6. [Spools and runouts](en/daily-work/spools.md): a new spool, a runout, "Spool replaced?".
 7. [Clearing holds and print blocks](en/daily-work/holds-and-blocks.md): what each stops and what still
    works.

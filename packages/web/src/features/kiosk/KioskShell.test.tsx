@@ -60,7 +60,7 @@ function serve(kind: 'touch' | 'board', own: object = {}) {
     if (path === '/api/notifications/unread-count') return { status: 200, body: { count: 2 } };
     if (path === '/api/visit') return { status: 200, body: { locations: [] } };
     if (path === '/api/scheduler/mode') {
-      return { status: 200, body: { mode: 'on', changedAt: null, changedBy: null } };
+      return { status: 200, body: { mode: 'off', changedAt: null, changedBy: null } };
     }
     if (method === 'POST' && path === '/api/printers/plate-cleared')
       return { status: 200, body: { printers: [] } };
@@ -85,9 +85,10 @@ describe('the kiosk frame', () => {
     expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
   });
 
-  it('the overview shows the scheduler mode and no switch (scheduler switch spec 5.4)', async () => {
+  it('the overview shows no scheduler line or switch while the scheduler is off (spec 5.4, 5.5)', async () => {
     open(serve('touch'));
-    expect(await screen.findByText('Scheduler: Auto')).toBeInTheDocument();
+    expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Scheduler/)).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Scheduler' })).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { Add, Edit, Hourglass, TrashCan, UserFollow } from '@carbon/icons-react';
+import { Add, Edit, TrashCan, UserFollow } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -9,7 +9,6 @@ import { readClockTime } from '../../app/clockTime.ts';
 import { EXCEPTIONS_KEY, exceptionsQuery, type ScheduleException } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
@@ -58,7 +57,6 @@ function ExceptionForm({
   const [kind, setKind] = useState<'off' | 'present'>(editing?.kind ?? 'off');
   const [from, setFrom] = useState(editing?.from ?? '09:00');
   const [to, setTo] = useState(editing?.to ?? '12:00');
-  const [avoid, setAvoid] = useState(editing?.avoidRunouts ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,7 +73,6 @@ function ExceptionForm({
           ...(kind === 'present'
             ? { from: readClockTime(from) ?? from, to: readClockTime(to) ?? to }
             : {}),
-          ...(hours ? { avoidRunouts: avoid } : {}),
         },
       });
       if (data === undefined) {
@@ -137,16 +134,6 @@ function ExceptionForm({
           <ClockTimeField label={t`To`} isRequired value={to} onChange={setTo} />
         </div>
       )}
-      {hours && (
-        <div className="flex flex-col">
-          <Checkbox isSelected={avoid} onChange={setAvoid} aria-describedby="avoid-runouts-help">
-            <Trans>Avoid runouts this day</Trans>
-          </Checkbox>
-          <p id="avoid-runouts-help" className="m-0 pl-7 text-meta text-muted">
-            <Trans>The scheduler treats a runout with nobody there as a last resort.</Trans>
-          </p>
-        </div>
-      )}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="quiet" onPress={onDone}>
@@ -167,8 +154,8 @@ export interface ExceptionsListProps {
 }
 
 /**
- * The date exceptions ahead (scheduler spec 4.1a): a day off or extra hours, and on the staffed
- * hours whether prints should avoid running out that day. Each change is saved at once.
+ * The date exceptions ahead (scheduler spec 4.1a): a day off or extra hours. Each change is saved
+ * at once.
  */
 export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps) {
   const { t } = useLingui();
@@ -249,12 +236,6 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
                     <span className="inline-flex items-center gap-1 text-meta text-muted">
                       <UserFollow size={14} aria-hidden="true" />
                       <Trans>set by {setter}</Trans>
-                    </span>
-                  )}
-                  {hours && row.avoidRunouts && (
-                    <span className="inline-flex items-center gap-1 text-meta text-brass">
-                      <Hourglass size={12} aria-hidden="true" />
-                      <Trans>Prints avoid running out this day</Trans>
                     </span>
                   )}
                 </span>

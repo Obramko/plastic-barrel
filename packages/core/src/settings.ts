@@ -3,7 +3,6 @@ import type { BedSettingKey } from './bed-level-settings.ts';
 import type { MacroBinding } from './control.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import { checkThumbnailList } from './printing/service-files.ts';
-import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 
 /** The languages the product ships. There is no Russian translation and there will be none. */
 export const LANGUAGES = ['en', 'uk'] as const;
@@ -133,25 +132,12 @@ export const TABLE_SORTS: readonly TableSort[] = TABLE_SORT_COLUMNS.flatMap((col
 export const ATTENTION_GROUPS = ['check', 'clear', 'load_filament', 'paused', 'overrun'] as const;
 export type AttentionGroup = (typeof ATTENTION_GROUPS)[number];
 
-/** How the scheduler walks down its candidate plates (scheduler spec 6.5). */
-export const SWAP_STRATEGIES = [
-  'step_by_step',
-  'cheapest_saving',
-  'priority_only',
-] as const satisfies readonly SwapStrategy[];
-/** How a predicted runout weighs against priority (scheduler spec 8.3). */
 /**
- * What the scheduler's loop does with its decisions (M3 plan Tasks 7.3 and 7.4): nothing, decide and
- * record without acting, or also heat beds and start prints through dispatch jobs. Only a person
- * switches it to `on`; the default is `off`.
+ * Which scheduler runs the farm (scheduler rethink spec 11.4). The old engine's `shadow` and `on`
+ * went with it (16.4); `off` alone is left until the simple player of stage 5.
  */
-export const SCHEDULER_MODES = ['off', 'shadow', 'on'] as const;
+export const SCHEDULER_MODES = ['off'] as const;
 export type SchedulerModeSetting = (typeof SCHEDULER_MODES)[number];
-
-export const RUNOUT_POLICIES = [
-  'product_first',
-  'spool_timing_first',
-] as const satisfies readonly RunoutPolicy[];
 
 /** Everything configured in the UI rather than the environment (spec 9.4, 9.4a, ADR 0011). */
 export interface Settings {
@@ -164,11 +150,6 @@ export interface Settings {
   visitIntervalMin: number;
   /** How many printers may stand idle before anyone is called (spec 2.1.8); 0 calls for every one. */
   visitIdleAllowance: number;
-  /**
-   * How many minutes of printer idle time one visit to the printers is worth to the scheduler;
-   * 0 makes visits free (scheduler spec 18.2).
-   */
-  visitCostMin: number;
   /**
    * The shortest time a person takes to clear one printer, in seconds. The next visit uses it: a
    * person can go earlier by this much for each printer already waiting (spec 2.1.8).
@@ -355,24 +336,12 @@ export interface Settings {
   bedNozzleTempC: number;
   /** The commands of a controlled measurement, one per line (bed level spec 5.4); validated by `parseMeasurementCommand`. */
   bedCommand: string;
-  /** How much idle time a lower-priority plate must save to go ahead of the pick, in minutes (scheduler spec 6.3). */
-  swapThresholdMin: number;
-  /** How the scheduler walks down its candidate plates (scheduler spec 6.5). */
-  swapStrategy: SwapStrategy;
-  /** How much a new choice must save to replace a reserved plate, in minutes (scheduler spec 3.5). */
-  reservationMinSavingMin: number;
-  /** Whether product or spool timing comes first when a spool runs out (scheduler spec 8.3). */
-  runoutPolicy: RunoutPolicy;
   /** The share of a plate's duration that must end before a print block starts (scheduler spec 5.5). */
   blockMarginPct: number;
   /** The shortest margin before a print block, in minutes (scheduler spec 5.5). */
   blockMarginMin: number;
   /** Whether a print that finished on a blocked printer counts toward calling people (scheduler spec 5.12). */
   blockedPrintsCall: OnOff;
-  /** How many hours before a forecast miss the owner is warned (scheduler spec 6.8). */
-  deadlineWarningLeadH: number;
-  /** How much of the work left an order must finish ahead of its deadline, in percent (scheduler spec 6.8). */
-  deadlineMarginPct: number;
   /** How many minutes the bed takes to heat for a print (scheduler spec 7.1). */
   preheatMin: number;
   /** How many minutes the printer's own bed mesh takes at the start of a print (scheduler spec 12.1). */
@@ -623,7 +592,6 @@ export type UserSettingKey =
   | 'visitToleranceMin'
   | 'visitIntervalMin'
   | 'visitIdleAllowance'
-  | 'visitCostMin'
   | 'clearMinS'
   | 'clearMaxS'
   | 'notificationGroupS'
@@ -680,9 +648,6 @@ export type PrinterSettingKey =
   | 'pausedHotNozzle'
   | 'visitNozzleHeat'
   | BedSettingKey
-  | 'swapThresholdMin'
-  | 'swapStrategy'
-  | 'reservationMinSavingMin'
   | 'preheatMin'
   | 'startMeshMin'
   | 'homeWhileHeating'
@@ -806,8 +771,6 @@ const LIGHT: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer', '
  * The `camera` scale of spec 4.9.6: the farm, a location, and what a printer is. A place has no say.
  */
 const CAMERA: readonly SettingScope[] = ['farm', 'location', 'model', 'profile', 'printer'];
-/** Set for the farm, and for each place a printer stands on: its location, its place and the printer. */
-export const EQUIPMENT: readonly SettingScope[] = ['farm', 'location', 'place', 'printer'];
 
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH_AND_KIOSK },
@@ -825,11 +788,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   visitIdleAllowance: {
     type: { kind: 'integer', minimum: 0, maximum: 100 },
     default: 0,
-    scopes: BOTH,
-  },
-  visitCostMin: {
-    type: { kind: 'integer', minimum: 0, maximum: 720 },
-    default: 120,
     scopes: BOTH,
   },
   clearMinS: {
@@ -1101,26 +1059,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: CATALOG,
   },
   // The scheduler's settings (scheduler spec 12.1).
-  swapThresholdMin: {
-    type: { kind: 'integer', minimum: 0, maximum: 1440 },
-    default: 120,
-    scopes: EQUIPMENT,
-  },
-  swapStrategy: {
-    type: { kind: 'choice', values: SWAP_STRATEGIES },
-    default: 'step_by_step',
-    scopes: EQUIPMENT,
-  },
-  reservationMinSavingMin: {
-    type: { kind: 'integer', minimum: 0, maximum: 240 },
-    default: 15,
-    scopes: EQUIPMENT,
-  },
-  runoutPolicy: {
-    type: { kind: 'choice', values: RUNOUT_POLICIES },
-    default: 'product_first',
-    scopes: ['farm'],
-  },
   blockMarginPct: {
     type: { kind: 'integer', minimum: 0, maximum: 50 },
     default: 5,
@@ -1135,16 +1073,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'choice', values: ON_OFF },
     default: 'off',
     scopes: ['farm'],
-  },
-  deadlineWarningLeadH: {
-    type: { kind: 'integer', minimum: 1, maximum: 168 },
-    default: 24,
-    scopes: ['farm', 'order'],
-  },
-  deadlineMarginPct: {
-    type: { kind: 'integer', minimum: 0, maximum: 80 },
-    default: 20,
-    scopes: ['farm', 'order'],
   },
   preheatMin: {
     type: { kind: 'integer', minimum: 1, maximum: 60 },
@@ -1764,7 +1692,7 @@ const PRINTER_KEYS_WITH_LOCATION = PRINTER_SETTING_KEYS.filter(
  * value, else the default. A missing key at a level means "inherit"; a level the setting may not be stored at is
  * skipped. Person overrides play no part here. The location's values count only for a setting
  * whose scale has no place, such as the camera access: the printer's overrides carry no place, so
- * an equipment setting set on a location or a place (the scheduler's swap settings) goes through
+ * a setting set on a location or a place goes through
  * `resolveSetting` with those levels, as the settings routes do.
  */
 export function resolvePrinterSettings(

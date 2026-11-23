@@ -34,8 +34,6 @@ describe('GET /api/system/health', () => {
     expect(body.storage.database.tables.length).toBeGreaterThan(0);
     expect(body.printers).toEqual([]);
     expect(body.queues).toMatchObject({
-      scheduler: { mode: expect.any(String), waiting: expect.any(Number) },
-      dispatchJobs: { running: 0 },
       notifications: { open: expect.any(Number), raisedLastHour: expect.any(Number) },
       eventStreams: { clients: 0, tokens: 0 },
       uploadSessions: { open: 0, receiving: 0, bytes: 0 },

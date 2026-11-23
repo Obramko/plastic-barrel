@@ -1,5 +1,4 @@
 import type { SlotFeed } from '../printing/gcode-read.ts';
-import type { Hassle } from '../scheduler/model.ts';
 import type { Part } from './model.ts';
 
 /** A filament slot of a plate version as the file numbers it (spec 2.5). */
@@ -53,16 +52,12 @@ export function versionPrintS(
   return version.historyS ?? version.durationS;
 }
 
-/**
- * A plate: a sliced file's name, the printer profile it was sliced for, its required tags and how
- * much attention its prints take (scheduler spec 17.3).
- */
+/** A plate: a sliced file's name, the printer profile it was sliced for and its required tags. */
 export interface Plate {
   id: string;
   name: string;
   printerProfileId: string;
   requiredTags: string[];
-  hassle: Hassle;
   archived: boolean;
   /**
    * A service plate, such as a bed-cleaning print, yields no parts and the scheduler never picks it

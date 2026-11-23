@@ -11,7 +11,7 @@ export function daysWithHours(weekly: WeeklyStretch[]): IsoDay[] {
   return days.length > 0 ? days : [1, 2, 3, 4, 5];
 }
 
-/** Hours on some weekdays, within one day: a break, or free hours. */
+/** Hours on some weekdays, within one day, such as a break. */
 export interface WeeklySpan {
   days: number[];
   from: string;
@@ -46,8 +46,8 @@ export interface WeeklySpansEditorProps {
 
 /**
  * A list of spans that repeat every week inside a weekly schedule, each with its local hours and
- * the weekdays it falls on: the breaks (scheduler spec 4.1b) and the free hours (17.4). They are
- * saved with the week, so a changed lunch time is one edit instead of seven.
+ * the weekdays it falls on, such as the breaks (scheduler spec 4.1b). They are saved with the week,
+ * so a changed lunch time is one edit instead of seven.
  */
 export function WeeklySpansEditor({
   texts,

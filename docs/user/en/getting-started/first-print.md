@@ -88,8 +88,8 @@ The row has three buttons:
 
 **Link to a plate…** and the bin need `files.confirm`.
 
-The scheduler never starts a one-off file. A person starts it. While it prints, the scheduler counts the
-printer as busy until the print should end.
+A person starts a one-off file, like every print. While it prints, the manager counts the printer as busy
+until the print should end.
 
 A print of a one-off file shows like any other print: on the printer page, on the farm, in the history,
 in the bot and in notifications. Its title is the file name without `.gcode`, and the history says "no
@@ -147,9 +147,8 @@ A service plate has the mark **Service** in the plates list and on its page. In 
 printer page, service plates come last, in a group **Service**, after the plates the orders need now.
 Order, part and product pages never offer them.
 
-Only a person starts a service plate. The scheduler never picks one, because no order needs it. Its print
-delivers nothing. Clear the plate with **Cleared** as usual: the film of a cleaning pass still has to come
-off.
+A person starts a service plate, like every print. Its print delivers nothing. Clear the plate with
+**Cleared** as usual: the film of a cleaning pass still has to come off.
 
 ## Printers that share a folder
 
@@ -244,37 +243,18 @@ and so does a print started with **Print once**, of a one-off file or of a servi
 
 Each printer's page lists its last runs under **Prints from the manager**.
 
-## Confirm a start the scheduler waits for
+## Start confirmation
 
-When **Farm settings → Scheduler → Mode** (`schedulerMode`) is not **Off**, the
-scheduler picks each printer's next plate. Some starts wait for a person: after a print block that
-does not start by itself, for a plate with a filament change at a pause, when the spool should be
-changed first, or when the plate's filament profile is linked to no filament yet. One confirmation
-covers all of these, and it keeps that plate as the printer's next one. In **Shadow** a confirmation
-changes only what the scheduler records; nothing reaches the printer.
+Today no start waits for a confirmation, because a person starts every print; see
+[Confirm a start](../daily-work/confirm-starts.md). The ways to confirm stay, and each finds nothing
+to confirm:
 
-You can confirm in three places:
-
-- In the Telegram bot: `/confirm` lists the printers that wait, each with a button, and
-  `/confirm Mittens` confirms that printer's start. For an unlinked filament the bot names the loaded
-  spool and the plate's filament profile, and offers **This time only** and, if you may link
-  filaments (`filaments.map`), **Save this compatibility**, which links the profile to that filament
-  so later starts of it need no confirmation.
-- At the printer, with the Klipper macro `PB_START_CONFIRM`. It confirms for this print only.
-- Through the API: `POST /api/printers/{id}/start-confirmation`.
-
-The macro only writes a line to the console, which the manager reads; it holds no secret and changes
-nothing on the printer. Copy it into `printer.cfg`, or take it with the other macros from
-**Farm settings → Files → Service files**, under **Macros**:
-
-```ini
-[gcode_macro PB_START_CONFIRM]
-description: Tell the plastic-barrel manager: start the plate that waits for a confirmation
-gcode:
-  {action_respond_info("action:plastic_barrel_start_confirm")}
-```
-
-Running the macro on a printer where nothing waits does nothing.
+- In the Telegram bot, `/confirm` answers "No start waits for a confirmation."
+- At the printer, the Klipper macro `PB_START_CONFIRM` does nothing. It only writes a line to the
+  console, which the manager reads; it holds no secret and changes nothing on the printer.
+  **Farm settings → Files → Service files** offers it under **Macros** with the other macros.
+- Through the API, `POST /api/printers/{id}/start-confirmation` answers that no start waits on the
+  printer.
 
 ## Next
 

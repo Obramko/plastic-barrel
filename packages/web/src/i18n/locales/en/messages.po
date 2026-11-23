@@ -79,11 +79,6 @@ msgstr "{0, plural, one {# core} other {# cores}}"
 msgid "{0, plural, one {# entry} other {# entries}}"
 msgstr "{0, plural, one {# entry} other {# entries}}"
 
-#. placeholder {0}: scheduler.waiting
-#: src/features/settings/system/HealthSection.tsx
-msgid "{0, plural, one {# event waits for the next run} other {# events wait for the next run}}"
-msgstr "{0, plural, one {# event waits for the next run} other {# events wait for the next run}}"
-
 #. placeholder {0}: rule.values.length
 #: src/features/production/OrderDetail.tsx
 msgid "{0, plural, one {# exact filament} other {# exact filaments}}"
@@ -137,22 +132,12 @@ msgstr "{0, plural, one {# plate} other {# plates}}"
 msgid "{0, plural, one {# printer} other {# printers}}"
 msgstr "{0, plural, one {# printer} other {# printers}}"
 
-#. placeholder {0}: scheduler.runsLastHour
-#: src/features/settings/system/HealthSection.tsx
-msgid "{0, plural, one {# run in the last hour} other {# runs in the last hour}}"
-msgstr "{0, plural, one {# run in the last hour} other {# runs in the last hour}}"
-
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {# spool} other {# spools}}"
 msgstr "{0, plural, one {# spool} other {# spools}}"
-
-#. placeholder {0}: dispatchJobs.running
-#: src/features/settings/system/HealthSection.tsx
-msgid "{0, plural, one {# under way} other {# under way}}"
-msgstr "{0, plural, one {# under way} other {# under way}}"
 
 #. placeholder {0}: printer.queued
 #: src/features/settings/system/HealthSection.tsx
@@ -306,11 +291,6 @@ msgstr "{0} on disk"
 #: src/features/settings/system/HealthSection.tsx
 msgid "{0} open, {1} raised in the last hour"
 msgstr "{0} open, {1} raised in the last hour"
-
-#. placeholder {0}: saved(index)
-#: src/features/settings/SwapTimeline.tsx
-msgid "{0} saved"
-msgstr "{0} saved"
 
 #. placeholder {0}: texts.visitLightsHelp
 #: src/features/settings/MySettings.tsx
@@ -869,7 +849,6 @@ msgstr "{hours, plural, one {# turn} other {# turns}}"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/time.ts
-#: src/features/settings/SwapTimeline.tsx
 msgid "{hours} h"
 msgstr "{hours} h"
 
@@ -893,10 +872,6 @@ msgstr "{hours} h {padded} min"
 #: src/features/farm/time.ts
 msgid "{hours} h {padded} min left"
 msgstr "{hours} h {padded} min left"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "{hours} h {rest} min"
-msgstr "{hours} h {rest} min"
 
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
@@ -937,10 +912,6 @@ msgstr "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
 #: src/features/schedule/BreaksEditor.tsx
 msgid "{label}: breaks"
 msgstr "{label}: breaks"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "{label}: free hours"
-msgstr "{label}: free hours"
 
 #: src/features/account/LinkedChats.tsx
 msgid "{language}, linked on {date}"
@@ -1058,10 +1029,6 @@ msgstr "{name} has heaters on and no print: {heaters}."
 msgid "{name} has no known filament"
 msgstr "{name} has no known filament"
 
-#: src/features/schedule/PersonPresence.tsx
-msgid "{name} has time until {time}."
-msgstr "{name} has time until {time}."
-
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} homed the printer"
@@ -1077,10 +1044,6 @@ msgstr "{name} is at the farm until {time}."
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is away until then: no visit reminders, and prints are planned to finish before or after the break."
 msgstr "{name} is away until then: no visit reminders, and prints are planned to finish before or after the break."
-
-#: src/features/schedule/PersonPresence.tsx
-msgid "{name} is busy."
-msgstr "{name} is busy."
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is dropping by at {time}."
@@ -1614,7 +1577,6 @@ msgid "{removed, plural, one {# line removed} other {# lines removed}}"
 msgstr "{removed, plural, one {# line removed} other {# lines removed}}"
 
 #: src/features/production/PlateDetail.tsx
-#: src/features/settings/SwapTimeline.tsx
 msgid "{rest} min"
 msgstr "{rest} min"
 
@@ -1625,10 +1587,6 @@ msgstr "{rest} more"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "{retrying} tries again"
-
-#: src/features/settings/system/HealthSection.tsx
-msgid "{runs}, {failed} failed"
-msgstr "{runs}, {failed} failed"
 
 #: src/features/printing/BindRun.tsx
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
@@ -2097,10 +2055,6 @@ msgstr "A day less"
 msgid "A day more"
 msgstr "A day more"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "A deadline or a change in who is there skips this."
-msgstr "A deadline or a change in who is there skips this."
-
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -2128,10 +2082,6 @@ msgstr "A file less"
 #: src/features/settings/FilesSettings.tsx
 msgid "A file more"
 msgstr "A file more"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "A file outside the catalog"
-msgstr "A file outside the catalog"
 
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
@@ -2304,7 +2254,6 @@ msgstr "A millimetre wider"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute less"
 msgstr "A minute less"
 
@@ -2316,7 +2265,6 @@ msgstr "A minute less"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute more"
 msgstr "A minute more"
 
@@ -2427,13 +2375,11 @@ msgstr "A part with several colours needs a name for each of them."
 
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "A percent less"
 msgstr "A percent less"
 
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "A percent more"
 msgstr "A percent more"
 
@@ -2457,10 +2403,6 @@ msgstr "A plate fits only printers of this profile."
 #: src/features/notifications/kinds.tsx
 msgid "A plate got a new version"
 msgstr "A plate got a new version"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "A plate that runs out with nobody there is a last resort."
-msgstr "A plate that runs out with nobody there is a last resort."
 
 #: src/features/production/FilamentsView.tsx
 msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
@@ -2702,10 +2644,6 @@ msgstr "A source stays in its location; only printers there can use it."
 msgid "A spool for each tool"
 msgstr "A spool for each tool"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "A spool that will run out mid-print"
-msgstr "A spool that will run out mid-print"
-
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 msgstr "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
@@ -2944,10 +2882,6 @@ msgstr "Add customer"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Add exception"
 msgstr "Add exception"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Add free hours"
-msgstr "Add free hours"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Add hours on {dayName}"
@@ -3220,11 +3154,6 @@ msgstr "Also post in the farm’s group chat"
 msgid "Also send each finished print on its own"
 msgstr "Also send each finished print on its own"
 
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
-msgstr "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
-
 #: src/features/access/RequireView.tsx
 msgid "An administrator can give you a role with it."
 msgstr "An administrator can give you a role with it."
@@ -3265,18 +3194,6 @@ msgstr "An emergency stop or a restart is finishing on this printer. Try again i
 msgid "An emergency stop or a restart is finishing. The controls come back in a moment."
 msgstr "An emergency stop or a restart is finishing. The controls come back in a moment."
 
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "An empty field follows the farm."
-msgstr "An empty field follows the farm."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "An empty field follows the place’s location, then the farm."
-msgstr "An empty field follows the place’s location, then the farm."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "An empty field follows the printer’s place, then its location, then the farm."
-msgstr "An empty field follows the printer’s place, then its location, then the farm."
-
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "An empty field follows the printer’s profile, then its model, then the farm."
 msgstr "An empty field follows the printer’s profile, then its model, then the farm."
@@ -3286,12 +3203,10 @@ msgid "An empty language uses the default name."
 msgstr "An empty language uses the default name."
 
 #: src/features/settings/FilesSettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "An hour less"
 msgstr "An hour less"
 
 #: src/features/settings/FilesSettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "An hour more"
 msgstr "An hour more"
 
@@ -3307,10 +3222,6 @@ msgstr "An orange dot, and “Time to go” in the tab title. It is time to go."
 msgctxt "set for"
 msgid "an order"
 msgstr "an order"
-
-#: src/features/notifications/kinds.tsx
-msgid "An order may miss its deadline"
-msgstr "An order may miss its deadline"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "An order misses its deadline"
@@ -3372,10 +3283,6 @@ msgstr "another order"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "another plate"
 msgstr "another plate"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Another plate"
-msgstr "Another plate"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Another plate…"
@@ -3584,7 +3491,6 @@ msgstr "Attach anyway"
 msgid "Attach this project anyway?"
 msgstr "Attach this project anyway?"
 
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
@@ -3596,17 +3502,9 @@ msgstr "Auto"
 msgid "Auto light"
 msgstr "Auto light"
 
-#: src/features/farm/ModeMark.tsx
-msgid "Auto: the farm starts prints here by itself"
-msgstr "Auto: the farm starts prints here by itself"
-
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
 msgstr "Automatic controlled measurement"
-
-#: src/features/schedule/ExceptionsList.tsx
-msgid "Avoid runouts this day"
-msgstr "Avoid runouts this day"
 
 #: src/features/schedule/saidChanges.ts
 msgid "Away until {to}"
@@ -3912,10 +3810,6 @@ msgstr "Bed temperature, °C"
 msgid "Bed temperature, first layer, °C"
 msgstr "Bed temperature, first layer, °C"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Before an order is forecast to miss its deadline. An order can set its own."
-msgstr "Before an order is forecast to miss its deadline. An order can set its own."
-
 #: src/features/printing/CheckWindow.tsx
 msgid "Before printing on {printerName}"
 msgstr "Before printing on {printerName}"
@@ -4037,19 +3931,6 @@ msgstr "Broke off, trying again at {at}"
 msgid "brown"
 msgstr "brown"
 
-#: src/features/schedule/QuickChange.tsx
-msgid "Busy"
-msgstr "Busy"
-
-#: src/features/schedule/PersonPresence.tsx
-msgctxt "another person"
-msgid "Busy"
-msgstr "Busy"
-
-#: src/features/schedule/saidChanges.ts
-msgid "Busy from {at}"
-msgstr "Busy from {at}"
-
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "by {day}"
@@ -4074,10 +3955,6 @@ msgstr "Call everyone else after (minutes)"
 #: src/features/settings/texts.ts
 msgid "Call when no other printer follows within (minutes)"
 msgstr "Call when no other printer follows within (minutes)"
-
-#: src/features/production/bits.tsx
-msgid "Calm"
-msgstr "Calm"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Came from"
@@ -4488,11 +4365,6 @@ msgstr "chat bots"
 msgid "Chat connected"
 msgstr "Chat connected"
 
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Cheapest saving"
-msgstr "Cheapest saving"
-
 #: src/features/farm/groupLooks.ts
 msgid "Check"
 msgstr "Check"
@@ -4617,11 +4489,6 @@ msgstr "Choose the printer profile the file was sliced for."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
 msgstr "Choose…"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Choosing the plate"
-msgstr "Choosing the plate"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen"
@@ -4968,10 +4835,6 @@ msgstr "Compare with"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Comparing…"
 msgstr "Comparing…"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Comparison"
-msgstr "Comparison"
 
 #: src/features/production/OrderDetail.tsx
 msgctxt "batch state"
@@ -5481,10 +5344,6 @@ msgstr "Could not load the roles."
 msgid "Could not load the scheduler’s decision."
 msgstr "Could not load the scheduler’s decision."
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Could not load the scheduler’s decisions."
-msgstr "Could not load the scheduler’s decisions."
-
 #: src/features/production/VersionSettings.tsx
 msgid "Could not load the settings of version {otherNumber}."
 msgstr "Could not load the settings of version {otherNumber}."
@@ -5599,7 +5458,6 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
-#: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/SlicerLinks.tsx
 #: src/features/kiosk/ConnectScreen.tsx
@@ -5906,10 +5764,6 @@ msgstr "day thread with the first person on shift"
 msgid "Days of break {number}"
 msgstr "Days of break {number}"
 
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Days of free hours {number}"
-msgstr "Days of free hours {number}"
-
 #: src/features/blocks/BlockDialog.tsx
 msgid "Days of stretch {number}"
 msgstr "Days of stretch {number}"
@@ -5928,10 +5782,6 @@ msgstr "Deadline"
 msgid "Deadline {0}"
 msgstr "Deadline {0}"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Deadlines"
-msgstr "Deadlines"
-
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Debug log categories"
 msgstr "Debug log categories"
@@ -5943,14 +5793,6 @@ msgstr "Debug logs"
 #: src/features/access/permissions.ts
 msgid "debug logs and their export"
 msgstr "debug logs and their export"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started."
-msgstr "Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started."
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Decision"
-msgstr "Decision"
 
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -6471,13 +6313,8 @@ msgstr "Empty uses the farm value: {there}."
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Empty uses the farm value: {value}."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Empty uses the location’s value: {value}."
-msgstr "Empty uses the location’s value: {value}."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the model’s command."
@@ -6494,10 +6331,6 @@ msgstr "Empty uses the model’s value: {there}."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Empty uses the model’s value: {value}."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Empty uses the place’s value: {value}."
-msgstr "Empty uses the place’s value: {value}."
 
 #: src/features/settings/LightFields.tsx
 msgid "Empty uses the printer’s value: {value}."
@@ -6764,10 +6597,6 @@ msgstr "Exact filaments"
 msgid "Example batch"
 msgstr "Example batch"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "Example with a threshold of {threshold}"
-msgstr "Example with a threshold of {threshold}"
-
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Exceptions"
 msgstr "Exceptions"
@@ -6814,10 +6643,6 @@ msgstr "Extra hours {from}–{to}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Extra parts are not counted: {0}."
 msgstr "Extra parts are not counted: {0}."
-
-#: src/features/settings/system/HealthSection.tsx
-msgid "failed"
-msgstr "failed"
 
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
@@ -7142,10 +6967,6 @@ msgstr "Filters {filterCount}"
 msgid "Find a key or a value"
 msgstr "Find a key or a value"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Finish ahead of the deadline by, %"
-msgstr "Finish ahead of the deadline by, %"
-
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
 msgid "Finished"
@@ -7312,18 +7133,6 @@ msgstr "For every printer with this profile; a printer can still set its own. Th
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
 
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
-msgstr "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
-msgstr "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
-msgstr "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
-
 #: src/features/schedule/QuickChange.tsx
 msgid "For how long, min"
 msgstr "For how long, min"
@@ -7388,27 +7197,6 @@ msgstr "Free"
 msgctxt "a printer"
 msgid "Free"
 msgstr "Free"
-
-#: src/features/schedule/WeeklyEditor.tsx
-msgid "free {days} {hours}"
-msgstr "free {days} {hours}"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Free hours"
-msgstr "Free hours"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Free hours {number}, from"
-msgstr "Free hours {number}, from"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Free hours {number}, to"
-msgstr "Free hours {number}, to"
-
-#: src/app/api.ts
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Free hours must end after they start, on the same day."
-msgstr "Free hours must end after they start, on the same day."
 
 #: src/features/production/PartsView.tsx
 msgid "Free in stock"
@@ -7527,7 +7315,6 @@ msgid "from the location"
 msgstr "from the location"
 
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the manager"
 msgstr "from the manager"
 
@@ -7552,7 +7339,6 @@ msgid "from the place"
 msgstr "from the place"
 
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the printer"
 msgstr "from the printer"
 
@@ -7705,10 +7491,6 @@ msgstr "Get a one-time code and send it to the farm’s bot. The chat then recei
 #: src/features/access/permissions.ts
 msgid "Get chat bot tokens"
 msgstr "Get chat bot tokens"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "gets printed"
-msgstr "gets printed"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Gets the file at the start"
@@ -7937,32 +7719,9 @@ msgstr "Hardened steel"
 msgid "Has parts of this file"
 msgstr "Has parts of this file"
 
-#: src/features/schedule/saidChanges.ts
-msgid "Has time {from} – {to}"
-msgstr "Has time {from} – {to}"
-
-#: src/features/schedule/PersonPresence.tsx
-msgctxt "another person"
-msgid "Has time until"
-msgstr "Has time until"
-
-#: src/features/schedule/PersonPresence.tsx
-msgctxt "another person"
-msgid "Has time until…"
-msgstr "Has time until…"
-
 #: src/features/files/DistributeDialog.tsx
 msgid "Has version {older}"
 msgstr "Has version {older}"
-
-#: src/features/production/PlateDetail.tsx
-msgid "Hassle"
-msgstr "Hassle"
-
-#: src/features/production/bits.tsx
-msgctxt "hassle level"
-msgid "Hassle"
-msgstr "Hassle"
 
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/OrderDetail.tsx
@@ -8067,10 +7826,6 @@ msgstr "Heating the nozzle: {0} of {1} °C"
 #: src/features/control/ColdPullDialog.tsx
 msgid "Heating the nozzle: {current} of {hot} °C"
 msgstr "Heating the nozzle: {current} of {hot} °C"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Heats the bed and starts the next plate by itself once a printer is cleared."
-msgstr "Heats the bed and starts the next plate by itself once a printer is cleared."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Height, mm"
@@ -8202,10 +7957,6 @@ msgstr "Hot, °C"
 msgid "Hours are in the location’s time zone: {zone}."
 msgstr "Hours are in the location’s time zone: {zone}."
 
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Hours that repeat every week with time for plates that need more care. In them the scheduler lets such plates go first. Outside them it starts one only when nothing else fits. “Busy” ends them for that day."
-msgstr "Hours that repeat every week with time for plates that need more care. In them the scheduler lets such plates go first. Outside them it starts one only when nothing else fits. “Busy” ends them for that day."
-
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How bright a light that can dim shines when the manager turns it on."
 msgstr "How bright a light that can dim shines when the manager turns it on."
@@ -8300,20 +8051,8 @@ msgid "How many free ones do you have?"
 msgstr "How many free ones do you have?"
 
 #: src/features/settings/texts.ts
-msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
-msgstr "How many hours before a forecast miss the owner is warned. An order may have its own value."
-
-#: src/features/settings/texts.ts
 msgid "How many minutes a drop-in lasts when the person does not say how long they will stay."
 msgstr "How many minutes a drop-in lasts when the person does not say how long they will stay."
-
-#: src/features/settings/texts.ts
-msgid "How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway."
-msgstr "How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway."
-
-#: src/features/settings/texts.ts
-msgid "How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick."
-msgstr "How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick."
 
 #: src/features/settings/texts.ts
 msgid "How many minutes the bed takes to heat up for a print. This is a conservative value the printer is guaranteed to stay within, never less."
@@ -8352,24 +8091,12 @@ msgid "How much of its power source the printer takes while its bed heats; a big
 msgstr "How much of its power source the printer takes while its bed heats; a big printer may take 2."
 
 #: src/features/settings/texts.ts
-msgid "How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time."
-msgstr "How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time."
-
-#: src/features/settings/texts.ts
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
-
-#: src/features/production/PlateDetail.tsx
-msgid "How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time."
-msgstr "How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time."
 
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
 msgstr "How swatches draw this colour. Optional."
-
-#: src/features/settings/texts.ts
-msgid "How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority."
-msgstr "How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
@@ -8390,14 +8117,6 @@ msgstr "I am not here"
 #: src/features/printer/SpoolCard.tsx
 msgid "I do not know how much is left"
 msgstr "I do not know how much is left"
-
-#: src/features/schedule/QuickChange.tsx
-msgid "I have time until"
-msgstr "I have time until"
-
-#: src/features/schedule/QuickChange.tsx
-msgid "I have time until…"
-msgstr "I have time until…"
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -8430,19 +8149,6 @@ msgstr "Idle"
 #: src/features/settings/MySettings.tsx
 msgid "Idle limit"
 msgstr "Idle limit"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Idle time a lower-priority plate must save to go first. 120 min is 2 hours."
-msgstr "Idle time a lower-priority plate must save to go first. 120 min is 2 hours."
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "idle time after the print"
-msgstr "idle time after the print"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "idle time saved against the top plate"
-msgstr "idle time saved against the top plate"
 
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
@@ -8942,10 +8648,6 @@ msgstr "Largest file (MiB)"
 msgid "Largest slicer project (MiB)"
 msgstr "Largest slicer project (MiB)"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "Laser mice"
-msgstr "Laser mice"
-
 #. placeholder {0}: when(printer.lastEventAt)
 #: src/features/settings/system/HealthSection.tsx
 msgid "last at {0}"
@@ -9002,12 +8704,6 @@ msgstr "Last request from Google at {time}"
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Last request from Google on {day} at {time}"
 msgstr "Last request from Google on {day} at {time}"
-
-#. placeholder {0}: when(scheduler.lastRun.at)
-#. placeholder {1}: ms(scheduler.lastRun.tookMs)
-#: src/features/settings/system/HealthSection.tsx
-msgid "Last run at {0}, took {1}"
-msgstr "Last run at {0}, took {1}"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
@@ -9088,7 +8784,6 @@ msgid "Left on the spool"
 msgstr "Left on the spool"
 
 #: src/features/calendar/CalendarPage.tsx
-#: src/features/settings/SwapTimeline.tsx
 msgid "Legend"
 msgstr "Legend"
 
@@ -9705,10 +9400,6 @@ msgstr "Loading the roles…"
 msgid "Loading the scheduler’s decision…"
 msgstr "Loading the scheduler’s decision…"
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Loading the scheduler’s decisions…"
-msgstr "Loading the scheduler’s decisions…"
-
 #: src/features/production/VersionSettings.tsx
 msgid "Loading the settings of version {otherNumber}…"
 msgstr "Loading the settings of version {otherNumber}…"
@@ -10025,10 +9716,6 @@ msgstr "Manual"
 msgid "Manual since {0}: {1}"
 msgstr "Manual since {0}: {1}"
 
-#: src/features/farm/ModeMark.tsx
-msgid "Manual: the scheduler leaves this printer alone"
-msgstr "Manual: the scheduler leaves this printer alone"
-
 #: src/features/production/BomEditor.tsx
 msgid "Margin"
 msgstr "Margin"
@@ -10240,11 +9927,6 @@ msgstr "Middle right"
 msgctxt "condition columns"
 msgid "Mileage"
 msgstr "Mileage"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Minimum saving to replace a reserved plate, min"
-msgstr "Minimum saving to replace a reserved plate, min"
 
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
@@ -10901,10 +10583,6 @@ msgstr "No customers yet. A product or an order may name the customer it is made
 msgid "no day thread"
 msgstr "no day thread"
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
-msgstr "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
-
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "No description in Klipper"
 msgstr "No description in Klipper"
@@ -10979,10 +10657,6 @@ msgstr "No file of this plate"
 #: src/features/production/PlateDetail.tsx
 msgid "No file: cannot print yet"
 msgstr "No file: cannot print yet"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "No free hours."
-msgstr "No free hours."
 
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
@@ -11556,10 +11230,6 @@ msgstr "None: the app guides step by step"
 msgid "none: the app heats first"
 msgstr "none: the app heats first"
 
-#: src/features/production/bits.tsx
-msgid "Normal"
-msgstr "Normal"
-
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Not a part"
@@ -11761,10 +11431,6 @@ msgstr "Nothing has happened yet."
 msgid "Nothing has moved yet."
 msgstr "Nothing has moved yet."
 
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Nothing is due to start right now."
-msgstr "Nothing is due to start right now."
-
 #: src/features/production/RulePreview.tsx
 msgid "Nothing is filtered for this colour."
 msgstr "Nothing is filtered for this colour."
@@ -11809,14 +11475,6 @@ msgstr "Nothing on this printer waits for a start confirmation."
 #: src/features/schedule/PersonPresence.tsx
 msgid "Nothing said for {name} in the last day."
 msgstr "Nothing said for {name} in the last day."
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Nothing started"
-msgstr "Nothing started"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "nothing started before the next clear"
-msgstr "nothing started before the next clear"
 
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
@@ -12023,10 +11681,6 @@ msgstr "of {count}"
 msgid "of {full} g"
 msgstr "of {full} g"
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Of the work still left on the order; it absorbs a printer failing on the way."
-msgstr "Of the work still left on the order; it absorbs a printer failing on the way."
-
 #: src/features/control/ControlTab.tsx
 #: src/features/printer/HeaterGauge.tsx
 #: src/features/printer/TemperatureChart.tsx
@@ -12035,7 +11689,6 @@ msgstr "Of the work still left on the order; it absorbs a printer failing on the
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
-#: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
 msgid "off"
 msgstr "off"
@@ -12131,7 +11784,6 @@ msgstr "Older versions"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
-#: src/features/settings/system/HealthSection.tsx
 msgid "on"
 msgstr "on"
 
@@ -13012,14 +12664,6 @@ msgstr "People on shift during the window"
 msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 msgstr "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "People started"
-msgstr "People started"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "People:"
-msgstr "People:"
-
 #: src/features/production/BomEditor.tsx
 #: src/features/production/ProductDetail.tsx
 msgid "Per kit"
@@ -13072,7 +12716,6 @@ msgid "Pick another spool"
 msgstr "Pick another spool"
 
 #: src/features/schedule/BreaksEditor.tsx
-#: src/features/schedule/FreeHoursEditor.tsx
 msgid "Pick at least one day."
 msgstr "Pick at least one day."
 
@@ -13338,10 +12981,6 @@ msgstr "Power sources"
 #: src/features/printing/StartOverrides.tsx
 msgid "Power: the {source} source has a free slot."
 msgstr "Power: the {source} source has a free slot."
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "pre-heat"
-msgstr "pre-heat"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "a plate forecast"
@@ -13902,10 +13541,6 @@ msgstr "prints again"
 msgid "Prints all of one part, then the next one."
 msgstr "Prints all of one part, then the next one."
 
-#: src/features/schedule/ExceptionsList.tsx
-msgid "Prints avoid running out this day"
-msgstr "Prints avoid running out this day"
-
 #: src/features/queues/QueueDialog.tsx
 msgid "Prints first the part that whole kits lack most, so kits get ready together."
 msgstr "Prints first the part that whole kits lack most, so kits get ready together."
@@ -13938,26 +13573,6 @@ msgstr "prints must end before it"
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Prints that stopped with an error or were cancelled, the printer’s own history included"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "Prints the {winner}. It is the cheapest plate that saves at least the threshold against the top one (it saves {saving})."
-msgstr "Prints the {winner}. It is the cheapest plate that saves at least the threshold against the top one (it saves {saving})."
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Prints the {winner}. It saves {saving} against the top plate."
-msgstr "Prints the {winner}. It saves {saving} against the top plate."
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Prints the {winner}. No other plate saves the threshold against it."
-msgstr "Prints the {winner}. No other plate saves the threshold against it."
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Prints the {winner}. The top-ranked plate always goes first, whatever it costs in idle time."
-msgstr "Prints the {winner}. The top-ranked plate always goes first, whatever it costs in idle time."
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Prints the {winner}. They save {saving} against the top plate; the next one saves only {more} more, which is below the threshold, so the walk stops."
-msgstr "Prints the {winner}. They save {saving} against the top plate; the next one saves only {more} more, which is below the threshold, so the walk stops."
-
 #: src/features/production/OrdersView.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Priority"
@@ -13968,26 +13583,9 @@ msgstr "Priority"
 msgid "Priority {0}"
 msgstr "Priority {0}"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "priority 1.1"
-msgstr "priority 1.1"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "priority 2.1"
-msgstr "priority 2.1"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "priority 2.2"
-msgstr "priority 2.2"
-
 #: src/features/production/OrderForm.tsx
 msgid "Priority in the queue"
 msgstr "Priority in the queue"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Priority only"
-msgstr "Priority only"
 
 #: src/features/files/ProductCards.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -14005,10 +13603,6 @@ msgstr "product and kit"
 #: src/features/files/PlateNameChoice.tsx
 msgid "product and parts"
 msgstr "product and parts"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Product first"
-msgstr "Product first"
 
 #: src/features/production/PartDetail.tsx
 msgid "Product: {name}"
@@ -14412,10 +14006,6 @@ msgstr "Remove colour {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Remove colour {name}"
-
-#: src/features/schedule/FreeHoursEditor.tsx
-msgid "Remove free hours {number}"
-msgstr "Remove free hours {number}"
 
 #: src/features/production/BomEditor.tsx
 msgid "Remove line"
@@ -14861,14 +14451,6 @@ msgstr "Same"
 msgid "Same as Monday on every day"
 msgstr "Same as Monday on every day"
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Same plate"
-msgstr "Same plate"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Same plate in {same} of {total}"
-msgstr "Same plate in {same} of {total}"
-
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -15086,32 +14668,13 @@ msgstr "Scan with the phone of an administrator"
 msgid "Schedule"
 msgstr "Schedule"
 
-#: src/features/scheduler/DecisionPanel.tsx
-msgctxt "a button that sets a printer’s next plate"
-msgid "Schedule"
-msgstr "Schedule"
-
-#: src/features/scheduler/DecisionPanel.tsx
-msgid "Schedule {name}"
-msgstr "Schedule {name}"
-
-#: src/features/settings/system/HealthSection.tsx
-msgid "Scheduled starts"
-msgstr "Scheduled starts"
-
 #: src/app/navItems.tsx
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/system/DebugLogsSection.tsx
-#: src/features/settings/system/HealthSection.tsx
 msgid "Scheduler"
 msgstr "Scheduler"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Scheduler in shadow mode"
-msgstr "Scheduler in shadow mode"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler mode"
@@ -15120,22 +14683,6 @@ msgstr "Scheduler mode"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler settings"
 msgstr "Scheduler settings"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Scheduler would start"
-msgstr "Scheduler would start"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Scheduler:"
-msgstr "Scheduler:"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Scheduler: {name}"
-msgstr "Scheduler: {name}"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Scratching post base"
-msgstr "Scratching post base"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
@@ -15506,11 +15053,6 @@ msgstr "several colours"
 msgid "Shade"
 msgstr "Shade"
 
-#: src/features/settings/system/HealthSection.tsx
-msgid "shadow"
-msgstr "shadow"
-
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Shadow"
 msgstr "Shadow"
@@ -15519,10 +15061,6 @@ msgstr "Shadow"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Shadow mode: starts nothing"
 msgstr "Shadow mode: starts nothing"
-
-#: src/features/farm/ModeMark.tsx
-msgid "Shadow: the farm suggests a plate, a person starts it"
-msgstr "Shadow: the farm suggests a plate, a person starts it"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
@@ -15695,10 +15233,6 @@ msgstr "since {start} until lifted"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "since {time}"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "since {when}, {by}"
-msgstr "since {when}, {by}"
 
 #: src/features/condition/columns.tsx
 msgid "Since the printer’s first print, from its own history before the farm"
@@ -16013,10 +15547,6 @@ msgstr "Spool replaced on {0}"
 msgid "Spool replaced: {0} has a full spool now."
 msgstr "Spool replaced: {0} has a full spool now."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Spool timing first"
-msgstr "Spool timing first"
-
 #: src/features/scheduler/decisionText.tsx
 msgid "spool to confirm"
 msgstr "spool to confirm"
@@ -16259,7 +15789,6 @@ msgid "started by {who}, {startedAt}"
 msgstr "started by {who}, {startedAt}"
 
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/scheduler/ShadowComparison.tsx
 msgid "started elsewhere"
 msgstr "started elsewhere"
 
@@ -16290,10 +15819,6 @@ msgstr "Starting…"
 #: src/features/scheduler/scheduledStart.ts
 msgid "Starts at {at}"
 msgstr "Starts at {at}"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Starts at once:"
-msgstr "Starts at once:"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "starts by itself"
@@ -16368,14 +15893,6 @@ msgstr "Stays on until you change it"
 #: src/ui/StepStrip.tsx
 msgid "Step {number} of {total}: {0}"
 msgstr "Step {number} of {total}: {0}"
-
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Step by step"
-msgstr "Step by step"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Step by step (default)"
-msgstr "Step by step (default)"
 
 #: src/features/control/ControlTab.tsx
 msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
@@ -16507,14 +16024,6 @@ msgstr "Switch the scheduler"
 msgid "switch the scheduler between Auto and Shadow on the farm page"
 msgstr "switch the scheduler between Auto and Shadow on the farm page"
 
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Switch the scheduler to Auto?"
-msgstr "Switch the scheduler to Auto?"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Switch to Auto"
-msgstr "Switch to Auto"
-
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
 msgstr "Switched off here"
@@ -16567,11 +16076,6 @@ msgstr "Tags a printer must have"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
 msgstr "Take it off {0} and use it"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Take the cheapest plate that saves at least the threshold against the top-ranked one."
-msgstr "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 
 #: src/features/printer/SpoolHistory.tsx
 msgid "Taken from another printer"
@@ -17114,14 +16618,6 @@ msgstr "The farm page lists the groups in this order. Drag a group by its handle
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "The farm suggests plates and starts none."
-msgstr "The farm suggests plates and starts none."
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "The farm will heat beds and start the next plate by itself on every printer in Auto."
-msgstr "The farm will heat beds and start the next plate by itself on every printer in Auto."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "The farm’s bot asks to connect this chat to your account, {username}:"
@@ -17830,10 +17326,6 @@ msgstr "the plate prints with several tools, so the spools are picked in the sta
 msgid "the plate takes {grams} g"
 msgstr "the plate takes {grams} g"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "the plate that gets printed"
-msgstr "the plate that gets printed"
-
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate version cannot be printed"
 msgstr "the plate version cannot be printed"
@@ -18297,49 +17789,26 @@ msgid "the same spool is on"
 msgstr "the same spool is on"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/texts.ts
 msgid "The scheduler decides nothing. People start every print."
 msgstr "The scheduler decides nothing. People start every print."
-
-#: src/features/settings/texts.ts
-msgid "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
-msgstr "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
 
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "The scheduler decides when the current plate is cleared; until then the choice can change."
 msgstr "The scheduler decides when the current plate is cleared; until then the choice can change."
 
-#: src/features/scheduler/DecisionPanel.tsx
-msgid "The scheduler did not take that plate."
-msgstr "The scheduler did not take that plate."
-
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "The scheduler has nothing planned for this printer."
 msgstr "The scheduler has nothing planned for this printer."
-
-#: src/app/api.ts
-msgid "The scheduler is off, so it plans no next plate."
-msgstr "The scheduler is off, so it plans no next plate."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "The scheduler never reads it."
 
-#: src/features/settings/texts.ts
-msgid "The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free."
-msgstr "The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free."
-
 #: src/features/printer/SpoolCard.tsx
 msgid "The scheduler then assumes there is enough."
 msgstr "The scheduler then assumes there is enough."
-
-#: src/features/schedule/ExceptionsList.tsx
-msgid "The scheduler treats a runout with nobody there as a last resort."
-msgstr "The scheduler treats a runout with nobody there as a last resort."
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "The scheduler was not switched."
-msgstr "The scheduler was not switched."
 
 #: src/features/notifications/kinds.tsx
 msgid "The scheduler was switched"
@@ -18404,7 +17873,6 @@ msgid "The server did not accept the own settings. Check the fields."
 msgstr "The server did not accept the own settings. Check the fields."
 
 #: src/features/farm/farmChanges.ts
-#: src/features/farm/PlaceDialog.tsx
 msgid "The server did not accept the place. Check the fields."
 msgstr "The server did not accept the place. Check the fields."
 
@@ -18579,7 +18047,6 @@ msgid "The server did not save the role."
 msgstr "The server did not save the role."
 
 #: src/features/kiosk/KioskDialog.tsx
-#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "The server did not save the settings."
 msgstr "The server did not save the settings."
@@ -18947,10 +18414,6 @@ msgstr "The visit message lists the printers to clear. On, your chats also get �
 msgid "The visits, people and printers the space hears about."
 msgstr "The visits, people and printers the space hears about."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "The wait for a swap is idle time like any other."
-msgstr "The wait for a swap is idle time like any other."
-
 #: src/features/notifications/kinds.tsx
 msgid "the warning cleared"
 msgstr "the warning cleared"
@@ -19004,10 +18467,6 @@ msgstr "Then likely"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
 msgstr "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
-
-#: src/features/scheduler/LikelyNext.tsx
-msgid "then likely <0>{name}</0> until <1>{until}</1>"
-msgstr "then likely <0>{name}</0> until <1>{until}</1>"
 
 #: src/features/queues/QueuesView.tsx
 msgid "There are no queues yet."
@@ -19252,10 +18711,6 @@ msgstr "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes w
 msgid "This is a sliced file without its models. Save the project in the slicer (File, Save project) and add that."
 msgstr "This is a sliced file without its models. Save the project in the slicer (File, Save project) and add that."
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "This is an illustration, not your queue. Once the scheduler places plates, the example runs on the queue of the printer that finishes next."
-msgstr "This is an illustration, not your queue. Once the scheduler places plates, the example runs on the queue of the printer that finishes next."
-
 #: src/app/api.ts
 msgid "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
 msgstr "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
@@ -19406,10 +18861,6 @@ msgid "This print's outcome is set. Change its rejects instead."
 msgstr "This print's outcome is set. Change its rejects instead."
 
 #: src/app/api.ts
-msgid "This printer cannot take that plate now."
-msgstr "This printer cannot take that plate now."
-
-#: src/app/api.ts
 msgid "This printer does not offer this command."
 msgstr "This printer does not offer this command."
 
@@ -19554,11 +19005,6 @@ msgstr "This week"
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
 msgstr "This works only from a signed-in browser, not with an API token."
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Threshold, min"
-msgstr "Threshold, min"
 
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
@@ -19750,10 +19196,6 @@ msgstr "Tool parameter"
 msgid "Tool T{0}"
 msgstr "Tool T{0}"
 
-#: src/features/settings/SwapTimeline.tsx
-msgid "top-ranked"
-msgstr "top-ranked"
-
 #: src/features/kiosk/texts.ts
 msgid "Touch screen"
 msgstr "Touch screen"
@@ -19931,14 +19373,6 @@ msgstr "Until morning"
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "until the next day"
-
-#: src/features/schedule/PersonPresence.tsx
-msgid "Until then the farm gives {name} plates that take attention, such as many small parts to pick off and sort."
-msgstr "Until then the farm gives {name} plates that take attention, such as many small parts to pick off and sort."
-
-#: src/features/schedule/QuickChange.tsx
-msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
-msgstr "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
 
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Until when are you staying today?"
@@ -20155,10 +19589,6 @@ msgstr "Use the farm’s value"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s visit tolerance"
 msgstr "Use the farm’s visit tolerance"
-
-#: src/features/settings/MySettings.tsx
-msgid "Use the farm’s worth of a visit"
-msgstr "Use the farm’s worth of a visit"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Use the model’s list again"
@@ -20483,10 +19913,6 @@ msgstr "waits for your start after"
 msgid "waits in Files that need attention"
 msgstr "waits in Files that need attention"
 
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "waits:"
-msgstr "waits:"
-
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits:"
@@ -20506,11 +19932,6 @@ msgstr "waits: 95% within {0}, longest {1}"
 msgid "Wake me when a print stops at night"
 msgstr "Wake me when a print stops at night"
 
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
-msgstr "Walk down the ranked plates; each step down has to save the threshold on its own."
-
 #: src/features/settings/Personalisation.tsx
 msgctxt "settings section"
 msgid "Walk-through"
@@ -20522,10 +19943,6 @@ msgstr "Walk-through"
 msgctxt "walk-through button"
 msgid "Walk-through"
 msgstr "Walk-through"
-
-#: src/features/settings/SwapTimeline.tsx
-msgid "Wand handles"
-msgstr "Wand handles"
 
 #: src/features/printer/lightColours.ts
 msgid "Warm white"
@@ -20541,10 +19958,6 @@ msgstr "Warmer"
 #: src/features/settings/texts.ts
 msgid "Warn the dispatchers"
 msgstr "Warn the dispatchers"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Warn the owner ahead by, h"
-msgstr "Warn the owner ahead by, h"
 
 #: src/features/condition/columns.tsx
 msgid "Warnings"
@@ -20583,17 +19996,9 @@ msgstr "Went offline"
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
 
-#: src/features/settings/texts.ts
-msgid "What a visit is worth (minutes of idle time)"
-msgstr "What a visit is worth (minutes of idle time)"
-
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
-
-#: src/features/settings/texts.ts
-msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
-msgstr "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
 
 #: src/features/printing/Recount.tsx
 msgid "What each print gets"
@@ -20631,10 +20036,6 @@ msgstr "What made the printer wait for a check"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "What the printer has: {own}"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
-msgstr "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
@@ -20713,11 +20114,6 @@ msgstr "When someone says “I’m going”, or starts clearing without saying s
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"
 msgstr "When the newest bed measurement ran"
-
-#: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "When the top plate is not the cheapest"
-msgstr "When the top plate is not the cheapest"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "When to go"
@@ -20868,10 +20264,6 @@ msgstr "Width x height and format, as Orca writes them. A format the manager can
 msgid "Width, mm"
 msgstr "Width, mm"
 
-#: src/features/settings/SwapSettingsFields.tsx
-msgid "With 15 min, a plate that would save 10 min leaves the reserved one in place. A deadline or a change in who is there skips this."
-msgstr "With 15 min, a plate that would save 10 min leaves the reserved one in place. A deadline or a change in who is there skips this."
-
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."
 msgstr "With exact filaments the material is theirs."
@@ -20935,10 +20327,6 @@ msgstr "Worst first"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"
 msgstr "would end"
-
-#: src/features/scheduler/ShadowComparison.tsx
-msgid "Would have waited"
-msgstr "Would have waited"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Write domain names separated by commas, each once, such as catfarm.example."
@@ -21020,10 +20408,6 @@ msgid "You are away until then: no visit reminders, and prints are planned to fi
 msgstr "You are away until then: no visit reminders, and prints are planned to finish before or after the break."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "You are busy."
-msgstr "You are busy."
-
-#: src/features/schedule/QuickChange.tsx
 msgid "You are dropping by at {time}."
 msgstr "You are dropping by at {time}."
 
@@ -21082,10 +20466,6 @@ msgstr "You do not have access to users and roles."
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
-
-#: src/features/schedule/QuickChange.tsx
-msgid "You have time until {time}."
-msgstr "You have time until {time}."
 
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"

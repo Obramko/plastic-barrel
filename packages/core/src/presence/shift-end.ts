@@ -1,4 +1,4 @@
-import type { Decision, SchedulerInput } from '../scheduler/model.ts';
+import type { SchedulerInput } from '../scheduler/model.ts';
 import { visitForecast } from '../visits/forecast.ts';
 import { windowsOf } from '../visits/visits.ts';
 import type { Presence } from './model.ts';
@@ -27,9 +27,6 @@ export interface EndChoice {
 export const MAX_END_CHOICES = 5;
 /** Choices are rounded up to this many minutes (spec 6.1). */
 const ROUND_MS = 5 * 60_000;
-
-/** Decides for an input; the engine's `decide` in the product, a stand-in in tests. */
-export type DecideFn = (input: SchedulerInput) => Decision[];
 
 /** The stretch the person is in now, if it has a flexible end. */
 function currentStretch(input: SchedulerInput, end: Pick<OpenEnd, 'userId' | 'locationId'>) {
@@ -88,51 +85,25 @@ export function withEnd(input: SchedulerInput, end: OpenEnd, until: Date): Sched
   return { ...input, presence };
 }
 
-/** Whether two decisions for one printer start different things (spec 4.1). */
-function differs(a: Decision, b: Decision): boolean {
-  if (a.kind !== b.kind) return true;
-  if (a.kind === 'start' && b.kind === 'start') return a.chosen.plateId !== b.chosen.plateId;
-  return false;
-}
-
-/**
- * The printers of the location whose decision changes with the answer (spec 4.1): decided once with
- * the person leaving at `E` (`early`, the decisions of the input as it is) and once with them staying
- * until their latest end.
- */
-export function endDependence(
-  input: SchedulerInput,
-  end: OpenEnd,
-  early: Decision[],
-  decideFn: DecideFn,
-): string[] {
-  const here = new Set(
-    input.printers.filter((p) => p.locationId === end.locationId).map((p) => p.id),
-  );
-  const late = new Map(
-    decideFn(withEnd(input, end, end.latestEnd)).map((decision) => [decision.printerId, decision]),
-  );
-  return early
-    .filter((decision) => here.has(decision.printerId))
-    .filter((decision) => {
-      const other = late.get(decision.printerId);
-      return other !== undefined && differs(decision, other);
-    })
-    .map((decision) => decision.printerId);
-}
+/** What the visit forecast takes besides the input: the print blocks in force and how they call. */
+export type EndForecastOptions = NonNullable<Parameters<typeof visitForecast>[1]>;
 
 const roundUp = (at: Date) => new Date(Math.ceil(at.getTime() / ROUND_MS) * ROUND_MS);
 
 /**
  * The times the question offers (spec 6.1 to 6.3, 6.5): `E` first, then the end of each visit's walk
- * in the plan where the person stays until their latest end, for the visits called after `E` and
- * done by the latest end, rounded up to 5 minutes. With more than `MAX_END_CHOICES`, `E` and the
- * last stay, and between them the visits that clear the most printers, the earlier on a tie. Empty
- * when no visit lies between `E` and the latest end.
+ * in the visit forecast where the person stays until their latest end, for the visits called after
+ * `E` and done by the latest end, rounded up to 5 minutes. With more than `MAX_END_CHOICES`, `E` and
+ * the last stay, and between them the visits that clear the most printers, the earlier on a tie.
+ * Empty when no visit lies between `E` and the latest end. No scheduler plans starts now, so the
+ * forecast clears the printers that print, pause or wait for a check (rethink stage 2).
  */
-export function endChoices(input: SchedulerInput, end: OpenEnd, decideFn: DecideFn): EndChoice[] {
-  const late = withEnd(input, end, end.latestEnd);
-  const forecast = visitForecast(late, decideFn(late));
+export function endChoices(
+  input: SchedulerInput,
+  end: OpenEnd,
+  options: EndForecastOptions = {},
+): EndChoice[] {
+  const forecast = visitForecast(withEnd(input, end, end.latestEnd), options);
   const visits =
     forecast.locations.find((location) => location.locationId === end.locationId)?.visits ?? [];
   const byTime = new Map<number, string[]>();
@@ -158,46 +129,37 @@ export function endChoices(input: SchedulerInput, end: OpenEnd, decideFn: Decide
   return [{ until: end.earliestEnd, printerIds: [] }, ...between, last];
 }
 
-/**
- * What the farm knows of the questions about the end of a shift (shift-end spec 4, 5): whose
- * question of the day is closed, and until when the farm waits for a person's answer.
- */
+/** Whose question about the end of today's shift is closed (shift-end spec 7.1, 7.3). */
 export interface ShiftEndGate {
   closed(userId: string, locationId: string, now: Date): boolean;
-  /** The end of the wait for the person's answer; null, or a time past, when the farm does not wait. */
-  waitsFor(userId: string, locationId: string, now: Date): Date | null;
 }
 
-/** An open end with what the active scheduler makes of it (shift-end spec 3, 4.1, 6). */
+/** An open end with the times its question offers (shift-end spec 3, 6). */
 export interface ShiftEndView extends OpenEnd {
-  /** The ready printers of the location whose decision depends on the answer. */
+  /** The printers of the visits the choices stand for: those the answer keeps someone for. */
   dependent: string[];
   /** The times the question offers; empty when there is nothing to offer (spec 6.5). */
   choices: EndChoice[];
-  /** Until when the dependent printers wait for the answer; null when they do not. */
-  waitsUntil: Date | null;
 }
 
 /**
- * The open ends of the input (spec 3), each with the printers whose decision changes with the
- * answer, the choices, and the wait the gate says is running. `early` are the decisions of the
- * input as it is, and `decideFn` decides for the input with another end: the active scheduler's.
+ * The open ends of the input (spec 3) whose question the gate has not closed, each with its choices
+ * and the printers those choices clear. Nobody waits for the answer: no decision depends on it while
+ * no scheduler decides (rethink stage 2).
  */
 export function shiftEndViews(
   input: SchedulerInput,
-  early: Decision[],
-  decideFn: DecideFn,
   gate: ShiftEndGate,
+  options: EndForecastOptions = {},
 ): ShiftEndView[] {
   const now = input.now;
   return openEnds(input, (userId, locationId) => gate.closed(userId, locationId, now)).map(
     (end) => {
-      const until = gate.waitsFor(end.userId, end.locationId, now);
+      const choices = endChoices(input, end, options);
       return {
         ...end,
-        dependent: endDependence(input, end, early, decideFn),
-        choices: endChoices(input, end, decideFn),
-        waitsUntil: until !== null && until > now ? until : null,
+        dependent: [...new Set(choices.flatMap((choice) => choice.printerIds))],
+        choices,
       };
     },
   );

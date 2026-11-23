@@ -2,7 +2,6 @@ import {
   ArrowUp,
   CheckmarkOutline,
   CircleDash,
-  EventSchedule,
   Locked,
   Play,
   Renew,
@@ -447,14 +446,10 @@ function StartPanel({
   onStartByHand: (plate: HandStart) => void;
 }) {
   const { t } = useLingui();
-  const api = useApi();
-  const queryClient = useQueryClient();
   const at = useAt();
   const ruleLines = useRuleLines();
   const plateName = usePlateName();
   const [confirming, setConfirming] = useState(false);
-  const [switching, setSwitching] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const shadow = decision.mode === 'shadow';
   const awaits =
     start.awaitsConfirmation && start.confirmation === null && !decision.likely && !shadow;
@@ -478,26 +473,6 @@ function StartPanel({
   ];
   const lines = better === null ? ruleLines(start, awaits) : [];
 
-  async function switchTo(plateId: string) {
-    setSwitching(plateId);
-    setProblem(null);
-    try {
-      const { data, error } = await api.PUT('/api/printers/{id}/next-plate', {
-        params: { path: { id: printer.id } },
-        body: { plateId },
-      });
-      if (data === undefined) {
-        setProblem(errorMessage(error) ?? t`The scheduler did not take that plate.`);
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
-    } catch {
-      setProblem(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setSwitching(null);
-    }
-  }
-
   function action({ plate, chosen, better }: Row): ReactNode {
     const name = plateName(plate.plateName);
     if (chosen && start.confirmation !== null) {
@@ -510,48 +485,19 @@ function StartPanel({
       );
     }
     if (decision.likely) {
-      if (chosen) return <span className="whitespace-nowrap text-muted">{t`goes next`}</span>;
-      // A plate scheduled now stays the printer's next one through the clear (Task 7.6a).
-      if (shadow || !rights.operate) return null;
-      return (
-        <Button
-          variant="plain"
-          aria-label={t`Schedule ${name}`}
-          isPending={switching === plate.plateId}
-          isDisabled={switching !== null && switching !== plate.plateId}
-          onPress={() => void switchTo(plate.plateId)}
-          className="w-full desk:w-auto"
-        >
-          <EventSchedule size={16} aria-hidden="true" />
-          {t({ message: 'Schedule', context: 'a button that sets a printer’s next plate' })}
-        </Button>
+      return chosen ? <span className="whitespace-nowrap text-muted">{t`goes next`}</span> : null;
+    }
+    if (!shadow && chosen) {
+      return awaits ? null : (
+        <span className="whitespace-nowrap text-muted">{t`starts by itself`}</span>
       );
     }
-    if (!shadow) {
-      if (chosen)
-        return awaits ? null : (
-          <span className="whitespace-nowrap text-muted">{t`starts by itself`}</span>
-        );
-      if (!rights.operate) return null;
-      return (
-        <Button
-          variant={better ? 'brass' : 'plain'}
-          aria-label={t`Print ${name}`}
-          isPending={switching === plate.plateId}
-          isDisabled={switching !== null && switching !== plate.plateId}
-          onPress={() => void switchTo(plate.plateId)}
-          className="w-full desk:w-auto"
-        >
-          <Play size={16} aria-hidden="true" />
-          {t`Print`}
-        </Button>
-      );
-    }
+    // Another plate starts by hand, as in shadow mode.
     const { versionId } = plate;
     if (!rights.print || versionId === null) return null;
     return (
       <Button
-        variant={chosen ? 'brass' : 'plain'}
+        variant={chosen || better ? 'brass' : 'plain'}
         aria-label={t`Print ${name}`}
         onPress={() => onStartByHand({ versionId, orderId: plate.orderId })}
         className="w-full desk:w-auto"
@@ -595,7 +541,6 @@ function StartPanel({
       {(start.passedOver.length > 0 || start.skipped.length > 0) && (
         <CandidateTable rows={rows} start={start} action={action} />
       )}
-      {problem !== null && <Alert tone="error">{problem}</Alert>}
       {lines.length > 0 && (
         <ul className="m-0 flex max-w-prose list-none flex-col gap-1.5 p-0 text-muted">
           {lines.map((line) => (

@@ -144,19 +144,6 @@ describe('plate routes', () => {
     expect(deleted.json().code).toBe('plate_has_versions');
   });
 
-  it('sets the hassle level with catalog.manage and refuses one it does not know', async () => {
-    const url = `/api/plates/${seeded.plates.clips}`;
-    expect((await send('GET', url, admin)).json().hassle).toBe('normal');
-    expect((await send('PATCH', url, operator, { hassle: 'hassle' })).statusCode).toBe(403);
-    expect((await send('PATCH', url, admin, { hassle: 'frantic' })).statusCode).toBe(400);
-    const changed = await send('PATCH', url, admin, { hassle: 'hassle' });
-    expect(changed.json()).toMatchObject({ hassle: 'hassle' });
-    const catalog = await send('GET', '/api/scheduler/catalog', admin);
-    expect(
-      catalog.json().plates.find((plate: { id: string }) => plate.id === seeded.plates.clips),
-    ).toMatchObject({ hassle: 'hassle' });
-  });
-
   it('changing the printer profile answers 409 material_mismatch for a clash', async () => {
     const model = await t.models.createModel({
       vendor: 'Whisker Works',

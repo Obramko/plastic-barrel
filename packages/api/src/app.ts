@@ -7,7 +7,6 @@ import {
   type Clock,
   ConfigBackups,
   callSafely,
-  type DecisionLog,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -18,10 +17,8 @@ import {
   nozzleHeat,
   PRINTER_SETTING_KEYS,
   queuedVersions,
-  type ReservationStore,
   readyEntriesOf,
   type Scheduler,
-  type SchedulerLoop,
   type ShiftResolver,
   timerScheduler,
   zoneOf,
@@ -69,7 +66,6 @@ import {
   type QueueRepository,
   type QuietHoursRepository,
   type ScheduleRepository,
-  type SchedulerDecisionLogRepository,
   type SchedulerModeChangeRepository,
   type SettingsRepository,
   type ShiftEndQuestionRepository,
@@ -87,16 +83,15 @@ import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
-import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
+import { CatalogInputSource } from './catalog-input.ts';
 import {
   type AccessTokenMinter,
   GoogleChatCredentials,
   googleTokenMinter,
 } from './channel-credentials.ts';
 import { PlateClearing } from './clearing.ts';
-import { tapDebugLog, trackDispatchJobs } from './debug-taps.ts';
+import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
-import { DispatchJobs } from './dispatch-jobs.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
@@ -104,7 +99,7 @@ import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
-import { DecisionRunStats, readHealth, watchLoopDelay } from './health.ts';
+import { readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { HistoryImport } from './history-import.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
@@ -188,8 +183,7 @@ import { quietHoursRoutes } from './routes/quiet-hours.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
-import { decisionsAfterClear, schedulerRoutes } from './routes/scheduler.ts';
-import { schedulerDecisionLogRoutes } from './routes/scheduler-decision-log.ts';
+import { schedulerRoutes } from './routes/scheduler.ts';
 import { schedulerModeRoutes } from './routes/scheduler-mode.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
@@ -216,12 +210,12 @@ import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
 import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
-import { createSchedulerLoop } from './scheduler-loop.ts';
 import { SchedulerModeSwitch } from './scheduler-mode.ts';
 import { compileOnFirstUse } from './schema-compilers.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
+import { ShiftEndFeed } from './shift-end-feed.ts';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
 import { loadSlicerPlugin, type SlicerPlugin } from './slicer-plugin.ts';
 import { SpoolHistoryFill } from './spool-history-fill.ts';
@@ -295,12 +289,8 @@ export interface AppDeps {
   /** The farm's external services: its one Spoolman (M2a plan R2). */
   externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
-  /** The scheduler's reservations (M3 plan Task 7.2). */
-  reservations: ReservationStore;
   /** Every change of the scheduler's mode (scheduler switch spec 7.1). */
   schedulerModeChanges: SchedulerModeChangeRepository;
-  /** The scheduler's decision log (M3 plan Task 7.3). */
-  decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list' | 'picks'>;
   schedules: ScheduleRepository;
   /** The questions until when a person on site stays (shift-end spec 11.2). */
   shiftEndQuestions: ShiftEndQuestionRepository;
@@ -401,12 +391,8 @@ export interface AppDeps {
    * default, and the web interface cannot change it.
    */
   allowPublicLightAddresses?: boolean;
-  /** Called with the scheduler's loop once it runs, for tests that poke it directly. */
-  onSchedulerLoop?: (loop: SchedulerLoop) => void;
   /** Called with the questions until when once they run, for tests that feed them directly. */
   onShiftEnds?: (questions: ShiftEndQuestions) => void;
-  /** Called with the scheduler's dispatch jobs once they exist, for tests. */
-  onDispatchJobs?: (jobs: DispatchJobs) => void;
   /** Called with the light service once it runs, for tests that drive it directly. */
   onLights?: (lights: LightService) => void;
   /** A driver for WLED over HTTP; the real one, with the network limits, by default. */
@@ -820,7 +806,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const onHookError = (error: unknown, tap: string) =>
     app.log.error({ err: error, tap }, 'hook failed');
-  const debugTaps = tapDebugLog({ hooks: deps.hooks, debug: logBook });
+  tapDebugLog({ hooks: deps.hooks, debug: logBook });
   const printerEvents = new PrinterEventStats({ clock: deps.clock });
   deps.farm.setEventObserver((timing) => printerEvents.record(timing));
   deps.hooks.printerRemoved.tapPromise('printer-events', async ({ id }) =>
@@ -849,7 +835,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     catalog: catalogInput,
     power,
     blocks,
-    onHookError,
   });
   const presenceInputs = schedulerInputs.presence;
   app.addHook('onClose', async () => schedulerInputs.close());
@@ -1086,7 +1071,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     bookStore: deps.bookStore,
     onHookError,
   });
-  catalogInputRoutes(app, { source: catalogInput });
   // Turning stock on lets open batches take free stock at once (plan R33).
   let stockFeature = effectiveSettings(await settings.farm(), {}).stockFeature;
   settings.onChange((change) => {
@@ -1149,17 +1133,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     log: app.log,
   });
   quietHoursRoutes(app, { ...deps, quiet });
-  // The loop starts later; until then a switch has no run to wait for.
-  let syncScheduler: (() => Promise<void>) | null = null;
   const schedulerMode = new SchedulerModeSwitch({
     settings,
     changes: deps.schedulerModeChanges,
     farm: deps.farm,
     accounts: deps.accounts,
     clock: deps.clock,
-    syncLoop: async () => {
-      await syncScheduler?.();
-    },
     onError: (error) => app.log.error({ err: error }, 'A scheduler mode change failed to tell'),
   });
   settingsRoutes(app, { settings, schedulerMode });
@@ -1303,17 +1282,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   servicePaths = (printerId) => serviceFiles.paths(printerId);
   ownFile = (printerId, path) => serviceFiles.ownFile(printerId, path);
   deps.onServiceFiles?.(serviceFiles);
-  // The scheduler's loop starts after the routes that read it; a plate clear answers with its decision.
-  let schedulerLoop: SchedulerLoop | null = null;
-  printerRoutes(app, {
-    ...deps,
-    blocks,
-    clearing,
-    afterClear: (cleared) =>
-      schedulerLoop === null
-        ? Promise.resolve([])
-        : decisionsAfterClear(schedulerLoop, deps, cleared),
-  });
+  printerRoutes(app, { ...deps, blocks, clearing });
   channelClearRoutes(app, { ...deps, clearing, settings });
   channelRecordRoutes(app, deps);
   await startDeliveryLog(app, deps, settings);
@@ -1395,17 +1364,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await runoutReplacements.whenIdle();
     heat.stop();
   });
-  schedulerDecisionLogRoutes(app, deps);
-  const dispatchJobs = new DispatchJobs({
-    ...deps,
-    printStarts,
-    dispatcher,
-    blocks: blocks.schedule,
-    onError: (error) => app.log.error({ err: error }, 'A scheduled start failed'),
-  });
-  deps.onDispatchJobs?.(dispatchJobs);
-  const trackedJobs = trackDispatchJobs(dispatchJobs, logBook);
-  app.addHook('onClose', async () => dispatchJobs.close());
   const shiftEnds = new ShiftEndQuestions({
     questions: deps.shiftEndQuestions,
     clock: deps.clock,
@@ -1421,40 +1379,34 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       );
       await announcePresence({ hooks: deps.hooks, log: app.log }, locationId, change);
     },
-    poke: () => void schedulerLoop?.poke({ kind: 'shift_end_wait' }),
     timers: deps.lightSchedule ?? timerScheduler,
     onError: (error) => app.log.error({ err: error }, 'A question about the end of a shift failed'),
   });
-  app.addHook('onClose', async () => shiftEnds.close());
+  // The open ends come from presence and the visit forecast; no scheduler decides on them.
+  const shiftEndFeed = new ShiftEndFeed({
+    hooks: deps.hooks,
+    input: () => schedulerInputs.visitInput(),
+    visitOptions: async () => ({
+      blocks: blocks.inForce(),
+      blockedPrintsCall: effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
+    }),
+    questions: shiftEnds,
+    timers: deps.lightSchedule ?? timerScheduler,
+    onError: (error) => app.log.error({ err: error }, 'Finding the open ends of shifts failed'),
+  });
+  app.addHook('onClose', async () => {
+    await shiftEndFeed.stop();
+    shiftEnds.close();
+  });
   await shiftEnds.start();
+  shiftEndFeed.start();
   deps.onShiftEnds?.(shiftEnds);
   shiftEndQuestionRoutes(app, { ...deps, settings, shiftEnds });
-  const scheduler = await createSchedulerLoop({
-    shiftEnds,
-    farm: deps.farm,
-    hooks: deps.hooks,
-    clock: deps.clock,
-    settings,
-    schedulerInputs,
-    reservations: deps.reservations,
-    decisionLog: deps.decisionLog,
-    blocks,
-    jobs: trackedJobs,
-    onError: (error) => app.log.error({ err: error }, 'A scheduler decision run failed'),
-    onRefused: (printerId, reason) =>
-      app.log.info({ printerId, reason }, 'A printer confirmed a start; nothing waited there'),
+  // No scheduler reserves starts now: a confirmation at a printer finds nothing waiting there.
+  deps.hooks.startConfirmedAtPrinter.tapPromise('scheduler', async ({ printerId }) => {
+    app.log.info({ printerId }, 'A printer confirmed a start; nothing waited there');
   });
-  app.addHook('onClose', scheduler.close);
-  const decisionRuns = new DecisionRunStats({ clock: deps.clock });
-  scheduler.loop.onRun((run) => {
-    decisionRuns.record(run);
-    debugTaps.decisionRun(run);
-  });
-  await scheduler.loop.start();
-  schedulerLoop = scheduler.loop;
-  syncScheduler = scheduler.syncMode;
-  schedulerRoutes(app, { ...deps, loop: scheduler.loop });
-  deps.onSchedulerLoop?.(scheduler.loop);
+  schedulerRoutes(app, { ...deps, mode: () => schedulerMode.mode() });
   const events = await registerEvents(app, {
     ...deps,
     settings,
@@ -1463,11 +1415,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     notificationChanges,
     accountChanges,
     blocks,
-    schedulerLoop: scheduler.loop,
     schedulerMode,
     debug: logBook,
   });
-  const loop = scheduler.loop;
   systemRoutes(app, {
     ...deps,
     logBook,
@@ -1487,8 +1437,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         printers: () => deps.farm.views(),
         queuedEvents: (id) => deps.farm.queuedEvents(id),
         events: printerEvents,
-        scheduler: { mode: () => loop.mode(), waiting: () => loop.waiting(), runs: decisionRuns },
-        dispatchJobs: () => trackedJobs.running(),
         notifications: async () => {
           const counts = await deps.notifications.counts(
             new Date(deps.clock.now().getTime() - 3_600_000),

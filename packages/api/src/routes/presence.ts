@@ -9,7 +9,12 @@ import type {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
-import { announcePresence, presenceAndFreeAt, presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
+import {
+  announcePresence,
+  presenceAndBreaksAt,
+  presenceAt,
+  WORKED_WITHIN_MS,
+} from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
@@ -38,8 +43,6 @@ const Kind = Type.Union(
     Type.Literal('leave_at'),
     Type.Literal('not_coming'),
     Type.Literal('coming'),
-    Type.Literal('free'),
-    Type.Literal('busy'),
   ],
   { description: 'What is said; the fields it takes are listed with the route.' },
 );
@@ -113,8 +116,6 @@ function shapeError(body: ChangeInput): string | null {
     leave_at: ['at'],
     not_coming: ['from', 'to'],
     coming: ['from', 'to'],
-    free: ['from', 'to'],
-    busy: ['at'],
   };
   const wanted = takes[body.kind];
   if (given.length !== wanted.length || !wanted.every((key) => given.includes(key))) {
@@ -157,16 +158,6 @@ function changeOf(body: ChangeInput, userId: string | null): PresenceChange {
         from: new Date(body.from ?? ''),
         to: new Date(body.to ?? ''),
       };
-    case 'free':
-      return {
-        ...base,
-        kind: 'free',
-        userId: userId ?? '',
-        from: new Date(body.from ?? ''),
-        to: new Date(body.to ?? ''),
-      };
-    case 'busy':
-      return { ...base, kind: 'busy', userId: userId ?? '', at: new Date(body.at ?? '') };
     case 'not_coming':
       return {
         ...base,
@@ -303,7 +294,7 @@ export function presenceRoutes(
     async (request, reply) => {
       const span = await spanOf(request.query, reply);
       if ('refused' in span) return span.refused;
-      return (await presenceAndFreeAt(deps, span.location, span.from, span.to)).breaks;
+      return (await presenceAndBreaksAt(deps, span.location, span.from, span.to)).breaks;
     },
   );
 
@@ -355,10 +346,7 @@ export function presenceRoutes(
         description:
           'Announces a change of presence and records who said it. `stay_until` takes `until`, ' +
           '`leave_at` takes `at`, `not_coming` and `coming` take `from` and `to` (ISO 8601). A ' +
-          '`coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. `free` ' +
-          '("I have time until 14:00", `from` and `to`) and `busy` (from `at` on) do not change ' +
-          'presence: they tell the scheduler whether the person has time for hassle plates ' +
-          '(scheduler spec 17.4); without them a person is busy. Without ' +
+          '`coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. Without ' +
           '`userId` the change is yours (`printers.operate`); another person’s needs ' +
           '`presence.report` and counts exactly as if they had said it. `userId: null` (the ' +
           'staffed hours, `not_coming` only) needs `presence.manage`. ' +

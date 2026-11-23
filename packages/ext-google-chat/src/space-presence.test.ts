@@ -222,23 +222,17 @@ describe('presence buttons in a space', () => {
     });
   });
 
-  it('More… holds Dropping by…, Have time until… and Busy', async () => {
+  it('More… holds Dropping by…', async () => {
     const more = await press(GINGER, 'dp:more', { type: 'REQUEST_DIALOG' });
     const buttons = buttonsOf(widgetsOf(more.answer));
     expect(buttons.map((button) => [button.text, dataOf(button)])).toEqual([
       ['Dropping by…', 'dp:dropby'],
-      ['Have time until…', 'dp:free'],
-      ['Busy', 'dp:busy'],
     ]);
     const dropby = await press(GINGER, 'dp:dropby', { type: 'SUBMIT_DIALOG' });
     expect(dataOf(buttonsOf(widgetsOf(dropby.answer))[0])).toBe('dps:dropby');
     const coming = await press(GINGER, 'dps:dropby', { inputs: { time: '18:00-18:30' } });
     expect(coming.answer?.actionResponse?.dialogAction).toMatchObject({
       actionStatus: { userFacingMessage: 'Noted: you drop by from 18:00 to 18:30.' },
-    });
-    const busy = await press(GINGER, 'dp:busy', { type: 'SUBMIT_DIALOG' });
-    expect(busy.answer?.actionResponse?.dialogAction).toMatchObject({
-      actionStatus: { userFacingMessage: 'Noted: you are busy.' },
     });
   });
 

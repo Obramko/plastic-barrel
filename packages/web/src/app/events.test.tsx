@@ -262,7 +262,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(SCHEDULER_DECISIONS_KEY, { mode: 'on', decisions: [] });
     mountHook();
     act(() => sockets[0]?.open());
-    const state = { mode: 'shadow', changedAt: '2026-11-16T19:30:00.000Z', changedBy: 'tiger' };
+    const state = { mode: 'off', changedAt: '2026-11-16T19:30:00.000Z', changedBy: 'tiger' };
     act(() => sockets[0]?.send({ type: 'scheduler_mode', state }));
     expect(queryClient.getQueryData(SCHEDULER_MODE_KEY)).toEqual(state);
     expect(queryClient.getQueryState(SCHEDULER_DECISIONS_KEY)?.isInvalidated).toBe(true);

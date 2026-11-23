@@ -45,8 +45,6 @@ export const ERROR_CODES = [
   'stale_clear',
   // The scheduler
   'nothing_to_confirm',
-  'scheduler_off',
-  'plate_not_possible',
   'reject_above_yield',
   'reject_below_skipped',
   'repeat_needs_check',
@@ -105,7 +103,6 @@ export const ERROR_CODES = [
   // Schedules
   'exception_not_found',
   'break_ends_before_start',
-  'free_hours_end_before_start',
   'latest_end_out_of_order',
   'question_not_found',
   // Print blocks

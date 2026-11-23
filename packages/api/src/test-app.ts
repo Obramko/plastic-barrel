@@ -11,7 +11,6 @@ import {
   FarmRuntime,
   type LightDriver,
   type LightService,
-  type SchedulerLoop,
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
@@ -58,9 +57,7 @@ import {
   ProductRepository,
   QueueRepository,
   QuietHoursRepository,
-  ReservationRepository,
   ScheduleRepository,
-  SchedulerDecisionLogRepository,
   SchedulerModeChangeRepository,
   SettingsRepository,
   ShiftEndQuestionRepository,
@@ -85,7 +82,6 @@ import { FarmBackups } from './backup/farm-backups.ts';
 import type { RestoreOutcome } from './backup/pending-restore.ts';
 import type { AccessTokenMinter } from './channel-credentials.ts';
 import type { PlateClearing } from './clearing.ts';
-import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
 import type { OneOffStarts } from './one-off-start.ts';
@@ -168,18 +164,14 @@ export interface TestApp {
   /** The running service files, to bring a printer's files up to date as a reconnect does. */
   readonly serviceFiles: ServiceFiles;
   readonly reconciler: Reconciler;
-  /** The running scheduler loop, to poke it and wait for its decision run. */
-  readonly schedulerLoop: SchedulerLoop;
   /** The questions until when, to feed them decision runs directly. */
   readonly shiftEnds: ShiftEndQuestions;
-  readonly dispatchJobs: DispatchJobs;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
   printBlocks: PrintBlockRepository;
-  reservations: ReservationRepository;
   shiftEndQuestions: ShiftEndQuestionRepository;
-  decisionLog: SchedulerDecisionLogRepository;
+  schedulerModeChanges: SchedulerModeChangeRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -301,9 +293,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
-  let schedulerLoop: SchedulerLoop | null = null;
   let shiftEnds: ShiftEndQuestions | null = null;
-  let dispatchJobs: DispatchJobs | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
   let oneOffStarts: OneOffStarts | null = null;
@@ -311,9 +301,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let reconciler: Reconciler | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
-  const reservations = new ReservationRepository(database.db);
   const shiftEndQuestions = new ShiftEndQuestionRepository(database.db);
-  const decisionLog = new SchedulerDecisionLogRepository(database.db);
   const channelRecord = new ChannelMessageRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
@@ -416,21 +404,13 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onLights: (service) => {
       lightService = service;
     },
-    onSchedulerLoop: (loop) => {
-      schedulerLoop = loop;
-    },
     onShiftEnds: (questions) => {
       shiftEnds = questions;
-    },
-    onDispatchJobs: (jobs) => {
-      dispatchJobs = jobs;
     },
     allowPublicLightAddresses: options.allowPublicLightAddresses ?? false,
     wledDriver: options.wledDriver ?? (() => offlineWled),
     printBlocks,
-    reservations,
     shiftEndQuestions,
-    decisionLog,
     schedulerModeChanges,
     channelRecord,
     schedules,
@@ -543,26 +523,17 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       if (printStarts === null) throw new Error('The print starts have not started');
       return printStarts;
     },
-    get schedulerLoop(): SchedulerLoop {
-      if (schedulerLoop === null) throw new Error('The scheduler loop has not started');
-      return schedulerLoop;
-    },
     get shiftEnds(): ShiftEndQuestions {
       if (shiftEnds === null) throw new Error('The questions until when have not started');
       return shiftEnds;
-    },
-    get dispatchJobs(): DispatchJobs {
-      if (dispatchJobs === null) throw new Error('The dispatch jobs have not started');
-      return dispatchJobs;
     },
     get lightService(): LightService {
       if (lightService === null) throw new Error('The light service has not started');
       return lightService;
     },
     printBlocks,
-    reservations,
     shiftEndQuestions,
-    decisionLog,
+    schedulerModeChanges,
     schedules,
     models,
     files: storage.files,

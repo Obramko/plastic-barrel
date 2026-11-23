@@ -623,46 +623,6 @@ describe('event stream', () => {
     socket.close();
   });
 
-  it('sends the scheduler mode when someone switches it (scheduler switch spec 5.8)', async () => {
-    const modes = (messages: unknown[]) =>
-      messages.filter((m) => (m as { type: string }).type === 'scheduler_mode') as Array<{
-        state: { mode: string; changedBy: string | null };
-      }>;
-    const { socket, messages } = await open({
-      cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
-    });
-    await settle();
-    expect(modes(messages)).toEqual([]);
-    await t.createUser('kit-admin', 'boss-boss', ['admin']);
-    const saved = await t.app.inject({
-      method: 'PUT',
-      url: '/api/settings/farm',
-      cookies: { pb_session: await t.login('kit-admin', 'boss-boss') },
-      payload: { schedulerMode: 'shadow' },
-    });
-    expect(saved.statusCode).toBe(200);
-    await waitFor(() => modes(messages).length === 1, 'the mode from the settings');
-    expect(modes(messages)[0]?.state).toMatchObject({ mode: 'shadow', changedBy: 'kit-admin' });
-    const tiger = await t.login('tiger', 'roar-roar');
-    const switched = await t.app.inject({
-      method: 'PUT',
-      url: '/api/scheduler/mode',
-      cookies: { pb_session: tiger },
-      payload: { mode: 'on' },
-    });
-    expect(switched.statusCode).toBe(200);
-    await waitFor(() => modes(messages).length === 2, 'the new mode');
-    expect(modes(messages)[1]?.state).toMatchObject({ mode: 'on', changedBy: 'tiger' });
-    await t.app.inject({
-      method: 'PUT',
-      url: '/api/scheduler/mode',
-      cookies: { pb_session: tiger },
-      payload: { mode: 'shadow' },
-    });
-    await waitFor(() => modes(messages).length === 3, 'the mode back');
-    socket.close();
-  });
-
   it('sends no hold to a token without printers.view', async () => {
     const cookie = await t.login('tiger', 'roar-roar');
     const created = await t.app.inject({

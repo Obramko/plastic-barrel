@@ -87,9 +87,9 @@ function clockTime(at: Date, zone: string): string {
 /**
  * The presence buttons of a space's day thread (Google spec 8.3). Each acts for the person who
  * pressed it, through their own direct message (`?actor=`), with the same core route as the
- * commands `/staying`, `/coming`, `/break`, `/leaving`, `/skip`, `/dropby`, `/free` and `/busy`.
- * A button that needs a time opens a dialog with a few times and a field for another; **More…**
- * opens one with **Dropping by…**, **Have time until…** and **Busy**. When the space follows the
+ * commands `/staying`, `/coming`, `/break`, `/leaving`, `/skip` and `/dropby`. A button that needs
+ * a time opens a dialog with a few times and a field for another; **More…** opens one with
+ * **Dropping by…**. When the space follows the
  * whole farm and the farm has several locations, the dialog also asks which one.
  */
 export class SpacePresence {
@@ -129,14 +129,14 @@ export class SpacePresence {
       const typed = formValue(event, TIME)?.trim() ?? '';
       const chosen = formValue(event, CHOICE) ?? '';
       const words = typed !== '' ? presenceWords(typed) : chosen.split(' ').filter(Boolean);
-      if (words.length === 0 && kind !== 'busy' && kind !== 'leaving' && kind !== 'skip') {
+      if (words.length === 0 && kind !== 'leaving' && kind !== 'skip') {
         return { answer: closeDialog(texts.typePrompt(kind), 'INVALID_ARGUMENT') };
       }
       const note = await this.#act(space, sender, kind, wordsFor(kind, words), location, places);
       return { answer: closeDialog(note.text, note.ok ? 'OK' : 'INVALID_ARGUMENT') };
     }
     if (kind === 'more') return { answer: this.#moreDialog(sender.language, fixed === null) };
-    const asks = mode === 'l' || !['leaving', 'skip', 'busy'].includes(kind);
+    const asks = mode === 'l' || !['leaving', 'skip'].includes(kind);
     if (asks || fixed === null) {
       return { answer: await this.#dialog(sender, kind, fixed, places) };
     }
@@ -224,11 +224,7 @@ export class SpacePresence {
           widgets: [
             {
               buttonList: {
-                buttons: [
-                  button(texts.dropbyButton, 'dropby'),
-                  button(texts.freeButton, 'free'),
-                  button(texts.busyButton, 'busy'),
-                ],
+                buttons: [button(texts.dropbyButton, 'dropby')],
               },
             },
           ],
@@ -255,8 +251,6 @@ export class SpacePresence {
       leaving: day.leavingButton,
       skip: day.skipButton,
       dropby: day.dropbyButton,
-      free: day.freeButton,
-      busy: day.busyButton,
     };
     const widgets: CardWidget[] = [];
     if (fixed === null) {
@@ -287,7 +281,7 @@ export class SpacePresence {
         },
       });
     }
-    if (kind !== 'skip' && kind !== 'busy') {
+    if (kind !== 'skip') {
       widgets.push({
         textInput: {
           name: TIME,
@@ -332,11 +326,6 @@ export class SpacePresence {
           { label: texts.optionFor30, words: [later(30)] },
           { label: texts.optionFor60, words: [later(60)] },
         ];
-      case 'free':
-        return [
-          { label: texts.optionFor60, words: [later(60)] },
-          { label: texts.optionFor120, words: [later(120)] },
-        ];
       case 'leaving':
         return [
           { label: texts.optionNow, words: ['now'] },
@@ -351,8 +340,6 @@ export class SpacePresence {
       case 'coming':
       case 'dropby':
         return fixed === null ? [] : this.#hours(sender, fixed, zone);
-      case 'busy':
-        return [];
     }
   }
 
@@ -388,7 +375,7 @@ export class SpacePresence {
   }
 }
 
-/** The words a command takes when the button says them: leaving now, not coming today, busy. */
+/** The words a command takes when the button says them: leaving now, not coming today. */
 function wordsFor(kind: PresenceCommand, words: string[]): string[] {
   if (words.length > 0) return words;
   if (kind === 'leaving') return ['now'];

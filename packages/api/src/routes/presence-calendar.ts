@@ -16,18 +16,10 @@ import type {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { type PresenceStretch, presenceAndFreeAt, WORKED_WITHIN_MS } from '../presence.ts';
+import { type PresenceStretch, presenceAndBreaksAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
-import {
-  Breaks,
-  FreeHours,
-  isRealDate,
-  LocalDate,
-  PersonStretch,
-  SetBySchema,
-  Stretch,
-} from './schedules.ts';
+import { Breaks, isRealDate, LocalDate, PersonStretch, SetBySchema, Stretch } from './schedules.ts';
 
 /** The longest span one read gives: six weeks, a month grid. */
 const MAX_DAYS = 42;
@@ -131,14 +123,12 @@ const CalendarSchema = Type.Object({
       }),
       hours: Type.Array(Stretch, { description: 'The location’s staffed hours.' }),
       hoursBreaks: Breaks,
-      hoursFree: FreeHours,
       people: Type.Array(
         Type.Object({
           userId: Type.String({ format: 'uuid' }),
           username: Type.String(),
           weekly: Type.Array(PersonStretch),
           breaks: Breaks,
-          freeHours: FreeHours,
         }),
         {
           description:
@@ -301,21 +291,24 @@ export function presenceCalendarRoutes(
                 username: user.username,
                 weekly: week.weekly,
                 breaks: week.breaks,
-                freeHours: week.freeHours,
               };
             }),
           );
           people.sort((a, b) => a.username.localeCompare(b.username));
           const spanStart = localToInstant(from, '00:00', zone);
           const spanEnd = localToInstant(addDays(to, 1), '00:00', zone);
-          const { stretches, breaks } = await presenceAndFreeAt(deps, location, spanStart, spanEnd);
+          const { stretches, breaks } = await presenceAndBreaksAt(
+            deps,
+            location,
+            spanStart,
+            spanEnd,
+          );
           return {
             locationId: location.id,
             name: location.name,
             timeZone: zone,
             hours: hours.weekly,
             hoursBreaks: hours.breaks,
-            hoursFree: hours.freeHours,
             people,
             days: dates.map((date) => {
               const start = localToInstant(date, '00:00', zone);

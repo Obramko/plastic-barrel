@@ -16,7 +16,6 @@ import {
 } from '../../app/ownSettings.ts';
 import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
-import { swapChanges, swapInherited, swapValues } from '../../app/swapSettings.ts';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { controlQuery, macroCandidatesQuery } from '../control/queries.ts';
@@ -32,7 +31,6 @@ import {
   useFarmLanguage,
 } from '../settings/ServiceFilesSettings.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
-import { SwapSettingsGroup } from '../settings/SwapSettingsFields.tsx';
 import { PrinterPathLine } from './PrinterPathLine.tsx';
 
 /** The sections of the printer settings page that show a part of the own settings. */
@@ -56,15 +54,10 @@ function OwnSettingsForm({
   const language = useFarmLanguage();
   const stored = ownValues(levels, 'printer');
   const [draft, setDraft] = useState(stored);
-  // How the scheduler chooses the plate goes by where the printer stands, not by what it is.
-  const storedSwap = swapValues(levels, 'printer');
-  const [swap, setSwap] = useState(storedSwap);
   const [state, setState] = useState<SaveState>('idle');
-  const changes = { ...ownChanges(draft, stored), ...swapChanges(swap, storedSwap) };
+  const changes = ownChanges(draft, stored);
   // What a printer follows while a field is empty: its profile's value, else its model's, else the farm's.
   const inherited = inheritedValues(levels, 'printer');
-  // The plate choice follows the printer's place, else its location, else the farm.
-  const swapFollows = swapInherited(levels, 'printer');
   const change = (values: OwnValues) => {
     setDraft(values);
     setState('idle');
@@ -82,7 +75,6 @@ function OwnSettingsForm({
       if (data === undefined) return { ok: false, error: errorMessage(error) };
       queryClient.setQueryData(printerSettingsKey(printerId), data);
       setDraft(ownValues(data, 'printer'));
-      setSwap(swapValues(data, 'printer'));
       return { ok: true };
     });
     setState(result);
@@ -98,15 +90,6 @@ function OwnSettingsForm({
       onSave={save}
     >
       <div data-section="scheduler" hidden={part !== 'scheduler'} className="flex flex-col gap-6">
-        <SwapSettingsGroup
-          level="printer"
-          values={swap}
-          inherited={swapFollows}
-          onChange={(key, value) => {
-            setSwap((previous) => ({ ...previous, [key]: value }));
-            setState('idle');
-          }}
-        />
         <FieldGroup
           legend={t`Print start`}
           description={t`An empty field follows the printer’s profile, then its model, then the farm.`}
@@ -263,10 +246,9 @@ function PrinterLights({
 }
 
 /**
- * The printer's own cooling time, offline delay, bed level check and scheduler settings
+ * The printer's own cooling time, offline delay, bed level check and print start settings
  * (`PUT /api/printers/{id}/settings`); an empty field uses its profile's value, else its model's,
- * else the farm's (spec 9.4b), and for choosing the plate its place's, else its location's, else the
- * farm's (ADR 0013).
+ * else the farm's (spec 9.4b).
  */
 export function PrinterOwnSettings({
   printerId,

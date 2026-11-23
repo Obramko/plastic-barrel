@@ -180,7 +180,6 @@ describe('settlePrinter', () => {
     'clearing_hold_ended',
     'catalog_rate_limited',
     'print_block_set',
-    'deadline_at_risk',
   ] as const)('never closes %s by itself', (kind) => {
     expect(
       settlePrinter([notification(kind)], {

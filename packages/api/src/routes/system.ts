@@ -85,22 +85,6 @@ const HealthBody = Type.Object({
     { description: 'Each printer’s event stream; waits cover the last 5 minutes.' },
   ),
   queues: Type.Object({
-    scheduler: Type.Object({
-      mode: Type.String(),
-      waiting: Type.Integer({ minimum: 0, description: 'Events waiting for the next run.' }),
-      lastRun: Type.Union([
-        Type.Object({
-          at: Type.String({ format: 'date-time' }),
-          tookMs: Type.Number({ minimum: 0 }),
-          events: Type.Array(Type.String()),
-          failed: Type.Boolean(),
-        }),
-        Type.Null(),
-      ]),
-      runsLastHour: Type.Integer({ minimum: 0 }),
-      failedLastHour: Type.Integer({ minimum: 0 }),
-    }),
-    dispatchJobs: Type.Object({ running: Type.Integer({ minimum: 0 }) }),
     notifications: Type.Object({
       open: Type.Integer({ minimum: 0 }),
       raisedLastHour: Type.Integer({ minimum: 0 }),

@@ -89,7 +89,6 @@ function serve(who: ReturnType<typeof me>, extra: Extra = () => null) {
               username: 'pepper',
               weekly: [{ day: 1, from: '01:00', to: '09:00' }],
               breaks: [],
-              freeHours: [],
               upcomingExceptions: 0,
               changedBy: { userId: WHISKERS.id, username: 'whiskers' },
               changedAt: '2026-10-25T12:00:00.000Z',
@@ -281,7 +280,7 @@ describe('a first week for someone who has none', () => {
         expect.objectContaining({
           method: 'PUT',
           path: `/api/schedules/users/${BISCUIT}/${CAT_ROOM.id}`,
-          body: { weekly: [expect.objectContaining({ day: 5 })], breaks: [], freeHours: [] },
+          body: { weekly: [expect.objectContaining({ day: 5 })], breaks: [] },
         }),
       ),
     );

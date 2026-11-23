@@ -24,10 +24,10 @@ Adding and editing printers needs the `printers.manage` permission; admins have 
 1. Open **Printers and places** and press **Add printer**.
 2. Fill in **Name** ("Luna"), **Moonraker URL** and **API key**. Leave the key empty if Moonraker does
    not ask for one.
-3. **Tags** are optional words the scheduler matches against plates, such as `big-bed` or `0.6-nozzle`.
+3. **Tags** are optional words to match against plates, such as `big-bed` or `0.6-nozzle`.
 4. Under **Place**, pick a place and a free cell, or leave **No place**.
-5. Under **Queues**, a new printer joins the top queue. Untick it if the scheduler should give this
-   printer no work yet.
+5. Under **Queues**, a new printer joins the top queue. Untick it to keep the printer out of the
+   queue.
 6. Press **Add printer**.
 
 ![The Add printer dialog with the name, the Moonraker address, the API key, tags, place and queues](../../screenshots/en/add-printer.png)
@@ -56,8 +56,9 @@ the printer's **Move** button. A printer keeps printing while you move it here.
 
 The **Mode** switch on the printer's page says what the printer is open to:
 
-- **Auto**: the scheduler may heat the bed and start the next plate on it, once you turn the scheduler on.
-- **Manual**: the printer works as usual, and you start every print; the scheduler leaves it alone.
+- **Auto**: the printer is open to a scheduler. Today nothing starts prints by itself, so you start
+  every print here too.
+- **Manual**: the printer works as usual, and a scheduler leaves it alone.
 - **Out of service**: broken or being repaired. Nothing starts on it.
 
 Changing the mode needs `printers.operate`; operators and admins have it.

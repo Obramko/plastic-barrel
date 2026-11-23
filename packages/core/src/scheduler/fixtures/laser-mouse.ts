@@ -37,7 +37,6 @@ export function bodyPlate(
     bedTempC: 60,
     yields: { 'mouse-body': 4 },
     historyS: null,
-    hassle: 'normal',
     slots: [
       {
         slot: 0,

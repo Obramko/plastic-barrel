@@ -96,7 +96,6 @@ function plates() {
       name: 'Laser mice',
       printerProfileId: CAT_PRINTER.id,
       requiredTags: ['enclosed'],
-      hassle: 'hassle',
       archived: false,
       lastPrintedAt: '2026-11-03T08:00:00Z',
       versions: [
@@ -143,7 +142,6 @@ function plates() {
       name: 'Wand handles',
       printerProfileId: CAT_PRINTER.id,
       requiredTags: [],
-      hassle: 'normal',
       archived: false,
       lastPrintedAt: null,
       versions: [
@@ -168,7 +166,6 @@ function kittenPlate() {
     name: 'Bell balls',
     printerProfileId: KITTEN.id,
     requiredTags: [],
-    hassle: 'normal',
     archived: false,
     lastPrintedAt: null,
     versions: [
@@ -303,7 +300,6 @@ describe('plate screens', () => {
       'src',
       '/api/plate-versions/00000000-0000-4000-8000-0000000f0003/files/thumbnail',
     );
-    expect(mice).toHaveTextContent('Hassle');
     expect(mice).toHaveTextContent('colour without a slot');
     expect(screen.queryByRole('list', { name: 'Printer profiles' })).toBeNull();
   });
@@ -348,7 +344,6 @@ describe('plate screens', () => {
     expect(wands).toHaveTextContent('Wand handle ×4');
     expect(wands).toHaveTextContent('never');
     expect(wands).not.toHaveTextContent('does not say');
-    expect(wands).not.toHaveTextContent('Normal');
     shown.unmount();
     renderAt('/plates', serve());
     expect(await screen.findByRole('table', { name: 'Plates' })).toBeInTheDocument();
@@ -362,7 +357,7 @@ describe('plate screens', () => {
     const names = () =>
       within(table)
         .getAllByRole('link')
-        .map((link) => link.textContent?.split(/(?=Hassle|does)/)[0]);
+        .map((link) => link.textContent?.split(/(?=does)/)[0]);
     expect(names()).toEqual(['Laser mice', 'Wand handles']);
     await user.click(within(table).getByRole('button', { name: 'Print time' }));
     expect(names()).toEqual(['Wand handles', 'Laser mice']);

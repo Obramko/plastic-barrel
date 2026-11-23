@@ -162,12 +162,7 @@ describe('routeOf', () => {
   });
 
   it('upload_waiting and the other file kinds are log', () => {
-    for (const kind of [
-      'upload_waiting',
-      'plate_version_added',
-      'distribution_failed',
-      'deadline_at_risk',
-    ] as const) {
+    for (const kind of ['upload_waiting', 'plate_version_added', 'distribution_failed'] as const) {
       expect(routeOf(kind, null, idle).shelf).toBe('log');
     }
   });

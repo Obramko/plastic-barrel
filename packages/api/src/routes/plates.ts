@@ -94,21 +94,11 @@ export const VersionSchema = Type.Object({
   ),
 });
 
-/** How much of a person's attention a plate's prints take (scheduler spec 17.3). */
-export const HassleSchema = Type.Union(
-  [Type.Literal('calm'), Type.Literal('normal'), Type.Literal('hassle')],
-  {
-    description:
-      "How much of a person's attention a print of the plate takes: how often someone has to come to the printer, and how fiddly its parts are to pick off and sort. `hassle` plates go first while someone on site said they have time; `calm` and `normal` ones while everyone is busy (scheduler spec 17.3 to 17.5). New plates are `normal`.",
-  },
-);
-
 export const PlateSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String(),
   printerProfileId: Type.String({ format: 'uuid' }),
   requiredTags: Type.Array(Type.String()),
-  hassle: HassleSchema,
   service: Type.Boolean({
     description:
       'A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made.',
@@ -148,7 +138,6 @@ function plateOut(plate: PlateWithVersions) {
     name: plate.name,
     printerProfileId: plate.printerProfileId,
     requiredTags: plate.requiredTags,
-    hassle: plate.hassle,
     service: plate.service,
     archived: plate.archived,
     versions: plate.versions.map(versionOut),
@@ -157,8 +146,8 @@ function plateOut(plate: PlateWithVersions) {
 }
 
 /**
- * Plates and their versions, read-only apart from a plate's name, tags, hassle level, printer
- * profile and archiving (M2a spec 2.5). Plates and versions are made by confirming an upload
+ * Plates and their versions, read-only apart from a plate's name, tags, printer profile and
+ * archiving (M2a spec 2.5). Plates and versions are made by confirming an upload
  * (`POST /api/uploads/{id}/confirm`, M2b spec 2.4).
  */
 export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepository }): void {
@@ -219,12 +208,11 @@ export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepositor
       schema: {
         tags,
         description:
-          'Renames a plate, changes its required tags or its hassle level, archives or restores it; fields left out stay.',
+          'Renames a plate, changes its required tags, archives or restores it; fields left out stay.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
           requiredTags: Type.Optional(Tags),
-          hassle: Type.Optional(HassleSchema),
           archived: Type.Optional(Type.Boolean()),
         }),
         response: { 200: PlateSchema, 400: ErrorBody, 404: ErrorBody },

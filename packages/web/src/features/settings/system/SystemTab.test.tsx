@@ -69,14 +69,6 @@ const HEALTH = {
     },
   ],
   queues: {
-    scheduler: {
-      mode: 'shadow',
-      waiting: 0,
-      lastRun: { at: ago(30_000), tookMs: 84, events: ['plate_cleared'], failed: false },
-      runsLastHour: 31,
-      failedLastHour: 1,
-    },
-    dispatchJobs: { running: 0 },
     notifications: { open: 4, raisedLastHour: 2 },
     eventStreams: { clients: 3, tokens: 1 },
     uploadSessions: { open: 1, receiving: 1, bytes: 8_000_000 },
@@ -155,8 +147,7 @@ describe('Farm settings → System', () => {
     expect(within(printers).getByText('Mittens')).toBeVisible();
     expect(within(printers).getByText(/58 in the last minute/)).toBeVisible();
     expect(within(printers).getByText(/No events in the last 15 minutes/)).toBeVisible();
-    const queues = screen.getByRole('region', { name: 'Queues and delays' });
-    expect(within(queues).getByText(/31 runs in the last hour, 1 failed/)).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Queues and delays' })).toBeVisible();
     // Someone who only sees health has no debug logs section.
     expect(screen.queryByRole('navigation', { name: 'Parts of the system tab' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'General' })).toBeNull();

@@ -63,12 +63,6 @@ export function useChangeText(zone: string, now: Date): (change: SaidChange) => 
         const at = when(change.at);
         return t`Leaving at ${at}`;
       }
-      case 'busy': {
-        const at = when(change.at);
-        return t`Busy from ${at}`;
-      }
-      case 'free':
-        return t`Has time ${from} – ${to}`;
       case 'coming':
         return t`Coming ${from} – ${to}`;
       case 'not_coming': {

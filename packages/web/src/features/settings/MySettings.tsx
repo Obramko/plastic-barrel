@@ -39,7 +39,6 @@ const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
   'visitIntervalMin',
   'visitIdleAllowance',
-  'visitCostMin',
   'clearMinS',
   'clearMaxS',
   'spoolChangeMinS',
@@ -290,29 +289,6 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
             description={
               <>
                 <span>{texts.idleHelp}</span>
-                <span>{source}</span>
-              </>
-            }
-          />
-        )}
-      />
-      <Personal
-        own={draft.visitCostMin !== null}
-        farmValue={minutes(farm.visitCostMin)}
-        resetLabel={t`Use the farm’s worth of a visit`}
-        onReset={() => set('visitCostMin', null)}
-        control={(source) => (
-          <NumberField
-            label={texts.visitCostLabel}
-            value={draft.visitCostMin ?? farm.visitCostMin}
-            onChange={(value) => set('visitCostMin', value)}
-            {...bounds('visitCostMin')}
-            labelAside={<SettingLevels setting="visitCostMin" editing="user" />}
-            incrementLabel={t`A minute more`}
-            decrementLabel={t`A minute less`}
-            description={
-              <>
-                <span>{texts.visitCostHelp}</span>
                 <span>{source}</span>
               </>
             }

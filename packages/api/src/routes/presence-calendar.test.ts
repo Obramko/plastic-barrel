@@ -75,7 +75,6 @@ beforeAll(async () => {
     kind,
     from: kind === 'present' ? '10:00' : null,
     to: kind === 'present' ? '12:00' : null,
-    avoidRunouts: false,
   });
   murkaOff = await t.schedules.setException(towerId, exception(murkaId, '2026-10-30', 'off'), by);
   towerClosed = await t.schedules.setException(towerId, exception(null, '2026-10-30', 'off'), by);

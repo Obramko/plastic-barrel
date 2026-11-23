@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { visitsFor } from '../../visits/visits.ts';
-import { countsOf } from '../candidates.ts';
+import type { SchedulerOrder } from '../model.ts';
 import {
   exampleTime,
   HANDLES,
@@ -13,6 +13,10 @@ import {
 } from './worked-example.ts';
 
 const MIN = 60;
+
+/** The counts of an order's demand by part id. */
+const countsOf = (order: SchedulerOrder) =>
+  Object.fromEntries(order.demand.map((part) => [part.partId, part.count]));
 
 describe('the worked example', () => {
   const input = workedExample();
@@ -30,9 +34,6 @@ describe('the worked example', () => {
       expect(printer.queueIds).toEqual(['wands', 'toys']);
       expect(printer.state).toEqual({ kind: 'ready' });
       expect(printer.settings).toEqual({
-        swapThresholdS: 2 * 3600,
-        swapStrategy: 'step_by_step',
-        reservationMinSavingS: 15 * MIN,
         runoutIdleMaxS: Number.POSITIVE_INFINITY,
       });
     }

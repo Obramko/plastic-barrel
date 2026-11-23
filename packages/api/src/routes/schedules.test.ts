@@ -117,24 +117,6 @@ describe('person schedules', () => {
     expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], breaks: [] });
   });
 
-  it('keeps the free hours of a week, and refuses ones that end before they start', async () => {
-    const url = `/api/schedules/me/${farmId}`;
-    const freeHours = [{ days: [1, 2, 3], from: '10:00', to: '16:00' }];
-    const put = await call('PUT', tiger, url, { weekly, freeHours });
-    expect(put.statusCode).toBe(200);
-    expect(put.json()).toMatchObject({ weekly, freeHours });
-    const without = await call('PUT', tiger, url, { weekly });
-    expect(without.json()).toMatchObject({ weekly, freeHours });
-    const late = await call('PUT', tiger, url, {
-      weekly,
-      freeHours: [{ days: [1], from: '16:00', to: '10:00' }],
-    });
-    expect(late.statusCode).toBe(400);
-    expect(late.json().code).toBe('free_hours_end_before_start');
-    await call('PUT', tiger, url, { weekly: [], freeHours: [] });
-    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], freeHours: [] });
-  });
-
   it('refuses a break that does not end after it starts, or names no day', async () => {
     const url = `/api/schedules/me/${farmId}`;
     const late = await call('PUT', tiger, url, {
@@ -198,13 +180,6 @@ describe('staffed hours', () => {
       weekly,
       breaks,
     });
-    const freeHours = [{ days: [1, 5], from: '10:00', to: '16:00' }];
-    expect((await call('PUT', admin, url, { weekly, freeHours })).json()).toMatchObject({
-      weekly,
-      breaks,
-      freeHours,
-    });
-    await call('PUT', admin, url, { weekly, freeHours: [] });
     expect((await call('PUT', tiger, url, { weekly, breaks })).statusCode).toBe(403);
     await call('PUT', admin, url, { weekly: [], breaks: [] });
   });
@@ -229,7 +204,6 @@ describe('schedule exceptions', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
       latest: null,
       instead: false,
       setBy: { userId: tigerId, username: 'tiger' },
@@ -271,9 +245,8 @@ describe('schedule exceptions', () => {
       ...own,
       locationId: farmId,
       userId: null,
-      avoidRunouts: true,
     });
-    expect(forHours.json()).toMatchObject({ userId: null, avoidRunouts: true });
+    expect(forHours.json()).toMatchObject({ userId: null });
     // Someone with only printers.operate cannot remove another's, nor read it.
     expect(
       (await call('DELETE', tiger, `/api/schedules/exceptions/${forSocks.json().id}`)).statusCode,
@@ -393,14 +366,12 @@ describe('the week of a location', () => {
       timeZone: 'UTC',
       hours: [{ day: 1, from: '08:00', to: '18:00' }],
       hoursBreaks: [],
-      hoursFree: [],
     });
     expect(body.people).toContainEqual({
       userId: tigerId,
       username: 'tiger',
       weekly,
       breaks: [],
-      freeHours: [],
       upcomingExceptions: 2,
       changedBy: { userId: expect.any(String), username: expect.any(String) },
       changedAt: expect.any(String),

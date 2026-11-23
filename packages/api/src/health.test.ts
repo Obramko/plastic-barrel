@@ -1,6 +1,6 @@
 import type { PrinterView } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { DecisionRunStats, readHealth } from './health.ts';
+import { readHealth } from './health.ts';
 import { PrinterEventStats } from './printer-events.ts';
 
 const T0 = Date.UTC(2026, 10, 15, 9, 0, 0);
@@ -15,36 +15,6 @@ function clockAt(ms: number) {
   };
 }
 
-describe('DecisionRunStats', () => {
-  it('keeps the last run and counts the runs and failures of the last hour', () => {
-    const time = clockAt(T0);
-    const stats = new DecisionRunStats({ clock: time.clock });
-    expect(stats.view()).toEqual({ lastRun: null, runsLastHour: 0, failedLastHour: 0 });
-    const run = (at: number, failed: boolean) =>
-      stats.record({
-        events: ['tick'],
-        mode: 'shadow',
-        startedAt: new Date(at),
-        endedAt: new Date(at + 30),
-        failed,
-      });
-    run(T0, false);
-    run(T0 + 30 * 60_000, true);
-    run(T0 + 50 * 60_000, false);
-    time.set(T0 + 70 * 60_000);
-    expect(stats.view()).toEqual({
-      lastRun: {
-        at: new Date(T0 + 50 * 60_000),
-        tookMs: 30,
-        events: ['tick'],
-        failed: false,
-      },
-      runsLastHour: 2,
-      failedLastHour: 1,
-    });
-  });
-});
-
 describe('readHealth', () => {
   it('gathers the server, storage, printers and queues into one answer', async () => {
     const time = clockAt(T0 + 90_000);
@@ -56,7 +26,6 @@ describe('readHealth', () => {
       startedAt: new Date(T0 + 80_005),
       endedAt: new Date(T0 + 80_007),
     });
-    const runs = new DecisionRunStats({ clock: time.clock });
     const health = await readHealth({
       clock: time.clock,
       version: '0.0.0',
@@ -80,8 +49,6 @@ describe('readHealth', () => {
       ],
       queuedEvents: () => 2,
       events,
-      scheduler: { mode: () => 'shadow', waiting: () => 1, runs },
-      dispatchJobs: () => 0,
       notifications: async () => ({ open: 3, raisedLastHour: 5 }),
       streams: () => ({ clients: 4, tokens: 1 }),
       uploads: () => ({ open: 1, receiving: 1, bytes: 42 }),
@@ -117,14 +84,6 @@ describe('readHealth', () => {
         },
       ],
       queues: {
-        scheduler: {
-          mode: 'shadow',
-          waiting: 1,
-          lastRun: null,
-          runsLastHour: 0,
-          failedLastHour: 0,
-        },
-        dispatchJobs: { running: 0 },
         notifications: { open: 3, raisedLastHour: 5 },
         eventStreams: { clients: 4, tokens: 1 },
         uploadSessions: { open: 1, receiving: 1, bytes: 42 },

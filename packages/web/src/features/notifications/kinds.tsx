@@ -63,11 +63,6 @@ export function useKindLook(): (kind: string) => KindLook {
     print_block_set: { text: t`Print block set`, icon: PauseOutline, tone: 'text-check' },
     print_block_changed: { text: t`Print block changed`, icon: PauseOutline, tone: 'text-check' },
     print_block_lifted: { text: t`Print block lifted`, icon: PlayOutline, tone: 'text-done' },
-    deadline_at_risk: {
-      text: t`An order may miss its deadline`,
-      icon: WarningAlt,
-      tone: 'text-check',
-    },
     upload_waiting: {
       text: t`A file waits to be linked to a plate`,
       icon: DocumentImport,

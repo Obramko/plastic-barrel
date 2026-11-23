@@ -53,8 +53,9 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `me_changed` | every principal | none |
 
 On connect the server sends one `printer` message per printer, one `hold` message, one
-`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location, one `visits` message and one `scheduler` message per printer the scheduler decided for. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
-client; when updates arrive faster, the client gets the latest state at the end of each window.
+`block_warnings` message, one `on_my_way` message per location, then one `visit` message per
+location and one `visits` message. After that, `printer` messages for one printer are throttled to at
+most one per 500 ms per client; when updates arrive faster, the client gets the latest state at the end of each window.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
 time; `hold: null` means the hold is over. Hold messages are not throttled.
@@ -89,8 +90,9 @@ change that alters what a client would see: a visit moves to another minute, a p
 one, someone joins or leaves it. A forecast that differs only by seconds, or in `computedAt`, is not
 sent, and a visit that is due, whose time follows the clock, is sent once when it comes due. Messages are throttled to at most one per 500 ms per client; the latest wins.
 
-A `scheduler` message (M3 plan Task 7.5) follows a decision run of the scheduler that changed what
-it decided for a printer: another plate, order or wait reason, a start that now waits for a
+No scheduler decides now, so the server sends no `scheduler` message; the type stays for the
+scheduler that comes next. A `scheduler` message (M3 plan Task 7.5) followed a decision run of the
+scheduler that changed what it decided for a printer: another plate, order or wait reason, a start that now waits for a
 confirmation or got one, or a start time that moved by five minutes or more. A start that stays due
 "now" from run to run sends nothing new. `decision: null` means the printer has no decision any more:
 it began to print, its plate waits to be cleared, or the setting `schedulerMode` went `off`. The mode
@@ -188,10 +190,10 @@ and so has a block notification stored before the block was recorded. A `print_b
 block passes its end; `print_block_lifted` never closes.
 
 `scheduler_mode_changed` tells that someone switched the scheduler's mode, from the farm page or the
-farm settings. It is about the farm. `reason` is the mode after the change (`off`, `shadow` or `on`)
-and `hold` is `{ by, note: '', endsAt: null }` with `by` the person who switched. It goes to the group
-chats and to everyone who holds `scheduler.mode` except that person, and closes with `mode_switched`
-when a newer switch comes.
+farm settings. It is about the farm. `reason` is the mode after the change: `off`, or `shadow` or
+`on` in one sent before the old engine went. `hold` is `{ by, note: '', endsAt: null }` with `by` the
+person who switched. It goes to the group chats and to everyone who holds `scheduler.mode` except that
+person, and closes with `mode_switched` when a newer switch comes.
 
 A `printer_warning` about a bed that deviates too much from level has `bed` set to
 `{ kind, deviationMm, limitMm }`: `kind` is `quick` or `controlled`, the kind of measurement that found

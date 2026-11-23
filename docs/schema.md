@@ -306,7 +306,6 @@ erDiagram
     jsonb weekly
     timestamptz updated_at
     jsonb breaks
-    jsonb free_hours
   }
   locations {
     uuid id PK
@@ -422,7 +421,6 @@ erDiagram
     jsonb breaks
     uuid changed_by_id FK
     text changed_by_name
-    jsonb free_hours
   }
   places {
     uuid id PK
@@ -519,7 +517,6 @@ erDiagram
     text_array required_tags
     timestamptz archived_at
     timestamptz created_at
-    text hassle
     boolean service
   }
   power_sources {
@@ -782,28 +779,11 @@ erDiagram
     text kind
     text from_hhmm
     text to_hhmm
-    boolean avoid_runouts
     timestamptz created_at
     uuid set_by_id FK
     text set_by_name
     text latest_hhmm
     boolean instead
-  }
-  scheduler_decision_log {
-    uuid id PK
-    uuid printer_id FK
-    timestamptz decided_at
-    text mode
-    text kind
-    text reason
-    uuid plate_id
-    uuid plate_version_id
-    uuid order_id
-    timestamptz heat_at
-    timestamptz print_at
-    timestamptz ends_at
-    boolean awaits_confirmation
-    jsonb explanation
   }
   scheduler_mode_changes {
     uuid id PK
@@ -813,35 +793,6 @@ erDiagram
     text changed_by_name
     timestamptz at
     bigint seq
-  }
-  scheduler_person_picks {
-    uuid id PK
-    uuid printer_id FK
-    timestamptz picked_at
-    uuid picked_by_id
-    text picked_by_name
-    text kind
-    uuid plate_id
-    uuid scheduler_plate_id
-    boolean matched
-  }
-  scheduler_reservations {
-    uuid printer_id PK,FK
-    uuid plate_id FK
-    uuid plate_version_id FK
-    uuid order_id FK
-    jsonb allocation
-    timestamptz heat_at
-    timestamptz print_at
-    timestamptz ends_at
-    boolean awaits_confirmation
-    timestamptz confirmed_at
-    uuid confirmed_by_id FK
-    text confirmed_by_name
-    boolean frozen
-    timestamptz preheat_sent_at
-    jsonb decision
-    timestamptz created_at
   }
   sessions {
     text id PK
@@ -1106,14 +1057,7 @@ erDiagram
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "set_by_id"
   users |o--o{ schedule_exceptions : "user_id"
-  printers ||--o{ scheduler_decision_log : "printer_id"
   users |o--o{ scheduler_mode_changes : "changed_by_id"
-  printers ||--o{ scheduler_person_picks : "printer_id"
-  users |o--o{ scheduler_reservations : "confirmed_by_id"
-  orders ||--o{ scheduler_reservations : "order_id"
-  plates ||--o{ scheduler_reservations : "plate_id"
-  plate_versions ||--o{ scheduler_reservations : "plate_version_id"
-  printers ||--o{ scheduler_reservations : "printer_id"
   users ||--o{ sessions : "user_id"
   shared_lights ||--o{ shared_light_printers : "light_id"
   printers ||--o{ shared_light_printers : "printer_id"
@@ -1763,7 +1707,6 @@ A location's staffed hours (scheduler spec 4.1a): when someone is there, without
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches in the same shape as person_schedules.weekly. |
 | `updated_at` | `timestamp with time zone` | no |  | When the hours were last set. |
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
-| `free_hours` | `jsonb` | no | `'[]'::jsonb` | Array of hours that repeat every week in which whoever the schedule belongs to has time for hassle plates (scheduler spec 17.4), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They mark the weekly stretches on those days and add no presence. |
 
 - Primary key: `location_id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -1955,7 +1898,7 @@ An order for a number of kits of a product or of one part, cut into batches (M2a
 - Check: `CHECK ((priority >= 1))`
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
-- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`scheduler_reservations`](#scheduler_reservations)`.order_id`
+- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`
 
 ## part_roles
 
@@ -2002,7 +1945,6 @@ A person's weekly schedule at one location (scheduler spec 4.1): the stretches t
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
 | `changed_by_id` | `uuid` | yes |  | Who last changed the week; null once that account is deleted, or for weeks changed before it was kept. |
 | `changed_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for weeks changed before it was kept. |
-| `free_hours` | `jsonb` | no | `'[]'::jsonb` | Array of hours that repeat every week in which whoever the schedule belongs to has time for hassle plates (scheduler spec 17.4), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They mark the weekly stretches on those days and add no presence. |
 
 - Primary key: `user_id`, `location_id`
 - `changed_by_id` → [`users`](#users)`.id` (on delete set null)
@@ -2204,7 +2146,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -2218,13 +2160,11 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 | `required_tags` | `text[]` | no | `'{}'::text[]` | Tags a printer must have to print it, such as a bed size class. |
 | `archived_at` | `timestamp with time zone` | yes |  | When the plate was archived; null while active. An archived plate gives the scheduler nothing. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
-| `hassle` | `text` | no | `'normal'::text` | How much of a person's attention a print takes (scheduler spec 17.3): calm, normal or hassle. Hassle plates need someone to come often or to pick off and sort many parts; the scheduler gives them to people who said they have time. |
 | `service` | `boolean` | no | `false` | True for a service plate, such as a bed-cleaning print: it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. |
 
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
-- Check: `CHECK ((hassle = ANY (ARRAY['calm'::text, 'normal'::text, 'hassle'::text])))`
-- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 
 ## power_sources
 
@@ -2245,17 +2185,17 @@ A circuit or outlet group of a location that limits how many printers heat at on
 
 ## presence_changes
 
-Changes of presence announced during the day (scheduler spec 4.2): "I stay until 23:00", "I leave at 18:00", "nobody tomorrow", "I come at 14:00", and "I have time until 14:00" or "busy" (spec 17.4). Old ones are pruned.
+Changes of presence announced during the day (scheduler spec 4.2): "I stay until 23:00", "I leave at 18:00", "nobody tomorrow", "I come at 14:00". Old ones are pruned.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `user_id` | `uuid` | yes |  | Whose presence changes; null means the location's staffed hours. |
 | `location_id` | `uuid` | no |  | The location. |
-| `kind` | `text` | no |  | stay_until, leave_at, not_coming, coming, free or busy. free and busy only mark whether the person has time for hassle plates; they do not change presence. |
-| `at` | `timestamp with time zone` | yes |  | The time for stay_until (until when), leave_at (when they leave) and busy (from when); null for the others. |
-| `from_at` | `timestamp with time zone` | yes |  | Start of the span for not_coming, coming and free; null for the others. |
-| `to_at` | `timestamp with time zone` | yes |  | End of the span for not_coming, coming and free; null for the others. |
+| `kind` | `text` | no |  | stay_until, leave_at, not_coming or coming. |
+| `at` | `timestamp with time zone` | yes |  | The time for stay_until (until when) and leave_at (when they leave); null for the others. |
+| `from_at` | `timestamp with time zone` | yes |  | Start of the span for not_coming and coming; null for the others. |
+| `to_at` | `timestamp with time zone` | yes |  | End of the span for not_coming and coming; null for the others. |
 | `said_at` | `timestamp with time zone` | no |  | When the change was announced; changes apply in this order. |
 | `said_by_id` | `uuid` | yes |  | Who announced it; null once that account is deleted. |
 | `said_by_name` | `text` | no |  | Their username at the time. |
@@ -2265,7 +2205,7 @@ Changes of presence announced during the day (scheduler spec 4.2): "I stay until
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `said_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
-- Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text, 'free'::text, 'busy'::text])))`
+- Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text])))`
 - Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 
 ## print_blocks
@@ -2620,7 +2560,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -2711,7 +2651,6 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 | `kind` | `text` | no |  | off (nobody that day) or present (an extra stretch from from_hhmm to to_hhmm). |
 | `from_hhmm` | `text` | yes |  | Local start "HH:MM" of a present stretch; null for off. |
 | `to_hhmm` | `text` | yes |  | Local end "HH:MM" of a present stretch; null for off. |
-| `avoid_runouts` | `boolean` | no | `false` | On a location row: whether prints are planned to avoid running out of staffed time that day. Not read on a person row. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the exception was added. |
 | `set_by_id` | `uuid` | yes |  | Who set the exception; null once that account is deleted, or for exceptions set before it was kept. |
 | `set_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for exceptions set before it was kept. |
@@ -2724,33 +2663,6 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 - `set_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['off'::text, 'present'::text])))`
-
-## scheduler_decision_log
-
-The scheduler's decision for a printer, written whenever it differs from the printer's previous one (M3 plan Task 7.3), so what the engine wanted can be set against the starts people made (backlog F160). Kept 90 days. The plate, version and order are kept as ids without a reference, so an entry outlives them.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `id` | `uuid` | no | `gen_random_uuid()` | The entry. |
-| `printer_id` | `uuid` | no |  | The printer; deleting it deletes its entries. |
-| `decided_at` | `timestamp with time zone` | no |  | When the decision run that made it read the farm. |
-| `mode` | `text` | no |  | The scheduler mode it ran in: `shadow` decides without acting, `on` acts, and `off` marks when the scheduler stopped deciding. |
-| `kind` | `text` | no |  | `start`, `wait` or `measure` from the engine, or `none` for a printer it left out. |
-| `reason` | `text` | no |  | For `start` the rule that chose the plate, for `wait` the wait reason, for `measure` its reason, and for `none` why the printer was left out, such as `busy`, `not_cleared` or `off`. |
-| `plate_id` | `uuid` | yes |  | The plate a start would print; null for any other kind. |
-| `plate_version_id` | `uuid` | yes |  | The plate version a start would print; null for any other kind. |
-| `order_id` | `uuid` | yes |  | The lead order of a start; null for any other kind. |
-| `heat_at` | `timestamp with time zone` | yes |  | When pre-heat would begin, or when a measurement would; null otherwise. |
-| `print_at` | `timestamp with time zone` | yes |  | When the print would begin; null for anything but a start. |
-| `ends_at` | `timestamp with time zone` | yes |  | When the print or the measurement would end; null otherwise. |
-| `awaits_confirmation` | `boolean` | no | `false` | The start would wait for a person to confirm it. |
-| `explanation` | `jsonb` | no |  | The engine's explanation (scheduler spec 11), in English, as a JSON array of lines. |
-
-- Primary key: `id`
-- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((jsonb_typeof(explanation) = 'array'::text))`
-- Check: `CHECK ((kind = ANY (ARRAY['start'::text, 'wait'::text, 'measure'::text, 'none'::text])))`
-- Check: `CHECK ((mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
 
 ## scheduler_mode_changes
 
@@ -2770,58 +2682,6 @@ Every change of the scheduler mode, from the switch on the farm page or the farm
 - `changed_by_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
 - Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
-
-## scheduler_person_picks
-
-A person's pick of a printer's next plate (M3 plan Task 7.6a): a switch to another plate or the confirmation of the scheduler's start, with the plate the scheduler had chosen then. Kept as long as the decision log. The person and the plates are kept as ids without a reference, so an entry outlives them.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `id` | `uuid` | no | `gen_random_uuid()` | The entry. |
-| `printer_id` | `uuid` | no |  | The printer; deleting it deletes its entries. |
-| `picked_at` | `timestamp with time zone` | no |  | When the person picked. |
-| `picked_by_id` | `uuid` | no |  | The account that picked. |
-| `picked_by_name` | `text` | no |  | Its username at the time. |
-| `kind` | `text` | no |  | `switch` for a plate a person gave the printer, `confirm` for a confirmed start. |
-| `plate_id` | `uuid` | no |  | The plate the person picked. |
-| `scheduler_plate_id` | `uuid` | yes |  | The plate the scheduler had chosen or expected for the printer then; null when it had none. |
-| `matched` | `boolean` | no |  | The person picked the plate the scheduler had chosen. |
-
-- Primary key: `id`
-- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((kind = ANY (ARRAY['switch'::text, 'confirm'::text])))`
-
-## scheduler_reservations
-
-A start the scheduler chose and keeps from one decision run to the next (scheduler spec 3.5), at most one per printer. It has an order and no batch: the printer's run gets its batches when it opens (M2b spec 11.1).
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `printer_id` | `uuid` | no |  | The printer; deleting it deletes the reservation. |
-| `plate_id` | `uuid` | no |  | The plate to print. |
-| `plate_version_id` | `uuid` | no |  | The plate version to print. |
-| `order_id` | `uuid` | no |  | The lead order: the one that set the plate's rank (scheduler spec 9.6). Deleting the order deletes the reservation. |
-| `allocation` | `jsonb` | no |  | Who gets the plate's parts, lead order first (scheduler spec 9.5): [{orderId, parts: {partId: count}}], only orders that get at least one part. |
-| `heat_at` | `timestamp with time zone` | no |  | When pre-heat begins. |
-| `print_at` | `timestamp with time zone` | no |  | When the print begins, after pre-heat and the start mesh. |
-| `ends_at` | `timestamp with time zone` | no |  | When the print is expected to end. |
-| `awaits_confirmation` | `boolean` | no |  | The start waits for a person to confirm it: after a print block that does not start by itself, or for a reason of the plate (M2a plan R24). |
-| `confirmed_at` | `timestamp with time zone` | yes |  | When someone confirmed the start; null before. |
-| `confirmed_by_id` | `uuid` | yes |  | Who confirmed it; null before, and once that account is deleted. |
-| `confirmed_by_name` | `text` | yes |  | Their username at the time; null before a confirmation. |
-| `frozen` | `boolean` | no | `false` | A confirmation froze the plate: a better choice later only gives a hint, it does not replace it (H12). |
-| `preheat_sent_at` | `timestamp with time zone` | yes |  | When the printer acknowledged the heater command (H11); null before pre-heat. A reservation with it set is locked. |
-| `decision` | `jsonb` | no |  | What the decision run that chose the start recorded, for its explanation (scheduler spec 11.1), as a JSON object. |
-| `created_at` | `timestamp with time zone` | no |  | When the reservation was made. |
-
-- Primary key: `printer_id`
-- `confirmed_by_id` → [`users`](#users)`.id` (on delete set null)
-- `order_id` → [`orders`](#orders)`.id` (on delete cascade)
-- `plate_id` → [`plates`](#plates)`.id` (on delete no action)
-- `plate_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete no action)
-- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((jsonb_typeof(allocation) = 'array'::text))`
-- Check: `CHECK ((jsonb_typeof(decision) = 'object'::text))`
 
 ## sessions
 
@@ -3112,4 +2972,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

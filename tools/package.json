@@ -4,8 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "sim": "node scheduler-sim/sim.ts",
-    "shadow-report": "node scheduler-shadow/report.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

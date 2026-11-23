@@ -10,15 +10,15 @@ own machine, and everyone on the farm opens it in a browser, on a computer or a 
 
 It is built for a small farm where the people who clear the printers also do other work. They come to the
 printers from time to time instead of standing next to them. The manager plans around those visits: it
-tells people when to come, so they can clear several printers in one trip, and it starts the next plate
-once a printer is cleared, so printers do not stand idle for hours.
+tells people when to come, so they can clear several printers in one trip and the printers do not stand
+idle for hours.
 
 ## A day on the farm
 
 Say the farm has four printers named after cats: Luna, Tom, Ginger and Smudge. All four are printing parts
 of a cat wand toy.
 
-![The Farm page: the Scheduler switch in Shadow, Smudge needs a check now, and the visit after that clears Luna and Tom at 10:22](../../screenshots/en/farm-overview.png)
+![The Farm page: Smudge needs a check now, and the visit after that clears Luna and Tom at 10:22](../../screenshots/en/farm-overview.png)
 
 1. The **Farm** page shows every printer: what it prints, how far along it is and when it finishes.
 2. Luna and Tom finish within half an hour of each other. The manager puts them into one visit, and the
@@ -26,14 +26,14 @@ of a cat wand toy.
    set up the Telegram bot, it tells you too.
 3. You come, take the parts off Luna's and Tom's beds and mark both plates as cleared, on the printer's
    page, on a kiosk screen by the printers, or from the bot.
-4. The manager counts the handles and clips the plates made toward their order. With the scheduler on,
-   it heats Luna's bed and starts the next plate by itself.
+4. The manager counts the handles and clips the plates made toward their order. You start Luna's next
+   plate with **Print** on its page.
 5. Ginger's power went out for a minute while nobody was there. When the manager sees Ginger again, it
    does not know what happened to the bed, so Ginger shows **Needs a check**. Nothing starts on Ginger
    until a person looks at it and presses **Checked**.
 
-You do not have to use the scheduler. With it off, the manager is a dashboard for the farm and you start
-every print yourself.
+The manager starts no print by itself: a person starts every print. A new scheduler, which plays the
+queues that people lay out, comes later, and these pages will describe it then.
 
 ## The words
 
@@ -50,11 +50,9 @@ when people are there.
 A profile is one way your farm sets that model up, usually one nozzle size: "Cat Tower 0.4". Files are
 sliced for a profile.
 
-**Mode.** What a printer is open to. In **Auto** the scheduler may start prints on it. In **Manual** it
-works as usual, but the scheduler leaves it alone. **Out of service** means broken or being repaired.
-While the scheduler runs, a small mark at the end of each printer's name says who starts its next
-print: green for the farm (scheduler in **Auto**), grey for a person after the farm's hint (scheduler
-in **Shadow**) and orange for a printer in **Manual**.
+**Mode.** What a printer is open to. **Auto** keeps it open to a scheduler; today nothing starts prints
+by itself, so you start them in **Auto** as well. **Manual** keeps a scheduler away from it, such as
+while someone works on it by hand. **Out of service** means broken or being repaired.
 
 **Needs a check.** A printer the manager could not watch, or one whose print failed. Someone may have
 left something on the bed, so it waits for a person to look and press **Checked**.
@@ -86,10 +84,9 @@ one runs out.
 **Kiosk.** A screen by the printers, such as a tablet on the wall. You connect it to the farm once, and
 then anyone can clear plates and confirm checks on it without signing in.
 
-**Scheduler.** The part of the manager that picks the next plate for each printer. It has three modes:
-**Off** (it decides nothing), **Shadow** (it decides and shows what it would start, and starts
-nothing) and **Auto** (it heats the bed and starts the next plate by itself). The **Scheduler** switch
-on the Farm page moves it between **Auto** and **Shadow**; only the farm settings turn it off or on.
+**Scheduler.** **Farm settings → Scheduler → Mode** offers one choice, **Off**: the scheduler decides
+nothing and people start every print. Under it is the history of switches, where older rows may still
+name **Shadow** or **Auto**, modes the manager no longer has.
 
 ## Next
 

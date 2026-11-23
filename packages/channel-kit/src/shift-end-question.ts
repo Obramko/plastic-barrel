@@ -205,7 +205,10 @@ export class ShiftEndQuestionMessages<Ref extends MessageRef = number> {
         this.#options.record?.sent(address, messageId, {
           shelf: 'visit',
           locationId: question.location.id,
-          printerIds: question.waiting.map((printer) => printer.id),
+          // The printers the answer is about: those its times would clear.
+          printerIds: [
+            ...new Set(question.choices.flatMap((choice) => choice.printers.map((p) => p.id))),
+          ],
         });
         this.#sent.set(key, sent(messageId));
         continue;

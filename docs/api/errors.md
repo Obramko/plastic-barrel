@@ -62,9 +62,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
 | `stale_clear` | 409 | A clear named a run that no longer waits on that printer's plate: another print ended there, or the plate was cleared already. Nothing was cleared; the message names the printers. |
-| `nothing_to_confirm` | 409 | A start confirmation for a printer with no reserved start that waits for one: nothing is reserved there (the scheduler may be off), its start needs no confirmation, or someone confirmed it already. Nothing changed. |
-| `scheduler_off` | 409 | Skipping a printer's next plate or giving it another while the setting `schedulerMode` is `off`: the scheduler plans no next plate. Switching between Auto and Shadow (`PUT /api/scheduler/mode`) while it is `off`: only the farm settings turn it on. |
-| `plate_not_possible` | 409 | A printer was given a plate as its next one that it cannot print now, such as one that is not among its candidates (`GET /api/printers/{id}/candidates`). Nothing changed. |
+| `nothing_to_confirm` | 409 | A start confirmation for a printer with no reserved start that waits for one. No scheduler reserves starts now, so every confirmation gets it. Nothing changed. |
 | `reject_above_yield` | 400 | A clear named more rejects of a part than the run on the plate made. Nothing was cleared; the message names the printers. |
 | `reject_below_skipped` | 400 | `PUT /api/print-runs/{id}/rejects` gave a part fewer rejects than the objects the printer skipped: skipped objects count as rejects and the count cannot go below them. Nothing was changed; the message names the part. |
 | `repeat_file_gone` | 409 | `POST /api/printers/{id}/repeat` found that the last print was a one-off file that has since been deleted. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`file_gone`). |

@@ -4,18 +4,15 @@ import {
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
-  type FreeMark,
-  localDate,
   type Presence,
   type Settings,
   type Span,
   type VisitValues,
   valuesInForce,
   windowsOf,
-  zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
-import { presenceAndFreeAt, WORKED_WITHIN_MS } from './presence.ts';
+import { presenceAndBreaksAt, WORKED_WITHIN_MS } from './presence.ts';
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'presence-inputs';
@@ -40,13 +37,9 @@ export interface StoredPresence {
   recentPresence: Presence[];
   /** The breaks that cut those stretches (scheduler spec 4.1b), as spans away: for the greeting. */
   recentBreaks: Presence[];
-  /** The free time people said they have (scheduler spec 17.4); only the engine's input reads it. */
-  free: FreeMark[];
   /** The people on the presence with their visit values, by user id. */
   people: Record<string, Partial<EngineValues> & { name: string }>;
   farm: Settings;
-  /** Days a location avoids runouts on (H31), as local dates, by location id. */
-  avoidRunoutsOn: Record<string, string[]>;
 }
 
 /** Visit values in seconds, from a person's or the farm's settings. */
@@ -58,7 +51,6 @@ export function visitValuesOf(settings: Settings): EngineValues {
     clearMinS: settings.clearMinS,
     clearMaxS: settings.clearMaxS,
     spoolChangeMaxS: settings.spoolChangeMaxS,
-    visitCostS: settings.visitCostMin * 60,
   };
 }
 
@@ -148,30 +140,14 @@ export class PresenceInputs {
     const presence: Presence[] = [];
     const recentPresence: Presence[] = [];
     const recentBreaks: Presence[] = [];
-    const free: FreeMark[] = [];
     const names = new Map<string, string>();
-    const avoidRunoutsOn: Record<string, string[]> = {};
     for (const location of runtime.locations().filter((l) => locationIds.includes(l.id))) {
-      const zone = zoneOf(location, farm.timeZone);
-      const exceptions = await schedules.exceptions(
-        location.id,
-        localDate(new Date(now.getTime() - PRESENCE_LOOKBACK_MS), zone),
-        localDate(new Date(now.getTime() + PRESENCE_SPAN_MS), zone),
-      );
-      avoidRunoutsOn[location.id] = exceptions
-        .filter((exception) => exception.userId === null && exception.avoidRunouts)
-        .map((exception) => exception.date);
-      const {
-        stretches,
-        breaks,
-        free: marks,
-      } = await presenceAndFreeAt(
+      const { stretches, breaks } = await presenceAndBreaksAt(
         { accounts, schedules, settings, clock },
         location,
         new Date(now.getTime() - PRESENCE_LOOKBACK_MS),
         new Date(now.getTime() + PRESENCE_SPAN_MS),
       );
-      free.push(...marks);
       for (const away of breaks) {
         recentBreaks.push({
           locationId: location.id,
@@ -206,10 +182,8 @@ export class PresenceInputs {
       presence,
       recentPresence,
       recentBreaks,
-      free,
       people,
       farm,
-      avoidRunoutsOn,
     };
   }
 

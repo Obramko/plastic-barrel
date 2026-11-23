@@ -218,22 +218,6 @@ describe('model, profile and printer setting overrides', () => {
         profile: null,
         printer: null,
       },
-      swapThresholdMin: {
-        value: 120,
-        from: 'farm',
-        farm: 120,
-        location: null,
-        place: null,
-        printer: null,
-      },
-      swapStrategy: {
-        value: 'step_by_step',
-        from: 'farm',
-        farm: 'step_by_step',
-        location: null,
-        place: null,
-        printer: null,
-      },
       printerFileNamesUtf8: {
         value: 'on',
         from: 'farm',
@@ -280,14 +264,6 @@ describe('model, profile and printer setting overrides', () => {
         farm: 'off',
         model: null,
         profile: null,
-        printer: null,
-      },
-      reservationMinSavingMin: {
-        value: 15,
-        from: 'farm',
-        farm: 15,
-        location: null,
-        place: null,
         printer: null,
       },
       preheatMin: {
@@ -667,30 +643,11 @@ describe('location and place values', () => {
     const location = await request(viewer, 'GET', `/api/settings/location/${locationId}`);
     expect(location.statusCode).toBe(200);
     expect(location.json()).toEqual({
-      swapThresholdMin: { value: 120, from: 'farm', farm: 120, location: null },
-      swapStrategy: { value: 'step_by_step', from: 'farm', farm: 'step_by_step', location: null },
-      reservationMinSavingMin: { value: 15, from: 'farm', farm: 15, location: null },
       cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
     });
     const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
     expect(place.statusCode).toBe(200);
-    expect(place.json()).toEqual({
-      swapThresholdMin: { value: 120, from: 'farm', farm: 120, location: null, place: null },
-      swapStrategy: {
-        value: 'step_by_step',
-        from: 'farm',
-        farm: 'step_by_step',
-        location: null,
-        place: null,
-      },
-      reservationMinSavingMin: {
-        value: 15,
-        from: 'farm',
-        farm: 15,
-        location: null,
-        place: null,
-      },
-    });
+    expect(place.json()).toEqual({});
   });
 
   it('gives the printers of a location its camera access, under the printer’s own', async () => {

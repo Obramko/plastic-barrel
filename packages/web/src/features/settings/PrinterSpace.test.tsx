@@ -10,7 +10,6 @@ import {
   me,
   SERVICE_DEFAULTS,
   serviceLevels,
-  swapLevels,
   TEST_NOW,
   timingLevels,
 } from '../../test/fixtures.ts';
@@ -56,7 +55,6 @@ function printerAnswer(timing: Parameters<typeof timingLevels>[0]) {
     ...timingLevels(timing, 'printer'),
     ...serviceLevels({}, 'printer'),
     ...maintenanceLevels({}, 'printer'),
-    ...swapLevels({}, 'printer'),
     coolingMin: level(20),
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),

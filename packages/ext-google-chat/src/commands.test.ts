@@ -32,11 +32,9 @@ describe('commandOf', () => {
     expect(Object.keys(COMMAND_IDS).sort()).toEqual(
       [
         'break',
-        'busy',
         'coming',
         'confirm',
         'dropby',
-        'free',
         'help',
         'leaving',
         'link',
@@ -47,6 +45,6 @@ describe('commandOf', () => {
         'unlink',
       ].sort(),
     );
-    expect(new Set(Object.values(COMMAND_IDS)).size).toBe(14);
+    expect(new Set(Object.values(COMMAND_IDS)).size).toBe(12);
   });
 });

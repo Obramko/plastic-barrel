@@ -19,10 +19,6 @@ const BreakOutOfOrder = fail(
   'break_ends_before_start',
   'A break must end after it starts, on the same day',
 );
-const FreeHoursOutOfOrder = fail(
-  'free_hours_end_before_start',
-  'Free hours must end after they start, on the same day',
-);
 
 const HHMM = '^([01][0-9]|2[0-3]):[0-5][0-9]$';
 
@@ -88,40 +84,13 @@ export const Breaks = Type.Array(Break, {
     'stretches on their days, not the exceptions or the announced changes.',
 });
 
-export const FreeHours = Type.Array(
-  Type.Object({
-    days: Type.Array(
-      Type.Unsafe<WeeklyBreak['days'][number]>({ type: 'integer', minimum: 1, maximum: 7 }),
-      {
-        minItems: 1,
-        maxItems: 7,
-        uniqueItems: true,
-        description: 'The ISO weekdays the hours fall on: 1 is Monday, 7 is Sunday.',
-      },
-    ),
-    from: Hhmm,
-    to: Type.String({
-      pattern: HHMM,
-      description: 'A local time, "HH:MM", later than `from`: the hours end the day they start.',
-    }),
-  }),
-  {
-    maxItems: 28,
-    description:
-      'Hours that repeat every week in which whoever the week belongs to has time for hassle ' +
-      'plates (scheduler spec 17.4). They mark the weekly stretches on their days and add no ' +
-      'presence; saying "busy" ends them for that day.',
-  },
-);
-
-/** A week as the API sends it (scheduler spec 4.1, 4.1b, 17.4). */
+/** A week as the API sends it (scheduler spec 4.1, 4.1b). */
 const Weekly = Type.Object({
   weekly: Type.Array(Stretch, {
     maxItems: 56,
     description: 'The stretches of a week; an empty list means none.',
   }),
   breaks: Breaks,
-  freeHours: FreeHours,
 });
 
 /** Who did something; `userId` is null once that account is deleted. */
@@ -137,7 +106,6 @@ const PersonWeekly = Type.Object({
     description: 'The stretches of a week; an empty list means none.',
   }),
   breaks: Breaks,
-  freeHours: FreeHours,
   changedBy: Type.Union([SetBySchema, Type.Null()], {
     description:
       'Who last changed the week: the person or someone who manages presence; null when not known.',
@@ -145,18 +113,16 @@ const PersonWeekly = Type.Object({
   changedAt: Type.Union([DateTime, Type.Null()]),
 });
 
-/** A week as the API takes it: without `breaks` or `freeHours`, the stored ones stay. */
+/** A week as the API takes it: without `breaks`, the stored ones stay. */
 const WeeklyBody = Type.Object({
   weekly: Weekly.properties.weekly,
   breaks: Type.Optional(Breaks),
-  freeHours: Type.Optional(FreeHours),
 });
 
 /** A person's week as the API takes it. */
 const PersonWeeklyBody = Type.Object({
   weekly: PersonWeekly.properties.weekly,
   breaks: Type.Optional(Breaks),
-  freeHours: Type.Optional(FreeHours),
 });
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -171,7 +137,7 @@ function latestInOrder(weekly: Array<{ from: string; to: string; latest?: string
   });
 }
 
-/** Whether every break, or every span of free hours, ends after it starts. */
+/** Whether every break ends after it starts. */
 const inOrder = (spans: Array<{ from: string; to: string }> | undefined) =>
   (spans ?? []).every((one) => one.to > one.from);
 
@@ -193,9 +159,6 @@ export const ExceptionSchema = Type.Object({
   }),
   from: Type.Union([Hhmm, Type.Null()]),
   to: Type.Union([Hhmm, Type.Null()]),
-  avoidRunouts: Type.Boolean({
-    description: 'On a row of the staffed hours: whether prints avoid running out that day.',
-  }),
   latest: Type.Union([Hhmm, Type.Null()], {
     description:
       'The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. ' +
@@ -275,9 +238,9 @@ export function scheduleRoutes(
       schema: {
         tags,
         description:
-          'Sets your weekly schedule at a location, replacing the old one; without `breaks` or ' +
-          '`freeHours` the stored ones stay. Only people who can operate printers make presence, so the ' +
-          'schedule of anyone else has no effect.',
+          'Sets your weekly schedule at a location, replacing the old one; without `breaks` the ' +
+          'stored ones stay. Only people who can operate printers make presence, so the schedule of ' +
+          'anyone else has no effect.',
         params: LocationParams,
         body: PersonWeeklyBody,
         response: { 200: PersonWeekly, 400: ErrorBody, 404: ErrorBody },
@@ -289,7 +252,6 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
-      if (!inOrder(request.body.freeHours)) return reply.code(400).send(FreeHoursOutOfOrder);
       if (!latestInOrder(request.body.weekly)) return reply.code(400).send(LatestOutOfOrder);
       const userId = request.principal?.userId ?? '';
       await deps.schedules.setPersonSchedule(
@@ -299,7 +261,6 @@ export function scheduleRoutes(
         deps.clock.now(),
         request.body.breaks,
         byOf(request.principal),
-        request.body.freeHours,
       );
       await announce(locationId);
       return await deps.schedules.personWeek(userId, locationId);
@@ -335,8 +296,8 @@ export function scheduleRoutes(
         tags,
         description:
           'Sets another person’s weekly schedule at a location, replacing the old one; without ' +
-          '`breaks` or `freeHours` the stored ones stay. The week records who changed it (`changedBy`), and ' +
-          'the person sees it on their own week.',
+          '`breaks` the stored ones stay. The week records who changed it (`changedBy`), and the ' +
+          'person sees it on their own week.',
         params: UserLocationParams,
         body: PersonWeeklyBody,
         response: { 200: PersonWeekly, 400: ErrorBody, 404: ErrorBody },
@@ -349,7 +310,6 @@ export function scheduleRoutes(
       }
       if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
       if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
-      if (!inOrder(request.body.freeHours)) return reply.code(400).send(FreeHoursOutOfOrder);
       if (!latestInOrder(request.body.weekly)) return reply.code(400).send(LatestOutOfOrder);
       await deps.schedules.setPersonSchedule(
         userId,
@@ -358,7 +318,6 @@ export function scheduleRoutes(
         deps.clock.now(),
         request.body.breaks,
         byOf(request.principal),
-        request.body.freeHours,
       );
       await announce(locationId);
       return await deps.schedules.personWeek(userId, locationId);
@@ -393,8 +352,8 @@ export function scheduleRoutes(
       schema: {
         tags,
         description:
-          'Sets the staffed hours of a location, replacing the old ones; without `breaks` or ' +
-          '`freeHours` the stored ones stay.',
+          'Sets the staffed hours of a location, replacing the old ones; without `breaks` the stored ' +
+          'ones stay.',
         params: IdParams,
         body: WeeklyBody,
         response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
@@ -405,13 +364,11 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
-      if (!inOrder(request.body.freeHours)) return reply.code(400).send(FreeHoursOutOfOrder);
       await deps.schedules.setLocationHours(
         request.params.id,
         request.body.weekly,
         deps.clock.now(),
         request.body.breaks,
-        request.body.freeHours,
       );
       await announce(request.params.id);
       return await deps.schedules.locationWeek(request.params.id);
@@ -486,7 +443,7 @@ export function scheduleRoutes(
           'person’s needs `presence.manage`; `userId: null` is the staffed hours and needs ' +
           '`presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs ' +
           '`from` and `to`, and may take `latest` and `instead` (other hours in place of the ' +
-          'week). `avoidRunouts` counts on the staffed hours only.',
+          'week).',
         body: Type.Object({
           locationId: Type.String({ format: 'uuid' }),
           // `null` first: the body parser would coerce it to "" for a string branch tried before it.
@@ -506,7 +463,6 @@ export function scheduleRoutes(
                 'A `present` stretch in place of the week’s that date, not in addition to it.',
             }),
           ),
-          avoidRunouts: Type.Optional(Type.Boolean()),
         }),
         response: { 201: ExceptionSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
@@ -551,7 +507,6 @@ export function scheduleRoutes(
         kind: body.kind,
         from: body.from ?? null,
         to: body.to ?? null,
-        avoidRunouts: userId === null && body.avoidRunouts === true,
         latest,
         instead: body.instead === true,
       };

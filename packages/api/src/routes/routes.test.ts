@@ -131,7 +131,6 @@ describe('route table', () => {
         'GET /api/presence',
         'GET /api/presence/breaks',
         'GET /api/scheduler/decisions',
-        'GET /api/scheduler/decision-log',
         // The mode and who set it; switching it is never a kiosk's (scheduler switch spec 4.2).
         'GET /api/scheduler/mode',
         'GET /api/print-runs',

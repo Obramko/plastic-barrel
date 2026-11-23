@@ -1,10 +1,4 @@
-import type {
-  DecisionRun,
-  DispatchJobEnd,
-  DispatchJobFactory,
-  FarmHooks,
-  PrinterView,
-} from '@plastic-barrel/core';
+import type { FarmHooks, PrinterView } from '@plastic-barrel/core';
 import type { DebugLog } from './log-book.ts';
 
 const TAP = 'debug-log';
@@ -51,12 +45,9 @@ function changes(
 
 /**
  * Writes the debug entries that hooks already carry (F74): printer state changes, notifications,
- * uploads waiting, lights and the scheduler's decisions. Returns the listener for decision runs,
- * which the scheduler loop takes directly.
+ * uploads waiting and lights.
  */
-export function tapDebugLog(deps: { hooks: FarmHooks; debug: DebugLog }): {
-  decisionRun: (run: DecisionRun) => void;
-} {
+export function tapDebugLog(deps: { hooks: FarmHooks; debug: DebugLog }): void {
   const { hooks, debug } = deps;
   const states = new Map<string, FollowedState>();
   hooks.printerUpdated.tapPromise(TAP, async (view) => {
@@ -102,57 +93,4 @@ export function tapDebugLog(deps: { hooks: FarmHooks; debug: DebugLog }): {
   hooks.lightChanged.tapPromise(TAP, async ({ lightId, printerIds }) => {
     debug.write('lights', 'Light changed', { lightId, printerIds });
   });
-  hooks.schedulerDecided.tapPromise(TAP, async ({ mode, decisions }) => {
-    if (!debug.on('scheduler')) return;
-    debug.write('scheduler', 'Decisions', {
-      mode,
-      decisions: decisions.map((decision) => ({
-        printerId: decision.printerId,
-        kind: decision.kind,
-      })),
-    });
-  });
-  return {
-    decisionRun: (run) => {
-      debug.write('scheduler', 'Decision run', {
-        events: run.events,
-        mode: run.mode,
-        tookMs: run.endedAt.getTime() - run.startedAt.getTime(),
-        failed: run.failed,
-      });
-    },
-  };
-}
-
-/** Dispatch jobs that are counted while they run and written to the `scheduler` category. */
-export interface TrackedDispatchJobs extends DispatchJobFactory {
-  running(): number;
-}
-
-export function trackDispatchJobs(inner: DispatchJobFactory, debug: DebugLog): TrackedDispatchJobs {
-  let running = 0;
-  return {
-    start(reservation, plate, done) {
-      running++;
-      debug.write('scheduler', 'Dispatch job started', {
-        printerId: reservation.printerId,
-        plateId: reservation.plateId,
-        versionId: plate.versionId,
-      });
-      let ended = false;
-      return inner.start(reservation, plate, (end: DispatchJobEnd) => {
-        if (!ended) {
-          ended = true;
-          running--;
-          debug.write('scheduler', 'Dispatch job ended', {
-            printerId: reservation.printerId,
-            ...end,
-          });
-        }
-        done(end);
-      });
-    },
-    interrupted: (reservation) => inner.interrupted(reservation),
-    running: () => running,
-  };
 }

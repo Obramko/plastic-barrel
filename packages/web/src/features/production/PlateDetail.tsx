@@ -11,7 +11,6 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
@@ -21,7 +20,7 @@ import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
-import { BackLink, Chip, LoadState, ROW, ServiceMark, TH, useHassleOptions } from './bits.tsx';
+import { BackLink, Chip, LoadState, ROW, ServiceMark, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { ArchiveButton } from './PartDetail.tsx';
 import { yieldChips } from './PlatesView.tsx';
@@ -39,9 +38,9 @@ import { VersionSettingsButton } from './VersionSettings.tsx';
 type Version = Plate['versions'][number];
 
 /**
- * A plate's page (M2a spec 2.5): its printer profile, the tags a printer must have, its hassle level
- * (scheduler spec 17.3) and its versions, read-only. Versions come from sliced files (M2b); a person
- * renames, retags, moves, rates and archives the plate.
+ * A plate's page (M2a spec 2.5): its printer profile, the tags a printer must have and its versions,
+ * read-only. Versions come from sliced files (M2b); a person renames, retags, moves, rates and
+ * archives the plate.
  */
 export function PlateDetail({ plateId }: { plateId: string }) {
   const { t } = useLingui();
@@ -77,7 +76,6 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   async function patch(body: {
     name?: string;
     requiredTags?: string[];
-    hassle?: Plate['hassle'];
     archived?: boolean;
   }): Promise<string | null> {
     const { data, error } = await api.PATCH('/api/plates/{id}', {
@@ -176,7 +174,6 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           )}
           <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
         </div>
-        <PlateHassle hassle={plate.hassle} manage={manage} onChange={patch} />
         <UnmappedWarning plate={plate} parts={parts.data} />
         {newest !== undefined && <PlateOnPrinters plate={plate} newest={newest} />}
         <VersionTable plate={plate} parts={parts.data} />
@@ -344,55 +341,6 @@ function PlateTags({
       </div>
       {error !== null && <Alert tone="error">{error}</Alert>}
     </fieldset>
-  );
-}
-
-/**
- * How much of a person's attention the plate's prints take (scheduler spec 17.3): a three-way choice
- * for someone who manages the catalog, a line for everyone else.
- */
-function PlateHassle({
-  hassle,
-  manage,
-  onChange,
-}: {
-  hassle: Plate['hassle'];
-  manage: boolean;
-  onChange: (body: { hassle: Plate['hassle'] }) => Promise<string | null>;
-}) {
-  const { t } = useLingui();
-  const [error, setError] = useState<string | null>(null);
-  const options = useHassleOptions();
-  const description = t`How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time.`;
-
-  if (!manage) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="font-medium">
-          <Trans>Hassle</Trans>
-        </span>
-        <span>{options.find((option) => option.id === hassle)?.label}</span>
-        <span className="max-w-prose text-meta text-muted">{description}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1.5">
-      <SegmentedControl
-        layout="stacked"
-        label={t`Hassle`}
-        description={description}
-        options={options}
-        value={hassle}
-        onChange={(next) => {
-          setError(null);
-          void onChange({ hassle: next })
-            .catch(() => t`Could not reach the server. Try again in a moment.`)
-            .then(setError);
-        }}
-      />
-      {error !== null && <Alert tone="error">{error}</Alert>}
-    </div>
   );
 }
 

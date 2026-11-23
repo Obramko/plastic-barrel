@@ -112,7 +112,7 @@ const OPERATOR = me({ permissions: [...me().permissions, 'prints.start'] });
 
 function serve(
   answer: Decision | null,
-  options: { user?: Me; mode?: 'off' | 'shadow' | 'on'; nextPlate?: { status: number } } = {},
+  options: { user?: Me; mode?: 'off' | 'shadow' | 'on' } = {},
 ) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: options.user ?? OPERATOR };
@@ -124,15 +124,6 @@ function serve(
         status: 200,
         body: { mode: options.mode ?? answer?.mode ?? 'on', decisions: answer ? [answer] : [] },
       };
-    }
-    if (method === 'PUT' && path === `/api/printers/${LUNA}/next-plate`) {
-      const status = options.nextPlate?.status ?? 200;
-      return status === 200
-        ? { status, body: { decision: answer } }
-        : {
-            status,
-            body: { error: 'The printer cannot take this plate now', code: 'plate_not_possible' },
-          };
     }
     if (method === 'PUT' && path === `/api/printers/${LUNA}/mode`) {
       return { status: 200, body: { ...luna, mode: 'manual' } };
@@ -244,30 +235,16 @@ describe('the decision panel', () => {
     expect(screen.queryByRole('region', { name: 'Next plate' })).toBeNull();
   });
 
-  it('in mode on, the chosen row starts by itself and Print on another sends it as the next plate', async () => {
+  it('in mode on, the chosen row starts by itself and Print on another starts it by hand', async () => {
     const user = userEvent.setup();
-    const fetch = open(decision());
+    const onStartByHand = vi.fn();
+    open(decision(), { onStartByHand });
     const panel = await screen.findByRole('region', { name: 'Next plate' });
     const [chosen, other] = rowsOf(panel) as [HTMLElement, HTMLElement];
     expect(chosen).toHaveTextContent('starts by itself');
     expect(within(chosen).queryByRole('button')).toBeNull();
     await user.click(within(other).getByRole('button', { name: 'Print Cat wand handles' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: `/api/printers/${LUNA}/next-plate`,
-        body: { plateId: WANDS_PLATE },
-      }),
-    );
-  });
-
-  it('says why the scheduler refused the plate', async () => {
-    const user = userEvent.setup();
-    open(decision(), { nextPlate: { status: 409 } });
-    await user.click(await screen.findByRole('button', { name: 'Print Cat wand handles' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This printer cannot take that plate now.',
-    );
+    expect(onStartByHand).toHaveBeenCalledWith({ versionId: 'version-wands', orderId: WANDS });
   });
 
   it('in shadow mode every row prints by hand, brass on the chosen one', async () => {
@@ -285,9 +262,8 @@ describe('the decision panel', () => {
     expect(onStartByHand).toHaveBeenCalledWith({ versionId: 'version-mice', orderId: MICE });
   });
 
-  it('a likely decision says so, and its other rows schedule the next plate', async () => {
-    const user = userEvent.setup();
-    const fetch = open(decision({ likely: true }));
+  it('a likely decision says so, and its other rows have no buttons', async () => {
+    open(decision({ likely: true }));
     const panel = await screen.findByRole('region', { name: 'Next plate, likely' });
     expect(panel).toHaveTextContent(
       'The scheduler decides when the current plate is cleared; until then the choice can change.',
@@ -295,15 +271,7 @@ describe('the decision panel', () => {
     const [chosen, other] = rowsOf(panel) as [HTMLElement, HTMLElement];
     expect(chosen).toHaveTextContent('goes next');
     expect(within(chosen).queryByRole('button')).toBeNull();
-    expect(within(other).queryByRole('button', { name: 'Print Cat wand handles' })).toBeNull();
-    await user.click(within(other).getByRole('button', { name: 'Schedule Cat wand handles' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: `/api/printers/${LUNA}/next-plate`,
-        body: { plateId: WANDS_PLATE },
-      }),
-    );
+    expect(within(other).queryByRole('button')).toBeNull();
     expect(within(panel).getByRole('button', { name: 'Plan nothing' })).toBeInTheDocument();
   });
 

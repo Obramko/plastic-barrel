@@ -468,7 +468,6 @@ export function NeedsYou({
           key={item.printer.id}
           item={item}
           places={places}
-          now={now}
           canOperate={canOperate}
         />
       ))}

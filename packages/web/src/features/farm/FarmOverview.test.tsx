@@ -179,12 +179,11 @@ function serve(
     /** The scheduler's decisions in the mode `on`; 404 without them. */
     decisions?: Decision[];
     /** The newest entry of the decision log, by printer. */
-    logged?: Record<string, unknown>;
     /** The scheduler's mode and who set it; 404 without it. */
     mode?: SchedulerModeState;
   } = {},
 ) {
-  return fakeFetch((method, path, body, query) => {
+  return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings' && options.settings !== undefined) {
       const effective = { ...DEFAULT_SETTINGS, ...options.settings };
@@ -198,10 +197,6 @@ function serve(
     }
     if (path === '/api/scheduler/mode' && options.mode !== undefined) {
       return { status: 200, body: options.mode };
-    }
-    if (path === '/api/scheduler/decision-log') {
-      const entry = options.logged?.[query.get('printerId') ?? ''];
-      return { status: 200, body: { entries: entry === undefined ? [] : [entry] } };
     }
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
@@ -258,20 +253,6 @@ describe('farm page: the scheduler switch (scheduler switch spec 5.1, 5.5)', () 
 
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  const shadow: SchedulerModeState = {
-    mode: 'shadow',
-    changedAt: '2026-10-26T19:30:00.000Z',
-    changedBy: 'tiger',
-  };
-
-  it('puts the switch in the header for someone who may switch', async () => {
-    const switcher = me({ permissions: [...me().permissions, 'scheduler.mode'] });
-    openFarm(serve(switcher, [], { mode: shadow }));
-    const header = await screen.findByRole('banner');
-    const group = await within(header).findByRole('radiogroup', { name: 'Scheduler' });
-    expect(within(group).getByRole('radio', { name: 'Shadow' })).toBeChecked();
   });
 
   it('shows no switch while the scheduler is off', async () => {
@@ -624,45 +605,6 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(action.className).not.toMatch(/(^|\s)-mt-/);
     expect(link).not.toHaveClass('min-h-11');
     expect(link).toHaveClass('relative', 'before:absolute');
-  });
-
-  it('names the plate a printer likely prints after the visit clears it', async () => {
-    const likely = (printerId: string, plateName: string, endsAt: string) =>
-      schedulerDecision({
-        printerId,
-        likely: true,
-        start: schedulerStart({
-          plate: { ...schedulerStart().plate, plateName, endsAt },
-        }),
-      });
-    openFarm(
-      serve(operator, [luna, felix, patches], {
-        visit: visitPlan({
-          next: {
-            canGoAt: at(40),
-            shouldGoAt: at(40),
-            printers: [
-              { id: felix.id, name: 'Felix', action: 'check', readyAt: ago(31) },
-              { id: patches.id, name: 'Patches', action: 'clear', readyAt: at(12) },
-              { id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) },
-            ],
-          },
-        }),
-        decisions: [
-          likely(patches.id, 'Scratching post base', at(277)),
-          likely(felix.id, 'Cat wand handles', at(300)),
-        ],
-      }),
-    );
-    const header = await visitHeader();
-    const rows = await within(header).findAllByRole('listitem');
-    const [felixRow, patchesRow, lunaRow] = rows as [HTMLElement, HTMLElement, HTMLElement];
-    await waitFor(() =>
-      expect(patchesRow).toHaveTextContent('then likely Scratching post base until 04:20'),
-    );
-    // A check does not clear the plate, so nothing follows it yet.
-    expect(felixRow).not.toHaveTextContent('then likely');
-    expect(lunaRow).not.toHaveTextContent('then likely');
   });
 
   it('names the people on shift at the visit', async () => {
@@ -1156,26 +1098,8 @@ describe('farm page: what needs you', () => {
         start: schedulerStart({ awaitsConfirmation: true, confirmationReasons: ['pause_change'] }),
         ...overrides,
       });
-    const logged = {
-      [ginger.id]: {
-        printerId: ginger.id,
-        decidedAt: ago(20),
-        mode: 'on',
-        kind: 'start',
-        reason: 'only_option',
-        plateId: schedulerStart().plate.plateId,
-        versionId: 'version-mice',
-        orderId: schedulerStart().plate.orderId,
-        heatAt: ago(4),
-        printAt: ago(2),
-        endsAt: at(200),
-        awaitsConfirmation: true,
-        explanation: [],
-      },
-    };
-
-    it('gets its own group after the plates to clear, with the plate, why and how long', async () => {
-      openFarm(serve(operator, [luna, felix, ginger], { decisions: [awaiting()], logged }));
+    it('gets its own group after the plates to clear, with the plate and why', async () => {
+      openFarm(serve(operator, [luna, felix, ginger], { decisions: [awaiting()] }));
       const list = await needsYou();
       await waitFor(() =>
         expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
@@ -1191,7 +1115,6 @@ describe('farm page: what needs you', () => {
       expect(row).toHaveTextContent('Cat tower');
       expect(row).toHaveTextContent('Laser mouse shells');
       expect(row).toHaveTextContent('filament change at a pause');
-      await waitFor(() => expect(row).toHaveTextContent('waiting 4 min'));
 
       const user = userEvent.setup();
       await user.click(within(row).getByRole('button', { name: 'Confirm the start on Ginger' }));
@@ -1201,7 +1124,7 @@ describe('farm page: what needs you', () => {
     });
 
     it('shows a person without printers.operate the start but no button', async () => {
-      openFarm(serve(viewer, [ginger], { decisions: [awaiting()], logged }));
+      openFarm(serve(viewer, [ginger], { decisions: [awaiting()] }));
       const list = await needsYou();
       const group = await within(list).findByRole('list', { name: 'Confirm start' });
       expect(within(group).getByRole('listitem')).toHaveTextContent('Ginger');

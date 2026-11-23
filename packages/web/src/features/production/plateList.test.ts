@@ -68,7 +68,6 @@ function plate(
     name,
     printerProfileId: options.profile ?? CAT,
     requiredTags: [],
-    hassle: 'normal',
     service: false,
     archived: options.archived ?? false,
     versions,

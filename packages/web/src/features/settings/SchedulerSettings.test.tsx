@@ -6,17 +6,9 @@ import type { SettingsBody } from '../../app/api.ts';
 import { fakeFetch, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { SchedulerSettings } from './SchedulerSettings.tsx';
-import { pickExample } from './SwapTimeline.tsx';
 
 const clock = new FakeClock(TEST_NOW);
 const farm = { ...DEFAULT_SETTINGS } as unknown as SettingsBody['farm'];
-
-/** The plates of scheduler spec 6.5: idle hours after each, in the order of priority. */
-const PLATES = [
-  { name: 'Wand handles', idleMin: 480 },
-  { name: 'Laser mice', idleMin: 360 },
-  { name: 'Scratching post base', idleMin: 300 },
-];
 
 const saving = () =>
   fakeFetch((method, path, body) =>
@@ -37,83 +29,12 @@ function renderTab(fetch = fakeFetch(() => ({ status: 404 }))) {
   return fetch;
 }
 
-/** Opens the section on choosing the plate, which follows the mode. */
-async function openChoice(user = userEvent.setup()) {
-  await user.click(await screen.findByRole('button', { name: 'Choosing the plate' }));
-}
-
-/** The row of the timeline that is printed. */
-async function printedRow(): Promise<string> {
-  const row = (await screen.findByText('gets printed')).closest('li');
-  return within(row as HTMLElement).getAllByText(/./)[0]?.textContent ?? '';
-}
-
-describe('the swap example', () => {
-  it('step by step stops where a step saves less than the threshold', () => {
-    expect(pickExample(PLATES, 'step_by_step', 120)).toBe(1);
-    expect(pickExample(PLATES, 'step_by_step', 30)).toBe(2);
-  });
-
-  it('cheapest saving takes the cheapest plate that saves the threshold against the top one', () => {
-    expect(pickExample(PLATES, 'cheapest_saving', 120)).toBe(2);
-    expect(pickExample(PLATES, 'cheapest_saving', 200)).toBe(0);
-  });
-
-  it('priority only keeps the top plate', () => {
-    expect(pickExample(PLATES, 'priority_only', 0)).toBe(0);
-  });
-});
-
 describe('the scheduler tab', () => {
-  it('step by step highlights the mice', async () => {
-    renderTab();
-    await openChoice();
-    expect(await printedRow()).toBe('Laser mice');
-    expect(screen.getByText(/Fewer than two plates are queued|illustration/)).toBeInTheDocument();
-  });
-
-  it('cheapest saving highlights the post base', async () => {
-    const user = userEvent.setup();
-    renderTab();
-    await openChoice(user);
-    await user.click(await screen.findByRole('radio', { name: /Cheapest saving/ }));
-    expect(await printedRow()).toBe('Scratching post base');
-  });
-
-  it('priority only highlights the handles and hides the threshold', async () => {
-    const user = userEvent.setup();
-    renderTab();
-    await openChoice(user);
-    expect(await screen.findByRole('textbox', { name: /Threshold/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /Priority only/ }));
-    expect(await printedRow()).toBe('Wand handles');
-    expect(screen.queryByRole('textbox', { name: /Threshold/ })).toBeNull();
-    expect(screen.queryByRole('textbox', { name: /Minimum saving/ })).toBeNull();
-  });
-
-  it('saves what changed in the section shown', async () => {
-    const user = userEvent.setup();
-    const fetch = renderTab(saving());
-    await openChoice(user);
-    await user.click(await screen.findByRole('radio', { name: /Cheapest saving/ }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { swapStrategy: 'cheapest_saving' },
-      }),
-    );
-  });
-
-  it('keeps the presence and deadline settings in their own sections', async () => {
+  it('keeps the presence settings in their own section', async () => {
     const user = userEvent.setup();
     renderTab();
     await user.click(await screen.findByRole('button', { name: 'Presence and spools' }));
     expect(screen.getByRole('textbox', { name: /A drop-in lasts/ })).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: /Cheapest saving/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Deadlines' }));
-    expect(screen.getByRole('textbox', { name: /Warn the owner ahead by/ })).toBeInTheDocument();
   });
 
   it('lists its sections in the order of a plate’s way through the farm', async () => {
@@ -123,15 +44,7 @@ describe('the scheduler tab', () => {
       within(nav)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([
-      'Mode',
-      'Choosing the plate',
-      'Visits',
-      'Clearing',
-      'Print start',
-      'Presence and spools',
-      'Deadlines',
-    ]);
+    ).toEqual(['Mode', 'Visits', 'Clearing', 'Print start', 'Presence and spools']);
   });
 
   it('sets when people are called for a visit', async () => {
@@ -260,47 +173,15 @@ describe('the scheduler tab', () => {
     );
   }, 15_000);
 
-  it('opens on the mode, off, shadow or auto, and saves the one chosen (scheduler switch spec 2.4)', async () => {
-    const user = userEvent.setup();
-    const fetch = renderTab(saving());
+  it('opens on the mode, which offers Off alone (rethink spec 11.4)', async () => {
+    renderTab(saving());
     const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
     expect(
       within(modes)
         .getAllByRole('radio')
         .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual([
-      expect.stringMatching(/^Off.*People start every print\.$/),
-      expect.stringMatching(/^Shadow.*next to what people started\.$/),
-      expect.stringMatching(/^Auto.*once a printer is cleared\.$/),
-    ]);
+    ).toEqual([expect.stringMatching(/^Off.*People start every print\.$/)]);
     expect(within(modes).getByRole('radio', { name: /^Off/ })).toBeChecked();
-    await user.click(within(modes).getByRole('radio', { name: /^Shadow/ }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { schedulerMode: 'shadow' },
-      }),
-    );
-  });
-
-  it('asks before saving Auto, and saves on the answer (scheduler switch spec 9.2)', async () => {
-    const user = userEvent.setup();
-    const fetch = renderTab(saving());
-    const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
-    await user.click(within(modes).getByRole('radio', { name: /^Auto/ }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Switch the scheduler to Auto?' });
-    expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
-    await user.click(within(dialog).getByRole('button', { name: 'Switch to Auto' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { schedulerMode: 'on' },
-      }),
-    );
   });
 
   it('lists the last changes of the mode under the choice (scheduler switch spec 7.2)', async () => {

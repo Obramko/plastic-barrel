@@ -6,15 +6,9 @@ import { SETTINGS, type SettingKey } from '@plastic-barrel/core';
 /** The scheduler's settings, each with the description the screen shows next to its control. */
 export const SCHEDULER_SETTING_KEYS = [
   'schedulerMode',
-  'swapThresholdMin',
-  'swapStrategy',
-  'reservationMinSavingMin',
-  'runoutPolicy',
   'blockMarginPct',
   'blockMarginMin',
   'blockedPrintsCall',
-  'deadlineWarningLeadH',
-  'deadlineMarginPct',
   'preheatMin',
   'startMeshMin',
   'dropInMin',
@@ -30,16 +24,10 @@ export type SchedulerSettingKey = (typeof SCHEDULER_SETTING_KEYS)[number];
  * language (`i18n._`); the hook below gives them as text.
  */
 export const SCHEDULER_HELP = {
-  schedulerMode: msg`The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start.`,
-  swapThresholdMin: msg`How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick.`,
-  swapStrategy: msg`How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority.`,
-  reservationMinSavingMin: msg`How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway.`,
-  runoutPolicy: msg`What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last.`,
+  schedulerMode: msg`The scheduler decides nothing. People start every print.`,
   blockMarginPct: msg`The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies.`,
   blockMarginMin: msg`The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun.`,
   blockedPrintsCall: msg`Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count.`,
-  deadlineWarningLeadH: msg`How many hours before a forecast miss the owner is warned. An order may have its own value.`,
-  deadlineMarginPct: msg`How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time.`,
   preheatMin: msg`How many minutes the bed takes to heat up for a print. This is a conservative value the printer is guaranteed to stay within, never less.`,
   startMeshMin: msg`How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less.`,
   dropInMin: msg`How many minutes a drop-in lasts when the person does not say how long they will stay.`,
@@ -83,7 +71,6 @@ export function useSettingTexts() {
     toleranceLabel: t`Visit tolerance (minutes)`,
     intervalLabel: t`Minimum time between visits (minutes)`,
     idleLabel: t`Printers allowed to stand idle`,
-    visitCostLabel: t`What a visit is worth (minutes of idle time)`,
     clearingLabel: t`Clearing time per printer (seconds)`,
     clearingHelp: t`How long a person takes to clear one printer. Some people are faster, so it is a range.`,
     // Some languages inflect these to agree with the legend; the context keeps them apart.
@@ -134,7 +121,6 @@ export function useSettingTexts() {
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
     idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
-    visitCostHelp: t`The scheduler picks plates that end together as long as the printers wait less for each other than a visit is worth. With 120, three printers may each wait 30 minutes to spare one visit. A higher number means fewer visits and more waiting. 0 makes visits free.`,
     clearMinHelp: t`The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends.`,
     clearMaxHelp: t`The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early.`,
     groupHelp: t`Notifications that arrive this close together go to a chat as one message. 0 sends each one at once.`,

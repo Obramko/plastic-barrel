@@ -15,9 +15,7 @@ import {
   maintenanceLevels,
   me,
   printer,
-  type SwapKey,
   serviceLevels,
-  swapLevels,
   TEST_NOW,
   timingLevels,
   visitResponse,
@@ -74,11 +72,6 @@ function serve(
     others?: PrinterView[];
     /** What archiving answers instead of the archive entry. */
     archiveAnswer?: { status: number; body: unknown };
-    /** The plate choice values the printer's location and place set. */
-    swap?: {
-      location?: Partial<Record<SwapKey, unknown>>;
-      place?: Partial<Record<SwapKey, unknown>>;
-    };
   } = {},
 ) {
   let current = start;
@@ -104,7 +97,6 @@ function serve(
     ...timingLevels({}, 'printer'),
     ...serviceLevels({}, 'printer'),
     ...maintenanceLevels({}, 'printer'),
-    ...swapLevels({ ...options.swap, printer: own }, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
       from:
@@ -495,76 +487,12 @@ describe('printer settings', () => {
   });
 
   describe('the scheduler section', () => {
-    it('says what the printer follows for choosing the plate and for the start', async () => {
-      renderSettings(
-        serve(manager, luna, {
-          swap: { location: { swapThresholdMin: 90 }, place: { swapStrategy: 'cheapest_saving' } },
-        }),
-      );
+    it('shows the start settings', async () => {
+      renderSettings(serve(manager));
       await openSection('Scheduler');
       const own = await screen.findByRole('form', { name: 'Own settings' });
-      const strategy = within(own).getByRole('button', {
-        name: /When the top plate is not the cheapest/,
-      });
-      expect(strategy).toHaveTextContent('Inherited: Cheapest saving, from the place');
-      const threshold = within(own).getByLabelText('Threshold, min');
-      expect(threshold).toHaveAttribute('placeholder', '90');
-      expect(threshold).toHaveAccessibleDescription(
-        /Empty uses the location’s value: 90 minutes\./,
-      );
-      const saving = within(own).getByLabelText('Minimum saving to replace a reserved plate, min');
-      expect(saving).toHaveAccessibleDescription(/Empty uses the farm value: 15 minutes\./);
       expect(within(own).getByLabelText('Bed pre-heat time (minutes)')).toBeVisible();
       expect(within(own).getByLabelText('Start mesh time (minutes)')).toBeVisible();
-    });
-
-    it('sets the printer’s own strategy and threshold and clears them again', async () => {
-      const fetch = serve(manager);
-      renderSettings(fetch);
-      await openSection('Scheduler');
-      const user = userEvent.setup();
-      const own = await screen.findByRole('form', { name: 'Own settings' });
-      await user.click(
-        within(own).getByRole('button', { name: /When the top plate is not the cheapest/ }),
-      );
-      await user.click(screen.getByRole('option', { name: 'Cheapest saving' }));
-      await user.type(within(own).getByLabelText('Threshold, min'), '45');
-      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
-      await waitFor(() =>
-        expect(fetch.calls).toContainEqual({
-          method: 'PUT',
-          path: `/api/printers/${luna.id}/settings`,
-          body: { swapStrategy: 'cheapest_saving', swapThresholdMin: 45 },
-        }),
-      );
-
-      await user.click(
-        within(own).getByRole('button', { name: /When the top plate is not the cheapest/ }),
-      );
-      await user.click(
-        screen.getByRole('option', { name: 'Inherited: Step by step, from the farm' }),
-      );
-      await user.clear(within(own).getByLabelText('Threshold, min'));
-      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
-      await waitFor(() =>
-        expect(fetch.calls.at(-1)).toEqual({
-          method: 'PUT',
-          path: `/api/printers/${luna.id}/settings`,
-          body: { swapStrategy: null, swapThresholdMin: null },
-        }),
-      );
-    });
-
-    it('hides the threshold and the saving while the printer takes priority only', async () => {
-      renderSettings(
-        serve(manager, luna, { swap: { location: { swapStrategy: 'priority_only' } } }),
-      );
-      await openSection('Scheduler');
-      const own = await screen.findByRole('form', { name: 'Own settings' });
-      expect(
-        within(own).getByRole('button', { name: /When the top plate is not the cheapest/ }),
-      ).toHaveTextContent('Inherited: Priority only, from the location');
-      expect(within(own).queryByLabelText('Threshold, min')).not.toBeInTheDocument();
     });
 
     it('leaves the start settings out of the own settings section', async () => {

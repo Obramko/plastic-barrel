@@ -5,12 +5,10 @@ import {
   Checkmark,
   ChevronDown,
   Edit,
-  Hourglass,
   Login,
   Logout,
   PauseOutline,
   Pedestrian,
-  Task,
   Time,
   UserFollow,
 } from '@carbon/icons-react';
@@ -22,7 +20,7 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { useDevice } from '../../app/device.ts';
-import type { WeeklyBreak, WeeklyFreeHours, WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
 import { useSettings } from '../../app/settings.ts';
 import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
@@ -34,11 +32,11 @@ import { DropInDialog, TimeDialog } from './QuickChange.tsx';
 import { clockIn, useChangeText, useSaidChanges } from './saidChanges.ts';
 import { useWeekSummary } from './WeeklyEditor.tsx';
 
-type Dialog = 'here' | 'leave' | 'stay' | 'break' | 'free' | 'dropin' | null;
+type Dialog = 'here' | 'leave' | 'stay' | 'break' | 'dropin' | null;
 type Change =
   | { kind: 'stay_until'; until: string }
-  | { kind: 'leave_at' | 'busy'; at: string }
-  | { kind: 'not_coming' | 'coming' | 'free'; from: string; to: string };
+  | { kind: 'leave_at'; at: string }
+  | { kind: 'not_coming' | 'coming'; from: string; to: string };
 
 /** The person whose presence is changed, and their week when they have one here. */
 export interface PersonPresenceProps {
@@ -48,7 +46,6 @@ export interface PersonPresenceProps {
   week: {
     weekly: WeeklyStretch[];
     breaks: WeeklyBreak[];
-    freeHours?: WeeklyFreeHours[];
     changedBy: { userId: string | null; username: string } | null;
     changedAt: string | null;
   } | null;
@@ -223,18 +220,6 @@ export function PersonPresence({
       label: t({ message: 'Staying until…', context: 'another person' }),
       icon: Time,
       act: () => setDialog('stay'),
-    },
-    {
-      id: 'free',
-      label: t({ message: 'Has time until…', context: 'another person' }),
-      icon: Hourglass,
-      act: () => setDialog('free'),
-    },
-    {
-      id: 'busy',
-      label: t({ message: 'Busy', context: 'another person' }),
-      icon: Task,
-      act: () => void say({ kind: 'busy', at: now.toISOString() }, t`${name} is busy.`),
     },
     {
       id: 'today',
@@ -419,7 +404,7 @@ export function PersonPresence({
               {week === null || week.weekly.length === 0 ? (
                 <Trans>No weekly hours</Trans>
               ) : (
-                summary(week.weekly, week.breaks, week.freeHours)
+                summary(week.weekly, week.breaks)
               )}
             </p>
             {changedBy !== null && (
@@ -494,23 +479,6 @@ export function PersonPresence({
           say(
             { kind: 'stay_until', until: zonedInstant(dayOf(time), time, zone).toISOString() },
             t`${name} is staying until ${time}.`,
-          )
-        }
-      />
-      <TimeDialog
-        title={t({ message: 'Has time until', context: 'another person' })}
-        explanation={t`Until then the farm gives ${name} plates that take attention, such as many small parts to pick off and sort.`}
-        field={t`Until`}
-        isOpen={dialog === 'free'}
-        onClose={() => setDialog(null)}
-        onSay={(time) =>
-          say(
-            {
-              kind: 'free',
-              from: now.toISOString(),
-              to: zonedInstant(dayOf(time), time, zone).toISOString(),
-            },
-            t`${name} has time until ${time}.`,
           )
         }
       />

@@ -24,7 +24,7 @@ import { Pager, Table, type TableColumn } from '../../ui/Table.tsx';
 import { FolderDrawing } from '../files/FolderDrawing.tsx';
 import { usePlateTime } from '../printing/PlatePicker.tsx';
 import { PlatePicture } from '../printing/PlatePicture.tsx';
-import { Chip, LoadState, SearchBox, ServiceMark, useHassleOptions } from './bits.tsx';
+import { Chip, LoadState, SearchBox, ServiceMark } from './bits.tsx';
 import {
   type ListedPlate,
   neededParts,
@@ -111,18 +111,16 @@ function useLastPrinted(): (at: string | null) => string {
 }
 
 /**
- * The marks a plate's name carries: a service plate, which gives no parts, its hassle level and a
- * colour no slot prints.
+ * The marks a plate's name carries: a service plate, which gives no parts, and a colour no slot
+ * prints.
  */
 function PlateMarks({ plate, compact = false }: { plate: Plate; compact?: boolean }) {
-  const hassle = useHassleOptions().find((option) => option.id === plate.hassle);
   const { t } = useLingui();
   const unmapped = hasUnmapped(plate);
-  if (!plate.service && plate.hassle === 'normal' && !unmapped) return null;
+  if (!plate.service && !unmapped) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {plate.service && <ServiceMark />}
-      {plate.hassle !== 'normal' && hassle !== undefined && <Chip>{hassle.label}</Chip>}
       {unmapped &&
         (compact ? (
           <span

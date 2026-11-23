@@ -1,61 +1,7 @@
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import type {
-  Clock,
-  DecisionRun,
-  PrinterView,
-  SchedulerEventKind,
-  SchedulerMode,
-} from '@plastic-barrel/core';
+import type { Clock, PrinterView } from '@plastic-barrel/core';
 import type { DatabaseSize, FileStats } from '@plastic-barrel/db';
 import type { PrinterEventStats } from './printer-events.ts';
-
-const HOUR_MS = 3_600_000;
-
-/** The scheduler's decision runs of the last hour, for the health view (F31). */
-export class DecisionRunStats {
-  readonly #clock: Clock;
-  #runs: Array<{ at: number; failed: boolean }> = [];
-  #last: DecisionRun | null = null;
-
-  constructor(deps: { clock: Clock }) {
-    this.#clock = deps.clock;
-  }
-
-  record(run: DecisionRun): void {
-    this.#last = run;
-    this.#runs.push({ at: run.startedAt.getTime(), failed: run.failed });
-    this.#prune(run.startedAt.getTime());
-  }
-
-  view(): {
-    lastRun: { at: Date; tookMs: number; events: SchedulerEventKind[]; failed: boolean } | null;
-    runsLastHour: number;
-    failedLastHour: number;
-  } {
-    this.#prune(this.#clock.now().getTime());
-    const last = this.#last;
-    return {
-      lastRun:
-        last === null
-          ? null
-          : {
-              at: last.startedAt,
-              tookMs: last.endedAt.getTime() - last.startedAt.getTime(),
-              events: last.events,
-              failed: last.failed,
-            },
-      runsLastHour: this.#runs.length,
-      failedLastHour: this.#runs.filter((run) => run.failed).length,
-    };
-  }
-
-  #prune(now: number): void {
-    const from = now - HOUR_MS;
-    const first = this.#runs.findIndex((run) => run.at > from);
-    if (first === -1) this.#runs = [];
-    else if (first > 0) this.#runs = this.#runs.slice(first);
-  }
-}
 
 /** How often the event loop delay is sampled, in milliseconds. */
 const RESOLUTION_MS = 10;
@@ -121,8 +67,6 @@ export interface HealthSources {
   printers: () => PrinterView[];
   queuedEvents: (printerId: string) => number;
   events: PrinterEventStats;
-  scheduler: { mode: () => SchedulerMode; waiting: () => number; runs: DecisionRunStats };
-  dispatchJobs: () => number;
   notifications: () => Promise<{ open: number; raisedLastHour: number }>;
   streams: () => { clients: number; tokens: number };
   uploads: () => { open: number; receiving: number; bytes: number };
@@ -137,7 +81,6 @@ export async function readHealth(sources: HealthSources) {
     sources.notifications(),
   ]);
   const memory = sources.memory();
-  const runs = sources.scheduler.runs.view();
   return {
     readAt: now.toISOString(),
     server: {
@@ -177,15 +120,6 @@ export async function readHealth(sources: HealthSources) {
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
     queues: {
-      scheduler: {
-        mode: sources.scheduler.mode(),
-        waiting: sources.scheduler.waiting(),
-        lastRun:
-          runs.lastRun === null ? null : { ...runs.lastRun, at: runs.lastRun.at.toISOString() },
-        runsLastHour: runs.runsLastHour,
-        failedLastHour: runs.failedLastHour,
-      },
-      dispatchJobs: { running: sources.dispatchJobs() },
       notifications,
       eventStreams: sources.streams(),
       uploadSessions: sources.uploads(),

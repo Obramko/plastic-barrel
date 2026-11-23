@@ -1,18 +1,25 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { SCHEDULER_MODES } from '@plastic-barrel/core';
+import { RECORDED_SCHEDULER_MODES } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
-import {
-  type SchedulerModeState,
-  type SchedulerModeSwitch,
-  SchedulerOffError,
-} from '../scheduler-mode.ts';
+import type { SchedulerModeState, SchedulerModeSwitch } from '../scheduler-mode.ts';
 import { DateTime } from '../schemas.ts';
 
 const ModeSetting = Type.Unsafe<(typeof SCHEDULER_MODES)[number]>({
   type: 'string',
   enum: [...SCHEDULER_MODES],
+  description: 'The scheduler mode: `off` alone until a scheduler returns.',
+});
+
+/** A mode in the history, which keeps the old engine's `shadow` and `on`. */
+const RecordedMode = Type.Unsafe<(typeof RECORDED_SCHEDULER_MODES)[number]>({
+  type: 'string',
+  enum: [...RECORDED_SCHEDULER_MODES],
+  description:
+    'A mode a change recorded: `off`, or the old engine’s `shadow` (decided without acting) and ' +
+    '`on` (started prints), which only changes made before it went hold.',
 });
 
 /** The scheduler's mode and who set it (scheduler switch spec 10.2). */
@@ -27,8 +34,8 @@ export const SchedulerModeStateSchema = Type.Object({
 });
 
 const ChangeSchema = Type.Object({
-  from: ModeSetting,
-  to: ModeSetting,
+  from: RecordedMode,
+  to: RecordedMode,
   at: DateTime,
   by: Type.String({ description: 'The username of whoever changed it, at the time.' }),
 });
@@ -60,8 +67,8 @@ export function schedulerModeRoutes(
       schema: {
         tags,
         description:
-          'The scheduler’s mode (`off`, `shadow` or `on`) and who changed it last, for the switch ' +
-          'on the farm page. The event stream sends `scheduler_mode` when it changes.',
+          'The scheduler’s mode (`off` alone until a scheduler returns) and who changed it last, ' +
+          'for the switch on the farm page. The event stream sends `scheduler_mode` when it changes.',
         response: { 200: SchedulerModeStateSchema },
       },
     },
@@ -75,33 +82,22 @@ export function schedulerModeRoutes(
       schema: {
         tags,
         description:
-          'Switches the scheduler between Auto (`on`) and Shadow (`shadow`). In Shadow a start ' +
-          'the farm is heating for is withdrawn and its bed switched off; running prints go on. ' +
-          'Switching to Auto starts every plate that is due. The answer comes once the decision ' +
-          'run that saw the change is over. The mode already in force changes nothing. While the ' +
-          'scheduler is `off` it is refused (`scheduler_off`): only the farm settings turn it on. ' +
-          'Every change is recorded and announced to the group chats and to everyone who may switch.',
-        body: Type.Object({
-          mode: Type.Unsafe<'on' | 'shadow'>({ type: 'string', enum: ['on', 'shadow'] }),
-        }),
-        response: { 200: SchedulerModeStateSchema, 400: ErrorBody, 409: ErrorBody },
+          'Switches the scheduler to a mode. Only `off` is left until a scheduler returns, so it ' +
+          'changes nothing; the old engine’s `shadow` and `on` are refused as invalid (400). The ' +
+          'mode already in force changes nothing. Every change is recorded and announced to the ' +
+          'group chats and to everyone who may switch.',
+        body: Type.Object({ mode: ModeSetting }),
+        response: { 200: SchedulerModeStateSchema, 400: ErrorBody },
       },
     },
     async (request, reply) => {
       const principal = request.principal;
       if (principal === null) return reply.code(400).send(fail('invalid_request', 'No caller'));
-      try {
-        const state = await modes.switchTo(request.body.mode, {
-          userId: principal.userId,
-          username: principal.username,
-        });
-        return schedulerModeOut(state);
-      } catch (error) {
-        if (error instanceof SchedulerOffError) {
-          return reply.code(409).send(fail('scheduler_off', error.message));
-        }
-        throw error;
-      }
+      const state = await modes.switchTo(request.body.mode, {
+        userId: principal.userId,
+        username: principal.username,
+      });
+      return schedulerModeOut(state);
     },
   );
 

@@ -22,8 +22,8 @@ Take the parts off the bed, then press **Cleared** in any of these places:
 - on the kiosk by the printers;
 - in the Telegram bot, under "print finished".
 
-A plain **Cleared** says every part is good. The parts land in the batch they were printed for. With
-the scheduler on, the printer can then start its next plate.
+A plain **Cleared** says every part is good. The parts land in the batch they were printed for, and the
+printer is ready for its next print.
 
 If the plate is still cooling, the printer shows **Cooling, ready to clear at** and a time. You can
 clear it earlier if the parts come off.

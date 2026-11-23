@@ -31,7 +31,7 @@ import { fail } from '../errors.ts';
 import { receiveUpload, sendFileError } from '../files.ts';
 import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
-import { type DecisionOut, DecisionSchema } from '../scheduler-decisions.ts';
+import { DecisionSchema } from '../scheduler-decisions.ts';
 import {
   ApiKey,
   BaseUrl,
@@ -102,11 +102,6 @@ export function printerRoutes(
     hooks: FarmHooks;
     blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
     clearing: PlateClearing;
-    /**
-     * The scheduler's decisions for printers whose plates were just cleared, once its decision
-     * run has seen the clear (H22); none while it is off.
-     */
-    afterClear?: (cleared: Array<{ printerId: string; waited: boolean }>) => Promise<DecisionOut[]>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -705,7 +700,7 @@ export function printerRoutes(
             repeats: Type.Array(RepeatResult),
             decisions: Type.Array(DecisionSchema, {
               description:
-                'What the scheduler decided next for the cleared printers, after the decision run that saw the clear; empty while the setting `schedulerMode` is `off`.',
+                'What the scheduler decided next for the cleared printers. No scheduler decides now, so it is always empty.',
             }),
           }),
           400: ErrorBody,
@@ -745,18 +740,12 @@ export function printerRoutes(
         const said: ClearOutcome = outcome === 'rejects' ? { rejects: rejects ?? {} } : outcome;
         requests.push({ printerId: id, ...(runId === undefined ? {} : { runId }), outcome: said });
       }
-      // Only a plate that waited is news for the scheduler; read before the clear changes it.
-      const cleared = requests.map(({ printerId }) => ({
-        printerId,
-        waited: deps.farm.view(printerId)?.state === 'awaiting_clear',
-      }));
       try {
         const { views, repeats } = await deps.clearing.clear(
           requests,
           request.principal?.userId ?? null,
         );
-        const decisions = (await deps.afterClear?.(cleared)) ?? [];
-        return { printers: views, repeats, decisions };
+        return { printers: views, repeats, decisions: [] };
       } catch (error) {
         if (error instanceof ClearError) {
           return reply.code(error.status).send(fail(error.code, error.message));

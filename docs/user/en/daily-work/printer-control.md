@@ -62,11 +62,11 @@ can look it over with them. The macros, **Level**, **Measure** and **Save…** w
 with "Waits for a check: mark the printer as checked first". A printer out of service takes every action:
 that is where repairs happen.
 
-### The printer leaves the scheduler
+### The printer switches to manual
 
 While a printer in **Auto** has no print, a line at the top of the tab says that the first action here
 switches it to manual. After that action the mode switch shows **Manual** with the time and what you did,
-such as "Manual since 18:52: Bob homed the printer", and the scheduler gives it no print. Return it to
+such as "Manual since 18:52: Bob homed the printer". Return it to
 **Auto** when you are done. If you forget, the manager reminds you after 30 minutes (`manualReminderMin`; 0
 turns the reminder off). In the Telegram bot it reads "Ginger is still in manual. Return it to auto?", with
 **Back to auto**. When the switch came from a kiosk, there is nobody to remind, so the reminder goes to

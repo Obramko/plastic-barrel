@@ -15,8 +15,6 @@ export const PRESENCE_COMMANDS: readonly PresenceCommand[] = [
   'skip',
   'coming',
   'dropby',
-  'free',
-  'busy',
 ];
 
 export function isPresenceCommand(name: string): name is PresenceCommand {
@@ -28,8 +26,7 @@ type Day = 'today' | 'tomorrow';
 /** A command as typed, before it is placed in a location's time zone. */
 export type ParsedPresence =
   | { kind: 'leaving'; time: string | null }
-  | { kind: 'staying' | 'break' | 'free'; time: string }
-  | { kind: 'busy' }
+  | { kind: 'staying' | 'break'; time: string }
   | { kind: 'skip'; day: Day; part: 'all' | 'morning' | 'afternoon' }
   | { kind: 'coming' | 'dropby'; day: Day; from: string; to: string };
 
@@ -50,7 +47,7 @@ function rangeOf(words: string[]): { from: string; to: string } | null {
 /**
  * The words after the command, in a fixed grammar: `/leaving [time]`, `/staying time`, `/break time`,
  * `/skip today|tomorrow [morning|afternoon]`, `/coming [today|tomorrow] from-to` and the same for
- * `/dropby`, `/free time` and `/busy` alone. Null when they do not fit.
+ * `/dropby`. Null when they do not fit.
  */
 export function parsePresence(command: PresenceCommand, words: string[]): ParsedPresence | null {
   const rest = [...words];
@@ -67,11 +64,8 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: 'leaving', time } : null;
     }
-    case 'busy':
-      return rest.length === 0 ? { kind: 'busy' } : null;
     case 'staying':
-    case 'break':
-    case 'free': {
+    case 'break': {
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: command, time } : null;
     }
@@ -95,7 +89,7 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
 
 /** The change as `POST /api/channel-links/{channel}/{address}/presence` takes it. */
 export interface PresenceChange {
-  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming' | 'free' | 'busy';
+  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming';
   until?: string;
   at?: string;
   from?: string;
@@ -119,11 +113,6 @@ export function presenceChange(parsed: ParsedPresence, zone: string, now: Date):
     // A break is away from now until its end (scheduler spec 4.2).
     case 'break':
       return { kind: 'not_coming', from: now.toISOString(), to: next(parsed.time) };
-    // Free from now until then; busy from now on (scheduler spec 17.4). Neither changes presence.
-    case 'free':
-      return { kind: 'free', from: now.toISOString(), to: next(parsed.time) };
-    case 'busy':
-      return { kind: 'busy', at: now.toISOString() };
     case 'skip': {
       const date = parsed.day === 'today' ? today : addDays(today, 1);
       const parts = {
@@ -352,15 +341,6 @@ export class PresenceFlow {
             { label: texts.optionOther, typed: [] },
           ],
         };
-      case 'free':
-        return {
-          text: texts.askFree,
-          options: [
-            { label: texts.optionFor60, words: [later(60)] },
-            { label: texts.optionFor120, words: [later(120)] },
-            { label: texts.optionOther, typed: [] },
-          ],
-        };
       case 'staying': {
         // "Until 23:00" only while that is later than two more hours, the same night.
         const lateEnough = later(120) > later(0) && later(120) < '23:00';
@@ -503,8 +483,8 @@ export class PresenceFlow {
       rest = words.slice(0, start);
     }
 
-    // Nothing but the command, and maybe the location: ask. "Busy" takes nothing else.
-    if (rest.length === 0 && !(command === 'busy' && location !== undefined)) {
+    // Nothing but the command, and maybe the location: ask.
+    if (rest.length === 0) {
       if (location === undefined) {
         const options = locations.map((place) => ({ label: place.name, locationId: place.id }));
         return this.#asking(
@@ -566,13 +546,6 @@ export class PresenceFlow {
     const zone = found.zoneOf(location);
     const several = found.locations.length > 1;
 
-    if (option.locationId !== undefined && question.command === 'busy') {
-      this.#questions.delete(address);
-      return {
-        edit: await this.#record(linked, texts, location, zone, several, { kind: 'busy' }),
-        rows: [],
-      };
-    }
     if (option.locationId !== undefined) {
       const next = this.#questionFor(texts, question.command, zone);
       this.#remember(address, { ...question, locationId: location.id, options: next.options });
@@ -667,17 +640,15 @@ export function notedText(
         return texts.until(time(body.until));
       case 'leave_at':
         return texts.atTime(time(body.at));
-      case 'busy':
-        return '';
       default:
-        return parsed.kind === 'break' || parsed.kind === 'free'
+        return parsed.kind === 'break'
           ? texts.until(time(body.to))
           : texts.span(time(body.from), time(body.to));
     }
   };
   const there = clause(zone);
-  // "Leaving now" and "busy" name no time.
-  const timeless = (parsed.kind === 'leaving' && parsed.time === null) || parsed.kind === 'busy';
+  // "Leaving now" names no time.
+  const timeless = parsed.kind === 'leaving' && parsed.time === null;
   const here = timeless ? there : clause(ownZone);
   const what = {
     leaving: (when: string) =>
@@ -687,8 +658,6 @@ export function notedText(
     skip: texts.skipping,
     coming: texts.coming,
     dropby: texts.droppingBy,
-    free: texts.free,
-    busy: () => texts.busy,
   }[parsed.kind];
   return texts.presenceNoted(what(there), location, here === there ? null : here);
 }
@@ -718,10 +687,6 @@ export function presenceTrace(
         : texts.traceLeaving(who, time(change.at));
     case 'break':
       return texts.traceBreak(who, time(change.to));
-    case 'free':
-      return texts.traceFree(who, time(change.to));
-    case 'busy':
-      return texts.traceBusy(who);
     case 'skip':
       return parsed.day === 'today' && parsed.part === 'all'
         ? texts.traceAwayToday(who)

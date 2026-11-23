@@ -35,9 +35,13 @@ const QuestionSchema = Type.Object({
   ),
   waitsUntil: Type.Union([DateTime, Type.Null()], {
     description:
-      'Until when the printers that depend on the answer wait for it; null when none do.',
+      'Until when printers wait for the answer. No scheduler waits for it now, so it is always ' +
+      'null; the field stays for the scheduler that comes next.',
   }),
-  waiting: Type.Array(Printer, { description: 'The printers that wait for the answer.' }),
+  waiting: Type.Array(Printer, {
+    description:
+      'The printers that wait for the answer; always empty now, as `waitsUntil` is null.',
+  }),
   askedAt: Type.Union([DateTime, Type.Null()], {
     description: 'When a chat last asked; null while only the app shows the question.',
   }),
@@ -73,7 +77,8 @@ const QuestionSchema = Type.Object({
     {
       description:
         'What the scheduler planned when the wait of the last ask ran out with no answer ' +
-        '(shift-end spec 5.4); null otherwise.',
+        '(shift-end spec 5.4); null otherwise. No scheduler waits now, so only a question asked ' +
+        'before the old one went can have it.',
     },
   ),
 });
@@ -137,8 +142,9 @@ export function shiftEndQuestionRoutes(
         until: choice.until,
         printers: choice.printerIds.map(printer),
       })),
-      waitsUntil: row.waitsUntil,
-      waiting: row.waitsUntil === null ? [] : (view?.dependent ?? []).map(printer),
+      // Nothing waits for the answer, not even after a wait the old scheduler set before it went.
+      waitsUntil: null,
+      waiting: [],
       askedAt: row.askedAt,
       asks: row.asks,
       answer: row.answer,
@@ -176,8 +182,8 @@ export function shiftEndQuestionRoutes(
         tags: ['presence'],
         description:
           'Answers your question until when at a location (shift-end spec 7). A time is said as ' +
-          '`stay_until` and closes the question for the day, as does `stop_today`; `unknown` ends ' +
-          'the wait and lets a chat ask again later. 404 when you have no question there today.',
+          '`stay_until` and closes the question for the day, as does `stop_today`; `unknown` lets ' +
+          'a chat ask again later. 404 when you have no question there today.',
         body: AnswerBody,
         response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody },
       },
@@ -205,8 +211,7 @@ export function shiftEndQuestionRoutes(
         description:
           'The questions until when that a chat asked today, for each linked private chat of a ' +
           'channel whose user has one (shift-end spec 8.2): in every state, so the extension can ' +
-          'send a question once per `askedAt` and edit it when it is answered or its wait runs ' +
-          'out (`outcome`).',
+          'send a question once per `askedAt` and edit it when it is answered.',
         querystring: Type.Object({ channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }) }),
         response: {
           200: Type.Array(

@@ -9,12 +9,10 @@ import {
   LANGUAGES,
   type Language,
   PLACES_OPEN,
-  RUNOUT_POLICIES,
   SETTINGS,
   type SettingKey,
   type SettingScope,
   type Settings,
-  SWAP_STRATEGIES,
   spoolChangeRangeInverted,
   type UserSettingKey,
 } from '@plastic-barrel/core';
@@ -103,12 +101,6 @@ const USER_FIELDS = {
     ...bounds('visitIdleAllowance'),
     description:
       'How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go.',
-  },
-  visitCostMin: {
-    type: 'integer',
-    ...bounds('visitCostMin'),
-    description:
-      'How many minutes of printer idle time one visit to the printers is worth to the scheduler: it prefers plates that end together while that costs less idle time than the visits it spares. 0 makes visits free (scheduler spec 18.2).',
   },
   clearMinS: {
     type: 'integer',
@@ -474,30 +466,6 @@ const FARM_FIELDS = {
     description:
       'The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused.',
   },
-  swapThresholdMin: {
-    type: 'integer',
-    ...bounds('swapThresholdMin'),
-    description:
-      'How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice.',
-  },
-  swapStrategy: {
-    type: 'string',
-    enum: [...SWAP_STRATEGIES],
-    description:
-      'How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).',
-  },
-  reservationMinSavingMin: {
-    type: 'integer',
-    ...bounds('reservationMinSavingMin'),
-    description:
-      'How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway.',
-  },
-  runoutPolicy: {
-    type: 'string',
-    enum: [...RUNOUT_POLICIES],
-    description:
-      '`product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.',
-  },
   blockMarginPct: {
     type: 'integer',
     ...bounds('blockMarginPct'),
@@ -515,18 +483,6 @@ const FARM_FIELDS = {
     enum: choices('blockedPrintsCall'),
     description:
       'Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.',
-  },
-  deadlineWarningLeadH: {
-    type: 'integer',
-    ...bounds('deadlineWarningLeadH'),
-    description:
-      'How many hours before a forecast miss the owner is warned. An order may have its own value.',
-  },
-  deadlineMarginPct: {
-    type: 'integer',
-    ...bounds('deadlineMarginPct'),
-    description:
-      'How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value.',
   },
   preheatMin: {
     type: 'integer',
@@ -639,7 +595,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('schedulerMode'),
     description:
-      'What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone. `on` does as `shadow` and also hands each reservation whose pre-heat time has come to a dispatch job, which uploads the plate, heats the bed and starts the print on a printer in auto mode; only a person sets it.',
+      'Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.',
   },
   plateAutoVersion: {
     type: 'string',
@@ -1015,7 +971,6 @@ const AllSettings = Type.Object({
   visitToleranceMin: field('visitToleranceMin'),
   visitIntervalMin: field('visitIntervalMin'),
   visitIdleAllowance: field('visitIdleAllowance'),
-  visitCostMin: field('visitCostMin'),
   clearMinS: field('clearMinS'),
   clearMaxS: field('clearMaxS'),
   spoolChangeMinS: field('spoolChangeMinS'),
@@ -1057,15 +1012,9 @@ const AllSettings = Type.Object({
   bedSoakMin: field('bedSoakMin'),
   bedNozzleTempC: field('bedNozzleTempC'),
   bedCommand: field('bedCommand'),
-  swapThresholdMin: field('swapThresholdMin'),
-  swapStrategy: field('swapStrategy'),
-  reservationMinSavingMin: field('reservationMinSavingMin'),
-  runoutPolicy: field('runoutPolicy'),
   blockMarginPct: field('blockMarginPct'),
   blockMarginMin: field('blockMarginMin'),
   blockedPrintsCall: field('blockedPrintsCall'),
-  deadlineWarningLeadH: field('deadlineWarningLeadH'),
-  deadlineMarginPct: field('deadlineMarginPct'),
   preheatMin: field('preheatMin'),
   startMeshMin: field('startMeshMin'),
   homeWhileHeating: field('homeWhileHeating'),
@@ -1192,15 +1141,9 @@ const FARM_ONLY = [
   'bedSoakMin',
   'bedNozzleTempC',
   'bedCommand',
-  'swapThresholdMin',
-  'swapStrategy',
-  'reservationMinSavingMin',
-  'runoutPolicy',
   'blockMarginPct',
   'blockMarginMin',
   'blockedPrintsCall',
-  'deadlineWarningLeadH',
-  'deadlineMarginPct',
   'preheatMin',
   'startMeshMin',
   'homeWhileHeating',
@@ -1297,7 +1240,6 @@ const AllChanges = Type.Object({
   visitToleranceMin: nullable('visitToleranceMin'),
   visitIntervalMin: nullable('visitIntervalMin'),
   visitIdleAllowance: nullable('visitIdleAllowance'),
-  visitCostMin: nullable('visitCostMin'),
   clearMinS: nullable('clearMinS'),
   clearMaxS: nullable('clearMaxS'),
   spoolChangeMinS: nullable('spoolChangeMinS'),
@@ -1339,15 +1281,9 @@ const AllChanges = Type.Object({
   bedSoakMin: nullable('bedSoakMin'),
   bedNozzleTempC: nullable('bedNozzleTempC'),
   bedCommand: nullable('bedCommand'),
-  swapThresholdMin: nullable('swapThresholdMin'),
-  swapStrategy: nullable('swapStrategy'),
-  reservationMinSavingMin: nullable('reservationMinSavingMin'),
-  runoutPolicy: nullable('runoutPolicy'),
   blockMarginPct: nullable('blockMarginPct'),
   blockMarginMin: nullable('blockMarginMin'),
   blockedPrintsCall: nullable('blockedPrintsCall'),
-  deadlineWarningLeadH: nullable('deadlineWarningLeadH'),
-  deadlineMarginPct: nullable('deadlineMarginPct'),
   preheatMin: nullable('preheatMin'),
   startMeshMin: nullable('startMeshMin'),
   homeWhileHeating: nullable('homeWhileHeating'),

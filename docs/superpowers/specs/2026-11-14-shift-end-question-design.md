@@ -80,7 +80,16 @@ once the person has left. **[owner]**
 {4.5} The question needs decisions. With the scheduler `off` the chat never asks; in `shadow` and `on` it
 does. **[default]**
 
+> Note, 23 November 2026: since stage 2 of the scheduler rethink
+> (`2026-11-23-scheduler-rethink-design.md`) the question needs no scheduler. It is asked whenever a print
+> ends between `E` and the latest end, with the choices `E` and the ends of the visits in which the visit
+> forecast clears those printers. Owner decision, 23.11.
+
 ## 5. Waiting for the answer
+
+> Note, 23 November 2026: since stage 2 of the scheduler rethink nothing waits for the answer: no
+> `awaits_shift_end` wait, and the answer only moves the person's presence, as `/staying` does. Owner
+> decision, 23.11; see `2026-11-23-scheduler-rethink-design.md`. Section 5 describes the old scheduler.
 
 {5.1} When the chat asks, every printer whose decision depends on the answer waits, for up to
 `shiftEndWaitMin` (15 minutes). Its decision is `wait` with the reason `awaits_shift_end`, which names the
@@ -104,6 +113,9 @@ Socks the laser mouse shell ×4 until 05:10.
 
 In `on` it says "Started", in `shadow` "Planned". **[default]** The edit removes the buttons for a moment;
 the question stays open in the app, and the chat may ask again (4.3).
+
+> Note, 23 November 2026: since stage 2 of the scheduler rethink no wait runs out, so the question is
+> never edited this way.
 
 ## 6. The choices
 

@@ -6,7 +6,6 @@ import {
   type PrinterAdapter,
   PrinterUploadError,
   pickDeletions,
-  type ReservationStore,
   resolvePrinterSettings,
 } from '@plastic-barrel/core';
 import type {
@@ -23,10 +22,9 @@ export interface PrinterStorageDeps {
   printers: PrinterRepository;
   printerFiles: PrinterFileRepository;
   runs: PrintRunRepository;
-  reservations: Pick<ReservationStore, 'list'>;
   printerLog: PrinterLogRepository;
   clock: Clock;
-  /** The versions of the plates queued for these printers now: what the scheduler could give them. */
+  /** The versions of the plates queued for these printers now (`queuedVersions` in core). */
   queuedVersions: (printerIds: readonly string[]) => Promise<ReadonlySet<string>>;
   /** A round that went wrong; it never reaches the upload that asked for room. */
   onError: (error: unknown, printerId: string) => void;
@@ -92,11 +90,7 @@ export class PrinterStorage {
     if (storage.disk === null) return 0;
     const folder = (await deps.printers.folderPrinters(printerId)).map(({ id }) => id);
     const folderIds = folder.length === 0 ? [printerId] : folder;
-    const reservations = await deps.reservations.list();
     const protectedVersionIds = new Set<string>(await deps.queuedVersions(folderIds));
-    for (const reservation of reservations) {
-      if (folderIds.includes(reservation.printerId)) protectedVersionIds.add(reservation.versionId);
-    }
     const freeBefore = storage.disk.freeBytes;
     const picked = pickDeletions({
       freeBytes: freeBefore,

@@ -12,14 +12,8 @@ import {
   POWER_SOURCES_KEY,
   powerSourcesQuery,
 } from '../../app/locations.ts';
+import { refreshPrinterSettings } from '../../app/ownSettings.ts';
 import { PLACES_KEY, PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
-import {
-  refreshPrinterSettings,
-  type SwapValues,
-  swapChanges,
-  swapInherited,
-  swapValues,
-} from '../../app/swapSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -28,7 +22,6 @@ import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from '../settings/CameraAccessField.tsx';
-import { SwapSettingsGroup } from '../settings/SwapSettingsFields.tsx';
 
 /** The id the power source select uses for "no source". */
 export const NO_SOURCE = 'none';
@@ -53,8 +46,7 @@ function LocationForm({
   const [follow, setFollow] = useState((editing?.timeZone ?? null) === null);
   const [zone, setZone] = useState(editing?.timeZone ?? farmZone);
   const [source, setSource] = useState(editing?.powerSourceId ?? NO_SOURCE);
-  // The location's own settings: the camera access (spec 4.9.6) and how the scheduler chooses the
-  // plate for its printers (ADR 0013).
+  // The location's own settings: the camera access (spec 4.9.6).
   const settingsKey = [...LOCATIONS_KEY, editing?.id ?? 'new', 'settings'];
   const levels = useQuery({
     queryKey: settingsKey,
@@ -69,9 +61,6 @@ function LocationForm({
   }).data;
   const own = levels?.cameraAccess;
   const [access, setAccess] = useState<CameraAccess | null | undefined>(undefined);
-  const storedSwap = levels === undefined ? undefined : swapValues(levels, 'location');
-  // Only what the person changed; the rest keeps following what the server holds.
-  const [swapDraft, setSwapDraft] = useState<Partial<SwapValues>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,14 +93,10 @@ function LocationForm({
         setError(errorMessage(refused) ?? t`The server did not take the location.`);
         return;
       }
-      const settings = {
-        ...(own !== undefined && access !== undefined && access !== own.location
+      const settings =
+        own !== undefined && access !== undefined && access !== own.location
           ? { cameraAccess: access }
-          : {}),
-        ...(storedSwap === undefined
-          ? {}
-          : swapChanges({ ...storedSwap, ...swapDraft }, storedSwap)),
-      };
+          : {};
       if (editing !== null && Object.keys(settings).length > 0) {
         const { data: taken, error: settingRefused } = await api.PUT(
           '/api/settings/location/{id}',
@@ -208,14 +193,6 @@ function LocationForm({
           value={access === undefined ? own.location : access}
           inherited={{ value: own.farm, from: 'farm' }}
           onChange={setAccess}
-        />
-      )}
-      {editing !== null && levels !== undefined && storedSwap !== undefined && (
-        <SwapSettingsGroup
-          level="location"
-          values={{ ...storedSwap, ...swapDraft }}
-          inherited={swapInherited(levels, 'location')}
-          onChange={(key, value) => setSwapDraft((previous) => ({ ...previous, [key]: value }))}
         />
       )}
       {error !== null && <Alert tone="error">{error}</Alert>}

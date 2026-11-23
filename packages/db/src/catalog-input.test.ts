@@ -1,17 +1,11 @@
 import { Readable } from 'node:stream';
 import {
-  allocate,
-  allocateRun,
   buildCatalogInput,
-  decide,
-  demandOf,
   FakeClock,
   type SchedulerOrder,
-  type SchedulerPrinter,
   type SpoolmanFilament,
   spareSpoolsOf,
 } from '@plastic-barrel/core';
-import { laserMouse as laserMouseFarm } from '@plastic-barrel/core/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogInputRepository } from './catalog-input.ts';
 import { ColourRepository } from './colours.ts';
@@ -21,7 +15,6 @@ import { OrderRepository } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { PlateFileRepository } from './plate-files.ts';
 import { PlateRepository } from './plates.ts';
-import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import { StockRepository } from './stock.ts';
 import {
@@ -220,12 +213,6 @@ describe('the scheduler’s catalog input', () => {
     expect(after).toMatchObject({ durationS: 3600, historyS: 3100 });
   });
 
-  it('a plate carries its hassle level, normal until a person sets it', async () => {
-    expect((await build()).plates.find((p) => p.id === bodiesPlate)?.hassle).toBe('normal');
-    await plates.update(bodiesPlate, { hassle: 'calm' });
-    expect((await build()).plates.find((p) => p.id === bodiesPlate)?.hassle).toBe('calm');
-  });
-
   it('the newest version without a file falls back to the older printable one', async () => {
     const input = await build();
     const clips = input.plates.find((p) => p.id === seeded.plates.clips);
@@ -257,7 +244,7 @@ describe('the scheduler’s catalog input', () => {
     await plates.update(seeded.plates.handles, { archived: false });
   });
 
-  it('Luna with a black spool on a one-slot body plate gets a start, and Tiger with a blue spool waits no_matching_colour', async () => {
+  it('a mouse bodies order for grey or black bodies gives its whole count as demand', async () => {
     bodies = (
       await orders.create(
         {
@@ -285,67 +272,7 @@ describe('the scheduler’s catalog input', () => {
         actor,
       )
     ).order.id;
-    const input = await build();
-    const farm = laserMouseFarm();
-    const queueId = (await new QueueRepository(test.db).list())[0]?.id ?? '';
-    const printers = farm.printers.map(
-      (p): SchedulerPrinter => ({ ...p, profileId: seeded.printerProfileId, queueIds: [queueId] }),
-    );
-    const scheduler = {
-      ...farm,
-      printers,
-      queues: [
-        {
-          ...(farm.queues[0] as (typeof farm.queues)[number]),
-          id: queueId,
-          printerIds: printers.map((p) => p.id),
-        },
-      ],
-      plates: input.plates.filter((p) => p.id === bodiesPlate),
-      orders: input.orders.filter((o) => o.id === bodies),
-    };
-    const decisions = decide(scheduler);
-    expect(decisions.find((d) => d.printerId === 'luna')).toMatchObject({
-      kind: 'start',
-      chosen: { plateId: bodiesPlate },
-    });
-    expect(decisions.find((d) => d.printerId === 'tiger')).toMatchObject({
-      kind: 'wait',
-      reason: 'no_matching_colour',
-    });
-  });
-
-  it('the engine’s per-order counts equal the sums of the order book’s batch lines', async () => {
-    const input = await build();
-    const farm = laserMouseFarm();
-    const luna = { ...(farm.printers[0] as SchedulerPrinter), profileId: seeded.printerProfileId };
-    const plate = input.plates.find((p) => p.id === bodiesPlate);
-    if (plate === undefined) throw new Error('no plate');
-    const engine = allocate(
-      luna,
-      plate,
-      { orders: input.orders, queues: [] },
-      demandOf(input.orders),
-      new Set(),
-    );
-    const book = (await catalog.snapshot(FILAMENTS)).book;
-    const lines = allocateRun(
-      book,
-      new Map(),
-      {
-        yields: plate.yields,
-        filaments: { [bodyPart]: { [bodyRole]: { kind: 'filaments', filamentIds: ['f-black'] } } },
-      },
-      engine.map((share) => ({ orderId: share.orderId, parts: share.parts })),
-    );
-    for (const share of engine) {
-      for (const [part, count] of Object.entries(share.parts)) {
-        const sum = lines
-          .filter((l) => l.orderId === share.orderId && l.partId === part)
-          .reduce((s, l) => s + l.count, 0);
-        expect(sum).toBe(count);
-      }
-    }
+    expect((await build()).orders.find((o) => o.id === bodies)?.demand[0]?.count).toBe(8);
   });
 
   it('hex rules resolve to nothing while Spoolman is unavailable', async () => {

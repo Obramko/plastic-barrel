@@ -63,7 +63,6 @@ describe('ScheduleRepository', () => {
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: [],
       breaks: [],
-      freeHours: [],
     });
     await schedules.setLocationHours(
       home.id,
@@ -78,36 +77,6 @@ describe('ScheduleRepository', () => {
     expect((await schedules.locationWeek(home.id)).weekly).toEqual([
       { day: 4, from: '08:00', to: '20:00' },
     ]);
-  });
-
-  it('keeps the free hours of a week, and keeps them when only the stretches are set', async () => {
-    const tiger = await accounts.createUser('tiger-free', 'hash', []);
-    const home = await locations.create({ name: 'Feather wand corner', timeZone: null });
-    const week = [{ day: 1 as const, from: '08:00', to: '20:00' }];
-    const quiet = { days: [1 as const], from: '10:00', to: '16:00' };
-    await schedules.setPersonSchedule(tiger.id, home.id, week, at('08:00'), undefined, undefined, [
-      quiet,
-    ]);
-    await schedules.setPersonSchedule(tiger.id, home.id, week, at('09:00'));
-    expect(await schedules.personWeek(tiger.id, home.id)).toMatchObject({
-      weekly: week,
-      breaks: [],
-      freeHours: [quiet],
-    });
-    await schedules.setPersonSchedule(
-      tiger.id,
-      home.id,
-      week,
-      at('10:00'),
-      undefined,
-      undefined,
-      [],
-    );
-    expect((await schedules.personWeek(tiger.id, home.id)).freeHours).toEqual([]);
-
-    await schedules.setLocationHours(home.id, week, at('08:00'), undefined, [quiet]);
-    await schedules.setLocationHours(home.id, week, at('09:00'));
-    expect((await schedules.locationWeek(home.id)).freeHours).toEqual([quiet]);
   });
 
   it('keeps the breaks of a week, and keeps them when only the stretches are set', async () => {
@@ -131,14 +100,12 @@ describe('ScheduleRepository', () => {
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: [],
       breaks: [],
-      freeHours: [],
     });
     await schedules.setLocationHours(home.id, week, at('08:00'), [lunch]);
     await schedules.setLocationHours(home.id, week, at('09:00'));
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: week,
       breaks: [lunch],
-      freeHours: [],
     });
   });
 
@@ -151,7 +118,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     });
     await schedules.setException(place.id, {
       userId: null,
@@ -159,7 +125,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: true,
     });
     await schedules.setException(place.id, {
       userId: mittens.id,
@@ -167,7 +132,6 @@ describe('ScheduleRepository', () => {
       kind: 'present',
       from: '10:00',
       to: '14:00',
-      avoidRunouts: false,
     });
     expect(await schedules.exceptions(place.id, '2026-10-27', '2026-10-28')).toEqual([
       {
@@ -177,12 +141,11 @@ describe('ScheduleRepository', () => {
         kind: 'off',
         from: null,
         to: null,
-        avoidRunouts: false,
         latest: null,
         instead: false,
         setBy: null,
       },
-      expect.objectContaining({ userId: null, date: '2026-10-28', avoidRunouts: true }),
+      expect.objectContaining({ userId: null, date: '2026-10-28' }),
     ]);
 
     const replaced = await schedules.setException(place.id, {
@@ -193,7 +156,6 @@ describe('ScheduleRepository', () => {
       to: '15:00',
       latest: '17:00',
       instead: true,
-      avoidRunouts: false,
     });
     expect(replaced).toBe(off);
     const all = await schedules.exceptions(place.id, '2026-10-01', '2026-11-30');
@@ -210,7 +172,6 @@ describe('ScheduleRepository', () => {
       kind: 'present',
       from: '12:00',
       to: '15:00',
-      avoidRunouts: false,
       latest: '17:00',
       instead: true,
       setBy: null,
@@ -228,7 +189,6 @@ describe('ScheduleRepository', () => {
       kind: 'off' as const,
       from: null,
       to: null,
-      avoidRunouts: false,
     };
     await test.db
       .insertInto('schedule_exceptions')
@@ -301,24 +261,6 @@ describe('ScheduleRepository', () => {
     expect(await schedules.pruneChanges(at('12:10'))).toBe(0);
   });
 
-  it('round-trips free and busy (scheduler spec 17.4)', async () => {
-    const pumpkin = await accounts.createUser('marmalade', 'hash', []);
-    const place = await locations.create({ name: 'Cellar', timeZone: null });
-    const base = { locationId: place.id, userId: pumpkin.id };
-    const by = { id: pumpkin.id, name: 'marmalade' };
-    await schedules.addChange(
-      { ...base, kind: 'free', from: at('09:00'), to: at('14:00') },
-      by,
-      at('09:00'),
-    );
-    await schedules.addChange({ ...base, kind: 'busy', at: at('11:00') }, by, at('11:00'));
-    const stored = await schedules.changes(place.id, at('00:00'));
-    expect(stored).toEqual([
-      expect.objectContaining({ ...base, kind: 'free', from: at('09:00'), to: at('14:00') }),
-      expect.objectContaining({ ...base, kind: 'busy', at: at('11:00') }),
-    ]);
-  });
-
   it('deleting a user deletes their schedule, exceptions and changes', async () => {
     const tiger = await accounts.createUser('tiger', 'hash', []);
     const place = await locations.create({ name: 'Shed', timeZone: null });
@@ -334,7 +276,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     });
     await schedules.addChange(
       { kind: 'leave_at', userId: tiger.id, locationId: place.id, at: at('18:00') },
@@ -387,7 +328,6 @@ describe('ScheduleRepository', () => {
         kind: 'off',
         from: null,
         to: null,
-        avoidRunouts: false,
       },
       { id: boss.id, name: 'boss-cat' },
     );
@@ -423,7 +363,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     });
     await schedules.addChange(
       { kind: 'leave_at', userId: nala.id, locationId: place.id, at: at('18:00') },
@@ -473,7 +412,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     });
     await schedules.setException(place.id, {
       userId: null,
@@ -481,7 +419,6 @@ describe('ScheduleRepository', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     });
     await schedules.addChange(
       { kind: 'stay_until', userId: withChange, locationId: place.id, until: at('23:00') },

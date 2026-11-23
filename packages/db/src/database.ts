@@ -212,7 +212,6 @@ export interface PlatesTable {
   name: string;
   printer_profile_id: string;
   required_tags: Generated<string[]>;
-  hassle: Generated<'calm' | 'normal' | 'hassle'>;
   archived_at: Date | null;
   created_at: Generated<Date>;
   service: Generated<boolean>;
@@ -765,35 +764,6 @@ export interface SchedulerModeChangesTable {
   seq: Generated<string>;
 }
 
-export interface SchedulerDecisionLogTable {
-  id: Generated<string>;
-  printer_id: string;
-  decided_at: Date;
-  mode: string;
-  kind: string;
-  reason: string;
-  plate_id: string | null;
-  plate_version_id: string | null;
-  order_id: string | null;
-  heat_at: Date | null;
-  print_at: Date | null;
-  ends_at: Date | null;
-  awaits_confirmation: Generated<boolean>;
-  explanation: Json;
-}
-
-export interface SchedulerPersonPicksTable {
-  id: Generated<string>;
-  printer_id: string;
-  picked_at: Date;
-  picked_by_id: string;
-  picked_by_name: string;
-  kind: string;
-  plate_id: string;
-  scheduler_plate_id: string | null;
-  matched: boolean;
-}
-
 export interface ShiftEndQuestionsTable {
   id: Generated<string>;
   user_id: string;
@@ -809,25 +779,6 @@ export interface ShiftEndQuestionsTable {
   answered_via: string | null;
   answered_until: Date | null;
   outcome: NullableJson;
-}
-
-export interface SchedulerReservationsTable {
-  printer_id: string;
-  plate_id: string;
-  plate_version_id: string;
-  order_id: string;
-  allocation: Json;
-  heat_at: Date;
-  print_at: Date;
-  ends_at: Date;
-  awaits_confirmation: boolean;
-  confirmed_at: Date | null;
-  confirmed_by_id: string | null;
-  confirmed_by_name: string | null;
-  frozen: Generated<boolean>;
-  preheat_sent_at: Date | null;
-  decision: Json;
-  created_at: Date;
 }
 
 export interface FilamentDensityCorrectionsTable {
@@ -959,7 +910,6 @@ export interface PersonSchedulesTable {
   location_id: string;
   weekly: Json;
   breaks: JsonWithDefault;
-  free_hours: JsonWithDefault;
   updated_at: Date;
   changed_by_id: string | null;
   changed_by_name: string | null;
@@ -977,7 +927,6 @@ export interface LocationHoursTable {
   location_id: string;
   weekly: Json;
   breaks: JsonWithDefault;
-  free_hours: JsonWithDefault;
   updated_at: Date;
 }
 
@@ -989,7 +938,6 @@ export interface ScheduleExceptionsTable {
   kind: 'off' | 'present';
   from_hhmm: string | null;
   to_hhmm: string | null;
-  avoid_runouts: Generated<boolean>;
   created_at: Generated<Date>;
   set_by_id: string | null;
   set_by_name: string | null;
@@ -1001,7 +949,7 @@ export interface PresenceChangesTable {
   id: Generated<string>;
   user_id: string | null;
   location_id: string;
-  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming' | 'free' | 'busy';
+  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming';
   at: Date | null;
   from_at: Date | null;
   to_at: Date | null;
@@ -1146,10 +1094,7 @@ export interface Database {
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
-  scheduler_reservations: SchedulerReservationsTable;
-  scheduler_decision_log: SchedulerDecisionLogTable;
   scheduler_mode_changes: SchedulerModeChangesTable;
-  scheduler_person_picks: SchedulerPersonPicksTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;

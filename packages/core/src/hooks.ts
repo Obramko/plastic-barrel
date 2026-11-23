@@ -1,9 +1,4 @@
-import {
-  AsyncParallelHook,
-  AsyncSeriesBailHook,
-  AsyncSeriesWaterfallHook,
-  SyncWaterfallHook,
-} from 'tapable';
+import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
 import type { BedMeasurementKind } from './bed-level.ts';
 import type { Camera } from './camera.ts';
@@ -24,8 +19,6 @@ import type {
 } from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
-import type { SchedulerMode } from './scheduler/loop.ts';
-import type { Decision, Option, SchedulerInput } from './scheduler/model.ts';
 import type { CameraAccess } from './settings.ts';
 import type { SpoolChangeCause } from './spool-history.ts';
 import type { Spool } from './spools.ts';
@@ -272,8 +265,6 @@ export type NotificationKind =
   | 'print_block_set'
   | 'print_block_changed'
   | 'print_block_lifted'
-  /** An order's forecast misses its deadline (scheduler spec 6.8). */
-  | 'deadline_at_risk'
   /** An uploaded file needs a person to confirm it (M2b spec 2.4); about the farm, not a printer. */
   | 'upload_waiting'
   /**
@@ -483,39 +474,6 @@ export interface PauseChangeNotice {
   load: string;
 }
 
-/**
- * The plates each printer may consider in one decision run, by printer id: plate ids of the
- * scheduler's input (scheduler H7). A printer the record leaves out may consider every plate.
- */
-export type CandidatePlates = Record<string, string[]>;
-
-/** What a tap of `filterCandidates` may read besides the plates. */
-export interface CandidateFilterContext {
-  /** The input of the decision run, before any filtering. Read it; never change it. */
-  input: Readonly<SchedulerInput>;
-}
-
-/** What a tap of `rankCandidates` may read besides the options. */
-export interface CandidateRankContext {
-  /** The printer whose options these are. */
-  printerId: string;
-  /**
-   * The input the engine decides on. For a forecast it may be the decision run's input moved to a
-   * later time. Read it; never change it.
-   */
-  input: Readonly<SchedulerInput>;
-}
-
-/** One decision run of the scheduler's loop is done (scheduler spec 3.3). */
-export interface SchedulerDecided {
-  /** The mode the run took; `off` when the scheduler was switched off and its decisions went. */
-  mode: SchedulerMode;
-  /** The time the run decided for. */
-  decidedAt: Date;
-  /** One decision per printer the engine decided for, in no particular order; empty when off. */
-  decisions: Decision[];
-}
-
 /** Extension points of the core (spec 5.1.4). Events are parallel; guards run in order and the first veto wins. */
 export interface FarmHooks {
   printerUpdated: AsyncParallelHook<[PrinterView]>;
@@ -574,8 +532,7 @@ export interface FarmHooks {
   spoolmanChanged: AsyncParallelHook<[SpoolmanChange]>;
   /**
    * An order or its batches changed: created, changed, paused, resumed, cancelled, a batch opened,
-   * completed, reopened or closed, or a batch took or released stock (M2a spec 6, plan R26). The
-   * scheduler's loop listens for it.
+   * completed, reopened or closed, or a batch took or released stock (M2a spec 6, plan R26).
    */
   orderChanged: AsyncParallelHook<[{ orderId: string }]>;
   /**
@@ -648,32 +605,6 @@ export interface FarmHooks {
   >;
   /** A repack of the stored files started, got further or ended. */
   fileRepackChanged: AsyncParallelHook<[{ status: RepackStatus }]>;
-  /**
-   * Which plates each printer may consider (scheduler H7). Asked once for every decision run of the
-   * scheduler, while its input is gathered; the engine then decides on the plain result. Taps run
-   * one after another: each gets the plates the taps before it left, by printer id, and answers them
-   * with fewer or the same. A plate a tap adds is ignored, and `undefined` keeps the plates as they
-   * are. A tap that throws, takes longer than five seconds or answers anything else is skipped and
-   * reported; the run goes on with the plates from before it. This is not a safety check: a print
-   * that must never start needs a `beforeStart` guard.
-   */
-  filterCandidates: AsyncSeriesWaterfallHook<[CandidatePlates, CandidateFilterContext]>;
-  /**
-   * Reorders a printer's options before the engine applies its rule of what to start (scheduler
-   * spec 3.4, between steps 3 and 4): the rule weighs them from the first. Called inside the engine
-   * for every ready printer of a decision run and for every busy printer's likely next plate, so a
-   * tap must be quick and synchronous. Each tap gets the options in the order the taps before it left and answers the same
-   * options in another order, told apart by `plateId`; `undefined` keeps the order. What a tap
-   * changes in an option is ignored. A tap that throws or answers anything but a reordering of the
-   * same options is skipped and reported.
-   */
-  rankCandidates: SyncWaterfallHook<[Option[], CandidateRankContext]>;
-  /**
-   * A decision run of the scheduler's loop ended (scheduler spec 3.3); carries its mode and the
-   * decisions, also when the scheduler was switched off and they went. The loop does not wait for
-   * listeners, and each call carries its own copy of the decisions.
-   */
-  schedulerDecided: AsyncParallelHook<[SchedulerDecided]>;
 }
 
 /** How the stored files stand against the storage settings, and how the last repack went. */
@@ -751,9 +682,6 @@ export function createFarmHooks(): FarmHooks {
     distributionChanged: new AsyncParallelHook(['change']),
     importChanged: new AsyncParallelHook(['change']),
     fileRepackChanged: new AsyncParallelHook(['change']),
-    filterCandidates: new AsyncSeriesWaterfallHook(['plates', 'context']),
-    rankCandidates: new SyncWaterfallHook(['options', 'context']),
-    schedulerDecided: new AsyncParallelHook(['decided']),
   };
 }
 
@@ -849,130 +777,4 @@ export async function runGuards(
     }
   }
   return { allowed: true, reason: null };
-}
-
-/** A promise that rejects after `timeoutMs`, and a way to stop its timer. */
-function deadline(timeoutMs: number): { promise: Promise<never>; clear: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const promise = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`Hook tap timed out after ${timeoutMs} ms`)),
-      timeoutMs,
-    );
-  });
-  return { promise, clear: () => clearTimeout(timer) };
-}
-
-/** A copy a tap may change without changing what the caller falls back to. */
-function copyOf(plates: CandidatePlates): CandidatePlates {
-  return Object.fromEntries(
-    Object.entries(plates).map(([printerId, ids]) => [printerId, [...ids]]),
-  );
-}
-
-/**
- * A tap's answer as the plates it leaves: for every printer of `before`, those of its plates the
- * answer keeps. Null when the answer is not plates for every one of those printers.
- */
-function narrowed(before: CandidatePlates, answer: unknown): CandidatePlates | null {
-  if (answer === undefined) return before;
-  if (typeof answer !== 'object' || answer === null || Array.isArray(answer)) return null;
-  const result: CandidatePlates = {};
-  for (const [printerId, ids] of Object.entries(before)) {
-    const given: unknown = Object.hasOwn(answer, printerId)
-      ? (answer as Record<string, unknown>)[printerId]
-      : undefined;
-    if (!Array.isArray(given) || !given.every((id) => typeof id === 'string')) return null;
-    const kept = new Set<string>(given);
-    result[printerId] = ids.filter((id) => kept.has(id));
-  }
-  return result;
-}
-
-/**
- * Runs the taps of `filterCandidates` one after another, each with a timeout (spec 5.1.5). A tap
- * that throws, times out or answers anything but plates for every printer it was given is reported
- * to `onError` with its name and skipped: the next tap gets the plates from before it. A tap can
- * only take plates away.
- */
-export async function filterSafely(
-  hook: AsyncSeriesWaterfallHook<[CandidatePlates, CandidateFilterContext]>,
-  plates: CandidatePlates,
-  context: CandidateFilterContext,
-  onError: (error: unknown, tapName: string) => void,
-  timeoutMs: number = DEFAULT_LISTENER_TIMEOUT_MS,
-): Promise<CandidatePlates> {
-  let current = plates;
-  for (const tap of tapsOf(hook)) {
-    const timeout = deadline(timeoutMs);
-    try {
-      const answer = await Promise.race([
-        invokeTap(tap, [copyOf(current), context]),
-        timeout.promise,
-      ]);
-      const next = narrowed(current, answer);
-      if (next === null) {
-        onError(new Error('A filterCandidates tap answered something other than plates'), tap.name);
-        continue;
-      }
-      current = next;
-    } catch (error: unknown) {
-      onError(error, tap.name);
-    } finally {
-      timeout.clear();
-    }
-  }
-  return current;
-}
-
-/**
- * A tap's answer as `before` in its order, with the caller's own objects. Null when it is not the
- * same options, each once, told apart by `plateId`.
- */
-function reordered(before: Option[], answer: unknown): Option[] | null {
-  if (answer === undefined) return before;
-  if (!Array.isArray(answer) || answer.length !== before.length) return null;
-  const byPlate = new Map(before.map((option) => [option.plateId, option]));
-  const result: Option[] = [];
-  for (const entry of answer as unknown[]) {
-    const plateId: unknown =
-      typeof entry === 'object' && entry !== null ? (entry as { plateId?: unknown }).plateId : null;
-    const option = typeof plateId === 'string' ? byPlate.get(plateId) : undefined;
-    if (option === undefined) return null;
-    byPlate.delete(plateId as string);
-    result.push(option);
-  }
-  return result;
-}
-
-/**
- * Runs the taps of `rankCandidates` one after another. Each gets copies of the options, so what it
- * changes in them stays with it; its answer counts only as an order. A tap that throws or answers
- * anything but the same options in some order is reported to `onError` with its name and skipped.
- * Without taps the answer is `options` itself.
- */
-export function rankSafely(
-  hook: SyncWaterfallHook<[Option[], CandidateRankContext]>,
-  options: Option[],
-  context: CandidateRankContext,
-  onError: (error: unknown, tapName: string) => void,
-): Option[] {
-  let current = options;
-  for (const tap of tapsOf(hook)) {
-    try {
-      const answer = tap.fn(structuredClone(current), context);
-      const next = reordered(current, answer);
-      if (next === null) {
-        onError(
-          new Error('A rankCandidates tap answered something other than a reordering'),
-          tap.name,
-        );
-        continue;
-      }
-      current = next;
-    } catch (error: unknown) {
-      onError(error, tap.name);
-    }
-  }
-  return current;
 }

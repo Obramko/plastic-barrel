@@ -1,83 +1,13 @@
-import {
-  type Decision,
-  FakeClock,
-  FakeScheduler,
-  type SchedulerInput,
-  type ShiftEndView,
-  type StartDecision,
-} from '@plastic-barrel/core';
-import type { ShiftEndOutcome, ShiftEndQuestion } from '@plastic-barrel/db';
-import { describe, expect, it, vi } from 'vitest';
+import { FakeClock, FakeScheduler, type ShiftEndView } from '@plastic-barrel/core';
+import { describe, expect, it } from 'vitest';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
+import { MemoryQuestions } from './shift-end-test-support.ts';
 
 const ZONE = 'Europe/Paris';
 /** Friday 6 November 2026, Paris time (UTC+1). */
 const at = (hhmm: string) => new Date(`2026-11-06T${hhmm}:00+01:00`);
 
-/** The repository in memory. */
-class MemoryQuestions {
-  readonly rows: ShiftEndQuestion[] = [];
-  async from(day: string) {
-    return this.rows.filter((row) => row.day >= day).map((row) => ({ ...row }));
-  }
-  async shown(key: { userId: string; locationId: string; day: string }, shownAt: Date) {
-    let row = this.rows.find(
-      (r) => r.userId === key.userId && r.locationId === key.locationId && r.day === key.day,
-    );
-    if (row === undefined) {
-      row = {
-        id: `q${this.rows.length + 1}`,
-        ...key,
-        shownAt,
-        askedAt: null,
-        asks: 0,
-        waitsUntil: null,
-        answer: null,
-        answeredAt: null,
-        answeredVia: null,
-        answeredUntil: null,
-        outcome: null,
-      };
-      this.rows.push(row);
-    }
-    return { ...row };
-  }
-  #row(id: string) {
-    const row = this.rows.find((r) => r.id === id);
-    if (row === undefined) throw new Error(`no row ${id}`);
-    return row;
-  }
-  async asked(id: string, when: Date, waitsUntil: Date | null) {
-    Object.assign(this.#row(id), {
-      askedAt: when,
-      asks: this.#row(id).asks + 1,
-      waitsUntil,
-      outcome: null,
-    });
-  }
-  async answered(
-    id: string,
-    answer: {
-      answer: ShiftEndQuestion['answer'];
-      at: Date;
-      via: 'web' | 'bot';
-      until: Date | null;
-    },
-  ) {
-    Object.assign(this.#row(id), {
-      answer: answer.answer,
-      answeredAt: answer.at,
-      answeredVia: answer.via,
-      answeredUntil: answer.until,
-      waitsUntil: null,
-    });
-  }
-  async outcome(id: string, outcome: ShiftEndOutcome) {
-    this.#row(id).outcome = outcome;
-  }
-}
-
-/** Ann at the farm, maybe until 23:00; Mittens depends on her answer when `dependent`. */
+/** Ann at the farm, maybe until 23:00; the visit at 19:20 clears Mittens when `dependent`. */
 function view(dependent = ['mittens']): ShiftEndView {
   return {
     userId: 'ann',
@@ -87,94 +17,56 @@ function view(dependent = ['mittens']): ShiftEndView {
     dependent,
     choices: [
       { until: at('18:00'), printerIds: [] },
-      { until: at('19:20'), printerIds: ['socks'] },
+      { until: at('19:20'), printerIds: dependent },
     ],
-    waitsUntil: null,
   };
 }
 
-const input = {
-  zones: { farm: ZONE },
-  printers: [{ id: 'mittens', name: 'Mittens' }],
-  plates: [{ id: 'handles', name: 'Cat wand handle ×6' }],
-} as unknown as SchedulerInput;
+const input = { zones: { farm: ZONE } };
 
-const startsHandles = new Map<string, Decision>([
-  [
-    'mittens',
-    {
-      printerId: 'mittens',
-      kind: 'start',
-      chosen: { plateId: 'handles', endsAt: at('17:40') },
-    } as unknown as StartDecision,
-  ],
-]);
-
-function setup(options: { waitMin?: number; leadMin?: number } = {}) {
+function setup(options: { leadMin?: number } = {}) {
   const clock = new FakeClock(at('09:00'));
   const repo = new MemoryQuestions();
   const stays: Array<{ userId: string; until: Date; via: string }> = [];
-  let pokes = 0;
   const questions = new ShiftEndQuestions({
     questions: repo,
     clock,
     settings: {
-      farm: async () => ({ shiftEndWaitMin: options.waitMin ?? 15 }),
-      effective: async () =>
-        ({ shiftEndAskLeadMin: options.leadMin ?? 180, shiftEndWaitMin: 15 }) as never,
+      effective: async () => ({ shiftEndAskLeadMin: options.leadMin ?? 180 }) as never,
     },
     stayUntil: async (userId, _locationId, until, via) => {
       stays.push({ userId, until, via });
     },
-    poke: () => {
-      pokes += 1;
-    },
   });
-  /** One decision run seen at `hhmm`. */
-  const run = async (
-    hhmm: string,
-    views: ShiftEndView[] = [view()],
-    decisions = startsHandles,
-    mode: 'shadow' | 'on' = 'shadow',
-  ) => {
+  /** The open ends as the farm saw them at `hhmm`. */
+  const run = async (hhmm: string, views: ShiftEndView[] = [view()]) => {
     clock.set(at(hhmm));
-    await questions.update(views, decisions, input, mode);
+    await questions.update(views, input);
   };
-  return { clock, repo, questions, stays, run, pokes: () => pokes };
+  return { clock, repo, questions, stays, run };
 }
 
-describe('ShiftEndQuestions (shift-end spec 4, 5, 7)', () => {
+describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
   it('shows Ann the question at 09:00 and does not ask in the chat yet', async () => {
-    const { questions, repo, run, pokes } = setup();
+    const { questions, repo, run } = setup();
     await run('09:00');
     expect(repo.rows).toMatchObject([{ userId: 'ann', day: '2026-11-06', asks: 0 }]);
-    expect(questions.waitsFor('ann', 'farm', at('09:00'))).toBeNull();
     expect(questions.open('ann').map((q) => q.view?.choices.length)).toEqual([2]);
     expect(questions.asked()).toEqual([]);
-    expect(pokes()).toBe(0);
   });
 
-  it('asks at 15:00 when Mittens depends, and Mittens waits until 15:15', async () => {
-    const { questions, run, pokes } = setup();
+  it('asks at 15:00, three hours before her end, and nobody waits for the answer', async () => {
+    const { questions, run } = setup();
     await run('14:59');
     expect(questions.asked()).toEqual([]);
     await run('15:00');
-    expect(questions.waitsFor('ann', 'farm', at('15:00'))).toEqual(at('15:15'));
-    expect(questions.asked().map((q) => q.row.asks)).toEqual([1]);
-    expect(pokes()).toBe(1);
+    expect(questions.asked().map((q) => [q.row.asks, q.row.waitsUntil])).toEqual([[1, null]]);
   });
 
   it('does not ask while nothing depends on the answer', async () => {
     const { questions, run } = setup();
     await run('15:00', [view([])]);
     expect(questions.asked()).toEqual([]);
-  });
-
-  it('does not wait with shiftEndWaitMin 0', async () => {
-    const { questions, run } = setup({ waitMin: 0 });
-    await run('15:00');
-    expect(questions.asked()).toHaveLength(1);
-    expect(questions.waitsFor('ann', 'farm', at('15:00'))).toBeNull();
   });
 
   it('Until 19:20 says she stays and closes the question for the day', async () => {
@@ -185,18 +77,15 @@ describe('ShiftEndQuestions (shift-end spec 4, 5, 7)', () => {
     );
     expect(stays).toEqual([{ userId: 'ann', until: at('19:20'), via: 'bot' }]);
     expect(questions.closed('ann', 'farm', at('15:05'))).toBe(true);
-    expect(questions.waitsFor('ann', 'farm', at('15:05'))).toBeNull();
     expect(questions.open('ann')).toEqual([]);
     expect(questions.asked()[0]?.row).toMatchObject({ answer: 'time', answeredVia: 'bot' });
   });
 
-  it("Don't know yet ends the wait, and the chat asks again no sooner than an hour later", async () => {
-    const { questions, run, pokes } = setup();
+  it("after Don't know yet the chat asks again no sooner than an hour later", async () => {
+    const { questions, run } = setup();
     await run('15:00');
     await questions.answer('ann', 'farm', { kind: 'unknown' }, 'bot');
-    expect(questions.waitsFor('ann', 'farm', at('15:02'))).toBeNull();
     expect(questions.closed('ann', 'farm', at('15:02'))).toBe(false);
-    expect(pokes()).toBe(2);
     await run('15:40');
     expect(questions.asked()[0]?.row.asks).toBe(1);
     await run('16:00');
@@ -217,74 +106,57 @@ describe('ShiftEndQuestions (shift-end spec 4, 5, 7)', () => {
     expect(questions.open('ann')).toEqual([]);
   });
 
-  it('records what was planned when the wait runs out with no answer', async () => {
-    const { questions, run } = setup();
-    await run('15:00');
-    await run('15:10');
-    expect(questions.asked()[0]?.row.outcome).toBeNull();
-    await run('15:15', [view()], startsHandles, 'on');
-    expect(questions.asked()[0]?.row.outcome).toEqual({
-      at: at('15:15'),
-      plannedFor: at('18:00'),
-      started: true,
-      printers: [
-        {
-          printerId: 'mittens',
-          printerName: 'Mittens',
-          plateName: 'Cat wand handle ×6',
-          endsAt: at('17:40'),
-        },
-      ],
-    });
-  });
-
   it('answers false for a person with no question today', async () => {
     const { questions } = setup();
     expect(await questions.answer('bob', 'farm', { kind: 'unknown' }, 'web')).toBe(false);
   });
 
-  it('keeps the questions across a restart', async () => {
+  it('keeps the questions across a restart, and a wait from before the upgrade holds nothing', async () => {
     const first = setup();
     await first.run('15:00');
+    // The old scheduler waited for the answer until 15:15.
+    const [row] = first.repo.rows;
+    if (row !== undefined) row.waitsUntil = at('15:15');
+    const stays: Date[] = [];
     const again = new ShiftEndQuestions({
       questions: first.repo,
       clock: first.clock,
-      settings: { farm: async () => ({}), effective: async () => ({}) as never },
-      stayUntil: async () => {},
-      poke: () => {},
+      settings: { effective: async () => ({ shiftEndAskLeadMin: 180 }) as never },
+      stayUntil: async (_userId, _locationId, until) => {
+        stays.push(until);
+      },
     });
     await again.start();
-    expect(again.waitsFor('ann', 'farm', at('15:05'))).toEqual(at('15:15'));
+    first.clock.set(at('15:05'));
+    expect(again.asked().map((q) => q.row.asks)).toEqual([1]);
+    expect(await again.answer('ann', 'farm', { kind: 'time', until: at('19:20') }, 'web')).toBe(
+      true,
+    );
+    expect(stays).toEqual([at('19:20')]);
+    expect(again.closed('ann', 'farm', at('15:05'))).toBe(true);
   });
 });
 
 describe('ShiftEndQuestions on its own timer', () => {
-  function timed(options: { waitMin?: number } = {}) {
+  function timed() {
     const clock = new FakeClock(at('09:00'));
     const timers = new FakeScheduler(clock);
     const repo = new MemoryQuestions();
-    let pokes = 0;
     const questions = new ShiftEndQuestions({
       questions: repo,
       clock,
       timers,
-      settings: {
-        farm: async () => ({ shiftEndWaitMin: options.waitMin ?? 15 }),
-        effective: async () => ({ shiftEndAskLeadMin: 180, shiftEndWaitMin: 15 }) as never,
-      },
+      settings: { effective: async () => ({ shiftEndAskLeadMin: 180 }) as never },
       stayUntil: async () => {},
-      poke: () => {
-        pokes += 1;
-      },
     });
-    const run = async (hhmm: string, views = [view()], mode: 'shadow' | 'on' = 'shadow') => {
+    const run = async (hhmm: string, views = [view()]) => {
       clock.set(at(hhmm));
-      await questions.update(views, startsHandles, input, mode);
+      await questions.update(views, input);
     };
-    return { clock, timers, repo, questions, run, pokes: () => pokes };
+    return { clock, timers, repo, questions, run };
   }
 
-  it('asks Ann at 15:00 with one decision run at 14:50, as runs at 14:59 and 15:00 do', async () => {
+  it('asks Ann at 15:00 with one update at 14:50, as updates at 14:59 and 15:00 do', async () => {
     const byRuns = setup();
     await byRuns.run('14:59');
     await byRuns.run('15:00');
@@ -296,11 +168,9 @@ describe('ShiftEndQuestions on its own timer', () => {
       byRuns.questions.asked().map((q) => q.row.askedAt),
     );
     expect(byTimer.questions.asked().map((q) => q.row.askedAt)).toEqual([at('15:00')]);
-    expect(byTimer.questions.waitsFor('ann', 'farm', at('15:00'))).toEqual(at('15:15'));
-    expect(byTimer.pokes()).toBe(1);
   });
 
-  it("asks again an hour after Don't know yet, with no decision run in between", async () => {
+  it("asks again an hour after Don't know yet, with no update in between", async () => {
     const { clock, timers, questions, run } = timed();
     await run('15:00');
     clock.set(at('15:02'));
@@ -311,21 +181,7 @@ describe('ShiftEndQuestions on its own timer', () => {
     expect(questions.asked()[0]?.row).toMatchObject({ asks: 2, askedAt: at('16:02') });
   });
 
-  it('leaves a wait that ran out to the next decision run, which records what was planned', async () => {
-    const { timers, repo, questions, run } = timed({ waitMin: 30 });
-    const outcomes = vi.spyOn(repo, 'outcome');
-    await run('15:00');
-    // Nothing ran when the wait ended at 15:30; the timer at 16:00 neither records nor asks.
-    await timers.advance(60 * 60_000);
-    expect(outcomes).not.toHaveBeenCalled();
-    expect(questions.asked()[0]?.row.asks).toBe(1);
-    await run('16:00', [view()], 'on');
-    expect(outcomes).toHaveBeenCalledOnce();
-    expect(outcomes.mock.calls[0]?.[1]).toMatchObject({ at: at('16:00'), started: true });
-    expect(questions.asked()[0]?.row.asks).toBe(2);
-  });
-
-  it('sets no timer while nothing depends on the answer, nor with the scheduler off', async () => {
+  it('sets no timer while nothing depends on the answer, nor without open ends', async () => {
     const { timers, run } = timed();
     await run('09:00', [view([])]);
     expect(timers.pending).toBe(0);

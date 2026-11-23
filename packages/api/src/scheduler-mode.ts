@@ -6,6 +6,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
+  RecordedSchedulerMode,
   SchedulerModeChange,
   SchedulerModeChangeRepository,
 } from '@plastic-barrel/db';
@@ -26,31 +27,19 @@ export interface ModeActor {
   username: string;
 }
 
-/** The switch refuses to move a scheduler that is off: only the farm settings turn it on (4.3). */
-export class SchedulerOffError extends Error {
-  constructor() {
-    super('The scheduler is off; turn it on in the farm settings');
-    this.name = 'SchedulerOffError';
-  }
-}
-
 export interface SchedulerModeDeps {
   settings: Pick<SettingsService, 'farm' | 'setFarm'>;
   changes: Pick<SchedulerModeChangeRepository, 'record' | 'latest' | 'list'>;
   farm: Pick<FarmRuntime, 'announce'>;
   accounts: Pick<AccountRepository, 'listUsers'>;
   clock: Clock;
-  /**
-   * Makes the scheduler loop take the new mode and waits for the decision run that saw it, so a
-   * start that was heating is withdrawn when the answer goes out (3.1).
-   */
-  syncLoop: () => Promise<void>;
   onError: (error: unknown) => void;
 }
 
 /**
- * The scheduler switch (scheduler switch spec): moves the farm setting `schedulerMode` between `on`
- * and `shadow`, and records and announces every change of it, from the switch or the settings.
+ * The scheduler switch (scheduler switch spec, rethink spec 11.4): sets the farm setting
+ * `schedulerMode`, which holds `off` alone until a scheduler returns, and records and announces every
+ * change of it, from the switch or the settings.
  */
 export class SchedulerModeSwitch {
   readonly #deps: SchedulerModeDeps;
@@ -80,13 +69,9 @@ export class SchedulerModeSwitch {
     return () => this.#listeners.delete(listener);
   }
 
-  /**
-   * Switches between Auto (`on`) and Shadow (`shadow`). The mode already in force changes nothing
-   * (3.4); a scheduler that is off is refused (4.3).
-   */
-  async switchTo(to: 'on' | 'shadow', by: ModeActor): Promise<SchedulerModeState> {
+  /** Switches to a mode. The mode already in force changes nothing (scheduler switch spec 3.4). */
+  async switchTo(to: SchedulerModeSetting, by: ModeActor): Promise<SchedulerModeState> {
     const from = await this.mode();
-    if (from === 'off') throw new SchedulerOffError();
     if (from !== to) {
       await this.#deps.settings.setFarm({ schedulerMode: to });
       await this.changed(from, to, by);
@@ -99,13 +84,12 @@ export class SchedulerModeSwitch {
    * the farm settings (9.3).
    */
   async changed(
-    from: SchedulerModeSetting,
-    to: SchedulerModeSetting,
+    from: RecordedSchedulerMode,
+    to: RecordedSchedulerMode,
     by: ModeActor,
   ): Promise<void> {
     const { changes, clock, farm } = this.#deps;
     await changes.record({ from, to, byId: by.userId, by: by.username, at: clock.now() });
-    await this.#deps.syncLoop();
     const state = await this.state();
     for (const listener of this.#listeners) {
       try {

@@ -13,7 +13,6 @@ import { Modal } from '../../ui/Modal.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { BreaksEditor } from './BreaksEditor.tsx';
 import { ExceptionsList } from './ExceptionsList.tsx';
-import { FreeHoursEditor } from './FreeHoursEditor.tsx';
 import { type IsoDay, useDayNames, WeeklyEditor } from './WeeklyEditor.tsx';
 import { WeekTracks } from './WeekTracks.tsx';
 
@@ -79,7 +78,6 @@ function WeekForm({
   const long = useDayNames();
   const [draft, setDraft] = useState(stored.weekly);
   const [breaks, setBreaks] = useState(stored.breaks);
-  const [freeHours, setFreeHours] = useState(stored.freeHours);
   const [view, setView] = useState<View>(
     () => storedView() ?? (device === 'phone' ? 'rows' : 'tracks'),
   );
@@ -88,15 +86,14 @@ function WeekForm({
   const [state, setState] = useState<'idle' | 'saved' | string>('idle');
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(stored.weekly) ||
-    JSON.stringify(breaks) !== JSON.stringify(stored.breaks) ||
-    JSON.stringify(freeHours) !== JSON.stringify(stored.freeHours);
+    JSON.stringify(breaks) !== JSON.stringify(stored.breaks);
 
   async function save() {
     setPending(true);
     try {
       const { data, error } = await api.PUT('/api/schedules/me/{locationId}', {
         params: { path: { locationId } },
-        body: { weekly: draft, breaks, freeHours },
+        body: { weekly: draft, breaks },
       });
       if (data === undefined) {
         setState(errorMessage(error) ?? t`The server did not take your week.`);
@@ -197,15 +194,6 @@ function WeekForm({
         value={breaks}
         onChange={(next) => {
           setBreaks(next);
-          setState('idle');
-        }}
-        weekly={draft}
-      />
-      <FreeHoursEditor
-        label={t`My week`}
-        value={freeHours}
-        onChange={(next) => {
-          setFreeHours(next);
           setState('idle');
         }}
         weekly={draft}

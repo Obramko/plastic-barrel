@@ -588,58 +588,6 @@ export function maintenanceLevels(
   return levelsOf(MAINTENANCE_DEFAULTS, levels, answer);
 }
 
-/** The scheduler's plate choice settings as the server defaults them (scheduler spec 12.1). */
-export const SWAP_DEFAULTS = {
-  swapStrategy: 'step_by_step',
-  swapThresholdMin: 120,
-  reservationMinSavingMin: 15,
-} as const;
-
-export type SwapKey = keyof typeof SWAP_DEFAULTS;
-
-/**
- * What a location's, a place's or a printer's settings answer holds for the plate choice settings,
- * which go by where a printer stands: each value with the level it comes from. A location's answer
- * stops at `location`, a place's at `place`; a printer's has all of them.
- */
-export function swapLevels(
-  levels: {
-    farm?: Partial<Record<SwapKey, unknown>>;
-    location?: Partial<Record<SwapKey, unknown>>;
-    place?: Partial<Record<SwapKey, unknown>>;
-    printer?: Partial<Record<SwapKey, unknown>>;
-  } = {},
-  answer: 'location' | 'place' | 'printer' = 'printer',
-) {
-  return Object.fromEntries(
-    (Object.keys(SWAP_DEFAULTS) as SwapKey[]).map((key) => {
-      const farm = levels.farm?.[key] ?? SWAP_DEFAULTS[key];
-      const location = levels.location?.[key] ?? null;
-      const place = answer === 'location' ? null : (levels.place?.[key] ?? null);
-      const printer = answer === 'printer' ? (levels.printer?.[key] ?? null) : null;
-      const from =
-        printer !== null
-          ? 'printer'
-          : place !== null
-            ? 'place'
-            : location !== null
-              ? 'location'
-              : 'farm';
-      return [
-        key,
-        {
-          value: printer ?? place ?? location ?? farm,
-          from,
-          farm,
-          location,
-          ...(answer === 'location' ? {} : { place }),
-          ...(answer === 'printer' ? { printer } : {}),
-        },
-      ];
-    }),
-  );
-}
-
 /**
  * Clicks a button once it is enabled. "Cleared" stays disabled until the runs the plates wait on are
  * read, since a clear that names no run would skip the server's check that the plate is the one

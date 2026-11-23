@@ -4,8 +4,6 @@ import {
   callSafely,
   effectiveSettings,
   type FarmHooks,
-  type FreeMark,
-  freeMarks,
   type Location,
   localDate,
   type PresenceChange,
@@ -63,20 +61,19 @@ export async function presenceAt(
   from: Date,
   to: Date,
 ): Promise<PresenceStretch[]> {
-  return (await presenceAndFreeAt(deps, location, from, to)).stretches;
+  return (await presenceAndBreaksAt(deps, location, from, to)).stretches;
 }
 
 /**
- * The stretches of `presenceAt`, the breaks that cut them (scheduler spec 4.1b) and the free time
- * people said they have or their weekly schedules give them (spec 17.4), which only the scheduler reads: the marks do not change the
- * stretches. A break has the same shape as a stretch: the span the person is away and comes back.
+ * The stretches of `presenceAt` and the breaks that cut them (scheduler spec 4.1b). A break has the
+ * same shape as a stretch: the span the person is away and comes back.
  */
-export async function presenceAndFreeAt(
+export async function presenceAndBreaksAt(
   deps: PresenceDeps,
   location: Location,
   from: Date,
   to: Date,
-): Promise<{ stretches: PresenceStretch[]; breaks: PresenceStretch[]; free: FreeMark[] }> {
+): Promise<{ stretches: PresenceStretch[]; breaks: PresenceStretch[] }> {
   const now = deps.clock.now();
   const farm = effectiveSettings(await deps.settings.farm(), {});
   const zone = zoneOf(location, farm.timeZone);
@@ -142,10 +139,5 @@ export async function presenceAndFreeAt(
   return {
     stretches: named(presence),
     breaks: named(breaks),
-    free: freeMarks(
-      { locationId: location.id, zone, people, changes, hoursFree: hours.freeHours },
-      wideFrom,
-      wideTo,
-    ).filter((mark) => mark.to > from && mark.from < to),
   };
 }

@@ -28,7 +28,6 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   print_block_set: true,
   print_block_changed: true,
   print_block_lifted: true,
-  deadline_at_risk: true,
   upload_waiting: true,
   one_off_waiting: true,
   plate_version_added: true,

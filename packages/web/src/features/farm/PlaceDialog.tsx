@@ -1,17 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
-import { errorMessage, type Place, type PrinterView, useApi } from '../../app/api.ts';
+import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { locationsQuery, powerSourcesQuery } from '../../app/locations.ts';
-import {
-  placeSettingsKey,
-  refreshPrinterSettings,
-  type SwapValues,
-  swapChanges,
-  swapInherited,
-  swapValues,
-} from '../../app/swapSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
@@ -20,7 +12,6 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
-import { SwapSettingsGroup } from '../settings/SwapSettingsFields.tsx';
 import { type PlaceFields, useFarmChanges } from './farmChanges.ts';
 
 /** The largest grid a place may have, as the API allows. */
@@ -55,7 +46,6 @@ function PlaceForm({
   const [rows, setRows] = useState(editing?.rows ?? 1);
   const [columns, setColumns] = useState(editing?.columns ?? 1);
   const api = useApi();
-  const queryClient = useQueryClient();
   const locations = useQuery(locationsQuery(api)).data ?? [];
   const sources = useQuery(powerSourcesQuery(api)).data ?? [];
   const [chosenLocation, setLocation] = useState<string | null>(editing?.locationId ?? null);
@@ -65,54 +55,15 @@ function PlaceForm({
   const followed = here.find(
     (entry) => entry.id === locations.find((location) => location.id === locationId)?.powerSourceId,
   );
-  // How the scheduler chooses the plate for the place's printers (ADR 0013); a new place has none.
-  const levels = useQuery({
-    queryKey: placeSettingsKey(editing?.id ?? 'new'),
-    enabled: editing !== null,
-    queryFn: async () => {
-      const { data } = await api.GET('/api/settings/place/{id}', {
-        params: { path: { id: editing?.id ?? '' } },
-      });
-      if (data === undefined) throw new Error('GET place settings');
-      return data;
-    },
-  }).data;
-  const storedSwap = levels === undefined ? undefined : swapValues(levels, 'place');
-  // Only what the person changed; the rest keeps following what the server holds.
-  const [swapDraft, setSwapDraft] = useState<Partial<SwapValues>>({});
-  const settings =
-    storedSwap === undefined ? {} : swapChanges({ ...storedSwap, ...swapDraft }, storedSwap);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded] = useState(() => ({ name, kind, rows, columns, chosenLocation, source }));
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
-    isDirty:
-      differs({ name, kind, rows, columns, chosenLocation, source }, loaded) ||
-      Object.keys(settings).length > 0,
+    isDirty: differs({ name, kind, rows, columns, chosenLocation, source }, loaded),
     onSave: save,
     formRef,
   });
-
-  /** Stores the place's own plate choice; resolves to a message when the server refused it. */
-  async function saveSettings(place: Place): Promise<string | null> {
-    try {
-      const { data, error: refused } = await api.PUT('/api/settings/place/{id}', {
-        params: { path: { id: place.id } },
-        body: settings,
-      });
-      if (data === undefined) {
-        return errorMessage(refused) ?? t`The server did not accept the place. Check the fields.`;
-      }
-      queryClient.setQueryData(placeSettingsKey(place.id), data);
-      setSwapDraft({});
-      // The printers in the place may follow its values.
-      await refreshPrinterSettings(queryClient);
-      return null;
-    } catch {
-      return t`Could not reach the server. Try again in a moment.`;
-    }
-  }
 
   /** Adds or changes the place; resolves to whether the server took it. */
   async function save(): Promise<boolean> {
@@ -132,13 +83,10 @@ function PlaceForm({
               source === FOLLOW || !here.some((entry) => entry.id === source) ? null : source,
           }),
     };
-    let problem =
+    const problem =
       editing === null
         ? await changes.createPlace(fields)
         : await changes.updatePlace(editing, fields, printers);
-    if (problem === null && editing !== null && Object.keys(settings).length > 0) {
-      problem = await saveSettings(editing);
-    }
     setPending(false);
     if (problem !== null) setError(problem);
     return problem === null;
@@ -221,14 +169,6 @@ function PlaceForm({
             decrementLabel={t`Fewer columns`}
           />
         </div>
-        {levels !== undefined && storedSwap !== undefined && (
-          <SwapSettingsGroup
-            level="place"
-            values={{ ...storedSwap, ...swapDraft }}
-            inherited={swapInherited(levels, 'place')}
-            onChange={(key, value) => setSwapDraft((previous) => ({ ...previous, [key]: value }))}
-          />
-        )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
@@ -251,10 +191,7 @@ export interface PlaceDialogProps {
   onClose: () => void;
 }
 
-/**
- * Adds a place, or renames, redraws and resizes one, and sets how the scheduler chooses the plate
- * for its printers.
- */
+/** Adds a place, or renames, redraws and resizes one. */
 export function PlaceDialog({ target, printers, onClose }: PlaceDialogProps) {
   const { t } = useLingui();
   const name = target?.kind === 'edit' ? target.place.name : '';

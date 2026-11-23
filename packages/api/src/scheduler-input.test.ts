@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import {
   createGcodeReader,
-  type Decision,
-  decide,
   FARM_TARGET,
   type PrinterView,
   type PrintRun,
@@ -65,47 +63,9 @@ describe("a printer's scheduler settings", () => {
       preheatS: 600,
       startMeshS: 180,
       settings: {
-        swapThresholdS: 7200,
-        swapStrategy: 'step_by_step',
-        reservationMinSavingS: 900,
         runoutIdleMaxS: 7200,
       },
     });
-  });
-
-  it('takes the swap settings from the location, then the place, then the printer', () => {
-    const steps = [
-      ['swapThresholdMin', 120, [60, 45, 30], (m: number) => m * 60, 'swapThresholdS'],
-      ['reservationMinSavingMin', 15, [20, 10, 5], (m: number) => m * 60, 'reservationMinSavingS'],
-      [
-        'swapStrategy',
-        'step_by_step',
-        ['priority_only', 'cheapest_saving', 'step_by_step'],
-        (v: string) => v,
-        'swapStrategy',
-      ],
-    ] as const;
-    for (const [key, farm, [location, place, printer], expected, field] of steps) {
-      const values: SettingValues = {
-        farm: { [FARM_TARGET]: { [key]: farm } },
-        location: { cattery: { [key]: location } },
-      };
-      const of = () => schedulerSettingsOf(values, context).settings[field];
-      expect(of()).toBe((expected as (v: unknown) => unknown)(location));
-      values.place = { 'cat-tree': { [key]: place } };
-      expect(of()).toBe((expected as (v: unknown) => unknown)(place));
-      values.printer = { luna: { [key]: printer } };
-      expect(of()).toBe((expected as (v: unknown) => unknown)(printer));
-    }
-  });
-
-  it('skips the place for a printer without one', () => {
-    const { place: _, ...withoutPlace } = context;
-    const values: SettingValues = {
-      location: { cattery: { swapThresholdMin: 60 } },
-      place: { 'cat-tree': { swapThresholdMin: 45 } },
-    };
-    expect(schedulerSettingsOf(values, withoutPlace).settings.swapThresholdS).toBe(3600);
   });
 
   it('takes the pre-heat and mesh times from the profile, then the printer, never from a place', () => {
@@ -202,7 +162,7 @@ describe('the scheduler state of a printer', () => {
   });
 });
 
-describe('what the engine may do with a printer in each state (I2)', () => {
+describe('the scheduler state of a printer in each case (I2)', () => {
   const farm = laserMouse();
   const at = farm.now;
   const minutes = (n: number) => new Date(at.getTime() + n * 60_000);
@@ -210,9 +170,6 @@ describe('what the engine may do with a printer in each state (I2)', () => {
     preheatS: 600,
     startMeshS: 0,
     settings: {
-      swapThresholdS: 7200,
-      swapStrategy: 'step_by_step',
-      reservationMinSavingS: 900,
       runoutIdleMaxS: Number.POSITIVE_INFINITY,
     },
   };
@@ -247,20 +204,9 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       },
       ...changes,
     }) as unknown as PrinterView;
-  /** The farm with Luna built from `view` and her open run, and what the engine decides for her. */
-  const decideFor = (view: PrinterView, open: OpenRun | null = null) => {
-    const printer = printerOf(view, { queueIds: ['wands'], values, open }, at);
-    const input: SchedulerInput = {
-      ...farm,
-      printers: farm.printers.map((p) => (p.id === 'luna' ? printer : p)),
-    };
-    return {
-      state: printer.state,
-      decisions: decide(input).filter((d: Decision) => d.printerId === 'luna'),
-    };
-  };
-  const neitherStartNorMeasure = (decisions: Decision[]) =>
-    expect(decisions.filter((d) => d.kind === 'start' || d.kind === 'measure')).toEqual([]);
+  /** Luna built from `view` and her open run, as the scheduler's input holds her. */
+  const stateFor = (view: PrinterView, open: OpenRun | null = null) =>
+    printerOf(view, { queueIds: ['wands'], values, open }, at).state;
   const run = (changes: Partial<PrintRun>): PrintRun =>
     ({
       id: 'run-1',
@@ -275,10 +221,8 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       ...changes,
     }) as PrintRun;
 
-  it('a cleared idle printer in auto gets a start', () => {
-    const { state, decisions } = decideFor(luna());
-    expect(state).toEqual({ kind: 'ready' });
-    expect(decisions).toMatchObject([{ kind: 'start' }]);
+  it('a cleared idle printer in auto is ready', () => {
+    expect(stateFor(luna())).toEqual({ kind: 'ready' });
   });
 
   const cases: Array<[string, Record<string, unknown>, Partial<SchedulerPrinterState>]> = [
@@ -313,33 +257,19 @@ describe('what the engine may do with a printer in each state (I2)', () => {
     ],
   ];
   for (const [name, changes, expected] of cases) {
-    it(`a printer ${name} gets neither a start nor a measurement`, () => {
-      const { state, decisions } = decideFor(luna(changes));
-      expect(state).toMatchObject(expected);
-      neitherStartNorMeasure(decisions);
+    it(`a printer ${name} is not ready`, () => {
+      expect(stateFor(luna(changes))).toMatchObject(expected);
     });
   }
 
-  it('a printer measuring its bed gets neither a start nor a measurement', () => {
-    // The printer view has no running measurement yet (the bed plan adds it), so the state is
-    // set here the way the builder will set it then.
-    const printer = printerOf(luna(), { queueIds: ['wands'], values, open: null }, at);
-    const measuring = { ...printer, state: { kind: 'measuring' as const, endsAt: minutes(20) } };
-    const decisions = decide({
-      ...farm,
-      printers: farm.printers.map((p) => (p.id === 'luna' ? measuring : p)),
-    }).filter((d) => d.printerId === 'luna');
-    neitherStartNorMeasure(decisions);
-  });
-
-  it('a printer running an external print is busy with no plate and gets neither', () => {
+  it('a printer running an external print is busy with no plate', () => {
     const printing = luna({
       state: 'printing',
       remainingS: 3600,
       endsAt: minutes(60),
       snapshot: { job: { state: 'printing', progress: 0.5 } },
     });
-    const { state, decisions } = decideFor(printing, { run: run({}), version: null });
+    const state = stateFor(printing, { run: run({}), version: null });
     expect(state).toEqual({
       kind: 'busy',
       endsAt: minutes(60),
@@ -348,10 +278,9 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       paused: false,
       needsSpool: false,
     });
-    neitherStartNorMeasure(decisions);
   });
 
-  it('a printer whose start is under way is busy with its plate, not ready or reserved', () => {
+  it('a printer whose start is under way is busy with its plate, not ready', () => {
     const open: OpenRun = {
       run: run({
         source: 'manager',
@@ -369,7 +298,7 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       },
     };
     // The printer view shows the bed heating; the run says it heats for a plate of the farm.
-    const { state, decisions } = decideFor(luna({ state: 'heating' }), open);
+    const state = stateFor(luna({ state: 'heating' }), open);
     expect(state).toEqual({
       kind: 'busy',
       // Six minutes of heat left, no start mesh, two hours of print.
@@ -379,7 +308,6 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       paused: false,
       needsSpool: false,
     });
-    neitherStartNorMeasure(decisions);
   });
 
   it('a printer whose one-off file uploads is busy until the slicer’s time ends', () => {
@@ -393,7 +321,7 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       version: null,
       oneOffPrintS: 3600,
     };
-    const { state, decisions } = decideFor(luna(), open);
+    const state = stateFor(luna(), open);
     expect(state).toEqual({
       kind: 'busy',
       // The whole ten-minute heat-up, no start mesh, an hour of print.
@@ -403,23 +331,15 @@ describe('what the engine may do with a printer in each state (I2)', () => {
       paused: false,
       needsSpool: false,
     });
-    neitherStartNorMeasure(decisions);
   });
 });
 
 /** A `SchedulerInputs` over the test app, with the settings it reads through `settings`. */
-async function schedulerInputsOf(
-  t: TestApp,
-  settings: SettingsService,
-  onHookError: (error: unknown, tap: string) => void = (error) => {
-    throw error;
-  },
-): Promise<SchedulerInputs> {
+async function schedulerInputsOf(t: TestApp, settings: SettingsService): Promise<SchedulerInputs> {
   const onError = (error: unknown) => {
     throw error;
   };
   return new SchedulerInputs({
-    onHookError,
     farm: t.farm,
     hooks: t.hooks,
     clock: t.clock,
@@ -526,65 +446,6 @@ describe('the scheduler input', () => {
     await t.hooks.queueChanged.promise({ queueId: cafe.id });
     const after = await inputs.visitInput();
     expect(after.printers.find((printer) => printer.name === 'Whiskers')?.queueIds).toEqual([]);
-  });
-
-  it('marks the stretch someone said they have time for free, and leaves the rest busy', async () => {
-    const luna = await t.createUser('luna', 'purr-purr-purr', ['operator']);
-    const locationId = (await t.locations.list())[0]?.id ?? '';
-    const now = t.clock.now().getTime();
-    const hour = (n: number) => new Date(now + n * 3_600_000);
-    const by = { id: luna.id, name: 'luna' };
-    const base = { userId: luna.id, locationId };
-    await t.schedules.addChange(
-      { ...base, kind: 'coming', from: hour(0), to: hour(4) },
-      by,
-      hour(0),
-    );
-    await t.schedules.addChange({ ...base, kind: 'free', from: hour(0), to: hour(2) }, by, hour(0));
-    await t.hooks.presenceChanged.promise({ locationId, change: null });
-    const built = await inputs.visitInput();
-    expect(
-      built.presence
-        .filter((stretch) => stretch.userId === luna.id)
-        .map(({ from, to, free }) => ({ from, to, free: free === true })),
-    ).toEqual([
-      { from: hour(0), to: hour(2), free: true },
-      { from: hour(2), to: hour(4), free: false },
-    ]);
-    // The visits still see one stretch: the windows are the same.
-    expect((await inputs.presenceFor(locationId, hour(0))).windows).toEqual([
-      { from: hour(0), to: hour(4) },
-    ]);
-  });
-
-  it('marks the free hours of the staffed hours free, for nobody in particular', async () => {
-    const locationId = (await t.locations.list())[0]?.id ?? '';
-    const now = t.clock.now();
-    const day = (((now.getUTCDay() + 6) % 7) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
-    const hour = now.getUTCHours();
-    const hhmm = (h: number) => `${String(h).padStart(2, '0')}:00`;
-    const at = (h: number) =>
-      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h));
-    await t.schedules.setLocationHours(
-      locationId,
-      [{ day, from: hhmm(hour), to: hhmm(hour + 3) }],
-      now,
-      [],
-      [{ days: [day], from: hhmm(hour + 1), to: hhmm(hour + 2) }],
-    );
-    await t.hooks.presenceChanged.promise({ locationId, change: null });
-    const built = await inputs.visitInput();
-    expect(
-      built.presence
-        .filter((stretch) => stretch.userId === null && stretch.to <= at(hour + 3))
-        .map(({ from, to, free }) => ({ from, to, free: free === true })),
-    ).toEqual([
-      { from: at(hour), to: at(hour + 1), free: false },
-      { from: at(hour + 1), to: at(hour + 2), free: true },
-      { from: at(hour + 2), to: at(hour + 3), free: false },
-    ]);
-    await t.schedules.setLocationHours(locationId, [], now, [], []);
-    await t.hooks.presenceChanged.promise({ locationId, change: null });
   });
 
   it('carries a flexible end into the presence (shift-end spec 2)', async () => {
@@ -797,69 +658,6 @@ describe('the scheduler input', () => {
   });
 });
 
-describe('the plates a printer may consider (filterCandidates)', () => {
-  let t: TestApp;
-  let sim: MoonrakerSim;
-  let inputs: SchedulerInputs;
-  const errors: string[] = [];
-
-  beforeAll(async () => {
-    t = await createTestApp();
-    sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
-    inputs = await schedulerInputsOf(t, new SettingsService(t.settings, t.clock), (_e, tap) =>
-      errors.push(tap),
-    );
-    await seedCatalog(t.database.db, t.files);
-    for (const name of ['Mittens', 'Whiskers']) {
-      const { id } = await t.printers.create({
-        adapter: 'moonraker',
-        name,
-        baseUrl: sim.url,
-        apiKey: 'cat-key',
-      });
-      await t.farm.reload(id);
-    }
-  });
-
-  afterAll(async () => {
-    inputs?.close();
-    await t?.close();
-    await sim?.stop();
-  });
-
-  it('allows every plate while nothing taps the hook', async () => {
-    expect((await inputs.snapshot()).input.allowed).toBeUndefined();
-  });
-
-  it('gives the engine what the taps left, and skips a tap that throws', async () => {
-    const before = (await inputs.snapshot()).input;
-    const mittens = before.printers.find((printer) => printer.name === 'Mittens');
-    const whiskers = before.printers.find((printer) => printer.name === 'Whiskers');
-    const [first, ...rest] = before.plates.map((plate) => plate.id);
-    if (mittens === undefined || whiskers === undefined || first === undefined) {
-      throw new Error('Setup is missing');
-    }
-    const contexts: unknown[] = [];
-    t.hooks.filterCandidates.tap('mittens-skips-one', (plates, { input }) => {
-      contexts.push(input.printers.length);
-      return { ...plates, [mittens.id]: (plates[mittens.id] ?? []).filter((id) => id !== first) };
-    });
-    t.hooks.filterCandidates.tap('hairball', () => {
-      throw new Error('hairball');
-    });
-
-    const { input } = await inputs.snapshot();
-    expect(contexts).toEqual([2]);
-    expect(input.allowed).toEqual({
-      [mittens.id]: rest,
-      [whiskers.id]: [first, ...rest],
-    });
-    expect(errors).toEqual(['hairball']);
-    const forMittens = decide(input).find((decision) => decision.printerId === mittens.id);
-    if (forMittens?.kind === 'start') expect(forMittens.chosen.plateId).not.toBe(first);
-  });
-});
-
 describe("the scheduler input with each printer's own settings", () => {
   let t: TestApp;
   let admin: string;
@@ -930,30 +728,16 @@ describe("the scheduler input with each printer's own settings", () => {
 
   it('gives each printer the values of its own levels', async () => {
     const { settings, inputs } = await fresh();
-    await settings.setFarm({ swapThresholdMin: 120 });
-    await settings.setOverrides('location', cattery, { swapThresholdMin: 60 });
     await settings.setOverrides('profile', profileId, { preheatMin: 6 });
     await settings.setOverrides('model', modelId, { startMeshMin: 5 });
-    await settings.setOverrides('printer', ids.Tiger, { swapStrategy: 'priority_only' });
+    await settings.setOverrides('printer', ids.Tiger, { preheatMin: 4 });
     // The settings routes refresh the farm after a change on a level; so does the test.
     await t.farm.refreshAll();
     try {
       for (const input of [await inputs.visitInput(), (await inputs.snapshot()).input]) {
-        expect(byName(input, 'Luna')).toMatchObject({
-          preheatS: 360,
-          startMeshS: 300,
-          settings: { swapThresholdS: 3600, swapStrategy: 'step_by_step' },
-        });
-        expect(byName(input, 'Mittens')).toMatchObject({
-          preheatS: 600,
-          startMeshS: 180,
-          settings: { swapThresholdS: 3600, swapStrategy: 'step_by_step' },
-        });
-        expect(byName(input, 'Tiger')).toMatchObject({
-          preheatS: 600,
-          startMeshS: 180,
-          settings: { swapThresholdS: 7200, swapStrategy: 'priority_only' },
-        });
+        expect(byName(input, 'Luna')).toMatchObject({ preheatS: 360, startMeshS: 300 });
+        expect(byName(input, 'Mittens')).toMatchObject({ preheatS: 600, startMeshS: 180 });
+        expect(byName(input, 'Tiger')).toMatchObject({ preheatS: 240, startMeshS: 180 });
         // The same values as the printer's settings route gives, level by level.
         for (const name of ['Luna', 'Mittens', 'Tiger'] as const) {
           const route = (
@@ -964,62 +748,57 @@ describe("the scheduler input with each printer's own settings", () => {
             })
           ).json();
           const printer = byName(input, name);
-          expect({
-            preheatS: printer.preheatS,
-            startMeshS: printer.startMeshS,
-            swapThresholdS: printer.settings.swapThresholdS,
-            swapStrategy: printer.settings.swapStrategy,
-            reservationMinSavingS: printer.settings.reservationMinSavingS,
-          }).toEqual({
+          expect({ preheatS: printer.preheatS, startMeshS: printer.startMeshS }).toEqual({
             preheatS: route.preheatMin.value * 60,
             startMeshS: route.startMeshMin.value * 60,
-            swapThresholdS: route.swapThresholdMin.value * 60,
-            swapStrategy: route.swapStrategy.value,
-            reservationMinSavingS: route.reservationMinSavingMin.value * 60,
           });
         }
       }
     } finally {
-      await settings.setOverrides('location', cattery, { swapThresholdMin: null });
       await settings.setOverrides('profile', profileId, { preheatMin: null });
       await settings.setOverrides('model', modelId, { startMeshMin: null });
-      await settings.setOverrides('printer', ids.Tiger, { swapStrategy: null });
+      await settings.setOverrides('printer', ids.Tiger, { preheatMin: null });
       await t.farm.refreshAll();
       inputs.close();
     }
   });
 
-  it('reads a value set on a place at once, without waiting for the quarter hour', async () => {
+  it('reads the levels again at once after a level’s own value changed', async () => {
     const { settings, inputs } = await fresh();
+    const valuesFor = vi.spyOn(settings, 'valuesFor');
     try {
       await inputs.visitInput();
+      const afterFirst = valuesFor.mock.calls.length;
       const listener = vi.fn();
       inputs.onChange(listener);
-      await settings.setOverrides('place', placeId, { swapThresholdMin: 45 });
-      for (const input of [await inputs.visitInput(), (await inputs.snapshot()).input]) {
-        expect(byName(input, 'Luna').settings.swapThresholdS).toBe(2700);
-        expect(byName(input, 'Mittens').settings.swapThresholdS).toBe(2700);
-        expect(byName(input, 'Tiger').settings.swapThresholdS).toBe(7200);
-      }
+      await settings.setOverrides('printer', ids.Tiger, { preheatMin: 4 });
+      await inputs.visitInput();
       expect(listener).toHaveBeenCalledOnce();
+      expect(valuesFor.mock.calls.length).toBeGreaterThan(afterFirst);
     } finally {
-      await settings.setOverrides('place', placeId, { swapThresholdMin: null });
+      await settings.setOverrides('printer', ids.Tiger, { preheatMin: null });
       inputs.close();
     }
   });
 
   it('reads the values again after a printer moved', async () => {
     const { settings, inputs } = await fresh();
-    await settings.setOverrides('location', cattery, { swapThresholdMin: 60 });
+    const valuesFor = vi.spyOn(settings, 'valuesFor');
+    const movedTiger = expect.objectContaining({
+      printer: ids.Tiger,
+      place: placeId,
+      location: cattery,
+    });
     try {
-      expect(byName(await inputs.visitInput(), 'Tiger').settings.swapThresholdS).toBe(7200);
+      await inputs.visitInput();
+      expect(valuesFor).not.toHaveBeenCalledWith(movedTiger);
       await t.printers.update(ids.Tiger, { placement: { placeId, row: 0, column: 2 } });
       await t.farm.reload(ids.Tiger);
-      expect(byName(await inputs.visitInput(), 'Tiger').settings.swapThresholdS).toBe(3600);
+      await inputs.visitInput();
+      expect(valuesFor).toHaveBeenCalledWith(movedTiger);
     } finally {
       await t.printers.update(ids.Tiger, { placement: null });
       await t.farm.reload(ids.Tiger);
-      await settings.setOverrides('location', cattery, { swapThresholdMin: null });
       inputs.close();
     }
   });

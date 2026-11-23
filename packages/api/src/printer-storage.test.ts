@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { type Reservation, rectangleBed } from '@plastic-barrel/core';
+import { rectangleBed } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -67,16 +67,11 @@ async function printerWithDisk(name: string, totalMiB: number, otherMiB: number)
 }
 
 function setup(
-  options: {
-    queued?: Set<string>;
-    reservations?: Array<Pick<Reservation, 'printerId' | 'versionId'>>;
-    writesAllowed?: (printerId: string) => Promise<boolean>;
-  } = {},
+  options: { queued?: Set<string>; writesAllowed?: (printerId: string) => Promise<boolean> } = {},
 ) {
   const errors: unknown[] = [];
   const storage = new PrinterStorage({
     ...t,
-    reservations: { list: async () => (options.reservations ?? []) as Reservation[] },
     queuedVersions: async () => options.queued ?? new Set(),
     onError: (error) => errors.push(error),
   });
@@ -237,17 +232,16 @@ describe('keeping space free on a printer', () => {
     expect(await deletions(socks.id)).toEqual([]);
   });
 
-  it('keeps the printing, reserved, queued and recent files and a person’s file', async () => {
+  it('keeps the printing, queued and recent files and a person’s file', async () => {
     const tiger = await printerWithDisk('Tiger', 12, 2);
     const printing = await versionOf('Printing wand', gcode(1, 'p'));
-    const reserved = await versionOf('Reserved wand', gcode(1, 'r'));
+    const next = await versionOf('Next wand', gcode(1, 'r'));
     const queued = await versionOf('Queued wand', gcode(1, 'q'));
     const spare = await versionOf('Spare wand', gcode(1, 's'));
     const { service } = setup({
-      queued: new Set([queued.versionId]),
-      reservations: [{ printerId: tiger.id, versionId: reserved.versionId }],
+      queued: new Set([next.versionId, queued.versionId]),
     });
-    for (const version of [printing, reserved, queued, spare]) {
+    for (const version of [printing, next, queued, spare]) {
       await service.ensure(tiger.id, version.versionId, NEVER);
     }
     tiger.sim.files.put('Person’s mouse.gcode', new Uint8Array(MiB), 1_790_000_000);
@@ -275,7 +269,7 @@ describe('keeping space free on a printer', () => {
       whose: 'others',
       freeBefore: freeAfterFirst,
     });
-    for (const kept of ['Printing', 'Reserved', 'Queued', 'Recent']) {
+    for (const kept of ['Printing', 'Next', 'Queued', 'Recent']) {
       expect(tiger.sim.files.get(`${kept} wand.gcode`), kept).not.toBeNull();
     }
     tiger.sim.setStatus({ print_stats: { state: 'standby', filename: '' } });

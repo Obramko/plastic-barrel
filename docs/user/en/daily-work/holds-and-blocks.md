@@ -48,12 +48,10 @@ During a block:
 
 - Prints that already run go on. The manager only warns on the **Farm** page when one will not end
   before the block, so you know to expect it.
-- The scheduler starts nothing new where the block applies, and only an admin can start a print by hand
-  through it.
+- No new print starts where the block applies; only an admin can start one by hand through it.
 - You can clear plates and confirm checks as usual. A finished print on a blocked printer calls nobody,
   and the **Next visit** card lists it as **Blocked**.
-- After the block, the reserved prints either start by themselves or wait for a person: see
-  [Confirm a start](confirm-starts.md).
+- Nothing starts by itself after the block: a person starts the next print.
 
 To see every block, open **More**, then **Print blocks** under **Scheduler**. **In force now** lists
 the blocks that hold now, **Weekly** the ones that repeat, and **Coming up** the ones ahead. Each says what happens around it, such as **prints must end before it** or

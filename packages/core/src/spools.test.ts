@@ -30,8 +30,8 @@ describe('spoolAfter', () => {
 
 describe('runoutAdvice', () => {
   const maxIdleS = 5 * HOUR;
-  const advice = (runout: Date | null, swapAt: Date | null, avoidRunouts = false) =>
-    runoutAdvice({ runoutAt: runout, swapAt, now: at('20:00'), maxIdleS, avoidRunouts });
+  const advice = (runout: Date | null, swapAt: Date | null) =>
+    runoutAdvice({ runoutAt: runout, swapAt, now: at('20:00'), maxIdleS });
 
   it('runs out at 23:30 with the person leaving at 23:00 and back at 08:00: change it now', () => {
     expect(advice(at('23:30'), at('08:00', 6))).toEqual({
@@ -61,14 +61,6 @@ describe('runoutAdvice', () => {
     });
   });
 
-  it('an avoid-runouts day says change it now', () => {
-    expect(advice(at('04:00', 6), at('08:00', 6), true)).toEqual({
-      advice: 'change_now',
-      idleS: 4 * HOUR,
-      runoutAt: at('04:00', 6),
-    });
-  });
-
   it('no swap before the horizon has no end to the idle time', () => {
     expect(advice(at('23:30'), null)).toEqual({
       advice: 'change_now',
@@ -78,6 +70,6 @@ describe('runoutAdvice', () => {
   });
 
   it('says nothing without a runout', () => {
-    expect(advice(null, null, true)).toEqual({ advice: 'none', idleS: 0, runoutAt: null });
+    expect(advice(null, null)).toEqual({ advice: 'none', idleS: 0, runoutAt: null });
   });
 });

@@ -6,7 +6,7 @@ description: The commands of the Telegram and Google Chat bots for the people at
 # Work from the chat bot
 
 If the farm runs a bot in Telegram or in Google Chat, you can do much of the daily work without opening the
-app: say when you are at the farm, answer "I'm going", clear plates and confirm starts. Both bots send the
+app: say when you are at the farm, answer "I'm going" and clear plates. Both bots send the
 same messages with the same buttons and read the same commands. At the end of this page you know every
 command and button the bot has for you, and where Google Chat differs.
 
@@ -28,16 +28,14 @@ the same as those commands.
 
 | Command | What it does |
 |---|---|
-| `/status` | how many printers print, wait to start, wait and need a check; while the scheduler runs, the first line says whether it is in **Auto** or **Shadow** |
+| `/status` | how many printers print, wait to start, wait and need a check |
 | `/leaving` or `/leaving 18:00` | you leave now, or at that time |
 | `/break 14:00` | you take a break until that time |
 | `/staying 23:00` | you stay until that time |
 | `/coming tomorrow 10:00-20:00` | you come at those hours |
 | `/dropby 20:00-20:45` | you drop by for a short while; a visit is planned for it |
 | `/skip tomorrow morning` | you are away for that part of a day |
-| `/free 14:00` | until then you have time for plates that take attention |
-| `/busy` | you have no time for such plates |
-| `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start |
+| `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start; today no start waits (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
@@ -222,7 +220,7 @@ model, a profile or one printer.
 heated a paused nozzle for someone on the way and was setting it back just as the print went on. It
 heats the nozzle to the print's temperature again at once; look at the print.
 
-**tiger switched the scheduler to Shadow** (or to **Auto**, or off): someone switched the scheduler.
+**tiger switched the scheduler off**: someone switched the scheduler off.
 It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
 It has no buttons; switching happens in the app.
 
@@ -268,7 +266,7 @@ message that it keeps up to date all day. Changes to that message make no sound.
 
 Under **Who will be there** are buttons that act for whoever presses them: **Staying until…**,
 **Coming…**, **Break…**, **Leaving now**, **Not coming today** and **More…**, which holds **Dropping
-by…**, **Have time until…** and **Busy**. A button with "…" opens a small window with a few times and a
+by…**. A button with "…" opens a small window with a few times and a
 field for another, such as 20:15 or 18:00-21:00. Each does what the command of the same name does. The
 first message shows the change within the farm's grouping window.
 

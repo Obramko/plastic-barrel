@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exampleTime, workedExample } from '../scheduler/fixtures/worked-example.ts';
-import type {
-  Decision,
-  SchedulerInput,
-  SchedulerPrinterState,
-  StartDecision,
-} from '../scheduler/model.ts';
+import type { SchedulerInput, SchedulerPrinterState } from '../scheduler/model.ts';
 import type { Presence } from './model.ts';
-import { type DecideFn, endChoices, endDependence, openEnds, withEnd } from './shift-end.ts';
+import { endChoices, openEnds, type ShiftEndGate, shiftEndViews, withEnd } from './shift-end.ts';
 
 const MIN = 60;
 const t = (hhmm: string, days = 0) => exampleTime(hhmm, days);
@@ -45,9 +40,6 @@ const busy = (endsAt: Date): SchedulerPrinterState => ({
   paused: false,
   needsSpool: false,
 });
-
-const start = (printerId: string, plateId: string, endsAt: Date): Decision =>
-  ({ printerId, kind: 'start', chosen: { plateId, endsAt } }) as unknown as StartDecision;
 
 describe('openEnds (shift-end spec 3)', () => {
   it('Ann on site with a flexible end has one, with E at her own end', () => {
@@ -94,25 +86,6 @@ describe('withEnd', () => {
   });
 });
 
-describe('endDependence (spec 4.1)', () => {
-  const input = farm(t('14:10'), [ANN, TOMORROW]);
-  const [end] = openEnds(input);
-  if (end === undefined) throw new Error('no open end');
-  /** Mittens gets a 4-hour plate when Ann stays, the long night plate when she leaves at 18:00. */
-  const decideFn: DecideFn = (i) =>
-    i.presence.some((p) => p.from.getTime() === t('09:00').getTime() && p.to >= t('23:00'))
-      ? [start('mittens', 'handles', t('17:25')), start('socks', 'mice', t('15:40'))]
-      : [start('mittens', 'post', t('00:10', 1)), start('socks', 'mice', t('15:40'))];
-
-  it('Mittens cleared at 14:10 depends on her end, Socks does not', () => {
-    expect(endDependence(input, end, decideFn(input), decideFn)).toEqual(['mittens']);
-  });
-
-  it('nothing ready depends on nothing', () => {
-    expect(endDependence(input, end, [], () => [])).toEqual([]);
-  });
-});
-
 describe('endChoices (spec 6)', () => {
   const states = {
     socks: busy(t('18:37')),
@@ -122,14 +95,14 @@ describe('endChoices (spec 6)', () => {
     luna: busy(t('20:29')),
     pumpkin: busy(t('21:08')),
     smokey: busy(t('10:00', 1)),
+    mittens: busy(t('22:36')),
   };
   const input = farm(t('15:00'), [ANN, TOMORROW], states);
   const [end] = openEnds(input);
   if (end === undefined) throw new Error('no open end');
-  const mittensLate: DecideFn = () => [start('mittens', 'post', t('22:36'))];
 
   it('Ann sees 18:00, 18:40, 19:20, 19:50 and 22:40', () => {
-    const choices = endChoices(input, end, mittensLate);
+    const choices = endChoices(input, end);
     expect(choices.map((c) => hhmm(c.until))).toEqual([
       '18:00',
       '18:40',
@@ -140,23 +113,49 @@ describe('endChoices (spec 6)', () => {
     expect(choices[2]?.printerIds.sort()).toEqual(['ginger', 'nala']);
   });
 
-  it('the plan is made with her staying until the latest end', () => {
-    let seen: Date | undefined;
-    endChoices(input, end, (i) => {
-      seen = i.presence.find((p) => p.userId === 'ann')?.to;
-      return [];
-    });
-    expect(seen).toEqual(t('23:00'));
-  });
-
   it('no visit after E gives no choices', () => {
-    // Everything ends tomorrow morning, and Mittens gets nothing.
+    // Everything ends tomorrow morning.
     const ids = input.printers.map((p) => p.id);
     const none = farm(
       t('15:00'),
       [ANN, TOMORROW],
       Object.fromEntries(ids.map((id) => [id, busy(t('10:00', 1))])),
     );
-    expect(endChoices(none, end, () => [])).toEqual([]);
+    expect(endChoices(none, end)).toEqual([]);
+  });
+});
+
+describe('shiftEndViews (spec 3, 6, without a scheduler)', () => {
+  /** Ann works 09:00 to 18:00, maybe until 22:00, alone at the farm. */
+  const ann = stretch('ann', t('09:00'), t('18:00'), t('22:00'));
+  const open: ShiftEndGate = { closed: () => false };
+
+  it('offers 18:00 and the visits that clear Mittens and Socks, and both depend on her answer', () => {
+    const input = farm(t('15:00'), [ann, TOMORROW], {
+      mittens: busy(t('18:30')),
+      socks: busy(t('20:00')),
+    });
+    const [view] = shiftEndViews(input, open);
+    expect(view?.choices.map((c) => [hhmm(c.until), c.printerIds])).toEqual([
+      ['18:00', []],
+      ['18:30', ['mittens']],
+      ['20:00', ['socks']],
+    ]);
+    expect(view?.dependent).toEqual(['mittens', 'socks']);
+  });
+
+  it('offers nothing when no print ends between 18:00 and 22:00', () => {
+    const input = farm(t('15:00'), [ann, TOMORROW], {
+      mittens: busy(t('17:00')),
+      socks: busy(t('23:00')),
+    });
+    expect(shiftEndViews(input, open)).toMatchObject([
+      { userId: 'ann', choices: [], dependent: [] },
+    ]);
+  });
+
+  it('leaves out a person whose question of the day is closed', () => {
+    const input = farm(t('15:00'), [ann, TOMORROW], { mittens: busy(t('18:30')) });
+    expect(shiftEndViews(input, { closed: (userId) => userId === 'ann' })).toEqual([]);
   });
 });

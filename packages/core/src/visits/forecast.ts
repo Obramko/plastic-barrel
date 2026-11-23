@@ -1,5 +1,4 @@
-import { localDate } from '../local-time.ts';
-import type { Decision, RunningPrint, SchedulerInput } from '../scheduler/model.ts';
+import type { RunningPrint, SchedulerInput } from '../scheduler/model.ts';
 import type { RunoutAdvice } from '../spools.ts';
 import { runoutAdvice, runoutAt } from '../spools.ts';
 import { leftOutByBlock, type ReadyEntry, type VisitOptions } from '../visit.ts';
@@ -13,7 +12,7 @@ export interface ForecastPrinter {
   action: WalkKind;
   /** When the person finishes this action in the visit's walk. */
   doneAt: Date;
-  /** The plate the printer would take next; the loop fills it in, so the forecast leaves it null. */
+  /** The plate the printer would take next; no scheduler plans one now, so it is always null. */
   likelyNext: { plateId: string; orderId: string; endsAt: Date } | null;
 }
 
@@ -30,16 +29,14 @@ export interface VisitForecast {
 }
 
 /**
- * The ready times of every printer (scheduler spec 4.3, 4.13): printing and reserved printers and
- * printers about to start are cleared once their plate ends and cools; a paused printer needs a
- * person now (`endsAt` reads as the end if it resumed now, H13), to change its spool when it waits
- * for one and to look at it otherwise; a plate or a check that waits needs
- * a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
+ * The ready times of every printer (scheduler spec 4.3, 4.13): printing printers are cleared once
+ * their plate ends and cools; a paused printer needs a person now (`endsAt` reads as the end if it
+ * resumed now, H13), to change its spool when it waits for one and to look at it otherwise; a plate
+ * or a check that waits needs a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
  * whose end is unknown, and a printer a print block leaves out, as in the next visit (spec 5.12).
  */
 function readyOf(
   input: SchedulerInput,
-  decisions: Decision[],
   options: Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
 ): Map<string, ReadyEntry[]> {
   const byLocation = new Map<string, ReadyEntry[]>();
@@ -48,20 +45,7 @@ function readyOf(
     list.push(entry);
     byLocation.set(locationId, list);
   };
-  const starting = new Set<string>();
-  for (const decision of decisions) {
-    if (decision.kind !== 'start') continue;
-    const printer = input.printers.find((p) => p.id === decision.printerId);
-    if (printer === undefined) continue;
-    starting.add(printer.id);
-    add(printer.locationId, {
-      id: printer.id,
-      action: 'clear',
-      readyAt: new Date(decision.chosen.endsAt.getTime() + printer.coolingS * 1000),
-    });
-  }
   for (const printer of input.printers) {
-    if (starting.has(printer.id)) continue;
     const { state } = printer;
     if (state.kind === 'busy' && state.paused) {
       add(printer.locationId, { id: printer.id, action: pauseAction(state), readyAt: input.now });
@@ -82,18 +66,12 @@ function readyOf(
         action: state.reason === 'needs_check' ? 'check' : 'clear',
         readyAt: state.readyAt,
       });
-    } else if (state.kind === 'reserved') {
-      add(printer.locationId, {
-        id: printer.id,
-        action: 'clear',
-        readyAt: new Date(state.endsAt.getTime() + printer.coolingS * 1000),
-      });
     }
   }
   return byLocation;
 }
 
-/** The visits of one location for the given ready times; the deadline forecast plays them too. */
+/** The visits of one location for the given ready times. */
 export function visitsAt(
   input: SchedulerInput,
   locationId: string,
@@ -117,7 +95,6 @@ export function visitsAt(
  */
 export function visitForecast(
   input: SchedulerInput,
-  decisions: Decision[],
   options: {
     /** What busy printers print, with the filament they still need (from M2b), for runout advice. */
     running?: RunningPrint[];
@@ -125,7 +102,7 @@ export function visitForecast(
     runoutIdleMaxS?: number;
   } & Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'> = {},
 ): VisitForecast {
-  const ready = readyOf(input, decisions, options);
+  const ready = readyOf(input, options);
   const locationIds = [...new Set(input.printers.map((printer) => printer.locationId))];
   const locations = locationIds.map((locationId) => ({
     locationId,
@@ -177,15 +154,11 @@ function adviceFor(
           ]),
           'spool_change',
         );
-  const zone = input.zones[printer.locationId] ?? input.farmZone;
   const given = runoutAdvice({
     runoutAt: runout,
     swapAt: swap?.doneAt ?? null,
     now: input.now,
     maxIdleS,
-    avoidRunouts: (input.avoidRunoutsOn[printer.locationId] ?? []).includes(
-      localDate(input.now, zone),
-    ),
   });
   const idleS = Number.isFinite(given.idleS)
     ? given.idleS
@@ -210,7 +183,7 @@ export function runoutAdviceAt(
 ): (RunoutAdvice & { swapAt: Date | null }) | null {
   const printer = input.printers.find((candidate) => candidate.id === printerId);
   if (printer === undefined) return null;
-  const ready = readyOf(input, [], options);
+  const ready = readyOf(input, options);
   return adviceFor(
     input,
     printer,

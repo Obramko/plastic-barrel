@@ -111,7 +111,7 @@ export interface ForecastDeps {
 /** The forecast of the farm's visits as of now, with the queue not yet part of it. */
 export async function currentForecast(deps: ForecastDeps): Promise<ForecastOut> {
   const { blockedPrintsCall } = effectiveSettings(await deps.settings.farm(), {});
-  const { locations, ...forecast } = visitForecast(await deps.schedulerInputs.visitInput(), [], {
+  const { locations, ...forecast } = visitForecast(await deps.schedulerInputs.visitInput(), {
     blocks: deps.blocks.inForce(),
     blockedPrintsCall: blockedPrintsCall === 'on',
   });

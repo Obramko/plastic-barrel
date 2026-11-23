@@ -1,21 +1,11 @@
-import type {
-  ActionVia,
-  PresenceChange,
-  WeeklyBreak,
-  WeeklyFreeHours,
-  WeeklyStretch,
-} from '@plastic-barrel/core';
+import type { ActionVia, PresenceChange, WeeklyBreak, WeeklyStretch } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PresenceChangesTable } from './database.ts';
 
-/**
- * A weekly schedule: its stretches, the breaks inside them and the hours with time for hassle
- * plates (scheduler spec 4.1, 4.1b, 17.4).
- */
+/** A weekly schedule: its stretches and the breaks inside them (scheduler spec 4.1, 4.1b). */
 export interface WeekSchedule {
   weekly: WeeklyStretch[];
   breaks: WeeklyBreak[];
-  freeHours: WeeklyFreeHours[];
 }
 
 /** Who did something; `userId` is null once that account is deleted. */
@@ -40,8 +30,6 @@ export interface ScheduleException {
   /** Local "HH:MM"; null for `off`. */
   from: string | null;
   to: string | null;
-  /** Read on the location's rows only. */
-  avoidRunouts: boolean;
   /** Local "HH:MM" of the flexible end of a `present` stretch; null for none. */
   latest: string | null;
   /** A `present` stretch that takes the place of the week's stretches that date. */
@@ -83,7 +71,7 @@ export class ScheduleRepository {
   async personWeek(userId: string, locationId: string): Promise<PersonWeekSchedule> {
     const row = await this.#db
       .selectFrom('person_schedules')
-      .select(['weekly', 'breaks', 'free_hours', 'updated_at', 'changed_by_id', 'changed_by_name'])
+      .select(['weekly', 'breaks', 'updated_at', 'changed_by_id', 'changed_by_name'])
       .where('user_id', '=', userId)
       .where('location_id', '=', locationId)
       .executeTakeFirst();
@@ -95,8 +83,8 @@ export class ScheduleRepository {
   }
 
   /**
-   * Sets a person's week; without `breaks` or `freeHours` the stored ones stay. `by` is who changed
-   * it, the person themselves or someone who manages presence.
+   * Sets a person's week; without `breaks` the stored ones stay. `by` is who changed it, the person
+   * themselves or someone who manages presence.
    */
   async setPersonSchedule(
     userId: string,
@@ -105,12 +93,10 @@ export class ScheduleRepository {
     now: Date,
     breaks?: WeeklyBreak[],
     by?: { id: string | null; name: string },
-    freeHours?: WeeklyFreeHours[],
   ): Promise<void> {
     const values = {
       weekly: JSON.stringify(weekly),
       ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
-      ...(freeHours === undefined ? {} : { free_hours: JSON.stringify(freeHours) }),
       updated_at: now,
       changed_by_id: by?.id ?? null,
       changed_by_name: by?.name ?? null,
@@ -122,28 +108,26 @@ export class ScheduleRepository {
       .execute();
   }
 
-  /** The staffed hours of a location with their breaks and free hours; empty when none are set. */
+  /** The staffed hours of a location with their breaks; empty when none are set. */
   async locationWeek(locationId: string): Promise<WeekSchedule> {
     const row = await this.#db
       .selectFrom('location_hours')
-      .select(['weekly', 'breaks', 'free_hours'])
+      .select(['weekly', 'breaks'])
       .where('location_id', '=', locationId)
       .executeTakeFirst();
     return weekOf(row);
   }
 
-  /** Sets the staffed hours; without `breaks` or `freeHours` the stored ones stay. */
+  /** Sets the staffed hours; without `breaks` the stored ones stay. */
   async setLocationHours(
     locationId: string,
     weekly: WeeklyStretch[],
     now: Date,
     breaks?: WeeklyBreak[],
-    freeHours?: WeeklyFreeHours[],
   ): Promise<void> {
     const values = {
       weekly: JSON.stringify(weekly),
       ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
-      ...(freeHours === undefined ? {} : { free_hours: JSON.stringify(freeHours) }),
       updated_at: now,
     };
     await this.#db
@@ -168,7 +152,6 @@ export class ScheduleRepository {
         'kind',
         'from_hhmm',
         'to_hhmm',
-        'avoid_runouts',
         'latest_hhmm',
         'instead',
         'set_by_id',
@@ -188,7 +171,6 @@ export class ScheduleRepository {
       kind: row.kind,
       from: row.from_hhmm,
       to: row.to_hhmm,
-      avoidRunouts: row.avoid_runouts,
       latest: row.latest_hhmm,
       instead: row.instead,
       setBy: setByOf(row.set_by_id, row.set_by_name),
@@ -207,7 +189,6 @@ export class ScheduleRepository {
         'kind',
         'from_hhmm',
         'to_hhmm',
-        'avoid_runouts',
         'latest_hhmm',
         'instead',
         'set_by_id',
@@ -224,7 +205,6 @@ export class ScheduleRepository {
       kind: row.kind,
       from: row.from_hhmm,
       to: row.to_hhmm,
-      avoidRunouts: row.avoid_runouts,
       latest: row.latest_hhmm,
       instead: row.instead,
       setBy: setByOf(row.set_by_id, row.set_by_name),
@@ -244,7 +224,6 @@ export class ScheduleRepository {
       kind: exception.kind,
       from_hhmm: exception.from,
       to_hhmm: exception.to,
-      avoid_runouts: exception.avoidRunouts,
       latest_hhmm: exception.kind === 'present' ? (exception.latest ?? null) : null,
       instead: exception.kind === 'present' && exception.instead === true,
       set_by_id: by?.id ?? null,
@@ -310,7 +289,6 @@ export class ScheduleRepository {
         case 'stay_until':
           return { at: change.until, from_at: null, to_at: null };
         case 'leave_at':
-        case 'busy':
           return { at: change.at, from_at: null, to_at: null };
         default:
           return { at: null, from_at: change.from, to_at: change.to };
@@ -366,16 +344,10 @@ function setByOf(id: string | null, name: string | null): SetBy | null {
   return name === null ? null : { userId: id, username: name };
 }
 
-function weekOf(
-  row: { weekly: unknown; breaks: unknown; free_hours: unknown } | undefined,
-): WeekSchedule {
+function weekOf(row: { weekly: unknown; breaks: unknown } | undefined): WeekSchedule {
   return row === undefined
-    ? { weekly: [], breaks: [], freeHours: [] }
-    : {
-        weekly: row.weekly as WeeklyStretch[],
-        breaks: row.breaks as WeeklyBreak[],
-        freeHours: row.free_hours as WeeklyFreeHours[],
-      };
+    ? { weekly: [], breaks: [] }
+    : { weekly: row.weekly as WeeklyStretch[], breaks: row.breaks as WeeklyBreak[] };
 }
 
 function toChange(row: Selectable<PresenceChangesTable>): ScheduleChange {
@@ -392,16 +364,6 @@ function toChange(row: Selectable<PresenceChangesTable>): ScheduleChange {
       return { ...said, ...base, kind: 'stay_until', until: row.at as Date };
     case 'leave_at':
       return { ...said, ...base, kind: 'leave_at', at: row.at as Date };
-    case 'busy':
-      return { ...said, ...base, kind: 'busy', at: row.at as Date };
-    case 'free':
-      return {
-        ...said,
-        ...base,
-        kind: 'free',
-        from: row.from_at as Date,
-        to: row.to_at as Date,
-      };
     case 'coming':
       return {
         ...said,

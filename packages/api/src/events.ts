@@ -1,19 +1,13 @@
 import websocket, { type WebsocketPluginOptions } from '@fastify/websocket';
-import {
-  type BlockWarning,
-  type Clock,
-  type FarmHooks,
-  type FarmNotification,
-  type FarmRuntime,
-  type LoggedDecision,
-  loggedOf,
-  type PrinterView,
-  type RepackStatus,
-  type ReservationStore,
-  type SchedulerLoop,
-  sameLoggedDecision,
+import type {
+  BlockWarning,
+  Clock,
+  FarmHooks,
+  FarmNotification,
+  FarmRuntime,
+  PrinterView,
+  RepackStatus,
 } from '@plastic-barrel/core';
-import type { ColourRepository, PlateFileRepository, PlateRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { AccountChanges } from './account-changes.ts';
@@ -25,7 +19,6 @@ import type { NotificationChanges } from './notification-changes.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
-import { printerDecision } from './routes/scheduler.ts';
 import { type SchedulerModeOut, schedulerModeOut } from './routes/scheduler-mode.ts';
 import {
   type OnMyWayOut,
@@ -248,14 +241,8 @@ export async function registerEvents(
     notificationChanges: NotificationChanges;
     accountChanges: AccountChanges;
     blocks: PrintBlocks;
-    /** The scheduler's loop, whose decisions go out as `scheduler` (M3 plan Task 7.5). */
-    schedulerLoop: SchedulerLoop;
     /** The scheduler switch, whose changes go out as `scheduler_mode` (scheduler switch spec 5.8). */
     schedulerMode?: Pick<SchedulerModeSwitch, 'onChange'>;
-    reservations: ReservationStore;
-    plates: Pick<PlateRepository, 'version'>;
-    plateFiles: Pick<PlateFileRepository, 'files'>;
-    colours: Pick<ColourRepository, 'getProfile' | 'linkProfile' | 'listNamed' | 'namedFilaments'>;
     /** Where streams opening and closing go when the `notifications` category is on. */
     debug?: DebugLog;
   },
@@ -349,92 +336,12 @@ export async function registerEvents(
     }
   }
 
-  /**
-   * What each printer's last `scheduler` message said, so a decision run that changes nothing for
-   * a printer sends nothing: its plate, order, wait reason or confirmation changed, or its start
-   * moved by five minutes or more (the decision log's rule), it went from a likely decision to a
-   * ready one or back, or it lost its decision. A printing printer's likely decision counts too: a
-   * presence change or a pick can move only those (F199).
-   */
-  const sentDecisions = new Map<
-    string,
-    { logged: LoggedDecision; confirmedAt: number | null; likely: boolean }
-  >();
-
-  /**
-   * The printers whose decision changed since it was last sent, null for one that lost its
-   * decision; with `all`, every printer's decision now, and what was sent stays as it is.
-   */
-  async function changedDecisions(all: boolean): Promise<Map<string, DecisionOut | null>> {
-    const loop = deps.schedulerLoop;
-    const input = loop.input();
-    const mode = loop.mode();
-    const out = new Map<string, DecisionOut | null>();
-    if (all) {
-      for (const printerId of new Set([...loop.decisions().keys(), ...loop.likely().keys()])) {
-        const decision = await printerDecision({ ...deps, loop }, printerId);
-        if (decision !== null) out.set(printerId, decision);
-      }
-      return out;
-    }
-    const reservations = new Map(
-      (await deps.reservations.list()).map((reservation) => [reservation.printerId, reservation]),
-    );
-    const seen = new Set<string>();
-    for (const printer of input?.printers ?? []) {
-      const ready = loop.decisions().get(printer.id);
-      const decision = ready ?? loop.likely().get(printer.id);
-      if (decision === undefined || input === null || mode === 'off') continue;
-      seen.add(printer.id);
-      const likely = ready === undefined;
-      const logged = loggedOf(printer, decision, input, mode, (at) => at.toISOString());
-      const confirmedAt = reservations.get(printer.id)?.confirmedAt?.getTime() ?? null;
-      const before = sentDecisions.get(printer.id);
-      if (
-        before !== undefined &&
-        before.confirmedAt === confirmedAt &&
-        before.likely === likely &&
-        sameLoggedDecision(before.logged, logged)
-      ) {
-        continue;
-      }
-      sentDecisions.set(printer.id, { logged, confirmedAt, likely });
-      out.set(printer.id, await printerDecision({ ...deps, loop }, printer.id));
-    }
-    for (const printerId of [...sentDecisions.keys()]) {
-      if (seen.has(printerId)) continue;
-      sentDecisions.delete(printerId);
-      out.set(printerId, null);
-    }
-    return out;
-  }
-
-  /** Sends `scheduler` for each printer whose decision changed; `all` sends every decision to `targets`. */
-  async function offerDecisions(targets: Iterable<Client>, all: boolean): Promise<void> {
-    const viewers = [...targets].filter((client) =>
-      client.principal.permissions.has('printers.view'),
-    );
-    const changed = await changedDecisions(all);
-    for (const [printerId, decision] of changed) {
-      for (const client of viewers) {
-        sendThrottled(client, `scheduler:${printerId}`, { type: 'scheduler', printerId, decision });
-      }
-    }
-  }
-
   // Someone switched the scheduler: every screen shows the new mode at once.
   const stopWatchingMode = deps.schedulerMode?.onChange((state) => {
     const message = { type: 'scheduler_mode' as const, state: schedulerModeOut(state) };
     for (const client of clients) {
       if (client.principal.permissions.has('printers.view')) send(client, message);
     }
-  });
-
-  // A decision run is done: the printers whose decision changed go out.
-  const stopWatchingDecisions = deps.schedulerLoop.onDecided(() => {
-    offerDecisions(clients, false).catch((error: unknown) =>
-      app.log.warn({ error }, 'Could not send the scheduler decisions'),
-    );
   });
 
   /** The window after a pass over the printer updates, and whether an update waits for its end. */
@@ -670,7 +577,6 @@ export async function registerEvents(
     stopWatchingInputs();
     stopWatchingNotifications();
     stopWatchingAccounts();
-    stopWatchingDecisions();
     stopWatchingMode?.();
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
@@ -775,9 +681,6 @@ export async function registerEvents(
         );
         offerForecast([client]).catch((error: unknown) =>
           request.log.warn({ error }, 'Could not send the visits to a new event stream'),
-        );
-        offerDecisions([client], true).catch((error: unknown) =>
-          request.log.warn({ error }, 'Could not send the decisions to a new event stream'),
         );
       }
     },

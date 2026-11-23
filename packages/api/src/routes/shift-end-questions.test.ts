@@ -1,4 +1,4 @@
-import type { SchedulerInput, ShiftEndView } from '@plastic-barrel/core';
+import type { ShiftEndView } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -13,8 +13,8 @@ let extensionToken: string;
 const hours = (n: number) => new Date(t.clock.now().getTime() + n * 3_600_000);
 
 /**
- * A decision run in which Ann's end is open, five hours from now, with Mittens depending on it: too
- * early for a chat to ask with the default lead of three hours.
+ * An update in which Ann's end is open, five hours from now, and a visit after it clears Mittens:
+ * too early for a chat to ask with the default lead of three hours.
  */
 function runFor(userId: string, endIn = 5) {
   const view: ShiftEndView = {
@@ -27,14 +27,8 @@ function runFor(userId: string, endIn = 5) {
       { until: hours(endIn), printerIds: [] },
       { until: hours(6), printerIds: ['mittens'] },
     ],
-    waitsUntil: null,
   };
-  const input = {
-    zones: { [farmId]: 'UTC' },
-    printers: [],
-    plates: [],
-  } as unknown as SchedulerInput;
-  return t.shiftEnds.update([view], new Map(), input, 'shadow');
+  return t.shiftEnds.update([view], { zones: { [farmId]: 'UTC' } });
 }
 
 const call = (
@@ -153,7 +147,7 @@ describe('the question until when (shift-end spec 7, 8)', () => {
     expect(unknownChat.statusCode).toBe(404);
   });
 
-  it('lists Bob in the feed once a chat asked him, with the wait', async () => {
+  it('lists Bob in the feed once a chat asked him, with nothing waiting', async () => {
     await link(bob, '4002');
     await runFor(bobId, 2);
     const feed = (
@@ -165,7 +159,7 @@ describe('the question until when (shift-end spec 7, 8)', () => {
       {
         address: '4002',
         language: 'en',
-        question: { asks: 1, waiting: [{ id: 'mittens' }], answer: null, outcome: null },
+        question: { asks: 1, waitsUntil: null, waiting: [], answer: null, outcome: null },
       },
     ]);
     expect(feed[0].question.askedAt).toBe(t.clock.now().toISOString());

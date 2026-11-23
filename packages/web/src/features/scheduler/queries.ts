@@ -16,11 +16,6 @@ export type Stretch = NonNullable<StartDecision['stretch']>;
 /** Why a printer gets no plate. */
 export type Wait = NonNullable<Decision['wait']>;
 
-type DecisionLogAnswer =
-  paths['/api/scheduler/decision-log']['get']['responses'][200]['content']['application/json'];
-/** A printer's decision as the decision log keeps it, from the moment it last changed. */
-export type LoggedDecision = DecisionLogAnswer['entries'][number];
-
 /** Made stale by the event stream's `scheduler` messages. */
 export const SCHEDULER_DECISIONS_KEY = ['scheduler', 'decisions'] as const;
 
@@ -75,14 +70,14 @@ export function useSchedulerMode() {
 }
 
 /**
- * Switches the scheduler between Auto and Shadow. The answer is the new state; a refusal keeps the
- * server's reason for the person to read.
+ * Switches the scheduler to a mode, `off` alone until a scheduler returns. The answer is the new
+ * state; a refusal keeps the server's reason for the person to read.
  */
 export function useSwitchScheduler() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (mode: 'on' | 'shadow') => {
+    mutationFn: async (mode: SchedulerModeState['mode']) => {
       const { data, error } = await api.PUT('/api/scheduler/mode', { body: { mode } });
       // The server's reason, in the app language when its code is known; empty when it gave none.
       if (data === undefined) throw new Error(errorMessage(error) ?? '');
@@ -128,47 +123,4 @@ export function decisionOf(
 ): Decision | undefined {
   if (answer === undefined || answer.mode === 'off') return undefined;
   return (answer.decisions ?? []).find((decision) => decision.printerId === printerId);
-}
-
-/**
- * The newest entry of a printer's decision log. Its key starts like the decisions' key, so what
- * refreshes the decisions refreshes it too.
- */
-export function lastLoggedDecisionQuery(api: Api, printerId: string) {
-  return queryOptions({
-    queryKey: [...SCHEDULER_DECISIONS_KEY, 'log', printerId] as const,
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/scheduler/decision-log', {
-        params: { query: { printerId, limit: 1 } },
-      });
-      if (data === undefined) {
-        throw new ApiError('GET /api/scheduler/decision-log', response.status);
-      }
-      return data.entries[0] ?? null;
-    },
-  });
-}
-
-type ShadowComparisonAnswer =
-  paths['/api/printers/{id}/shadow-comparison']['get']['responses'][200]['content']['application/json'];
-/** A decision the scheduler made in shadow mode next to what people started after it. */
-export type ShadowRow = ShadowComparisonAnswer['rows'][number];
-
-/**
- * A printer's shadow comparison. Its key starts like the decisions' key, so what refreshes the
- * decisions refreshes it too.
- */
-export function shadowComparisonQuery(api: Api, printerId: string) {
-  return queryOptions({
-    queryKey: [...SCHEDULER_DECISIONS_KEY, 'shadow-comparison', printerId] as const,
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/printers/{id}/shadow-comparison', {
-        params: { path: { id: printerId } },
-      });
-      if (data === undefined) {
-        throw new ApiError('GET /api/printers/{id}/shadow-comparison', response.status);
-      }
-      return data.rows;
-    },
-  });
 }

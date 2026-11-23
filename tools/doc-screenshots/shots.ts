@@ -49,11 +49,6 @@ export function sharesFarm(shot: Shot): boolean {
 }
 
 /** The operator's week: Monday to Friday 08:00 to 18:00, lunch 12:40 to 13:40. */
-/** The scheduler in Shadow, so the farm page shows its switch and the printers their marks. */
-async function schedulerShadow(farm: DocsFarm): Promise<void> {
-  await farm.send('admin', 'PUT', '/api/settings/farm', { schedulerMode: 'shadow' });
-}
-
 async function operatorWeek(farm: DocsFarm): Promise<void> {
   await farm.send('operator', 'PUT', `/api/schedules/me/${farm.locationId}`, {
     weekly: [1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to: '18:00' })),
@@ -466,7 +461,7 @@ function press(name: RegExp): NonNullable<Shot['prepare']> {
 }
 
 export const shots: readonly Shot[] = [
-  { name: 'farm-overview', route: '/', viewport: 'desktop', setUp: schedulerShadow },
+  { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
     name: 'access-add-user',
     route: '/access',
@@ -682,10 +677,7 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'phone',
     as: 'operator',
-    setUp: async (farm) => {
-      await operatorWeek(farm);
-      await schedulerShadow(farm);
-    },
+    setUp: operatorWeek,
   },
   {
     name: 'next-visit-going',
@@ -880,7 +872,6 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'tablet',
     as: 'kiosk',
-    setUp: schedulerShadow,
   },
   { name: 'kiosk-printer', route: '/printers/{Smudge}', viewport: 'tablet', as: 'kiosk' },
   {

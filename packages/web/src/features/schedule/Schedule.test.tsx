@@ -41,7 +41,7 @@ function serve(
     if (path === '/api/auth/me') return { status: 200, body: who };
     if (path === '/api/locations') return { status: 200, body: [CAT_ROOM, ATTIC] };
     if (path.startsWith('/api/schedules/me/')) {
-      return { status: 200, body: { weekly: [], breaks: [], freeHours: [] } };
+      return { status: 200, body: { weekly: [], breaks: [] } };
     }
     if (path === '/api/schedules/exceptions') return { status: 200, body: [] };
     if (path === '/api/presence') return { status: 200, body: [] };
@@ -61,7 +61,6 @@ function serve(
               username: 'tabby',
               weekly: [{ day: 1, from: '13:00', to: '21:30' }],
               breaks: [{ days: [1], from: '17:00', to: '17:30' }],
-              freeHours: [],
               upcomingExceptions: 2,
             },
             {
@@ -69,7 +68,6 @@ function serve(
               username: 'pepper',
               weekly: [],
               breaks: [],
-              freeHours: [],
               upcomingExceptions: 0,
             },
           ],
@@ -121,7 +119,7 @@ describe('my week', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/schedules/me/${ATTIC.id}`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [], freeHours: [] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
       }),
     );
   });
@@ -156,39 +154,6 @@ describe('my week', () => {
           method: 'PUT',
           body: expect.objectContaining({
             breaks: [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }],
-          }),
-        }),
-      ),
-    );
-  });
-
-  it('adds free hours on the days with hours and saves them with the week', async () => {
-    const user = userEvent.setup();
-    const fetch = serve(TABBY, (method, path, body) =>
-      method === 'PUT' && path.startsWith('/api/schedules/me/') ? { status: 200, body } : null,
-    );
-    renderInApp(<MySchedulePanel />, { clock, fetch });
-    await user.click(await screen.findByRole('radio', { name: 'Rows' }));
-    await user.click(await screen.findByRole('button', { name: 'Add hours on Monday' }));
-    expect(screen.getByText('No free hours.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add free hours' }));
-    const days = screen.getByRole('group', { name: 'Days of free hours 1' });
-    expect(within(days).getByRole('button', { name: 'Monday' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(within(days).getByRole('button', { name: 'Tuesday' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    fireEvent.change(screen.getByLabelText('Free hours 1, to'), { target: { value: '15:00' } });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual(
-        expect.objectContaining({
-          method: 'PUT',
-          body: expect.objectContaining({
-            freeHours: [{ days: [1], from: '10:00', to: '15:00' }],
           }),
         }),
       ),
@@ -236,7 +201,6 @@ describe('exceptions', () => {
       kind: 'off',
       from: null,
       to: null,
-      avoidRunouts: false,
     };
     const fetch = serve(TABBY, (method, path) => {
       if (path === '/api/schedules/exceptions' && method === 'GET')
@@ -374,52 +338,6 @@ describe('quick changes', () => {
       }),
     );
     expect(await screen.findByText('You are on a break until 00:30.')).toBeInTheDocument();
-  });
-
-  it('"I have time until…" is free from now to the typed time (scheduler spec 17.4)', async () => {
-    const user = userEvent.setup();
-    const fetch = serve(TABBY, (method, path) =>
-      method === 'POST' && path === '/api/presence/changes'
-        ? { status: 201, body: { ids: ['x'] } }
-        : null,
-    );
-    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
-    await user.click(await screen.findByRole('button', { name: 'I have time until…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'I have time until' });
-    await user.type(within(dialog).getByRole('textbox', { name: /Until/ }), '23:55');
-    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: '/api/presence/changes',
-        body: {
-          kind: 'free',
-          locationId: CAT_ROOM.id,
-          from: TEST_NOW.toISOString(),
-          to: '2026-10-26T23:55:00.000Z',
-        },
-      }),
-    );
-    expect(await screen.findByText('You have time until 23:55.')).toBeInTheDocument();
-  });
-
-  it('"Busy" is said at once, from now', async () => {
-    const user = userEvent.setup();
-    const fetch = serve(TABBY, (method, path) =>
-      method === 'POST' && path === '/api/presence/changes'
-        ? { status: 201, body: { ids: ['x'] } }
-        : null,
-    );
-    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
-    await user.click(await screen.findByRole('button', { name: 'Busy' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: '/api/presence/changes',
-        body: { kind: 'busy', locationId: CAT_ROOM.id, at: TEST_NOW.toISOString() },
-      }),
-    );
-    expect(await screen.findByText('You are busy.')).toBeInTheDocument();
   });
 
   it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
@@ -580,7 +498,6 @@ describe('the question until when (shift-end spec 8.1)', () => {
         body: {
           weekly: [{ day: 5, from: '09:00', to: '17:00', latest: '22:30' }],
           breaks: [],
-          freeHours: [],
         },
       }),
     );

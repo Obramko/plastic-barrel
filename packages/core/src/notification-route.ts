@@ -83,7 +83,6 @@ const LOG_KINDS: readonly NotificationKind[] = [
   'plate_version_added',
   'distribution_failed',
   'catalog_rate_limited',
-  'deadline_at_risk',
 ];
 
 const NOW: Route = {

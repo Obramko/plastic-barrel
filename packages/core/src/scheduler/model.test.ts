@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type {
   Announcement,
-  BlockedStretch,
-  DecideOptions,
-  Decision,
   Dispatcher,
   EngineValues,
-  MeasureDecision,
   MeasurementNeed,
-  Option,
-  PassedOver,
   PowerHold,
   PowerSource,
   Presence,
-  PresenceChange,
   PrintBlock,
   PrintBlockPolicy,
   RunningPrint,
@@ -24,10 +17,7 @@ import type {
   SchedulerPrinter,
   SchedulerQueue,
   SchedulerVisit,
-  SkippedPlate,
   Spool,
-  StartDecision,
-  WaitDecision,
   WeeklyStretch,
 } from '../index.ts';
 import { anyColour, oneSlot } from './fixtures/filament.ts';
@@ -45,7 +35,6 @@ const plate = {
   bedTempC: 60,
   yields: { handle: 4 },
   historyS: null,
-  hassle: 'normal',
   ...oneSlot({ handle: 4 }, 120),
 } satisfies SchedulerPlate;
 
@@ -134,44 +123,12 @@ const luna = {
   spool,
   state: { kind: 'ready' },
   settings: {
-    swapThresholdS: 7200,
-    swapStrategy: 'step_by_step',
-    reservationMinSavingS: 900,
     runoutIdleMaxS: 7200,
   },
   measurement,
 } satisfies SchedulerPrinter;
 
-const option = {
-  plateId: plate.id,
-  orderId: order.id,
-  allocation: [{ orderId: order.id, parts: plate.yields }],
-  queuePriority: 1,
-  orderPriority: 1,
-  deadlineAtRisk: false,
-  onlyAtRisk: false,
-  heatAt: at('2026-10-30T19:00:00Z'),
-  printAt: at('2026-10-30T19:10:00Z'),
-  runoutAt: null,
-  endsAt: at('2026-10-31T03:10:00Z'),
-  clearAt: at('2026-10-31T07:00:00Z'),
-  visitAt: at('2026-10-31T07:00:00Z'),
-  visitLatestAt: at('2026-10-31T07:20:00Z'),
-  idleS: 13_800,
-  followUp: null,
-  costS: 13_800,
-  setupS: 0,
-  addedVisits: 0,
-  visitCostS: 0,
-  samePartInVisit: false,
-  surplus: 0,
-  confirmationReasons: [],
-  hassle: 'normal',
-  freeTime: false,
-  spoolFirst: false,
-  spanEndsAt: null,
-  kitsShort: 0,
-} satisfies Option;
+const printAt = at('2026-10-30T19:10:00Z');
 
 describe('the scheduler model', () => {
   it('builds one value of every exported type', () => {
@@ -181,13 +138,6 @@ describe('the scheduler model', () => {
       from: at('2026-10-30T19:00:00Z'),
       to: at('2026-10-30T19:20:00Z'),
     } satisfies Presence;
-    const change = {
-      kind: 'not_coming',
-      userId: null,
-      locationId: 'farm',
-      from: at('2026-10-31T00:00:00Z'),
-      to: at('2026-11-01T00:00:00Z'),
-    } satisfies PresenceChange;
     const visit = {
       locationId: 'farm',
       opensAt: at('2026-10-30T19:00:00Z'),
@@ -197,13 +147,6 @@ describe('the scheduler model', () => {
       userIds: [],
       printers: [],
     } satisfies SchedulerVisit;
-    const stretch = {
-      from: at('2026-10-30T21:00:00Z'),
-      to: null,
-      blockIds: [block.id],
-      notes: [block.note],
-      policy,
-    } satisfies BlockedStretch;
     const source = {
       id: 'inverter',
       locationId: 'farm',
@@ -229,49 +172,9 @@ describe('the scheduler model', () => {
       slot: null,
     } satisfies RunningPrint;
     const advice = { advice: 'none', idleS: 0, runoutAt: null } satisfies RunoutAdvice;
-    const skipped = {
-      plateId: plate.id,
-      orderId: order.id,
-      endsAt: option.endsAt,
-    } satisfies SkippedPlate;
-    const passed = { option, reason: 'lower_priority', savedS: -600 } satisfies PassedOver;
-    const start = {
-      printerId: luna.id,
-      kind: 'start',
-      chosen: option,
-      rule: 'measurement_first',
-      passedOver: [passed],
-      powerWaitS: 0,
-      thresholdS: 7200,
-      minReplaceSavingS: 900,
-      awaitsConfirmation: false,
-      confirmationReasons: [],
-      frozen: false,
-      replaces: null,
-      presenceChange: change,
-      cancelsPreheat: false,
-      stretch,
-      skipped: [skipped],
-      measurementFirst: { at: option.heatAt, endsAt: option.printAt },
-      measurementSkipped: null,
-      farmPlan: null,
-    } satisfies StartDecision;
-    const wait = { printerId: 'socks', kind: 'wait', reason: 'no_filament' } satisfies WaitDecision;
-    const measure = {
-      printerId: 'tiger',
-      kind: 'measure',
-      at: option.heatAt,
-      endsAt: option.printAt,
-      reason: 'nothing_to_print',
-    } satisfies MeasureDecision;
-    const decisions: Decision[] = [start, wait, measure];
-    const options = { lookahead: false, atRisk: new Set([order.id]) } satisfies DecideOptions;
     const input = {
       now: at('2026-10-30T19:00:00Z'),
-      printers: [
-        luna,
-        { ...luna, id: 'smokey', state: { kind: 'measuring', endsAt: option.printAt } },
-      ],
+      printers: [luna, { ...luna, id: 'smokey', state: { kind: 'measuring', endsAt: printAt } }],
       plates: [plate],
       queues: [queue],
       orders: [order],
@@ -285,22 +188,13 @@ describe('the scheduler model', () => {
       zones: { farm: 'Europe/Paris' },
       farmZone: 'Europe/Paris',
       blocks: [block],
-      runoutPolicy: 'product_first',
-      avoidRunoutsOn: { farm: ['2026-11-06'] },
       blockMargin: { share: 0.05, minS: 600 },
       fullSpoolG: 1000,
-      deadlineMarginShare: 0.2,
     } satisfies SchedulerInput;
     const dispatcher: Pick<Dispatcher, 'heatersOff'> = { heatersOff: async () => {} };
 
-    expect(decisions.map((decision) => decision.kind)).toEqual(['start', 'wait', 'measure']);
     expect(input.printers[1]?.state.kind).toBe('measuring');
-    expect([visit.userIds, advice.advice, running.plateId, options.lookahead]).toEqual([
-      [],
-      'none',
-      null,
-      false,
-    ]);
+    expect([visit.userIds, advice.advice, running.plateId]).toEqual([[], 'none', null]);
     expect(typeof dispatcher.heatersOff).toBe('function');
   });
 });

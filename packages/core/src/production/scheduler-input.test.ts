@@ -17,7 +17,6 @@ const plate = (overrides: Partial<Plate>): Plate => ({
   name: 'Cat wand handles',
   printerProfileId: 'cat-tower',
   requiredTags: [],
-  hassle: 'normal',
   archived: false,
   service: false,
   ...overrides,

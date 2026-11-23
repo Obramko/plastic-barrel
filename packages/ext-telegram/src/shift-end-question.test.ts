@@ -26,7 +26,7 @@ function question(extra: object = {}) {
     latestEnd: at('23:00'),
     choices: ['18:00', '18:40', '19:20', '19:50', '22:40'].map((hhmm) => ({
       until: at(hhmm),
-      printers: [],
+      printers: hhmm === '18:40' ? [{ id: 'mittens', name: 'Mittens' }] : [],
     })),
     waitsUntil: at('15:15'),
     waiting: [{ id: 'mittens', name: 'Mittens' }],

@@ -145,7 +145,6 @@ export function calendarBody(from: string, to: string): CalendarData {
       ? ([1, 2, 3, 4, 5] as const).map((day) => ({ day, from: '09:00', to: '18:00' }))
       : [],
     hoursBreaks: [],
-    hoursFree: [],
     people: people.map(({ userId, username, week }) => ({
       userId,
       username,
@@ -159,7 +158,6 @@ export function calendarBody(from: string, to: string): CalendarData {
         week.breakFrom === undefined
           ? []
           : [{ days: week.days as 1[], from: week.breakFrom, to: hour(week.breakFrom) }],
-      freeHours: [],
     })),
     days: dates.map((date) => {
       const closed = staffed && date === '2026-10-30';

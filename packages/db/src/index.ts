@@ -265,12 +265,9 @@ export {
 } from './products.ts';
 export { type NewQueue, type QueueChanges, QueueRepository } from './queues.ts';
 export { QuietHoursRepository } from './quiet-hours.ts';
-export { ReservationRepository } from './reservations.ts';
 export {
-  type DecisionLogQuery,
-  SchedulerDecisionLogRepository,
-} from './scheduler-decision-log.ts';
-export {
+  RECORDED_SCHEDULER_MODES,
+  type RecordedSchedulerMode,
   type SchedulerModeChange,
   SchedulerModeChangeRepository,
 } from './scheduler-mode-changes.ts';

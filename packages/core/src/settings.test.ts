@@ -1,12 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import { BED_SETTING_KEYS } from './bed-level-settings.ts';
-import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 import {
   clearingRangeInverted,
   DEFAULT_SETTINGS,
   DISPLAY_STYLES,
-  EQUIPMENT,
   effectiveSettings,
   FARM_TARGET,
   FILE_BACKENDS,
@@ -16,7 +14,6 @@ import {
   NO_OVERRIDES,
   PRINTER_SETTING_KEYS,
   type PrinterOverrides,
-  RUNOUT_POLICIES,
   readSettings,
   resolvePrinterSettings,
   resolveSetting,
@@ -29,7 +26,6 @@ import {
   type SettingScope,
   type Settings,
   type SettingValues,
-  SWAP_STRATEGIES,
   settingDefinition,
   spoolChangeRangeInverted,
   USER_SETTING_KEYS,
@@ -142,7 +138,6 @@ describe('settings registry', () => {
       visitToleranceMin: 20,
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
-      visitCostMin: 120,
       clearMinS: 15,
       clearMaxS: 90,
       notificationGroupS: 30,
@@ -205,15 +200,9 @@ describe('settings registry', () => {
       bedSoakMin: 20,
       bedNozzleTempC: 0,
       bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
-      swapThresholdMin: 120,
-      swapStrategy: 'step_by_step',
-      reservationMinSavingMin: 15,
-      runoutPolicy: 'product_first',
       blockMarginPct: 5,
       blockMarginMin: 10,
       blockedPrintsCall: 'off',
-      deadlineWarningLeadH: 24,
-      deadlineMarginPct: 20,
       preheatMin: 10,
       startMeshMin: 3,
       homeWhileHeating: 'off',
@@ -507,9 +496,11 @@ describe('settings registry', () => {
     expect(SETTINGS.schedulerMode.scopes).toEqual(['farm']);
   });
 
-  it('the scheduler mode offers on, and is never on by default', () => {
-    expect(SCHEDULER_MODES).toEqual(['off', 'shadow', 'on']);
-    expect(isValidSetting('schedulerMode', 'on')).toBe(true);
+  it('the scheduler mode offers off alone (rethink spec 11.4, 16.4)', () => {
+    expect(SCHEDULER_MODES).toEqual(['off']);
+    expect(isValidSetting('schedulerMode', 'off')).toBe(true);
+    expect(isValidSetting('schedulerMode', 'on')).toBe(false);
+    expect(isValidSetting('schedulerMode', 'shadow')).toBe(false);
     expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');
   });
 
@@ -624,7 +615,6 @@ describe('settings registry', () => {
       'visitToleranceMin',
       'visitIntervalMin',
       'visitIdleAllowance',
-      'visitCostMin',
       'clearMinS',
       'clearMaxS',
       'notificationGroupS',
@@ -745,9 +735,6 @@ describe('settings registry', () => {
       'pausedHotNozzle',
       'visitNozzleHeat',
       ...BED_SETTING_KEYS,
-      'swapThresholdMin',
-      'swapStrategy',
-      'reservationMinSavingMin',
       'preheatMin',
       'startMeshMin',
       'homeWhileHeating',
@@ -899,8 +886,6 @@ describe('settings registry', () => {
     expect(isValidSetting('visitToleranceMin', '20')).toBe(false);
     expect(isValidSetting('visitIntervalMin', 720)).toBe(true);
     expect(isValidSetting('visitIntervalMin', 721)).toBe(false);
-    expect(isValidSetting('visitCostMin', 0)).toBe(true);
-    expect(isValidSetting('visitCostMin', 721)).toBe(false);
     expect(isValidSetting('visitIdleAllowance', 100)).toBe(true);
     expect(isValidSetting('visitIdleAllowance', 101)).toBe(false);
     expect(isValidSetting('visitIdleAllowance', -1)).toBe(false);
@@ -1498,31 +1483,6 @@ describe('the clearing time range', () => {
 });
 
 describe('the scheduler settings', () => {
-  it('swapStrategy accepts priority_only', () => {
-    expect(isValidSetting('swapStrategy', 'priority_only')).toBe(true);
-    expect(isValidSetting('swapStrategy', 'random')).toBe(false);
-  });
-
-  it('keeps the value lists of the swap strategy and the runout policy equal to their types', () => {
-    expectTypeOf<(typeof SWAP_STRATEGIES)[number]>().toEqualTypeOf<SwapStrategy>();
-    expectTypeOf<(typeof RUNOUT_POLICIES)[number]>().toEqualTypeOf<RunoutPolicy>();
-    expect(SWAP_STRATEGIES).toEqual(['step_by_step', 'cheapest_saving', 'priority_only']);
-    expect(RUNOUT_POLICIES).toEqual(['product_first', 'spool_timing_first']);
-  });
-
-  it('sets the equipment settings at the levels where a printer stands', () => {
-    expect(EQUIPMENT).toEqual(['farm', 'location', 'place', 'printer']);
-    for (const key of ['swapThresholdMin', 'swapStrategy', 'reservationMinSavingMin'] as const) {
-      expect(SETTINGS[key].scopes, key).toEqual(EQUIPMENT);
-    }
-  });
-
-  it('deadlineMarginPct may be set on an order and not on a printer', () => {
-    expect(SETTINGS.deadlineMarginPct.scopes).toEqual(['farm', 'order']);
-    expect(isValidSetting('deadlineMarginPct', 80)).toBe(true);
-    expect(isValidSetting('deadlineMarginPct', 81)).toBe(false);
-  });
-
   it('colourMatchDeltaE defaults to 5 at farm and order', () => {
     expect(SETTINGS.colourMatchDeltaE.default).toBe(5);
     expect(SETTINGS.colourMatchDeltaE.scopes).toEqual(['farm', 'order']);

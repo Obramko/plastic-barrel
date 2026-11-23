@@ -139,7 +139,7 @@ function LocationCard({
             <Trans>Not set. This location has no visits.</Trans>
           </span>
         ) : (
-          summary(hours.data.weekly, hours.data.breaks, hours.data.freeHours)
+          summary(hours.data.weekly, hours.data.breaks)
         )}
       </Row>
       <Row label={t`Places and printers`}>

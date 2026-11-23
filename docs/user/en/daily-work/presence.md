@@ -1,13 +1,13 @@
 ---
 title: Tell the farm when you are there
-description: Your week, breaks, free hours and days off under Your account, quick changes from the Next visit card, the question about when you leave, and the Calendar.
+description: Your week, breaks and days off under Your account, quick changes from the Next visit card, the question about when you leave, and the Calendar.
 ---
 
 # Tell the farm when you are there
 
-The manager plans visits around the people who can come. It reminds you only while you are on shift,
-and with the scheduler on it plans prints to end while someone is there. At the end of this page your
-week is in the manager, and you know how to change a single day or the next hour.
+The manager plans visits around the people who can come, and it reminds you only while you are on
+shift. At the end of this page your week is in the manager, and you know how to change a single day
+or the next hour.
 
 Changing your own presence needs the `printers.operate` permission; operators and admins have it.
 Changing someone else's week needs `presence.manage`, which only admins have by default.
@@ -31,18 +31,7 @@ are in the location's time zone, which the blue note at the top names.
 ### Breaks
 
 Under **Breaks**, press **Add a break** for a pause that repeats every week, such as lunch from 12:40
-to 13:40 on weekdays. A break counts as away: no reminders during it, and the scheduler plans prints to
-end before or after it.
-
-### Free hours
-
-Under **Free hours**, press **Add free hours** for the hours of the week in which you have time for
-plates that take attention, such as many small parts to pick off and sort: for example 10:00 to 16:00
-on weekdays. In those hours the scheduler lets such plates go first. Outside them it starts one only
-when nothing else fits.
-
-Free hours do not change when you are at the farm. **Busy** on the **Next visit** card ends them for
-that day, and **I have time until…** adds to them.
+to 13:40 on weekdays. A break counts as away: no reminders during it.
 
 ### Days that differ
 
@@ -61,8 +50,6 @@ On a computer the same choices sit beside **I'm going**.
 | **Leaving now** | you leave now; the rest of today counts as away |
 | **Break until…** | you are away until that time; no reminders until then |
 | **Staying until…** | you stay later than your week says |
-| **I have time until…** | until then you have time for plates that take attention, such as many small parts to pick off and sort; your [free hours](#free-hours) say the same for every week |
-| **Busy** | you have no time for such plates, for the rest of today's free hours too |
 | **Not coming tomorrow** | you are away all of tomorrow |
 | **Dropping by…** | you come for a short while at that time; a visit is planned for it |
 | **My schedule…** | opens the Schedule tab |
@@ -78,13 +65,15 @@ The Telegram bot takes the same changes as commands, such as `/leaving 18:00` or
 
 ## Until when are you staying today?
 
-If today's hours have a **maybe until**, and the scheduler wants to know whether a print can end after
-your usual time, the card asks **Until when are you staying today?** It names the printers that wait
-for your answer, and offers a few times, each with the printers you would clear by then.
+If today's hours have a **maybe until**, and a print ends between your usual end and that later time,
+the card asks **Until when are you staying today?** It offers your usual end and a few later times: the
+end of each visit that would clear those printers if you stay, with the printers you would clear by
+then.
 
-Press a time, or **Other time…** to type one. **Don't know yet** asks again later; **Don't ask today**
-stops the questions until tomorrow. The bot asks the same question in your private chat. The question
-only comes while the scheduler runs, in shadow mode or on.
+Press a time, or **Other time…** to type one. Your answer changes your presence the way **Staying
+until…** does, so the visits and their calls follow it. **Don't know yet** asks again later; **Don't ask
+today** stops the questions until tomorrow. Nothing waits for your answer: you can leave it unanswered.
+The bot asks the same question in your private chat.
 
 ## The Calendar
 

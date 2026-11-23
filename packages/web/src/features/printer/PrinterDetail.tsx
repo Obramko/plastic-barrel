@@ -27,7 +27,6 @@ import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
 import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
-import { ShadowComparison } from '../scheduler/ShadowComparison.tsx';
 import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
@@ -370,8 +369,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           </TabPanel>
           {/*
             What the printer printed, with the rejects to enter, and which spools stood on it; kept
-            off the overview. In shadow mode the scheduler's decisions come first, next to what
-            people started.
+            off the overview.
           */}
           {canSeeControl && (
             <TabPanel id="control" className={PAGE_TAB_PANEL_CLASS}>
@@ -381,7 +379,6 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             </TabPanel>
           )}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
-            <ShadowComparison printerId={printer.id} />
             <Suspense fallback={<TabLoading />}>
               <RunHistory printerId={printer.id} />
               <SpoolHistory printerId={printer.id} />

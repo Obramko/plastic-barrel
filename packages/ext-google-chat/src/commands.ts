@@ -16,8 +16,6 @@ export const COMMAND_IDS = {
   staying: 9,
   coming: 10,
   dropby: 11,
-  free: 12,
-  busy: 13,
   skip: 14,
 } as const;
 
