@@ -232,7 +232,7 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
             />
             {run.allocation.map((line) => (
               <TargetLink
-                key={`${line.partId}-${line.batchId}`}
+                key={`${line.partId}-${line.orderId}`}
                 target={{ kind: 'part', id: line.partId }}
                 className="flex min-h-11 items-center text-muted text-sm"
               >
@@ -314,8 +314,8 @@ function FailedCard({ printer, run }: { printer: PrinterView; run: PrintRun }) {
         <span>{reason}</span>
         <span className="text-muted">
           <Trans>
-            The heaters are off and the power slot is free again. No parts count for the batch.
-            Print again once {printerName} is ready.
+            The heaters are off and the power slot is free again. Print again once {printerName} is
+            ready.
           </Trans>
         </span>
       </span>

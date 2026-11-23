@@ -39,7 +39,7 @@ const view = () => farm.t.farm.view(tiger);
 const nozzle = () => view()?.snapshot.heaters.find((heater) => heater.id === 'extruder');
 
 async function heaterRows() {
-  return farm.t.bookStore.database
+  return farm.t.database.db
     .selectFrom('heater_actions')
     .select(['purpose', 'heater', 'found_c', 'set_c'])
     .where('printer_id', '=', tiger)
@@ -131,14 +131,13 @@ afterAll(async () => {
 /** Tiger prints the plate, whose file says 220 °C, at the 230 °C it was given, and runs out. */
 async function printAndRunOut(): Promise<void> {
   const plate = await farm.plateOf('Laser mouse x6');
-  await farm.t.bookStore.database
+  await farm.t.database.db
     .updateTable('plate_version_slots')
     .set({ nozzle_c: 220 })
     .where('version_id', '=', plate.versionId)
     .execute();
   // The file goes onto Tiger through the farm, so the print started on Tiger is of that version.
   await dispatcher.openRun(tiger, plate, {
-    allocation: { kind: 'batches', lines: [] },
     slots: [],
     startedBy: null,
     overrides: { block: null, overBudget: false },

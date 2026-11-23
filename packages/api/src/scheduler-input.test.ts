@@ -348,10 +348,9 @@ async function schedulerInputsOf(t: TestApp, settings: SettingsService): Promise
     accounts: t.accounts,
     queues: t.queues,
     catalog: new CatalogInputSource({
-      repository: new CatalogInputRepository(t.bookStore.database, t.files),
+      repository: new CatalogInputRepository(t.database.db, t.files),
       spoolman: { filaments: async () => null, spools: async () => null },
       farm: t.farm,
-      running: t.runs.toRunningWork(),
     }),
     runs: t.runs,
     uploads: t.uploads,
@@ -494,18 +493,16 @@ describe('the scheduler input', () => {
     ).toEqual([new Date('2026-10-26T05:00:00Z')]);
   });
 
-  it('remaining demand counts a running plate and not a reservation (I17)', async () => {
+  it('a running plate keeps its printer busy and its order’s demand as made counts leave it', async () => {
     const seeded = await seedCatalog(t.database.db, t.files);
-    const { order } = await t.orders.create(
+    const order = await t.orders.create(
       {
         name: 'Wand handles',
-        priority: 1,
         deadline: null,
         target: { kind: 'part', partId: seeded.parts.handle, count: 8 },
-        batchSize: 8,
         parts: [],
       },
-      { userId: null },
+      null,
     );
     const demandOf = (input: SchedulerInput) =>
       input.orders
@@ -515,8 +512,7 @@ describe('the scheduler input', () => {
     expect(demandOf(before.input)).toBe(8);
     const handles = before.input.plates.find((plate) => plate.id === seeded.plates.handles);
     const mittens = before.input.printers.find((printer) => printer.name === 'Mittens');
-    const batch = order.batches[0];
-    if (handles === undefined || mittens === undefined || batch === undefined) {
+    if (handles === undefined || mittens === undefined) {
       throw new Error('Setup is missing');
     }
     // Mittens was checked after her first connection; then a dispatch job opened her run: four
@@ -531,15 +527,15 @@ describe('the scheduler input', () => {
       path: null,
       state: 'preheating',
       yields: { [seeded.parts.handle]: 4 },
-      allocation: [{ orderId: order.id, batchId: batch.id, partId: seeded.parts.handle, count: 4 }],
+      allocation: [{ orderId: order.id, partId: seeded.parts.handle, count: 4 }],
       slots: [],
       overrides: { block: null, overBudget: false },
       at: t.clock.now(),
     });
 
     const { input, running } = await inputs.snapshot();
-    // The run counts once, through the running work; the printer is busy with it, not reserved.
-    expect(demandOf(input)).toBe(4);
+    // Runs credit no order until queue rows do: the demand is what the order needs less its count.
+    expect(demandOf(input)).toBe(8);
     expect(input.printers.find((printer) => printer.id === mittens.id)?.state).toMatchObject({
       kind: 'busy',
       plateId: handles.id,
@@ -554,9 +550,7 @@ describe('the scheduler input', () => {
         versionId: handles.versionId,
         yields: { [seeded.parts.handle]: 4 },
         parts: [seeded.parts.handle],
-        allocation: [
-          { orderId: order.id, batchId: batch.id, partId: seeded.parts.handle, count: 4 },
-        ],
+        allocation: [{ orderId: order.id, partId: seeded.parts.handle, count: 4 }],
       }),
     ]);
   });

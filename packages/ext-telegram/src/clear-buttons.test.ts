@@ -150,7 +150,7 @@ async function waitingPlate(
     yields: Record<string, number>;
     /** What the printer skipped, by part id. */
     skipped?: Record<string, number>;
-    /** `printer` for a print started at the printer: its parts land as free stock, with no lines. */
+    /** `printer` for a print started at the printer: its parts come from its yields, with no lines. */
     source?: 'manager' | 'printer';
   } | null = null,
 ): Promise<{ printerId: string; runId: string }> {
@@ -189,7 +189,6 @@ async function waitingPlate(
         ? []
         : Object.entries(made?.yields ?? {}).map(([partId, count]) => ({
             orderId: null,
-            batchId: null,
             partId,
             count,
           })),
@@ -648,7 +647,7 @@ describe('Rejects…', () => {
     await press(SOCKS, clearButtonData('c', runId));
   });
 
-  it('All rejected clears the plate and lands no parts', async () => {
+  it('All rejected clears the plate and rejects every part', async () => {
     const name = cat();
     const { printerId, runId } = await waitingPlate(name);
     await announce(event('print_finished', printerId, name));

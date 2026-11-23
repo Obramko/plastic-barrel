@@ -401,8 +401,6 @@ export interface Settings {
    * colour", as a CIEDE2000 difference (M2a spec, section 4).
    */
   colourMatchDeltaE: number;
-  /** Whether the farm keeps stock of spare parts; `off` makes orders print every part new (M2a spec 3.9). */
-  stockFeature: OnOff;
   /**
    * Whether print blocks hold anything back (scheduler spec 5); `off` makes the farm ignore every
    * block and hides them, and the stored blocks work again when it is `on`.
@@ -1172,7 +1170,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 5,
     scopes: ['farm', 'order'],
   },
-  stockFeature: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
   printBlocksFeature: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',

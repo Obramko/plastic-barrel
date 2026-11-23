@@ -1,7 +1,7 @@
 import {
   type ClearOutcome,
   type FarmRuntime,
-  landingLines,
+  madeLines,
   type PrinterView,
   partCounts,
 } from '@plastic-barrel/core';
@@ -51,7 +51,7 @@ export interface PlateClearingDeps {
  * giving the outcome to the run the request named. The run waiting on a plate is the printer's
  * newest ended run while it is unsettled, a cancelled or failed one too, which lands nothing.
  * A plate cleared with the outcome `repeat` is printed again once it is cleared and its run settled,
- * so the repeat is allocated against the batches' demand as it stands then.
+ * so the repeat starts against the farm as it stands then.
  */
 export class PlateClearing {
   readonly #deps: PlateClearingDeps;
@@ -88,7 +88,7 @@ export class PlateClearing {
       if (request.runId !== undefined && request.runId !== waiting?.id) stale.push(name);
       const outcome = request.outcome;
       if (typeof outcome !== 'object') continue;
-      const made = partCounts(waiting === null ? [] : landingLines(waiting));
+      const made = partCounts(waiting === null ? [] : madeLines(waiting));
       const over = Object.entries(outcome.rejects).some(
         ([partId, count]) => count > (made[partId] ?? 0),
       );

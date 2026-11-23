@@ -184,7 +184,6 @@ function serve({
       const values = {
         language: 'en',
         timeZone: 'UTC',
-        stockFeature: 'on',
         filesAutoDistribute: autoDistribute ? 'on' : 'off',
       };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };

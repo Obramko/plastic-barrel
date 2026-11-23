@@ -1,9 +1,7 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../../app/App.tsx';
+import { describe, expect, it } from 'vitest';
 import type { Me } from '../../app/api.ts';
 import { fakeFetch, me, place, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
@@ -16,8 +14,6 @@ const clock = new FakeClock(TEST_NOW);
 const MAIN = '00000000-0000-4000-8000-00000000d001';
 const CAFE = '00000000-0000-4000-8000-00000000d002';
 const SHOP = '00000000-0000-4000-8000-00000000c001';
-const WAND = '00000000-0000-4000-8000-00000000b001';
-const HANDLE = '00000000-0000-4000-8000-00000000a001';
 
 const MITTENS = '00000000-0000-4000-8000-000000000001';
 const WHISKERS = '00000000-0000-4000-8000-000000000002';
@@ -52,16 +48,6 @@ const cafe = {
 
 const customers = [{ id: SHOP, name: 'Cat Café', archived: false }];
 
-function ordersOf(queueId: string, count: number, state = 'active') {
-  return Array.from({ length: count }, (_, index) => ({
-    id: `00000000-0000-4000-8000-0000000f${queueId.slice(-2)}${index}`,
-    queueId,
-    state,
-  }));
-}
-
-const orders = [...ordersOf(MAIN, 5), ...ordersOf(CAFE, 2), ...ordersOf(CAFE, 1, 'done')];
-
 const admin = me({
   username: 'tabby',
   roles: ['admin'],
@@ -83,23 +69,20 @@ function serve(
     if (path === '/api/queues') return { status: 200, body: [main, cafe] };
     if (path === '/api/printers') return { status: 200, body: printers };
     if (path === '/api/customers') return { status: 200, body: customers };
-    if (path === '/api/orders') return { status: 200, body: orders };
     if (path === '/api/places') return { status: 200, body: [place()] };
     return { status: 404 };
   });
 }
 
 describe('the queues page', () => {
-  it('lists the queues in priority order with their printers and open orders', async () => {
+  it('lists the queues in priority order with their printers', async () => {
     renderInApp(<QueuesView />, { clock, fetch: serve() });
     const first = await screen.findByRole('listitem', { name: /Main/ });
     expect(first).toHaveTextContent('Balanced kits');
-    // The printers and the orders are separate answers; the list shows up before them.
+    // The printers are a separate answer; the list shows up before them.
     await waitFor(() => expect(first).toHaveTextContent('Mittens, Whiskers, Luna, Socks'));
-    await waitFor(() => expect(first).toHaveTextContent('5 open orders'));
     const second = screen.getByRole('listitem', { name: /Cat Café/ });
     expect(second).toHaveTextContent('Part by part · customer Cat Café');
-    expect(second).toHaveTextContent('2 open orders');
     expect(second).toHaveTextContent('Luna, Socks');
     expect(await screen.findByText('2 queues, 5 printers')).toBeInTheDocument();
     expect(await screen.findByText(/Tiger serves no queue/)).toBeInTheDocument();
@@ -149,12 +132,12 @@ describe('the queues page', () => {
     ).toBeInTheDocument();
   });
 
-  it('deleting asks where the orders go', async () => {
+  it('deleting names the printers that stop serving the queue', async () => {
     const user = userEvent.setup();
-    let moveTo: string | null = null;
-    const fetch = serve((method, path, _body, query) => {
+    let deleted = false;
+    const fetch = serve((method, path) => {
       if (method === 'DELETE' && path === `/api/queues/${CAFE}`) {
-        moveTo = query.get('moveTo');
+        deleted = true;
         return { status: 204 };
       }
       return null;
@@ -165,13 +148,9 @@ describe('the queues page', () => {
     const edit = await screen.findByRole('dialog', { name: 'Change Cat Café' });
     await user.click(within(edit).getByRole('button', { name: 'Delete queue' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete the queue Cat Café?' });
-    expect(dialog).toHaveTextContent('Its 3 orders, finished ones included, move to the queue');
-    expect(within(dialog).getByRole('button', { name: /Move the orders to/ })).toHaveTextContent(
-      'Main',
-    );
     expect(dialog).toHaveTextContent('Luna and Socks stop serving it.');
     await user.click(within(dialog).getByRole('button', { name: 'Delete queue' }));
-    await waitFor(() => expect(moveTo).toBe(MAIN));
+    await waitFor(() => expect(deleted).toBe(true));
   });
 
   it('the last queue cannot be deleted, and the dialog says why', async () => {
@@ -309,104 +288,5 @@ describe('the queues of a printer', () => {
     expect(
       screen.getByText('Changing the queues needs the “Manage queues” permission.'),
     ).toBeInTheDocument();
-  });
-});
-
-class SilentSocket {
-  onopen = null;
-  onmessage = null;
-  onclose = null;
-  close() {}
-}
-
-describe('the order form', () => {
-  beforeEach(() => {
-    vi.stubGlobal('WebSocket', SilentSocket);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  function serveOrderForm() {
-    const settings = {
-      farm: { language: 'en', timeZone: 'UTC', stockFeature: 'on', colourMatchDeltaE: 5 },
-      mine: {},
-      effective: { language: 'en', timeZone: 'UTC', stockFeature: 'on', colourMatchDeltaE: 5 },
-    };
-    return serve((method, path) => {
-      if (path === '/api/settings') return { status: 200, body: settings };
-      if (['/api/notifications', '/api/places'].includes(path)) return { status: 200, body: [] };
-      if (path === '/api/parts') {
-        return {
-          status: 200,
-          body: [
-            {
-              id: HANDLE,
-              name: 'Wand handle',
-              archived: false,
-              imageId: null,
-              roles: [{ id: 'r-handle', name: '', position: 0 }],
-            },
-          ],
-        };
-      }
-      if (path === '/api/products') {
-        return {
-          status: 200,
-          body: [
-            {
-              id: WAND,
-              name: 'Cat wand',
-              customerId: SHOP,
-              archived: false,
-              lines: [{ partId: HANDLE, quantity: 1, margin: null }],
-            },
-          ],
-        };
-      }
-      if (path === '/api/named-colours' || path === '/api/filament-profiles') {
-        return { status: 200, body: [] };
-      }
-      if (method === 'GET' && path === '/api/spoolman/filaments') {
-        return {
-          status: 200,
-          body: { spoolman: 'available', total: 0, filaments: [] },
-        };
-      }
-      return null;
-    });
-  }
-
-  function renderForm(fetch: ReturnType<typeof serve>) {
-    return render(
-      <App
-        fetch={fetch}
-        clock={clock}
-        history={createMemoryHistory({ initialEntries: ['/orders/new'] })}
-      />,
-    );
-  }
-
-  it('an order for Cat Café offers the Cat Café queue', async () => {
-    const user = userEvent.setup();
-    renderForm(serveOrderForm());
-    // The product belongs to the customer Cat Café, so the form starts on that customer's queue.
-    const queue = await screen.findByRole('button', { name: /Queue/ }, { timeout: 5000 });
-    await waitFor(() => expect(queue).toHaveTextContent('Cat Café'));
-    // Another customer without a queue falls back to the top queue.
-    await user.click(screen.getByRole('button', { name: /Customer/ }));
-    await user.click(await screen.findByRole('option', { name: 'No customer' }));
-    await waitFor(() => expect(queue).toHaveTextContent('Main'));
-  });
-
-  it('the person can change the offered queue', async () => {
-    const user = userEvent.setup();
-    renderForm(serveOrderForm());
-    const queue = await screen.findByRole('button', { name: /Queue/ }, { timeout: 5000 });
-    await waitFor(() => expect(queue).toHaveTextContent('Cat Café'));
-    await user.click(queue);
-    await user.click(await screen.findByRole('option', { name: 'Main' }));
-    expect(queue).toHaveTextContent('Main');
   });
 });

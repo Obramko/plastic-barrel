@@ -90,8 +90,6 @@ export function mouseOrder(id: string, rule: RoleRule = bodyRule(), count = 8): 
   return {
     id,
     name: id,
-    queueId: 'wands',
-    priority: 1,
     deadline: null,
     standing: false,
     runoutIdleMaxS: null,

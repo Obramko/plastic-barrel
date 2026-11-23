@@ -18,7 +18,6 @@ const NEVER = new AbortController().signal;
 
 function opening(): RunOpening {
   return {
-    allocation: { kind: 'batches', lines: [] },
     slots: [],
     startedBy: null,
     overrides: { block: null, overBudget: false },

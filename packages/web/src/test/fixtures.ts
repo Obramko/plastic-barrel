@@ -280,13 +280,7 @@ export function visitResponse(plan: VisitPlan = visitPlan()): VisitResponse {
 }
 
 /** The views of the production pages, which every role got on the update (spec 6.2c). */
-export const PRODUCTION_VIEWS = [
-  'catalog.view',
-  'orders.view',
-  'queues.view',
-  'rejects.view',
-  'stock.view',
-];
+export const PRODUCTION_VIEWS = ['catalog.view', 'orders.view', 'queues.view', 'rejects.view'];
 
 export function me(overrides: Partial<Me> = {}): Me {
   return {
@@ -302,7 +296,6 @@ export function me(overrides: Partial<Me> = {}): Me {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ],
     ...overrides,
   };

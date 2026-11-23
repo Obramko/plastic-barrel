@@ -1,6 +1,5 @@
-import { OrderBookStore } from '@plastic-barrel/db';
-import { type SeededCatalog, seedCatalog, seedRun } from '@plastic-barrel/db/testing';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
@@ -18,9 +17,6 @@ beforeAll(async () => {
   seeded = await seedCatalog(t.database.db, t.files);
   t.hooks.orderChanged.tapPromise('test', async ({ orderId }) => {
     heard.push({ type: 'order', id: orderId });
-  });
-  t.hooks.stockChanged.tapPromise('test', async ({ partId }) => {
-    heard.push({ type: 'stock', id: partId });
   });
 });
 
@@ -43,10 +39,8 @@ const send = (
 
 const handleOrder = (overrides: Record<string, unknown> = {}) => ({
   name: 'Handles for the shop',
-  priority: 1,
   deadline: null,
   target: { kind: 'part', partId: seeded.parts.handle, count: 6 },
-  batchSize: 4,
   parts: [],
   ...overrides,
 });
@@ -61,141 +55,39 @@ describe('order routes', () => {
     orderId = created.json().id;
     expect(created.json()).toMatchObject({
       state: 'active',
-      batches: [
-        {
-          number: 1,
-          quantity: 4,
-          state: 'open',
-          parts: [
-            {
-              partId: seeded.parts.handle,
-              required: 4,
-              margin: 0,
-              have: 0,
-              running: 0,
-              remaining: 4,
-            },
-          ],
-        },
-      ],
-      demand: { [seeded.parts.handle]: 4 },
+      needs: [{ partId: seeded.parts.handle, required: 6, margin: 0, made: 0, left: 6 }],
+      demand: { [seeded.parts.handle]: 6 },
     });
     expect(heard.filter((h) => h.type === 'order')).toEqual([{ type: 'order', id: orderId }]);
   });
 
-  it('an operator corrects stock but cannot create an order', async () => {
+  it('an operator cannot create an order or correct what it made', async () => {
     expect((await send('POST', '/api/orders', operator, handleOrder())).statusCode).toBe(403);
-    heard.length = 0;
-    const added = await send('POST', '/api/stock/lots', operator, {
-      partId: seeded.parts.handle,
-      count: 2,
-      filaments: {},
-      note: 'two from the drawer',
-    });
-    expect(added.statusCode).toBe(201);
-    // A stock correction that a batch takes raises stock_changed and order_changed.
-    expect(heard).toEqual(
-      expect.arrayContaining([
-        { type: 'stock', id: seeded.parts.handle },
-        { type: 'order', id: orderId },
-      ]),
-    );
-    const order = (await send('GET', `/api/orders/${orderId}`, operator)).json();
-    expect(order.batches[0].parts[0]).toMatchObject({ have: 2, remaining: 2 });
+    const made = { made: { [seeded.parts.handle]: 2 } };
+    expect((await send('PATCH', `/api/orders/${orderId}`, operator, made)).statusCode).toBe(403);
   });
 
-  it('a stock correction needs no note', async () => {
-    const lot = (await send('GET', '/api/stock/lots', operator)).json()[0];
-    const corrected = await send('POST', `/api/stock/lots/${lot.id}/correct`, operator, {
-      delta: 1,
+  it('a correction of the parts made moves the demand and finishes a complete order', async () => {
+    const two = await send('PATCH', `/api/orders/${orderId}`, admin, {
+      made: { [seeded.parts.handle]: 2 },
     });
-    expect(corrected.statusCode).toBe(200);
-  });
-
-  it('an operator sets a part to the count on the table, with no note and no free lot', async () => {
-    const mouse = seeded.parts.mouse;
-    const set = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, { count: 3 });
-    expect(set.statusCode).toBe(200);
-    expect(set.json().partIds).toEqual([mouse]);
-    const row = (await send('GET', '/api/stock', operator))
-      .json()
-      .find((entry: { partId: string }) => entry.partId === mouse);
-    expect(row).toMatchObject({ free: 3, reserved: 0 });
-    const [movement] = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
-    expect(movement).toMatchObject({ delta: 3, note: '', counted: { from: 0, to: 3 } });
-    const both = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
-      count: 1,
-      colours: [{ filaments: {}, count: 1 }],
+    expect(two.statusCode).toBe(200);
+    expect(two.json()).toMatchObject({
+      state: 'active',
+      needs: [{ partId: seeded.parts.handle, made: 2, left: 4 }],
+      demand: { [seeded.parts.handle]: 4 },
     });
-    expect(both.json().code).toBe('invalid_request');
-    const missing = await send(
-      'PUT',
-      '/api/stock/parts/99999999-9999-4999-8999-999999999999/count',
-      operator,
-      { count: 1 },
-    );
-    expect(missing.json().code).toBe('part_not_found');
-  });
-
-  it('an operator sets the free parts of a part apart from what batches hold', async () => {
-    const mouse = seeded.parts.mouse;
-    const set = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
-      lots: [{ batchId: null, filaments: {}, count: 5 }],
-      note: 'counted on the table',
+    const all = await send('PATCH', `/api/orders/${orderId}`, admin, {
+      made: { [seeded.parts.handle]: 6 },
     });
-    expect(set.statusCode).toBe(200);
-    const [movement] = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
-    expect(movement).toMatchObject({
-      batchId: null,
-      delta: 2,
-      note: 'counted on the table',
-      counted: { from: 3, to: 5, scope: 'lot' },
+    expect(all.json()).toMatchObject({ state: 'done', demand: {} });
+    const more = await send('PATCH', `/api/orders/${orderId}`, admin, { quantity: 8 });
+    expect(more.json()).toMatchObject({ state: 'active', demand: { [seeded.parts.handle]: 2 } });
+    const wrong = await send('PATCH', `/api/orders/${orderId}`, admin, {
+      made: { [seeded.parts.mouse]: 1 },
     });
-    const both = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
-      count: 1,
-      lots: [{ batchId: null, filaments: {}, count: 1 }],
-    });
-    expect(both.json().code).toBe('invalid_request');
-    const noBatch = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
-      lots: [{ batchId: '99999999-9999-4999-8999-999999999999', filaments: {}, count: 1 }],
-    });
-    expect(noBatch.statusCode).toBe(404);
-    expect(noBatch.json().code).toBe('batch_not_found');
-    const back = await send('PUT', `/api/stock/parts/${mouse}/count`, operator, {
-      lots: [{ batchId: null, filaments: {}, count: 3 }],
-    });
-    expect(back.statusCode).toBe(200);
-  });
-
-  it('an operator sees which batches would take counted free parts, before saving', async () => {
-    const mouse = seeded.parts.mouse;
-    const before = (await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json();
-    const preview = await send('POST', `/api/stock/parts/${mouse}/count/preview`, operator, {
-      lots: [{ batchId: null, filaments: {}, count: 9 }],
-    });
-    expect(preview.statusCode).toBe(200);
-    expect(preview.json()).toEqual({ takes: expect.any(Array) });
-    expect((await send('GET', `/api/stock/movements?partId=${mouse}`, operator)).json()).toEqual(
-      before,
-    );
-    const noBatch = await send('POST', `/api/stock/parts/${mouse}/count/preview`, operator, {
-      lots: [{ batchId: '99999999-9999-4999-8999-999999999999', filaments: {}, count: 1 }],
-    });
-    expect(noBatch.json().code).toBe('batch_not_found');
-  });
-
-  it('closing a batch needs batches.close', async () => {
-    const order = (await send('GET', `/api/orders/${orderId}`, operator)).json();
-    const batchId = order.batches[0].id;
-    const viewer = await t.createUser('socks', 'meow-meow', ['viewer']);
-    expect(viewer.id).toBeTypeOf('string');
-    const socks = await t.login('socks', 'meow-meow');
-    expect(
-      (await send('POST', `/api/batches/${batchId}/close`, socks, { extras: {} })).statusCode,
-    ).toBe(403);
-    const closed = await send('POST', `/api/batches/${batchId}/close`, operator, { extras: {} });
-    expect(closed.statusCode).toBe(200);
-    expect(closed.json().batches[0].state).toBe('closed');
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().code).toBe('invalid_rule');
   });
 
   it('an order on an archived product is refused', async () => {
@@ -213,7 +105,6 @@ describe('order routes', () => {
     const created = await send('POST', '/api/orders', admin, {
       ...handleOrder({ name: 'Wands' }),
       target: { kind: 'product', productId: seeded.products.wand, kits: 10 },
-      batchSize: 10,
     });
     expect(created.json().customerId).toBe(seeded.customerId);
   });
@@ -222,7 +113,6 @@ describe('order routes', () => {
     const created = await send('POST', '/api/orders', admin, {
       ...handleOrder({ name: 'Wands for the shelf' }),
       target: { kind: 'product', productId: seeded.products.wand, kits: 10 },
-      batchSize: 10,
       customerId: null,
     });
     expect(created.statusCode).toBe(201);
@@ -230,7 +120,6 @@ describe('order routes', () => {
     const taken = await send('POST', '/api/orders', admin, {
       ...handleOrder({ name: 'Wands for the shop' }),
       target: { kind: 'product', productId: seeded.products.wand, kits: 10 },
-      batchSize: 10,
     });
     const id = taken.json().id;
     const cleared = await send('PATCH', `/api/orders/${id}`, admin, { customerId: null });
@@ -280,139 +169,5 @@ describe('order routes', () => {
     );
     const again = await send('POST', `/api/orders/${orderId}/cancel`, admin);
     expect(again.statusCode).toBe(409);
-  });
-});
-
-describe('stock routes', () => {
-  it('with stock off adding kits answers 409 stock_off', async () => {
-    await send('PUT', '/api/settings/farm', admin, { stockFeature: 'off' });
-    const refused = await send('POST', '/api/stock/kits', operator, {
-      productId: seeded.products.wand,
-      kits: 10,
-      namedColourId: null,
-      note: 'ten spare wands',
-    });
-    expect(refused.statusCode).toBe(409);
-    expect(refused.json().code).toBe('stock_off');
-    expect((await send('GET', '/api/stock', operator)).statusCode).toBe(200);
-  });
-
-  it('a run counts for its batch as running', async () => {
-    const created = await send('POST', '/api/orders', admin, handleOrder({ name: 'Run wands' }));
-    const order = created.json();
-    const batchId = order.batches[0].id;
-    const printer = await t.printers.create({
-      name: 'Mittens',
-      adapter: 'moonraker',
-      baseUrl: 'http://127.0.0.1:1',
-      apiKey: null,
-    });
-    await t.runs.create({
-      printerId: printer.id,
-      printerName: 'Mittens',
-      versionId: null,
-      source: 'manager',
-      startedBy: null,
-      path: 'Wand handles x4 v1.gcode',
-      state: 'waiting_for_power',
-      yields: {},
-      allocation: [{ orderId: order.id, batchId, partId: seeded.parts.handle, count: 3 }],
-      slots: [],
-      overrides: { block: null, overBudget: false },
-      at: t.clock.now(),
-    });
-    const read = (await send('GET', `/api/orders/${order.id}`, operator)).json();
-    expect(read.batches[0].parts[0].running).toBe(3);
-  });
-
-  it('turning stock on raises order_changed for an order that takes free stock', async () => {
-    // Only this order wants laser mice, so it is the one that takes the free one.
-    const created = await send('POST', '/api/orders', admin, {
-      ...handleOrder({ name: 'One mouse' }),
-      target: { kind: 'part', partId: seeded.parts.mouse, count: 1 },
-      batchSize: 1,
-    });
-    const id = created.json().id;
-    await seedRun(t.database.db, '77777777-7777-4777-8777-777777777777');
-    await t.stock.recordGoodParts(
-      {
-        runId: '77777777-7777-4777-8777-777777777777',
-        lines: [{ orderId: null, batchId: null, partId: seeded.parts.mouse, count: 1 }],
-        filaments: {},
-      },
-      { userId: null },
-    );
-    expect((await send('GET', `/api/orders/${id}`, operator)).json().batches[0].parts[0].have).toBe(
-      0,
-    );
-    heard.length = 0;
-    await send('PUT', '/api/settings/farm', admin, { stockFeature: 'on' });
-    for (let i = 0; i < 100 && !heard.some((h) => h.id === id); i++) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    expect(heard).toContainEqual({ type: 'order', id });
-  });
-
-  it('10 cat wands add three parts', async () => {
-    const added = await send('POST', '/api/stock/kits', operator, {
-      productId: seeded.products.wand,
-      kits: 10,
-      namedColourId: null,
-      note: 'ten spare wands',
-    });
-    expect(added.statusCode).toBe(201);
-    // The open wand batch takes some at once, so read the additions among the newest movements.
-    const history = (await send('GET', '/api/stock/movements?limit=50', operator)).json();
-    const kits = history.filter(
-      (m: { reason: string; note: string; delta: number }) =>
-        m.reason === 'corrected' && m.note === 'ten spare wands' && m.delta === 10,
-    );
-    expect(kits.map((m: { partId: string }) => m.partId).sort()).toEqual(
-      [seeded.parts.handle, seeded.parts.clipA, seeded.parts.clipB].sort(),
-    );
-  });
-
-  it('reads the order book once for a list of orders', async () => {
-    await send('POST', '/api/orders', admin, handleOrder({ name: 'One read A' }));
-    await send('POST', '/api/orders', admin, handleOrder({ name: 'One read B' }));
-    const read = vi.spyOn(OrderBookStore.prototype, 'read');
-    onTestFinished(() => read.mockRestore());
-    const list = await send('GET', '/api/orders', operator);
-    expect(list.statusCode).toBe(200);
-    expect(list.json().length).toBeGreaterThanOrEqual(2);
-    expect(read).toHaveBeenCalledTimes(1);
-  });
-
-  it('an allocation proposal puts the named orders first', async () => {
-    const first = (
-      await send('POST', '/api/orders', admin, {
-        ...handleOrder({ name: 'Mice A' }),
-        target: { kind: 'part', partId: seeded.parts.mouse, count: 4 },
-        batchSize: 4,
-      })
-    ).json();
-    const second = (
-      await send('POST', '/api/orders', admin, {
-        ...handleOrder({ name: 'Mice B' }),
-        target: { kind: 'part', partId: seeded.parts.mouse, count: 4 },
-        batchSize: 4,
-      })
-    ).json();
-    const plate = (await send('GET', `/api/plates/${seeded.plates.mice}`, operator)).json();
-    const versionId = plate.versions[1].id;
-    const proposal = await send('POST', '/api/allocations/proposal', operator, {
-      versionId,
-      filamentIds: { '0': '7', '1': '8' },
-      orderIds: [second.id],
-    });
-    expect(proposal.statusCode).toBe(200);
-    expect(proposal.json()[0]).toMatchObject({
-      orderId: second.id,
-      partId: seeded.parts.mouse,
-      count: 4,
-    });
-    expect(proposal.json().map((line: { orderId: string }) => line.orderId)).not.toContain(
-      first.id,
-    );
   });
 });

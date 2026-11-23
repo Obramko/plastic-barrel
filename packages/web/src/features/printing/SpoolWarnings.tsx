@@ -3,13 +3,11 @@ import { useNow } from '../../app/clock.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { useTimeText } from '../farm/time.ts';
-import { useBatchName } from './AllocationLines.tsx';
-import type { AllocationLine, StartPreview } from './queries.ts';
+import type { StartPreview } from './queries.ts';
 
 export interface SpoolWarningsProps {
   printerName: string;
   preview: StartPreview;
-  lines: AllocationLine[];
   canMap: boolean;
   /** The slots whose spool's link to the file's profile gets saved. */
   saved: number[];
@@ -18,21 +16,14 @@ export interface SpoolWarningsProps {
 
 /** What to say about the loaded spool (spec 5.5); none of it refuses the start. */
 export function SpoolWarnings(props: SpoolWarningsProps) {
-  const { printerName, preview, lines, canMap, saved, onSaveLink } = props;
+  const { printerName, preview, canMap, saved, onSaveLink } = props;
   const { t } = useLingui();
-  const batchName = useBatchName();
   /** On several tools a warning names its tool; on one spool there is only that one to mean. */
   const severalTools = preview.tools.length > 0;
   const spoolOf = (slot: number) =>
     severalTools
       ? (preview.tools.find((tool) => tool.slot === slot)?.spool ?? null)
       : preview.spool;
-  const refused = lines.flatMap((line) => {
-    const batch = preview.batches.find(
-      (candidate) => candidate.batchId === line.batchId && candidate.partId === line.partId,
-    );
-    return batch === undefined || batch.accepted ? [] : [{ line, batch }];
-  });
   return (
     <>
       {preview.warnings.map((warning) => {
@@ -90,18 +81,6 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
           tool={severalTools ? `T${runout.slot}: ` : ''}
         />
       ))}
-      {refused.map(({ line, batch }) => {
-        const name = preview.names.parts[line.partId] ?? '';
-        const label = batchName(batch);
-        return (
-          <Alert key={`${line.partId}-${batch.batchId}`} tone="warning">
-            <Trans>
-              {name} will not count for {label}: the parts land in stock, not in it. Pick another
-              batch above, or no order.
-            </Trans>
-          </Alert>
-        );
-      })}
     </>
   );
 }

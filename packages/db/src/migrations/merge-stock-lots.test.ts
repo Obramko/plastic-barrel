@@ -1,7 +1,7 @@
 import { type Kysely, sql } from 'kysely';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Database } from '../database.ts';
-import { migrateToLatest } from '../migrations.ts';
+import { migrateTo } from '../migrations.ts';
 import { createTestDatabase, type TestDatabase } from '../test-db.ts';
 
 const BEFORE = '0079-view-permissions';
@@ -124,7 +124,7 @@ describe('migration 0080-merge-stock-lots', () => {
       });
     }
 
-    await migrateToLatest(db);
+    await migrateTo(db, '0080-merge-stock-lots');
 
     const { rows } = await sql<{ batch_id: string | null; count: number; filaments: unknown }>`
       select batch_id, count, filaments from stock_lots order by batch_id nulls first, count`.execute(
@@ -154,7 +154,7 @@ describe('migration 0080-merge-stock-lots', () => {
   it('refuses a second lot of the same part, filaments and holder', async () => {
     test = await createTestDatabase({ migrateTo: BEFORE });
     const db = test.db;
-    await migrateToLatest(db);
+    await migrateTo(db, '0080-merge-stock-lots');
     const handle = await one<{ id: string }>(
       db,
       sql`insert into parts (name) values ('Wand handle') returning id`,

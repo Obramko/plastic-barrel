@@ -72,8 +72,7 @@ export type RepeatTarget =
 
 export interface PlatePickerProps {
   printer: PrinterView;
-  /** A plate picked under a batch names that batch's order, which the start then puts first. */
-  onPick: (choice: PlateChoice, orderId?: string) => void;
+  onPick: (choice: PlateChoice) => void;
   onPickPlate: (plateId: string) => void;
   onPrintOnce: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;
   onLinked: (versionId: string) => void;
@@ -398,14 +397,14 @@ export function PlatePicker({
     ...group,
     choices: sortChoices(group.choices, sort, group.need),
   }));
-  /** Whether a batch has plates on this printer, whatever the filters hide. */
+  /** Whether an order has plates on this printer, whatever the filters hide. */
   const hasPlates = (need: PlateGroup['need']) =>
     printable.some((choice) =>
       choice.parts.some((part) => need?.parts.some((entry) => entry.partId === part.partId)),
     );
   const shownCount = new Set(groups.flatMap((group) => group.choices.map((c) => c.plateId))).size;
 
-  const pick = (choice: PlateChoice, group?: PlateGroup) => onPick(choice, group?.need?.orderId);
+  const pick = (choice: PlateChoice) => onPick(choice);
   const setView_ = (next: 'list' | 'cards') => {
     setView(next);
     try {
@@ -416,7 +415,7 @@ export function PlatePicker({
   };
   const reset = () => setFilters({ customerId: '', productId: '', spool: false });
 
-  const list = (choices: PlateChoice[], group?: PlateGroup) =>
+  const list = (choices: PlateChoice[]) =>
     view === 'cards' ? (
       <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 desk:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
         {choices.map((choice) => (
@@ -424,7 +423,7 @@ export function PlatePicker({
             key={choice.plateId}
             choice={choice}
             facts={facts}
-            onPick={() => pick(choice, group)}
+            onPick={() => pick(choice)}
             onZoom={() => setZoomed(choice)}
           />
         ))}
@@ -436,7 +435,7 @@ export function PlatePicker({
             key={choice.plateId}
             choice={choice}
             facts={facts}
-            onPick={() => pick(choice, group)}
+            onPick={() => pick(choice)}
             onZoom={() => setZoomed(choice)}
           />
         ))}
@@ -444,10 +443,7 @@ export function PlatePicker({
     );
 
   const groupTitle = (group: PlateGroup) => {
-    if (group.need !== null) {
-      const { orderName, batchNumber } = group.need;
-      return t`${orderName}, batch ${batchNumber}`;
-    }
+    if (group.need !== null) return group.need.orderName;
     if (group.service) return t({ message: 'Service', context: 'a group of service plates' });
     return group.title ?? (tab === 'products' ? t`No product` : t`No parts`);
   };
@@ -512,7 +508,7 @@ export function PlatePicker({
               : t`No plate of this order prints on ${printerName}.`}
           </p>
         )}
-        {open && count > 0 && <div className="pl-6">{list(group.choices, group)}</div>}
+        {open && count > 0 && <div className="pl-6">{list(group.choices)}</div>}
       </section>
     );
   });
@@ -632,9 +628,7 @@ export function PlatePicker({
   ) : tab === 'need' && needs.length === 0 ? (
     <div className="flex flex-col items-start gap-2 py-4">
       <p className="m-0 font-semibold">{t`No order needs anything now`}</p>
-      <p className="m-0 text-muted">
-        {t`Every open batch has its parts or running prints that will give them.`}
-      </p>
+      <p className="m-0 text-muted">{t`Every active order has the parts it needs.`}</p>
       <Button variant="plain" onPress={() => setTab('products')}>
         {t`Show products`}
       </Button>

@@ -34,8 +34,8 @@ export interface Part {
 }
 
 /**
- * Extra parts printed on top of a batch's need (spec 2.2): a percentage of the batch rounded up, or
- * a fixed count per batch. Null for none.
+ * Extra parts printed on top of an order's need (spec 2.2): a percentage of its parts rounded up, or
+ * a fixed count for the whole order. Null for none.
  */
 export type Margin = { kind: 'percent' | 'count'; value: number } | null;
 
@@ -80,7 +80,6 @@ export interface FilamentProfile {
 }
 
 export type OrderState = 'active' | 'paused' | 'done' | 'cancelled';
-export type BatchState = 'open' | 'complete' | 'closed';
 
 /** What an order asks for: kits of a product, or a number of one part (spec 2.6). */
 export type OrderTarget =
@@ -101,25 +100,17 @@ export interface OrderPart {
 export interface Order {
   id: string;
   name: string;
-  queueId: string;
-  priority: number;
   deadline: Date | null;
   customerId: string | null;
   target: OrderTarget;
-  batchSize: number;
   state: OrderState;
   parts: OrderPart[];
+  /**
+   * Good parts the order has made, by part id (scheduler rethink spec 16.2): frozen from its batches
+   * when they were removed, or corrected by a person. A part with no entry has none.
+   */
+  made: Record<string, number>;
   createdAt: Date;
-}
-
-/** A batch of an order and what it needs of each part (spec 2.7). */
-export interface Batch {
-  id: string;
-  orderId: string;
-  number: number;
-  quantity: number;
-  state: BatchState;
-  parts: Array<{ partId: string; required: number; margin: number }>;
 }
 
 /** The kits or parts an order asks for. */

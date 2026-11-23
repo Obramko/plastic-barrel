@@ -6,7 +6,6 @@ export const INCLUDED_VIEWS: Readonly<Record<string, string>> = {
   'orders.manage': 'orders.view',
   'queues.manage': 'queues.view',
   'catalog.manage': 'catalog.view',
-  'stock.adjust': 'stock.view',
   'prints.reject': 'rejects.view',
   'presence.manage': 'presence.view',
   'presence.report': 'presence.view',

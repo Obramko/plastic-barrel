@@ -1,25 +1,10 @@
 import type { PrinterView } from '../../app/api.ts';
-import type { Order, Queue } from '../production/queries.ts';
+import type { Queue } from '../production/queries.ts';
 
 export { QUEUES_KEY, type Queue, queuesQuery } from '../production/queries.ts';
 
 /** What a queue does with the parts of an order. */
 export type PartsOrder = Queue['partsOrder'];
-
-/** The orders in work (active or paused) of each queue, by the queue's id. */
-export function openOrderCounts(orders: readonly Order[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const order of orders) {
-    if (order.state === 'done' || order.state === 'cancelled') continue;
-    counts.set(order.queueId, (counts.get(order.queueId) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** Every order of a queue, finished and cancelled ones too: what a deletion moves. */
-export function orderCount(orders: readonly Order[], queueId: string): number {
-  return orders.filter((order) => order.queueId === queueId).length;
-}
 
 /** The printers of the list that no queue lists as one it serves. */
 export function printersServingNothing(

@@ -10,7 +10,6 @@ import {
   Document,
   DocumentTasks,
   Grid,
-  InventoryManagement,
   List,
   ListNumbered,
   Locked,
@@ -31,7 +30,6 @@ import type { Me } from './api.ts';
 import { usePrintBlocksFeature } from './blocks.ts';
 import { PrintersBadge } from './PrintersBadge.tsx';
 import { can, canSeePrinterModels } from './session.ts';
-import { useStockFeature } from './settings.ts';
 
 // The links of the app, apart from the shell that draws them, so a page can list them without
 // loading the shell.
@@ -44,7 +42,6 @@ type To =
   | '/orders'
   | '/queues'
   | '/needs-details'
-  | '/stock'
   | '/parts'
   | '/products'
   | '/plates'
@@ -69,7 +66,6 @@ export type AlsoOn =
   | '/orders'
   | '/queues'
   | '/needs-details'
-  | '/stock'
   | '/parts'
   | '/products'
   | '/plates'
@@ -94,7 +90,7 @@ export interface NavFold {
   items: NavItem[];
 }
 
-/** The pages of production: orders and stock, then the catalog and the scheduler, each folded. */
+/** The pages of production: orders, then the catalog and the scheduler, each folded. */
 export interface ProductionNav {
   items: NavItem[];
   catalog: NavFold;
@@ -102,10 +98,9 @@ export interface ProductionNav {
 }
 
 /**
- * What the signed-in user may open: day-to-day pages, production (orders, stock, the catalog and the
+ * What the signed-in user may open: day-to-day pages, production (orders, the catalog and the
  * scheduler), setup pages (used rarely) and the account. Each production page needs its view
- * permission; its write controls ask for permissions themselves. With the stock feature off there
- * is no Stock page.
+ * permission; its write controls ask for permissions themselves.
  */
 export function useNavItems(me: Me): {
   main: NavItem[];
@@ -114,7 +109,6 @@ export function useNavItems(me: Me): {
   account: NavItem;
 } {
   const { t } = useLingui();
-  const stock = useStockFeature();
   const blocks = usePrintBlocksFeature();
   const main: NavItem[] = [
     { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
@@ -154,9 +148,6 @@ export function useNavItems(me: Me): {
       icon: DocumentTasks,
       badge: (placement) => <NeedsDetailsBadge placement={placement} />,
     });
-  }
-  if (stock && can(me, 'stock.view')) {
-    productionItems.push({ to: '/stock', label: t`Stock`, icon: InventoryManagement });
   }
   const catalogItems: NavItem[] = can(me, 'catalog.view')
     ? [

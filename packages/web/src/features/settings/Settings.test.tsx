@@ -24,6 +24,7 @@ class SilentSocket {
 }
 
 const FARM = {
+  printBlocksFeature: 'on',
   language: 'en',
   timeZone: 'UTC',
   visitToleranceMin: 20,
@@ -54,7 +55,6 @@ const FARM = {
   visitCallTurnMin: 10,
   visitLights: 'on',
   visitNozzleHeat: 'off',
-  stockFeature: 'on',
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
 };
@@ -843,26 +843,21 @@ describe('settings', () => {
     );
   });
 
-  it('switches stock off under Features, and the menu loses Stock at once', async () => {
+  it('switches print blocks off under Features', async () => {
     const user = userEvent.setup();
     const fetch = serve();
     renderAt('/settings', fetch);
     const features = await screen.findByRole('form', { name: 'Features' });
-    const menu = screen.getByRole('complementary', { name: 'Main menu' });
-    await waitFor(() =>
-      expect(within(menu).getByRole('link', { name: 'Stock' })).toBeInTheDocument(),
-    );
-    const stock = within(features).getByRole('switch', { name: 'Stock' });
-    expect(stock).toBeChecked();
-    await user.click(stock);
+    const blocks = within(features).getByRole('switch', { name: 'Print blocks' });
+    expect(blocks).toBeChecked();
+    await user.click(blocks);
     await user.click(within(features).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { stockFeature: 'off' },
+        body: { printBlocksFeature: 'off' },
       }),
     );
-    await waitFor(() => expect(within(menu).queryByRole('link', { name: 'Stock' })).toBeNull());
   });
 });

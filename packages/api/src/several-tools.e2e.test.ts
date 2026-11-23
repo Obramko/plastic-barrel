@@ -31,7 +31,6 @@ const preview = async () =>
 async function start(change: Record<string, unknown> = {}): Promise<string> {
   const started = await send('POST', `/api/printers/${twins.id}/print`, {
     versionId,
-    allocation: [],
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -127,7 +126,7 @@ beforeAll(async () => {
     roles: [{ partId: farm.handle, roleId: handle?.roles[0]?.id ?? '', slot: 0 }],
     durationS: 600,
   });
-  await t.bookStore.database.transaction().execute(async (trx) => {
+  await t.database.db.transaction().execute(async (trx) => {
     await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
   });
   versionId = version.id;

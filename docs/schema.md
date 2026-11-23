@@ -19,23 +19,6 @@ erDiagram
     timestamptz created_at
     timestamptz last_used_at
   }
-  batch_parts {
-    uuid batch_id PK,FK
-    uuid part_id PK,FK
-    integer required
-    integer margin
-  }
-  batches {
-    uuid id PK
-    uuid order_id FK
-    integer number
-    integer quantity
-    text state
-    timestamptz opened_at
-    timestamptz completed_at
-    timestamptz closed_at
-    uuid closed_by FK
-  }
   bed_measurements {
     uuid id PK
     uuid printer_id FK
@@ -378,6 +361,11 @@ erDiagram
     text_array values
     boolean mixing
   }
+  order_made_parts {
+    uuid order_id PK,FK
+    uuid part_id PK,FK
+    integer count
+  }
   order_parts {
     uuid order_id PK,FK
     uuid part_id PK,FK
@@ -387,18 +375,14 @@ erDiagram
   orders {
     uuid id PK
     text name
-    uuid queue_id FK
-    integer priority
     timestamptz deadline
     uuid customer_id FK
     uuid product_id FK
     uuid part_id FK
     integer quantity
-    integer batch_size
     text state
     timestamptz created_at
     uuid created_by FK
-    integer last_batch_number
   }
   part_roles {
     uuid id PK
@@ -564,7 +548,6 @@ erDiagram
     uuid run_id PK,FK
     integer position PK
     uuid order_id
-    uuid batch_id FK
     uuid part_id FK
     integer count
   }
@@ -606,7 +589,6 @@ erDiagram
     jsonb rejects
     jsonb excluded_objects
     text details
-    jsonb rejects_untaken
     integer printed_s
     jsonb filament_curve
     jsonb runout_check
@@ -862,29 +844,6 @@ erDiagram
     text kind
     uuid one_off_printer_id FK
   }
-  stock_lots {
-    uuid id PK
-    uuid part_id FK
-    uuid batch_id FK
-    integer count
-    jsonb filaments
-    timestamptz created_at
-  }
-  stock_movements {
-    uuid id PK
-    uuid lot_id FK
-    integer delta
-    text reason
-    uuid batch_id FK
-    uuid run_id FK
-    uuid user_id FK
-    text note
-    bigint seq
-    timestamptz created_at
-    integer counted_from
-    integer counted_to
-    text counted_scope
-  }
   stored_file_bytes {
     text sha256 PK,FK
     bytea bytes
@@ -928,10 +887,6 @@ erDiagram
     timestamptz awaiting_role_since
   }
   users ||--o{ api_tokens : "user_id"
-  batches ||--o{ batch_parts : "batch_id"
-  parts ||--o{ batch_parts : "part_id"
-  users |o--o{ batches : "closed_by"
-  orders ||--o{ batches : "order_id"
   printers ||--o{ bed_measurements : "printer_id"
   parts ||--o{ bom_lines : "part_id"
   products ||--o{ bom_lines : "product_id"
@@ -985,13 +940,14 @@ erDiagram
   orders ||--o{ order_colour_rules : "order_id"
   parts ||--o{ order_colour_rules : "part_id"
   part_roles ||--o{ order_colour_rules : "role_id"
+  orders ||--o{ order_made_parts : "order_id"
+  parts ||--o{ order_made_parts : "part_id"
   orders ||--o{ order_parts : "order_id"
   parts ||--o{ order_parts : "part_id"
   users |o--o{ orders : "created_by"
   customers |o--o{ orders : "customer_id"
   parts |o--o{ orders : "part_id"
   products |o--o{ orders : "product_id"
-  queues ||--o{ orders : "queue_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
   users |o--o{ person_schedules : "changed_by_id"
@@ -1025,7 +981,6 @@ erDiagram
   users |o--o{ presence_changes : "said_by_id"
   users |o--o{ presence_changes : "user_id"
   users |o--o{ print_blocks : "set_by_id"
-  batches |o--o{ print_run_allocations : "batch_id"
   parts ||--o{ print_run_allocations : "part_id"
   print_runs ||--o{ print_run_allocations : "run_id"
   print_runs ||--o{ print_run_slots : "run_id"
@@ -1070,12 +1025,6 @@ erDiagram
   printers |o--o{ slicer_plate_links : "one_off_printer_id"
   plates |o--o{ slicer_plate_links : "plate_id"
   printer_profiles ||--o{ slicer_plate_links : "printer_profile_id"
-  batches |o--o{ stock_lots : "batch_id"
-  parts ||--o{ stock_lots : "part_id"
-  batches |o--o{ stock_movements : "batch_id"
-  stock_lots ||--o{ stock_movements : "lot_id"
-  print_runs |o--o{ stock_movements : "run_id"
-  users |o--o{ stock_movements : "user_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   users ||--o{ user_identities : "user_id"
   roles ||--o{ user_roles : "role"
@@ -1100,47 +1049,6 @@ Bearer tokens for extensions and scripts.
 - Primary key: `id`
 - Unique: `token_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
-
-## batch_parts
-
-What a batch needs of each part: the required count (the quantity times the BOM quantity) and the margin printed on top.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `batch_id` | `uuid` | no |  | The batch. Deleting it deletes these rows. |
-| `part_id` | `uuid` | no |  | The part. |
-| `required` | `integer` | no |  | The parts the batch must have to be complete. |
-| `margin` | `integer` | no |  | The extra parts printed on top, by the margin rule of spec 2.2. |
-
-- Primary key: `batch_id`, `part_id`
-- `batch_id` → [`batches`](#batches)`.id` (on delete cascade)
-- `part_id` → [`parts`](#parts)`.id` (on delete no action)
-- Check: `CHECK ((margin >= 0))`
-- Check: `CHECK ((required >= 0))`
-
-## batches
-
-A batch of an order (M2a spec 2.7): open while it asks for prints, complete at its required counts, closed once a person decided where its extras go.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `order_id` | `uuid` | no |  | The order. |
-| `number` | `integer` | no |  | The batch number within the order, from 1; numbers never repeat. |
-| `quantity` | `integer` | no |  | How many kits or parts the batch holds. |
-| `state` | `text` | no |  | open, complete or closed. A complete batch reopens when its good count drops; a closed one never does. |
-| `opened_at` | `timestamp with time zone` | no |  | When the batch opened. |
-| `completed_at` | `timestamp with time zone` | yes |  | When it last became complete; null while it never was. |
-| `closed_at` | `timestamp with time zone` | yes |  | When a person closed it; null until then. |
-| `closed_by` | `uuid` | yes |  | Who closed it; null when that account is gone or it is not closed. |
-
-- Primary key: `id`
-- Unique: `order_id`, `number`
-- `closed_by` → [`users`](#users)`.id` (on delete set null)
-- `order_id` → [`orders`](#orders)`.id` (on delete no action)
-- Check: `CHECK ((quantity > 0))`
-- Check: `CHECK ((state = ANY (ARRAY['open'::text, 'complete'::text, 'closed'::text])))`
-- Referenced by: [`batch_parts`](#batch_parts)`.batch_id`, [`print_run_allocations`](#print_run_allocations)`.batch_id`, [`stock_lots`](#stock_lots)`.batch_id`, [`stock_movements`](#stock_movements)`.batch_id`
 
 ## bed_measurements
 
@@ -1848,6 +1756,21 @@ The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A col
 - Check: `CHECK ((mode = ANY (ARRAY['any'::text, 'named'::text, 'hex'::text, 'filament'::text])))`
 - Check: `CHECK ((((mode = 'filament'::text) AND (materials IS NULL)) OR ((mode <> 'filament'::text) AND ((materials IS NULL) OR (cardinality(materials) > 0)))))`
 
+## order_made_parts
+
+The parts of an order made outside its queue rows, per part (scheduler rethink spec 16.2): the count frozen from its batches when stock and batches were removed, or a person's correction. A part with no row has none.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `order_id` | `uuid` | no |  | The order. Deleting it deletes these rows. |
+| `part_id` | `uuid` | no |  | The part. |
+| `count` | `integer` | no |  | How many good parts of it the order has, more than 0. |
+
+- Primary key: `order_id`, `part_id`
+- `order_id` → [`orders`](#orders)`.id` (on delete cascade)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- Check: `CHECK ((count > 0))`
+
 ## order_parts
 
 A part of an order's target with its own margin. For a product order, no row or a row without a margin uses the product's BOM line margin; for a part order it is the only margin.
@@ -1868,37 +1791,30 @@ A part of an order's target with its own margin. For a product order, no row or 
 
 ## orders
 
-An order for a number of kits of a product or of one part, cut into batches (M2a spec 2.6). Orders are cancelled, never deleted. Its own settings are setting_values at the level order.
+An order for a number of kits of a product or of one part (M2a spec 2.6, scheduler rethink spec 9). Orders are cancelled, never deleted. Its own settings are setting_values at the level order.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `name` | `text` | no |  | Name shown to people, such as "Cat wands". |
-| `queue_id` | `uuid` | no |  | The queue the order is in. |
-| `priority` | `integer` | no |  | The priority within the queue, 1 the highest. |
 | `deadline` | `timestamp with time zone` | yes |  | When it must be done; null for none. |
 | `customer_id` | `uuid` | yes |  | The customer; a new order takes its product's, and a person may change it. |
 | `product_id` | `uuid` | yes |  | The product whose kits it orders; exactly one of product_id and part_id is set. |
 | `part_id` | `uuid` | yes |  | The part it orders on its own; exactly one of product_id and part_id is set. |
 | `quantity` | `integer` | no |  | How many kits, or parts for a part order: one number, never split by colour. |
-| `batch_size` | `integer` | no |  | How many kits or parts a batch holds; the last batch takes what is left. |
-| `state` | `text` | no |  | active, paused (keeps its batches and stock, asks for nothing), done (every batch closed) or cancelled. |
+| `state` | `text` | no |  | active, paused (asks for nothing), done (every part made) or cancelled. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the order was made; older orders go first among equals. |
 | `created_by` | `uuid` | yes |  | Who made it; null when that account is gone. |
-| `last_batch_number` | `integer` | no | `0` | The highest batch number the order has opened, deleted batches included, so a number is never given twice; 0 before the first batch. |
 
 - Primary key: `id`
 - `created_by` → [`users`](#users)`.id` (on delete set null)
 - `customer_id` → [`customers`](#customers)`.id` (on delete no action)
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
 - `product_id` → [`products`](#products)`.id` (on delete no action)
-- `queue_id` → [`queues`](#queues)`.id` (on delete no action)
-- Check: `CHECK ((batch_size > 0))`
 - Check: `CHECK ((num_nonnulls(product_id, part_id) = 1))`
-- Check: `CHECK ((priority >= 1))`
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
-- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`
+- Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`
 
 ## part_roles
 
@@ -1930,7 +1846,7 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
-- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
+- Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`
 
 ## person_schedules
 
@@ -2246,19 +2162,17 @@ A window in which no new print starts, set on the farm, a location, a place or o
 
 ## print_run_allocations
 
-One line of a run’s allocation: how many of a part go to which batch, or to none (M2b spec 4.1).
+One line of a run’s allocation: how many of a part were printed for which order, or for none (M2b spec 4.1).
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `run_id` | `uuid` | no |  | The run. |
 | `position` | `integer` | no |  | The line’s place in the allocation; parts land in this order. |
-| `order_id` | `uuid` | yes |  | The order of the batch; null for parts no batch takes. |
-| `batch_id` | `uuid` | yes |  | The batch that gets the parts; null for free stock. |
+| `order_id` | `uuid` | yes |  | The order the parts were printed for; null for none. |
 | `part_id` | `uuid` | no |  | The part. |
 | `count` | `integer` | no |  | How many of the part. |
 
 - Primary key: `run_id`, `position`
-- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
 - `run_id` → [`print_runs`](#print_runs)`.id` (on delete cascade)
 
@@ -2321,7 +2235,6 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `rejects` | `jsonb` | no | `'{}'::jsonb` | How many of each part failed, as part id to count; a part with no entry has none. Empty until the run settles, while the objects the printer skipped live only in excluded_objects. From the settle on it holds the full count, the skipped objects at the moment of the clear included, and readers use it alone. Set when a plate is cleared, changed in history or by a recount. |
 | `excluded_objects` | `jsonb` | yes |  | Names of the objects the printer skipped during the print; null until the printer reports any. |
 | `details` | `text` | yes |  | Why the run still waits for a person: needs_details (some parts were said to be rejected, numbers missing) or check_rejects (numbers were recovered and need a look); null when nothing is pending. |
-| `rejects_untaken` | `jsonb` | no | `'{}'::jsonb` | How many of the recorded rejects took no parts out of stock, as part id to count, because the parts were not found, such as boxed ones. Lowering the rejects of that part forgives these first and lands only the rest. Empty until a change of rejects after the settle finds fewer parts than it should take back. |
 | `printed_s` | `integer` | yes |  | How long the printer printed the job, in seconds, pauses left out (Moonraker's print_duration). Kept when a run ends complete, from the printer's state or its job history, and read back once from the history for runs that ended before it was kept; null when unknown. The median of a version's last five complete runs that skipped no object is its print time from history. |
 | `filament_curve` | `jsonb` | yes |  | The run's filament use over its print, as [print_duration_s, filament_used_mm, tool] points: the first once the file has extruded 60 mm (past the purge), then one a minute of printing, one at each change of tool and one at the end. Moonraker's print_duration leaves pauses out; filament_used is the file's filament of all tools, without the flow multiplier; tool is from 0, null when the printer does not say. Null before the first point and for runs from before it was kept. The median of a version's last five complete runs that skipped no object is its consumption, which places a spool's runout. |
 | `runout_check` | `jsonb` | yes |  | The spool runout the run predicted when it first could, to measure later estimates by: {spoolId, filamentId, material, tool, fromMm, leftMm, runoutMm}. fromMm is the tool's extrusion then and leftMm the spool's length left in the file's millimetres (Spoolman's remaining weight over density and cross-section, divided by the flow multiplier); runoutMm is the extrusion at which a runout paused the print with that spool, null while none did. Null when nothing was predicted. |
@@ -2342,7 +2255,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
 - Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text, 'slicer'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
-- Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
+- Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`
 
 ## printer_files
 
@@ -2607,7 +2520,7 @@ A queue of orders and the printers that serve it (M2c spec 3.4). Priorities run 
 - Primary key: `id`
 - `customer_id` → [`customers`](#customers)`.id` (on delete set null)
 - Check: `CHECK ((parts_order = ANY (ARRAY['balanced_kits'::text, 'part_by_part'::text])))`
-- Referenced by: [`orders`](#orders)`.queue_id`, [`queue_printers`](#queue_printers)`.queue_id`
+- Referenced by: [`queue_printers`](#queue_printers)`.queue_id`
 
 ## quiet_hours
 
@@ -2826,53 +2739,6 @@ A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin des
 - Check: `CHECK ((kind = ANY (ARRAY['plate'::text, 'one_off'::text])))`
 - Check: `CHECK ((((kind = 'plate'::text) AND (plate_id IS NOT NULL)) OR ((kind = 'one_off'::text) AND (plate_id IS NULL))))`
 
-## stock_lots
-
-The parts of one part in one set of filaments, free or held by one batch (M2a spec 2.8): one row per part, filaments and holder, which prints, corrections and kits add to. Its count is the sum of its movements; a lot at 0 stays for the history.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `part_id` | `uuid` | no |  | The part. |
-| `batch_id` | `uuid` | yes |  | The batch that holds it; null for free stock. Before a batch is deleted, its lots join the free lots of the same filaments. |
-| `count` | `integer` | no |  | How many parts it holds, 0 or more; always the sum of its movements. |
-| `filaments` | `jsonb` | no |  | The filament of each colour of the part, by role id: {"kind":"filaments","filamentIds":[…]} with the ids sorted, or {"kind":"named","namedColourId":…}; a colour left out is unknown. Part of the lot’s key. |
-| `created_at` | `timestamp with time zone` | no | `now()` | When the lot was made. |
-
-- Primary key: `id`
-- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
-- `part_id` → [`parts`](#parts)`.id` (on delete no action)
-- Check: `CHECK ((count >= 0))`
-- Referenced by: [`stock_movements`](#stock_movements)`.lot_id`
-
-## stock_movements
-
-Every change of a lot with its reason (M2a spec 2.8); counters are sums of these rows, so the history explains every number.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `lot_id` | `uuid` | no |  | The lot whose count changed. |
-| `delta` | `integer` | no |  | How the count changed: positive in, negative out. |
-| `reason` | `text` | no |  | printed, reserved, released, boxed, corrected, cancelled or untracked (the extras of a batch closed while stock is off). |
-| `batch_id` | `uuid` | yes |  | The batch the movement is about; null for none or when the batch was deleted. |
-| `run_id` | `uuid` | yes |  | The print run that delivered or took back the parts; no foreign key until M2b adds its runs (plan R15). |
-| `user_id` | `uuid` | yes |  | Who made the change; null for the system or a deleted account. |
-| `note` | `text` | no | `''::text` | What a person wrote; required for a correction by hand. |
-| `seq` | `bigint` | no |  | The order movements happened in, also within one transaction. |
-| `created_at` | `timestamp with time zone` | no | `now()` | When it happened. |
-| `counted_from` | `integer` | yes |  | For a movement of a count made by hand: how many parts were there before the count, of what counted_scope names. Null for every other movement. |
-| `counted_to` | `integer` | yes |  | For a movement of a count made by hand: how many parts the person counted, of what counted_scope names. Null for every other movement. |
-| `counted_scope` | `text` | yes |  | For a movement of a count made by hand: 'part' when the person counted the whole part, free and held together, 'lot' when they counted the lot the movement is in (free parts of a colour, or one batch's parts of a colour). counted_from and counted_to are of that. Null for every other movement. |
-
-- Primary key: `id`
-- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
-- `lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
-- `run_id` → [`print_runs`](#print_runs)`.id` (on delete restrict)
-- `user_id` → [`users`](#users)`.id` (on delete set null)
-- Check: `CHECK ((counted_scope = ANY (ARRAY['part'::text, 'lot'::text])))`
-- Check: `CHECK ((reason = ANY (ARRAY['printed'::text, 'reserved'::text, 'released'::text, 'boxed'::text, 'corrected'::text, 'cancelled'::text, 'untracked'::text])))`
-
 ## stored_file_bytes
 
 The bytes of the files whose backend is `database`. Meant for small files: a whole value is read into memory.
@@ -2972,4 +2838,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

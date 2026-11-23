@@ -96,7 +96,7 @@ async function runOutAndResume(printer: { id: string; sim: MoonrakerSim }): Prom
 
 /** The spools replaced on a printer, as the farm recorded them. */
 async function actions(printerId: string) {
-  return (await farm.t.bookStore.database
+  return (await farm.t.database.db
     .selectFrom('farm_actions')
     .select(['kind', 'user_id', 'via'])
     .where('printer_id', '=', printerId)

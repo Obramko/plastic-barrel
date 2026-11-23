@@ -52,7 +52,6 @@ export const ERROR_CODES = [
   'repeat_file_gone',
   'run_not_settled',
   'run_delivered_nothing',
-  'run_has_outcome',
   'no_details_mark',
   'run_has_no_details',
   'recount_row_invalid',
@@ -61,7 +60,6 @@ export const ERROR_CODES = [
   'run_not_ended',
   'run_not_same_file',
   'plate_profile_mismatch',
-  'allocation_invalid',
   'printer_has_blocks',
   'printer_folder_self',
   'printer_folder_gone',
@@ -213,10 +211,8 @@ export const ERROR_CODES = [
   'slicer_endpoint_not_found',
   'slicer_endpoint_exists',
   'invalid_slicer_key',
-  // Orders, batches and stock
+  // Orders
   'order_not_found',
-  'batch_not_found',
-  'lot_not_found',
   'version_not_found',
   'print_writes_off',
   'no_marked_file',
@@ -226,7 +222,6 @@ export const ERROR_CODES = [
   // Queues (M2c spec 3.4)
   'queue_not_found',
   'last_queue',
-  'same_queue',
   'order_mismatch',
   'unknown_queue',
   'unknown_printer',
@@ -264,12 +259,7 @@ export const ERROR_CODES = [
   'printer_file_in_use',
   'printer_upload_failed',
   'file_printing',
-  'below_closed',
-  'stock_off',
-  'batch_closed',
   'order_not_active',
-  'below_zero',
-  'duplicate_colour',
   'archived_target',
   'invalid_rule',
   // External services

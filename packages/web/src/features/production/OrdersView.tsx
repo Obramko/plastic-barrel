@@ -1,4 +1,4 @@
-import { Add, ChevronRight } from '@carbon/icons-react';
+import { Add } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -19,7 +19,6 @@ import {
   type Product,
   partsQuery,
   productsQuery,
-  queuesQuery,
 } from './queries.ts';
 
 /** The kits or parts an order asks for. */
@@ -27,11 +26,15 @@ export function orderQuantity(order: Order): number {
   return order.target.kind === 'product' ? order.target.kits : order.target.count;
 }
 
-/** The kits or parts of the order's closed batches. */
-export function closedQuantity(order: Order): number {
-  return order.batches
-    .filter((batch) => batch.state === 'closed')
-    .reduce((sum, batch) => sum + batch.quantity, 0);
+/**
+ * The whole kits or parts the order has made: for a product, the kits its least made part covers;
+ * spare parts on top of a kit do not count.
+ */
+export function madeQuantity(order: Order): number {
+  const total = orderQuantity(order);
+  if (total === 0 || order.needs.length === 0) return 0;
+  const kits = order.needs.map((need) => Math.floor((need.made * total) / need.required));
+  return Math.min(total, ...kits);
 }
 
 /** What the order makes, such as "Cat wand ×20". */
@@ -61,11 +64,10 @@ export function OrdersView() {
   const orders = useQuery(ordersQuery(api));
   const products = useQuery(productsQuery(api));
   const parts = useQuery(partsQuery(api));
-  const queues = useQuery(queuesQuery(api));
   const [tab, setTab] = useState<Tab>('active');
   const listed = (orders.data ?? [])
     .filter((order) => inTab(tab, order.state))
-    .sort((a, b) => a.priority - b.priority);
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   return (
     <>
@@ -117,21 +119,17 @@ export function OrdersView() {
                 <Trans>Target</Trans>
               </th>
               <th className={TH}>
-                <Trans>Closed</Trans>
+                <Trans>Made</Trans>
               </th>
               <th className={`${TH} hidden md:table-cell`}>
                 <Trans>Deadline</Trans>
-              </th>
-              <th className={`${TH} hidden text-right sm:table-cell`}>
-                <Trans>Priority</Trans>
               </th>
             </tr>
           </thead>
           <tbody>
             {listed.map((order) => {
               const total = orderQuantity(order);
-              const closed = closedQuantity(order);
-              const queue = queues.data?.find((candidate) => candidate.id === order.queueId)?.name;
+              const made = madeQuantity(order);
               return (
                 <tr key={order.id} className={ROW}>
                   <td className="px-3 py-2">
@@ -148,9 +146,6 @@ export function OrdersView() {
                           </Chip>
                         )}
                       </span>
-                      {queue !== undefined && (
-                        <span className="text-meta text-muted">{t`Queue ${queue}`}</span>
-                      )}
                     </Link>
                   </td>
                   <td className="hidden px-3 py-2 sm:table-cell">
@@ -159,23 +154,17 @@ export function OrdersView() {
                   <td className="px-3 py-2">
                     <span className="flex w-28 flex-col gap-1">
                       <ProgressBar
-                        label={t`Closed`}
-                        value={total === 0 ? 0 : closed / total}
-                        valueText={t`${closed} of ${total}`}
+                        label={t`Made`}
+                        value={total === 0 ? 0 : made / total}
+                        valueText={t`${made} of ${total}`}
                       />
-                      <span className="mono text-meta text-muted">{t`${closed} of ${total}`}</span>
+                      <span className="mono text-meta text-muted">{t`${made} of ${total}`}</span>
                     </span>
                   </td>
                   <td className="hidden px-3 py-2 md:table-cell">
                     {order.deadline === null
                       ? '—'
                       : dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}
-                  </td>
-                  <td className="hidden px-3 py-2 text-right sm:table-cell">
-                    <span className="flex items-center justify-end gap-3">
-                      <span className="mono">{order.priority}</span>
-                      <ChevronRight size={16} aria-hidden="true" className="text-muted" />
-                    </span>
                   </td>
                 </tr>
               );

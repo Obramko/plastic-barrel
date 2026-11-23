@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rectangleBed } from '../bed.ts';
 import type { PrinterView } from '../hooks.ts';
-import type { ColourRule } from '../production/colour-rules.ts';
-import type { Batch, FilamentProfile, Order } from '../production/model.ts';
-import type { OrderBook } from '../production/order-book.ts';
-import type { RoleSlot, VersionSlot } from '../production/plates.ts';
+import type { FilamentProfile } from '../production/model.ts';
+import type { VersionSlot } from '../production/plates.ts';
 import {
   bedFits,
   bedOverrun,
@@ -12,8 +10,6 @@ import {
   fileStartRefusals,
   heldBefore,
   printerBed,
-  proposeAllocation,
-  reservationLines,
   spoolFits,
   spoolWarnings,
   startHurdles,
@@ -344,85 +340,6 @@ describe('bedFits', () => {
   });
 });
 
-const order = (id: string, parts: Order['parts'] = [], change: Partial<Order> = {}): Order => ({
-  id,
-  name: id,
-  queueId: 'main',
-  priority: 1,
-  deadline: null,
-  customerId: null,
-  target: { kind: 'part', partId: 'handle', count: 10 },
-  batchSize: 10,
-  state: 'active',
-  parts,
-  createdAt: new Date('2026-11-01T10:00:00Z'),
-  ...change,
-});
-
-const batch = (id: string, orderId: string, partId: string): Batch =>
-  ({
-    id,
-    orderId,
-    number: 1,
-    quantity: 10,
-    state: 'open',
-    parts: [{ partId, required: 10, margin: 0 }],
-    openedAt: new Date('2026-11-01T10:00:00Z'),
-    completedAt: null,
-    closedAt: null,
-    closedBy: null,
-  }) as unknown as Batch;
-
-function bookOf(orders: Order[], batches: Batch[]): OrderBook {
-  return {
-    orders,
-    batches,
-    lots: [],
-    queuePriority: { main: 1 },
-    bom: {},
-    world: () => ({
-      filaments: [],
-      namedOf: (id: string) => (id === 'f-pink' ? 'pink' : 'black'),
-      deltaE: 2,
-    }),
-    namedOf: (id: string) => (id === 'f-pink' ? 'pink' : 'black'),
-    stock: 'on',
-    lastBatchNumber: {},
-  } as unknown as OrderBook;
-}
-
-describe('proposeAllocation', () => {
-  const book = bookOf(
-    [order('cat-wands'), order('posts', [], { createdAt: new Date('2026-11-02T10:00:00Z') })],
-    [batch('b-wand', 'cat-wands', 'handle'), batch('b-post', 'posts', 'base')],
-  );
-  const plate = {
-    yields: { handle: 1, base: 1 },
-    filaments: { handle: {}, base: {} },
-  };
-
-  it('the allocation of a handle and a scratching post base gives two lines in two orders', () => {
-    expect(proposeAllocation(book, new Map(), plate, null)).toEqual([
-      { orderId: 'cat-wands', batchId: 'b-wand', partId: 'handle', count: 1 },
-      { orderId: 'posts', batchId: 'b-post', partId: 'base', count: 1 },
-    ]);
-  });
-
-  it('started from an order, that order comes first', () => {
-    const both = bookOf(
-      [order('cat-wands'), order('posts', [], { createdAt: new Date('2026-11-02T10:00:00Z') })],
-      [batch('b-wand', 'cat-wands', 'handle'), batch('b-post', 'posts', 'handle')],
-    );
-    const lines = proposeAllocation(
-      both,
-      new Map(),
-      { yields: { handle: 1 }, filaments: {} },
-      'posts',
-    );
-    expect(lines).toEqual([{ orderId: 'posts', batchId: 'b-post', partId: 'handle', count: 1 }]);
-  });
-});
-
 describe('spoolWarnings', () => {
   const slots: VersionSlot[] = [
     { slot: 0, filamentProfileId: 'pla', grams: 45, feed: 'tool', nozzleC: null },
@@ -436,42 +353,9 @@ describe('spoolWarnings', () => {
       filamentIds: ['f-black'],
     },
   ];
-  const roles: RoleSlot[] = [{ partId: 'ears', roleId: 'ears-colour', slot: 0 }];
-  const blackOnly: ColourRule = {
-    roleId: 'ears-colour',
-    materials: null,
-    mode: 'named',
-    values: ['black'],
-    mixing: false,
-  };
-  const book = bookOf(
-    [order('cafe', [{ partId: 'ears', rules: [blackOnly] }] as Order['parts'])],
-    [batch('b2', 'cafe', 'ears')],
-  );
   const spoolOn = (spool: WarnedSpool | null) => new Map(spool === null ? [] : [[0, spool]]);
-  const warnings = (
-    spool: { filamentId: string | null; remainingG: number | null } | null,
-    lines = [],
-  ) => spoolWarnings({ slots, spools: spoolOn(spool), profiles, lines, book, roles });
-
-  it('a colour rule on a slot loaded at a pause does not stop a reservation', () => {
-    const plate = {
-      yields: { ears: 1 },
-      roles: [{ partId: 'ears', roleId: 'ears-colour', slot: 1 }],
-      slots: [
-        { slot: 0, feed: 'pause' as const },
-        { slot: 1, feed: 'pause' as const },
-      ],
-    };
-    const lines = reservationLines(
-      book,
-      new Map(),
-      plate,
-      { allocation: [{ orderId: 'cafe', parts: { ears: 1 } }], leadOrderId: 'cafe' },
-      [{ slot: 0, filamentId: 'f-grey' }],
-    );
-    expect(lines).toEqual([{ orderId: 'cafe', batchId: 'b2', partId: 'ears', count: 1 }]);
-  });
+  const warnings = (spool: { filamentId: string | null; remainingG: number | null } | null) =>
+    spoolWarnings({ slots, spools: spoolOn(spool), profiles });
 
   it('a warning names the tool it is about', () => {
     const twoTools = [
@@ -482,7 +366,7 @@ describe('spoolWarnings', () => {
       [0, { filamentId: 'f-black', remainingG: 500 }],
       [1, { filamentId: 'f-black', remainingG: 30 }],
     ]);
-    const answer = spoolWarnings({ slots: twoTools, spools, profiles, lines: [], book, roles: [] });
+    const answer = spoolWarnings({ slots: twoTools, spools, profiles });
     expect(answer).toContainEqual({ kind: 'may_run_short', slot: 1, remainingG: 30, neededG: 80 });
     expect(answer.filter((warning) => warning.slot === 0)).toEqual([]);
   });
@@ -498,28 +382,6 @@ describe('spoolWarnings', () => {
   it('a spool whose filament is not linked warns', () => {
     expect(warnings({ filamentId: 'f-other', remainingG: 500 })).toEqual([
       { kind: 'not_linked', slot: 0, filamentId: 'f-other', profileId: 'pla' },
-    ]);
-  });
-
-  it('pink ears refused by batch 2 of Cat Café warn', () => {
-    const lines = [{ orderId: 'cafe', batchId: 'b2', partId: 'ears', count: 1 }];
-    const answer = spoolWarnings({
-      slots,
-      spools: spoolOn({ filamentId: 'f-pink', remainingG: 500 }),
-      profiles: [{ ...(profiles[0] as FilamentProfile), filamentIds: ['f-pink'] }],
-      lines,
-      book,
-      roles,
-    });
-    expect(answer).toEqual([
-      {
-        kind: 'colour_refused',
-        slot: 0,
-        orderId: 'cafe',
-        batchId: 'b2',
-        partId: 'ears',
-        roleId: 'ears-colour',
-      },
     ]);
   });
 

@@ -295,8 +295,8 @@ export class PartRepository {
   }
 
   /**
-   * Refuses to remove a role that something names (spec 2.1): a plate version's map, an order's
-   * rule or a stock lot.
+   * Refuses to remove a role that something names (spec 2.1): a plate version's map or an order's
+   * rule.
    */
   async #refuseRoleInUse(trx: Transaction<Database>, roleId: string): Promise<void> {
     const plate = await trx
@@ -323,14 +323,6 @@ export class PartRepository {
         'in_use',
         `The order ${order.name} has a colour rule for this colour; it cannot be removed`,
       );
-    }
-    const lot = await trx
-      .selectFrom('stock_lots')
-      .select('id')
-      .where(sql<boolean>`filaments ? ${roleId}`)
-      .executeTakeFirst();
-    if (lot !== undefined) {
-      throw new CatalogRuleError('in_use', 'Stock lots record this colour; it cannot be removed');
     }
   }
 

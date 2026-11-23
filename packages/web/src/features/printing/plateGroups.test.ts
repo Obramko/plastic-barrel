@@ -40,8 +40,6 @@ const need = (name: string, partId: string, change = {}): PrinterPlates['needs']
   orderName: name,
   customerId: null,
   deadline: null,
-  batchId: `b-${name}`,
-  batchNumber: 1,
   spoolRefused: false,
   parts: [{ partId, name: partId, remaining: 8 }],
   ...change,
@@ -103,7 +101,7 @@ describe('sortChoices', () => {
     expect(sortChoices([middle, slicerLong], 'quickest')[0]).toBe(slicerLong);
   });
 
-  it('sorts by what a plate gives of the parts a batch lacks', () => {
+  it('sorts by what a plate gives of the parts an order lacks', () => {
     const lacking = need('Wands', 'clip');
     expect(sortChoices([handles, kit], 'covers', lacking)[0]).toBe(kit);
   });
@@ -112,7 +110,7 @@ describe('sortChoices', () => {
 describe('groupPlates', () => {
   const plates = [handles, kit, kitten];
 
-  it('lists batches first claim first, with the plates that give their parts', () => {
+  it('lists the orders oldest first, with the plates that give their parts', () => {
     const groups = groupPlates(
       'need',
       plates,
@@ -120,19 +118,19 @@ describe('groupPlates', () => {
       all,
     );
     expect(groups.map((group) => [group.key, group.choices.length])).toEqual([
-      ['b-Wands', 2],
-      ['b-Posts', 0],
+      ['o-Wands', 2],
+      ['o-Posts', 0],
     ]);
   });
 
-  it('hides a batch of another customer and one whose colour rules refuse the spool', () => {
+  it('hides an order of another customer and one whose colour rules refuse the spool', () => {
     const needs = [
       need('Wands', 'handle', { customerId: 'cafe' }),
       need('Mice', 'handle', { customerId: 'shelter' }),
       need('Posts', 'handle', { customerId: 'cafe', spoolRefused: true }),
     ];
     const groups = groupPlates('need', plates, needs, { ...all, customerId: 'cafe', spool: true });
-    expect(groups.map((group) => group.key)).toEqual(['b-Wands']);
+    expect(groups.map((group) => group.key)).toEqual(['o-Wands']);
   });
 
   it('puts a plate under each of its products, the rest under no product', () => {
@@ -158,10 +156,10 @@ describe('service plates in the groups', () => {
   const sweep = choice('Bed sweep', { service: true });
   const plates = [handles, sweep, kitten];
 
-  it('come in a group of their own after the batches', () => {
+  it('come in a group of their own after the orders', () => {
     const groups = groupPlates('need', plates, [need('Wands', 'handle')], all);
     expect(groups.map((group) => [group.key, group.service, group.choices])).toEqual([
-      ['b-Wands', false, [handles]],
+      ['o-Wands', false, [handles]],
       ['service', true, [sweep]],
     ]);
   });

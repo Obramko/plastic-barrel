@@ -1,7 +1,6 @@
 import {
   buildCatalogInput,
   type FarmRuntime,
-  type RunningWork,
   type RunVersion,
   runVersionsOf,
   type SchedulerOrder,
@@ -23,32 +22,27 @@ export interface CatalogInput {
 
 /**
  * Builds the scheduler's catalog input from the database, the farm's Spoolman and the printers'
- * active spools; running work comes from the print runs (`RunningWork`). `SchedulerInputs` reads
- * it for the whole input (M3 plan, Task 7.1).
+ * active spools. `SchedulerInputs` reads it for the whole input (M3 plan, Task 7.1).
  */
 export class CatalogInputSource {
   readonly #deps: {
     repository: CatalogInputRepository;
     spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
     farm: Pick<FarmRuntime, 'views'>;
-    running: RunningWork;
   };
 
   constructor(deps: {
     repository: CatalogInputRepository;
     spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
     farm: Pick<FarmRuntime, 'views'>;
-    running: RunningWork;
   }) {
     this.#deps = deps;
   }
 
   async build(): Promise<CatalogInput> {
     const filaments = await this.#deps.spoolman.filaments();
-    const snapshot = await this.#deps.repository.snapshot(filaments);
-    const open = snapshot.book.batches.filter((b) => b.state === 'open').map((b) => b.id);
-    const running = await this.#deps.running.forBatches(open);
-    const { plates, orders } = buildCatalogInput(snapshot, filaments, running);
+    const snapshot = await this.#deps.repository.snapshot();
+    const { plates, orders } = buildCatalogInput(snapshot, filaments);
     const active = new Set(
       this.#deps.farm
         .views()

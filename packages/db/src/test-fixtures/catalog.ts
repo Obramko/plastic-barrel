@@ -6,7 +6,6 @@ import { CustomerRepository } from '../customers.ts';
 import type { Database } from '../database.ts';
 import { GCODE_KIND } from '../files/gcode-kind.ts';
 import type { FileStore } from '../files/store.ts';
-import { OrderBookStore } from '../order-book-store.ts';
 import { OrderRepository } from '../orders.ts';
 import { PartRepository } from '../parts.ts';
 import { PlateFileRepository } from '../plate-files.ts';
@@ -191,8 +190,7 @@ export async function seedCatalog(
 
 /**
  * Seeds a development database with the catalog (`pnpm dev:seed`, plan R32) and two orders: 20 laser
- * mice in batches of 5 with grey or black PLA bodies and pink PLA ears, and 250 cat wands in batches
- * of 100. Refuses a database that already has plates, so it never mixes with real work.
+ * mice with grey or black PLA bodies and pink PLA ears, and 250 cat wands. Refuses a database that already has plates, so it never mixes with real work.
  */
 export async function seedDevelopment(
   db: Kysely<Database>,
@@ -206,18 +204,12 @@ export async function seedDevelopment(
     );
   }
   const seeded = await seedCatalog(db, files, options);
-  const orders = new OrderRepository(
-    db,
-    new OrderBookStore(db, { clock: options.clock ?? systemClock }),
-  );
-  const actor = { userId: null };
+  const orders = new OrderRepository(db, options.clock ?? systemClock);
   await orders.create(
     {
       name: 'Laser mice',
-      priority: 1,
       deadline: null,
       target: { kind: 'product', productId: seeded.products.mouse, kits: 20 },
-      batchSize: 5,
       parts: [
         {
           partId: seeded.parts.mouse,
@@ -241,18 +233,16 @@ export async function seedDevelopment(
         },
       ],
     },
-    actor,
+    null,
   );
   await orders.create(
     {
       name: 'Cat wands',
-      priority: 2,
       deadline: null,
       target: { kind: 'product', productId: seeded.products.wand, kits: 250 },
-      batchSize: 100,
       parts: [],
     },
-    actor,
+    null,
   );
   return seeded;
 }

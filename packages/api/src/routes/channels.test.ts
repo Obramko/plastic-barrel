@@ -97,7 +97,6 @@ describe('channel links', () => {
           'printers.view',
           'queues.view',
           'rejects.view',
-          'stock.view',
         ],
       }),
     ]);

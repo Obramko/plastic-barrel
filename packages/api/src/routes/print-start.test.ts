@@ -21,7 +21,6 @@ function send(method: 'GET' | 'POST' | 'PUT', url: string, session: string, payl
 const start = (printerId: string, session: string, change: Record<string, unknown> = {}) =>
   send('POST', `/api/printers/${printerId}/print`, session, {
     versionId: plate.versionId,
-    allocation: [],
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -56,7 +55,7 @@ const oneOff = (
 /** A plate whose one object reaches `x` millimetres along the bed. */
 async function plateReaching(name: string, x: number): Promise<SchedulerPlate> {
   const reaching = await farm.plateOf(name);
-  await farm.t.bookStore.database.transaction().execute(async (trx) => {
+  await farm.t.database.db.transaction().execute(async (trx) => {
     await farm.t.plateFiles.setObjects(trx, reaching.versionId, [
       {
         name: 'Wand handle',
@@ -133,7 +132,7 @@ describe('start routes', () => {
       Readable.from([fixture('orca-wand-handles-one-slot.gcode')]),
       GCODE_KIND,
     );
-    await farm.t.bookStore.database.transaction().execute(async (trx) => {
+    await farm.t.database.db.transaction().execute(async (trx) => {
       await farm.t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
     });
     const answer = await send('GET', `/api/printers/${id}/plates`, operator);
@@ -145,7 +144,7 @@ describe('start routes', () => {
     );
   });
 
-  it('a start preview proposes lines and shows no refusal on a free printer', async () => {
+  it('a start preview shows no refusal on a free printer', async () => {
     const { id } = await farm.addPrinter('Preview');
     const answer = await send(
       'GET',
@@ -154,7 +153,6 @@ describe('start routes', () => {
     );
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({
-      allocation: [{ orderId: null, batchId: null, partId: farm.handle, count: 4 }],
       warnings: [],
       block: null,
       power: null,
@@ -208,7 +206,6 @@ describe('start routes', () => {
       operator,
     );
     expect(answer.json()).toMatchObject({
-      allocation: [],
       file: { sizeBytes: 8, note: { fileNozzleMm: 0.4, profileNozzleMm: 0.4, matches: true } },
     });
   });
@@ -251,8 +248,6 @@ describe('start routes', () => {
       );
       expect(answer.statusCode).toBe(200);
       expect(answer.json()).toMatchObject({
-        allocation: [],
-        batches: [],
         tools: [],
         refusals: [],
         hurdles: [],
@@ -748,15 +743,13 @@ describe('what the print dialog shows', () => {
     );
   });
 
-  it('lists the open batches that need parts, first claim first', async () => {
+  it('lists the active orders that need parts, the oldest first', async () => {
     const { id } = await farm.addPrinter('Needs');
     const order = (
       await send('POST', '/api/orders', admin, {
         name: 'Cat wands',
-        priority: 1,
         deadline: '2026-11-12T10:00:00.000Z',
         target: { kind: 'part', partId: farm.handle, count: 4 },
-        batchSize: 4,
         parts: [],
       })
     ).json();
@@ -766,8 +759,6 @@ describe('what the print dialog shows', () => {
       orderName: 'Cat wands',
       customerId: null,
       deadline: '2026-11-12T10:00:00.000Z',
-      batchId: order.batches[0].id,
-      batchNumber: 1,
       spoolRefused: false,
       parts: [{ partId: farm.handle, name: 'Wand handle', remaining: 4 }],
     });
@@ -826,29 +817,6 @@ describe('printers that can print a plate', () => {
     );
     expect(ready).toBeLessThan(body.printers.indexOf(listed));
     await farm.t.farm.clearNeedsCheck([needy.id], { userId: null, via: 'web' });
-  });
-
-  it('the start preview from an order puts that order first', async () => {
-    const order = (name: string) =>
-      farm.t.orders.create(
-        {
-          name,
-          priority: 1,
-          deadline: null,
-          target: { kind: 'part', partId: farm.handle, count: 4 },
-          batchSize: 4,
-          parts: [],
-        },
-        { userId: null },
-      );
-    await order('Older cat wands');
-    const later = await order('Later cat wands');
-    const { id } = await farm.addPrinter('Whiskers');
-    const url = `/api/printers/${id}/start-preview?versionId=${plate.versionId}`;
-    const first = (await send('GET', `${url}&orderId=${later.order.id}`, operator)).json();
-    expect(first.allocation[0].orderId).toBe(later.order.id);
-    const plain = (await send('GET', url, operator)).json();
-    expect(plain.allocation[0].orderId).not.toBe(later.order.id);
   });
 
   it('an unknown plate is a 404', async () => {

@@ -234,15 +234,15 @@ function FileRow({
   const texts: Record<ServiceAction, { title: string; what: string }> = {
     cleared: {
       title: t`Cleared`,
-      what: t`Clears the plate. The parts land; rejects already known, such as excluded objects, stay rejected.`,
+      what: t`Clears the plate. Rejects already known, such as excluded objects, stay rejected.`,
     },
     cleared_all_rejected: {
       title: t`Cleared, all rejected`,
-      what: t`Clears the plate. No part lands, and the batch asks for them again.`,
+      what: t`Clears the plate with every part rejected.`,
     },
     cleared_some_rejected: {
       title: t`Cleared, some rejected`,
-      what: t`Clears the plate. The run needs details: its parts wait until someone enters the numbers.`,
+      what: t`Clears the plate. The run needs details: it waits until someone enters the numbers.`,
     },
     cleared_repeat: {
       title: t`Cleared, repeat`,

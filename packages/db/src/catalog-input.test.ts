@@ -10,19 +10,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogInputRepository } from './catalog-input.ts';
 import { ColourRepository } from './colours.ts';
 import { GCODE_KIND } from './files/gcode-kind.ts';
-import { OrderBookStore } from './order-book-store.ts';
 import { OrderRepository } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { PlateFileRepository } from './plate-files.ts';
 import { PlateRepository } from './plates.ts';
-import { SettingsRepository } from './settings.ts';
-import { StockRepository } from './stock.ts';
 import {
   createTestDatabase,
   createTestFiles,
   type SeededCatalog,
   seedCatalog,
-  seedRun,
   type TestDatabase,
   type TestFiles,
 } from './test-db.ts';
@@ -34,12 +30,10 @@ let catalog: CatalogInputRepository;
 let orders: OrderRepository;
 let plates: PlateRepository;
 let parts: PartRepository;
-let stock: StockRepository;
 let bodyPart: string;
 let bodyRole: string;
 let bodiesPlate: string;
 const clock = new FakeClock(new Date('2026-11-04T10:00:00Z'));
-const actor = { userId: null };
 
 const filament = (id: string, material: string, colourHex: string): SpoolmanFilament => ({
   id,
@@ -74,10 +68,8 @@ beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
   seeded = await seedCatalog(test.db, storage.files);
-  const store = new OrderBookStore(test.db, { clock, filaments: async () => FILAMENTS });
   catalog = new CatalogInputRepository(test.db, storage.files);
-  orders = new OrderRepository(test.db, store);
-  stock = new StockRepository(test.db, store);
+  orders = new OrderRepository(test.db, clock);
   plates = new PlateRepository(test.db);
   parts = new PartRepository(test.db, storage.files);
   const colours = new ColourRepository(test.db);
@@ -111,7 +103,7 @@ afterAll(async () => {
 });
 
 const build = async (filaments: SpoolmanFilament[] | null = FILAMENTS) =>
-  buildCatalogInput(await catalog.snapshot(filaments), filaments, new Map());
+  buildCatalogInput(await catalog.snapshot(), filaments);
 
 describe('the scheduler’s catalog input', () => {
   let mice: string;
@@ -122,10 +114,8 @@ describe('the scheduler’s catalog input', () => {
       await orders.create(
         {
           name: 'Laser mice',
-          priority: 1,
           deadline: null,
           target: { kind: 'product', productId: seeded.products.mouse, kits: 5 },
-          batchSize: 5,
           parts: [
             {
               partId: seeded.parts.mouse,
@@ -149,9 +139,9 @@ describe('the scheduler’s catalog input', () => {
             },
           ],
         },
-        actor,
+        null,
       )
-    ).order.id;
+    ).id;
     const input = await build();
     const order = input.orders.find((o) => o.id === mice);
     expect(order?.demand).toEqual([
@@ -249,10 +239,8 @@ describe('the scheduler’s catalog input', () => {
       await orders.create(
         {
           name: 'Mouse bodies',
-          priority: 1,
           deadline: null,
           target: { kind: 'part', partId: bodyPart, count: 8 },
-          batchSize: 8,
           parts: [
             {
               partId: bodyPart,
@@ -269,9 +257,9 @@ describe('the scheduler’s catalog input', () => {
             },
           ],
         },
-        actor,
+        null,
       )
-    ).order.id;
+    ).id;
     expect((await build()).orders.find((o) => o.id === bodies)?.demand[0]?.count).toBe(8);
   });
 
@@ -280,10 +268,8 @@ describe('the scheduler’s catalog input', () => {
       await orders.create(
         {
           name: 'Hex bodies',
-          priority: 1,
           deadline: null,
           target: { kind: 'part', partId: bodyPart, count: 2 },
-          batchSize: 2,
           parts: [
             {
               partId: bodyPart,
@@ -300,40 +286,25 @@ describe('the scheduler’s catalog input', () => {
             },
           ],
         },
-        actor,
+        null,
       )
-    ).order.id;
+    ).id;
     const known = (await build()).orders.find((o) => o.id === hex);
     expect(known?.demand[0]?.roles[0]?.accepts).toEqual([['f-black']]);
     const unknown = (await build(null)).orders.find((o) => o.id === hex);
     expect(unknown?.demand[0]?.roles[0]?.accepts).toEqual([[]]);
-    await orders.cancel(hex, actor);
+    await orders.cancel(hex);
   });
 
   it('a paused order gives no demand', async () => {
-    await orders.setPaused(bodies, true, actor);
+    await orders.setPaused(bodies, true);
     expect((await build()).orders.map((o: SchedulerOrder) => o.id)).not.toContain(bodies);
-    await orders.setPaused(bodies, false, actor);
+    await orders.setPaused(bodies, false);
   });
 
-  it('with stock off the demand counts no free stock', async () => {
-    const settings = new SettingsRepository(test.db);
-    await settings.setFarm({ stockFeature: 'off' }, clock.now());
-    await seedRun(test.db, '88888888-8888-4888-8888-888888888888');
-    await stock.recordGoodParts(
-      {
-        runId: '88888888-8888-4888-8888-888888888888',
-        lines: [{ orderId: null, batchId: null, partId: bodyPart, count: 3 }],
-        filaments: { [bodyPart]: { [bodyRole]: { kind: 'filaments', filamentIds: ['f-black'] } } },
-      },
-      actor,
-    );
-    const off = (await build()).orders.find((o) => o.id === bodies);
-    expect(off?.demand[0]?.count).toBe(8);
-    await settings.setFarm({ stockFeature: 'on' }, clock.now());
-    await orders.update(bodies, {}, actor);
-    const on = (await build()).orders.find((o) => o.id === bodies);
-    expect(on?.demand[0]?.count).toBe(5);
+  it('the parts an order made come off its demand', async () => {
+    await orders.update(bodies, { made: { [bodyPart]: 3 } });
+    expect((await build()).orders.find((o) => o.id === bodies)?.demand[0]?.count).toBe(5);
   });
 
   it('spare spools are the spools no printer has active', () => {

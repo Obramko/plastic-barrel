@@ -15,8 +15,8 @@ export function usePartNames(run: Pick<PrintRun, 'allocation'>): (partId: string
 }
 
 /**
- * The parts a run lands, with how many of each: the sum of its allocation lines, or its yields for a
- * print started from the printer, which land as free stock; none for a run with no plate version.
+ * The parts a run made, with how many of each: the sum of its allocation lines, or its yields for a
+ * print started from the printer; none for a run with no plate version.
  * The server checks rejects against exactly this (`reject_above_yield`).
  */
 export function landedParts(

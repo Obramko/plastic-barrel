@@ -65,17 +65,17 @@ function rowColumns(onPrinter: boolean, repeat: boolean, buttons: boolean): stri
 }
 
 /**
- * One run in a list. `batchId` keeps to what the run gives that batch; `showPrinter` names the
+ * One run in a list. `orderId` keeps to what the run gives that order; `showPrinter` names the
  * printer; `onPrinter` is a printer's History tab, with the plate's picture and Repeat.
  */
 function RunRow({
   run,
-  batchId,
+  orderId,
   showPrinter,
   onPrinter,
 }: {
   run: PrintRun;
-  batchId?: string;
+  orderId?: string;
   showPrinter: boolean;
   onPrinter: boolean;
 }) {
@@ -98,8 +98,8 @@ function RunRow({
   const when = runTime(run);
   const who = run.startedByName;
   const printerName = run.printerName;
-  const lines = run.allocation.filter((line) => batchId === undefined || line.batchId === batchId);
-  // What the run rejected, in the parts it landed: the numbers a person with no permission reads.
+  const lines = run.allocation.filter((line) => orderId === undefined || line.orderId === orderId);
+  // What the run rejected, in the parts it made: the numbers a person with no permission reads.
   const rejected = Object.entries(run.rejects).filter(([, count]) => count > 0);
   const what =
     run.plate === null ? t`${title}, no plate` : t`${plateName}, version ${versionNumber}`;
@@ -136,7 +136,7 @@ function RunRow({
       </span>
       <span className={`flex min-w-0 flex-col text-muted text-sm ${places.lines}`}>
         {lines.map((line) => (
-          <span key={`${line.partId}-${line.batchId}`}>{lineText(line)}</span>
+          <span key={`${line.partId}-${line.orderId}`}>{lineText(line)}</span>
         ))}
         {run.allocation.length === 0 && run.plate === null && (
           <span>
@@ -222,12 +222,12 @@ function RunRow({
 
 function RunRows({
   runs,
-  batchId,
+  orderId,
   showPrinter = false,
   onPrinter = false,
 }: {
   runs: PrintRun[];
-  batchId?: string;
+  orderId?: string;
   showPrinter?: boolean;
   onPrinter?: boolean;
 }) {
@@ -239,7 +239,7 @@ function RunRows({
           run={run}
           showPrinter={showPrinter}
           onPrinter={onPrinter}
-          {...(batchId === undefined ? {} : { batchId })}
+          {...(orderId === undefined ? {} : { orderId })}
         />
       ))}
     </ul>
@@ -260,36 +260,32 @@ export function RunHistory({ printerId }: { printerId: string }) {
 }
 
 /**
- * The prints of a batch on an order's page (screen M14): open while the batch still needs parts,
- * folded into one line once it does not.
+ * The prints of an order on its page (screen M14): the runs whose lines name it, open while the
+ * order is live, folded into one line once it is not.
  */
-export function BatchRuns({ batchId, folded }: { batchId: string; folded: boolean }) {
+export function OrderRuns({ orderId, folded }: { orderId: string; folded: boolean }) {
   const { t } = useLingui();
   const api = useApi();
-  const runs = useQuery(runsQuery(api, { batchId })).data ?? [];
+  const runs = useQuery(runsQuery(api, { orderId })).data ?? [];
   const [open, setOpen] = useState(!folded);
   if (runs.length === 0) return null;
   const count = runs.length;
-  if (!open) {
-    return (
-      <Button variant="quiet" className="self-start" onPress={() => setOpen(true)}>
-        <ChevronRight size={16} aria-hidden="true" />
-        {t({
-          message: plural(count, {
-            one: '# print for this batch',
-            other: '# prints for this batch',
-          }),
-        })}
-      </Button>
-    );
-  }
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <h4 className="m-0 font-semibold text-body">
-        <Trans>Prints for this batch</Trans>
-      </h4>
-      <RunRows runs={runs} batchId={batchId} showPrinter />
-    </div>
+    <Section title={t`Prints`}>
+      {open ? (
+        <RunRows runs={runs} orderId={orderId} showPrinter />
+      ) : (
+        <Button variant="quiet" className="self-start" onPress={() => setOpen(true)}>
+          <ChevronRight size={16} aria-hidden="true" />
+          {t({
+            message: plural(count, {
+              one: '# print for this order',
+              other: '# prints for this order',
+            }),
+          })}
+        </Button>
+      )}
+    </Section>
   );
 }
 

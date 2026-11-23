@@ -159,7 +159,7 @@ export function PartColoursEditor({ part, manage, onChange }: PartColoursEditorP
           });
           if (data === undefined) {
             return (error as { code?: string } | undefined)?.code === 'part_in_use'
-              ? t`Stock, an order or a plate version uses this colour, so it stays.`
+              ? t`An order or a plate version uses this colour, so it stays.`
               : errorMessage(error);
           }
           onChange(data);
@@ -168,8 +168,8 @@ export function PartColoursEditor({ part, manage, onChange }: PartColoursEditorP
       >
         {target?.kind === 'remove' && (
           <Trans>
-            The part loses the colour “{removedName}”. A colour that stock, an order or a plate
-            version uses cannot be removed.
+            The part loses the colour “{removedName}”. A colour that an order or a plate version
+            uses cannot be removed.
           </Trans>
         )}
       </ConfirmDialog>
@@ -271,7 +271,7 @@ function SecondColourDialog({
         </div>
         <p className="m-0 text-meta text-muted">
           <Trans>
-            Stock, orders and plate versions of this part keep working: the existing colour keeps
+            Orders and plate versions of this part keep working: the existing colour keeps
             everything it had.
           </Trans>
         </p>

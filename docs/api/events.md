@@ -34,9 +34,8 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit`; it follows a printer update, a presence change or a settings change that alters the plan, the client's note (`yours`) or the near misses |
 | `visits` | principals with `printers.view` | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast` |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, its health or the reason for it changed |
-| `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed or cancelled, a batch of it opened, completed, reopened or closed, or a batch of it took or released stock |
+| `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed, cancelled or finished, or a person corrected the parts it made |
 | `queue_changed` | every principal | `queueId`: the queue was created, renamed, given another parts order or customer, moved in the priority order, removed, or the printers that serve it changed; the client reads `GET /api/queues` again. Removing or reordering queues sends one for every queue it touched; removing a queue also sends `order_changed` for each order it moved |
-| `stock_changed` | every principal | `partId`: a lot of the part was made, moved or corrected |
 | `upload_changed` | principals with `files.confirm` | `waiting`: how many uploads wait for a person now; the client reads `GET /api/uploads?state=waiting` again |
 | `distribution_changed` | every principal | `plateId`; a distribution of the plate moved on, and the client reads `GET /api/plates/:id/printers-with-files`. With `printerId` and `upload` (`sentBytes`, `totalBytes`) it only says how far a file got through that printer, at most twice a second per printer. |
 | `import_changed` | principals with `files.upload` | No fields; a file from a printer got further or ended, and the client reads `GET /api/imports`. |

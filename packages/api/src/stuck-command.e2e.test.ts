@@ -36,7 +36,7 @@ const sent = (sim: MoonrakerSim, method: string) =>
 async function printing(printerId: string, sim: MoonrakerSim): Promise<string> {
   const runId = await farm.t.printStarts.start({
     printerId,
-    target: { kind: 'version', versionId: plate.versionId, lines: [] },
+    target: { kind: 'version', versionId: plate.versionId },
     slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
     by: whiskers,
     overrideBlock: false,

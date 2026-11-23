@@ -36,7 +36,6 @@ const choice = {
   onPrinter: false,
 };
 const preview = {
-  allocation: [],
   spool: null,
   warnings: [],
   runout: [],
@@ -45,7 +44,6 @@ const preview = {
   hurdles: [],
   refusals: [],
   bedOverrun: null,
-  batches: [],
   names: { parts: {}, profiles: {} },
 };
 

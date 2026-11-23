@@ -1,27 +1,15 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import { callSafely, type FarmHooks, type OrderPart } from '@plastic-barrel/core';
 import {
-  BookRuleError,
-  type Clock,
-  type FarmHooks,
-  have,
-  type OrderBook,
-  type OrderPart,
-  type RunningWork,
-  remaining,
-} from '@plastic-barrel/core';
-import type {
-  OrderBookStore,
-  OrderRepository,
-  OrderWithBatches,
-  SettingsRepository,
-  Touched,
+  type OrderRepository,
+  OrderRuleError,
+  type OrderWithNeeds,
+  type SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
-import { fail } from '../errors.ts';
-import { announceTouched } from '../order-events.ts';
+import { type ErrorCode, fail } from '../errors.ts';
 import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
-import { sendBookRuleError } from './book-rules.ts';
 
 const Margin = Type.Union([
   Type.Object({
@@ -74,12 +62,9 @@ const Target = Type.Union([
 const OrderSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String(),
-  queueId: Type.String({ format: 'uuid' }),
-  priority: Type.Integer(),
   deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
   customerId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
   target: Target,
-  batchSize: Type.Integer(),
   state: Type.Union([
     Type.Literal('active'),
     Type.Literal('paused'),
@@ -102,29 +87,18 @@ const OrderSchema = Type.Object({
     }),
   ),
   createdAt: Type.String({ format: 'date-time' }),
-  batches: Type.Array(
+  needs: Type.Array(
     Type.Object({
-      id: Type.String({ format: 'uuid' }),
-      number: Type.Integer(),
-      quantity: Type.Integer(),
-      state: Type.Union([Type.Literal('open'), Type.Literal('complete'), Type.Literal('closed')]),
-      parts: Type.Array(
-        Type.Object({
-          partId: Type.String({ format: 'uuid' }),
-          required: Type.Integer(),
-          margin: Type.Integer({ description: 'The spare parts printed on top.' }),
-          have: Type.Integer({ description: 'Good parts the batch holds.' }),
-          running: Type.Integer({ description: 'Parts running prints will deliver to it.' }),
-          remaining: Type.Integer({
-            description: 'max(0, required + margin − have − running) while open.',
-          }),
-        }),
-      ),
+      partId: Type.String({ format: 'uuid' }),
+      required: Type.Integer({ description: 'The kits times the BOM quantity, or the count.' }),
+      margin: Type.Integer({ description: 'The spare parts on top, over the whole order.' }),
+      made: Type.Integer({ description: 'Good parts made so far.' }),
+      left: Type.Integer({ description: 'max(0, required + margin − made).' }),
     }),
+    { description: 'What the order needs of each part and how much of it is made, in BOM order.' },
   ),
   demand: Type.Record(Type.String(), Type.Integer(), {
-    description:
-      'Parts still to print per part: the sum of remaining over the open batches; empty unless active.',
+    description: 'Parts still to make per part: `left` of each part; empty unless active.',
   }),
 });
 
@@ -183,92 +157,69 @@ export interface OrderRouteDeps {
   orders: OrderRepository;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
-  running: RunningWork;
-  bookStore: OrderBookStore;
-  clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
 }
 
+/** The status and code of an order change the rules refused. */
+function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply {
+  const answer = (status: number, code: ErrorCode) =>
+    reply.code(status).send(fail(code, error.message));
+  switch (error.code) {
+    case 'not_found':
+      return answer(404, 'order_not_found');
+    case 'not_active':
+      return answer(409, 'order_not_active');
+    case 'archived':
+      return answer(400, 'archived_target');
+    case 'invalid_rule':
+      return answer(400, 'invalid_rule');
+  }
+}
+
+/** An order as the API answers it. */
+function orderOut(order: OrderWithNeeds) {
+  return {
+    id: order.id,
+    name: order.name,
+    deadline: order.deadline?.toISOString() ?? null,
+    customerId: order.customerId,
+    target: order.target,
+    state: order.state,
+    parts: order.parts,
+    createdAt: order.createdAt.toISOString(),
+    needs: order.needs,
+    demand:
+      order.state === 'active'
+        ? Object.fromEntries(
+            order.needs.filter((need) => need.left > 0).map((need) => [need.partId, need.left]),
+          )
+        : {},
+  };
+}
+
 /**
- * Orders and their batches (M2a spec 2.6, 2.7, 3.5, 3.6). Everyone signed in reads them;
- * `orders.manage` creates, changes, pauses, resumes and cancels them and sets their own settings;
- * `batches.close` closes a batch.
+ * Orders (M2a spec 2.6, scheduler rethink spec 9). Everyone with `orders.view` reads them;
+ * `orders.manage` creates, changes, pauses, resumes and cancels them, corrects the parts they made
+ * and sets their own settings.
  */
 export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['orders'];
   const manage = { permission: 'orders.manage' } as const;
 
-  async function view(order: OrderWithBatches) {
-    const book = await deps.bookStore.read();
-    const running = await deps.running.forBatches(order.batches.map((b) => b.id));
-    return orderOut(order, book, running);
+  async function changed(order: OrderWithNeeds) {
+    await callSafely(deps.hooks.orderChanged, { orderId: order.id }, deps.onHookError);
+    return orderOut(order);
   }
 
-  function orderOut(
-    order: OrderWithBatches,
-    book: OrderBook,
-    running: Map<string, Record<string, number>>,
-  ) {
-    const demand: Record<string, number> = {};
-    const batches = order.batches.map((batch) => ({
-      id: batch.id,
-      number: batch.number,
-      quantity: batch.quantity,
-      state: batch.state,
-      parts: batch.parts.map((part) => {
-        const left = remaining(book, running, batch.id, part.partId);
-        if (order.state === 'active') demand[part.partId] = (demand[part.partId] ?? 0) + left;
-        return {
-          partId: part.partId,
-          required: part.required,
-          margin: part.margin,
-          have: have(book, batch.id, part.partId),
-          running: running.get(batch.id)?.[part.partId] ?? 0,
-          remaining: left,
-        };
-      }),
-    }));
-    return {
-      id: order.id,
-      name: order.name,
-      queueId: order.queueId,
-      priority: order.priority,
-      deadline: order.deadline?.toISOString() ?? null,
-      customerId: order.customerId,
-      target: order.target,
-      batchSize: order.batchSize,
-      state: order.state,
-      parts: order.parts,
-      createdAt: order.createdAt.toISOString(),
-      batches,
-      demand,
-    };
-  }
-
-  async function finish(reply: FastifyReply, id: string, touched: Touched) {
-    await announceTouched(deps.hooks, touched, deps.onHookError);
-    const order = await deps.orders.get(id);
-    if (order === null) return reply.code(404).send(fail('order_not_found', 'No such order'));
-    return view(order);
-  }
-
-  async function guarded<T>(
-    reply: FastifyReply,
-    notFound: 'order_not_found' | 'batch_not_found',
-    work: () => Promise<T>,
-  ) {
+  async function guarded<T>(reply: FastifyReply, work: () => Promise<T>) {
     try {
       return await work();
     } catch (error) {
-      if (error instanceof BookRuleError) return sendBookRuleError(reply, error, notFound);
+      if (error instanceof OrderRuleError) return sendRuleError(reply, error);
       throw error;
     }
   }
-
-  const actorOf = (request: { principal: { userId: string } | null }) => ({
-    userId: request.principal?.userId ?? null,
-  });
 
   api.get(
     '/api/orders',
@@ -277,7 +228,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Orders, oldest first, with their batches and demand; `state` keeps one state.',
+          'Orders, oldest first, with what they need and have made; `state` keeps one state.',
         querystring: Type.Object({
           state: Type.Optional(
             Type.Union([
@@ -295,11 +246,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const orders = await deps.orders.list(
         request.query.state === undefined ? {} : { state: request.query.state },
       );
-      const book = await deps.bookStore.read();
-      const running = await deps.running.forBatches(
-        orders.flatMap((order) => order.batches.map((b) => b.id)),
-      );
-      return orders.map((order) => orderOut(order, book, running));
+      return orders.map(orderOut);
     },
   );
 
@@ -310,15 +257,12 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          "Creates an order and opens its first batch, which takes matching free stock (M2a spec 3.2, 3.3). It takes its product's customer unless `customerId` is sent; an archived product or part answers 400 `archived_target`. Each colour rule needs its materials (400 `materials_required`).",
+          "Creates an active order. It takes its product's customer unless `customerId` is sent; an archived product or part answers 400 `archived_target`. Each colour rule needs its materials (400 `materials_required`).",
         body: Type.Object({
           name: DisplayName,
-          queueId: Type.Optional(Type.String({ format: 'uuid' })),
-          priority: Type.Integer({ minimum: 1, maximum: 1000 }),
           deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
           customerId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])),
           target: Target,
-          batchSize: Type.Integer({ minimum: 1, maximum: 1_000_000 }),
           parts: Type.Array(PartSchema, { maxItems: 200 }),
         }),
         response: { 201: OrderSchema, 400: ErrorBody, 404: ErrorBody },
@@ -328,22 +272,18 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const parts = partsIn(request.body.parts);
       if (parts === null) return reply.code(400).send(MATERIALS_REQUIRED);
       const body = request.body;
-      return guarded(reply, 'order_not_found', async () => {
-        const { order, touched } = await deps.orders.create(
+      return guarded(reply, async () => {
+        const order = await deps.orders.create(
           {
             name: body.name,
-            ...(body.queueId === undefined ? {} : { queueId: body.queueId }),
-            priority: body.priority,
             deadline: body.deadline === null ? null : new Date(body.deadline),
             ...(body.customerId === undefined ? {} : { customerId: body.customerId }),
             target: body.target,
-            batchSize: body.batchSize,
             parts,
           },
-          actorOf(request),
+          request.principal?.userId ?? null,
         );
-        await announceTouched(deps.hooks, touched, deps.onHookError);
-        return reply.code(201).send(await view(order));
+        return reply.code(201).send(await changed(order));
       });
     },
   );
@@ -354,8 +294,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       config: { permission: 'orders.view' },
       schema: {
         tags,
-        description:
-          'An order with its batches: per part required, margin, have, running and remaining; and its demand.',
+        description: 'An order with what it needs of each part and how much of it is made.',
         params: IdParams,
         response: { 200: OrderSchema, 404: ErrorBody },
       },
@@ -363,7 +302,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
     async (request, reply) => {
       const order = await deps.orders.get(request.params.id);
       if (order === null) return reply.code(404).send(fail('order_not_found', 'No such order'));
-      return view(order);
+      return orderOut(order);
     },
   );
 
@@ -374,49 +313,45 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Changes an order (M2a spec 3.6); fields left out stay. `parts` replaces the margins and colour rules and releases held stock that stops matching. The quantity cannot go below the closed batches (409 `below_closed`); a new batch size applies to batches not opened yet.',
+          'Changes an order; fields left out stay. `parts` replaces the margins and colour rules. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
-          priority: Type.Optional(Type.Integer({ minimum: 1, maximum: 1000 })),
           deadline: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
-          queueId: Type.Optional(Type.String({ format: 'uuid' })),
           customerId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])),
           quantity: Type.Optional(Type.Integer({ minimum: 1, maximum: 1_000_000 })),
-          batchSize: Type.Optional(Type.Integer({ minimum: 1, maximum: 1_000_000 })),
           parts: Type.Optional(Type.Array(PartSchema, { maxItems: 200 })),
+          made: Type.Optional(
+            Type.Record(
+              Type.String({ format: 'uuid' }),
+              Type.Integer({ minimum: 0, maximum: 10_000_000 }),
+            ),
+          ),
         }),
-        response: { 200: OrderSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+        response: { 200: OrderSchema, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
       const { parts: rawParts, deadline, ...rest } = request.body;
       const parts = rawParts === undefined ? undefined : partsIn(rawParts);
       if (parts === null) return reply.code(400).send(MATERIALS_REQUIRED);
-      return guarded(reply, 'order_not_found', async () => {
-        const touched = await deps.orders.update(
-          request.params.id,
-          {
-            ...rest,
-            ...(deadline === undefined
-              ? {}
-              : { deadline: deadline === null ? null : new Date(deadline) }),
-            ...(parts === undefined ? {} : { parts }),
-          },
-          actorOf(request),
-        );
-        return finish(reply, request.params.id, touched);
+      return guarded(reply, async () => {
+        const order = await deps.orders.update(request.params.id, {
+          ...rest,
+          ...(deadline === undefined
+            ? {}
+            : { deadline: deadline === null ? null : new Date(deadline) }),
+          ...(parts === undefined ? {} : { parts }),
+        });
+        return changed(order);
       });
     },
   );
 
   for (const [action, description] of [
-    ['pause', 'Pauses an active order: it keeps its batches and stock and asks for nothing.'],
+    ['pause', 'Pauses an active order: it keeps what it made and asks for nothing.'],
     ['resume', 'Resumes a paused order.'],
-    [
-      'cancel',
-      'Cancels an order: the lots of its open and complete batches go back to free stock; running prints are not stopped.',
-    ],
+    ['cancel', 'Cancels an active or paused order; running prints are not stopped.'],
   ] as const) {
     api.post(
       `/api/orders/:id/${action}`,
@@ -430,13 +365,12 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
         },
       },
       async (request, reply) =>
-        guarded(reply, 'order_not_found', async () => {
-          const actor = actorOf(request);
-          const touched =
+        guarded(reply, async () => {
+          const order =
             action === 'cancel'
-              ? await deps.orders.cancel(request.params.id, actor)
-              : await deps.orders.setPaused(request.params.id, action === 'pause', actor);
-          return finish(reply, request.params.id, touched);
+              ? await deps.orders.cancel(request.params.id)
+              : await deps.orders.setPaused(request.params.id, action === 'pause');
+          return changed(order);
         }),
     );
   }
@@ -467,61 +401,17 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       config: manage,
       schema: {
         tags,
-        description:
-          "Sets the order's own values; null clears one so the farm's applies. Held lots the new values refuse, such as under a tighter `colourMatchDeltaE`, go back to free stock.",
+        description: "Sets the order's own values; null clears one so the farm's applies.",
         params: IdParams,
         body: OrderSettings,
         response: { 200: OrderSettings, 404: ErrorBody },
       },
     },
-    async (request, reply) => {
-      if ((await deps.orders.get(request.params.id)) === null) {
-        return reply.code(404).send(fail('order_not_found', 'No such order'));
-      }
-      const touched = await deps.orders.setSettings(
-        request.params.id,
-        request.body,
-        actorOf(request),
-      );
-      await announceTouched(deps.hooks, touched, deps.onHookError);
-      return orderSettingsOf(await deps.settingsRepository.overrides('order', request.params.id));
-    },
-  );
-
-  api.post(
-    '/api/batches/:id/close',
-    {
-      config: { permission: 'batches.close' },
-      schema: {
-        tags,
-        description:
-          "Closes a batch (M2a spec 3.5): the required parts are boxed from the oldest lots; each part's extras go `stock` (the default, from the newest lots) or `box`. A batch that is still open closes with what it has. With stock off `extras` is ignored and the extras are not counted.",
-        params: IdParams,
-        body: Type.Object({
-          extras: Type.Optional(
-            Type.Record(
-              Type.String({ format: 'uuid' }),
-              Type.Union([Type.Literal('box'), Type.Literal('stock')]),
-            ),
-          ),
-        }),
-        response: { 200: OrderSchema, 404: ErrorBody, 409: ErrorBody },
-      },
-      preValidation: async (request) => {
-        request.body ??= {};
-      },
-    },
     async (request, reply) =>
-      guarded(reply, 'batch_not_found', async () => {
-        const touched = await deps.orders.closeBatch(
-          request.params.id,
-          request.body.extras ?? {},
-          actorOf(request),
-        );
-        const orderId = touched.orderIds[0];
-        if (orderId === undefined)
-          return reply.code(404).send(fail('batch_not_found', 'No such batch'));
-        return finish(reply, orderId, touched);
+      guarded(reply, async () => {
+        await deps.orders.setSettings(request.params.id, request.body);
+        await callSafely(deps.hooks.orderChanged, { orderId: request.params.id }, deps.onHookError);
+        return orderSettingsOf(await deps.settingsRepository.overrides('order', request.params.id));
       }),
   );
 }

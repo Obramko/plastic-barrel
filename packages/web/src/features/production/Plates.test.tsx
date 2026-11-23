@@ -210,9 +210,9 @@ function serve(
     ...(options.sweep === true ? [sweepPlate()] : []),
   ];
   const settings = {
-    farm: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
+    farm: { language: 'en', timeZone: 'UTC' },
     mine: {},
-    effective: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
+    effective: { language: 'en', timeZone: 'UTC' },
   };
   let links = [
     {

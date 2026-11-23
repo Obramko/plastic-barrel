@@ -63,8 +63,6 @@ function sendQueueRuleError(
       return reply.code(missing.status).send(fail(missing.code, error.message));
     case 'last_queue':
       return reply.code(409).send(fail('last_queue', error.message));
-    case 'same_queue':
-      return reply.code(409).send(fail('same_queue', error.message));
     case 'order_mismatch':
       return reply.code(400).send(fail('order_mismatch', error.message));
   }
@@ -216,37 +214,23 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'Removes a queue after moving all its orders, finished ones too, to the queue `moveTo`. The ' +
-          'queue’s printers stop serving it and the priorities close the gap. 409 `last_queue` for the ' +
-          'only queue, 409 `same_queue` when `moveTo` is the queue itself, 400 `unknown_queue` when ' +
-          '`moveTo` does not exist. The moved orders raise `order_changed`.',
+          'Removes a queue: its printers stop serving it and the priorities close the gap. ' +
+          '409 `last_queue` for the only queue.',
         params: IdParams,
-        querystring: Type.Object({ moveTo: Id }),
         response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const { id } = request.params;
-      const { moveTo } = request.query;
       const before = await deps.queues.list();
       if (!before.some((queue) => queue.id === id)) return reply.code(404).send(NotFound);
       try {
-        const moved = await deps.queues.remove(id, moveTo);
+        await deps.queues.remove(id);
         await announce(before.map((queue) => queue.id));
-        for (const orderId of moved) {
-          await callSafely(deps.hooks.orderChanged, { orderId }, deps.onHookError);
-        }
         return reply.code(204).send(null);
       } catch (error) {
         if (error instanceof QueueRuleError) {
-          const gone = !(await exists(id));
-          return sendQueueRuleError(
-            reply,
-            error,
-            gone
-              ? { status: 404, code: 'queue_not_found' }
-              : { status: 400, code: 'unknown_queue' },
-          );
+          return sendQueueRuleError(reply, error, { status: 404, code: 'queue_not_found' });
         }
         throw error;
       }

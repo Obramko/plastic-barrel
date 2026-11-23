@@ -16,11 +16,9 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { PartThumb } from '../production/bits.tsx';
-import { ORDERS_KEY, partsQuery, STOCK_KEY } from '../production/queries.ts';
-import { AllocationLines } from './AllocationLines.tsx';
+import { partsQuery } from '../production/queries.ts';
 import { PrintTimeSource } from './PrintTimeSource.tsx';
 import {
-  type AllocationLine,
   type BindBody,
   type BindPlate,
   bindOptionsQuery,
@@ -186,9 +184,8 @@ export function BindRunDialog({ run, onClose }: { run: PrintRun; onClose: () => 
   // What the person picked: the plate (the nearest when null) and the version of each plate.
   const [plateId, setPlateId] = useState<string | null>(null);
   const [versionOf, setVersionOf] = useState<Record<string, string>>({});
-  // A version the proposal was asked for; null until the person picks another than the nearest.
+  // A version the options were asked for; null until the person picks another than the nearest.
   const [asked, setAsked] = useState<string | null>(null);
-  const [edited, setEdited] = useState<{ versionId: string; lines: AllocationLine[] } | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [also, setAlso] = useState(true);
   const [showAll, setShowAll] = useState(false);
@@ -209,12 +206,6 @@ export function BindRunDialog({ run, onClose }: { run: PrintRun; onClose: () => 
   const chosen = plates.find((plate) => plate.id === plateId) ?? plates[0];
   const versionId = chosen === undefined ? null : (versionOf[chosen.id] ?? chosen.latestVersionId);
   const version = chosen?.versions.find((candidate) => candidate.id === versionId);
-  const proposal =
-    data?.proposal != null && data.proposal.versionId === versionId ? data.proposal : null;
-  const lines: AllocationLine[] | null =
-    edited !== null && edited.versionId === versionId
-      ? edited.lines
-      : (proposal?.allocation ?? null);
   const sameFile = data?.sameFile ?? [];
   const printerName = run.printerName;
   const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
@@ -266,16 +257,6 @@ export function BindRunDialog({ run, onClose }: { run: PrintRun; onClose: () => 
     );
     const body: BindBody = {
       versionId,
-      ...(lines === null
-        ? {}
-        : {
-            allocation: lines.map(({ orderId, batchId, partId, count }) => ({
-              orderId,
-              batchId,
-              partId,
-              count,
-            })),
-          }),
       ...(Object.keys(rejects).length === 0 ? {} : { rejects }),
       ...(also && others > 0 ? { alsoRunIds: sameFile.map((other) => other.id) } : {}),
     };
@@ -294,8 +275,6 @@ export function BindRunDialog({ run, onClose }: { run: PrintRun; onClose: () => 
       return;
     }
     void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
-    void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
-    void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
     onClose();
   }
 
@@ -371,25 +350,6 @@ export function BindRunDialog({ run, onClose }: { run: PrintRun; onClose: () => 
               </Button>
             )}
           </section>
-          {lines !== null && lines.length > 0 && (
-            <AllocationLines
-              lines={lines}
-              preview={{
-                batches: data.batches,
-                names: {
-                  parts: Object.fromEntries(
-                    version.parts.map(({ partId, partName }) => [partId, partName]),
-                  ),
-                },
-              }}
-              onChange={(index, line) =>
-                setEdited({
-                  versionId: version.id,
-                  lines: lines.map((existing, at) => (at === index ? line : existing)),
-                })
-              }
-            />
-          )}
           {run.outcome === 'complete' && (
             <section className="flex min-w-0 flex-col gap-2">
               <h3 className="m-0 font-semibold text-base">

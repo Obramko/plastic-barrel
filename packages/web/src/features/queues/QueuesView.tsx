@@ -10,23 +10,16 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { usePermissionLabel } from '../access/permissions.ts';
-import { ordersQuery } from '../production/queries.ts';
 import { DeleteQueueDialog, QueueDialog } from './QueueDialog.tsx';
 import { useQueueLine } from './QueueServing.tsx';
-import {
-  openOrderCounts,
-  printersServingNothing,
-  QUEUES_KEY,
-  type Queue,
-  queuesQuery,
-} from './queries.ts';
+import { printersServingNothing, QUEUES_KEY, type Queue, queuesQuery } from './queries.ts';
 
 /**
  * The columns of the list once the list itself is wide enough for all five (a container query, since the
  * sidebar takes room the viewport width does not tell); narrower, each row stacks under its name.
  */
 const COLUMNS =
-  'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-2 @4xl:grid-cols-[4.5rem_minmax(0,1.2fr)_minmax(0,1.4fr)_9rem_13.5rem] @4xl:items-center @4xl:gap-x-4';
+  'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-2 @4xl:grid-cols-[4.5rem_minmax(0,1.2fr)_minmax(0,1.4fr)_13.5rem] @4xl:items-center @4xl:gap-x-4';
 
 function QueueRow({
   queue,
@@ -35,7 +28,6 @@ function QueueRow({
   manage,
   busy,
   printerNames,
-  openOrders,
   onMove,
   onChange,
 }: {
@@ -46,7 +38,6 @@ function QueueRow({
   busy: boolean;
   /** The names of the printers that serve it; null while they are not known. */
   printerNames: string[] | null;
-  openOrders: number | null;
   onMove: (direction: -1 | 1) => void;
   onChange: () => void;
 }) {
@@ -78,17 +69,6 @@ function QueueRow({
           )}
         </span>
       </div>
-      <span className="col-start-2 text-muted @4xl:col-auto">
-        {openOrders === null
-          ? ''
-          : t({
-              message: plural(openOrders, {
-                0: 'No open orders',
-                one: '# open order',
-                other: '# open orders',
-              }),
-            })}
-      </span>
       {manage && (
         <div className="col-start-2 flex gap-2 @4xl:col-auto">
           <Button
@@ -117,8 +97,7 @@ function QueueRow({
 }
 
 /**
- * Production > Queues (M2c spec 3.3): the queues in priority order, which printers serve each and how
- * many orders it has open. People with `queues.manage` add, change, move and delete queues; everyone
+ * Production > Queues (M2c spec 3.3): the queues in priority order and which printers serve each. People with `queues.manage` add, change, move and delete queues; everyone
  * else reads the list.
  */
 export function QueuesView() {
@@ -131,8 +110,6 @@ export function QueuesView() {
   const canSeePrinters = me != null && can(me, 'printers.view');
   const queues = useQuery(queuesQuery(api));
   const printers = useQuery({ ...printersQuery(api), enabled: canSeePrinters });
-  // Without orders.view the counts and batch names are left out (spec 6.2c).
-  const orders = useQuery({ ...ordersQuery(api), enabled: me != null && can(me, 'orders.view') });
   const [dialog, setDialog] = useState<Queue | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Queue | null>(null);
   const [moving, setMoving] = useState(false);
@@ -140,7 +117,6 @@ export function QueuesView() {
 
   const list = queues.data;
   const printerList = printers.data;
-  const counts = orders.data === undefined ? null : openOrderCounts(orders.data);
   const unserved =
     list === undefined || printerList === undefined
       ? []
@@ -206,7 +182,7 @@ export function QueuesView() {
         <Alert tone="info">
           <Trans>
             Printers take work from the top queue first. Until the scheduler starts prints by
-            itself, the order decides only which batch a manual start offers first.
+            itself, the queues change nothing about a start by hand.
           </Trans>
         </Alert>
         {list === undefined ? (
@@ -257,7 +233,6 @@ export function QueuesView() {
                           .filter((printer) => queue.printerIds.includes(printer.id))
                           .map((printer) => printer.name)
                   }
-                  openOrders={counts === null ? null : (counts.get(queue.id) ?? 0)}
                   onMove={(direction) => void move(index, direction)}
                   onChange={() => setDialog(queue)}
                 />

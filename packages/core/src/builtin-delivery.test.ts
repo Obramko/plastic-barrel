@@ -105,7 +105,6 @@ describe('the camera light permissions', () => {
       {
         name: 'operator',
         permissions: [
-          'batches.close',
           'catalog.view',
           'filaments.map',
           'files.confirm',
@@ -124,20 +123,11 @@ describe('the camera light permissions', () => {
           'queues.view',
           'rejects.view',
           'scheduler.mode',
-          'stock.adjust',
-          'stock.view',
         ],
       },
       {
         name: 'viewer',
-        permissions: [
-          'catalog.view',
-          'lights.use',
-          'orders.view',
-          'queues.view',
-          'rejects.view',
-          'stock.view',
-        ],
+        permissions: ['catalog.view', 'lights.use', 'orders.view', 'queues.view', 'rejects.view'],
       },
     ]);
     expect(plan.record.operator).toContain('lights.control');
@@ -161,34 +151,23 @@ describe('the files and printing permissions', () => {
 });
 
 describe('the catalog permissions', () => {
-  it('an install delivered before the catalog gets the operator’s three catalog permissions', () => {
+  it('an install delivered before the catalog gets the operator’s catalog permission', () => {
     const operator = BUILTIN_ROLES.find((role) => role.name === 'operator')?.permissions ?? [];
     const viewer = BUILTIN_ROLES.find((role) => role.name === 'viewer')?.permissions ?? [];
-    const before = operator.filter(
-      (name) => !['batches.close', 'filaments.map', 'stock.adjust'].includes(name),
-    );
+    const before = operator.filter((name) => name !== 'filaments.map');
     const record: DeliveryRecord = {
       admin: [],
       operator: [...before],
       viewer: [...viewer],
     };
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
-    expect(plan.add).toEqual([
-      { name: 'operator', permissions: ['batches.close', 'filaments.map', 'stock.adjust'] },
-    ]);
+    expect(plan.add).toEqual([{ name: 'operator', permissions: ['filaments.map'] }]);
   });
 });
 
 describe('the production view permissions', () => {
   it('an install delivered before them gets the operator’s six views and the viewer’s five', () => {
-    const views = [
-      'catalog.view',
-      'orders.view',
-      'presence.view',
-      'queues.view',
-      'rejects.view',
-      'stock.view',
-    ];
+    const views = ['catalog.view', 'orders.view', 'presence.view', 'queues.view', 'rejects.view'];
     const without = (name: string) =>
       (BUILTIN_ROLES.find((role) => role.name === name)?.permissions ?? []).filter(
         (permission) => !views.includes(permission),

@@ -10,7 +10,6 @@ import {
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
-  OrderBookStore,
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
@@ -29,7 +28,6 @@ export interface OneOffStartsDeps {
   uploads: PlateUploadRepository;
   models: PrinterModelRepository;
   colours: ColourRepository;
-  bookStore: OrderBookStore;
   spoolman: SpoolmanDirectory;
   printStarts: PrinterStarts;
   blocks: PrintBlocks;
@@ -81,7 +79,7 @@ export class OneOffStarts {
   }
 
   async start(request: OneOffStartRequest): Promise<OneOffStartResult> {
-    const { farm, uploads, colours, bookStore, printStarts } = this.#deps;
+    const { farm, uploads, colours, printStarts } = this.#deps;
     const { printerId, uploadId, by, via } = request;
     const view = farm.view(printerId);
     if (view === null) return { started: false, reasons: ['printer_not_found'] };
@@ -102,9 +100,6 @@ export class OneOffStarts {
           slots: version.slots,
           spools: spoolsBySlot(view, version, []),
           profiles,
-          lines: [],
-          book: await bookStore.read(),
-          roles: [],
         });
         const stopsOnShort =
           farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';

@@ -104,11 +104,8 @@ const PRINTERS = [
   { id: SIMBA, name: 'Simba', profileId: LARGE_BED },
 ];
 
-const ALLOCATION = [{ orderId: null, batchId: null, partId: HANDLE, count: 4 }];
-
 function startPreview(change: Record<string, unknown> = {}) {
   return {
-    allocation: ALLOCATION,
     spool: null,
     tools: [],
     warnings: [],
@@ -119,7 +116,6 @@ function startPreview(change: Record<string, unknown> = {}) {
     refusals: [],
     bedOverrun: null,
     strayHeat: false,
-    batches: [],
     names: { parts: { [HANDLE]: 'Wand handle' }, profiles: {} },
     ...change,
   };
@@ -287,7 +283,6 @@ describe('printing from a part’s page', () => {
       printerId: LUNA,
       body: {
         versionId: versionOf(FOUR),
-        allocation: ALLOCATION,
         spool: null,
         overrideBlock: false,
         power: 'wait',

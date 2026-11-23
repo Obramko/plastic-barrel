@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { FakeClock } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { OrderBookStore } from './order-book-store.ts';
 import { OrderRepository } from './orders.ts';
 import { PlateRepository } from './plates.ts';
 import { type NewRun, OpenRunError, PrintRunRepository } from './print-runs.ts';
@@ -24,7 +23,6 @@ let orders: OrderRepository;
 let seeded: SeededCatalog;
 let versionId: string;
 const clock = new FakeClock(new Date('2026-11-06T10:00:00Z'));
-const actor = { userId: null };
 
 async function printer(name: string): Promise<string> {
   const created = await printers.create({
@@ -36,19 +34,12 @@ async function printer(name: string): Promise<string> {
   return created.id;
 }
 
-async function batch(name: string, partId: string): Promise<{ orderId: string; batchId: string }> {
+async function order(name: string, partId: string): Promise<string> {
   const created = await orders.create(
-    {
-      name,
-      priority: 1,
-      deadline: null,
-      target: { kind: 'part', partId, count: 4 },
-      batchSize: 4,
-      parts: [],
-    },
-    actor,
+    { name, deadline: null, target: { kind: 'part', partId, count: 4 }, parts: [] },
+    null,
   );
-  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+  return created.id;
 }
 
 function newRun(printerId: string, change: Partial<NewRun> = {}): NewRun {
@@ -72,8 +63,7 @@ function newRun(printerId: string, change: Partial<NewRun> = {}): NewRun {
 beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
-  const store = new OrderBookStore(test.db, { clock });
-  orders = new OrderRepository(test.db, store);
+  orders = new OrderRepository(test.db, clock);
   runs = new PrintRunRepository(test.db);
   plates = new PlateRepository(test.db);
   printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
@@ -94,10 +84,10 @@ afterAll(async () => {
 describe('PrintRunRepository', () => {
   it('a run is stored with its allocation, slots and yields', async () => {
     const luna = await printer('Luna 1');
-    const { orderId, batchId } = await batch('Stored wands', seeded.parts.handle);
+    const orderId = await order('Stored wands', seeded.parts.handle);
     const created = await runs.create(
       newRun(luna, {
-        allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+        allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }],
         slots: [
           { slot: 0, spoolId: '7', filamentId: '12', manual: null },
           {
@@ -118,7 +108,7 @@ describe('PrintRunRepository', () => {
       state: 'uploading',
       outcome: null,
       yields: { [seeded.parts.handle]: 4 },
-      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+      allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }],
       slots: [
         { slot: 0, spoolId: '7', filamentId: '12', manual: null },
         { slot: 1, spoolId: null, filamentId: null, manual: { colour: 'pink' } },
@@ -405,62 +395,24 @@ describe('PrintRunRepository', () => {
     expect(await runs.get(run.id)).toMatchObject({ printerId: null, printerName: 'Luna 6' });
   });
 
-  it('a run waiting for power counts for its batch', async () => {
-    const luna = await printer('Luna 7');
-    const { orderId, batchId } = await batch('Waiting wands', seeded.parts.handle);
-    await runs.create(
-      newRun(luna, {
-        state: 'waiting_for_power',
-        allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
-      }),
-    );
-    expect(await runs.forBatches([batchId])).toEqual(
-      new Map([[batchId, { [seeded.parts.handle]: 4 }]]),
-    );
-  });
-
-  it('a cancelled run stops counting', async () => {
-    const luna = await printer('Luna 8');
-    const { orderId, batchId } = await batch('Cancelled wands', seeded.parts.handle);
-    const run = await runs.create(
-      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
-    );
-    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'cancelled' });
-    expect(await runs.forBatches([batchId])).toEqual(new Map());
-  });
-
-  it('a settled run stops counting', async () => {
+  it('a settled run leaves the unsettled ones', async () => {
     const luna = await printer('Luna 9');
-    const { orderId, batchId } = await batch('Settled wands', seeded.parts.handle);
-    const run = await runs.create(
-      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
-    );
+    const run = await runs.create(newRun(luna));
     await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
-    expect((await runs.forBatches([batchId])).get(batchId)).toEqual({
-      [seeded.parts.handle]: 4,
-    });
     expect((await runs.unsettled(luna)).map((found) => found.id)).toEqual([run.id]);
     await runs.markSettled(run.id, clock.now());
-    expect(await runs.forBatches([batchId])).toEqual(new Map());
     expect(await runs.unsettled(luna)).toEqual([]);
   });
 
-  it('two settles of one run at once land once', async () => {
+  it('two settles of one run at once settle it once', async () => {
     const luna = await printer('Luna 31');
     const run = await runs.create(newRun(luna));
     await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
-    let landings = 0;
-    const land = async () => {
-      landings += 1;
-      return landings;
-    };
     const both = await Promise.all([
-      runs.settle(run.id, clock.now(), {}, land),
-      runs.settle(run.id, clock.now(), {}, land),
+      runs.settle(run.id, clock.now(), { rejects: { [seeded.parts.handle]: 1 } }),
+      runs.settle(run.id, clock.now(), { rejects: { [seeded.parts.handle]: 2 } }),
     ]);
-    expect(both.filter((settled) => settled === null)).toHaveLength(1);
-    expect(both.filter((settled) => settled !== null)).toEqual([{ landed: 1 }]);
-    expect(landings).toBe(1);
+    expect(both.filter((settled) => settled).length).toBe(1);
   });
 
   it('identify leaves a run that has a version alone', async () => {
@@ -492,46 +444,6 @@ describe('PrintRunRepository', () => {
     await runs.markSettled(cancelled.id, clock.now());
     expect(await runs.waitingRun(luna)).toBeNull();
     expect((await runs.waitingForClear()).filter((run) => run.printerId === luna)).toEqual([]);
-  });
-
-  it('a settled run that needs details counts what its rejects leave', async () => {
-    const luna = await printer('Luna 33');
-    const { orderId, batchId } = await batch('Details wands', seeded.parts.handle);
-    const run = await runs.create(
-      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
-    );
-    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
-    await runs.settle(
-      run.id,
-      clock.now(),
-      { rejects: { [seeded.parts.handle]: 1 }, details: 'needs_details' },
-      async () => null,
-    );
-    expect((await runs.forBatches([batchId])).get(batchId)).toEqual({
-      [seeded.parts.handle]: 3,
-    });
-  });
-
-  it('a "handle + post base" run counts for two orders’ batches', async () => {
-    const luna = await printer('Luna 10');
-    const wands = await batch('Two orders: wands', seeded.parts.handle);
-    const clips = await batch('Two orders: clips', seeded.parts.clipA);
-    await runs.create(
-      newRun(luna, {
-        allocation: [
-          { ...wands, partId: seeded.parts.handle, count: 1 },
-          { ...clips, partId: seeded.parts.clipA, count: 1 },
-          { orderId: null, batchId: null, partId: seeded.parts.handle, count: 2 },
-        ],
-      }),
-    );
-    const running = await runs.toRunningWork().forBatches([wands.batchId, clips.batchId]);
-    expect(running).toEqual(
-      new Map([
-        [wands.batchId, { [seeded.parts.handle]: 1 }],
-        [clips.batchId, { [seeded.parts.clipA]: 1 }],
-      ]),
-    );
   });
 
   it('a spool change is kept in order with its time', async () => {
@@ -677,7 +589,7 @@ describe('PrintRunRepository', () => {
 
     it('bind gives a run its version, yields, slots and lines once, in a transaction', async () => {
       const luna = await printer('Luna bound');
-      const { orderId, batchId } = await batch('Bound wands', seeded.parts.handle);
+      const orderId = await order('Bound wands', seeded.parts.handle);
       const id = await external(luna, 'mouse_v2.gcode', {
         slots: [{ slot: 0, spoolId: '7', filamentId: '12', manual: null }],
       });
@@ -686,7 +598,7 @@ describe('PrintRunRepository', () => {
         yields: { [seeded.parts.handle]: 4 },
         slots: [{ slot: 0 }, { slot: 1 }],
       };
-      const lines = [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }];
+      const lines = [{ orderId, partId: seeded.parts.handle, count: 4 }];
       const bound = await test.db
         .transaction()
         .execute((trx) => runs.bind(id, version, lines, trx));

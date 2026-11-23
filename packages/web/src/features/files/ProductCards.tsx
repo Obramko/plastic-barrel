@@ -230,7 +230,7 @@ export function ProductCards({
           ))}
           {canManage && (
             <p className="m-0 pt-1 text-meta text-muted">
-              {t`Move it into a product and new batches ask for it too. Open batches stay as they are.`}
+              {t`Move it into a product and the product’s orders ask for it too.`}
             </p>
           )}
         </section>

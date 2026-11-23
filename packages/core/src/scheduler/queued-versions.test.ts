@@ -10,7 +10,7 @@ const idOf = (input: SchedulerInput, name: string) => {
 };
 
 describe('queuedVersions', () => {
-  it('gives the versions of the plates that fit the printers and serve their queues', () => {
+  it('gives the versions of the plates that fit the printers and serve an active order', () => {
     const input = workedExample();
     expect(queuedVersions(input, [idOf(input, 'Ginger')])).toEqual(
       new Set([HANDLES.versionId, MICE.versionId]),
@@ -21,7 +21,7 @@ describe('queuedVersions', () => {
     expect(queuedVersions(input, [])).toEqual(new Set());
   });
 
-  it('leaves out a plate no order of the printer’s queues still needs', () => {
+  it('leaves out a plate no active order still needs', () => {
     const input = workedExample();
     const done = {
       ...input,
@@ -34,18 +34,13 @@ describe('queuedVersions', () => {
     expect(queuedVersions(done, [idOf(input, 'Ginger')])).toEqual(new Set([MICE.versionId]));
   });
 
-  it('leaves out the plates of a printer that serves no queue or has no profile', () => {
+  it('leaves out the plates of a printer that has no profile', () => {
     const input = workedExample();
     const ginger = idOf(input, 'Ginger');
-    const noQueue = {
-      ...input,
-      printers: input.printers.map((p) => (p.id === ginger ? { ...p, queueIds: [] } : p)),
-    };
     const noProfile = {
       ...input,
       printers: input.printers.map((p) => (p.id === ginger ? { ...p, profileId: null } : p)),
     };
-    expect(queuedVersions(noQueue, [ginger])).toEqual(new Set());
     expect(queuedVersions(noProfile, [ginger])).toEqual(new Set());
   });
 

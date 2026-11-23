@@ -293,7 +293,6 @@ async function waitingPlate(
     yields: made?.yields ?? {},
     allocation: Object.entries(made?.yields ?? {}).map(([partId, count]) => ({
       orderId: null,
-      batchId: null,
       partId,
       count,
     })),

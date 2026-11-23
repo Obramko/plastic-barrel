@@ -7,7 +7,6 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 
 /** The core's permissions in this version; the db package cannot import the api's list. */
 const KNOWN = [
-  'batches.close',
   'catalog.view',
   'channels.link',
   'clearing.hold',
@@ -43,8 +42,6 @@ const KNOWN = [
   'roles.manage',
   'scheduler.mode',
   'settings.manage',
-  'stock.adjust',
-  'stock.view',
   'tokens.own',
   'users.manage',
 ];
@@ -99,7 +96,7 @@ describe('the built-in roles migration', () => {
     expect(roles.find((r) => r.name === 'admin')?.isAdmin).toBe(true);
     expect(roles.filter((r) => r.isAdmin).map((r) => r.name)).toEqual(['admin']);
     expect((await accounts.getUser(mina.id))?.permissions).toEqual(KNOWN);
-    // Migration 0079 gave every role the five production views.
+    // Migration 0079 gave every role the production views; 0125 took stock.view away.
     expect(roles.find((r) => r.name === 'operator')?.permissions).toEqual([
       'catalog.view',
       'notifications.view',
@@ -107,7 +104,6 @@ describe('the built-in roles migration', () => {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
       'tokens.own',
     ]);
     const { rows } = await sql<{
@@ -127,7 +123,6 @@ describe('the built-in roles migration', () => {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ];
     expect(roles.find((r) => r.name === 'night-shift')).toMatchObject({
       permissions: nightShift,

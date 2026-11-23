@@ -573,12 +573,6 @@ const FARM_FIELDS = {
     description:
       "How far a filament's colour may be from a hex value in a colour rule of the kind 'close to a colour', as a CIEDE2000 difference, in steps of 0.5. 1 is barely visible; 10 is a clearly different shade. An order may have its own value.",
   },
-  stockFeature: {
-    type: 'string',
-    enum: choices('stockFeature'),
-    description:
-      'Whether the farm keeps stock of spare parts: `on` or `off`. Off hides stock, makes orders print every part new and refuses writes to stock; the stored stock stays and counts again when it is on.',
-  },
   printBlocksFeature: {
     type: 'string',
     enum: choices('printBlocksFeature'),
@@ -1049,7 +1043,6 @@ const AllSettings = Type.Object({
   lightColour: field('lightColour'),
   cameraAccess: field('cameraAccess'),
   colourMatchDeltaE: field('colourMatchDeltaE'),
-  stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),
   spoolAutoArchive: field('spoolAutoArchive'),
   schedulerMode: field('schedulerMode'),
@@ -1158,7 +1151,6 @@ const FARM_ONLY = [
   'lightBrightnessPct',
   'lightColour',
   'colourMatchDeltaE',
-  'stockFeature',
   'printBlocksFeature',
   'spoolAutoArchive',
   'schedulerMode',
@@ -1317,7 +1309,6 @@ const AllChanges = Type.Object({
   lightBrightnessPct: nullable('lightBrightnessPct'),
   lightColour: nullable('lightColour'),
   colourMatchDeltaE: nullable('colourMatchDeltaE'),
-  stockFeature: nullable('stockFeature'),
   printBlocksFeature: nullable('printBlocksFeature'),
   spoolAutoArchive: nullable('spoolAutoArchive'),
   schedulerMode: nullable('schedulerMode'),

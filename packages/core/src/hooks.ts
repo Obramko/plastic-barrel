@@ -531,8 +531,7 @@ export interface FarmHooks {
    */
   spoolmanChanged: AsyncParallelHook<[SpoolmanChange]>;
   /**
-   * An order or its batches changed: created, changed, paused, resumed, cancelled, a batch opened,
-   * completed, reopened or closed, or a batch took or released stock (M2a spec 6, plan R26).
+   * An order changed: created, changed, paused, resumed, cancelled or done (M2a spec 6, plan R26).
    */
   orderChanged: AsyncParallelHook<[{ orderId: string }]>;
   /**
@@ -540,8 +539,6 @@ export interface FarmHooks {
    * order, removed, or the printers that serve it changed (M2c spec 3.4). Clients read the queues again.
    */
   queueChanged: AsyncParallelHook<[{ queueId: string }]>;
-  /** Stock of a part changed: a lot of it was made, moved or corrected (M2a spec 6). */
-  stockChanged: AsyncParallelHook<[{ partId: string }]>;
   /**
    * People cleared the plates of these printers, which were not cleared before, each with what
    * they said of its parts and, when the person saw one, the run waiting on it (`runId`, M2c R3);
@@ -669,7 +666,6 @@ export function createFarmHooks(): FarmHooks {
     spoolmanChanged: new AsyncParallelHook(['change']),
     orderChanged: new AsyncParallelHook(['change']),
     queueChanged: new AsyncParallelHook(['change']),
-    stockChanged: new AsyncParallelHook(['change']),
     plateCleared: new AsyncParallelHook(['change']),
     actionRecorded: new AsyncParallelHook(['action']),
     serviceAction: new AsyncParallelHook(['change']),

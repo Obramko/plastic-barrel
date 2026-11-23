@@ -160,7 +160,7 @@ export async function printFarm(
         bedTempC,
         durationS: 3600,
       });
-      await t.bookStore.database.transaction().execute(async (trx) => {
+      await t.database.db.transaction().execute(async (trx) => {
         await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
       });
       return {
@@ -214,7 +214,7 @@ export async function printFarm(
         bedTempC: 60,
         durationS: 3600,
       });
-      await t.bookStore.database.transaction().execute(async (trx) => {
+      await t.database.db.transaction().execute(async (trx) => {
         await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
       });
       await t.distributionService.versionAdded(version.id);

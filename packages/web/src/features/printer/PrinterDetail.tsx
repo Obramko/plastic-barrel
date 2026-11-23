@@ -184,7 +184,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
   const [printing, setPrinting] = useState<Pick<
     PrintFlowProps,
-    'startWithFile' | 'startWithVersion' | 'orderId'
+    'startWithFile' | 'startWithVersion'
   > | null>(null);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
@@ -361,9 +361,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               <PrintTab
                 printer={printer}
                 canPrint={canPrint}
-                onStartByHand={({ versionId, orderId }) =>
-                  setPrinting({ startWithVersion: versionId, orderId })
-                }
+                onStartByHand={({ versionId }) => setPrinting({ startWithVersion: versionId })}
               />
             </Suspense>
           </TabPanel>

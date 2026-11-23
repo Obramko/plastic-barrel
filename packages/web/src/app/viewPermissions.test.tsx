@@ -41,7 +41,7 @@ describe('production view permissions in the app', () => {
     const links = within(menu())
       .queryAllByRole('link')
       .map((link) => link.textContent);
-    for (const page of ['Orders', 'Queues', 'Needs details', 'Stock', 'Parts', 'Schedules']) {
+    for (const page of ['Orders', 'Queues', 'Needs details', 'Parts', 'Schedules']) {
       expect(links.some((text) => text?.startsWith(page))).toBe(false);
     }
     expect(within(menu()).queryByRole('heading', { name: 'Production' })).toBeNull();

@@ -180,8 +180,8 @@ function ProductForm({ product }: { product: Product }) {
           {product.lines.length > 0 && (
             <p className="m-0 max-w-prose text-muted">
               <Trans>
-                A margin is extra parts printed against rejects: a percentage of the batch, or a
-                fixed number of parts per batch.
+                A margin is extra parts printed against rejects: a percentage of the order, or a
+                fixed number of parts per order.
               </Trans>
             </p>
           )}

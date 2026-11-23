@@ -1,40 +1,78 @@
 import {
-  type Batch,
-  BookRuleError,
-  cancelOrder,
-  changeOrder,
-  closeBatch,
+  type BomLine,
+  type Clock,
+  type ColourWorld,
   type Order,
+  type OrderNeed,
   type OrderPart,
   type OrderState,
   type OrderTarget,
-  releaseRefused,
+  orderComplete,
+  orderNeeds,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
 import type { Database, OrdersTable } from './database.ts';
-import {
-  type BookActor,
-  type OrderBookStore,
-  type Touched,
-  writeOrderParts,
-} from './order-book-store.ts';
 import { writeOverrides } from './settings.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
-/** An order with its batches, oldest first. */
-export interface OrderWithBatches extends Order {
-  batches: Batch[];
+/** Why an order change was refused. */
+export type OrderRuleCode = 'not_found' | 'not_active' | 'archived' | 'invalid_rule';
+
+/** An order change the rules refuse (M2a spec 2.6). */
+export class OrderRuleError extends Error {
+  readonly code: OrderRuleCode;
+
+  constructor(code: OrderRuleCode, message: string) {
+    super(message);
+    this.name = 'OrderRuleError';
+    this.code = code;
+  }
 }
 
-/** Reads the orders with the given ids: their parts, rules and batches. */
+/** An order with what it needs of each part and how much is made (scheduler rethink spec 9.2). */
+export interface OrderWithNeeds extends Order {
+  needs: OrderNeed[];
+}
+
+/** The BOM lines of the given products, by product id. */
+async function bomOf(db: Db, productIds: string[]): Promise<Record<string, BomLine[]>> {
+  const ids = [...new Set(productIds)];
+  if (ids.length === 0) return {};
+  const lines = await db
+    .selectFrom('bom_lines')
+    .selectAll()
+    .where('product_id', 'in', ids)
+    .orderBy('part_id')
+    .execute();
+  return Object.fromEntries(
+    ids.map((id) => [
+      id,
+      lines
+        .filter((line) => line.product_id === id)
+        .map((line) => ({
+          partId: line.part_id,
+          quantity: line.quantity,
+          margin:
+            line.margin_kind === null || line.margin_value === null
+              ? null
+              : { kind: line.margin_kind, value: line.margin_value },
+        })),
+    ]),
+  );
+}
+
+const bomFor = (bom: Record<string, BomLine[]>, order: Pick<Order, 'target'>) =>
+  order.target.kind === 'product' ? (bom[order.target.productId] ?? []) : [];
+
+/** Reads the given order rows with their parts, rules, made counts and needs. */
 export async function readOrders(
   db: Db,
   rows: Selectable<OrdersTable>[],
-): Promise<OrderWithBatches[]> {
+): Promise<OrderWithNeeds[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
-  const [parts, rules, batches, batchParts] = await Promise.all([
+  const [parts, rules, made, bom] = await Promise.all([
     db.selectFrom('order_parts').selectAll().where('order_id', 'in', ids).execute(),
     db
       .selectFrom('order_colour_rules')
@@ -43,14 +81,11 @@ export async function readOrders(
       .where('order_colour_rules.order_id', 'in', ids)
       .orderBy('part_roles.position')
       .execute(),
-    db.selectFrom('batches').selectAll().where('order_id', 'in', ids).orderBy('number').execute(),
-    db
-      .selectFrom('batch_parts')
-      .innerJoin('batches', 'batches.id', 'batch_parts.batch_id')
-      .selectAll('batch_parts')
-      .where('batches.order_id', 'in', ids)
-      .orderBy('batch_parts.part_id')
-      .execute(),
+    db.selectFrom('order_made_parts').selectAll().where('order_id', 'in', ids).execute(),
+    bomOf(
+      db,
+      rows.flatMap((row) => (row.product_id === null ? [] : [row.product_id])),
+    ),
   ]);
   return rows.map((row) => {
     const partIds = [
@@ -78,96 +113,112 @@ export async function readOrders(
           })),
       };
     });
-    return {
+    const order: Order = {
       id: row.id,
       name: row.name,
-      queueId: row.queue_id,
-      priority: row.priority,
       deadline: row.deadline,
       customerId: row.customer_id,
       target:
         row.product_id !== null
           ? { kind: 'product', productId: row.product_id, kits: row.quantity }
           : { kind: 'part', partId: row.part_id ?? '', count: row.quantity },
-      batchSize: row.batch_size,
       state: row.state,
       parts: orderParts,
+      made: Object.fromEntries(
+        made
+          .filter((entry) => entry.order_id === row.id)
+          .map((entry) => [entry.part_id, entry.count]),
+      ),
       createdAt: row.created_at,
-      batches: batches
-        .filter((batch) => batch.order_id === row.id)
-        .map((batch) => ({
-          id: batch.id,
-          orderId: batch.order_id,
-          number: batch.number,
-          quantity: batch.quantity,
-          state: batch.state,
-          parts: batchParts
-            .filter((part) => part.batch_id === batch.id)
-            .map((part) => ({
-              partId: part.part_id,
-              required: part.required,
-              margin: part.margin,
-            })),
-        })),
     };
+    return { ...order, needs: orderNeeds(order, bomFor(bom, order)) };
   });
+}
+
+/** Every order with the BOM lines and the colour world the scheduler's catalog input reads. */
+export interface OrderShelf {
+  orders: Order[];
+  bom: Record<string, BomLine[]>;
+  world: (orderId: string) => Omit<ColourWorld, 'filaments'>;
+  /** The named colour of a filament, or null. */
+  namedOf: (filamentId: string) => string | null;
+}
+
+/** Reads every order, oldest first, with the BOM lines of their products and their colour worlds. */
+export async function loadOrders(db: Db): Promise<OrderShelf> {
+  const rows = await db.selectFrom('orders').selectAll().orderBy('created_at').execute();
+  const orders = await readOrders(db, rows);
+  const bom = await bomOf(
+    db,
+    orders.flatMap((order) => (order.target.kind === 'product' ? [order.target.productId] : [])),
+  );
+  const named = await db.selectFrom('colour_filaments').selectAll().execute();
+  const namedFilaments = new Map<string, string[]>();
+  for (const row of named) {
+    namedFilaments.set(row.named_colour_id, [
+      ...(namedFilaments.get(row.named_colour_id) ?? []),
+      row.filament_id,
+    ]);
+  }
+  const namedOf = new Map(named.map((row) => [row.filament_id, row.named_colour_id]));
+  const farm = await db
+    .selectFrom('farm_settings')
+    .select('value')
+    .where('key', '=', 'colourMatchDeltaE')
+    .executeTakeFirst();
+  const orderDeltaE = await db
+    .selectFrom('setting_values')
+    .select(['target_id', 'value'])
+    .where('level', '=', 'order')
+    .where('key', '=', 'colourMatchDeltaE')
+    .execute();
+  const deltaE = new Map(orderDeltaE.map((row) => [row.target_id, Number(row.value)]));
+  // jsonb arrives parsed.
+  const farmDeltaE = typeof farm?.value === 'number' ? farm.value : 5;
+  return {
+    orders: orders.map(({ needs: _needs, ...order }) => order),
+    bom,
+    world: (orderId) => ({ namedFilaments, deltaE: deltaE.get(orderId) ?? farmDeltaE }),
+    namedOf: (filamentId) => namedOf.get(filamentId) ?? null,
+  };
 }
 
 /** A new order (spec 2.6). Without `customerId` it takes its product's customer (2.3). */
 export interface NewOrder {
   name: string;
-  /** The queue; "Main" when left out. */
-  queueId?: string;
-  priority: number;
   deadline: Date | null;
   customerId?: string | null;
   target: OrderTarget;
-  batchSize: number;
   parts: OrderPart[];
 }
 
 /** What an order change sets; fields left out stay (spec 3.6). */
 export type OrderChanges = Partial<{
   name: string;
-  priority: number;
   deadline: Date | null;
-  queueId: string;
   customerId: string | null;
   quantity: number;
-  batchSize: number;
   parts: OrderPart[];
+  /** Good parts made, by part id; a part left out keeps its count, 0 clears it. */
+  made: Record<string, number>;
 }>;
 
-/** Orders, their batches and the queues (M2a spec 2.6, 2.7). Writes go through the order book. */
+/** Orders (M2a spec 2.6, scheduler rethink spec 9). */
 export class OrderRepository {
   readonly #db: Kysely<Database>;
-  readonly #store: OrderBookStore;
+  readonly #clock: Clock;
 
-  constructor(db: Kysely<Database>, store: OrderBookStore) {
+  constructor(db: Kysely<Database>, clock: Clock) {
     this.#db = db;
-    this.#store = store;
+    this.#clock = clock;
   }
 
   /**
-   * Creates an order and opens its first batch, taking free stock that matches (spec 3.2, 3.3).
-   * An archived product or part is refused (`archived`), and so is a rule for a colour the part
-   * does not have or with an empty materials list (`invalid_rule`).
+   * Creates an active order. An archived product or part is refused (`archived`), and so is a rule
+   * for a colour the part does not have or with an empty materials list (`invalid_rule`).
    */
-  async create(
-    input: NewOrder,
-    actor: BookActor,
-  ): Promise<{ order: OrderWithBatches; touched: Touched }> {
-    const { result, touched } = await this.#store.transaction(async (_book, _apply, trx) => {
-      const queueId =
-        input.queueId ??
-        (
-          await trx
-            .selectFrom('queues')
-            .select('id')
-            .orderBy('priority')
-            .orderBy('name')
-            .executeTakeFirstOrThrow()
-        ).id;
+  async create(input: NewOrder, by: string | null): Promise<OrderWithNeeds> {
+    const id = await this.#db.transaction().execute(async (trx) => {
       let customerId = input.customerId ?? null;
       let partIds: string[];
       if (input.target.kind === 'product') {
@@ -176,9 +227,9 @@ export class OrderRepository {
           .select(['archived_at', 'customer_id'])
           .where('id', '=', input.target.productId)
           .executeTakeFirst();
-        if (product === undefined) throw new BookRuleError('not_found', 'No such product');
+        if (product === undefined) throw new OrderRuleError('not_found', 'No such product');
         if (product.archived_at !== null)
-          throw new BookRuleError('archived', 'The product is archived');
+          throw new OrderRuleError('archived', 'The product is archived');
         if (input.customerId === undefined) customerId = product.customer_id;
         partIds = (
           await trx
@@ -195,129 +246,122 @@ export class OrderRepository {
         .insertInto('orders')
         .values({
           name: input.name,
-          queue_id: queueId,
-          priority: input.priority,
           deadline: input.deadline,
           customer_id: customerId,
           product_id: input.target.kind === 'product' ? input.target.productId : null,
           part_id: input.target.kind === 'part' ? input.target.partId : null,
           quantity: input.target.kind === 'product' ? input.target.kits : input.target.count,
-          batch_size: input.batchSize,
           state: 'active',
-          created_at: this.#store.clock.now(),
-          created_by: actor.userId,
+          created_at: this.#clock.now(),
+          created_by: by,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
       await writeOrderParts(trx, row.id, input.parts);
       return row.id;
-    }, actor);
-    const order = await this.get(result);
-    if (order === null) throw new Error('The new order is missing');
-    return {
-      order,
-      touched: { ...touched, orderIds: [...new Set([...touched.orderIds, result])] },
-    };
+    });
+    return this.#getOrThrow(id);
   }
 
-  /** Changes an order (spec 3.6). */
   /**
-   * Sets the order's own setting values (null clears one) in the book's transaction, and releases
-   * the held lots the new values refuse, such as a tighter `colourMatchDeltaE` (spec 3.6).
+   * Changes an order (spec 3.6). An active order whose parts are all made becomes done, and a done
+   * one that needs more again becomes active (scheduler rethink spec 9.2).
    */
-  async setSettings(
-    id: string,
-    changes: { colourMatchDeltaE?: number | null },
-    actor: BookActor,
-  ): Promise<Touched> {
-    const { touched } = await this.#store.transaction(async (before, apply, trx) => {
-      if (!before.orders.some((candidate) => candidate.id === id)) {
-        throw new BookRuleError('not_found', 'No such order');
-      }
-      await writeOverrides(trx, 'order', id, changes, this.#store.clock.now());
-      const after = await apply([]);
-      await apply(releaseRefused(before, after, id));
-    }, actor);
-    return { ...touched, orderIds: [...new Set([...touched.orderIds, id])] };
-  }
-
-  async update(id: string, changes: OrderChanges, actor: BookActor): Promise<Touched> {
-    const { touched } = await this.#store.transaction(async (book, apply, trx) => {
-      const order = book.orders.find((candidate) => candidate.id === id);
-      if (order === undefined) throw new BookRuleError('not_found', 'No such order');
+  async update(id: string, changes: OrderChanges): Promise<OrderWithNeeds> {
+    await this.#db.transaction().execute(async (trx) => {
+      const order = await this.#locked(trx, id);
       const plain: Record<string, unknown> = {};
       if (changes.name !== undefined) plain.name = changes.name;
-      if (changes.priority !== undefined) plain.priority = changes.priority;
       if (changes.deadline !== undefined) plain.deadline = changes.deadline;
-      if (changes.queueId !== undefined) plain.queue_id = changes.queueId;
       if (changes.customerId !== undefined) plain.customer_id = changes.customerId;
+      if (changes.quantity !== undefined) plain.quantity = changes.quantity;
       if (Object.keys(plain).length > 0) {
         await trx.updateTable('orders').set(plain).where('id', '=', id).execute();
       }
+      const partIds = order.needs.map((need) => need.partId);
       if (changes.parts !== undefined) {
-        const partIds =
-          order.target.kind === 'product'
-            ? (book.bom[order.target.productId] ?? []).map((line) => line.partId)
-            : [order.target.partId];
         await checkParts(trx, partIds, changes.parts, false);
+        await writeOrderParts(trx, id, changes.parts);
       }
-      const book2 = await apply([]);
-      const structural = {
-        ...(changes.quantity === undefined ? {} : { quantity: changes.quantity }),
-        ...(changes.batchSize === undefined ? {} : { batchSize: changes.batchSize }),
-        ...(changes.parts === undefined ? {} : { parts: changes.parts }),
-      };
-      if (Object.keys(structural).length > 0) await apply(changeOrder(book2, id, structural));
-    }, actor);
-    return { ...touched, orderIds: [...new Set([...touched.orderIds, id])] };
+      if (changes.made !== undefined) {
+        for (const [partId, count] of Object.entries(changes.made)) {
+          if (!partIds.includes(partId)) {
+            throw new OrderRuleError(
+              'invalid_rule',
+              'A count names a part the order does not make',
+            );
+          }
+          await trx
+            .deleteFrom('order_made_parts')
+            .where('order_id', '=', id)
+            .where('part_id', '=', partId)
+            .execute();
+          if (count > 0) {
+            await trx
+              .insertInto('order_made_parts')
+              .values({ order_id: id, part_id: partId, count })
+              .execute();
+          }
+        }
+      }
+      await settleState(trx, id);
+    });
+    return this.#getOrThrow(id);
   }
 
-  /** Pauses an active order or resumes a paused one (spec 2.6). */
-  async setPaused(id: string, paused: boolean, actor: BookActor): Promise<Touched> {
-    const { touched } = await this.#store.transaction(async (book, apply) => {
-      const order = book.orders.find((candidate) => candidate.id === id);
-      if (order === undefined) throw new BookRuleError('not_found', 'No such order');
+  /**
+   * Sets the order's own setting values (null clears one), such as `colourMatchDeltaE`. A missing
+   * order is `not_found`.
+   */
+  async setSettings(id: string, changes: { colourMatchDeltaE?: number | null }): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      await this.#locked(trx, id);
+      await writeOverrides(trx, 'order', id, changes, this.#clock.now());
+    });
+  }
+
+  /** Pauses an active order or resumes a paused one (spec 2.6); any other is `not_active`. */
+  async setPaused(id: string, paused: boolean): Promise<OrderWithNeeds> {
+    await this.#db.transaction().execute(async (trx) => {
+      const order = await this.#locked(trx, id);
       const from = paused ? 'active' : 'paused';
       if (order.state !== from)
-        throw new BookRuleError('not_active', `The order is ${order.state}`);
-      await apply([{ kind: 'order_state', orderId: id, state: paused ? 'paused' : 'active' }]);
-    }, actor);
-    return touched;
+        throw new OrderRuleError('not_active', `The order is ${order.state}`);
+      await trx
+        .updateTable('orders')
+        .set({ state: paused ? 'paused' : 'active' })
+        .where('id', '=', id)
+        .execute();
+      if (!paused) await settleState(trx, id);
+    });
+    return this.#getOrThrow(id);
   }
 
-  /** Cancels an order (spec 3.6). */
-  async cancel(id: string, actor: BookActor): Promise<Touched> {
-    const { touched } = await this.#store.transaction(async (book, apply) => {
-      const order = book.orders.find((candidate) => candidate.id === id);
-      if (order === undefined) throw new BookRuleError('not_found', 'No such order');
+  /** Cancels an order that is active or paused (spec 3.6); a done or cancelled one is `not_active`. */
+  async cancel(id: string): Promise<OrderWithNeeds> {
+    await this.#db.transaction().execute(async (trx) => {
+      const order = await this.#locked(trx, id);
       if (order.state === 'cancelled' || order.state === 'done') {
-        throw new BookRuleError('not_active', `The order is ${order.state}`);
+        throw new OrderRuleError('not_active', `The order is ${order.state}`);
       }
-      await apply(cancelOrder(book, id));
-    }, actor);
-    return touched;
+      await trx.updateTable('orders').set({ state: 'cancelled' }).where('id', '=', id).execute();
+    });
+    return this.#getOrThrow(id);
   }
 
-  /** Closes a batch with the extras choice per part (spec 3.5). */
-  async closeBatch(
-    batchId: string,
-    extras: Record<string, 'box' | 'stock'>,
-    actor: BookActor,
-  ): Promise<Touched> {
-    const { touched } = await this.#store.transaction(async (book, apply) => {
-      await apply(closeBatch(book, batchId, extras, this.#store.clock.now()));
-    }, actor);
-    return touched;
+  /** Every order with the BOM lines and colour worlds that judge them; see `loadOrders`. */
+  shelf(): Promise<OrderShelf> {
+    return loadOrders(this.#db);
   }
 
   /** Orders, oldest first, narrowed to one state when given. */
-  async list(options: { state?: OrderState } = {}): Promise<OrderWithBatches[]> {
+  async list(options: { state?: OrderState } = {}): Promise<OrderWithNeeds[]> {
     let query = this.#db.selectFrom('orders').selectAll();
     if (options.state !== undefined) query = query.where('state', '=', options.state);
     return readOrders(this.#db, await query.orderBy('created_at').orderBy('id').execute());
   }
 
-  async get(id: string): Promise<OrderWithBatches | null> {
+  async get(id: string): Promise<OrderWithNeeds | null> {
     const row = await this.#db
       .selectFrom('orders')
       .selectAll()
@@ -325,6 +369,81 @@ export class OrderRepository {
       .executeTakeFirst();
     if (row === undefined) return null;
     return (await readOrders(this.#db, [row]))[0] ?? null;
+  }
+
+  async #getOrThrow(id: string): Promise<OrderWithNeeds> {
+    const order = await this.get(id);
+    if (order === null) throw new OrderRuleError('not_found', 'No such order');
+    return order;
+  }
+
+  /** The order, its row locked for the transaction; `not_found` when there is none. */
+  async #locked(trx: Transaction<Database>, id: string): Promise<OrderWithNeeds> {
+    const row = await trx
+      .selectFrom('orders')
+      .selectAll()
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw new OrderRuleError('not_found', 'No such order');
+    const order = (await readOrders(trx, [row]))[0];
+    if (order === undefined) throw new OrderRuleError('not_found', 'No such order');
+    return order;
+  }
+}
+
+/** Marks an active order done when every part is made, and a done one active when it is not. */
+async function settleState(trx: Transaction<Database>, id: string): Promise<void> {
+  const row = await trx.selectFrom('orders').selectAll().where('id', '=', id).executeTakeFirst();
+  const order = row === undefined ? undefined : (await readOrders(trx, [row]))[0];
+  if (order === undefined || (order.state !== 'active' && order.state !== 'done')) return;
+  const bom = await bomOf(trx, order.target.kind === 'product' ? [order.target.productId] : []);
+  const complete = orderComplete(order, bomFor(bom, order));
+  const state = complete ? 'done' : 'active';
+  if (state !== order.state) {
+    await trx.updateTable('orders').set({ state }).where('id', '=', id).execute();
+  }
+}
+
+/** Replaces an order's part margins and colour rules. */
+async function writeOrderParts(
+  trx: Transaction<Database>,
+  orderId: string,
+  parts: OrderPart[],
+): Promise<void> {
+  await trx.deleteFrom('order_colour_rules').where('order_id', '=', orderId).execute();
+  await trx.deleteFrom('order_parts').where('order_id', '=', orderId).execute();
+  if (parts.length > 0) {
+    await trx
+      .insertInto('order_parts')
+      .values(
+        parts.map((part) => ({
+          order_id: orderId,
+          part_id: part.partId,
+          margin_kind: part.margin?.kind ?? null,
+          margin_value: part.margin?.value ?? null,
+        })),
+      )
+      .execute();
+  }
+  const rules = parts.flatMap((part) =>
+    part.rules.map((rule) => ({ ...rule, partId: part.partId })),
+  );
+  if (rules.length > 0) {
+    await trx
+      .insertInto('order_colour_rules')
+      .values(
+        rules.map((rule) => ({
+          order_id: orderId,
+          part_id: rule.partId,
+          role_id: rule.roleId,
+          materials: rule.mode === 'filament' ? null : rule.materials,
+          mode: rule.mode,
+          values: rule.values,
+          mixing: rule.mixing,
+        })),
+      )
+      .execute();
   }
 }
 
@@ -345,11 +464,12 @@ async function checkParts(
       .where('id', 'in', targetParts)
       .where('archived_at', 'is not', null)
       .executeTakeFirst();
-    if (archived !== undefined) throw new BookRuleError('archived', `${archived.name} is archived`);
+    if (archived !== undefined)
+      throw new OrderRuleError('archived', `${archived.name} is archived`);
   }
   for (const part of parts) {
     if (!targetParts.includes(part.partId)) {
-      throw new BookRuleError('invalid_rule', 'A rule names a part the order does not make');
+      throw new OrderRuleError('invalid_rule', 'A rule names a part the order does not make');
     }
     if (part.rules.length === 0) continue;
     const roles = await trx
@@ -360,10 +480,10 @@ async function checkParts(
     const known = new Set(roles.map((role) => role.id));
     for (const rule of part.rules) {
       if (!known.has(rule.roleId)) {
-        throw new BookRuleError('invalid_rule', 'A rule names a colour the part does not have');
+        throw new OrderRuleError('invalid_rule', 'A rule names a colour the part does not have');
       }
       if (rule.mode !== 'filament' && rule.materials !== null && rule.materials.length === 0) {
-        throw new BookRuleError(
+        throw new OrderRuleError(
           'invalid_rule',
           'A rule needs one or more materials, or any material',
         );

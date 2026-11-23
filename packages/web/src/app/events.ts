@@ -14,7 +14,7 @@ import {
   UPLOAD_REPORTS_KEY,
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
-import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY, STOCK_KEY } from '../features/production/queries.ts';
+import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY } from '../features/production/queries.ts';
 import {
   SCHEDULER_DECISIONS_KEY,
   SCHEDULER_MODE_KEY,
@@ -84,7 +84,6 @@ export type EventMessage =
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'queue_changed'; queueId: string }
-  | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
   | { type: 'import_changed' }
   | { type: 'file_repack_changed'; status: RepackStatus }
@@ -120,7 +119,6 @@ const TYPES = new Set<unknown>([
   'light.changed',
   'order_changed',
   'queue_changed',
-  'stock_changed',
   'upload_changed',
   'import_changed',
   'distribution_changed',
@@ -364,11 +362,6 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           );
           if (replaced === null) void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
           else queryClient.setQueryData<VisitResponse>(VISIT_KEY, replaced);
-        } else if (message.type === 'stock_changed') {
-          // Free and held counts and the lots of the part: every stock answer asks again. What a
-          // batch has comes from its lots, so the orders ask again too.
-          void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
-          void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
         } else if (message.type === 'upload_changed') {
           // A file came in, was linked or discarded: the list and the badge read again, and so do
           // the runs, whose Repeat follows a one-off file and whose plate follows a link.

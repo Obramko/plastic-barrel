@@ -72,11 +72,9 @@ export function useLoadShort(): (change: NonNullable<PrintRun['pauseChange']>) =
   };
 }
 
-/** "4 × Wand handle: batch 2 of Cat wands", or to free stock. */
+/** "4 × Wand handle: Cat wands", or "4 × Wand handle" for no order. */
 export function useLineText(): (line: PrintRun['allocation'][number]) => string {
   const { t } = useLingui();
-  return ({ count, partName, orderName, batchNumber }) =>
-    orderName === null || batchNumber === null
-      ? t`${count} × ${partName}: free stock`
-      : t`${count} × ${partName}: batch ${batchNumber} of ${orderName}`;
+  return ({ count, partName, orderName }) =>
+    orderName === null ? t`${count} × ${partName}` : t`${count} × ${partName}: ${orderName}`;
 }

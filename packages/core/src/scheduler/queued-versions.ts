@@ -17,20 +17,18 @@ function startsByHandOnly(plate: SchedulerPlate): boolean {
 
 /**
  * The versions of the plates queued for these printers now: each plate that fits one of them, does
- * not start by hand only and yields a part an order of that printer's queues still needs. Keeping
+ * not start by hand only and yields a part an active order still needs. Keeping
  * space free on a printer leaves their files (M2b spec 3.4). The loaded filament is not weighed, so
  * a plate waiting for another colour keeps its file too.
  */
 export function queuedVersions(input: SchedulerInput, printerIds: readonly string[]): Set<string> {
   const versions = new Set<string>();
+  const needed = new Set<string>();
+  for (const order of input.orders) {
+    for (const part of order.demand) if (part.count > 0) needed.add(part.partId);
+  }
   for (const printer of input.printers) {
     if (!printerIds.includes(printer.id)) continue;
-    const needed = new Set<string>();
-    for (const order of input.orders) {
-      if (!printer.queueIds.includes(order.queueId)) continue;
-      if (!input.queues.some((queue) => queue.id === order.queueId)) continue;
-      for (const part of order.demand) if (part.count > 0) needed.add(part.partId);
-    }
     for (const plate of input.plates) {
       if (!fits(printer, plate) || startsByHandOnly(plate)) continue;
       const serves = Object.entries(plate.yields).some(

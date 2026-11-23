@@ -8,7 +8,6 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { useBatchName } from './AllocationLines.tsx';
 import type { PrintRun } from './queries.ts';
 import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 
@@ -16,8 +15,8 @@ import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 export type RejectsAnswer = { rejects: Record<string, number> } | 'some_rejected';
 
 /**
- * A stepper for each part a run landed, from what the printer skipped up to what the run made, with
- * where its parts went. The clear's dialog and the change of a settled run's rejects share it.
+ * A stepper for each part a run made, from what the printer skipped up to what the run made, with
+ * the orders it printed for. The clear's dialog and the change of a settled run's rejects share it.
  */
 export function RejectSteppers({
   run,
@@ -30,7 +29,6 @@ export function RejectSteppers({
 }) {
   const { t } = useLingui();
   const partName = usePartNames(run);
-  const batchName = useBatchName();
   return (
     <ul className="m-0 flex list-none flex-col p-0">
       {landedParts(run).map(([partId, count]) => {
@@ -39,11 +37,7 @@ export function RejectSteppers({
         const printed = run.yields[partId] ?? count;
         const where = run.allocation
           .filter((line) => line.partId === partId)
-          .map((line) =>
-            line.orderName === null || line.batchNumber === null
-              ? t`free stock`
-              : batchName({ batchNumber: line.batchNumber, orderName: line.orderName }),
-          )
+          .flatMap((line) => (line.orderName === null ? [] : [line.orderName]))
           .join(', ');
         return (
           <li

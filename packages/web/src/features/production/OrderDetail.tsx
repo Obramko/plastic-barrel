@@ -8,19 +8,16 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
-import { useStockFeature } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
-import { PrintForBatch } from '../printing/PrintForBatch.tsx';
-import { BatchRuns } from '../printing/RunHistory.tsx';
+import { OrderRuns } from '../printing/RunHistory.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
-import { CloseBatchDialog } from './CloseBatchDialog.tsx';
-import { closedQuantity, orderQuantity } from './OrdersView.tsx';
+import { MadeDialog } from './MadeDialog.tsx';
+import { madeQuantity, orderQuantity } from './OrdersView.tsx';
 import {
-  type Batch,
   customersQuery,
   namedColoursQuery,
   ORDERS_KEY,
@@ -28,10 +25,9 @@ import {
   orderQuery,
   type Part,
   partsQuery,
-  queuesQuery,
 } from './queries.ts';
 
-/** An order's page (spec 2.7): progress, its colour rules and its batches, oldest first. */
+/** An order's page: progress, what it needs of each part and has made, and its colour rules. */
 export function OrderDetail({ orderId }: { orderId: string }) {
   const api = useApi();
   const order = useQuery(orderQuery(api, orderId));
@@ -57,15 +53,10 @@ function OrderView({ order }: { order: Order }) {
   const queryClient = useQueryClient();
   const me = useMe().data;
   const manage = me != null && can(me, 'orders.manage');
-  const closer = me != null && can(me, 'batches.close');
-  const starter = me != null && can(me, 'prints.start');
-  const stockOn = useStockFeature();
   const parts = useQuery(partsQuery(api));
   const customers = useQuery(customersQuery(api));
-  const queues = useQuery(queuesQuery(api));
   const named = useQuery(namedColoursQuery(api));
-  const [closing, setClosing] = useState<Batch | null>(null);
-  const [printing, setPrinting] = useState<Batch | null>(null);
+  const [correcting, setCorrecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,10 +65,7 @@ function OrderView({ order }: { order: Order }) {
     parts.data?.find((part) => part.id === partId)?.name ?? t`A removed part`;
   const kits = order.target.kind === 'product';
   const total = orderQuantity(order);
-  const closed = closedQuantity(order);
-  const openCount = order.batches.filter((batch) => batch.state !== 'closed').length;
-  const notOpened = total - order.batches.reduce((sum, batch) => sum + batch.quantity, 0);
-  const queue = queues.data?.find((candidate) => candidate.id === order.queueId)?.name;
+  const made = madeQuantity(order);
   const customer = customers.data?.find((candidate) => candidate.id === order.customerId)?.name;
   const live = order.state === 'active' || order.state === 'paused';
   const stateLabel = {
@@ -86,31 +74,6 @@ function OrderView({ order }: { order: Order }) {
     done: t({ message: 'Done', context: 'order state' }),
     cancelled: t({ message: 'Cancelled', context: 'order state' }),
   }[order.state];
-  const batchSize = order.batchSize;
-  const sizeText = kits
-    ? t({ message: plural(batchSize, { one: '# kit', other: '# kits' }) })
-    : t({ message: plural(batchSize, { one: '# part', other: '# parts' }) });
-  const progress = [
-    t`Batches of ${sizeText}.`,
-    t({ message: plural(openCount, { one: '# is open.', other: '# are open.' }) }),
-    ...(notOpened > 0
-      ? [
-          kits
-            ? t({
-                message: plural(notOpened, {
-                  one: 'The last # kit is not opened yet.',
-                  other: 'The last # kits are not opened yet.',
-                }),
-              })
-            : t({
-                message: plural(notOpened, {
-                  one: 'The last # part is not opened yet.',
-                  other: 'The last # parts are not opened yet.',
-                }),
-              }),
-        ]
-      : []),
-  ].join(' ');
 
   async function act(action: 'pause' | 'resume' | 'cancel'): Promise<string | null> {
     setPending(true);
@@ -143,8 +106,6 @@ function OrderView({ order }: { order: Order }) {
         summary={
           <span className="flex flex-wrap gap-2">
             <Chip tone="brass">{stateLabel}</Chip>
-            {queue !== undefined && <Chip>{t`Queue ${queue}`}</Chip>}
-            <Chip>{t`Priority ${order.priority}`}</Chip>
             {order.deadline !== null && (
               <Chip>
                 {t`Deadline ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}
@@ -186,15 +147,61 @@ function OrderView({ order }: { order: Order }) {
         }
       />
       {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-        <div className="flex w-64 flex-col gap-1.5">
-          <span className="font-semibold">
-            {kits ? t`${closed} of ${total} kits closed` : t`${closed} of ${total} parts closed`}
-          </span>
-          <ProgressBar label={t`Closed`} value={total === 0 ? 0 : closed / total} size="medium" />
-        </div>
-        {live && <p className="m-0 text-muted">{progress}</p>}
+      <div className="flex w-64 flex-col gap-1.5">
+        <span className="font-semibold">
+          {kits ? t`${made} of ${total} kits made` : t`${made} of ${total} parts made`}
+        </span>
+        <ProgressBar label={t`Made`} value={total === 0 ? 0 : made / total} size="medium" />
       </div>
+      <Section
+        title={t`Parts`}
+        aside={
+          manage &&
+          order.state !== 'cancelled' && (
+            <Button variant="quiet" onPress={() => setCorrecting(true)}>
+              <Edit size={16} aria-hidden="true" />
+              <Trans>Correct the parts made</Trans>
+            </Button>
+          )
+        }
+      >
+        <div className="overflow-x-auto">
+          <table aria-label={t`Parts`} className="w-full border-collapse">
+            <thead>
+              <tr>
+                <th className={TH}>
+                  <Trans>Part</Trans>
+                </th>
+                <th className={`${TH} text-right`}>
+                  <Trans>Needed</Trans>
+                </th>
+                <th className={`${TH} text-right`}>
+                  <Trans>Made</Trans>
+                </th>
+                <th className={`${TH} text-right`}>
+                  <Trans>Left</Trans>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {order.needs.map((need) => (
+                <tr key={need.partId} className={ROW}>
+                  <td className="px-3 py-2 font-medium">{partName(need.partId)}</td>
+                  <td className="mono whitespace-nowrap px-3 py-2 text-right">
+                    {need.margin === 0 ? need.required : `${need.required} + ${need.margin}`}
+                  </td>
+                  <td className="mono px-3 py-2 text-right">{need.made}</td>
+                  <td
+                    className={`mono px-3 py-2 text-right font-semibold ${need.left === 0 ? 'text-done' : 'text-brass-hi'}`}
+                  >
+                    {need.left}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
       <Section title={t`Colours`}>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {order.parts.flatMap((orderPart) => {
@@ -212,43 +219,13 @@ function OrderView({ order }: { order: Order }) {
           </p>
         )}
       </Section>
-      <Section title={t`Batches`}>
-        {order.batches.length === 0 && (
-          <p className="m-0 text-muted">
-            <Trans>No batch is open yet.</Trans>
-          </p>
-        )}
-        {[...order.batches]
-          .sort((a, b) => a.number - b.number)
-          .map((batch) => (
-            <BatchCard
-              key={batch.id}
-              batch={batch}
-              kits={kits}
-              partName={partName}
-              onClose={closer && live ? () => setClosing(batch) : undefined}
-              onPrint={starter && order.state === 'active' ? () => setPrinting(batch) : undefined}
-            />
-          ))}
-      </Section>
-      {printing !== null && (
-        <PrintForBatch
-          orderId={order.id}
-          orderName={order.name}
-          batch={printing}
-          onClose={() => setPrinting(null)}
-        />
-      )}
-      {closing !== null && (
-        <CloseBatchDialog
-          order={order}
-          batch={closing}
-          partName={partName}
-          stockOn={stockOn}
-          isOpen
-          onClose={() => setClosing(null)}
-        />
-      )}
+      <OrderRuns orderId={order.id} folded={!live} />
+      <MadeDialog
+        order={order}
+        partName={partName}
+        isOpen={correcting}
+        onClose={() => setCorrecting(false)}
+      />
       <ConfirmDialog
         title={t`Cancel this order?`}
         isOpen={cancelling}
@@ -256,9 +233,7 @@ function OrderView({ order }: { order: Order }) {
         confirmLabel={t`Cancel order`}
         onConfirm={() => act('cancel')}
       >
-        <Trans>
-          Nothing more is printed for it. Parts its open batches hold go back to free stock.
-        </Trans>
+        <Trans>Nothing more is printed for it.</Trans>
       </ConfirmDialog>
     </>
   );
@@ -292,126 +267,4 @@ function OrderView({ order }: { order: Order }) {
     const materials = rule.materials === null ? '' : ` (${rule.materials.join(', ')})`;
     return `${title}: ${values}${materials}`;
   }
-}
-
-function BatchCard({
-  batch,
-  kits,
-  partName,
-  onClose,
-  onPrint,
-}: {
-  batch: Batch;
-  kits: boolean;
-  partName: (partId: string) => string;
-  onClose: (() => void) | undefined;
-  onPrint: (() => void) | undefined;
-}) {
-  const { t } = useLingui();
-  const number = batch.number;
-  const quantity = batch.quantity;
-  const state = {
-    closed: t({ message: 'Closed', context: 'batch state' }),
-    complete: t({ message: 'Complete', context: 'batch state' }),
-    open: t({ message: 'Open', context: 'batch state' }),
-  }[batch.state];
-  return (
-    <article
-      aria-label={t`Batch ${number}`}
-      className="flex flex-col gap-3 rounded-surface border border-rule bg-surface p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="m-0 flex items-center gap-2 font-semibold text-label">
-          <Trans>Batch {number}</Trans>
-          <Chip tone={batch.state === 'closed' ? 'plain' : 'brass'}>{state}</Chip>
-        </h3>
-        {onPrint !== undefined && batch.state === 'open' && (
-          <Button variant="brass" aria-label={t`Print for batch ${number}`} onPress={onPrint}>
-            <Trans>Print for this batch</Trans>
-          </Button>
-        )}
-        {onClose !== undefined && batch.state === 'complete' && (
-          <Button variant="brass" aria-label={t`Close batch ${number}`} onPress={onClose}>
-            <Trans>Close batch</Trans>
-          </Button>
-        )}
-        {onClose !== undefined && batch.state === 'open' && (
-          <Button variant="quiet" aria-label={t`Close batch ${number} anyway…`} onPress={onClose}>
-            <Trans>Close anyway…</Trans>
-          </Button>
-        )}
-      </div>
-      {batch.state === 'closed' ? (
-        <p className="m-0 text-muted">
-          {kits
-            ? t({
-                message: plural(quantity, {
-                  one: 'Closed: # kit boxed.',
-                  other: 'Closed: # kits boxed.',
-                }),
-              })
-            : t({
-                message: plural(quantity, {
-                  one: 'Closed: # part boxed.',
-                  other: 'Closed: # parts boxed.',
-                }),
-              })}
-        </p>
-      ) : (
-        <>
-          {batch.state === 'complete' && (
-            <p className="m-0 text-muted">
-              <Trans>
-                Every part has its required count. It asks for nothing more, and waits for you to
-                close it.
-              </Trans>
-            </p>
-          )}
-          <div className="overflow-x-auto">
-            <table aria-label={t`Batch ${number}`} className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <th className={TH}>
-                    <Trans>Part</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Required</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Spare</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Have</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Running</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Remaining</Trans>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {batch.parts.map((part) => (
-                  <tr key={part.partId} className={ROW}>
-                    <td className="px-3 py-2 font-medium">{partName(part.partId)}</td>
-                    <td className="mono px-3 py-2 text-right">{part.required}</td>
-                    <td className="mono px-3 py-2 text-right">{part.margin}</td>
-                    <td className="mono px-3 py-2 text-right">{part.have}</td>
-                    <td className="mono px-3 py-2 text-right">{part.running}</td>
-                    <td
-                      className={`mono px-3 py-2 text-right font-semibold ${part.remaining === 0 ? 'text-done' : 'text-brass-hi'}`}
-                    >
-                      {part.remaining}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-      <BatchRuns batchId={batch.id} folded={batch.state !== 'open'} />
-    </article>
-  );
 }

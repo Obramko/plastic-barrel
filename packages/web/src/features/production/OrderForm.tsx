@@ -1,4 +1,3 @@
-import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -37,7 +36,6 @@ import {
   type Product,
   partsQuery,
   productsQuery,
-  queuesQuery,
 } from './queries.ts';
 
 const NO_CUSTOMER = 'none';
@@ -128,7 +126,6 @@ function OrderFormView({
   const me = useMe().data;
   const manage = me != null && can(me, 'orders.manage');
   const customers = useQuery(customersQuery(api));
-  const queues = useQuery(queuesQuery(api));
   const named = useQuery(namedColoursQuery(api));
   const profiles = useQuery(filamentProfilesQuery(api));
 
@@ -148,13 +145,10 @@ function OrderFormView({
         ? order.target.kits
         : order.target.count,
   );
-  const [batchSize, setBatchSize] = useState(order?.batchSize ?? 10);
   const [name, setName] = useState(order?.name ?? '');
   const [customerId, setCustomerId] = useState<string | null>(
     order === undefined ? null : (order.customerId ?? NO_CUSTOMER),
   );
-  const [queueId, setQueueId] = useState(order?.queueId ?? '');
-  const [priority, setPriority] = useState(order?.priority ?? 1);
   const [deadline, setDeadline] = useState(
     order?.deadline == null ? '' : dates.day(new Date(order.deadline)),
   );
@@ -220,23 +214,7 @@ function OrderFormView({
       : customerId === NO_CUSTOMER
         ? null
         : customerId;
-  // A customer's queue comes first; the person can change it, and then their choice stays.
-  const customerQueue =
-    chosenCustomer === null
-      ? undefined
-      : queues.data?.find((queue) => queue.customerId === chosenCustomer);
-  const chosenQueue = queueId !== '' ? queueId : (customerQueue?.id ?? queues.data?.[0]?.id ?? '');
   const unit = kind === 'product' ? 'kits' : 'parts';
-  const batches = Math.ceil(quantity / Math.max(1, batchSize));
-  const batchesText = t({ message: plural(batches, { one: '# batch', other: '# batches' }) });
-  const sizeText =
-    unit === 'kits'
-      ? t({ message: plural(batchSize, { one: '# kit', other: '# kits' }) })
-      : t({ message: plural(batchSize, { one: '# part', other: '# parts' }) });
-  const batchHint = [
-    t`Makes ${batchesText} of ${sizeText}.`,
-    ...(batches > 1 && quantity % batchSize !== 0 ? [t`The last batch takes what is left.`] : []),
-  ].join(' ');
   const problems = blocks.filter((block) => ruleProblem(ruleOf(block)) !== null);
 
   async function submit(event: FormEvent) {
@@ -246,11 +224,8 @@ function OrderFormView({
     if (name.trim() === '' || problems.length > 0 || blocks.length === 0) return;
     const body = {
       name: name.trim(),
-      queueId: chosenQueue,
-      priority,
       deadline: deadline === '' ? null : dates.instant(deadline, '23:59').toISOString(),
       customerId: chosenCustomer,
-      batchSize,
       parts: targetParts.map(({ part }) => ({
         partId: part.id,
         margin: margins[part.id] ?? null,
@@ -402,19 +377,9 @@ function OrderFormView({
               incrementLabel={t`One more`}
               decrementLabel={t`One less`}
             />
-            <NumberField
-              label={t`Batch size`}
-              minValue={1}
-              maxValue={100000}
-              value={batchSize}
-              onChange={setBatchSize}
-              incrementLabel={t`One more`}
-              decrementLabel={t`One less`}
-              description={batchHint}
-            />
           </div>
         </Section>
-        <Section title={t`When and where`}>
+        <Section title={t`Customer and deadline`}>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label={t`Name`}
@@ -439,28 +404,6 @@ function OrderFormView({
                   ? t`Taken from the product.`
                   : undefined
               }
-            />
-            <Select
-              label={t`Queue`}
-              layout="stacked"
-              options={(queues.data ?? []).map((queue) => ({ id: queue.id, label: queue.name }))}
-              value={chosenQueue}
-              onChange={setQueueId}
-              description={
-                queueId === '' && customerQueue !== undefined
-                  ? t`The queue of this customer.`
-                  : undefined
-              }
-            />
-            <NumberField
-              label={t`Priority in the queue`}
-              minValue={1}
-              maxValue={1000}
-              value={priority}
-              onChange={setPriority}
-              incrementLabel={t`Lower priority`}
-              decrementLabel={t`Higher priority`}
-              description={t`1 is the highest.`}
             />
             <TextField
               label={t`Deadline`}

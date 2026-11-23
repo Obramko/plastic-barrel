@@ -27,39 +27,12 @@ const view = (id: string) => {
   return found;
 };
 
-/** An order for `count` handles in one batch; its batch id. */
-async function orderFor(
-  name: string,
-  count: number,
-): Promise<{ orderId: string; batchId: string }> {
-  const created = await farm.t.orders.create(
-    {
-      name,
-      priority: 1,
-      deadline: null,
-      target: { kind: 'part', partId: farm.handle, count },
-      batchSize: count,
-      parts: [],
-    },
-    { userId: null },
-  );
-  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
-}
-
 /** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
 async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'): Promise<string> {
   // Runs are told apart by the second they were made in, which the test clock must keep moving.
   farm.t.clock.advance(1000);
-  const preview = (
-    await send(
-      'GET',
-      `/api/printers/${cat.id}/start-preview?versionId=${plate.versionId}`,
-      operator,
-    )
-  ).json();
   const started = await send('POST', `/api/printers/${cat.id}/print`, operator, {
     versionId: plate.versionId,
-    allocation: preview.allocation,
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -170,32 +143,16 @@ afterAll(async () => {
 });
 
 describe('repeating a plate', () => {
-  it('a repeat allocates its clips to the batch that lacks them', async () => {
-    const { orderId, batchId } = await orderFor('Cat wands', 8);
+  it('a repeat prints the plate again with its yields for no order', async () => {
     const runId = await printed(mittens);
     const cleared = await clearAndRepeat(mittens, runId);
     expect(cleared.statusCode).toBe(200);
     const [repeat] = cleared.json().repeats;
     expect(repeat).toMatchObject({ started: true });
     const run = await repeatPrinting(mittens, repeat.runId);
-    // The first four landed in the batch, so the batch lacks four more and the repeat takes them.
-    expect(run?.allocation).toEqual([{ orderId, batchId, partId: farm.handle, count: 4 }]);
+    expect(run?.allocation).toEqual([{ orderId: null, partId: farm.handle, count: 4 }]);
     expect(run?.versionId).toBe(plate.versionId);
     expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
-    await reset(mittens);
-  });
-
-  it('what no batch needs goes to free stock', async () => {
-    const { orderId, batchId } = await orderFor('Cat wands', 6);
-    const runId = await printed(mittens);
-    const cleared = await clearAndRepeat(mittens, runId);
-    const [repeat] = cleared.json().repeats;
-    const run = await repeatPrinting(mittens, repeat.runId);
-    // Four landed; two are lacking, and the other two of the repeat have no batch.
-    expect(run?.allocation).toEqual([
-      { orderId, batchId, partId: farm.handle, count: 2 },
-      { orderId: null, batchId: null, partId: farm.handle, count: 2 },
-    ]);
     await reset(mittens);
   });
 
@@ -404,7 +361,7 @@ describe('repeating a plate', () => {
     heater.sim.setHeatRate('heater_bed', 0);
     const heating = await farm.t.printStarts.start({
       printerId: heater.id,
-      target: { kind: 'version', versionId: plate.versionId, lines: [] },
+      target: { kind: 'version', versionId: plate.versionId },
       slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
       by: null,
       power: 'wait',

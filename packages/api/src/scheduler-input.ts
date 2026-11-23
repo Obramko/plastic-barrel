@@ -308,17 +308,8 @@ export function runningPrintOf(
     runId: run.id,
     plateId: facts.plateId,
     versionId: run.versionId,
-    allocation: run.allocation.flatMap((line) =>
-      line.orderId === null || line.batchId === null
-        ? []
-        : [
-            {
-              orderId: line.orderId,
-              batchId: line.batchId,
-              partId: line.partId,
-              count: line.count,
-            },
-          ],
+    allocation: run.allocation.flatMap(({ orderId, partId, count }) =>
+      orderId === null ? [] : [{ orderId, partId, count }],
     ),
     yields: { ...run.yields },
     parts: facts.parts,

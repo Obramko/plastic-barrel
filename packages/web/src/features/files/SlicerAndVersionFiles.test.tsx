@@ -219,7 +219,7 @@ function servePlate() {
   return fakeFetch((_method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: viewer };
     if (path === '/api/settings') {
-      const values = { language: 'en', timeZone: 'UTC', stockFeature: 'on' };
+      const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
     if (

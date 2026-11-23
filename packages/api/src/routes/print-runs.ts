@@ -80,8 +80,6 @@ export const RunSchema = Type.Object({
     Type.Object({
       orderId: Nullable(Type.String()),
       orderName: Nullable(Type.String()),
-      batchId: Nullable(Type.String()),
-      batchNumber: Nullable(Type.Integer()),
       partId: Type.String(),
       partName: Type.String(),
       count: Type.Integer(),
@@ -189,13 +187,12 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       schema: {
         tags,
         description:
-          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`); it needs `rejects.view`.',
+          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId` and `orderId`; a run counts for an order when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`); it needs `rejects.view`.',
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
           plateId: Type.Optional(Type.String({ format: 'uuid' })),
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
-          batchId: Type.Optional(Type.String({ format: 'uuid' })),
           open: Type.Optional(Type.Boolean()),
           waiting: Type.Optional(Type.Boolean()),
           details: Type.Optional(Type.Literal('any')),

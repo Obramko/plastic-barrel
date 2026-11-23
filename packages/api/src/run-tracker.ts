@@ -1,5 +1,4 @@
 import {
-  type AllocationLine,
   type ClearOutcome,
   type Clock,
   callSafely,
@@ -11,8 +10,8 @@ import {
   HISTORY_GIVE_UP_MS,
   heldSpools,
   type JobSnapshot,
-  landingLines,
   loadedSlots,
+  madeLines,
   type PauseChangeNotice,
   type PrinterView,
   type PrintRun,
@@ -22,7 +21,6 @@ import {
   type RunOutcome,
   type RunState,
   type RunStep,
-  runFilaments,
   settlement,
 } from '@plastic-barrel/core';
 import {
@@ -33,9 +31,7 @@ import {
   type PlateRepository,
   type PrinterFileRepository,
   type PrintRunRepository,
-  type StockRepository,
 } from '@plastic-barrel/db';
-import { announceTouched } from './order-events.ts';
 import { loadText, pauseChangeDetails } from './pause-change.ts';
 
 const TAP = 'run-tracker';
@@ -60,7 +56,6 @@ export interface RunTrackerDeps {
   accounts: AccountRepository;
   hooks: FarmHooks;
   runs: PrintRunRepository;
-  stock: StockRepository;
   plates: PlateRepository;
   colours: ColourRepository;
   parts: PartRepository;
@@ -404,7 +399,7 @@ export class RunTracker {
 
   /**
    * Keeps the objects the printer was told to skip on the run, while it prints or is paused and once
-   * more when it ends (M2c R8), and tells the orders of its batches, so their demand moves at once.
+   * more when it ends (M2c R8).
    * Only the run's own job speaks for it: a job that stands by, as after a Klipper restart, or a
    * print that replaced it has a list of its own.
    */
@@ -418,12 +413,8 @@ export class RunTracker {
     if (names.length === known.length && names.every((name, index) => name === known[index])) {
       return;
     }
-    const { runs, hooks, onHookError } = this.#deps;
-    await runs.setExcluded(run.id, names);
+    await this.#deps.runs.setExcluded(run.id, names);
     await this.#raise(run.id, run.printerId);
-    const orderIds = new Set<string>();
-    for (const line of run.allocation) if (line.orderId !== null) orderIds.add(line.orderId);
-    await announceTouched(hooks, { orderIds: [...orderIds], partIds: [] }, onHookError);
   }
 
   /** What the run's tools keep on the printer (spec 6.2); a run of one spool keeps nothing more. */
@@ -566,15 +557,12 @@ export class RunTracker {
    * parts are wanted again.
    */
   async endUnstarted(run: PrintRun): Promise<void> {
-    const { runs, hooks, onHookError, clock } = this.#deps;
+    const { runs, clock } = this.#deps;
     const ended = await runs.setState(run.id, 'ended', clock.now(), {
       outcome: 'error',
       reason: 'it did not start',
     });
     if (ended === null) return;
-    const orderIds = new Set<string>();
-    for (const line of run.allocation) if (line.orderId !== null) orderIds.add(line.orderId);
-    await announceTouched(hooks, { orderIds: [...orderIds], partIds: [] }, onHookError);
     await this.#raise(run.id, run.printerId);
   }
 
@@ -593,7 +581,7 @@ export class RunTracker {
    */
   async markForCheck(run: PrintRun): Promise<void> {
     if (run.details !== null || run.outcome !== 'complete') return;
-    if (landingLines(run).length === 0) return;
+    if (madeLines(run).length === 0) return;
     await this.#deps.runs.setDetails(run.id, 'check_rejects');
     await this.#raise(run.id, run.printerId);
   }
@@ -753,12 +741,10 @@ export class RunTracker {
   }
 
   /**
-   * Keeps the run's rejects and mark, lands its good lines and marks it settled, all in one
-   * transaction (M2c R7); a run that settled meanwhile is left alone, so its parts land once. What
-   * the run holds is read after its row is locked, so a bind that committed since the caller's
-   * read (its parts and rejects) counts. A cancelled or failed run delivered nothing: it settles
-   * with no rejects and lands nothing. The orders whose running work the run ended hear of it even
-   * when nothing landed.
+   * Keeps the run's rejects and mark and marks it settled, all in one transaction (M2c R7); a run
+   * that settled meanwhile is left alone. What the run holds is read after its row is locked, so a
+   * bind that committed since the caller's read (its parts and rejects) counts. A cancelled or
+   * failed run delivered nothing: it settles with no rejects.
    */
   async #settleRun(
     first: PrintRun,
@@ -766,45 +752,28 @@ export class RunTracker {
     by: string | null,
     mark: RunDetails | null = null,
   ): Promise<void> {
-    const { runs, stock, plates, clock, hooks, onHookError } = this.#deps;
+    const { runs, clock, onHookError } = this.#deps;
     let run = first;
-    let lines: AllocationLine[] = [];
     let details: RunDetails | null = null;
     const settled = await runs.settleFrom(first.id, clock.now(), async (locked, trx) => {
       run = locked;
       const delivered = run.outcome === 'complete';
-      lines = delivered ? landingLines(run) : [];
+      const lines = delivered ? madeLines(run) : [];
       // Before the settle the printer's exclusions live only in `excluded_objects`.
       const excluded = (await runs.excludedParts([run], trx)).get(run.id) ?? {};
       const known = { ...run.rejects };
       for (const [partId, count] of Object.entries(excluded)) {
         known[partId] = (known[partId] ?? 0) + count;
       }
-      const { rejects, details: said, land } = settlement(lines, outcome, known, excluded);
+      const { rejects, details: said } = settlement(lines, outcome, known, excluded);
       // A mark that waits for numbers wins; else the mark asked for; else one the run carries stays
       // through a plain clear and goes when a person said what the rejects are.
       const keeps = outcome === 'good' || outcome === 'repeat';
       const carried = keeps && run.details === 'check_rejects' ? 'check_rejects' : null;
       details = said ?? (lines.length === 0 ? null : (mark ?? carried));
-      const version =
-        land.length === 0 || run.versionId === null ? null : await plates.version(run.versionId);
-      return {
-        record: delivered ? { rejects, details } : {},
-        land: (inner) =>
-          land.length === 0
-            ? Promise.resolve(null)
-            : stock.recordGoodParts(
-                { runId: run.id, lines: land, filaments: runFilaments(run, version?.roles ?? []) },
-                { userId: by },
-                inner,
-              ),
-      };
+      return delivered ? { rejects, details } : {};
     });
-    if (settled === null) return;
-    const touched = settled.landed ?? { orderIds: [], partIds: [] };
-    const orderIds = new Set(touched.orderIds);
-    for (const line of lines) if (line.orderId !== null) orderIds.add(line.orderId);
-    await announceTouched(hooks, { ...touched, orderIds: [...orderIds] }, onHookError);
+    if (!settled) return;
     // One notification per printer says some runs wait for numbers; entering them closes it. The
     // people who see the "Needs details" list (spec 6.2c) have it in the app; the person who
     // cleared hears of it in their chat, and with nobody known, all of those people do

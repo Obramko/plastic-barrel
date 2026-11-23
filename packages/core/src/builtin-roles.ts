@@ -37,7 +37,6 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     isAdmin: false,
     labels: { en: 'Operator', uk: 'Оператор' },
     permissions: [
-      'batches.close',
       'catalog.view',
       'filaments.map',
       'files.confirm',
@@ -59,8 +58,6 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'queues.view',
       'rejects.view',
       'scheduler.mode',
-      'stock.adjust',
-      'stock.view',
       'tokens.own',
     ],
   },
@@ -70,7 +67,6 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     isAdmin: false,
     labels: { en: 'Dispatcher', uk: 'Диспетчер' },
     permissions: [
-      'batches.close',
       'catalog.view',
       'filaments.map',
       'files.confirm',
@@ -93,8 +89,6 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'queues.view',
       'rejects.view',
       'scheduler.mode',
-      'stock.adjust',
-      'stock.view',
       'tokens.own',
     ],
   },
@@ -110,7 +104,6 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ],
   },
   {

@@ -43,7 +43,7 @@ async function versionOf(name: string, bytes: Buffer, plateId?: string) {
     yields: { [handle]: 4 },
     slots: [{ slot: 0, filamentProfileId: pla, grams: 41.3 }],
   });
-  await t.bookStore.database.transaction().execute(async (trx) => {
+  await t.database.db.transaction().execute(async (trx) => {
     await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
   });
   return { plateId: plate.id, versionId: version.id, sha256: stored.sha256 };

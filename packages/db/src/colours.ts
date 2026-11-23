@@ -110,8 +110,8 @@ export class ColourRepository {
   }
 
   /**
-   * Deletes a named colour with its links. One that an order's rule or a stock lot names is refused
-   * with `in_use` (plan R20).
+   * Deletes a named colour with its links. One that an order's rule names is refused with `in_use`
+   * (plan R20).
    */
   async deleteNamed(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
@@ -132,14 +132,6 @@ export class ColourRepository {
       if (rule !== undefined) {
         throw new CatalogRuleError('in_use', `The order ${rule.name} names ${colour.name}`);
       }
-      const lot = await trx
-        .selectFrom('stock_lots')
-        .select('id')
-        .where(
-          sql<boolean>`jsonb_path_exists(filaments, '$.*.namedColourId ? (@ == $id)', jsonb_build_object('id', ${id}::text))`,
-        )
-        .executeTakeFirst();
-      if (lot !== undefined) throw new CatalogRuleError('in_use', `Stock lots name ${colour.name}`);
       await trx.deleteFrom('named_colours').where('id', '=', id).execute();
     });
   }

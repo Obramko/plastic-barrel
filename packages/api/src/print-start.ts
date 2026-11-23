@@ -1,6 +1,5 @@
 import {
   type ActionVia,
-  type AllocationLine,
   type Clock,
   callSafely,
   type FarmHooks,
@@ -34,11 +33,11 @@ import type { PrintBlocks } from './print-blocks.ts';
 import { PrintWritesOffError } from './printer-files.ts';
 
 /**
- * What a start prints: a plate version with its allocation, a file already on the printer, or a
- * one-off upload the farm read and keeps (plain printing 5.1), which has no allocation.
+ * What a start prints: a plate version, a file already on the printer, or a one-off upload the farm
+ * read and keeps (plain printing 5.1).
  */
 export type StartTarget =
-  | { kind: 'version'; versionId: string; lines: AllocationLine[] }
+  | { kind: 'version'; versionId: string }
   | { kind: 'file'; path: string; sizeBytes: number; modifiedAt: Date; bedTempC: number | null }
   | { kind: 'upload'; uploadId: string };
 
@@ -539,7 +538,6 @@ export class PrinterStarts {
     const overrides = this.#overrides(request);
     if (plate !== null && target.kind === 'version') {
       const opened = await dispatcher.openRun(printerId, plate, {
-        allocation: { kind: 'batches', lines: target.lines },
         slots,
         startedBy: by,
         ...(via === undefined ? {} : { startedVia: via }),

@@ -14,7 +14,7 @@ let admin: string;
 function request(printerId: string, change: Partial<StartRequest> = {}): StartRequest {
   return {
     printerId,
-    target: { kind: 'version', versionId: plate.versionId, lines: [] },
+    target: { kind: 'version', versionId: plate.versionId },
     slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
     by: whiskers,
     overrideBlock: false,
@@ -143,7 +143,7 @@ describe('the start sequence', () => {
     await farm.t.printers.update(sharer.id, { filesFromPrinterId: owner.id });
     await farm.services().files.ensure(owner.id, shared.versionId, new AbortController().signal);
     const runId = await farm.t.printStarts.start(
-      request(sharer.id, { target: { kind: 'version', versionId: shared.versionId, lines: [] } }),
+      request(sharer.id, { target: { kind: 'version', versionId: shared.versionId } }),
     );
     await runState(runId, 'preheating');
     await heatUp(sharer.sim, sharer.id);

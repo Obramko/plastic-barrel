@@ -9,8 +9,7 @@ import type { ActionVia } from '../farm-action.ts';
 import type { PowerHold, PowerSource } from '../power.ts';
 import type { Presence } from '../presence/model.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
-import type { RunOverrides, RunSlot } from '../printing/run.ts';
-import type { AllocationLine } from '../production/order-book.ts';
+import type { AllocationLine, RunOverrides, RunSlot } from '../printing/run.ts';
 import type { Spool } from '../spools.ts';
 import type { VisitValues } from '../visit.ts';
 import type { EngineValues } from '../visits/model.ts';
@@ -99,13 +98,10 @@ export interface SpareSpool {
   remainingG: number | null;
 }
 
-/** An order with the demand of its open batches (spec 3.9, 4.3.13 to 4.3.15). From M2a. */
+/** An active order with the parts it still needs (scheduler rethink spec 9.2). */
 export interface SchedulerOrder {
   id: string;
   name: string;
-  queueId: string;
-  /** 1 is the highest, within the queue. */
-  priority: number;
   deadline: Date | null;
   /**
    * A need without an end (scheduler spec 17.2): its quantity is a placeholder, and `demand` is what
@@ -117,22 +113,9 @@ export interface SchedulerOrder {
    * printer's; null: the printer's.
    */
   runoutIdleMaxS: number | null;
-  /**
-   * Parts still to print with the colour rules of their roles: demand minus stock minus every plate
-   * running. M3's own reservations are NOT subtracted here; the engine subtracts and gives back its
-   * own (I17).
-   */
+  /** Parts still to print with the colour rules of their roles: what the order needs less made. */
   demand: PartDemand[];
 }
-
-/** The parts of one plate that go to one order (scheduler spec 9.5). */
-export interface OrderShare {
-  orderId: string;
-  parts: Record<string, number>;
-}
-
-/** Who gets a plate's parts, in allocation order; only orders that get at least one part. */
-export type Allocation = OrderShare[];
 
 /** A queue and the printers that serve it (spec 3.4, 4.3.7). From M2c. */
 export interface SchedulerQueue {
@@ -151,8 +134,8 @@ export interface RunningPrint {
   /** Null for an external print with no known version. */
   plateId: string | null;
   versionId: string | null;
-  /** Where the parts go (M2a 3.8): one line per batch and part; empty when no batch takes them. */
-  allocation: Array<{ orderId: string; batchId: string; partId: string; count: number }>;
+  /** The orders the parts go to: one line per order and part; empty when no order takes them. */
+  allocation: Array<{ orderId: string; partId: string; count: number }>;
   /** Parts the print will deliver, by part id; empty for an external print. */
   yields: Record<string, number>;
   /** Kept for the rounds' same-part rule: the keys of `yields`. */
@@ -175,16 +158,8 @@ export interface RunningPrint {
   } | null;
 }
 
-/** Which batches a new run's parts go to. */
-export type RunAllocation =
-  /** A start by hand: the lines the person confirmed. */
-  | { kind: 'batches'; lines: AllocationLine[] }
-  /** The scheduler's reservation, turned into batches when the run is created (M2b spec 11.1). */
-  | { kind: 'orders'; allocation: Allocation; leadOrderId: string };
-
-/** What a run begins with (M2b spec 4.1). */
+/** What a run begins with (M2b spec 4.1). Its parts go to no order until queue rows credit them. */
 export interface RunOpening {
-  allocation: RunAllocation;
   slots: RunSlot[];
   startedBy: string | null;
   /**
@@ -198,7 +173,7 @@ export interface RunOpening {
 /** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
 export interface Dispatcher {
   /**
-   * Creates the printer's run with its allocation, before anything is sent; null while the printer
+   * Creates the printer's run with its yields as its lines, before anything is sent; null while the printer
    * has an open run. The other methods act on the printer's open run (M2b spec 11.1).
    */
   openRun(

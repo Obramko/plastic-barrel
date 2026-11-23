@@ -42,19 +42,6 @@ async function addPrinter(name: string, archived = false): Promise<string> {
   return row.id;
 }
 
-async function addOrder(queueId: string, state: 'active' | 'done'): Promise<string> {
-  const part = await test.db
-    .insertInto('parts')
-    .values({ name: `Feather clip ${Math.random()}`, image_id: null, archived_at: null })
-    .returning('id')
-    .executeTakeFirstOrThrow();
-  const { rows } = await sql<{ id: string }>`
-    insert into orders (name, queue_id, priority, part_id, quantity, batch_size, state)
-    values ('Cat wands', ${queueId}, 1, ${part.id}, 10, 10, ${state})
-    returning id`.execute(test.db);
-  return rows[0]?.id ?? '';
-}
-
 async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
   try {
     await work;
@@ -225,23 +212,14 @@ describe('queues in the database', () => {
     expect((await queues.list()).map((queue) => queue.name)).toEqual(['Main', 'Cat Café']);
   });
 
-  it('remove moves every order, finished ones too, to the named queue', async () => {
-    const main = await mainId();
+  it('remove takes the queue from its printers and closes the gap in the priorities', async () => {
     const cafe = (await queues.create({ name: 'Cat Café' })).id;
     const posts = (await queues.create({ name: 'Scratching posts' })).id;
-    const running = await addOrder(cafe, 'active');
-    const finished = await addOrder(cafe, 'done');
     const mittens = await addPrinter('Mittens');
     await queues.setPrinters(cafe, [mittens]);
 
-    expect((await queues.remove(cafe, main)).sort()).toEqual([running, finished].sort());
+    await queues.remove(cafe);
 
-    const moved = await test.db
-      .selectFrom('orders')
-      .select(['id', 'queue_id'])
-      .where('id', 'in', [running, finished])
-      .execute();
-    expect(moved.map((order) => order.queue_id)).toEqual([main, main]);
     const left = await queues.list();
     expect(left.map((queue) => [queue.name, queue.priority])).toEqual([
       ['Main', 1],
@@ -254,21 +232,15 @@ describe('queues in the database', () => {
     expect(rows).toEqual([]);
   });
 
-  it('remove refuses to move orders into the same queue or a missing one', async () => {
-    const cafe = (await queues.create({ name: 'Cat Café' })).id;
-    expect(await codeOf(queues.remove(cafe, cafe))).toBe('same_queue');
-    expect(await codeOf(queues.remove(cafe, '00000000-0000-4000-8000-000000000000'))).toBe(
-      'not_found',
-    );
-    expect(await codeOf(queues.remove('00000000-0000-4000-8000-000000000000', cafe))).toBe(
-      'not_found',
-    );
+  it('remove refuses a missing queue', async () => {
+    await queues.create({ name: 'Cat Café' });
+    expect(await codeOf(queues.remove('00000000-0000-4000-8000-000000000000'))).toBe('not_found');
     expect(await queues.list()).toHaveLength(2);
   });
 
   it('the last queue cannot be removed', async () => {
     const main = await mainId();
-    expect(await codeOf(queues.remove(main, main))).toBe('last_queue');
+    expect(await codeOf(queues.remove(main))).toBe('last_queue');
     expect(await queues.list()).toHaveLength(1);
   });
 

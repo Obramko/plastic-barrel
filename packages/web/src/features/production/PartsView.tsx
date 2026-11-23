@@ -7,29 +7,22 @@ import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
-import { useStockFeature } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Chip, LoadState, PartThumb, ROW, SearchBox, TH } from './bits.tsx';
 import { CreatePartDialog } from './CreatePartDialog.tsx';
-import { partsQuery, productsQuery, stockQuery } from './queries.ts';
+import { partsQuery, productsQuery } from './queries.ts';
 
 /**
- * The parts list (spec 2.1): each part with its colours, free and held stock and the products it goes
- * into. With the stock feature off the stock columns are gone.
+ * The parts list (spec 2.1): each part with its colours and the products it goes into.
  */
 export function PartsView() {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
   const manage = me != null && can(me, 'catalog.manage');
-  const stockOn = useStockFeature();
   const parts = useQuery(partsQuery(api));
   const products = useQuery(productsQuery(api));
-  const stock = useQuery({
-    ...stockQuery(api),
-    enabled: stockOn && me != null && can(me, 'stock.view'),
-  });
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [archived, setArchived] = useState(false);
@@ -97,16 +90,6 @@ export function PartsView() {
               <th className={TH}>
                 <Trans>Part</Trans>
               </th>
-              {stockOn && (
-                <>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Free in stock</Trans>
-                  </th>
-                  <th className={`${TH} text-right`}>
-                    <Trans>Held by batches</Trans>
-                  </th>
-                </>
-              )}
               <th className={`${TH} hidden sm:table-cell`}>
                 <Trans>Used in</Trans>
               </th>
@@ -114,7 +97,6 @@ export function PartsView() {
           </thead>
           <tbody>
             {listed.map((part) => {
-              const counts = stock.data?.find((row) => row.partId === part.id);
               const usedIn = (products.data ?? []).filter((product) =>
                 product.lines.some((line) => line.partId === part.id),
               );
@@ -139,12 +121,6 @@ export function PartsView() {
                       </span>
                     </Link>
                   </td>
-                  {stockOn && (
-                    <>
-                      <td className="mono px-3 py-2 text-right">{counts?.free ?? 0}</td>
-                      <td className="mono px-3 py-2 text-right">{counts?.reserved ?? 0}</td>
-                    </>
-                  )}
                   <td className="hidden px-3 py-2 sm:table-cell">
                     <span className="flex items-center justify-between gap-3">
                       <span className="flex flex-wrap gap-1">

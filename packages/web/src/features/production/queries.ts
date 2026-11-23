@@ -15,8 +15,6 @@ export type Product = Ok<'/api/products', 'get'>[number];
 export type BomLine = Product['lines'][number];
 export type Margin = BomLine['margin'];
 export type Customer = Ok<'/api/customers', 'get'>[number];
-export type StockRow = Ok<'/api/stock', 'get'>[number];
-export type StockLot = Ok<'/api/stock/lots', 'get'>[number];
 export type Plate = Ok<'/api/plates', 'get'>[number];
 export type NamedColour = Ok<'/api/named-colours', 'get'>[number];
 export type FilamentProfile = Ok<'/api/filament-profiles', 'get'>[number];
@@ -26,10 +24,8 @@ export type FilamentDensity = Ok<'/api/spoolman/filament-density', 'get'>['filam
 export type SpoolList = Ok<'/api/spools', 'get'>;
 export type SpoolRow = SpoolList['linked']['spools'][number];
 export type Order = Ok<'/api/orders', 'get'>[number];
-export type Batch = Order['batches'][number];
 export type OrderState = Order['state'];
 export type Queue = Ok<'/api/queues', 'get'>[number];
-export type StockMovement = Ok<'/api/stock/movements', 'get'>[number];
 export type RulePreview = Ok<'/api/colour-rules/preview', 'post'>;
 /** A colour rule as an order sends it: one per colour of a part. */
 export type ColourRule = NonNullable<
@@ -40,7 +36,6 @@ export type RuleMode = ColourRule['mode'];
 export const PARTS_KEY = ['parts'] as const;
 export const PRODUCTS_KEY = ['products'] as const;
 export const CUSTOMERS_KEY = ['customers'] as const;
-export const STOCK_KEY = ['stock'] as const;
 export const PLATES_KEY = ['plates'] as const;
 export const NAMED_COLOURS_KEY = ['named-colours'] as const;
 export const FILAMENT_PROFILES_KEY = ['filament-profiles'] as const;
@@ -81,44 +76,7 @@ export function customersQuery(api: Api) {
   });
 }
 
-/** Free and held parts per part (`GET /api/stock`). */
-export function stockQuery(api: Api) {
-  return queryOptions({
-    queryKey: STOCK_KEY,
-    queryFn: () => read('GET /api/stock', api.GET('/api/stock')),
-  });
-}
-
-/** The lots of one part; under the stock key, so a stock change refreshes them too. */
-export function stockLotsQuery(api: Api, partId: string) {
-  return queryOptions({
-    queryKey: [...STOCK_KEY, 'lots', partId],
-    queryFn: () =>
-      read('GET /api/stock/lots', api.GET('/api/stock/lots', { params: { query: { partId } } })),
-  });
-}
-
-/** Every lot with parts in it, under the stock key. */
-export function allLotsQuery(api: Api) {
-  return queryOptions({
-    queryKey: [...STOCK_KEY, 'lots'],
-    queryFn: () => read('GET /api/stock/lots', api.GET('/api/stock/lots')),
-  });
-}
-
-/** The newest movements of one part, under the stock key. */
-export function stockMovementsQuery(api: Api, partId: string) {
-  return queryOptions({
-    queryKey: [...STOCK_KEY, 'movements', partId],
-    queryFn: () =>
-      read(
-        'GET /api/stock/movements',
-        api.GET('/api/stock/movements', { params: { query: { partId, limit: 200 } } }),
-      ),
-  });
-}
-
-/** Every order with its batches; the screens filter by state. */
+/** Every order with what it needs and has made; the screens filter by state. */
 export function ordersQuery(api: Api) {
   return queryOptions({
     queryKey: ORDERS_KEY,

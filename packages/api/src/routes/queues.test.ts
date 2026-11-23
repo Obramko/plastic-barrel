@@ -8,7 +8,6 @@ let admin: string;
 let operator: string;
 let viewer: string;
 const heard: string[] = [];
-const heardOrders: string[] = [];
 const NOBODY = '00000000-0000-4000-8000-000000000000';
 
 beforeAll(async () => {
@@ -23,9 +22,6 @@ beforeAll(async () => {
   t.hooks.queueChanged.tapPromise('test', async ({ queueId }) => {
     heard.push(queueId);
   });
-  t.hooks.orderChanged.tapPromise('test', async ({ orderId }) => {
-    heardOrders.push(orderId);
-  });
 });
 
 afterAll(async () => {
@@ -36,9 +32,8 @@ afterAll(async () => {
 /** Back to the one queue "Main" with no printers. */
 beforeEach(async () => {
   heard.length = 0;
-  heardOrders.length = 0;
   for (const queue of await t.queues.list()) {
-    if (queue.name !== 'Main') await t.queues.remove(queue.id, await mainId());
+    if (queue.name !== 'Main') await t.queues.remove(queue.id);
   }
   await t.queues.setPrinters(await mainId(), []);
   for (const printer of await t.printers.list()) await t.queues.setServing(printer.id, []);
@@ -123,55 +118,20 @@ describe('queue routes', () => {
     expect(partial.json().code).toBe('order_mismatch');
 
     heard.length = 0;
-    const removed = await send('DELETE', `/api/queues/${cafe.id}?moveTo=${main}`, admin);
+    const removed = await send('DELETE', `/api/queues/${cafe.id}`, admin);
     expect(removed.statusCode).toBe(204);
     expect(heard.sort()).toEqual([cafe.id, main].sort());
     expect(await t.queues.list()).toHaveLength(1);
   });
 
-  it('deleting with moveTo the same queue is refused', async () => {
+  it('deleting an unknown queue or the last one is refused', async () => {
     const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    const same = await send('DELETE', `/api/queues/${cafe}?moveTo=${cafe}`, admin);
-    expect(same.statusCode).toBe(409);
-    expect(same.json().code).toBe('same_queue');
-    const unknown = await send('DELETE', `/api/queues/${cafe}?moveTo=${NOBODY}`, admin);
-    expect(unknown.statusCode).toBe(400);
-    expect(unknown.json().code).toBe('unknown_queue');
-    expect((await send('DELETE', `/api/queues/${NOBODY}?moveTo=${cafe}`, admin)).statusCode).toBe(
-      404,
-    );
-    const main = await mainId();
-    await t.queues.remove(cafe, main);
-    const last = await send('DELETE', `/api/queues/${main}?moveTo=${main}`, admin);
+    expect((await send('DELETE', `/api/queues/${NOBODY}`, admin)).statusCode).toBe(404);
+    await t.queues.remove(cafe);
+    const last = await send('DELETE', `/api/queues/${await mainId()}`, admin);
     expect(last.statusCode).toBe(409);
     expect(last.json().code).toBe('last_queue');
     expect(await t.queues.list()).toHaveLength(1);
-  });
-
-  it('removing a queue raises order_changed for the orders it moved', async () => {
-    const main = await mainId();
-    const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    const part = await t.database.db
-      .insertInto('parts')
-      .values({ name: 'Feather clip A', image_id: null, archived_at: null })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    const order = await t.database.db
-      .insertInto('orders')
-      .values({
-        name: 'Cat wands',
-        queue_id: cafe,
-        priority: 1,
-        part_id: part.id,
-        quantity: 10,
-        batch_size: 10,
-        state: 'active',
-      })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    const removed = await send('DELETE', `/api/queues/${cafe}?moveTo=${main}`, admin);
-    expect(removed.statusCode).toBe(204);
-    expect(heardOrders).toEqual([order.id]);
   });
 
   it('answers an unknown customer, queue and printer with a 4xx and a code', async () => {

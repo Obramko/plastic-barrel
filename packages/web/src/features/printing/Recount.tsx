@@ -12,7 +12,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Swatch } from '../production/bits.tsx';
-import { ORDERS_KEY, partsQuery, STOCK_KEY } from '../production/queries.ts';
+import { partsQuery } from '../production/queries.ts';
 import { useFilamentLook } from './filamentSets.ts';
 import {
   DETAILS_COUNT_KEY,
@@ -357,8 +357,6 @@ export function Recount({ runs }: { runs: PrintRun[] }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: DETAILS_KEY }),
         queryClient.invalidateQueries({ queryKey: DETAILS_COUNT_KEY }),
-        queryClient.invalidateQueries({ queryKey: STOCK_KEY }),
-        queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
       ]);
     } catch (error) {
       setSaveError(error);

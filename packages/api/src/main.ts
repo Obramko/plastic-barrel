@@ -11,6 +11,7 @@ import { BUILTIN_ROLES, createFarmHooks, FarmRuntime, systemClock } from '@plast
 import {
   AccountRepository,
   BedMeasurementRepository,
+  CatalogInputRepository,
   ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
@@ -35,7 +36,6 @@ import {
   migrateToLatest,
   NotificationRepository,
   OnMyWayRepository,
-  OrderBookStore,
   OrderRepository,
   PartRepository,
   PlaceRepository,
@@ -64,7 +64,6 @@ import {
   SlicerEndpointRepository,
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
-  StockRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
@@ -199,7 +198,6 @@ const farm = new FarmRuntime({
     ),
 });
 const runs = new PrintRunRepository(db);
-const bookStore = new OrderBookStore(db, { clock: systemClock, running: runs.toRunningWork() });
 const trustedProxies = new TrustedProxies(config.trustedProxies);
 await trustedProxies.refresh();
 // A proxy container that restarts gets a new address; it is trusted again at the next lookup.
@@ -248,10 +246,9 @@ const app = await buildApp({
   runs,
   printWriteHosts: config.printWriteHosts,
   slicerEndpoints: new SlicerEndpointRepository(db),
-  bookStore,
-  orders: new OrderRepository(db, bookStore),
+  orders: new OrderRepository(db, systemClock),
+  catalogInputs: new CatalogInputRepository(db, files),
   queues: new QueueRepository(db),
-  stock: new StockRepository(db, bookStore),
   externalServices: new ExternalServiceRepository(db),
   colours: new ColourRepository(db),
   densityCorrections: new DensityCorrectionRepository(db),

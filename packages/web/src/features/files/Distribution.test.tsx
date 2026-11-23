@@ -126,7 +126,7 @@ function serve(user: Me, overview = OVERVIEW, posted: unknown[] = []) {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
-      const values = { language: 'en', timeZone: 'UTC', stockFeature: 'on' };
+      const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
     if (path === '/api/printers') return { status: 200, body: VIEWS };

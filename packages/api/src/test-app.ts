@@ -15,6 +15,7 @@ import {
 import {
   AccountRepository,
   BedMeasurementRepository,
+  CatalogInputRepository,
   ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
@@ -36,7 +37,6 @@ import {
   LocationRepository,
   NotificationRepository,
   OnMyWayRepository,
-  OrderBookStore,
   OrderRepository,
   PartRepository,
   PlaceRepository,
@@ -64,7 +64,6 @@ import {
   SlicerEndpointRepository,
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
-  StockRepository,
   SystemStateRepository,
   type UserRecord,
 } from '@plastic-barrel/db';
@@ -140,10 +139,9 @@ export interface TestApp {
   distributions: DistributionRepository;
   runs: PrintRunRepository;
   slicerEndpoints: SlicerEndpointRepository;
-  bookStore: OrderBookStore;
   orders: OrderRepository;
+  catalogInputs: CatalogInputRepository;
   queues: QueueRepository;
-  stock: StockRepository;
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
   densityCorrections: DensityCorrectionRepository;
@@ -280,10 +278,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const distributions = new DistributionRepository(database.db);
   const runs = new PrintRunRepository(database.db);
   const slicerEndpoints = new SlicerEndpointRepository(database.db);
-  const bookStore = new OrderBookStore(database.db, { clock, running: runs.toRunningWork() });
-  const orders = new OrderRepository(database.db, bookStore);
+  const orders = new OrderRepository(database.db, clock);
+  const catalogInputs = new CatalogInputRepository(database.db, storage.files);
   const queues = new QueueRepository(database.db);
-  const stock = new StockRepository(database.db, bookStore);
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
   const densityCorrections = new DensityCorrectionRepository(database.db);
@@ -371,10 +368,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     distributions,
     runs,
     slicerEndpoints,
-    bookStore,
     orders,
+    catalogInputs,
     queues,
-    stock,
     externalServices,
     colours,
     densityCorrections,
@@ -483,10 +479,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     distributions,
     runs,
     slicerEndpoints,
-    bookStore,
     orders,
+    catalogInputs,
     queues,
-    stock,
     externalServices,
     colours,
     densityCorrections,

@@ -26,7 +26,6 @@ describe('built-in roles', () => {
 
   it('lists the default permissions of operator and viewer', () => {
     expect(builtinRole('operator')?.permissions).toEqual([
-      'batches.close',
       'catalog.view',
       'filaments.map',
       'files.confirm',
@@ -48,8 +47,6 @@ describe('built-in roles', () => {
       'queues.view',
       'rejects.view',
       'scheduler.mode',
-      'stock.adjust',
-      'stock.view',
       'tokens.own',
     ]);
     expect(builtinRole('viewer')?.permissions).toEqual([
@@ -60,7 +57,6 @@ describe('built-in roles', () => {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ]);
     expect(builtinRole('admin')?.permissions).toEqual([]);
   });
@@ -104,24 +100,16 @@ describe('built-in roles', () => {
     expect(builtinRole('viewer')?.permissions).not.toContain('files.upload');
   });
 
-  it('the operator role holds filaments.map, batches.close and stock.adjust', () => {
+  it('the operator role holds filaments.map', () => {
     const held = builtinRole('operator')?.permissions ?? [];
-    expect(held).toEqual(
-      expect.arrayContaining(['filaments.map', 'batches.close', 'stock.adjust']),
-    );
+    expect(held).toContain('filaments.map');
     expect(held).not.toContain('catalog.manage');
     expect(held).not.toContain('orders.manage');
   });
 
   it('the viewer role holds none of the five catalog permissions', () => {
     const held = builtinRole('viewer')?.permissions ?? [];
-    for (const name of [
-      'catalog.manage',
-      'filaments.map',
-      'orders.manage',
-      'batches.close',
-      'stock.adjust',
-    ]) {
+    for (const name of ['catalog.manage', 'filaments.map', 'orders.manage']) {
       expect(held).not.toContain(name);
     }
   });

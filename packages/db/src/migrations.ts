@@ -127,6 +127,7 @@ import * as m0121 from './migrations/0121-on-my-way-kind.ts';
 import * as m0122 from './migrations/0122-stock-counted-scope.ts';
 import * as m0123 from './migrations/0123-farewell-message.ts';
 import * as m0124 from './migrations/0124-remove-old-scheduler.ts';
+import * as m0125 from './migrations/0125-remove-stock.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -302,6 +303,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0122-stock-counted-scope': m0122,
   '0123-farewell-message': m0123,
   '0124-remove-old-scheduler': m0124,
+  '0125-remove-stock': m0125,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

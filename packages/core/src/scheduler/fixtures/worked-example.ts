@@ -70,18 +70,9 @@ export const MICE_SHORT = plate(
 );
 export const POST = plate('post', 'Scratching post base', 600 * MIN, 'post-base', 1, ['large']);
 
-const order = (
-  id: string,
-  name: string,
-  queueId: string,
-  priority: number,
-  part: string,
-  remaining: number,
-): SchedulerOrder => ({
+const order = (id: string, name: string, part: string, remaining: number): SchedulerOrder => ({
   id,
   name,
-  queueId,
-  priority,
   deadline: null,
   standing: false,
   runoutIdleMaxS: null,
@@ -150,9 +141,9 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
       },
     ],
     orders: [
-      order('wands', 'Cat wands', 'wands', 1, 'handle', 32),
-      order('mice', 'Laser mice', 'toys', 1, 'mouse-shell', 48),
-      order('posts', 'Scratching posts', 'toys', 2, 'post-base', 4),
+      order('wands', 'Cat wands', 'handle', 32),
+      order('mice', 'Laser mice', 'mouse-shell', 48),
+      order('posts', 'Scratching posts', 'post-base', 4),
     ],
     spareSpools: [],
     powerSources: [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 4 }],

@@ -70,7 +70,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `repeat_needs_check` | 409 | `POST /api/printers/{id}/repeat` on a printer that waits for a check. A person marks it checked first. A clear with the outcome `repeat` clears the plate instead and answers that the repeat did not start (`needs_check`). |
 | `run_not_settled` | 409 | The run is still printing or its plate waits to be cleared, so its rejects cannot be changed yet. |
 | `run_delivered_nothing` | 409 | The run was cancelled or failed and delivered no parts, so it has no rejects to change. |
-| `run_has_outcome` | 409 | `POST /api/stock/good-parts/take-back` on a settled run. Its parts landed at the clear, so a person changes its rejects (`PUT /api/print-runs/{id}/rejects`), which keeps the run and the stock in step. |
 | `no_details_mark` | 409 | The run carries no `details` mark, so there is nothing to confirm or finish. |
 | `run_has_no_details` | 409 | A run ticked for a recount waits for no details, so it cannot take part in it. Nothing was changed. |
 | `recount_row_invalid` | 400 | A recount row names a part or filament no ticked run yields, counts more good or rejected parts than were printed, disagrees with itself or is given twice. Nothing was changed; the message names the row. |
@@ -79,7 +78,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `run_not_ended` | 409 | A run named in `alsoRunIds` of a bind still prints. Only ended runs are bound along with another. |
 | `run_not_same_file` | 400 | A run named in `alsoRunIds` of a bind is of another file or another printer than the run being bound. Nothing was changed. |
 | `plate_profile_mismatch` | 409 | `POST /api/print-runs/{id}/bind` with a version of a plate made for another printer profile than the run's printer has. `GET /api/print-runs/{id}/bind-options` lists only the plates of the printer's profile. Nothing was changed. |
-| `allocation_invalid` | 400 | The allocation of a bind does not give each part of the version exactly what one print yields, or names another part. Nothing was changed. |
 | `printer_has_blocks` | 409 | An archived printer cannot be deleted while an open print block is set on it. Lift the block first. |
 | `printer_folder_self` | 409 | A printer cannot take its files from its own folder. |
 | `printer_folder_gone` | 409 | The printer named for `filesFromPrinterId` is not on the farm. |
@@ -167,7 +165,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_part` | 400 | A BOM line names a part that does not exist. |
 | `unknown_customer` | 400 | A product names a customer that does not exist. |
 | `named_colour_not_found` | 404 | No named colour with that id. |
-| `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule or a stock lot names it. |
+| `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule names it. |
 | `filament_profile_not_found` | 404 | No filament profile with that id. |
 | `filament_profile_in_use` | 409 | A filament profile cannot be deleted while a plate version has a slot of it. The body also carries `usage`: `plateVersions` and the `plates` those versions belong to. |
 | `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |
@@ -204,13 +202,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `foreign_profile` | 400 | A slot of a plate version uses a filament profile of another printer profile than the plate's. |
 | `queue_not_found` | 404 | No queue with that id. |
 | `last_queue` | 409 | The last queue cannot be removed. |
-| `same_queue` | 409 | A queue's orders cannot move to the queue being removed. |
 | `order_mismatch` | 400 | A new order of the queues must list every queue exactly once. |
-| `unknown_queue` | 400 | A request names a queue that does not exist, such as the one the orders of a removed queue move to, or a queue a printer is to serve. |
+| `unknown_queue` | 400 | A request names a queue that does not exist, such as a queue a printer is to serve. |
 | `unknown_printer` | 400 | A request names a printer that does not exist, such as one a queue is to be served by. An archived printer may be listed; it keeps its place. |
 | `order_not_found` | 404 | No order with that id. |
-| `batch_not_found` | 404 | No batch with that id. |
-| `lot_not_found` | 404 | No stock lot with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
 | `no_marked_file` | 409 | The plate's newest version has no file for printers. |
@@ -249,12 +244,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_file_in_use` | 409 | The printer has that file loaded and refused to replace it. |
 | `file_printing` | 409 | The printer prints that file now, so it is neither moved nor copied. |
 | `printer_upload_failed` | 502 | The printer could not be reached for the file, or the bytes arrived damaged twice. |
-| `below_closed` | 409 | An order's quantity cannot go below what its closed batches hold. |
-| `stock_off` | 409 | Stock is switched off on this farm (`stockFeature`), so it cannot be corrected or added to. Reading still works. |
-| `batch_closed` | 409 | The batch is closed already. |
 | `order_not_active` | 409 | The order is not in a state that allows this, such as resuming one that is not paused or cancelling one that is done. |
-| `below_zero` | 409 | A correction would take a lot below 0 parts. |
-| `note_required` | 400 | A correction or addition by hand needs a note for the history. |
 | `archived_target` | 400 | An archived product or part cannot go in a new order. |
 | `invalid_rule` | 400 | A colour rule names a part the order does not make or a colour the part does not have. |
 | `external_service_not_found` | 404 | No external service with that id. |

@@ -19,7 +19,7 @@ const view = () => farm.t.farm.view(tiger);
 const nozzle = () => view()?.snapshot.heaters.find((heater) => heater.id === 'extruder');
 
 async function rows(purpose: string) {
-  return farm.t.bookStore.database
+  return farm.t.database.db
     .selectFrom('heater_actions')
     .select(['heater', 'heater_kind', 'found_c', 'set_c', 'user_id', 'via'])
     .where('printer_id', '=', tiger)

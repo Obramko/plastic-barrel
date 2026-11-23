@@ -1,16 +1,8 @@
 import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
 import type { PrinterView } from '../hooks.ts';
 import { type AxisLimits, strayHeat } from '../printer.ts';
-import type { LotFilament } from '../production/colour-rules.ts';
 import type { FilamentProfile } from '../production/model.ts';
-import {
-  type AllocationLine,
-  allocateRun,
-  type OrderBook,
-  orderAccepts,
-  ordersByClaim,
-} from '../production/order-book.ts';
-import type { RoleSlot, VersionSlot } from '../production/plates.ts';
+import type { VersionSlot } from '../production/plates.ts';
 import type { GcodeAnalysis, SlotFeed } from './gcode-read.ts';
 
 export type StartRefusal =
@@ -37,14 +29,6 @@ export type StartHurdle = 'needs_check' | 'not_cleared';
 
 export type SpoolWarning =
   | { kind: 'not_linked'; slot: number; filamentId: string; profileId: string }
-  | {
-      kind: 'colour_refused';
-      slot: number;
-      orderId: string;
-      batchId: string;
-      partId: string;
-      roleId: string;
-    }
   | { kind: 'may_run_short'; slot: number; remainingG: number; neededG: number };
 
 function inside(point: BedPoint, polygon: BedPoint[]): boolean {
@@ -243,82 +227,6 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   return hurdles;
 }
 
-/**
- * The roles of each part printed by a slot loaded at a pause, by part: their filament is chosen at
- * the change (spec 6.1), so nothing is known of them at the start.
- */
-export function rolesAtPause(
-  slots: Array<{ slot: number; feed: SlotFeed }>,
-  roles: RoleSlot[],
-): Record<string, string[]> {
-  const first = slots[0]?.slot;
-  const later = slots.filter(({ slot, feed }) => feed === 'pause' && slot !== first);
-  const undecided: Record<string, string[]> = {};
-  for (const { partId, roleId, slot } of roles) {
-    if (!later.some((candidate) => candidate.slot === slot)) continue;
-    undecided[partId] = [...(undecided[partId] ?? []), roleId];
-  }
-  return undecided;
-}
-
-/** A plate's parts over open batches (spec 5.2), the given order first. */
-export function proposeAllocation(
-  book: OrderBook,
-  running: Map<string, Record<string, number>>,
-  plate: {
-    yields: Record<string, number>;
-    filaments: Record<string, Record<string, LotFilament>>;
-    undecided?: Record<string, string[]>;
-  },
-  firstOrderId: string | null,
-): AllocationLine[] {
-  if (firstOrderId === null) return allocateRun(book, running, plate, null);
-  const rest = ordersByClaim(book).filter((order) => order.id !== firstOrderId);
-  const preference = [{ id: firstOrderId }, ...rest];
-  return allocateRun(
-    book,
-    running,
-    plate,
-    preference.map((order) => ({ orderId: order.id, parts: null })),
-  );
-}
-
-/**
- * The scheduler's reservation as batches (spec 11.1, item 1): within each order its oldest open
- * batches that need the part and accept the filaments of the slots. Parts an order no longer needs
- * go to none. Null when the order that set the plate's rank gets nothing: the scheduler decides again.
- */
-export function reservationLines(
-  book: OrderBook,
-  running: Map<string, Record<string, number>>,
-  plate: {
-    yields: Record<string, number>;
-    roles: RoleSlot[];
-    slots: Array<{ slot: number; feed: SlotFeed }>;
-  },
-  reservation: {
-    allocation: Array<{ orderId: string; parts: Record<string, number> }>;
-    leadOrderId: string;
-  },
-  slots: Array<{ slot: number; filamentId: string | null }>,
-): AllocationLine[] | null {
-  const filaments: Record<string, Record<string, LotFilament>> = {};
-  for (const { partId, roleId, slot } of plate.roles) {
-    const filamentId = slots.find((candidate) => candidate.slot === slot)?.filamentId ?? null;
-    const part = filaments[partId] ?? {};
-    part[roleId] =
-      filamentId === null ? { kind: 'unknown' } : { kind: 'filaments', filamentIds: [filamentId] };
-    filaments[partId] = part;
-  }
-  const lines = allocateRun(
-    book,
-    running,
-    { yields: plate.yields, filaments, undecided: rolesAtPause(plate.slots, plate.roles) },
-    reservation.allocation,
-  );
-  return lines.some((line) => line.orderId === reservation.leadOrderId) ? lines : null;
-}
-
 /** The newest version before `number` that a printer holds; null when it holds none. */
 export function heldBefore(
   versions: Array<{ id: string; number: number }>,
@@ -354,36 +262,14 @@ export interface WarnedSpool {
 function slotWarnings(
   slot: VersionSlot,
   spool: WarnedSpool,
-  input: {
-    profiles: FilamentProfile[];
-    lines: AllocationLine[];
-    book: OrderBook;
-    roles: RoleSlot[];
-  },
+  profiles: FilamentProfile[],
 ): SpoolWarning[] {
-  const { profiles, lines, book, roles } = input;
   const warnings: SpoolWarning[] = [];
   const { filamentId, remainingG } = spool;
   if (filamentId !== null) {
     const profile = profiles.find((candidate) => candidate.id === slot.filamentProfileId);
     if (profile !== undefined && !profile.filamentIds.includes(filamentId)) {
       warnings.push({ kind: 'not_linked', slot: slot.slot, filamentId, profileId: profile.id });
-    }
-    const filament: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
-    for (const { orderId, batchId, partId } of lines) {
-      if (orderId === null || batchId === null) continue;
-      for (const role of roles) {
-        if (role.partId !== partId || role.slot !== slot.slot) continue;
-        if (orderAccepts(book, orderId, partId, { [role.roleId]: filament })) continue;
-        warnings.push({
-          kind: 'colour_refused',
-          slot: slot.slot,
-          orderId,
-          batchId,
-          partId,
-          roleId: role.roleId,
-        });
-      }
     }
   }
   if (remainingG !== null && remainingG < slot.grams) {
@@ -400,13 +286,10 @@ export function spoolWarnings(input: {
   slots: VersionSlot[];
   spools: ReadonlyMap<number, WarnedSpool>;
   profiles: FilamentProfile[];
-  lines: AllocationLine[];
-  book: OrderBook;
-  roles: RoleSlot[];
 }): SpoolWarning[] {
   return input.slots.flatMap((slot) => {
     const spool = input.spools.get(slot.slot);
-    return spool === undefined ? [] : slotWarnings(slot, spool, input);
+    return spool === undefined ? [] : slotWarnings(slot, spool, input.profiles);
   });
 }
 

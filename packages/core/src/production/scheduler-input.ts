@@ -6,9 +6,9 @@ import type {
   SchedulerPlate,
   SpareSpool,
 } from '../scheduler/model.ts';
-import { resolveRule } from './colour-rules.ts';
-import type { Order, Part } from './model.ts';
-import { type OrderBook, remaining } from './order-book.ts';
+import { type ColourWorld, resolveRule } from './colour-rules.ts';
+import type { BomLine, Order, Part } from './model.ts';
+import { orderDemand } from './order-needs.ts';
 import { type Plate, type PlateVersion, printableVersion, unmappedRoles } from './plates.ts';
 import type { SpoolmanFilament, SpoolmanStockSpool } from './spoolman.ts';
 
@@ -18,7 +18,12 @@ export interface CatalogSnapshot {
   parts: Part[];
   /** Each filament profile's printer profile, material and linked filaments, by profile id. */
   profiles: Map<string, { material: string; filamentIds: string[] }>;
-  book: OrderBook;
+  /** Every order; only active ones need anything. */
+  orders: Order[];
+  /** The BOM lines of each product an order names, by product id. */
+  bom: Record<string, BomLine[]>;
+  /** The colour world of an order: its own `colourMatchDeltaE`, the filament maps. */
+  world: (orderId: string) => Omit<ColourWorld, 'filaments'>;
 }
 
 const ANY: Omit<RoleRule, 'roleId'> = { materials: null, accepts: null, mixing: true };
@@ -63,9 +68,9 @@ function plateFor(
 }
 
 /** How many of a part one kit of the order takes: its BOM quantity, 1 for an order of one part. */
-function perKitOf(book: OrderBook, order: Pick<Order, 'target'>, partId: string): number {
+function perKitOf(bom: BomLine[], order: Pick<Order, 'target'>, partId: string): number {
   if (order.target.kind === 'part') return 1;
-  const line = (book.bom[order.target.productId] ?? []).find((l) => l.partId === partId);
+  const line = bom.find((l) => l.partId === partId);
   return line?.quantity ?? 1;
 }
 
@@ -73,42 +78,31 @@ function perKitOf(book: OrderBook, order: Pick<Order, 'target'>, partId: string)
  * The catalog half of the scheduler's input (M2a spec section 7): printable plates (not archived,
  * the newest version with a file, every colour mapped) and the demand of active orders, oldest
  * first, with each colour's rule resolved into Spoolman filament ids. `filaments` is the farm's
- * Spoolman list, null when unknown; `running` the parts running prints will deliver per batch.
+ * Spoolman list, null when unknown.
  */
 export function buildCatalogInput(
   snapshot: CatalogSnapshot,
   filaments: SpoolmanFilament[] | null,
-  running: Map<string, Record<string, number>>,
 ): { plates: SchedulerPlate[]; orders: SchedulerOrder[] } {
   const plates = snapshot.plates.flatMap(({ plate, versions }) => {
     const built = plateFor(plate, versions, snapshot.parts, snapshot.profiles);
     return built === null ? [] : [built];
   });
-  const { book } = snapshot;
-  const orders = [...book.orders]
+  const orders = [...snapshot.orders]
     .filter((order) => order.state === 'active')
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
     .flatMap((order): SchedulerOrder[] => {
-      const world = { ...book.world(order.id), filaments };
-      const counts = new Map<string, number>();
-      for (const batch of book.batches) {
-        if (batch.orderId !== order.id || batch.state !== 'open') continue;
-        for (const part of batch.parts) {
-          counts.set(
-            part.partId,
-            (counts.get(part.partId) ?? 0) + remaining(book, running, batch.id, part.partId),
-          );
-        }
-      }
-      const demand: PartDemand[] = [...counts]
-        .filter(([, count]) => count > 0)
-        .map(([partId, count]) => {
+      const world = { ...snapshot.world(order.id), filaments };
+      const bom =
+        order.target.kind === 'product' ? (snapshot.bom[order.target.productId] ?? []) : [];
+      const demand: PartDemand[] = Object.entries(orderDemand(order, bom)).map(
+        ([partId, count]) => {
           const part = snapshot.parts.find((candidate) => candidate.id === partId);
           const rules = order.parts.find((candidate) => candidate.partId === partId)?.rules ?? [];
           return {
             partId,
             count,
-            perKit: perKitOf(book, order, partId),
+            perKit: perKitOf(bom, order, partId),
             roles: (part?.roles ?? []).map((role) => {
               const rule = rules.find((candidate) => candidate.roleId === role.id) ?? null;
               if (rule === null) return { roleId: role.id, ...ANY };
@@ -120,14 +114,13 @@ export function buildCatalogInput(
               };
             }),
           };
-        });
+        },
+      );
       if (demand.length === 0) return [];
       return [
         {
           id: order.id,
           name: order.name,
-          queueId: order.queueId,
-          priority: order.priority,
           deadline: order.deadline,
           // Orders have no standing flag and no level of their own for the runout limit yet.
           standing: false,

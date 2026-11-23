@@ -79,7 +79,6 @@ const DEFAULTS = {
   lightColour: '#ffffff',
   cameraAccess: 'server',
   colourMatchDeltaE: 5,
-  stockFeature: 'on',
   printBlocksFeature: 'on',
   spoolAutoArchive: 'off',
   schedulerMode: 'off',
@@ -400,12 +399,11 @@ describe('settings API', () => {
   });
 
   it('PUT /api/settings/farm accepts colourMatchDeltaE 7.5', async () => {
-    const response = await put(admin, 'farm', { colourMatchDeltaE: 7.5, stockFeature: 'off' });
+    const response = await put(admin, 'farm', { colourMatchDeltaE: 7.5 });
     expect(response.statusCode).toBe(200);
-    expect(response.json().farm).toMatchObject({ colourMatchDeltaE: 7.5, stockFeature: 'off' });
+    expect(response.json().farm).toMatchObject({ colourMatchDeltaE: 7.5 });
     expect((await put(admin, 'farm', { colourMatchDeltaE: 7.3 })).statusCode).toBe(400);
-    expect((await put(admin, 'mine', { stockFeature: 'off' })).statusCode).toBe(400);
-    await put(admin, 'farm', { colourMatchDeltaE: 5, stockFeature: 'on' });
+    await put(admin, 'farm', { colourMatchDeltaE: 5 });
   });
 
   it.each([

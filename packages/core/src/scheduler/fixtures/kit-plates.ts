@@ -46,8 +46,6 @@ export const POST_BASES = plate('post-bases', 'Post bases x2', 600 * MIN, { base
 export const CAT_WANDS: SchedulerOrder = {
   id: 'cat-wands',
   name: 'Cat wands',
-  queueId: 'wands',
-  priority: 1,
   deadline: null,
   standing: false,
   runoutIdleMaxS: null,
@@ -57,8 +55,6 @@ export const CAT_WANDS: SchedulerOrder = {
 export const SCRATCHING_POSTS: SchedulerOrder = {
   id: 'scratching-posts',
   name: 'Scratching posts',
-  queueId: 'posts',
-  priority: 1,
   deadline: null,
   standing: false,
   runoutIdleMaxS: null,

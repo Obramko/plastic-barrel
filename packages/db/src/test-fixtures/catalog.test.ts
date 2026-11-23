@@ -42,12 +42,11 @@ describe('the development seed', () => {
     expect(mice?.versions[1]?.unmapped).toEqual([]);
     const mouse = await new PartRepository(test.db, storage.files).get(seeded.parts.mouse);
     expect(mouse?.roles.map((role) => role.name)).toEqual(['body', 'ears']);
-    const { rows } = await sql<{ name: string; batches: string }>`
-      select o.name, count(b.id) as batches from orders o left join batches b on b.order_id = o.id
-      group by o.name order by o.name`.execute(test.db);
-    expect(rows.map((row) => [row.name, Number(row.batches)])).toEqual([
-      ['Cat wands', 1],
-      ['Laser mice', 1],
+    const { rows } = await sql<{ name: string; state: string }>`
+      select name, state from orders order by name`.execute(test.db);
+    expect(rows).toEqual([
+      { name: 'Cat wands', state: 'active' },
+      { name: 'Laser mice', state: 'active' },
     ]);
     await expect(seedDevelopment(test.db, storage.files)).rejects.toThrow(/already has plates/);
   });

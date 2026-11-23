@@ -27,7 +27,6 @@ beforeAll(async () => {
     'orders.view',
     'queues.view',
     'catalog.view',
-    'stock.view',
     'rejects.view',
     'presence.view',
   ]) {
@@ -37,7 +36,6 @@ beforeAll(async () => {
   await holder('writer', [
     'orders.manage',
     'catalog.manage',
-    'stock.adjust',
     'prints.reject',
     'presence.manage',
     'tokens.own',
@@ -67,9 +65,6 @@ const CLOSED: Array<{ url: string; view: string; method?: 'POST'; payload?: obje
   { url: '/api/orders', view: 'orders_view' },
   { url: '/api/orders/:id', view: 'orders_view' },
   { url: '/api/orders/:id/settings', view: 'orders_view' },
-  { url: '/api/stock', view: 'stock_view' },
-  { url: '/api/stock/lots', view: 'stock_view' },
-  { url: '/api/stock/movements', view: 'stock_view' },
   { url: '/api/parts/:id', view: 'catalog_view' },
   { url: '/api/products/:id', view: 'catalog_view' },
   { url: '/api/plates/:id', view: 'catalog_view' },
@@ -168,7 +163,7 @@ describe('production view permissions', () => {
   it('/api/auth/me reports the views a held permission includes', async () => {
     const me = await send('GET', '/api/auth/me', 'writer');
     expect(me.json().permissions).toEqual(
-      expect.arrayContaining(['orders.view', 'catalog.view', 'stock.view', 'rejects.view']),
+      expect.arrayContaining(['orders.view', 'catalog.view', 'rejects.view']),
     );
   });
 });

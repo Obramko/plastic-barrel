@@ -332,8 +332,6 @@ describe('printer page', () => {
     const line = {
       orderId: null,
       orderName: null,
-      batchId: null,
-      batchNumber: null,
       partId: 'mouse',
       partName: 'Laser mouse',
       count: 6,

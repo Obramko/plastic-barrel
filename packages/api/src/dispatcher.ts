@@ -11,16 +11,15 @@ import {
   type PrinterView,
   type RunOpening,
   readyForCommand,
-  reservationLines,
   type Scheduler,
   type SchedulerPlate,
   StartRefused,
   StartUnclear,
   type UploadProgress,
+  yieldLines,
 } from '@plastic-barrel/core';
 import {
   OpenRunError,
-  type OrderBookStore,
   type PrinterFileRepository,
   type PrintRunRepository,
 } from '@plastic-barrel/db';
@@ -58,7 +57,6 @@ export interface DispatcherDeps {
   hooks: FarmHooks;
   runs: PrintRunRepository;
   printerFiles: PrinterFileRepository;
-  bookStore: OrderBookStore;
   files: PrinterFileService;
   clock: Clock;
   schedule: Scheduler;
@@ -169,8 +167,7 @@ export class MoonrakerDispatcher implements Dispatcher {
     opening: RunOpening,
   ): Promise<{ runId: string; allocation: AllocationLine[] } | null> {
     const view = this.#view(printerId);
-    const lines = await this.#linesOf(plate, opening);
-    if (lines === null) return null;
+    const lines = yieldLines(plate.yields);
     try {
       const run = await this.#deps.runs.create({
         printerId,
@@ -193,16 +190,6 @@ export class MoonrakerDispatcher implements Dispatcher {
       if (error instanceof OpenRunError) return null;
       throw error;
     }
-  }
-
-  /** The batches of a new run: a person's lines, or the scheduler's reservation by M2a 3.8. */
-  async #linesOf(plate: SchedulerPlate, opening: RunOpening): Promise<AllocationLine[] | null> {
-    const { allocation } = opening;
-    if (allocation.kind === 'batches') return allocation.lines;
-    const book = await this.#deps.bookStore.read();
-    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
-    const running = await this.#deps.runs.forBatches(open);
-    return reservationLines(book, running, plate, allocation, opening.slots);
   }
 
   async endRun(printerId: string, outcome: 'cancelled' | 'error', reason: string): Promise<void> {

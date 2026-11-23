@@ -148,7 +148,6 @@ function preview() {
     refusals: [],
     bedOverrun: null,
     strayHeat: false,
-    batches: [],
     names: { parts: {}, profiles: {} },
     oneOff: { durationS: 2700, bedTempC: 60, grams: 12.4 },
   };
@@ -165,7 +164,7 @@ function serve({
   return fakeFetch((method, path, _body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
-      const values = { language: 'en', timeZone: 'UTC', stockFeature: 'on' };
+      const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
     if (path === '/api/printers') {

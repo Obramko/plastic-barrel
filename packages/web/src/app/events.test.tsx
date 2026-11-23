@@ -345,20 +345,6 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
   });
 
-  it('makes the stock answers stale when the stock of a part changes', () => {
-    mountHook();
-    act(() => sockets[0]?.open());
-    queryClient.setQueryData(['stock'], []);
-    queryClient.setQueryData(['stock', 'lots', 'part-1'], []);
-    queryClient.setQueryData(['parts'], []);
-    act(() => sockets[0]?.send({ type: 'stock_changed', partId: 'part-1' }));
-    expect(queryClient.getQueryState(['stock'])?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(['stock', 'lots', 'part-1'])?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
-    // A stock change is not a notification.
-    expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
-  });
-
   it('makes the queues stale when a queue changes', () => {
     mountHook();
     act(() => sockets[0]?.open());

@@ -61,7 +61,6 @@ type Message =
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'queue_changed'; queueId: string }
-  | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
   | { type: 'import_changed' }
   | {
@@ -477,7 +476,7 @@ export async function registerEvents(
       send(client, { type: 'light.changed', lightId, printerIds });
     }
   });
-  // An order or a part's stock changed: clients read it again (M2a spec 6).
+  // An order changed: clients read it again (M2a spec 6).
   deps.hooks.orderChanged.tapPromise(TAP, async ({ orderId }) => {
     for (const client of clients) {
       sendThrottled(client, `order:${orderId}`, { type: 'order_changed', orderId });
@@ -487,11 +486,6 @@ export async function registerEvents(
   deps.hooks.queueChanged.tapPromise(TAP, async ({ queueId }) => {
     for (const client of clients) {
       sendThrottled(client, `queue:${queueId}`, { type: 'queue_changed', queueId });
-    }
-  });
-  deps.hooks.stockChanged.tapPromise(TAP, async ({ partId }) => {
-    for (const client of clients) {
-      sendThrottled(client, `stock:${partId}`, { type: 'stock_changed', partId });
     }
   });
   // How many uploads wait for a person: the menu badge of the people who confirm them (M2b 2.4).

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Part } from './model.ts';
-import type { OrderBook } from './order-book.ts';
+import type { Order, Part } from './model.ts';
 import type { Plate, PlateVersion } from './plates.ts';
 import { buildCatalogInput, type CatalogSnapshot, runVersionsOf } from './scheduler-input.ts';
 
@@ -37,23 +36,26 @@ const version = (overrides: Partial<PlateVersion>): PlateVersion => ({
   ...overrides,
 });
 
-const book = {
-  orders: [],
-  batches: [],
-  lots: [],
-  queuePriority: {},
-  bom: {},
-  world: () => ({}),
-  namedOf: () => null,
-  stock: 'off',
-} as unknown as OrderBook;
+const handles: Order = {
+  id: 'handles',
+  name: 'Wand handles',
+  deadline: null,
+  customerId: null,
+  target: { kind: 'part', partId: 'handle', count: 10 },
+  state: 'active',
+  parts: [],
+  made: { handle: 4 },
+  createdAt: new Date('2026-11-01T10:00:00Z'),
+};
 
-function snapshot(plates: CatalogSnapshot['plates']): CatalogSnapshot {
+function snapshot(plates: CatalogSnapshot['plates'], orders: Order[] = []): CatalogSnapshot {
   return {
     plates,
     parts: [handle],
     profiles: new Map([['cat-pla', { material: 'PLA', filamentIds: [] }]]),
-    book,
+    orders,
+    bom: {},
+    world: () => ({ namedFilaments: new Map(), deltaE: 5 }),
   };
 }
 
@@ -65,8 +67,16 @@ describe('the scheduler input', () => {
   };
 
   it('never offers a service plate as a candidate, though it can print', () => {
-    const { plates } = buildCatalogInput(snapshot([wand, cleaning]), null, new Map());
+    const { plates } = buildCatalogInput(snapshot([wand, cleaning]), null);
     expect(plates.map((entry) => entry.id)).toEqual(['wand']);
+  });
+
+  it('gives an active order the parts it needs less those it made', () => {
+    const paused = { ...handles, id: 'paused', state: 'paused' as const };
+    const { orders } = buildCatalogInput(snapshot([wand], [handles, paused]), null);
+    expect(orders.map((order) => [order.id, order.demand.map((part) => part.count)])).toEqual([
+      ['handles', [6]],
+    ]);
   });
 
   it('still knows the versions of a service plate for its runs', () => {

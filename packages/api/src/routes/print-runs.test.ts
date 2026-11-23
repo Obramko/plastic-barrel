@@ -19,7 +19,6 @@ function send(method: 'GET' | 'POST', url: string, session: string, payload?: un
 async function startOn(id: string): Promise<string> {
   const answer = await send('POST', `/api/printers/${id}/print`, operator, {
     versionId: plate.versionId,
-    allocation: [],
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -127,19 +126,16 @@ describe('run routes', () => {
     expect(answer.json().map((run: { id: string }) => run.id)).toEqual([runId]);
   });
 
-  it('a batch lists the runs that print for it, and an order its own', async () => {
-    const { order } = await farm.t.orders.create(
+  it('an order lists the runs that print for it', async () => {
+    const order = await farm.t.orders.create(
       {
         name: 'Cat wands',
-        priority: 1,
         deadline: null,
         target: { kind: 'part', partId: farm.handle, count: 4 },
-        batchSize: 4,
         parts: [],
       },
-      { userId: null },
+      null,
     );
-    const batchId = order.batches[0]?.id ?? '';
     const { id } = await farm.addPrinter('Oreo');
     const run = await farm.t.runs.create({
       printerId: id,
@@ -150,7 +146,7 @@ describe('run routes', () => {
       path: 'Wand handles x4.gcode',
       state: 'printing',
       yields: { [farm.handle]: 4 },
-      allocation: [{ orderId: order.id, batchId, partId: farm.handle, count: 4 }],
+      allocation: [{ orderId: order.id, partId: farm.handle, count: 4 }],
       slots: [],
       overrides: { block: null, overBudget: false },
       at: farm.t.clock.now(),
@@ -159,7 +155,6 @@ describe('run routes', () => {
       (await send('GET', `/api/print-runs?${query}`, operator))
         .json()
         .map((listed: { id: string }) => listed.id);
-    expect(await ids(`batchId=${batchId}`)).toEqual([run.id]);
     expect(await ids(`orderId=${order.id}`)).toEqual([run.id]);
     expect(await ids(`orderId=00000000-0000-4000-8000-000000000000`)).toEqual([]);
     await farm.t.runs.setState(run.id, 'ended', farm.t.clock.now(), { outcome: 'cancelled' });

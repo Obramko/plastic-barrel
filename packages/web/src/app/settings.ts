@@ -69,13 +69,3 @@ export function useSaveSettings(): {
     mine: (changes) => done(api.PUT('/api/settings/mine', { body: changes })),
   };
 }
-
-/**
- * Whether the farm keeps stock (`stockFeature`, M2a spec 3.9). Off hides every stock reading: the
- * Stock menu item and page, stock columns and sections. Saving General replaces the cached settings,
- * so the screens follow at once. Until the settings arrive the answer is false, so nothing about
- * stock flashes up on a farm that has it off.
- */
-export function useStockFeature(): boolean {
-  return useSettings().data?.effective.stockFeature === 'on';
-}

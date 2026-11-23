@@ -20,7 +20,7 @@ export interface Filters {
 
 export interface PlateGroup {
   key: string;
-  /** Null for the plates of no product, and for a batch, which `need` names. */
+  /** Null for the plates of no product, and for an order, which `need` names. */
   title: string | null;
   need: Need | null;
   /** The service plates, which yield nothing and come after the plates that are needed. */
@@ -44,7 +44,7 @@ export function applyFilters(choices: readonly PlateChoice[], filters: Filters):
   );
 }
 
-/** How much of what a batch lacks one print of the plate gives. */
+/** How much of what an order lacks one print of the plate gives. */
 function covers(choice: PlateChoice, need: Need | null): number {
   return choice.parts.reduce((sum, part) => {
     const lacking = need?.parts.find((entry) => entry.partId === part.partId)?.remaining;
@@ -107,7 +107,7 @@ function neededGroups(
           !(filters.spool && need.spoolRefused),
       )
       .map((need) => ({
-        key: need.batchId,
+        key: need.orderId,
         title: null,
         need,
         service: false,

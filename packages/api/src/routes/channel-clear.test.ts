@@ -67,16 +67,8 @@ const spoolKeptFrom = (address: string, printerId: string) =>
 /** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
 async function printed(cat: Cat): Promise<string> {
   farm.t.clock.advance(1000);
-  const preview = (
-    await send(
-      'GET',
-      `/api/printers/${cat.id}/start-preview?versionId=${plate.versionId}`,
-      sessions.socks as string,
-    )
-  ).json();
   const started = await send('POST', `/api/printers/${cat.id}/print`, sessions.socks as string, {
     versionId: plate.versionId,
-    allocation: preview.allocation,
     spool: null,
     overrideBlock: false,
     power: 'wait',

@@ -2,8 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
-import { OrderBookStore } from './order-book-store.ts';
-import { OrderRepository } from './orders.ts';
+import { OrderRepository, OrderRuleError } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { ProductRepository } from './products.ts';
 import { QueueRepository } from './queues.ts';
@@ -26,10 +25,7 @@ let seeded: SeededCatalog;
 beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
-  orders = new OrderRepository(
-    test.db,
-    new OrderBookStore(test.db, { clock: new FakeClock(new Date('2026-11-04T10:00:00Z')) }),
-  );
+  orders = new OrderRepository(test.db, new FakeClock(new Date('2026-11-04T10:00:00Z')));
   queues = new QueueRepository(test.db);
   seeded = await seedCatalog(test.db, storage.files);
 });
@@ -43,18 +39,17 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
   try {
     await work;
   } catch (error) {
-    if (error instanceof CatalogRuleError) return error.code;
+    if (error instanceof CatalogRuleError || error instanceof OrderRuleError) return error.code;
     throw error;
   }
   return undefined;
 }
 
-/** Writes an order row directly; the order book's create arrives with the stock tables. */
+/** Writes an order row directly, past the repository's checks. */
 async function insertOrder(target: { productId?: string; partId?: string }): Promise<string> {
-  const queue = (await queues.list())[0]?.id;
   const { rows } = await sql<{ id: string }>`
-    insert into orders (name, queue_id, priority, product_id, part_id, quantity, batch_size, state)
-    values ('Cat wands', ${queue}, 1, ${target.productId ?? null}, ${target.partId ?? null}, 250, 100, 'active')
+    insert into orders (name, product_id, part_id, quantity, state)
+    values ('Cat wands', ${target.productId ?? null}, ${target.partId ?? null}, 250, 'active')
     returning id`.execute(test.db);
   const id = rows[0]?.id;
   if (id === undefined) throw new Error('no order');
@@ -78,9 +73,8 @@ describe('orders in the database', () => {
     expect(order).toMatchObject({
       name: 'Cat wands',
       target: { kind: 'product', productId: seeded.products.wand, kits: 250 },
-      batchSize: 100,
       state: 'active',
-      batches: [],
+      made: {},
     });
     expect((await orders.list({ state: 'active' })).map((o) => o.id)).toContain(id);
   });
@@ -138,5 +132,81 @@ describe('orders in the database', () => {
     const id = await insertOrder({ partId: seeded.parts.handle });
     await settings.setOverrides('order', id, { colourMatchDeltaE: 7 } as never, now);
     expect(await settings.overrides('order', id)).toMatchObject({ colourMatchDeltaE: 7 });
+  });
+
+  it('an order needs each BOM part with its margin, and keeps the parts made per part', async () => {
+    const order = await orders.create(
+      {
+        name: 'Cat wands',
+        deadline: null,
+        target: { kind: 'product', productId: seeded.products.wand, kits: 10 },
+        parts: [{ partId: seeded.parts.handle, margin: { kind: 'count', value: 2 }, rules: [] }],
+      },
+      null,
+    );
+    const handle = () => order.needs.find((need) => need.partId === seeded.parts.handle);
+    expect(handle()).toEqual({
+      partId: seeded.parts.handle,
+      required: 10,
+      margin: 2,
+      made: 0,
+      left: 12,
+    });
+    const changed = await orders.update(order.id, { made: { [seeded.parts.handle]: 5 } });
+    expect(changed.made).toEqual({ [seeded.parts.handle]: 5 });
+    expect(changed.needs.find((need) => need.partId === seeded.parts.handle)?.left).toBe(7);
+    const cleared = await orders.update(order.id, { made: { [seeded.parts.handle]: 0 } });
+    expect(cleared.made).toEqual({});
+  });
+
+  it('an order with every part made is done, and needs more again when its quantity grows', async () => {
+    const order = await orders.create(
+      {
+        name: 'Laser mice',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.mouse, count: 4 },
+        parts: [],
+      },
+      null,
+    );
+    expect((await orders.update(order.id, { made: { [seeded.parts.mouse]: 3 } })).state).toBe(
+      'active',
+    );
+    expect((await orders.update(order.id, { made: { [seeded.parts.mouse]: 4 } })).state).toBe(
+      'done',
+    );
+    expect((await orders.update(order.id, { quantity: 6 })).state).toBe('active');
+  });
+
+  it('a count for a part the order does not make is refused', async () => {
+    const order = await orders.create(
+      {
+        name: 'Laser mice',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.mouse, count: 4 },
+        parts: [],
+      },
+      null,
+    );
+    expect(await codeOf(orders.update(order.id, { made: { [seeded.parts.handle]: 1 } }))).toBe(
+      'invalid_rule',
+    );
+  });
+
+  it('pause, resume and cancel follow the order’s state', async () => {
+    const order = await orders.create(
+      {
+        name: 'Scratching posts',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 3 },
+        parts: [],
+      },
+      null,
+    );
+    expect((await orders.setPaused(order.id, true)).state).toBe('paused');
+    expect(await codeOf(orders.setPaused(order.id, true))).toBe('not_active');
+    expect((await orders.setPaused(order.id, false)).state).toBe('active');
+    expect((await orders.cancel(order.id)).state).toBe('cancelled');
+    expect(await codeOf(orders.cancel(order.id))).toBe('not_active');
   });
 });

@@ -152,12 +152,9 @@ export class QueueRepository {
     return readQueues(this.#db);
   }
 
-  /**
-   * Removes a queue after moving all its orders, finished ones too, to `moveOrdersTo`. The queue's
-   * printers stop serving it, and the priorities close the gap. Answers the ids of the orders it moved.
-   */
-  async remove(id: string, moveOrdersTo: string): Promise<string[]> {
-    return this.#db.transaction().execute(async (trx) => {
+  /** Removes a queue: its printers stop serving it, and the priorities close the gap. */
+  async remove(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
       await lockQueues(trx);
       const queues = await trx
         .selectFrom('queues')
@@ -170,22 +167,11 @@ export class QueueRepository {
       if (queues.length === 1) {
         throw new QueueRuleError('last_queue', 'The last queue cannot be removed');
       }
-      if (id === moveOrdersTo) {
-        throw new QueueRuleError('same_queue', 'The orders must move to another queue');
-      }
-      if (!queues.some((queue) => queue.id === moveOrdersTo)) throw notFound();
-      const moved = await trx
-        .updateTable('orders')
-        .set({ queue_id: moveOrdersTo })
-        .where('queue_id', '=', id)
-        .returning('id')
-        .execute();
       await trx.deleteFrom('queues').where('id', '=', id).execute();
       await renumber(
         trx,
         queues.map((queue) => queue.id).filter((queueId) => queueId !== id),
       );
-      return moved.map((order) => order.id);
     });
   }
 

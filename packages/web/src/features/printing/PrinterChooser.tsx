@@ -283,8 +283,6 @@ export interface PlatesChooserProps {
   plateId?: string | undefined;
   /** Hides the plate field, for a chooser that only ever prints one plate. */
   plateFixed?: boolean;
-  /** Puts this order first in each start. */
-  orderId?: string | undefined;
   /** Shown above the choice, such as why there is no plate to choose. */
   notice?: ReactNode;
   onClose: () => void;
@@ -311,7 +309,7 @@ export type PrinterChooserProps = PlatesChooserProps | OneOffChooserProps;
 /**
  * Starts a plate on several printers at once (M2b spec 5.1): one section per printer profile with
  * its own plate, a tick for each printer that can print it now, then one Start for all. Each start
- * takes the preview's allocation and the spool on the printer; a printer whose spool does not match
+ * takes the spool on the printer; a printer whose spool does not match
  * the file waits for the usual start dialog.
  *
  * With `upload` it prints a one-off file instead (plain printing 4.2): the printers of the file's
@@ -326,7 +324,6 @@ function PlatesChooser({
   plates,
   plateId: firstPlateId,
   plateFixed = false,
-  orderId,
   notice,
   onClose,
 }: PlatesChooserProps) {
@@ -357,7 +354,6 @@ function PlatesChooser({
       <PrintFlow
         printerId={byHand.printerId}
         startWithVersion={byHand.versionId}
-        {...(orderId === undefined ? {} : { orderId })}
         onClose={onClose}
       />
     );
@@ -401,11 +397,7 @@ function PlatesChooser({
   async function startOne(printerId: string, versionId: string): Promise<Outcome> {
     try {
       const preview = await client.fetchQuery({
-        ...startPreviewQuery(
-          api,
-          printerId,
-          orderId === undefined ? { versionId } : { versionId, orderId },
-        ),
+        ...startPreviewQuery(api, printerId, { versionId }),
         staleTime: 0,
       });
       const refusal = preview.refusals[0] ?? preview.hurdles[0];
@@ -417,7 +409,6 @@ function PlatesChooser({
       }
       const answer = await startPrint(api, printerId, {
         versionId,
-        allocation: preview.allocation,
         spool: null,
         overrideBlock: false,
         power: 'wait',

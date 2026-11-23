@@ -50,30 +50,14 @@ const choice = {
 const linked = { ...choice, plateName: 'Bell', versionId: LINKED, onPrinter: false };
 
 /** The `orderId` of each start preview read. */
-const previewOrders: Array<string | null> = [];
 /** The `versionId` of each start preview read. */
 const previewVersions: Array<string | null> = [];
 const previewUploads: Array<string | null> = [];
 
 const PICKER = { needs: [], visits: [], customers: [], withoutPlates: [], elsewhere: [] };
 
-const batch = (orderName: string, batchNumber: number, partId: string, change = {}) => ({
-  orderId: `0-${orderName}`,
-  orderName,
-  batchId: `${orderName}-${batchNumber}`,
-  batchNumber,
-  partId,
-  remaining: 6,
-  accepted: true,
-  ...change,
-});
-
 function preview(change: Record<string, unknown> = {}) {
   return {
-    allocation: [
-      { orderId: '0-Cat wands', batchId: 'Cat wands-2', partId: HANDLE, count: 1 },
-      { orderId: '0-Scratching posts', batchId: 'Scratching posts-1', partId: BASE, count: 1 },
-    ],
     spool: {
       id: '42',
       filamentId: '7',
@@ -91,11 +75,6 @@ function preview(change: Record<string, unknown> = {}) {
     hurdles: [],
     refusals: [],
     strayHeat: false,
-    batches: [
-      batch('Cat wands', 2, HANDLE),
-      batch('Cat wands', 3, HANDLE),
-      batch('Scratching posts', 1, BASE),
-    ],
     names: { parts: { [HANDLE]: 'Wand handle', [BASE]: 'Scratching post base' }, profiles: {} },
     ...change,
   };
@@ -150,7 +129,6 @@ function open(
       };
     }
     if (path === `/api/printers/${LUNA}/start-preview`) {
-      previewOrders.push(query.get('orderId'));
       previewVersions.push(query.get('versionId'));
       previewUploads.push(query.get('uploadId'));
       return {
@@ -160,7 +138,6 @@ function open(
             ? preview(options.preview)
             : preview({
                 allocation: [],
-                batches: [],
                 file: {
                   sizeBytes: 400_000,
                   modifiedAt: '2026-11-02T10:00:00.000Z',
@@ -480,7 +457,6 @@ describe('printing from a printer’s page', () => {
         runs: [keychain],
         preview: {
           allocation: [],
-          batches: [],
           oneOff: { durationS: 2700, bedTempC: 60, grams: 12.4 },
         },
       });
@@ -716,35 +692,6 @@ describe('printing from a printer’s page', () => {
     ).toBeInTheDocument();
   });
 
-  it('the dialog proposes a line for each part', async () => {
-    const user = userEvent.setup();
-    open();
-    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
-    expect(await screen.findByText('1 × Wand handle')).toBeInTheDocument();
-    expect(screen.getByText('1 × Scratching post base')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /batch 2 of Cat wands/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /batch 1 of Scratching posts/ })).toBeInTheDocument();
-  });
-
-  it('choosing no order sends a free line', async () => {
-    const user = userEvent.setup();
-    const { fetch } = open();
-    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
-    await user.click(await screen.findByRole('button', { name: /batch 2 of Cat wands/ }));
-    await user.click(await screen.findByRole('option', { name: 'No order: to free stock' }));
-    await user.click(screen.getByRole('button', { name: 'Start printing' }));
-    await waitFor(() => expect(printBody(fetch)).toBeDefined());
-    expect(printBody(fetch)).toMatchObject({
-      versionId: WANDS,
-      power: 'wait',
-      overrideBlock: false,
-      allocation: [
-        { orderId: null, batchId: null, partId: HANDLE, count: 1 },
-        { orderId: '0-Scratching posts', batchId: 'Scratching posts-1', partId: BASE, count: 1 },
-      ],
-    });
-  });
-
   it('a short spool shows about 30 g left, the plate needs 45 g', async () => {
     const user = userEvent.setup();
     open({
@@ -776,23 +723,6 @@ describe('printing from a printer’s page', () => {
     expect(await screen.findByText(/The spool runs out between/)).toBeInTheDocument();
     expect(screen.getByText(/a pause of about 11 h/)).toBeInTheDocument();
     expect(screen.getByText('Change the spool now.')).toBeInTheDocument();
-  });
-
-  it('a batch whose rules refuse the filament warns once it is picked', async () => {
-    const user = userEvent.setup();
-    open({
-      preview: {
-        batches: [
-          batch('Cat wands', 2, HANDLE),
-          batch('Cat wands', 3, HANDLE, { accepted: false }),
-          batch('Scratching posts', 1, BASE),
-        ],
-      },
-    });
-    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
-    await user.click(await screen.findByRole('button', { name: /batch 2 of Cat wands/ }));
-    await user.click(await screen.findByRole('option', { name: 'batch 3 of Cat wands' }));
-    expect(await screen.findByText(/will not count for batch 3 of Cat wands/)).toBeInTheDocument();
   });
 
   it('a spool that is not linked offers to save the link', async () => {
@@ -891,8 +821,6 @@ describe('the print dialog', () => {
     orderName: 'Cat wands',
     customerId: null,
     deadline: null,
-    batchId: 'Cat wands-2',
-    batchNumber: 2,
     spoolRefused: false,
     parts: [{ partId: HANDLE, name: 'Wand handle', remaining: 14 }],
   };
@@ -900,7 +828,7 @@ describe('the print dialog', () => {
   it('opens on what is needed, the plate closest to a visit first', async () => {
     open({ plates: { printable: [far, near], needs: [need], visits: [] } });
     expect(await screen.findByRole('radio', { name: 'Needed now 1' })).toBeChecked();
-    expect(screen.getByText('Cat wands, batch 2')).toBeInTheDocument();
+    expect(screen.getByText('Cat wands')).toBeInTheDocument();
     expect(screen.getByText('short of Wand handle 14')).toBeInTheDocument();
   });
 
@@ -923,12 +851,11 @@ describe('the print dialog', () => {
     expect(line?.textContent?.match(/tomorrow/g)).toHaveLength(1);
   });
 
-  it('says when filters, not the printer, hide a batch’s plates', async () => {
+  it('says when filters, not the printer, hide an order’s plates', async () => {
     const user = userEvent.setup();
     const base = { partId: 'base', name: 'Post base', count: 2 };
     const other = {
       ...need,
-      batchId: 'Posts-1',
       orderName: 'Posts',
       parts: [{ partId: 'base', name: 'Post base', remaining: 6 }],
     };
@@ -948,7 +875,7 @@ describe('the print dialog', () => {
     const groups = screen
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent ?? '');
-    expect(groups.findIndex((text) => text.startsWith('Cat wands, batch 2'))).toBeLessThan(
+    expect(groups.findIndex((text) => text.startsWith('Cat wands'))).toBeLessThan(
       groups.indexOf(service.textContent ?? ''),
     );
     expect(
@@ -960,13 +887,6 @@ describe('the print dialog', () => {
     open({ plates: { printable: [far], needs: [] } });
     expect(await screen.findByRole('radio', { name: 'Products' })).toBeChecked();
     expect(await screen.findByRole('heading', { name: /Cat wand/ })).toBeInTheDocument();
-  });
-
-  it('a plate picked under a batch puts that order first', async () => {
-    const user = userEvent.setup();
-    open({ plates: { printable: [near], needs: [need] } });
-    await user.click(await screen.findByRole('button', { name: /^Near/ }));
-    await waitFor(() => expect(previewOrders).toContain('0-Cat wands'));
   });
 
   it('a search finds a plate by its part and says so', async () => {

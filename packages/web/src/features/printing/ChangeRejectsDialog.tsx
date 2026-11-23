@@ -7,14 +7,14 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { ORDERS_KEY, STOCK_KEY } from '../production/queries.ts';
+
 import { changeRunRejects, PRINT_RUNS_KEY, type PrintRun, Refused, runAllGood } from './queries.ts';
 import { RejectSteppers } from './RejectsDialog.tsx';
 import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 
 /**
  * What a settled run delivered, as numbers of rejects per part: the ones it has now, and never
- * below what the printer skipped nor above what the run landed.
+ * below what the printer skipped nor above what the run made.
  */
 export function currentRejects(run: PrintRun): Record<string, number> {
   return Object.fromEntries(
@@ -42,7 +42,7 @@ export function canChangeRejects(
 
 /**
  * "Rejects on Mittens", for a run whose plate was cleared long ago: the same steppers as the clear,
- * opening with the rejects the run has. A run that waits for details lands its good parts on saving;
+ * opening with the rejects the run has. A run that waits for details loses its mark on saving;
  * "All good" says the numbers are right as they are. Needs `prints.reject`; the caller checks.
  */
 export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: () => void }) {
@@ -85,8 +85,6 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
       return;
     }
     void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
-    void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
-    void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
     onClose();
   }
 
@@ -99,9 +97,7 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
       <div className="flex flex-col gap-1 border-rule border-t pt-3 text-muted" aria-live="polite">
         {run.details === 'needs_details' ? (
           <p className="m-0">
-            <Trans>
-              Its parts have not landed yet. Saving lands the good ones in their batches.
-            </Trans>
+            <Trans>The print waits for these numbers. Saving keeps them on the print.</Trans>
           </p>
         ) : (
           changed.map(([partId]) => {
@@ -120,8 +116,8 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
                     })
                   : t({
                       message: plural(by, {
-                        one: `${name}: ${now} rejected instead of ${was}, so # less counts as good. Parts already boxed stay.`,
-                        other: `${name}: ${now} rejected instead of ${was}, so # less count as good. Parts already boxed stay.`,
+                        one: `${name}: ${now} rejected instead of ${was}, so # less counts as good.`,
+                        other: `${name}: ${now} rejected instead of ${was}, so # less count as good.`,
                       }),
                     })}
               </p>

@@ -4,15 +4,12 @@ import {
   loadedSlots,
   type PlateVersion,
   type PrinterView,
-  proposeAllocation,
-  rolesAtPause,
   type SpoolmanDirectory,
   spoolWarnings,
   startHurdles,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
-  OrderBookStore,
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
@@ -22,7 +19,7 @@ import type {
 import type { OneOffStarts } from './one-off-start.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
-import { roleFilaments, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+import { severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
 
 /** Who asked for a repeat: the web opens the start dialog when it cannot start, the others are told. */
 export type RepeatSource = 'web' | 'printer' | 'bot';
@@ -70,7 +67,6 @@ export interface RepeatsDeps {
   uploads: PlateUploadRepository;
   models: PrinterModelRepository;
   colours: ColourRepository;
-  bookStore: OrderBookStore;
   spoolman: SpoolmanDirectory;
   printStarts: PrinterStarts;
   /** Starts the one-off file of a run that printed one (plain printing 5.4). */
@@ -150,7 +146,7 @@ export class Repeats {
     try {
       const runId = await this.#deps.printStarts.start({
         printerId,
-        target: { kind: 'version', versionId, lines: found.allocation },
+        target: { kind: 'version', versionId },
         slots: loadedSlots(view.spool, version.slots.length),
         by,
         via: source,
@@ -202,7 +198,7 @@ export class Repeats {
 
   /** What would start now and what stands in the way, read in the order a person reads the dialog. */
   async #plan(view: PrinterView, version: PlateVersion) {
-    const { runs, bookStore, colours, blocks, clock } = this.#deps;
+    const { colours, blocks, clock } = this.#deps;
     const printerId = view.id;
     const reasons: string[] = [...startHurdles(view)];
     reasons.push(...(await this.#checks.versionRefusals(view, version.id)).refusals);
@@ -212,22 +208,10 @@ export class Repeats {
     // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
     // never repeats in one tap; and a spool the manager does not know cannot be checked.
     if (severalTools(version)) {
-      return { reasons: [...new Set([...reasons, 'several_tools'])], allocation: [] };
+      return { reasons: [...new Set([...reasons, 'several_tools'])] };
     }
     if (view.spool === null) reasons.push('spool_unknown');
     const spools = spoolsBySlot(view, version, []);
-    const book = await bookStore.read();
-    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
-    const allocation = proposeAllocation(
-      book,
-      await runs.forBatches(open),
-      {
-        yields: version.yields,
-        filaments: roleFilaments(version.roles, spools),
-        undecided: rolesAtPause(version.slots, version.roles),
-      },
-      null,
-    );
     const profiles = await Promise.all(
       version.slots.map((slot) => colours.getProfile(slot.filamentProfileId)),
     );
@@ -235,9 +219,6 @@ export class Repeats {
       slots: version.slots,
       spools,
       profiles: profiles.filter((profile) => profile !== null),
-      lines: allocation,
-      book,
-      roles: version.roles,
     });
     // A person who watches the spools may let a repeat go ahead on a spool that may run short.
     const stopsOnShort =
@@ -245,7 +226,7 @@ export class Repeats {
     for (const { kind } of warnings) {
       if (kind !== 'may_run_short' || stopsOnShort) reasons.push(kind);
     }
-    return { reasons: [...new Set(reasons)], allocation };
+    return { reasons: [...new Set(reasons)] };
   }
 
   /** The answer of a repeat that did not start; raises `repeat_not_started` unless the web asked. */

@@ -8,7 +8,6 @@ import type { Labels } from '@plastic-barrel/core';
  * too, because it chooses the addresses the server calls. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
-  'batches.close',
   'blocks.manage',
   'catalog.manage',
   'catalog.view',
@@ -56,8 +55,6 @@ export const PERMISSIONS = [
   'roles.manage',
   'scheduler.mode',
   'settings.manage',
-  'stock.adjust',
-  'stock.view',
   'system.view',
   'tokens.own',
   'users.manage',
@@ -75,7 +72,6 @@ export function isPermission(value: string): value is Permission {
  * use it. `kiosks.manage` is not one: whoever holds it can connect a screen, and it goes to `admin`.
  */
 export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
-  'batches.close': false,
   'blocks.manage': false,
   'catalog.manage': false,
   'catalog.view': false,
@@ -127,8 +123,6 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   // A screen at the farm shows the scheduler's mode and never changes it (scheduler switch spec 4.2).
   'scheduler.mode': false,
   'settings.manage': false,
-  'stock.adjust': false,
-  'stock.view': false,
   'system.view': false,
   'tokens.own': false,
   'users.manage': false,

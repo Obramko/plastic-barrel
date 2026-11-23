@@ -140,8 +140,6 @@ export function useSettingTexts() {
     backupKeepHelp: t`A new version is kept only when a file changes. Older ones are deleted at the next backup.`,
     featuresLegend: t`Features`,
     featuresHelp: t`Turn off what this farm does not use. A switched-off feature leaves the menu and the screens.`,
-    stockFeatureLabel: t`Stock`,
-    stockFeatureOffHelp: t`Off: no Stock page and no stock columns. Orders print every part new, and the extras of a closed batch are not counted. The stock you already have is kept and counts again when you turn this on.`,
     colourMatchLabel: t`Colour match (CIEDE2000)`,
     colourMatchHelp: t`How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade.`,
     scheduler,

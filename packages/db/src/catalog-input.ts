@@ -1,9 +1,9 @@
-import type { CatalogSnapshot, SpoolmanFilament } from '@plastic-barrel/core';
+import type { CatalogSnapshot } from '@plastic-barrel/core';
 import type { Kysely } from 'kysely';
 import { ColourRepository } from './colours.ts';
 import type { Database } from './database.ts';
 import type { FileStore } from './files/store.ts';
-import { loadBook } from './order-book-store.ts';
+import { loadOrders } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { PlateRepository } from './plates.ts';
 
@@ -21,13 +21,13 @@ export class CatalogInputRepository {
     this.#colours = new ColourRepository(db);
   }
 
-  /** The plates that are not archived, every part, the filament profiles and the order book. */
-  async snapshot(filaments: SpoolmanFilament[] | null): Promise<CatalogSnapshot> {
-    const [plates, parts, profiles, book] = await Promise.all([
+  /** The plates that are not archived, every part, the filament profiles and the orders. */
+  async snapshot(): Promise<CatalogSnapshot> {
+    const [plates, parts, profiles, shelf] = await Promise.all([
       this.#plates.list({ archived: false }),
       this.#parts.list(),
       this.#colours.listProfiles(),
-      loadBook(this.#db, filaments),
+      loadOrders(this.#db),
     ]);
     return {
       plates: plates.map(({ versions, ...plate }) => ({ plate, versions })),
@@ -38,7 +38,7 @@ export class CatalogInputRepository {
           { material: profile.material, filamentIds: profile.filamentIds },
         ]),
       ),
-      book,
+      ...shelf,
     };
   }
 }

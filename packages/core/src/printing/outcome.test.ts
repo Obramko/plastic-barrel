@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { AllocationLine } from '../production/order-book.ts';
 import {
   excludedParts,
-  forgiveUntaken,
-  goodLines,
   RecountError,
-  rejectChange,
   rejectsWithSkipped,
-  runningLines,
   settlement,
   spreadRejects,
 } from './outcome.ts';
+import type { AllocationLine } from './run.ts';
 
-const line = (batchId: string, partId: string, count: number): AllocationLine => ({
-  orderId: `order-${batchId}`,
-  batchId,
+const line = (orderId: string | null, partId: string, count: number): AllocationLine => ({
+  orderId,
   partId,
   count,
 });
 
-/** Two batches of the cat wand toy: batch 1 wants 3 clips, batch 2 wants 2 more. */
-const allocation = [line('b1', 'clip-a', 3), line('b1', 'handle', 1), line('b2', 'clip-a', 2)];
+/** A cat wand toy plate: 3 clips and a handle for an order, 2 more clips for none. */
+const allocation = [
+  line('wands', 'clip-a', 3),
+  line('wands', 'handle', 1),
+  line(null, 'clip-a', 2),
+];
 
 describe('excludedParts', () => {
   const objects = [
@@ -58,170 +57,6 @@ describe('excludedParts', () => {
       'clip-a': 1,
       handle: 1,
     });
-  });
-});
-
-describe('goodLines', () => {
-  it('takes rejects from the last line first', () => {
-    expect(goodLines(allocation, { 'clip-a': 1 })).toEqual([
-      line('b1', 'clip-a', 3),
-      line('b1', 'handle', 1),
-      line('b2', 'clip-a', 1),
-    ]);
-  });
-
-  it('a reject larger than the last line goes on to the line before', () => {
-    expect(goodLines(allocation, { 'clip-a': 3 })).toEqual([
-      line('b1', 'clip-a', 2),
-      line('b1', 'handle', 1),
-    ]);
-  });
-
-  it('leaves the lines alone when nothing is rejected', () => {
-    expect(goodLines(allocation, {})).toEqual(allocation);
-  });
-
-  it('takes no more than the allocation holds', () => {
-    expect(goodLines(allocation, { handle: 5 })).toEqual([
-      line('b1', 'clip-a', 3),
-      line('b2', 'clip-a', 2),
-    ]);
-  });
-});
-
-describe('rejectChange', () => {
-  it('rejectChange lowering 2 to 1 lands one clip on the first line', () => {
-    const single = [line('b1', 'clip-a', 3)];
-    expect(rejectChange(single, { 'clip-a': 2 }, { 'clip-a': 1 })).toEqual({
-      land: [line('b1', 'clip-a', 1)],
-      takeBack: {},
-    });
-  });
-
-  it('lands on the later batch first, because it lost its clips first', () => {
-    expect(rejectChange(allocation, { 'clip-a': 2 }, { 'clip-a': 1 })).toEqual({
-      land: [line('b2', 'clip-a', 1)],
-      takeBack: {},
-    });
-  });
-
-  it('lands on the earlier batch when the later one is already whole', () => {
-    // Three rejected took batch 2's two clips and one of batch 1's; lowering to 2 gives batch 1 its clip.
-    expect(rejectChange(allocation, { 'clip-a': 3 }, { 'clip-a': 2 })).toEqual({
-      land: [line('b1', 'clip-a', 1)],
-      takeBack: {},
-    });
-  });
-
-  it('lowering to none lands everything that was rejected', () => {
-    expect(rejectChange(allocation, { 'clip-a': 3 }, {})).toEqual({
-      land: [line('b1', 'clip-a', 1), line('b2', 'clip-a', 2)],
-      takeBack: {},
-    });
-  });
-
-  it('rejectChange raising takes back the difference', () => {
-    expect(rejectChange(allocation, { 'clip-a': 1 }, { 'clip-a': 3, handle: 1 })).toEqual({
-      land: [],
-      takeBack: { 'clip-a': 2, handle: 1 },
-    });
-  });
-
-  it('takes back no more than the allocation yielded', () => {
-    expect(rejectChange(allocation, {}, { 'clip-a': 10 })).toEqual({
-      land: [],
-      takeBack: { 'clip-a': 5 },
-    });
-    expect(rejectChange(allocation, { 'clip-a': 3 }, { 'clip-a': 10 })).toEqual({
-      land: [],
-      takeBack: { 'clip-a': 2 },
-    });
-  });
-
-  it('takes back nothing when nothing is left to reject', () => {
-    expect(rejectChange(allocation, { 'clip-a': 8 }, { 'clip-a': 10 })).toEqual({
-      land: [],
-      takeBack: {},
-    });
-  });
-
-  it('a reject for a part with no line lands and takes back nothing', () => {
-    expect(rejectChange(allocation, {}, { 'feather-clip': 2 })).toEqual({ land: [], takeBack: {} });
-    expect(rejectChange(allocation, { 'feather-clip': 2 }, {})).toEqual({ land: [], takeBack: {} });
-  });
-
-  it('handles a raise and a drop in one change', () => {
-    expect(rejectChange(allocation, { 'clip-a': 2 }, { 'clip-a': 1, handle: 1 })).toEqual({
-      land: [line('b2', 'clip-a', 1)],
-      takeBack: { handle: 1 },
-    });
-  });
-
-  it('changes nothing when the numbers are the same', () => {
-    expect(rejectChange(allocation, { 'clip-a': 1 }, { 'clip-a': 1 })).toEqual({
-      land: [],
-      takeBack: {},
-    });
-  });
-});
-
-describe('forgiveUntaken', () => {
-  it('takes the untaken rejects off what would land, first lines first', () => {
-    const land = [line('b1', 'clip-a', 1), line('b2', 'clip-a', 2), line('b1', 'handle', 1)];
-    expect(forgiveUntaken(land, { 'clip-a': 2 })).toEqual({
-      land: [line('b2', 'clip-a', 1), line('b1', 'handle', 1)],
-      forgiven: { 'clip-a': 2 },
-    });
-  });
-
-  it('forgives no more than would land and lands the remainder', () => {
-    const land = [line('b1', 'clip-a', 1)];
-    expect(forgiveUntaken(land, { 'clip-a': 3, handle: 4 })).toEqual({
-      land: [],
-      forgiven: { 'clip-a': 1 },
-    });
-  });
-
-  it('leaves the lines alone when nothing is untaken', () => {
-    const land = [line('b1', 'clip-a', 1)];
-    expect(forgiveUntaken(land, {})).toEqual({ land, forgiven: {} });
-  });
-});
-
-describe('runningLines', () => {
-  const ended = {
-    allocation,
-    state: 'ended' as const,
-    outcome: 'complete' as const,
-    settledAt: null,
-    details: null,
-  };
-
-  it('keeps the rule of a run that is still running', () => {
-    expect(runningLines({ ...ended, state: 'printing', outcome: null }, {})).toEqual(allocation);
-    expect(runningLines(ended, {})).toEqual(allocation);
-  });
-
-  it('a run that does not count has no lines', () => {
-    expect(runningLines({ ...ended, settledAt: new Date(0) }, {})).toEqual([]);
-    expect(runningLines({ ...ended, outcome: 'cancelled' }, {})).toEqual([]);
-  });
-
-  it('runningLines counts a settled run that needs details', () => {
-    const settled = { ...ended, settledAt: new Date(0), details: 'needs_details' as const };
-    expect(runningLines(settled, {})).toEqual(allocation);
-  });
-
-  it('a settled run whose rejects are to be checked stops counting', () => {
-    const settled = { ...ended, settledAt: new Date(0), details: 'check_rejects' as const };
-    expect(runningLines(settled, {})).toEqual([]);
-  });
-
-  it('runningLines drops an excluded clip from the last line', () => {
-    expect(runningLines(ended, { 'clip-a': 2 })).toEqual([
-      line('b1', 'clip-a', 3),
-      line('b1', 'handle', 1),
-    ]);
   });
 });
 
@@ -292,35 +127,31 @@ describe('spreadRejects', () => {
 });
 
 describe('settlement', () => {
-  it('a good clear lands what the known rejects leave and keeps them on the run', () => {
+  it('a good clear keeps the known rejects on the run', () => {
     expect(settlement(allocation, 'good', { 'clip-a': 1 })).toEqual({
       rejects: { 'clip-a': 1 },
       details: null,
-      land: [line('b1', 'clip-a', 3), line('b1', 'handle', 1), line('b2', 'clip-a', 1)],
     });
     expect(settlement(allocation, 'repeat', {})).toEqual({
       rejects: {},
       details: null,
-      land: allocation,
     });
   });
 
-  it('all rejected rejects every part the run made and lands nothing', () => {
+  it('all rejected rejects every part the run made', () => {
     expect(settlement(allocation, 'all_rejected', { 'clip-a': 1 })).toEqual({
       rejects: { 'clip-a': 5, handle: 1 },
       details: null,
-      land: [],
     });
   });
 
-  it('some rejected lands nothing and waits for the numbers', () => {
+  it('some rejected waits for the numbers', () => {
     expect(settlement(allocation, 'some_rejected', { 'clip-a': 1 })).toEqual({
       rejects: { 'clip-a': 1 },
       details: 'needs_details',
-      land: [],
     });
     // A run that made no parts has no numbers to wait for.
-    expect(settlement([], 'some_rejected', {})).toEqual({ rejects: {}, details: null, land: [] });
+    expect(settlement([], 'some_rejected', {})).toEqual({ rejects: {}, details: null });
   });
 
   it('numbers replace the known rejects, at most what the run made, zeros left out', () => {
@@ -333,7 +164,6 @@ describe('settlement', () => {
     ).toEqual({
       rejects: { 'clip-a': 2 },
       details: null,
-      land: [line('b1', 'clip-a', 3), line('b1', 'handle', 1)],
     });
     expect(settlement(allocation, { rejects: { handle: 9 } }, {}).rejects).toEqual({ handle: 1 });
   });
@@ -348,11 +178,6 @@ describe('settlement', () => {
       },
     );
     expect(settled.rejects).toEqual({ 'clip-a': 1 });
-    expect(settled.land).toEqual([
-      line('b1', 'clip-a', 3),
-      line('b1', 'handle', 1),
-      line('b2', 'clip-a', 1),
-    ]);
     // Above the floor the numbers stand.
     expect(
       settlement(allocation, { rejects: { 'clip-a': 3 } }, {}, { 'clip-a': 1 }).rejects,

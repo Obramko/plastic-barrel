@@ -69,8 +69,6 @@ function run(
       {
         orderId: 'order',
         orderName: 'Cat wands',
-        batchId: 'batch',
-        batchNumber: 2,
         partId: CLIP_A,
         partName: 'Feather clip A',
         count: 6,
@@ -78,8 +76,6 @@ function run(
       {
         orderId: 'order',
         orderName: 'Cat wands',
-        batchId: 'batch',
-        batchNumber: 2,
         partId: CLIP_B,
         partName: 'Feather clip B',
         count: 6,

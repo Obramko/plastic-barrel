@@ -102,18 +102,6 @@ async function asServicePlate(plateName: string): Promise<ConfirmInput> {
   };
 }
 
-async function stockRows(): Promise<number> {
-  const lots = await t.database.db
-    .selectFrom('stock_lots')
-    .select((eb) => eb.fn.countAll<string>().as('n'))
-    .executeTakeFirstOrThrow();
-  const moves = await t.database.db
-    .selectFrom('stock_movements')
-    .select((eb) => eb.fn.countAll<string>().as('n'))
-    .executeTakeFirstOrThrow();
-  return Number(lots.n) + Number(moves.n);
-}
-
 beforeAll(async () => {
   t = await createTestApp();
   whiskers = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
@@ -167,7 +155,6 @@ describe('linking a one-off file to a plate', () => {
         uploaded_at: t.clock.now(),
       })
       .execute();
-    const stockBefore = await stockRows();
 
     const version = await uploads.confirm(uploadId, await asNewPlate('Laser wand'), whiskers);
 
@@ -189,7 +176,6 @@ describe('linking a one-off file to a plate', () => {
       .execute();
     // The copy holds the original without the version's marker: an imported file, not an upload.
     expect(files).toEqual([{ version_id: version.id, origin: 'adopted' }]);
-    expect(await stockRows()).toBe(stockBefore);
   });
 
   it('turns the slicer plate remembered as a one-off choice into a link to the plate', async () => {

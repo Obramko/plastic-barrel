@@ -41,8 +41,6 @@ const plate = {
 const order = {
   id: 'wands',
   name: 'Cat wand toys',
-  queueId: 'toys',
-  priority: 1,
   deadline: null,
   standing: false,
   runoutIdleMaxS: null,

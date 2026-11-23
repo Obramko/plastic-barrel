@@ -26,7 +26,7 @@ import {
 import {
   type AccountRepository,
   type BedMeasurementRepository,
-  CatalogInputRepository,
+  type CatalogInputRepository,
   type ChannelMessageRepository,
   type ChannelRepository,
   type ColourRepository,
@@ -44,7 +44,6 @@ import {
   type LightRepository,
   type LocationRepository,
   type NotificationRepository,
-  type OrderBookStore,
   type OrderRepository,
   type PartRepository,
   type PlaceRepository,
@@ -71,7 +70,6 @@ import {
   type ShiftEndQuestionRepository,
   type SlicerEndpointRepository,
   type SlicerPlateLinkRepository,
-  type StockRepository,
   type SystemStateRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -108,7 +106,6 @@ import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
-import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
 import { announcePresence } from './presence.ts';
@@ -197,7 +194,6 @@ import { slicerPlateLinkRoutes } from './routes/slicer-plate-links.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
-import { stockRoutes } from './routes/stock.ts';
 import { systemRoutes } from './routes/system.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
@@ -249,14 +245,12 @@ export interface AppDeps {
   customers: CustomerRepository;
   parts: PartRepository;
   products: ProductRepository;
-  /** The order book's transactions, which every order and stock write goes through (plan R8). */
-  bookStore: OrderBookStore;
-  /** Orders, batches and queues (M2a spec 2.6, 2.7). */
+  /** Orders (M2a spec 2.6, scheduler rethink spec 9). */
   orders: OrderRepository;
+  /** What the scheduler's catalog input is read from (M2a spec section 7). */
+  catalogInputs: CatalogInputRepository;
   /** Queues and the printers that serve them (M2c spec 3.4). */
   queues: QueueRepository;
-  /** Stock lots and movements (M2a spec 2.8). */
-  stock: StockRepository;
   /** Plates and their versions (M2a spec 2.5). */
   plates: PlateRepository;
   /** Files that came in and wait to become plate versions (M2b spec 2.1). */
@@ -751,7 +745,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       warn: (message, error) => app.log.warn({ err: error }, message),
     }),
   );
-  deps.bookStore.useFilaments(() => spoolman.filaments());
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -824,10 +817,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
   const catalogInput = new CatalogInputSource({
-    repository: new CatalogInputRepository(deps.bookStore.database, deps.files),
+    repository: deps.catalogInputs,
     spoolman,
     farm: deps.farm,
-    running: deps.runs.toRunningWork(),
   });
   const schedulerInputs = new SchedulerInputs({
     ...deps,
@@ -1057,31 +1049,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     orders: deps.orders,
     settingsRepository: deps.settings,
     hooks: deps.hooks,
-    running: deps.runs.toRunningWork(),
-    bookStore: deps.bookStore,
-    clock: deps.clock,
     onHookError,
-  });
-  stockRoutes(app, {
-    stock: deps.stock,
-    runs: deps.runs,
-    plates: deps.plates,
-    hooks: deps.hooks,
-    running: deps.runs.toRunningWork(),
-    bookStore: deps.bookStore,
-    onHookError,
-  });
-  // Turning stock on lets open batches take free stock at once (plan R33).
-  let stockFeature = effectiveSettings(await settings.farm(), {}).stockFeature;
-  settings.onChange((change) => {
-    if (change.userId !== null) return;
-    void (async () => {
-      const now = effectiveSettings(await settings.farm(), {}).stockFeature;
-      if (now === stockFeature) return;
-      stockFeature = now;
-      const { touched } = await deps.bookStore.transaction(async () => {}, { userId: null });
-      await announceTouched(deps.hooks, touched, onHookError);
-    })().catch((error: unknown) => onHookError(error, 'stock-feature'));
   });
   spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
   const printerDensities = new PrinterDensities({

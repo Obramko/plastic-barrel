@@ -44,28 +44,24 @@ function newRun(change: Partial<NewRun> = {}): NewRun {
   };
 }
 
-async function batchOf(name: string): Promise<{ orderId: string; batchId: string }> {
+async function orderOf(name: string): Promise<string> {
   const created = await t.orders.create(
     {
       name,
-      priority: 1,
       deadline: null,
       target: { kind: 'part', partId: seeded.parts.handle, count: 4 },
-      batchSize: 4,
       parts: [],
     },
-    { userId: null },
+    null,
   );
-  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+  return created.id;
 }
 
-/** A run of 4 handles for a new batch, printed to the end; the plate waits to be cleared. */
-async function finishedRun(
-  name: string,
-): Promise<{ runId: string; batchId: string; orderId: string }> {
-  const { orderId, batchId } = await batchOf(name);
+/** A run of 4 handles for a new order, printed to the end; the plate waits to be cleared. */
+async function finishedRun(name: string): Promise<{ runId: string; orderId: string }> {
+  const orderId = await orderOf(name);
   const run = await t.runs.create(
-    newRun({ allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
+    newRun({ allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }] }),
   );
   await t.hooks.runChanged.promise({ runId: run.id, printerId: mittens });
   sim.startPrint(PATH);
@@ -73,7 +69,7 @@ async function finishedRun(
   sim.finishPrint('complete');
   await until('the end', async () => (await stateOf(run.id)) === 'ended');
   await until('the plate waits', () => t.farm.view(mittens)?.state === 'awaiting_clear');
-  return { runId: run.id, batchId, orderId };
+  return { runId: run.id, orderId };
 }
 
 let objectCount = 0;
@@ -98,21 +94,6 @@ async function skipHandles(runId: string, count: number): Promise<void> {
     )
     .execute();
   await t.runs.setExcluded(runId, names);
-}
-
-async function goodIn(batchId: string): Promise<number> {
-  const lots = await t.stock.lots({ batchId });
-  return lots.reduce((sum, lot) => sum + lot.count, 0);
-}
-
-async function printedMovements(runId: string): Promise<number> {
-  const rows = await t.database.db
-    .selectFrom('stock_movements')
-    .select('id')
-    .where('run_id', '=', runId)
-    .where('reason', '=', 'printed')
-    .execute();
-  return rows.length;
 }
 
 beforeAll(async () => {
@@ -154,92 +135,56 @@ afterAll(async () => {
 });
 
 describe('clearing a plate with an outcome', () => {
-  it('a plain clear lands every good line in one transaction', async () => {
-    const { runId, batchId } = await finishedRun('Plain wands');
+  it('a plain clear settles the run with no rejects', async () => {
+    const { runId } = await finishedRun('Plain wands');
     const result = await clearing.clear([{ printerId: mittens, runId }], null);
     expect(result.views.map((view) => view.id)).toEqual([mittens]);
     expect(result.repeats).toEqual([]);
-    expect(await goodIn(batchId)).toBe(4);
     expect((await t.runs.get(runId))?.rejects).toEqual({});
     expect((await t.runs.get(runId))?.details).toBeNull();
     expect((await t.runs.get(runId))?.settledAt).not.toBeNull();
   });
 
-  it('a settle whose landing fails leaves the run unsettled', async () => {
-    const { runId } = await finishedRun('Failed landing wands');
-    await expect(
-      t.runs.settle(runId, t.clock.now(), { rejects: { [seeded.parts.handle]: 1 } }, async () => {
-        throw new Error('The cat knocked the stock over');
-      }),
-    ).rejects.toThrow('The cat knocked the stock over');
-    expect((await t.runs.get(runId))?.settledAt).toBeNull();
-    expect((await t.runs.get(runId))?.rejects).toEqual({});
-  });
-
-  it('all rejected lands nothing and settles', async () => {
-    const { runId, batchId } = await finishedRun('Rejected wands');
+  it('all rejected rejects every part and settles', async () => {
+    const { runId } = await finishedRun('Rejected wands');
     await clearing.clear([{ printerId: mittens, runId, outcome: 'all_rejected' }], null);
-    expect(await goodIn(batchId)).toBe(0);
     expect(await t.runs.get(runId)).toMatchObject({
       rejects: { [seeded.parts.handle]: 4 },
       details: null,
     });
     expect((await t.runs.get(runId))?.settledAt).not.toBeNull();
-    expect(await t.runs.forBatches([batchId])).toEqual(new Map());
   });
 
-  it('some rejected settles, lands nothing and marks needs_details', async () => {
-    const { runId, batchId } = await finishedRun('Some rejected wands');
+  it('some rejected settles and marks needs_details', async () => {
+    const { runId } = await finishedRun('Some rejected wands');
     await clearing.clear([{ printerId: mittens, runId, outcome: 'some_rejected' }], null);
-    expect(await goodIn(batchId)).toBe(0);
     expect((await t.runs.get(runId))?.rejects).toEqual({});
     expect((await t.runs.get(runId))?.details).toBe('needs_details');
     expect((await t.runs.get(runId))?.settledAt).not.toBeNull();
     expect(t.farm.view(mittens)?.state).not.toBe('awaiting_clear');
   });
 
-  it('a run that needs details still counts as running work', async () => {
-    const waiting = await finishedRun('Waiting wands');
-    expect(await t.runs.forBatches([waiting.batchId])).toEqual(
-      new Map([[waiting.batchId, { [seeded.parts.handle]: 4 }]]),
-    );
-    await clearing.clear(
-      [{ printerId: mittens, runId: waiting.runId, outcome: 'some_rejected' }],
-      null,
-    );
-    expect(await t.runs.forBatches([waiting.batchId])).toEqual(
-      new Map([[waiting.batchId, { [seeded.parts.handle]: 4 }]]),
-    );
-
-    const landed = await finishedRun('Landed wands');
-    await clearing.clear([{ printerId: mittens, runId: landed.runId }], null);
-    expect(await t.runs.forBatches([landed.batchId])).toEqual(new Map());
-  });
-
-  it('rejects with numbers land the rest', async () => {
-    const { runId, batchId } = await finishedRun('Counted wands');
+  it('rejects with numbers stay on the run', async () => {
+    const { runId } = await finishedRun('Counted wands');
     await clearing.clear(
       [{ printerId: mittens, runId, outcome: { rejects: { [seeded.parts.handle]: 1 } } }],
       null,
     );
-    expect(await goodIn(batchId)).toBe(3);
     expect(await t.runs.get(runId)).toMatchObject({
       rejects: { [seeded.parts.handle]: 1 },
       details: null,
     });
-    expect(await t.runs.forBatches([batchId])).toEqual(new Map());
   });
 
   it('rejects with numbers below the skipped parts keep the skipped parts as rejects', async () => {
-    const { runId, batchId } = await finishedRun('Skipped wands');
+    const { runId } = await finishedRun('Skipped wands');
     await skipHandles(runId, 1);
     await clearing.clear([{ printerId: mittens, runId, outcome: { rejects: {} } }], null);
-    expect(await goodIn(batchId)).toBe(3);
     expect((await t.runs.get(runId))?.rejects).toEqual({ [seeded.parts.handle]: 1 });
   });
 
   it('rejects above what the plate yields are refused and nothing is cleared', async () => {
-    const { runId, batchId } = await finishedRun('Overcounted wands');
+    const { runId } = await finishedRun('Overcounted wands');
     const refused = clearing.clear(
       [{ printerId: mittens, runId, outcome: { rejects: { [seeded.parts.handle]: 5 } } }],
       null,
@@ -247,7 +192,6 @@ describe('clearing a plate with an outcome', () => {
     await expect(refused).rejects.toBeInstanceOf(ClearError);
     await expect(refused).rejects.toMatchObject({ code: 'reject_above_yield' });
     expect(t.farm.view(mittens)?.state).toBe('awaiting_clear');
-    expect(await goodIn(batchId)).toBe(0);
     expect((await t.runs.get(runId))?.settledAt).toBeNull();
   });
 
@@ -263,11 +207,10 @@ describe('clearing a plate with an outcome', () => {
     await expect(stale).rejects.toThrow('Mittens');
     expect(t.farm.view(mittens)?.state).toBe('awaiting_clear');
     expect((await t.runs.get(current.runId))?.settledAt).toBeNull();
-    expect(await goodIn(current.batchId)).toBe(0);
   });
 
-  it('the tile and a second clear in the same second land once', async () => {
-    const { runId, batchId } = await finishedRun('Twice tapped wands');
+  it('the tile and a second clear in the same second settle once', async () => {
+    const { runId } = await finishedRun('Twice tapped wands');
     await Promise.all([
       clearing.clear([{ printerId: mittens, runId }], null),
       clearing.clear([{ printerId: mittens, runId }], null),
@@ -277,8 +220,6 @@ describe('clearing a plate with an outcome', () => {
         via: 'printer',
       }),
     ]);
-    expect(await goodIn(batchId)).toBe(4);
-    expect(await printedMovements(runId)).toBe(1);
   });
 
   it('a clear without a run id clears whatever waits', async () => {
@@ -293,9 +234,9 @@ describe('clearing a plate with an outcome', () => {
   });
 
   it('a cancelled run on the plate is the one a clear names, and settles with nothing', async () => {
-    const { orderId, batchId } = await batchOf('Cancelled on the plate wands');
+    const orderId = await orderOf('Cancelled on the plate wands');
     const run = await t.runs.create(
-      newRun({ allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
+      newRun({ allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }] }),
     );
     await t.hooks.runChanged.promise({ runId: run.id, printerId: mittens });
     sim.startPrint(PATH);
@@ -307,20 +248,19 @@ describe('clearing a plate with an outcome', () => {
     expect((await t.runs.get(run.id))?.rejects).toEqual({});
     expect((await t.runs.get(run.id))?.details).toBeNull();
     expect((await t.runs.get(run.id))?.settledAt).not.toBeNull();
-    expect(await goodIn(batchId)).toBe(0);
   });
 
-  it('an outcome goes to the run on the plate; an older complete run lands as good', async () => {
+  it('an outcome goes to the run on the plate; an older complete run settles as good', async () => {
     // Run X ended complete and was never settled; then run Y was cancelled on the same plate.
-    const x = await batchOf('Left over wands');
+    const x = await orderOf('Left over wands');
     const left = await t.runs.create(
-      newRun({ allocation: [{ ...x, partId: seeded.parts.handle, count: 4 }] }),
+      newRun({ allocation: [{ orderId: x, partId: seeded.parts.handle, count: 4 }] }),
     );
     await t.runs.setState(left.id, 'ended', t.clock.now(), { outcome: 'complete' });
     t.clock.advance(60_000);
-    const y = await batchOf('Cancelled after wands');
+    const y = await orderOf('Cancelled after wands');
     const cancelled = await t.runs.create(
-      newRun({ allocation: [{ ...y, partId: seeded.parts.handle, count: 4 }] }),
+      newRun({ allocation: [{ orderId: y, partId: seeded.parts.handle, count: 4 }] }),
     );
     await t.hooks.runChanged.promise({ runId: cancelled.id, printerId: mittens });
     sim.startPrint(PATH);
@@ -333,47 +273,32 @@ describe('clearing a plate with an outcome', () => {
       [{ printerId: mittens, runId: cancelled.id, outcome: 'all_rejected' }],
       null,
     );
-    expect(await goodIn(x.batchId)).toBe(4);
     expect((await t.runs.get(left.id))?.rejects).toEqual({});
     expect((await t.runs.get(left.id))?.details).toBeNull();
     expect((await t.runs.get(left.id))?.settledAt).not.toBeNull();
-    expect(await goodIn(y.batchId)).toBe(0);
     expect((await t.runs.get(cancelled.id))?.rejects).toEqual({});
     expect((await t.runs.get(cancelled.id))?.settledAt).not.toBeNull();
   });
 
-  it('of several unsettled runs the older ones land as good and the newest takes the outcome', async () => {
+  it('of several unsettled runs the older ones settle as good and the newest takes the outcome', async () => {
     const older = [];
     for (const name of ['First left wands', 'Second left wands']) {
-      const batch = await batchOf(name);
+      const orderId = await orderOf(name);
       const run = await t.runs.create(
-        newRun({ allocation: [{ ...batch, partId: seeded.parts.handle, count: 4 }] }),
+        newRun({ allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }] }),
       );
       await t.runs.setState(run.id, 'ended', t.clock.now(), { outcome: 'complete' });
       t.clock.advance(60_000);
-      older.push({ runId: run.id, batchId: batch.batchId });
+      older.push(run.id);
     }
     const newest = await finishedRun('Newest wands');
     await clearing.clear(
       [{ printerId: mittens, runId: newest.runId, outcome: 'all_rejected' }],
       null,
     );
-    for (const { runId, batchId } of older) {
-      expect(await goodIn(batchId)).toBe(4);
+    for (const runId of older) {
       expect((await t.runs.get(runId))?.rejects).toEqual({});
     }
-    expect(await goodIn(newest.batchId)).toBe(0);
     expect((await t.runs.get(newest.runId))?.rejects).toEqual({ [seeded.parts.handle]: 4 });
-  });
-
-  it('a clear that lands nothing still announces the orders whose running work it ended', async () => {
-    const heard: string[] = [];
-    t.hooks.orderChanged.tap('clearing-test', ({ orderId }) => {
-      heard.push(orderId);
-    });
-    const { runId, orderId } = await finishedRun('Announced wands');
-    heard.length = 0;
-    await clearing.clear([{ printerId: mittens, runId, outcome: 'all_rejected' }], null);
-    expect(heard).toContain(orderId);
   });
 });

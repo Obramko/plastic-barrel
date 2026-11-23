@@ -144,17 +144,14 @@ export {
 } from './notifications.ts';
 export { OnMyWayRepository } from './on-my-way.ts';
 export {
-  type BookActor,
-  loadBook,
-  OrderBookStore,
-  type OrderBookStoreOptions,
-  type Touched,
-} from './order-book-store.ts';
-export {
+  loadOrders,
   type NewOrder,
   type OrderChanges,
   OrderRepository,
-  type OrderWithBatches,
+  type OrderRuleCode,
+  OrderRuleError,
+  type OrderShelf,
+  type OrderWithNeeds,
   readOrders,
 } from './orders.ts';
 export { type PartListOptions, PartRepository } from './parts.ts';
@@ -313,5 +310,4 @@ export {
   SlicerPlateLinkRepository,
 } from './slicer-plate-links.ts';
 export { SpoolHistoryRepository } from './spool-history.ts';
-export { type StockLot, type StockMovement, StockRepository, type StockSummary } from './stock.ts';
 export { type DatabaseSize, SystemStateRepository } from './system.ts';

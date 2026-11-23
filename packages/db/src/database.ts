@@ -313,7 +313,6 @@ export interface PrintRunsTable {
   changes_passed: Generated<number>;
   at_change: Generated<boolean>;
   rejects: JsonWithDefault;
-  rejects_untaken: JsonWithDefault;
   excluded_objects: NullableJson;
   details: Generated<string | null>;
   printed_s: Generated<number | null>;
@@ -346,7 +345,6 @@ export interface PrintRunAllocationsTable {
   run_id: string;
   position: number;
   order_id: string | null;
-  batch_id: string | null;
   part_id: string;
   count: number;
 }
@@ -455,18 +453,20 @@ export interface QueuePrintersTable {
 export interface OrdersTable {
   id: Generated<string>;
   name: string;
-  queue_id: string;
-  priority: number;
   deadline: Date | null;
   customer_id: string | null;
   product_id: string | null;
   part_id: string | null;
   quantity: number;
-  batch_size: number;
   state: 'active' | 'paused' | 'done' | 'cancelled';
   created_at: Generated<Date>;
   created_by: string | null;
-  last_batch_number: Generated<number>;
+}
+
+export interface OrderMadePartsTable {
+  order_id: string;
+  part_id: string;
+  count: number;
 }
 
 export interface OrderPartsTable {
@@ -484,51 +484,6 @@ export interface OrderColourRulesTable {
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
   mixing: boolean;
-}
-
-export interface BatchesTable {
-  id: Generated<string>;
-  order_id: string;
-  number: number;
-  quantity: number;
-  state: 'open' | 'complete' | 'closed';
-  opened_at: Date;
-  completed_at: Date | null;
-  closed_at: Date | null;
-  closed_by: string | null;
-}
-
-export interface BatchPartsTable {
-  batch_id: string;
-  part_id: string;
-  required: number;
-  margin: number;
-}
-
-export interface StockLotsTable {
-  id: Generated<string>;
-  part_id: string;
-  batch_id: string | null;
-  count: number;
-  /** Record<roleId, LotFilament>, as JSON, in the form `lotFilaments` writes. */
-  filaments: unknown;
-  created_at: Generated<Date>;
-}
-
-export interface StockMovementsTable {
-  id: Generated<string>;
-  lot_id: string;
-  delta: number;
-  reason: 'printed' | 'reserved' | 'released' | 'boxed' | 'corrected' | 'cancelled' | 'untracked';
-  batch_id: string | null;
-  run_id: string | null;
-  user_id: string | null;
-  note: Generated<string>;
-  counted_from: number | null;
-  counted_to: number | null;
-  counted_scope: 'part' | 'lot' | null;
-  seq: Generated<string>;
-  created_at: Generated<Date>;
 }
 
 export interface UsersTable {
@@ -1064,11 +1019,8 @@ export interface Database {
   queue_printers: QueuePrintersTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;
+  order_made_parts: OrderMadePartsTable;
   order_colour_rules: OrderColourRulesTable;
-  batches: BatchesTable;
-  batch_parts: BatchPartsTable;
-  stock_lots: StockLotsTable;
-  stock_movements: StockMovementsTable;
   users: UsersTable;
   user_identities: UserIdentitiesTable;
   roles: RolesTable;

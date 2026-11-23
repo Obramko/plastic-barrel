@@ -221,7 +221,6 @@ describe('settings registry', () => {
       lightColour: '#ffffff',
       cameraAccess: 'server',
       colourMatchDeltaE: 5,
-      stockFeature: 'on',
       printBlocksFeature: 'on',
       spoolAutoArchive: 'off',
       schedulerMode: 'off',
@@ -1499,13 +1498,6 @@ describe('the scheduler settings', () => {
     expect(isValidSetting('colourMatchDeltaE', 0.3)).toBe(false);
     expect(isValidSetting('colourMatchDeltaE', 31)).toBe(false);
     expect(isValidSetting('colourMatchDeltaE', 7.3)).toBe(false);
-  });
-
-  it('stockFeature defaults to on and exists only at the farm level', () => {
-    expect(SETTINGS.stockFeature.default).toBe('on');
-    expect(SETTINGS.stockFeature.scopes).toEqual(['farm']);
-    expect(isValidSetting('stockFeature', 'off')).toBe(true);
-    expect(isValidSetting('stockFeature', 'auto')).toBe(false);
   });
 
   it('preheatMin, startMeshMin and startCost sit on the catalog scale', () => {

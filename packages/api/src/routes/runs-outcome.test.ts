@@ -1,6 +1,6 @@
 import {
   filamentKey,
-  landingLines,
+  madeLines,
   type RunDetails,
   rectangleBed,
   runFilaments,
@@ -35,28 +35,9 @@ function send(
   });
 }
 
-/** A new part so each test counts its own stock. */
+/** A new part so each test counts its own parts. */
 async function newPart(name: string): Promise<string> {
   return (await farm.t.parts.create(name)).id;
-}
-
-async function batchOf(
-  name: string,
-  partId: string,
-  count: number,
-): Promise<{ orderId: string; batchId: string }> {
-  const created = await farm.t.orders.create(
-    {
-      name,
-      priority: 1,
-      deadline: null,
-      target: { kind: 'part', partId, count },
-      batchSize: count,
-      parts: [],
-    },
-    { userId: null },
-  );
-  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
 }
 
 function newRun(change: Partial<NewRun>): NewRun {
@@ -102,7 +83,7 @@ async function skip(runId: string, partId: string, count: number): Promise<void>
 
 /**
  * A run that ended complete and settled the way the run tracker settles it: the rejects and the
- * mark kept, the good lines landed, all in one transaction.
+ * mark kept, in one transaction.
  */
 async function settledRun(
   change: Partial<NewRun>,
@@ -124,48 +105,12 @@ async function settledRun(
   const known = { ...run.rejects };
   for (const [partId, count] of Object.entries(skipped))
     known[partId] = (known[partId] ?? 0) + count;
-  const { rejects, details, land } = settlement(landingLines(run), outcome, known, skipped);
-  await t.runs.settle(
-    run.id,
-    t.clock.now(),
-    { rejects, ...(details === null ? {} : { details }) },
-    (trx) =>
-      land.length === 0
-        ? Promise.resolve(null)
-        : t.stock.recordGoodParts(
-            { runId: run.id, lines: land, filaments: {} },
-            { userId: null },
-            trx,
-          ),
-  );
+  const { rejects, details } = settlement(madeLines(run), outcome, known, skipped);
+  await t.runs.settle(run.id, t.clock.now(), {
+    rejects,
+    ...(details === null ? {} : { details }),
+  });
   return run.id;
-}
-
-async function countIn(batchId: string): Promise<number> {
-  const lots = await farm.t.stock.lots({ batchId });
-  return lots.reduce((sum, lot) => sum + lot.count, 0);
-}
-
-async function freeOf(partId: string): Promise<number> {
-  const lots = await farm.t.stock.lots({ partId, free: true });
-  return lots.reduce((sum, lot) => sum + lot.count, 0);
-}
-
-async function anywhere(partId: string): Promise<number> {
-  const lots = await farm.t.stock.lots({ partId });
-  return lots.reduce((sum, lot) => sum + lot.count, 0);
-}
-
-/** How many parts of this part left the system boxed. */
-async function movedOut(partId: string): Promise<number> {
-  const rows = await farm.t.database.db
-    .selectFrom('stock_movements')
-    .innerJoin('stock_lots', 'stock_lots.id', 'stock_movements.lot_id')
-    .select('stock_movements.delta')
-    .where('stock_lots.part_id', '=', partId)
-    .where('stock_movements.reason', '=', 'boxed')
-    .execute();
-  return rows.reduce((sum, row) => sum + Math.abs(row.delta), 0);
 }
 
 const detailsOf = async (runId: string): Promise<RunDetails | null | undefined> =>
@@ -198,149 +143,40 @@ afterAll(async () => {
 });
 
 describe('changing the rejects of a settled run', () => {
-  it('lowering rejects lands the clip back in its batch', async () => {
+  it('lowering rejects keeps the lower count on the run', async () => {
     const clip = await newPart('Feather clip A');
-    const { orderId, batchId } = await batchOf('Lower rejects', clip, 4);
     const runId = await settledRun(
-      { yields: { [clip]: 4 }, allocation: [{ orderId, batchId, partId: clip, count: 4 }] },
+      { yields: { [clip]: 4 }, allocation: [{ orderId: null, partId: clip, count: 4 }] },
       { rejects: { [clip]: 3 } },
     );
-    expect(await countIn(batchId)).toBe(1);
     const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
       rejects: { [clip]: 1 },
     });
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({ id: runId, rejects: { [clip]: 1 }, details: null });
-    expect(await countIn(batchId)).toBe(3);
     const none = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, { rejects: {} });
     expect(none.json().rejects).toEqual({});
-    expect(await countIn(batchId)).toBe(4);
   });
 
-  it('raising rejects takes the parts back from the batch that has them open', async () => {
+  it('raising rejects keeps the higher count on the run', async () => {
     const clip = await newPart('Feather clip B');
-    const { orderId, batchId } = await batchOf('Raise rejects', clip, 8);
     const runId = await settledRun({
       yields: { [clip]: 4 },
-      allocation: [{ orderId, batchId, partId: clip, count: 4 }],
+      allocation: [{ orderId: null, partId: clip, count: 4 }],
     });
-    expect(await countIn(batchId)).toBe(4);
     const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
       rejects: { [clip]: 3 },
     });
     expect(answer.statusCode).toBe(200);
-    expect(await countIn(batchId)).toBe(1);
-  });
-
-  it('raising rejects on a closed batch changes the run and not the box', async () => {
-    const clip = await newPart('Laser mouse shell');
-    const { orderId, batchId } = await batchOf('Closed batch', clip, 4);
-    const runId = await settledRun({
-      yields: { [clip]: 4 },
-      allocation: [{ orderId, batchId, partId: clip, count: 4 }],
-    });
-    expect(await countIn(batchId)).toBe(4);
-    await farm.t.orders.closeBatch(batchId, {}, { userId: null });
-    const boxed = await movedOut(clip);
-    expect(boxed).toBe(4);
-    const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: { [clip]: 2 },
-    });
-    expect(answer.statusCode).toBe(200);
-    expect(answer.json().rejects).toEqual({ [clip]: 2 });
-    expect(await anywhere(clip)).toBe(0);
-    expect(await movedOut(clip)).toBe(4);
-  });
-
-  it('rejects that took nothing back are remembered, so lowering them lands nothing', async () => {
-    const clip = await newPart('Cat wand clip, boxed');
-    const { orderId, batchId } = await batchOf('Boxed clips', clip, 10);
-    const runId = await settledRun({
-      yields: { [clip]: 10 },
-      allocation: [{ orderId, batchId, partId: clip, count: 10 }],
-    });
-    await farm.t.orders.closeBatch(batchId, {}, { userId: null });
-    expect(await movedOut(clip)).toBe(10);
-    const raised = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: { [clip]: 3 },
-    });
-    expect(raised.statusCode).toBe(200);
-    expect((await farm.t.runs.get(runId))?.rejectsUntaken).toEqual({ [clip]: 3 });
-    expect(await anywhere(clip)).toBe(0);
-    const lowered = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: {},
-    });
-    expect(lowered.statusCode).toBe(200);
-    expect((await farm.t.runs.get(runId))?.rejectsUntaken).toEqual({});
-    // The plate made 10 and the books still show 10, all of them boxed.
-    expect(await anywhere(clip)).toBe(0);
-    expect(await movedOut(clip)).toBe(10);
-  });
-
-  it('a partly boxed run takes what it finds, remembers the rest and forgives it first when lowered', async () => {
-    const clip = await newPart('Cat wand clip, half boxed');
-    const runId = await settledRun({ source: 'printer', yields: { [clip]: 10 }, allocation: [] });
-    // Another order's batch takes six of the ten free parts and is boxed.
-    const { batchId } = await batchOf('Took six', clip, 6);
-    await farm.t.orders.closeBatch(batchId, {}, { userId: null });
-    expect(await freeOf(clip)).toBe(4);
-    expect(await movedOut(clip)).toBe(6);
-    const raised = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: { [clip]: 6 },
-    });
-    expect(raised.statusCode).toBe(200);
-    expect(await freeOf(clip)).toBe(0);
-    expect((await farm.t.runs.get(runId))?.rejectsUntaken).toEqual({ [clip]: 2 });
-    // Five parts come back as good: two of them never left stock, so three land.
-    const lowered = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: { [clip]: 1 },
-    });
-    expect(lowered.statusCode).toBe(200);
-    expect((await farm.t.runs.get(runId))?.rejectsUntaken).toEqual({});
-    expect(await freeOf(clip)).toBe(3);
-    expect(await movedOut(clip)).toBe(6);
-  });
-
-  it('the old take-back route refuses a settled run and points to its rejects', async () => {
-    const clip = await newPart('Cat wand clip, old route');
-    const runId = await settledRun({ source: 'printer', yields: { [clip]: 4 }, allocation: [] });
-    const answer = await send('POST', '/api/stock/good-parts/take-back', operator, {
-      runId,
-      partId: clip,
-      count: 1,
-    });
-    expect(answer.statusCode).toBe(409);
-    expect(answer.json().code).toBe('run_has_outcome');
-    expect(await freeOf(clip)).toBe(4);
-  });
-
-  it('raising rejects after another batch took the free stock takes what it finds and never goes below zero', async () => {
-    const clip = await newPart('Scratching post cap');
-    const runId = await settledRun({ source: 'printer', yields: { [clip]: 4 }, allocation: [] });
-    expect(await freeOf(clip)).toBe(4);
-    // Another order's batch takes three of the four free parts and is boxed.
-    const { batchId } = await batchOf('Took the free stock', clip, 3);
-    expect(await countIn(batchId)).toBe(3);
-    await farm.t.orders.closeBatch(batchId, {}, { userId: null });
-    expect(await freeOf(clip)).toBe(1);
-    const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
-      rejects: { [clip]: 4 },
-    });
-    expect(answer.statusCode).toBe(200);
-    expect(answer.json().rejects).toEqual({ [clip]: 4 });
-    // It took the one part it found; the three in the box stay.
-    expect(await anywhere(clip)).toBe(0);
-    expect(await movedOut(clip)).toBe(3);
   });
 
   it('entering numbers clears needs_details and closes the notification', async () => {
     const clip = await newPart('Cat wand clip');
-    const { orderId, batchId } = await batchOf('Needs details', clip, 4);
     // A real clear: the printer prints the run, a person says some are rejected.
     const created = await farm.t.runs.create(
       newRun({
         yields: { [clip]: 4 },
-        allocation: [{ orderId, batchId, partId: clip, count: 4 }],
+        allocation: [{ orderId: null, partId: clip, count: 4 }],
       }),
     );
     await farm.t.hooks.runChanged.promise({ runId: created.id, printerId: mittens });
@@ -354,7 +190,6 @@ describe('changing the rejects of a settled run', () => {
     });
     expect(cleared.statusCode).toBe(200);
     await until('the mark', async () => (await detailsOf(created.id)) === 'needs_details');
-    expect(await countIn(batchId)).toBe(0);
     const open = await farm.t.notifications.open(['run_needs_details']);
     const notice = open.filter((notification) => notification.printerId === mittens);
     expect(notice).toHaveLength(1);
@@ -380,17 +215,15 @@ describe('changing the rejects of a settled run', () => {
     });
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({ rejects: { [clip]: 1 }, details: null });
-    expect(await countIn(batchId)).toBe(3);
     const still = await farm.t.notifications.open(['run_needs_details']);
     expect(still.filter((notification) => notification.printerId === mittens)).toEqual([]);
   });
 
   it('rejects above the yield are refused with reject_above_yield', async () => {
     const clip = await newPart('Cat wand clip A');
-    const { orderId, batchId } = await batchOf('Too many', clip, 4);
     const runId = await settledRun({
       yields: { [clip]: 4 },
-      allocation: [{ orderId, batchId, partId: clip, count: 4 }],
+      allocation: [{ orderId: null, partId: clip, count: 4 }],
     });
     const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
       rejects: { [clip]: 5 },
@@ -398,15 +231,13 @@ describe('changing the rejects of a settled run', () => {
     expect(answer.statusCode).toBe(400);
     expect(answer.json().code).toBe('reject_above_yield');
     expect((await farm.t.runs.get(runId))?.rejects).toEqual({});
-    expect(await countIn(batchId)).toBe(4);
   });
 
   it('an operator without prints.reject cannot change an old run', async () => {
     const clip = await newPart('Cat wand clip B');
-    const { orderId, batchId } = await batchOf('Not allowed', clip, 4);
     const runId = await settledRun({
       yields: { [clip]: 4 },
-      allocation: [{ orderId, batchId, partId: clip, count: 4 }],
+      allocation: [{ orderId: null, partId: clip, count: 4 }],
     });
     const refused = await send('PUT', `/api/print-runs/${runId}/rejects`, viewer, {
       rejects: { [clip]: 1 },
@@ -415,7 +246,6 @@ describe('changing the rejects of a settled run', () => {
     expect(refused.json().code).toBe('missing_permission');
     const allGood = await send('POST', `/api/print-runs/${runId}/all-good`, viewer);
     expect(allGood.statusCode).toBe(403);
-    expect(await countIn(batchId)).toBe(4);
     const allowed = await send('PUT', `/api/print-runs/${runId}/rejects`, admin, {
       rejects: { [clip]: 1 },
     });
@@ -453,10 +283,9 @@ describe('changing the rejects of a settled run', () => {
 
   it('changing a check_rejects run settles it like any other and clears the mark', async () => {
     const clip = await newPart('Cat wand clip C');
-    const { orderId, batchId } = await batchOf('Check rejects', clip, 8);
     const runId = await settledRun({
       yields: { [clip]: 4 },
-      allocation: [{ orderId, batchId, partId: clip, count: 4 }],
+      allocation: [{ orderId: null, partId: clip, count: 4 }],
     });
     await farm.t.runs.setDetails(runId, 'check_rejects');
     const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
@@ -464,37 +293,31 @@ describe('changing the rejects of a settled run', () => {
     });
     expect(answer.statusCode).toBe(200);
     expect(await detailsOf(runId)).toBeNull();
-    expect(await countIn(batchId)).toBe(3);
   });
 });
 
 describe('finishing a run that needs details', () => {
-  it('lands a needs_details run as good and clears the mark', async () => {
+  it('keeps a needs_details run as good and clears the mark', async () => {
     const clip = await newPart('Cat wand clip D');
-    const { orderId, batchId } = await batchOf('All good', clip, 4);
     const runId = await settledRun(
-      { yields: { [clip]: 4 }, allocation: [{ orderId, batchId, partId: clip, count: 4 }] },
+      { yields: { [clip]: 4 }, allocation: [{ orderId: null, partId: clip, count: 4 }] },
       { some: true },
     );
     expect(await detailsOf(runId)).toBe('needs_details');
-    expect(await countIn(batchId)).toBe(0);
     const answer = await send('POST', `/api/print-runs/${runId}/all-good`, operator);
     expect(answer.statusCode).toBe(200);
     expect(answer.json().rejects).toEqual({});
     expect(answer.json().details).toBeNull();
-    expect(await countIn(batchId)).toBe(4);
-    // A second answer finds no mark and lands nothing again.
+    // A second answer finds no mark.
     const again = await send('POST', `/api/print-runs/${runId}/all-good`, operator);
     expect(again.statusCode).toBe(409);
     expect(again.json().code).toBe('no_details_mark');
-    expect(await countIn(batchId)).toBe(4);
   });
 
-  it('two answers at once land the parts once', async () => {
+  it('two answers at once: one clears the mark, the other finds none', async () => {
     const clip = await newPart('Cat wand clip G');
-    const { orderId, batchId } = await batchOf('At once', clip, 8);
     const runId = await settledRun(
-      { yields: { [clip]: 4 }, allocation: [{ orderId, batchId, partId: clip, count: 4 }] },
+      { yields: { [clip]: 4 }, allocation: [{ orderId: null, partId: clip, count: 4 }] },
       { some: true },
     );
     const answers = await Promise.all([
@@ -502,21 +325,18 @@ describe('finishing a run that needs details', () => {
       send('POST', `/api/print-runs/${runId}/all-good`, admin),
     ]);
     expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 409]);
-    expect(await countIn(batchId)).toBe(4);
   });
 
-  it('clears check_rejects without touching the stock', async () => {
+  it('clears check_rejects and keeps the rejects', async () => {
     const clip = await newPart('Cat wand clip E');
-    const { orderId, batchId } = await batchOf('Confirmed', clip, 8);
     const runId = await settledRun(
-      { yields: { [clip]: 4 }, allocation: [{ orderId, batchId, partId: clip, count: 4 }] },
+      { yields: { [clip]: 4 }, allocation: [{ orderId: null, partId: clip, count: 4 }] },
       { rejects: { [clip]: 1 } },
     );
     await farm.t.runs.setDetails(runId, 'check_rejects');
     const answer = await send('POST', `/api/print-runs/${runId}/all-good`, operator);
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({ details: null, rejects: { [clip]: 1 } });
-    expect(await countIn(batchId)).toBe(3);
   });
 
   it('refuses a run with no mark', async () => {
@@ -542,7 +362,7 @@ function recount(
   return send('POST', '/api/print-runs/recount', session, { runIds, rows, preview });
 }
 
-/** A run of free stock that waits for its numbers, as a clear with "some rejected" leaves it. */
+/** A run that waits for its numbers, as a clear with "some rejected" leaves it. */
 function waitingRun(partId: string, count: number): Promise<string> {
   return settledRun(
     { source: 'printer', yields: { [partId]: count }, allocation: [] },
@@ -559,7 +379,6 @@ describe('recounting a pile of parts over several runs', () => {
     const sizes = [6, 6, 6, 6, 12, 6, 6, 6, 6, 6];
     const ids: string[] = [];
     for (const size of sizes) ids.push(await waitingRun(clip, size));
-    expect(await freeOf(clip)).toBe(0);
     const answer = await recount(operator, ids, [
       { partId: clip, filamentKey: NO_ROLES, rejected: 15 },
     ]);
@@ -575,8 +394,6 @@ describe('recounting a pile of parts over several runs', () => {
       expect(run?.rejects).toEqual({ [clip]: given[index] });
       expect(run?.details).toBeNull();
     }
-    // The 51 good clips landed as free stock.
-    expect(await freeOf(clip)).toBe(51);
   });
 
   it('a good count of 60 means 6 rejected', async () => {
@@ -589,7 +406,6 @@ describe('recounting a pile of parts over several runs', () => {
     expect(answer.statusCode).toBe(200);
     const spread = (answer.json() as Recounted).spread;
     expect(ids.map((id) => spread[id]?.[clip])).toEqual([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
-    expect(await freeOf(clip)).toBe(60);
   });
 
   it('a good count above what was printed is refused with the row named, and nothing is written', async () => {
@@ -607,7 +423,6 @@ describe('recounting a pile of parts over several runs', () => {
     expect(more.statusCode).toBe(400);
     expect(more.json().code).toBe('recount_row_invalid');
     for (const id of ids) expect(await detailsOf(id)).toBe('needs_details');
-    expect(await freeOf(clip)).toBe(0);
   });
 
   it('a row for a part or a filament no ticked run yields is refused', async () => {
@@ -652,10 +467,9 @@ describe('recounting a pile of parts over several runs', () => {
       expect(run?.details).toBe('needs_details');
       expect(run?.rejects).toEqual({});
     }
-    expect(await anywhere(clip)).toBe(0);
   });
 
-  it('an empty row means no rejects: the runs land whole', async () => {
+  it('an empty row means no rejects: the runs keep none', async () => {
     const clip = await newPart('Recount empty clip');
     const ids = [await waitingRun(clip, 6), await waitingRun(clip, 4)];
     const answer = await recount(operator, ids, []);
@@ -663,11 +477,10 @@ describe('recounting a pile of parts over several runs', () => {
     expect((answer.json() as Recounted).rows).toEqual([
       { partId: clip, filamentKey: NO_ROLES, printed: 10 },
     ]);
-    expect(await freeOf(clip)).toBe(10);
     for (const id of ids) expect(await detailsOf(id)).toBeNull();
   });
 
-  it('a check_rejects run takes back parts that landed', async () => {
+  it('a check_rejects run takes its share of a recount', async () => {
     const clip = await newPart('Recount landed clip');
     const checked = await settledRun(
       { source: 'printer', yields: { [clip]: 4 }, allocation: [] },
@@ -675,7 +488,6 @@ describe('recounting a pile of parts over several runs', () => {
     );
     await farm.t.runs.setDetails(checked, 'check_rejects');
     const waiting = await waitingRun(clip, 4);
-    expect(await freeOf(clip)).toBe(3);
     const answer = await recount(
       operator,
       [checked, waiting],
@@ -688,8 +500,6 @@ describe('recounting a pile of parts over several runs', () => {
     });
     expect((await farm.t.runs.get(checked))?.rejects).toEqual({ [clip]: 2 });
     expect(await detailsOf(checked)).toBeNull();
-    // The checked run kept 2 of its 4 (it had 3), the waiting one landed 2 of 4.
-    expect(await freeOf(clip)).toBe(4);
   });
 
   it('keeps pink and black apart and leaves other parts of the run alone', async () => {
@@ -721,7 +531,6 @@ describe('recounting a pile of parts over several runs', () => {
       { source: 'printer', yields: { [farm.handle]: 4 }, allocation: [], slots: slot('black') },
       { some: true },
     );
-    const before = await freeOf(farm.handle);
     const answer = await recount(
       operator,
       [pinkRun, blackRun],
@@ -739,8 +548,6 @@ describe('recounting a pile of parts over several runs', () => {
     expect(body.rows).toHaveLength(3);
     expect(body.spread[pinkRun]).toEqual({ [farm.handle]: 1, [other]: 0 });
     expect(body.spread[blackRun]).toEqual({ [farm.handle]: 0 });
-    expect(await freeOf(farm.handle)).toBe(before + 3 + 4);
-    expect(await freeOf(other)).toBe(2);
   });
 
   it('a ticked run with no mark is refused and nothing is written', async () => {
@@ -755,7 +562,6 @@ describe('recounting a pile of parts over several runs', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json().code).toBe('run_has_no_details');
     expect(await detailsOf(waiting)).toBe('needs_details');
-    expect(await freeOf(clip)).toBe(6);
   });
 
   it('refuses a run that is not settled, a missing run, no runs and a reader', async () => {
@@ -775,7 +581,7 @@ describe('recounting a pile of parts over several runs', () => {
     expect(await detailsOf(waiting)).toBe('needs_details');
   });
 
-  it('two recounts of one pile at once land it once', async () => {
+  it('two recounts of one pile at once write it once', async () => {
     const clip = await newPart('Recount twice clip');
     const ids = [await waitingRun(clip, 6), await waitingRun(clip, 6)];
     const rows = [{ partId: clip, filamentKey: NO_ROLES, rejected: 2 }];
@@ -784,19 +590,16 @@ describe('recounting a pile of parts over several runs', () => {
       recount(admin, ids.toReversed(), rows),
     ]);
     expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 409]);
-    expect(await freeOf(clip)).toBe(10);
   });
 });
 
 describe('the parts the printer skipped are a floor for the rejects', () => {
   it('a change of rejects below the skipped parts is refused and nothing changes', async () => {
     const clip = await newPart('Skipped floor clip');
-    const { orderId, batchId } = await batchOf('Skipped floor', clip, 6);
     const runId = await settledRun(
-      { yields: { [clip]: 6 }, allocation: [{ orderId, batchId, partId: clip, count: 6 }] },
+      { yields: { [clip]: 6 }, allocation: [{ orderId: null, partId: clip, count: 6 }] },
       { rejects: { [clip]: 2 }, skipped: { partId: clip, count: 2 } },
     );
-    expect(await countIn(batchId)).toBe(4);
     const refused = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
       rejects: { [clip]: 1 },
     });
@@ -807,15 +610,13 @@ describe('the parts the printer skipped are a floor for the rejects', () => {
     expect(none.statusCode).toBe(400);
     expect(none.json().code).toBe('reject_below_skipped');
     expect((await farm.t.runs.get(runId))?.rejects).toEqual({ [clip]: 2 });
-    expect(await countIn(batchId)).toBe(4);
     const floor = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
       rejects: { [clip]: 3 },
     });
     expect(floor.statusCode).toBe(200);
-    expect(await countIn(batchId)).toBe(3);
   });
 
-  it('a recount keeps the skipped clip as a reject and never lands it', async () => {
+  it('a recount keeps the skipped clip as a reject', async () => {
     const clip = await newPart('Skipped recount clip');
     const waiting = await settledRun(
       { source: 'printer', yields: { [clip]: 6 }, allocation: [] },
@@ -829,7 +630,6 @@ describe('the parts the printer skipped are a floor for the rejects', () => {
       { partId: clip, filamentKey: NO_ROLES, printed: 5 },
     ]);
     expect((await farm.t.runs.get(waiting))?.rejects).toEqual({ [clip]: 1 });
-    expect(await freeOf(clip)).toBe(5);
   });
 
   it('a recount adds its share to the skipped clips of each run', async () => {
@@ -850,7 +650,6 @@ describe('the parts the printer skipped are a floor for the rejects', () => {
     // 5 and 6 are counted: the shares are 0 and 1 by the floor, the leftover one goes to the larger remainder.
     expect((await farm.t.runs.get(first))?.rejects).toEqual({ [clip]: 2 });
     expect((await farm.t.runs.get(second))?.rejects).toEqual({ [clip]: 1 });
-    expect(await freeOf(clip)).toBe(9);
   });
 });
 
@@ -886,7 +685,7 @@ describe('binding an external print to a plate version', () => {
 
   /**
    * A print nobody told the manager about: a run with no version that ended complete. `settled`
-   * says its plate was cleared since, which landed nothing because the run knew no parts.
+   * says its plate was cleared since, while the run knew no parts.
    */
   async function externalRun(
     change: { path?: string; settled: boolean; printerId?: string } = { settled: true },
@@ -918,95 +717,50 @@ describe('binding an external print to a plate version', () => {
     whiskersSim = printer.sim;
   });
 
-  it('binding lands the run’s parts by the proposed allocation', async () => {
+  it('binding gives the run the version’s yields for no order', async () => {
     const mouse = await newPart('Laser mouse');
     const { versionId: version } = await plateOf('Laser mouse', mouse);
-    const { orderId, batchId } = await batchOf('Mouse for Mittens', mouse, 6);
     const runId = await externalRun();
     const heard: string[] = [];
-    const orders: string[] = [];
     farm.t.hooks.runChanged.tap('bind-test', ({ runId: id }) => void heard.push(id));
-    farm.t.hooks.orderChanged.tap('bind-test', ({ orderId: id }) => void orders.push(id));
     const answer = await bind(runId, operator, { versionId: version });
     expect(answer.statusCode).toBe(200);
     expect(heard).toContain(runId);
-    expect(orders).toContain(orderId);
     const run = answer.json();
     expect(run.versionId).toBe(version);
     expect(run.yields).toEqual({ [mouse]: 4 });
-    expect(run.allocation).toMatchObject([{ orderId, batchId, partId: mouse, count: 4 }]);
-    expect(await countIn(batchId)).toBe(4);
-    expect(await freeOf(mouse)).toBe(0);
+    expect(run.allocation).toMatchObject([{ orderId: null, partId: mouse, count: 4 }]);
     expect(run.settledAt).not.toBeNull();
     expect(run.details).toBeNull();
   });
 
-  it('rejects at binding follow the rule for rejects: the last line loses its parts first', async () => {
+  it('rejects at binding stay on the run', async () => {
     const mouse = await newPart('Laser mouse shell');
     const { versionId: version } = await plateOf('Laser mouse shell', mouse);
-    const { batchId } = await batchOf('Two shells', mouse, 2);
     const runId = await externalRun();
     const answer = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 1 } });
     expect(answer.statusCode).toBe(200);
-    // 2 go to the batch and 2 to free stock; the free line gives up the reject.
     expect(answer.json().rejects).toEqual({ [mouse]: 1 });
-    expect(await countIn(batchId)).toBe(2);
-    expect(await freeOf(mouse)).toBe(1);
   });
 
-  it('a person’s allocation replaces the proposal', async () => {
-    const mouse = await newPart('Laser mouse wheel');
-    const version = (await plateOf('Laser mouse wheel', mouse)).versionId;
-    const older = await batchOf('Wheels for the cafe', mouse, 4);
-    const newer = await batchOf('Wheels for Luna', mouse, 4);
-    const runId = await externalRun();
-    const options = await send(
-      'GET',
-      `/api/print-runs/${runId}/bind-options?versionId=${version}`,
-      operator,
-    );
-    const proposed = options.json().proposal.allocation;
-    expect(proposed).toMatchObject([{ partId: mouse, count: 4 }]);
-    const chosen = proposed[0].batchId === older.batchId ? newer : older;
-    const allocation = [
-      { orderId: chosen.orderId, batchId: chosen.batchId, partId: mouse, count: 4 },
-    ];
-    const answer = await bind(runId, operator, { versionId: version, allocation });
-    expect(answer.statusCode).toBe(200);
-    expect(await countIn(chosen.batchId)).toBe(4);
-    const other = proposed[0].batchId === older.batchId ? older : newer;
-    expect(await countIn(other.batchId)).toBe(0);
-    const wrong = await bind(await externalRun(), operator, {
-      versionId: version,
-      allocation: [{ orderId: null, batchId: null, partId: mouse, count: 3 }],
-    });
-    expect(wrong.statusCode).toBe(400);
-    expect(wrong.json().code).toBe('allocation_invalid');
-  });
-
-  it('a run whose plate waits for a clear lands its parts at the clear, once', async () => {
+  it('a run whose plate waits for a clear settles at the clear, once', async () => {
     const mouse = await newPart('Laser mouse tail');
     const { versionId: version } = await plateOf('Laser mouse tail', mouse);
-    const { batchId } = await batchOf('Tails', mouse, 4);
     const runId = await externalRun({ settled: false });
     const answer = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 1 } });
     expect(answer.statusCode).toBe(200);
     expect(answer.json().settledAt).toBeNull();
-    expect(await anywhere(mouse)).toBe(0);
     await farm.t.hooks.plateCleared.promise({
       printers: [{ id: whiskers, outcome: 'good' }],
       by: null,
       via: 'printer',
     });
     await until('the clear', async () => (await farm.t.runs.get(runId))?.settledAt !== null);
-    expect(await countIn(batchId)).toBe(3);
-    expect(await anywhere(mouse)).toBe(3);
   });
 
   it('a bind that commits between the tracker’s read and its settle keeps its parts and rejects', async () => {
     const mouse = await newPart('Laser mouse ear');
     const { versionId: version } = await plateOf('Laser mouse ear', mouse);
-    const { batchId } = await batchOf('Ears', mouse, 4);
     const runId = await externalRun({ settled: false });
     // The tracker read the run before the bind: no version, no lines.
     const stale = await farm.t.runs.get(runId);
@@ -1025,14 +779,11 @@ describe('binding an external print to a plate version', () => {
       settledAt: expect.any(Date),
       rejects: { [mouse]: 1 },
     });
-    expect(await countIn(batchId)).toBe(3);
-    expect(await anywhere(mouse)).toBe(3);
   });
 
   it('binding three runs of mouse_v2.gcode at once', async () => {
     const mouse = await newPart('Laser mouse trio');
     const { versionId: version } = await plateOf('Laser mouse trio', mouse);
-    const { batchId } = await batchOf('Ten mice', mouse, 10);
     // A printer of its own, so the earlier tests' prints of the file are not among the three.
     const socks = (
       await farm.addPrinter('Socks', {}, undefined, (made) =>
@@ -1057,9 +808,6 @@ describe('binding an external print to a plate version', () => {
       expect((await farm.t.runs.get(id))?.versionId).toBe(version);
     }
     expect((await farm.t.runs.get(other))?.versionId).toBeNull();
-    // The batch needed ten; the three prints made twelve, so two went to free stock.
-    expect(await countIn(batchId)).toBe(10);
-    expect(await freeOf(mouse)).toBe(2);
     // The runs bound along with the first carry the mark; the one a person picked does not.
     expect(await detailsOf(third)).toBeNull();
     expect(await detailsOf(first)).toBe('check_rejects');
@@ -1069,7 +817,6 @@ describe('binding an external print to a plate version', () => {
   it('a run of another file in alsoRunIds is refused and nothing is bound', async () => {
     const mouse = await newPart('Laser mouse lid');
     const { versionId: version } = await plateOf('Laser mouse lid', mouse);
-    const { batchId } = await batchOf('Lids', mouse, 4);
     const runId = await externalRun();
     const cube = await externalRun({ path: 'cube.gcode', settled: true });
     const refused = await bind(runId, operator, { versionId: version, alsoRunIds: [cube] });
@@ -1077,12 +824,10 @@ describe('binding an external print to a plate version', () => {
     expect(refused.json().code).toBe('run_not_same_file');
     expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
     expect((await farm.t.runs.get(cube))?.versionId).toBeNull();
-    expect(await countIn(batchId)).toBe(0);
   });
 
   it('a version of a plate for another printer profile is refused and nothing is bound', async () => {
     const mouse = await newPart('Laser mouse tooth');
-    const { batchId } = await batchOf('Teeth', mouse, 4);
     const model = await farm.t.models.createModel({
       vendor: 'Whisker Works',
       name: 'Cat Tree',
@@ -1115,19 +860,16 @@ describe('binding an external print to a plate version', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json().code).toBe('plate_profile_mismatch');
     expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
-    expect(await countIn(batchId)).toBe(0);
   });
 
   it('a run that has a version cannot be bound', async () => {
     const mouse = await newPart('Laser mouse leg');
     const { versionId: version } = await plateOf('Laser mouse leg', mouse);
-    const { batchId } = await batchOf('Legs', mouse, 8);
     const runId = await externalRun();
     expect((await bind(runId, operator, { versionId: version })).statusCode).toBe(200);
     const again = await bind(runId, operator, { versionId: version });
     expect(again.statusCode).toBe(409);
     expect(again.json().code).toBe('run_has_version');
-    expect(await countIn(batchId)).toBe(4);
     const managed = await settledRun({ yields: { [mouse]: 4 } });
     expect((await bind(managed, operator, { versionId: version })).statusCode).toBe(409);
     const options = await send('GET', `/api/print-runs/${runId}/bind-options`, operator);
@@ -1211,7 +953,6 @@ describe('binding an external print to a plate version', () => {
     const first = await plateOf('Feather clips x12', clip, 12);
     const latest = await versionOf(first.plateId, clip, 6);
     const mice = await plateOf('Laser mouse board', mouse);
-    const { orderId, batchId } = await batchOf('Clips for the cafe', clip, 9);
     const run = await externalRun({ path: FEATHERS, settled: true });
     const sameFile = await externalRun({ path: FEATHERS, settled: false });
 
@@ -1236,9 +977,8 @@ describe('binding an external print to a plate version', () => {
     // The proposal is for the nearest plate's latest version, and a version asked for replaces it.
     expect(body.proposal.versionId).toBe(latest);
     expect(body.proposal.allocation).toMatchObject([
-      { orderId, batchId, partId: clip, count: 6, partName: 'Feather clip D' },
+      { orderId: null, partId: clip, count: 6, partName: 'Feather clip D' },
     ]);
-    expect(body.batches).toMatchObject([{ batchId, partId: clip, remaining: 9 }]);
     const asked = await send(
       'GET',
       `/api/print-runs/${sameFile}/bind-options?versionId=${mice.versionId}`,
@@ -1246,7 +986,7 @@ describe('binding an external print to a plate version', () => {
     );
     expect(asked.json().proposal).toMatchObject({
       versionId: mice.versionId,
-      allocation: [{ orderId: null, batchId: null, partId: mouse, count: 4 }],
+      allocation: [{ orderId: null, partId: mouse, count: 4 }],
     });
   });
 });

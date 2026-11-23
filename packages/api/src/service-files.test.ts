@@ -46,12 +46,8 @@ const text = (bytes: Uint8Array | null) => new TextDecoder().decode(bytes ?? new
 /** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
 async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'): Promise<string> {
   farm.t.clock.advance(1000);
-  const preview = (
-    await send('GET', `/api/printers/${cat.id}/start-preview?versionId=${plate.versionId}`)
-  ).json();
   const started = await send('POST', `/api/printers/${cat.id}/print`, {
     versionId: plate.versionId,
-    allocation: preview.allocation,
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -82,15 +78,14 @@ function endService(cat: Cat): void {
 
 const settled = async (runId: string) => (await farm.t.runs.get(runId))?.settledAt != null;
 
-/** How many parts the run put into stock: the batches of earlier tests may take its parts first. */
+/** How many good parts a settled run made: none while it waits, failed or waits for numbers. */
 async function landed(runId: string): Promise<number> {
-  const rows = await farm.t.database.db
-    .selectFrom('stock_movements')
-    .select('delta')
-    .where('run_id', '=', runId)
-    .where('reason', '=', 'printed')
-    .execute();
-  return rows.reduce((sum, row) => sum + row.delta, 0);
+  const run = await farm.t.runs.get(runId);
+  if (run === null || run.settledAt === null || run.outcome !== 'complete') return 0;
+  if (run.details === 'needs_details') return 0;
+  const sum = (counts: Record<string, number>) =>
+    Object.values(counts).reduce((total, count) => total + count, 0);
+  return sum(run.yields) - sum(run.rejects);
 }
 
 /** Puts the cat back to idle with no check, so the next test starts clean. */
@@ -654,7 +649,7 @@ describe('printing a service file', () => {
     endService(mittens);
   });
 
-  it('the service file and the tile in one second land once', async () => {
+  it('the service file and the tile in one second settle once', async () => {
     await switchFile(mittens, 'serviceFileCleared', 'on');
     await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);
     const runId = await printed(mittens);
@@ -668,13 +663,6 @@ describe('printing a service file', () => {
     await until('the run to settle', () => settled(runId));
     await pause(200);
     expect(await landed(runId)).toBe(4);
-    const movements = await farm.t.database.db
-      .selectFrom('stock_movements')
-      .select('id')
-      .where('run_id', '=', runId)
-      .where('reason', '=', 'printed')
-      .execute();
-    expect(movements).toHaveLength(1);
     expect(view(mittens.id).state).toBe('idle');
     endService(mittens);
   });

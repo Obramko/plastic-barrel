@@ -32,8 +32,6 @@ export interface PrintFlowProps {
    * History tab; unlike `startWithVersion` it need not be the plate's newest version.
    */
   startWithPlate?: PlateTarget;
-  /** Puts this order first in the start dialog, for a start from an order's page. */
-  orderId?: string;
   /**
    * The plate picker is a section of the printer's Print tab instead of a dialog: the start dialog
    * opens over it, and closing that returns to the list.
@@ -88,7 +86,6 @@ export function PrintFlow({
   startWithUpload,
   startWithVersion,
   startWithPlate,
-  orderId,
   inline = false,
 }: PrintFlowProps) {
   const api = useApi();
@@ -141,9 +138,9 @@ export function PrintFlow({
   // A plate named by a file, or a version just linked, is chosen once the list holds it.
   useEffect(() => {
     if (choice === undefined) return;
-    setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
+    setTarget({ kind: 'plate', choice });
     setWanted(null);
-  }, [choice, orderId]);
+  }, [choice]);
 
   if (printer === undefined) return null;
   const printerName = printer.name;
@@ -176,9 +173,9 @@ export function PrintFlow({
       <PlatePicker
         inline={inline}
         printer={printer}
-        onPick={(choice, orderId) => {
+        onPick={(choice) => {
           setWanted(null);
-          setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
+          setTarget({ kind: 'plate', choice });
         }}
         onPickPlate={(plateId) => setWanted({ plateId })}
         onPrintOnce={(file) => {

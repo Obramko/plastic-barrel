@@ -23,24 +23,16 @@ const MOUSE = '00000000-0000-4000-8000-00000000a004';
 const WAND = '00000000-0000-4000-8000-00000000b001';
 const MOUSE_KIT = '00000000-0000-4000-8000-00000000b002';
 const SHOP = '00000000-0000-4000-8000-00000000c001';
-const MAIN = '00000000-0000-4000-8000-00000000d001';
 const BLACK = '00000000-0000-4000-8000-00000000e001';
 const GREY = '00000000-0000-4000-8000-00000000e002';
 const ORDER = '00000000-0000-4000-8000-00000000f001';
-const BATCH_1 = '00000000-0000-4000-8000-00000000f101';
-const BATCH_2 = '00000000-0000-4000-8000-00000000f102';
-const BATCH_3 = '00000000-0000-4000-8000-00000000f103';
 
 const manager = me({
   username: 'tabby',
-  permissions: [
-    'printers.view',
-    ...PRODUCTION_VIEWS,
-    'orders.manage',
-    'batches.close',
-    'stock.adjust',
-  ],
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'orders.manage'],
 });
+
+const viewer = me({ username: 'socks', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 const parts = [
   { id: HANDLE, name: 'Wand handle', archived: false, imageId: null, roles: [role('r-handle')] },
@@ -132,12 +124,9 @@ function order(overrides: object = {}) {
   return {
     id: ORDER,
     name: 'Cat wands for Purr Pet Shop',
-    queueId: MAIN,
-    priority: 1,
     deadline: '2026-11-20T21:59:00.000Z',
     customerId: SHOP,
     target: { kind: 'product', productId: WAND, kits: 20 },
-    batchSize: 5,
     state: 'active',
     parts: [
       {
@@ -149,51 +138,28 @@ function order(overrides: object = {}) {
       },
     ],
     createdAt: '2026-10-20T10:00:00.000Z',
-    batches: [
-      {
-        id: BATCH_1,
-        number: 1,
-        quantity: 5,
-        state: 'closed',
-        parts: [line(HANDLE, 0, 0, 0, 0), line(CLIP_A, 0, 0, 0, 0), line(CLIP_B, 0, 0, 0, 0)],
-      },
-      {
-        id: BATCH_2,
-        number: 2,
-        quantity: 5,
-        state: 'complete',
-        parts: [line(HANDLE, 0, 5, 0, 0), line(CLIP_A, 1, 7, 0, 0), line(CLIP_B, 2, 7, 0, 0)],
-      },
-      {
-        id: BATCH_3,
-        number: 3,
-        quantity: 5,
-        state: 'open',
-        parts: [line(HANDLE, 0, 3, 2, 0), line(CLIP_A, 1, 2, 0, 4), line(CLIP_B, 2, 0, 0, 7)],
-      },
-    ],
-    demand: {},
+    needs: [need(HANDLE, 0, 10), need(CLIP_A, 2, 12), need(CLIP_B, 4, 8)],
+    demand: { [HANDLE]: 10, [CLIP_A]: 10, [CLIP_B]: 16 },
     ...overrides,
   };
 }
 
-function line(partId: string, margin: number, have: number, running: number, remaining: number) {
-  return { partId, required: 5, margin, have, running, remaining };
+function need(partId: string, margin: number, made: number) {
+  return { partId, required: 20, margin, made, left: Math.max(0, 20 + margin - made) };
 }
 
 interface Options {
   user?: Me;
-  stock?: 'on' | 'off';
   language?: 'en' | 'uk';
   spoolman?: 'available' | 'unavailable' | 'unconfigured' | 'rejected';
 }
 
 function serve(options: Options = {}) {
-  const { user = manager, stock = 'on', language = 'en', spoolman = 'available' } = options;
+  const { user = manager, language = 'en', spoolman = 'available' } = options;
   const settings = {
-    farm: { language, timeZone: 'UTC', stockFeature: stock, colourMatchDeltaE: 5 },
+    farm: { language, timeZone: 'UTC', colourMatchDeltaE: 5 },
     mine: {},
-    effective: { language, timeZone: 'UTC', stockFeature: stock, colourMatchDeltaE: 5 },
+    effective: { language, timeZone: 'UTC', colourMatchDeltaE: 5 },
   };
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
@@ -207,7 +173,7 @@ function serve(options: Options = {}) {
       return { status: 200, body: [{ id: SHOP, name: 'Purr Pet Shop', archived: false }] };
     }
     if (path === '/api/queues') {
-      return { status: 200, body: [{ id: MAIN, name: 'Main', priority: 1 }] };
+      return { status: 200, body: [] };
     }
     if (path === '/api/named-colours') {
       return {
@@ -245,8 +211,6 @@ function serve(options: Options = {}) {
     if (path === '/api/orders' && method === 'POST') return { status: 201, body: order() };
     if (path === `/api/orders/${ORDER}`) return { status: 200, body: order() };
     if (path === `/api/orders/${ORDER}/settings`) return { status: 200, body: {} };
-    if (path.startsWith('/api/batches/')) return { status: 200, body: order() };
-    if (path === '/api/stock') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -289,7 +253,7 @@ describe('order screens', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists orders with their target, closed kits, deadline and priority', async () => {
+  it('lists orders with their target, made kits and deadline', async () => {
     renderAt('/orders', serve());
     // The first page of a file loads its lazy route, which takes a while on a busy machine.
     const link = await screen.findByRole(
@@ -299,7 +263,8 @@ describe('order screens', () => {
     );
     const row = link.closest('tr');
     expect(row).toHaveTextContent('Cat wand ×20');
-    expect(row).toHaveTextContent('5 of 20');
+    // The least made part, Feather clip B, covers 8 kits.
+    expect(row).toHaveTextContent('8 of 20');
     // The app's English formats dates the US way.
     expect(row).toHaveTextContent('Nov 20');
     expect(screen.getByRole('link', { name: 'New order' })).toBeInTheDocument();
@@ -557,84 +522,53 @@ describe('order screens', () => {
     ).toBeInTheDocument();
   });
 
-  it('a batch shows required, spare, have, running and remaining', async () => {
+  it('an order shows what it needs of each part and what it made', async () => {
     renderAt(`/orders/${ORDER}`, serve());
-    const batch = await screen.findByRole('table', { name: 'Batch 3' });
+    const table = await screen.findByRole('table', { name: 'Parts' });
     expect(
-      within(batch)
+      within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Part', 'Required', 'Spare', 'Have', 'Running', 'Remaining']);
-    const clip = await within(batch).findByRole('row', { name: /Feather clip A/ });
+    ).toEqual(['Part', 'Needed', 'Made', 'Left']);
+    const clip = await within(table).findByRole('row', { name: /Feather clip A/ });
     expect(
       within(clip)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Feather clip A', '5', '1', '2', '0', '4']);
+    ).toEqual(['Feather clip A', '20 + 2', '12', '10']);
+    expect(screen.getByText('8 of 20 kits made')).toBeInTheDocument();
   });
 
-  it('calls the Have column «Маємо» in Ukrainian', async () => {
+  it('calls the Made column «Зроблено» in Ukrainian', async () => {
     renderAt(`/orders/${ORDER}`, serve({ language: 'uk' }));
-    const batch = await screen.findByRole('table', { name: 'Партія 3' });
-    expect(within(batch).getByRole('columnheader', { name: 'Маємо' })).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Деталі' });
+    expect(within(table).getByRole('columnheader', { name: 'Зроблено' })).toBeInTheDocument();
   });
 
-  it('the closing dialog preselects back to stock', async () => {
+  it('a manager corrects the parts made, every part in one change', async () => {
     const user = userEvent.setup();
     const fetch = serve();
     renderAt(`/orders/${ORDER}`, fetch);
-    await user.click(await screen.findByRole('button', { name: 'Close batch 2' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Close batch 2: Cat wands for Purr Pet Shop',
-    });
-    expect(within(dialog).getByRole('radio', { name: /Back to stock/ })).toBeChecked();
-    expect(within(dialog).getByRole('radio', { name: /In the box/ })).not.toBeChecked();
-    await user.click(within(dialog).getByRole('button', { name: 'Close batch' }));
+    await user.click(await screen.findByRole('button', { name: 'Correct the parts made' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Correct the parts made' });
+    const clipB = within(dialog).getByRole('textbox', { name: 'Feather clip B' });
+    await user.clear(clipB);
+    await user.type(clipB, '12');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(writes(fetch)).toEqual([
         {
-          method: 'POST',
-          path: `/api/batches/${BATCH_2}/close`,
-          body: { extras: { [CLIP_A]: 'stock', [CLIP_B]: 'stock' } },
+          method: 'PATCH',
+          path: `/api/orders/${ORDER}`,
+          body: { made: { [HANDLE]: 10, [CLIP_A]: 12, [CLIP_B]: 12 } },
         },
       ]),
     );
   });
 
-  it('closing an open batch says what is missing', async () => {
-    const user = userEvent.setup();
-    const fetch = serve();
-    renderAt(`/orders/${ORDER}`, fetch);
-    await user.click(await screen.findByRole('button', { name: 'Close batch 3 anyway…' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Close batch 3: Cat wands for Purr Pet Shop',
-    });
-    expect(dialog).toHaveTextContent('This batch is not complete.');
-    expect(dialog).toHaveTextContent('Still missing: Feather clip A ×3 and Feather clip B ×5.');
-    expect(writes(fetch)).toEqual([]);
-    await user.click(within(dialog).getByRole('button', { name: 'Close anyway' }));
-    await waitFor(() =>
-      expect(writes(fetch)).toEqual([
-        { method: 'POST', path: `/api/batches/${BATCH_3}/close`, body: {} },
-      ]),
-    );
-  });
-
-  it('with stock off closing asks nothing about extras', async () => {
-    const user = userEvent.setup();
-    const fetch = serve({ stock: 'off' });
-    renderAt(`/orders/${ORDER}`, fetch);
-    await user.click(await screen.findByRole('button', { name: 'Close batch 2' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Close batch 2: Cat wands for Purr Pet Shop',
-    });
-    expect(within(dialog).queryByRole('radio')).toBeNull();
-    expect(dialog).toHaveTextContent('are not counted');
-    await user.click(within(dialog).getByRole('button', { name: 'Close batch' }));
-    await waitFor(() =>
-      expect(writes(fetch)).toEqual([
-        { method: 'POST', path: `/api/batches/${BATCH_2}/close`, body: {} },
-      ]),
-    );
+  it('a person without orders.manage cannot correct the parts made', async () => {
+    renderAt(`/orders/${ORDER}`, serve({ user: viewer }));
+    await screen.findByRole('table', { name: 'Parts' });
+    expect(screen.queryByRole('button', { name: 'Correct the parts made' })).toBeNull();
   });
 });

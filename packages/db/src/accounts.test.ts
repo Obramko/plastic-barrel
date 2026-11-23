@@ -27,7 +27,6 @@ describe('AccountRepository', () => {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ]);
   });
 
@@ -47,7 +46,6 @@ describe('AccountRepository', () => {
       'printers.view',
       'queues.view',
       'rejects.view',
-      'stock.view',
     ]);
     expect(await accounts.findUserByUsername('whiskers')).toMatchObject({
       id: user.id,
@@ -57,24 +55,24 @@ describe('AccountRepository', () => {
   });
 
   it('adds the view a held permission includes (spec 6.2c)', async () => {
-    const known = () => ['orders.manage', 'stock.adjust'];
+    const known = () => ['orders.manage', 'catalog.manage'];
     const keepers = new AccountRepository(test.db, known);
     await keepers.createRole('wand_keepers', {
       labels: { en: 'Wand keepers' },
-      permissions: ['orders.manage', 'stock.adjust'],
+      permissions: ['orders.manage', 'catalog.manage'],
     });
     const user = await keepers.createUser('tabby', 'hash', ['wand_keepers']);
     expect((await keepers.getUser(user.id))?.permissions).toEqual([
+      'catalog.manage',
+      'catalog.view',
       'orders.manage',
       'orders.view',
-      'stock.adjust',
-      'stock.view',
     ]);
     const listed = (await keepers.listUsers()).find((entry) => entry.id === user.id);
-    expect(listed?.permissions).toContain('stock.view');
+    expect(listed?.permissions).toContain('catalog.view');
     // The role itself keeps the list it stores, so the role editor never saves an included view.
     const role = (await keepers.listRoles()).find((entry) => entry.name === 'wand_keepers');
-    expect(role?.permissions).toEqual(['orders.manage', 'stock.adjust']);
+    expect(role?.permissions).toEqual(['catalog.manage', 'orders.manage']);
   });
 
   it('expires sessions by the given time', async () => {

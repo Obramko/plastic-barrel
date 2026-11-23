@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import { afterEach, describe, expect, it } from 'vitest';
-import { migrateToLatest } from '../migrations.ts';
+import { migrateTo } from '../migrations.ts';
 import { createTestDatabase, insertOldUser, type TestDatabase } from '../test-db.ts';
 
 const BEFORE = '0078-shift-notices';
@@ -26,7 +26,7 @@ describe('migration 0079-view-permissions', () => {
       db,
     );
 
-    await migrateToLatest(db);
+    await migrateTo(db, '0079-view-permissions');
 
     const roles = await sql<{ name: string; permissions: string[] }>`select name, permissions
       from roles order by name`.execute(db);

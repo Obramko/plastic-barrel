@@ -51,7 +51,7 @@ afterAll(async () => {
 // warm, printing, complete, cleared, and again for the one-off file). A real printer reports every
 // 250 ms or so, which puts the test past vitest's default 5 s on a busy machine.
 describe('printing by hand', { timeout: 20_000 }, () => {
-  it('a sliced file goes from the slicer to parts landed in their batch', async () => {
+  it('a sliced file goes from the slicer to a settled run', async () => {
     const { t, catTower, handle } = farm;
     await t.settings.setFarm(
       { printerPathTemplate: '{customer}/{plate} v{version}' },
@@ -90,26 +90,9 @@ describe('printing by hand', { timeout: 20_000 }, () => {
     expect(confirmed.statusCode).toBe(201);
     const versionId: string = confirmed.json().id;
 
-    // Batch 1 of "Cat wands" needs them.
-    const order = await send('POST', '/api/orders', admin, {
-      name: 'Cat wands',
-      priority: 1,
-      deadline: null,
-      target: { kind: 'part', partId: handle, count: 4 },
-      batchSize: 4,
-      parts: [],
-    });
-    const orderId: string = order.json().id;
-    const batchId: string = order.json().batches[0].id;
-
-    // Started on Luna for that batch.
-    const preview = (
-      await send('GET', `/api/printers/${luna}/start-preview?versionId=${versionId}`, operator)
-    ).json();
-    expect(preview.allocation).toEqual([{ orderId, batchId, partId: handle, count: 4 }]);
+    // Started on Luna.
     const started = await send('POST', `/api/printers/${luna}/print`, operator, {
       versionId,
-      allocation: preview.allocation,
       spool: null,
       overrideBlock: false,
       power: 'wait',
@@ -122,18 +105,17 @@ describe('printing by hand', { timeout: 20_000 }, () => {
     expect(sim.files.get('Cat Café/Wand handles x4 v1.gcode')).not.toBeNull();
     sim.tick(1000);
     await until('the print', async () => (await t.runs.get(runId))?.state === 'printing');
-    const orderRead = (await send('GET', `/api/orders/${orderId}`, operator)).json();
-    expect(orderRead.batches[0].parts[0].running).toBe(4);
+    expect((await t.runs.get(runId))?.allocation).toEqual([
+      { orderId: null, partId: handle, count: 4 },
+    ]);
     sim.finishPrint('complete');
     await until('the end', async () => (await t.runs.get(runId))?.outcome === 'complete');
 
-    // The plate is cleared and four handles land in batch 1.
+    // The plate is cleared and the run settles with four good handles.
     await until('the plate to wait', () => t.farm.view(luna)?.state === 'awaiting_clear');
     await send('POST', '/api/printers/plate-cleared', operator, { printers: [{ id: luna }] });
-    await until('the parts', async () => {
-      const lots = await t.stock.lots({ batchId });
-      return lots.reduce((sum, lot) => sum + lot.count, 0) === 4;
-    });
+    await until('the settling', async () => (await t.runs.get(runId))?.settledAt != null);
+    expect((await t.runs.get(runId))?.rejects).toEqual({});
 
     // A re-slice becomes version 2 by itself.
     const reslice = await slicerUpload(
@@ -146,7 +128,7 @@ describe('printing by hand', { timeout: 20_000 }, () => {
     const plate = await t.plates.get(plateId);
     expect(plate?.versions.map((version) => version.number)).toEqual([1, 2]);
 
-    // A calibration cube already on Luna prints once: no version, and clearing lands nothing.
+    // A calibration cube already on Luna prints once: no version and no parts.
     sim.files.put('calibration-cube.gcode', new Uint8Array(8));
     const listed = (await send('GET', `/api/printers/${luna}/gcode-files?dir=`, operator)).json();
     const cube = listed.files.find(
@@ -169,7 +151,6 @@ describe('printing by hand', { timeout: 20_000 }, () => {
     await until('the plate to wait', () => t.farm.view(luna)?.state === 'awaiting_clear');
     await send('POST', '/api/printers/plate-cleared', operator, { printers: [{ id: luna }] });
     await until('the settling', async () => (await t.runs.get(onceId))?.settledAt !== null);
-    const lots = await t.stock.lots({ batchId });
-    expect(lots.reduce((sum, lot) => sum + lot.count, 0)).toBe(4);
+    expect((await t.runs.get(onceId))?.allocation).toEqual([]);
   });
 });

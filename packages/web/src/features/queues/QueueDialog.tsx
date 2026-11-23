@@ -6,7 +6,6 @@ import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { printersQuery } from '../../app/printers.ts';
-import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
@@ -17,9 +16,9 @@ import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { formatCell } from '../farm/position.ts';
-import { customersQuery, ORDERS_KEY, ordersQuery, type Queue } from '../production/queries.ts';
+import { customersQuery, type Queue } from '../production/queries.ts';
 import { CheckRow } from './QueueServing.tsx';
-import { orderCount, type PartsOrder, QUEUES_KEY, sameIds } from './queries.ts';
+import { type PartsOrder, QUEUES_KEY, sameIds } from './queries.ts';
 
 const NO_CUSTOMER = 'none';
 
@@ -270,7 +269,7 @@ export interface QueueDialogProps {
   target: Queue | 'new' | null;
   queues: readonly Queue[];
   onClose: () => void;
-  /** The person chose to delete the queue; the page closes this dialog and asks about the orders. */
+  /** The person chose to delete the queue; the page closes this dialog and asks to confirm. */
   onDelete: (queue: Queue) => void;
 }
 
@@ -308,10 +307,7 @@ function useNames(): (names: readonly string[]) => string {
   return (names) => new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(names);
 }
 
-/**
- * Asks which queue takes the orders of the queue being deleted, finished ones included, and names
- * the printers that stop serving it and the ones left in no queue (spec 3.3).
- */
+/** Asks before a queue is deleted, naming the printers that stop serving it and the ones left in no queue (spec 3.3). */
 export function DeleteQueueDialog({
   queue,
   queues,
@@ -325,17 +321,8 @@ export function DeleteQueueDialog({
   const api = useApi();
   const queryClient = useQueryClient();
   const names = useNames();
-  const me = useMe().data;
-  // Without orders.view the dialog leaves out how many orders move (spec 6.2c).
-  const orders = useQuery({
-    ...ordersQuery(api),
-    enabled: me != null && can(me, 'orders.view'),
-  }).data;
   const printers = useQuery(printersQuery(api)).data;
   const others = queues.filter((candidate) => candidate.id !== queue.id);
-  const [moveTo, setMoveTo] = useState<string | null>(null);
-  const target = others.find((candidate) => candidate.id === moveTo)?.id ?? others[0]?.id ?? '';
-  const count = orders === undefined ? null : orderCount(orders, queue.id);
 
   const stopping = (printers ?? []).filter((printer) => queue.printerIds.includes(printer.id));
   // A printer that no other queue lists is left with none.
@@ -348,13 +335,12 @@ export function DeleteQueueDialog({
 
   async function remove(): Promise<string | null> {
     const { error } = await api.DELETE('/api/queues/{id}', {
-      params: { path: { id: queue.id }, query: { moveTo: target } },
+      params: { path: { id: queue.id } },
     });
     if (error !== undefined) {
       return errorMessage(error) ?? t`The server did not delete the queue.`;
     }
     await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
-    void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
     return null;
   }
 
@@ -365,28 +351,9 @@ export function DeleteQueueDialog({
       onClose={onClose}
       confirmLabel={t`Delete queue`}
       confirmIcon={TrashCan}
-      isConfirmDisabled={target === ''}
       onConfirm={remove}
     >
       <div className="flex flex-col gap-4">
-        <p className="m-0">
-          {count === null
-            ? t`Its orders, finished ones included, move to the queue you choose here.`
-            : t({
-                message: plural(count, {
-                  0: 'It has no orders.',
-                  one: 'Its # order, finished ones included, moves to the queue you choose here.',
-                  other: 'Its # orders, finished ones included, move to the queue you choose here.',
-                }),
-              })}
-        </p>
-        <Select
-          label={t`Move the orders to`}
-          layout="stacked"
-          options={others.map((candidate) => ({ id: candidate.id, label: candidate.name }))}
-          value={target}
-          onChange={setMoveTo}
-        />
         {stopping.length > 0 && (
           <p className="m-0">
             {t({

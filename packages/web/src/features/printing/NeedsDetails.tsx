@@ -14,7 +14,7 @@ import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { usePermissionLabel } from '../access/permissions.ts';
 import { PartThumb } from '../production/bits.tsx';
-import { ORDERS_KEY, partsQuery, STOCK_KEY } from '../production/queries.ts';
+import { partsQuery } from '../production/queries.ts';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { useSlotFilaments } from './filamentSets.ts';
 import { detailsRunsQuery, PRINT_RUNS_KEY, type PrintRun, Refused, runAllGood } from './queries.ts';
@@ -69,7 +69,7 @@ function useRunOrigin(): (run: Pick<PrintRun, 'source' | 'startedByName'>) => st
 }
 
 /**
- * "All good" on a recovered run: its parts landed as good already, so this only says nobody has to
+ * "All good" on a recovered run: its parts count as good already, so this only says nobody has to
  * look at its rejects and removes the mark. Needs `prints.reject`; the caller checks.
  */
 function AllGoodButton({ run }: { run: PrintRun }) {
@@ -103,8 +103,6 @@ function AllGoodButton({ run }: { run: PrintRun }) {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
-    void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
-    void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
   }
 
   return (

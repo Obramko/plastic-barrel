@@ -12,7 +12,6 @@ import {
   pauseChangeAt,
   printingSlot,
   type RunState,
-  runCountsAsRunning,
   runFilaments,
 } from './run.ts';
 
@@ -39,7 +38,6 @@ function run(state: RunState, change: Partial<PrintRun> = {}): PrintRun {
     atChange: false,
     overrides: { block: null, overBudget: false },
     rejects: {},
-    rejectsUntaken: {},
     excludedObjects: null,
     details: null,
     printedS: null,
@@ -154,27 +152,6 @@ describe('followJob', () => {
     const next = followJob(oneOff, job('complete'), 'online');
     expect(next).toEqual({ state: 'ended', outcome: 'complete' });
     expect(oneOff.allocation).toEqual([]);
-  });
-});
-
-describe('runCountsAsRunning', () => {
-  it('a run counts from waiting for power on', () => {
-    expect(runCountsAsRunning({ state: 'waiting_for_power', outcome: null, settledAt: null })).toBe(
-      true,
-    );
-  });
-
-  it('a complete run counts until it is settled', () => {
-    const ended = { state: 'ended', outcome: 'complete' } as const;
-    expect(runCountsAsRunning({ ...ended, settledAt: null })).toBe(true);
-    expect(runCountsAsRunning({ ...ended, settledAt: new Date(0) })).toBe(false);
-  });
-
-  it('a cancelled or failed run stops counting', () => {
-    expect(runCountsAsRunning({ state: 'ended', outcome: 'cancelled', settledAt: null })).toBe(
-      false,
-    );
-    expect(runCountsAsRunning({ state: 'ended', outcome: 'error', settledAt: null })).toBe(false);
   });
 });
 

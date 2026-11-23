@@ -17,7 +17,6 @@ const MOUSE = '00000000-0000-4000-8000-0000000000c1';
 const MOUSE_PLATE = '00000000-0000-4000-8000-0000000000d1';
 const MOUSE_V4 = '00000000-0000-4000-8000-0000000000e4';
 const MOUSE_V2 = '00000000-0000-4000-8000-0000000000e2';
-const BATCH_2 = '00000000-0000-4000-8000-0000000000f2';
 const ORDER = '00000000-0000-4000-8000-0000000000f1';
 
 const operator = me({ username: 'tabby', permissions: ['printers.view', 'prints.reject'] });
@@ -87,19 +86,6 @@ const plates = [
   plate('plate-posts', 'Scratching posts x2', 0.05, [1]),
 ];
 
-const batches = [
-  {
-    orderId: ORDER,
-    orderName: 'Laser mice',
-    batchId: BATCH_2,
-    batchNumber: 2,
-    partId: MOUSE,
-    partName: 'Laser mouse',
-    remaining: 5,
-    accepted: true,
-  },
-];
-
 function options(versionId: string, sameFile = [second, third]) {
   return {
     plates,
@@ -109,15 +95,12 @@ function options(versionId: string, sameFile = [second, third]) {
         {
           orderId: ORDER,
           orderName: 'Laser mice',
-          batchId: BATCH_2,
-          batchNumber: 2,
           partId: MOUSE,
           partName: 'Laser mouse',
           count: versionId === MOUSE_V4 ? 1 : 8,
         },
       ],
     },
-    batches,
     sameFile: sameFile.map((run) => ({
       id: run.id,
       createdAt: run.createdAt,
@@ -176,21 +159,16 @@ describe('binding an external print', () => {
 
     // A chosen plate with several versions has a picker, on the newest.
     expect(screen.getByRole('button', { name: /version 4/ })).toBeVisible();
-    // Where the parts go: the proposal, and what the batch still needs.
-    expect(screen.getByText('1 × Laser mouse')).toBeVisible();
-    expect(screen.getByText('Needs 5 more.')).toBeVisible();
 
     await user.click(await screen.findByRole('button', { name: 'All 5 plates of Cat Tower 0.4' }));
     expect(screen.getByText('Scratching posts x2')).toBeVisible();
 
-    // Another plate asks for its own proposal and takes its latest version.
+    // Another plate can be chosen instead.
     await user.click(screen.getByRole('radio', { name: /Laser mouse shells x8/ }));
-    await waitFor(() => {
-      expect(screen.getByText('8 × Laser mouse')).toBeVisible();
-    });
+    expect(screen.getByRole('radio', { name: /Laser mouse shells x8/ })).toBeChecked();
   });
 
-  it('binds the plate and version chosen with the allocation and the rejects', async () => {
+  it('binds the plate and version chosen with the rejects', async () => {
     const user = userEvent.setup();
     const fetch = serve({ sameFile: [] });
     const onClose = vi.fn();
@@ -203,7 +181,6 @@ describe('binding an external print', () => {
     await waitFor(() => expect(bindCalls(fetch)).toHaveLength(1));
     expect(bindCalls(fetch)[0]?.body).toEqual({
       versionId: MOUSE_V4,
-      allocation: [{ orderId: ORDER, batchId: BATCH_2, partId: MOUSE, count: 1 }],
       rejects: { [MOUSE]: 1 },
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());

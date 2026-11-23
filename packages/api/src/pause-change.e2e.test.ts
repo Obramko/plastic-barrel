@@ -48,7 +48,6 @@ async function freeLuna(): Promise<void> {
 async function startAndPause(): Promise<string> {
   const started = await send('POST', `/api/printers/${luna.id}/print`, {
     versionId,
-    allocation: [],
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -128,7 +127,7 @@ beforeAll(async () => {
     durationS: 600,
     pauseChanges: [{ toSlot: 1, share: 0.4, position: changeAt }],
   });
-  await t.bookStore.database.transaction().execute(async (trx) => {
+  await t.database.db.transaction().execute(async (trx) => {
     await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
   });
   versionId = version.id;
@@ -259,7 +258,6 @@ describe('a filament change at a pause', () => {
     try {
       const started = await send('POST', `/api/printers/${luna.id}/print`, {
         versionId,
-        allocation: [],
         spool: null,
         overrideBlock: false,
         power: 'wait',
@@ -303,7 +301,6 @@ describe('a filament change at a pause', () => {
     const starter = await farm.t.login('socks', 'mew-mew-mew');
     const started = await send('POST', `/api/printers/${luna.id}/print`, {
       versionId,
-      allocation: [],
       spool: null,
       overrideBlock: false,
       power: 'wait',
@@ -328,7 +325,6 @@ describe('a filament change at a pause', () => {
   it('a runout pause stays a runout', async () => {
     const started = await send('POST', `/api/printers/${luna.id}/print`, {
       versionId,
-      allocation: [],
       spool: null,
       overrideBlock: false,
       power: 'wait',

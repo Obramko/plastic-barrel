@@ -17,8 +17,6 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const NamedLineSchema = Type.Object({
   orderId: Nullable(Type.String()),
   orderName: Nullable(Type.String()),
-  batchId: Nullable(Type.String()),
-  batchNumber: Nullable(Type.Integer()),
   partId: Type.String(),
   partName: Type.String(),
   count: Type.Integer(),
@@ -50,18 +48,6 @@ const BindOptionsSchema = Type.Object({
     Type.Object({
       versionId: Type.String({ format: 'uuid' }),
       allocation: Type.Array(NamedLineSchema),
-    }),
-  ),
-  batches: Type.Array(
-    Type.Object({
-      orderId: Type.String(),
-      orderName: Type.String(),
-      batchId: Type.String(),
-      batchNumber: Type.Integer(),
-      partId: Type.String(),
-      partName: Type.String(),
-      remaining: Type.Integer(),
-      accepted: Type.Boolean(),
     }),
   ),
   sameFile: Type.Array(
@@ -100,7 +86,7 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       schema: {
         tags,
         description:
-          'Gives a settled run its rejects: the full count of each part that failed, by part id (the objects the printer skipped included), and clears its `details` mark. A run that waited for details lands its good lines now; any other settled run lands the parts it rejects less and takes back the parts it rejects more from the lots it printed, never from boxed parts, and takes what it finds. 400 `reject_above_yield` for more rejects of a part than the run made; 400 `reject_below_skipped` for fewer rejects of a part than the objects the printer skipped (they always count as rejects); 409 `run_not_settled` while the run prints or its plate waits to be cleared; 409 `run_delivered_nothing` for a cancelled or failed run.',
+          'Gives a settled run its rejects: the full count of each part that failed, by part id (the objects the printer skipped included), and clears its `details` mark. 400 `reject_above_yield` for more rejects of a part than the run made; 400 `reject_below_skipped` for fewer rejects of a part than the objects the printer skipped (they always count as rejects); 409 `run_not_settled` while the run prints or its plate waits to be cleared; 409 `run_delivered_nothing` for a cancelled or failed run.',
         params: IdParams,
         body: Type.Object({
           rejects: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
@@ -110,11 +96,7 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
     },
     async (request, reply) => {
       try {
-        const run = await deps.outcomes.changeRejects(
-          request.params.id,
-          request.body.rejects,
-          request.principal?.userId ?? null,
-        );
+        const run = await deps.outcomes.changeRejects(request.params.id, request.body.rejects);
         const [labelled] = await deps.runs.labelled([run]);
         if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
         return await runOut(deps, labelled);
@@ -164,7 +146,7 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
     },
     async (request, reply) => {
       try {
-        return await deps.outcomes.recount(request.body, request.principal?.userId ?? null);
+        return await deps.outcomes.recount(request.body);
       } catch (error) {
         if (!(error instanceof RunOutcomeError)) throw error;
         return reply.code(error.status).send(fail(error.code, error.message));
@@ -179,17 +161,14 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       schema: {
         tags,
         description:
-          'Says the run’s rejects are right as they are. A `needs_details` run keeps the rejects it has (usually none) and lands its good lines; a `check_rejects` run only loses the mark, its parts having landed. 409 `no_details_mark` for a run with no mark.',
+          'Says the run’s rejects are right as they are: the run keeps the rejects it has (usually none for a `needs_details` run) and loses its mark. 409 `no_details_mark` for a run with no mark.',
         params: IdParams,
         response: { 200: RunSchema, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       try {
-        const run = await deps.outcomes.allGood(
-          request.params.id,
-          request.principal?.userId ?? null,
-        );
+        const run = await deps.outcomes.allGood(request.params.id);
         const [labelled] = await deps.runs.labelled([run]);
         if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
         return await runOut(deps, labelled);
@@ -208,7 +187,7 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       schema: {
         tags,
         description:
-          'What the screen “Bind to a plate” needs for an external run (a print the manager did not start, with no plate version): `plates`, the plates of the printer’s profile with the nearest name to the run’s file name first (`similarity`), each with its versions newest first and the parts they print; `proposal`, the allocation a manual start would propose for `versionId` (the nearest plate’s latest version when it is left out), and `batches`, the open batches that still need the version’s parts, for a person who changes the proposal; and `sameFile`, the other ended external runs of the same file on the same printer that have no version, oldest first, which can be bound in the same step. Changes nothing. 404 for an unknown run or version (`version_not_found`); 409 `run_has_version` for a run that has a version already and `run_not_external` for a run the manager started.',
+          'What the screen “Bind to a plate” needs for an external run (a print the manager did not start, with no plate version): `plates`, the plates of the printer’s profile with the nearest name to the run’s file name first (`similarity`), each with its versions newest first and the parts they print; `proposal`, the lines a bind gives the run for `versionId` (the nearest plate’s latest version when it is left out), its yields for no order; and `sameFile`, the other ended external runs of the same file on the same printer that have no version, oldest first, which can be bound in the same step. Changes nothing. 404 for an unknown run or version (`version_not_found`); 409 `run_has_version` for a run that has a version already and `run_not_external` for a run the manager started.',
         params: IdParams,
         querystring: Type.Object({ versionId: Type.Optional(Type.String({ format: 'uuid' })) }),
         response: { 200: BindOptionsSchema, 404: ErrorBody, 409: ErrorBody },
@@ -223,7 +202,6 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
         return {
           plates: options.plates,
           proposal: options.proposal,
-          batches: options.batches,
           sameFile: options.sameFile.map((run) => ({
             id: run.id,
             createdAt: run.createdAt.toISOString(),
@@ -247,21 +225,10 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       schema: {
         tags,
         description:
-          'Binds an external run to a plate version: the run gets the version, its yields and an allocation (`allocation`, or the one a manual start would propose, see `GET /api/print-runs/{id}/bind-options`), which must give each part of the version exactly what one print yields (400 `allocation_invalid`). A run whose plate was cleared already lands its good parts now, the allocation less `rejects` (the last line loses its parts first; the objects the printer skipped count as rejects); a run that still prints or waits for a clear keeps its rejects and lands at the clear. `alsoRunIds` binds the other ended external runs of the same file on the same printer in the same step: each gets its own proposed allocation, and its parts land as good with the mark `check_rejects`, since nobody counted their rejects. The binding is remembered as a file record with the origin `bound`: while the file on the printer keeps its size and time, its next print is a `printer` run of this version. Answers the run. 400 `run_not_same_file` for a run of another file or printer in `alsoRunIds`, `reject_above_yield` for more rejects of a part than it yields; 404 for an unknown run or `version_not_found`; 409 `plate_profile_mismatch` (the plate of the version is for another printer profile than the run’s printer has), `run_has_version`, `run_not_external`, `run_not_ended` (an also-run still prints) and `run_delivered_nothing` (rejects for a cancelled or failed run). Nothing changes on a refusal.',
+          'Binds an external run to a plate version: the run gets the version, its yields and their lines for no order. A run whose plate was cleared already keeps `rejects` now (the objects the printer skipped count as rejects); a run that still prints or waits for a clear keeps them until the clear. `alsoRunIds` binds the other ended external runs of the same file on the same printer in the same step, with the mark `check_rejects`, since nobody counted their rejects. The binding is remembered as a file record with the origin `bound`: while the file on the printer keeps its size and time, its next print is a `printer` run of this version. Answers the run. 400 `run_not_same_file` for a run of another file or printer in `alsoRunIds`, `reject_above_yield` for more rejects of a part than it yields; 404 for an unknown run or `version_not_found`; 409 `plate_profile_mismatch` (the plate of the version is for another printer profile than the run’s printer has), `run_has_version`, `run_not_external`, `run_not_ended` (an also-run still prints) and `run_delivered_nothing` (rejects for a cancelled or failed run). Nothing changes on a refusal.',
         params: IdParams,
         body: Type.Object({
           versionId: Type.String({ format: 'uuid' }),
-          allocation: Type.Optional(
-            Type.Array(
-              Type.Object({
-                orderId: Nullable(Type.String({ format: 'uuid' })),
-                batchId: Nullable(Type.String({ format: 'uuid' })),
-                partId: Type.String({ format: 'uuid' }),
-                count: Type.Integer({ minimum: 1 }),
-              }),
-              { maxItems: 500 },
-            ),
-          ),
           rejects: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
           alsoRunIds: Type.Optional(Type.Array(Type.String({ format: 'uuid' }), { maxItems: 100 })),
         }),
@@ -270,11 +237,7 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
     },
     async (request, reply) => {
       try {
-        const run = await deps.outcomes.bind(
-          request.params.id,
-          request.body,
-          request.principal?.userId ?? null,
-        );
+        const run = await deps.outcomes.bind(request.params.id, request.body);
         const [labelled] = await deps.runs.labelled([run]);
         if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
         return await runOut(deps, labelled);

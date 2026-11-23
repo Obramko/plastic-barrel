@@ -135,7 +135,7 @@ export interface StepperRun {
 }
 
 /**
- * The parts a run lands, as the server checks rejects against them (`reject_above_yield`): its
+ * The parts a run made, as the server checks rejects against them (`reject_above_yield`): its
  * allocation lines summed, or its yields for a print started from the printer; none for a run with
  * no plate version. Each starts at what the printer skipped, which cannot be taken back.
  */

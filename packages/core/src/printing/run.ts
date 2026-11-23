@@ -1,7 +1,6 @@
 import type { ManualFilament } from '../farm.ts';
 import type { ConnectionState, HeaterReading, JobSnapshot } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
-import type { AllocationLine } from '../production/order-book.ts';
 import { type PlateVersion, type RoleSlot, versionPrintS } from '../production/plates.ts';
 import type { Spool } from '../spools.ts';
 import type { SlotFeed } from './gcode-read.ts';
@@ -78,11 +77,6 @@ export interface PrintRun {
   overrides: RunOverrides;
   /** How many of each part (by part id) a person said failed; a part with no entry has none. */
   rejects: Record<string, number>;
-  /**
-   * How many of the rejects of each part (by part id) took no parts out of stock, because they were
-   * not found, such as boxed ones (M2c spec 4.1). Lowering the rejects forgives these first.
-   */
-  rejectsUntaken: Record<string, number>;
   /** Names of the objects the printer skipped; null until it reports any. */
   excludedObjects: string[] | null;
   /** Why the run still waits for a person's numbers, or null. */
@@ -361,14 +355,19 @@ export function loadedSlots(spool: Spool | null, count: number): RunSlot[] {
   });
 }
 
-/** Every part a print yields, with no order: they land in free stock (M2a 9.2). */
-export function freeStockLines(yields: Record<string, number>): AllocationLine[] {
-  return Object.entries(yields).map(([partId, count]) => ({
-    orderId: null,
-    batchId: null,
-    partId,
-    count,
-  }));
+/**
+ * One line of a run's allocation: how many of a part it prints for an order, or for none. Runs from
+ * before the scheduler rethink's stage 3 name orders; newer runs name none until queue rows do.
+ */
+export interface AllocationLine {
+  orderId: string | null;
+  partId: string;
+  count: number;
+}
+
+/** Every part a print yields, for no order. */
+export function yieldLines(yields: Record<string, number>): AllocationLine[] {
+  return Object.entries(yields).map(([partId, count]) => ({ orderId: null, partId, count }));
 }
 
 /** What a run's end estimate counts on top of the print itself, in seconds. */
@@ -405,14 +404,6 @@ function heatLeftS(
   if (run.state !== 'preheating') return 0;
   const since = run.reachedAt.preheating ?? now;
   return Math.max(0, preheatS - (now.getTime() - since.getTime()) / 1000);
-}
-
-/** Whether a run's lines count as parts on their way (spec 4.3). */
-export function runCountsAsRunning(
-  run: Pick<PrintRun, 'state' | 'outcome' | 'settledAt'>,
-): boolean {
-  if (run.state !== 'ended') return true;
-  return run.outcome === 'complete' && run.settledAt === null;
 }
 
 /**

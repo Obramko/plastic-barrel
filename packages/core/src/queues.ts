@@ -16,7 +16,7 @@ export interface Queue {
 
 /** A change to the queues that the rules refuse. */
 export class QueueRuleError extends Error {
-  readonly code: 'last_queue' | 'same_queue' | 'not_found' | 'order_mismatch';
+  readonly code: 'last_queue' | 'not_found' | 'order_mismatch';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

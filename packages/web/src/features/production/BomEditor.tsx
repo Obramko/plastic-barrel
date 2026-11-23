@@ -30,8 +30,8 @@ function whole(value: string, fallback: number): number {
 
 /**
  * The parts in one kit of a product (spec 2.2, decision 16): a part, how many per kit and a margin
- * against rejects per line, none, a percentage of the batch or a fixed count of parts. An example
- * batch size works the last column out the way the order book does: "10 + 1".
+ * against rejects per line, none, a percentage of the order or a fixed count of parts. An example
+ * order size works the last column out the way an order does: "10 + 1".
  */
 export function BomEditor({ lines, parts, onChange, manage }: BomEditorProps) {
   const { t } = useLingui();
@@ -57,7 +57,7 @@ export function BomEditor({ lines, parts, onChange, manage }: BomEditorProps) {
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label htmlFor={kitsId} className="font-medium">
-          <Trans>Example batch</Trans>
+          <Trans>Example order</Trans>
         </label>
         <input
           id={kitsId}
@@ -91,7 +91,7 @@ export function BomEditor({ lines, parts, onChange, manage }: BomEditorProps) {
                   <Trans>Margin</Trans>
                 </th>
                 <th className={`${TH} text-right`}>
-                  <Trans>Prints for the example batch</Trans>
+                  <Trans>Prints for the example order</Trans>
                 </th>
                 {manage && (
                   <th className={TH}>

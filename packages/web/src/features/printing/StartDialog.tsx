@@ -12,11 +12,9 @@ import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
-import { AllocationLines } from './AllocationLines.tsx';
 import { usePlateTime } from './PlatePicker.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
 import {
-  type AllocationLine,
   type PlateChoice,
   PRINT_RUNS_KEY,
   PRINT_START_KEY,
@@ -56,7 +54,7 @@ export interface OneOffTarget {
 }
 
 export type StartChoice =
-  | { kind: 'plate'; choice: PlateTarget; orderId?: string }
+  | { kind: 'plate'; choice: PlateTarget }
   | { kind: 'file'; file: OnceFile }
   | { kind: 'upload'; upload: OneOffTarget };
 
@@ -68,7 +66,7 @@ export interface StartDialogProps {
   onClose: () => void;
 }
 
-/** The one screen of a start by hand (D1): camera, plate, where the parts go, spool, power. */
+/** The one screen of a start by hand (D1): camera, plate, spool, power. */
 export function StartDialog({ printer, target, notice, onClose }: StartDialogProps) {
   const { t } = useLingui();
   const api = useApi();
@@ -90,7 +88,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
       target.kind === 'plate'
         ? {
             versionId: target.choice.versionId,
-            ...(target.orderId === undefined ? {} : { orderId: target.orderId }),
             ...(spoolsPicked === '' ? {} : { spools: spoolsPicked }),
           }
         : target.kind === 'upload'
@@ -99,7 +96,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
     ),
     placeholderData: keepPreviousData,
   });
-  const [lines, setLines] = useState<AllocationLine[] | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
   const [throughBlock, setThroughBlock] = useState(false);
   const [ignoringHeat, setIgnoringHeat] = useState(false);
@@ -109,10 +105,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const [askingUnknown, setAskingUnknown] = useState(false);
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (preview.data !== undefined) setLines((was) => was ?? preview.data.allocation);
-  }, [preview.data]);
 
   const data = preview.data;
   const stray = data?.strayHeat === true;
@@ -170,7 +162,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
         target.kind === 'plate'
           ? {
               versionId: target.choice.versionId,
-              allocation: lines ?? [],
               ...spools,
               ...shared,
             }
@@ -239,15 +230,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
             ),
           )}
           {data?.file !== undefined && <FileNote printerName={printerName} note={data.file.note} />}
-          {data !== undefined && lines !== null && !isOnce && (
-            <AllocationLines
-              lines={lines}
-              preview={data}
-              onChange={(index, line) =>
-                setLines((was) => (was ?? []).map((old, at) => (at === index ? line : old)))
-              }
-            />
-          )}
           {tools.length > 0 ? (
             <ToolSpools tools={tools} onPick={setChoosingFor} />
           ) : (
@@ -271,12 +253,11 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
               </div>
             </section>
           )}
-          {data !== undefined && lines !== null && (
+          {data !== undefined && (
             <>
               <SpoolWarnings
                 printerName={printerName}
                 preview={data}
-                lines={lines}
                 canMap={canMap}
                 saved={saved}
                 onSaveLink={(slot, save) =>

@@ -107,7 +107,6 @@ const FILAMENTS = [
 
 interface Options {
   user?: Me;
-  stock?: 'on' | 'off';
   /** What `DELETE /api/parts/{id}` answers. */
   deletePart?: { status: number; body?: unknown };
   services?: unknown;
@@ -118,7 +117,6 @@ interface Options {
 
 function serve({
   user = manager,
-  stock = 'on',
   deletePart,
   services,
   customerId,
@@ -154,9 +152,9 @@ function serve({
     },
   ];
   const settings = {
-    farm: { language: 'en', timeZone: 'UTC', stockFeature: stock, printBlocksFeature: 'on' },
+    farm: { language: 'en', timeZone: 'UTC', printBlocksFeature: 'on' },
     mine: {},
-    effective: { language: 'en', timeZone: 'UTC', stockFeature: stock, printBlocksFeature: 'on' },
+    effective: { language: 'en', timeZone: 'UTC', printBlocksFeature: 'on' },
   };
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
@@ -228,10 +226,6 @@ function serve({
             : [{ id: customerId, name: 'Whisker shop', archived: false }],
       };
     }
-    if (path === '/api/stock') {
-      return { status: 200, body: [{ partId: HANDLE, free: 7, reserved: 5 }] };
-    }
-    if (path === '/api/stock/lots') return { status: 200, body: [] };
     if (path === '/api/printer-profiles') return { status: 200, body: [CAT_PRINTER, KITTEN] };
     if (path === '/api/named-colours' && method === 'POST') {
       return { status: 201, body: { id: 'nc-new', filamentIds: [], ...(body as object) } };
@@ -303,12 +297,12 @@ describe('catalog screens', () => {
     vi.unstubAllGlobals();
   });
 
-  it('puts production in the menu: orders, queues, needs details, stock, the catalog and the scheduler', async () => {
+  it('puts production in the menu: orders, queues, needs details, the catalog and the scheduler', async () => {
     renderAt('/parts', serve());
     const menu = await screen.findByRole('complementary', { name: 'Main menu' });
     const production = await within(menu).findByRole('navigation', { name: 'Production' });
     await waitFor(() =>
-      expect(within(production).getByRole('link', { name: 'Stock' })).toBeInTheDocument(),
+      expect(within(production).getByRole('link', { name: /^Needs details/ })).toBeInTheDocument(),
     );
     // The catalog is open on a catalog page; the scheduler stays folded.
     expect(within(production).getByRole('button', { name: 'Catalog' })).toHaveAttribute(
@@ -319,16 +313,7 @@ describe('catalog screens', () => {
       within(production)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual([
-      'Orders',
-      'Queues',
-      'Needs details',
-      'Stock',
-      'Parts',
-      'Products',
-      'Plates',
-      'Filaments',
-    ]);
+    ).toEqual(['Orders', 'Queues', 'Needs details', 'Parts', 'Products', 'Plates', 'Filaments']);
     const scheduler = within(production).getByRole('button', { name: 'Scheduler' });
     expect(scheduler).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(scheduler);
@@ -340,7 +325,7 @@ describe('catalog screens', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Menu' })).toBeInTheDocument();
     const main = screen.getByRole('main');
     await waitFor(() =>
-      expect(within(main).getByRole('link', { name: 'Stock' })).toBeInTheDocument(),
+      expect(within(main).getByRole('link', { name: /^Needs details/ })).toBeInTheDocument(),
     );
     expect(
       within(main)
@@ -353,7 +338,6 @@ describe('catalog screens', () => {
       '/orders',
       '/queues',
       '/needs-details',
-      '/stock',
       '/parts',
       '/products',
       '/plates',
@@ -369,23 +353,9 @@ describe('catalog screens', () => {
     ).toEqual(['Farm', 'More', 'Account']);
   });
 
-  it('with stock off the parts list has no stock columns and the menu no Stock', async () => {
-    renderAt('/parts', serve({ stock: 'off' }));
-    expect(await screen.findByRole('link', { name: /Wand handle/ })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Free in stock' })).toBeNull();
-    expect(screen.queryByRole('columnheader', { name: 'Held by batches' })).toBeNull();
-    const menu = screen.getByRole('complementary', { name: 'Main menu' });
-    expect(within(menu).getByRole('link', { name: 'Orders' })).toBeInTheDocument();
-    expect(within(menu).queryByRole('link', { name: 'Stock' })).toBeNull();
-  });
-
-  it('shows free and held stock with stock on', async () => {
+  it('lists the parts with their colours', async () => {
     renderAt('/parts', serve());
-    expect(await screen.findByRole('columnheader', { name: 'Free in stock' })).toBeInTheDocument();
-    const row = (await screen.findByRole('link', { name: /Wand handle/ })).closest(
-      'tr',
-    ) as HTMLElement;
-    await waitFor(() => expect(row).toHaveTextContent('75'));
+    expect(await screen.findByRole('link', { name: /Wand handle/ })).toBeInTheDocument();
     // The two-colour part shows its colours in the list.
     const mouse = screen.getByRole('link', { name: /Laser mouse/ });
     expect(mouse).toHaveTextContent('body');
@@ -634,7 +604,7 @@ describe('catalog screens', () => {
     );
   });
 
-  it('the example batch computes the last column', async () => {
+  it('the example order computes the last column', async () => {
     const user = userEvent.setup();
     renderAt(`/products/${WAND}`, serve());
     const table = await screen.findByRole('table');
@@ -644,9 +614,9 @@ describe('catalog screens', () => {
         .slice(1)
         .map((row) => row.querySelectorAll('td')[3]?.textContent);
     expect(lastColumn()).toEqual(['10 + 0', '10 + 1']);
-    const batch = screen.getByRole('spinbutton', { name: 'Example batch' });
-    await user.clear(batch);
-    await user.type(batch, '25');
+    const example = screen.getByRole('spinbutton', { name: 'Example order' });
+    await user.clear(example);
+    await user.type(example, '25');
     // 10 % of 25 parts rounds up to 3.
     expect(lastColumn()).toEqual(['25 + 0', '25 + 3']);
   });

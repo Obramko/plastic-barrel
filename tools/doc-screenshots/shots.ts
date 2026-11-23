@@ -80,15 +80,12 @@ async function handlesOnGinger(farm: DocsFarm): Promise<void> {
   const created = await t.orders.create(
     {
       name: 'Cat wands for the shop',
-      priority: 1,
       deadline: null,
       target: { kind: 'part', partId: catalog.parts.handle, count: 4 },
-      batchSize: 4,
       parts: [],
     },
-    { userId: null },
+    null,
   );
-  const batchId = created.order.batches[0]?.id ?? '';
   const path = 'Wand handles.gcode';
   sim.files.put(path, new Uint8Array(4));
   const run = await t.runs.create({
@@ -100,7 +97,7 @@ async function handlesOnGinger(farm: DocsFarm): Promise<void> {
     path,
     state: 'starting',
     yields: { [catalog.parts.handle]: 4 },
-    allocation: [{ orderId: created.order.id, batchId, partId: catalog.parts.handle, count: 4 }],
+    allocation: [{ orderId: created.id, partId: catalog.parts.handle, count: 4 }],
     slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
     overrides: { block: null, overBudget: false },
     at: t.clock.now(),

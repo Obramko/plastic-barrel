@@ -7,7 +7,6 @@ describe('included views', () => {
       'orders.manage': 'orders.view',
       'queues.manage': 'queues.view',
       'catalog.manage': 'catalog.view',
-      'stock.adjust': 'stock.view',
       'prints.reject': 'rejects.view',
       'presence.manage': 'presence.view',
       'presence.report': 'presence.view',
@@ -16,8 +15,8 @@ describe('included views', () => {
 
   it('adds the views the held permissions include, once and sorted', () => {
     expect(
-      withIncludedViews(['stock.adjust', 'printers.view', 'stock.view', 'orders.manage']),
-    ).toEqual(['orders.manage', 'orders.view', 'printers.view', 'stock.adjust', 'stock.view']);
+      withIncludedViews(['catalog.manage', 'printers.view', 'catalog.view', 'orders.manage']),
+    ).toEqual(['catalog.manage', 'catalog.view', 'orders.manage', 'orders.view', 'printers.view']);
   });
 
   it('leaves a list without such permissions as it is, sorted', () => {

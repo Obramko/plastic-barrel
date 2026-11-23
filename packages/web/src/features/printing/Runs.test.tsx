@@ -6,7 +6,7 @@ import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterTable } from '../farm/PrinterTables.tsx';
 import type { PrintRun } from './queries.ts';
-import { BatchRuns, RunHistory } from './RunHistory.tsx';
+import { OrderRuns, RunHistory } from './RunHistory.tsx';
 import { RunCard, RunStatus } from './RunStatus.tsx';
 
 const LUNA = '00000000-0000-4000-8000-00000000aaaa';
@@ -37,8 +37,6 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
       {
         orderId: 'o',
         orderName: 'Cat wands',
-        batchId: 'b',
-        batchNumber: 2,
         partId: 'h',
         partName: 'Wand handle',
         count: 4,
@@ -108,7 +106,7 @@ describe('a run on the printer’s page', () => {
     expect(document.querySelector('img')?.getAttribute('src')).toBe(
       '/api/plate-versions/v/files/thumbnail',
     );
-    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
   });
 
   it('the picture and what it makes lead to the part’s page', async () => {
@@ -123,9 +121,10 @@ describe('a run on the printer’s page', () => {
     );
     // The picture leads there too, out of the tab order beside the name's link.
     expect(document.querySelector('img')?.closest('a')).toHaveAttribute('href', '/parts/h');
-    expect(
-      screen.getByRole('link', { name: '4 × Wand handle: batch 2 of Cat wands' }),
-    ).toHaveAttribute('href', '/parts/h');
+    expect(screen.getByRole('link', { name: '4 × Wand handle: Cat wands' })).toHaveAttribute(
+      'href',
+      '/parts/h',
+    );
   });
 
   it('the picture of a plate that makes several parts leads to the plate’s page', async () => {
@@ -144,9 +143,10 @@ describe('a run on the printer’s page', () => {
       '/plates/p',
     );
     expect(document.querySelector('img')?.closest('a')).toHaveAttribute('href', '/plates/p');
-    expect(
-      screen.getByRole('link', { name: '8 × Feather clip: batch 2 of Cat wands' }),
-    ).toHaveAttribute('href', '/parts/f');
+    expect(screen.getByRole('link', { name: '8 × Feather clip: Cat wands' })).toHaveAttribute(
+      'href',
+      '/parts/f',
+    );
   });
 
   it('the file and the version wait behind the button beside the plate', async () => {
@@ -184,7 +184,7 @@ describe('a run on the printer’s page', () => {
     });
     expect(await screen.findByText('48/60 °C')).toBeInTheDocument();
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Bed');
-    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
     expect(screen.getByText(/started by Tabby/)).toBeInTheDocument();
   });
 
@@ -286,7 +286,7 @@ describe('a run on the printer’s page', () => {
     });
     expect(await screen.findByText(/Wand handles x4, version 3/)).toBeInTheDocument();
     expect(screen.getByText('Finished')).toBeInTheDocument();
-    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
   });
 
   it('a one-off print in the history says no plate', async () => {
@@ -359,27 +359,23 @@ describe('a run on the printer’s page', () => {
   });
 });
 
-describe('the prints of a batch', () => {
-  const BATCH = '00000000-0000-4000-8000-000000000b02';
+describe('the prints of an order', () => {
+  const ORDER = '00000000-0000-4000-8000-000000000b02';
   const printed = run({
     printerName: 'Luna',
     state: 'ended',
     outcome: 'complete',
     allocation: [
       {
-        orderId: 'order',
+        orderId: ORDER,
         orderName: 'Cat wands',
-        batchId: BATCH,
-        batchNumber: 2,
         partId: 'handle',
         partName: 'Wand handle',
         count: 4,
       },
       {
-        orderId: 'order',
-        orderName: 'Cat wands',
-        batchId: 'other',
-        batchNumber: 3,
+        orderId: 'other',
+        orderName: 'Scratching posts',
         partId: 'clip',
         partName: 'Feather clip',
         count: 2,
@@ -387,24 +383,24 @@ describe('the prints of a batch', () => {
     ],
   });
 
-  it('a batch lists the runs that print for it, with what it gets from each', async () => {
-    renderInApp(<BatchRuns batchId={BATCH} folded={false} />, {
+  it('an order lists the runs that print for it, with what it gets from each', async () => {
+    renderInApp(<OrderRuns orderId={ORDER} folded={false} />, {
       fetch: serve([], [printed]),
       clock: clock(),
     });
-    expect(await screen.findByText('Prints for this batch')).toBeInTheDocument();
+    expect(await screen.findByText('Prints')).toBeInTheDocument();
     expect(screen.getByText('Luna')).toBeInTheDocument();
-    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
     expect(screen.queryByText(/Feather clip/)).toBeNull();
   });
 
-  it('a batch that needs nothing more folds them into one line', async () => {
+  it('an order that is no longer live folds them into one line', async () => {
     const user = userEvent.setup();
-    renderInApp(<BatchRuns batchId={BATCH} folded />, {
+    renderInApp(<OrderRuns orderId={ORDER} folded />, {
       fetch: serve([], [printed]),
       clock: clock(),
     });
-    await user.click(await screen.findByRole('button', { name: '1 print for this batch' }));
+    await user.click(await screen.findByRole('button', { name: '1 print for this order' }));
     expect(await screen.findByText('Luna')).toBeInTheDocument();
   });
 });

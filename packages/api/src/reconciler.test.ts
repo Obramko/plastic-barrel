@@ -93,24 +93,17 @@ function shows(sim: MoonrakerSim, filename: string | null, state: string): void 
   });
 }
 
-async function batch(): Promise<{ orderId: string; batchId: string }> {
+async function order(): Promise<string> {
   const created = await t.orders.create(
     {
       name: `Cat wands ${Math.random()}`,
-      priority: 1,
       deadline: null,
       target: { kind: 'part', partId: seeded.parts.handle, count: 4 },
-      batchSize: 4,
       parts: [],
     },
-    { userId: null },
+    null,
   );
-  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
-}
-
-async function goodIn(batchId: string): Promise<number> {
-  const lots = await t.stock.lots({ batchId });
-  return lots.reduce((sum, lot) => sum + lot.count, 0);
+  return created.id;
 }
 
 function newRun(printerId: string, change: Partial<NewRun> = {}): NewRun {
@@ -131,16 +124,16 @@ function newRun(printerId: string, change: Partial<NewRun> = {}): NewRun {
   };
 }
 
-/** A run of four handles for the batch, printing since now. */
+/** A run of four handles for an order, printing since now. */
 async function runFor(printerId: string, change: Partial<NewRun> = {}) {
-  const { orderId, batchId } = await batch();
+  const orderId = await order();
   const run = await t.runs.create(
     newRun(printerId, {
-      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+      allocation: [{ orderId, partId: seeded.parts.handle, count: 4 }],
       ...change,
     }),
   );
-  return { run, batchId };
+  return { run };
 }
 
 const runsOf = (printerId: string) => t.runs.list({ printerId, limit: 100 });
@@ -231,14 +224,13 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     expect((await get(run.id)).reachedAt.ended).toEqual(at(HOUR));
   });
 
-  it('the last job’s plate waits for a clear, and lands its parts then', async () => {
+  it('the last job’s plate waits for a clear, and settles then', async () => {
     const { id, sim } = await newPrinter('Whiskers');
     await leave(id, sim);
-    const { run, batchId } = await runFor(id);
+    const { run } = await runFor(id);
     job(sim, PATH, 'completed', 30_000, HOUR);
     shows(sim, PATH, 'complete');
     await returnTo(id, sim);
-    expect(await goodIn(batchId)).toBe(0);
 
     await t.hooks.plateCleared.promise({
       printers: [{ id, outcome: 'good' }],
@@ -247,14 +239,13 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     });
 
     await until('the parts', async () => (await get(run.id)).settledAt !== null);
-    expect(await goodIn(batchId)).toBe(4);
     expect((await get(run.id)).details).toBeNull();
   });
 
-  it('two jobs in a row settle the first with check_rejects and its parts landed', async () => {
+  it('two jobs in a row settle the first with check_rejects', async () => {
     const { id, sim } = await newPrinter('Luna');
     await leave(id, sim);
-    const { run, batchId } = await runFor(id);
+    const { run } = await runFor(id);
     job(sim, PATH, 'completed', 30_000, HOUR);
     job(sim, OTHER, 'completed', 2 * HOUR, 3 * HOUR);
     shows(sim, OTHER, 'complete');
@@ -268,7 +259,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     const first = await get(run.id);
     expect(first).toMatchObject({ state: 'ended', outcome: 'complete', details: 'check_rejects' });
     expect(first.settledAt).not.toBeNull();
-    expect(await goodIn(batchId)).toBe(4);
     // The second job is a run the manager never saw; its plate waits.
     const waiting = await t.runs.waitingRun(id);
     expect(waiting).toMatchObject({
@@ -286,7 +276,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
   it('a second reconciliation finds nothing new', async () => {
     const { id, sim } = await newPrinter('Socks');
     await leave(id, sim);
-    const { batchId } = await runFor(id);
+    await runFor(id);
     job(sim, PATH, 'completed', 30_000, HOUR);
     job(sim, OTHER, 'completed', 2 * HOUR, 3 * HOUR);
     shows(sim, OTHER, 'complete');
@@ -296,7 +286,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     await t.reconciler.reconcile(id);
 
     expect(await runsOf(id)).toEqual(before);
-    expect(await goodIn(batchId)).toBe(4);
   });
 
   describe('a job the manager never saw', () => {
@@ -403,10 +392,10 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       expect((await get(run.id)).outcome).toBe('complete');
     });
 
-    it('followed by another job, the run waits for numbers and nothing lands or is lost', async () => {
+    it('followed by another job, the run waits for numbers', async () => {
       const { id, sim } = await newPrinter('Oliver');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id);
+      const { run } = await runFor(id);
       job(sim, PATH, 'interrupted', 30_000, 40_000);
       job(sim, OTHER, 'completed', 2 * HOUR, 3 * HOUR);
       shows(sim, OTHER, 'complete');
@@ -421,15 +410,14 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       });
       expect(waiting.settledAt).not.toBeNull();
       expect(waiting.outcome).not.toBe('error');
-      expect(await goodIn(batchId)).toBe(0);
     });
   });
 
   describe('failures', () => {
-    it('klippy_shutdown ends the run as error and lands nothing', async () => {
+    it('klippy_shutdown ends the run as error', async () => {
       const { id, sim } = await newPrinter('Misty');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id);
+      const { run } = await runFor(id);
       job(sim, PATH, 'klippy_shutdown', 30_000, HOUR);
       shows(sim, PATH, 'error');
 
@@ -446,7 +434,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         via: 'printer',
       });
       await until('the settle', async () => (await get(run.id)).settledAt !== null);
-      expect(await goodIn(batchId)).toBe(0);
     });
 
     it.each([
@@ -468,7 +455,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     it('a status nobody knows ends the run settled and waiting for numbers', async () => {
       const { id, sim } = await newPrinter('Smokey');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id);
+      const { run } = await runFor(id);
       job(sim, PATH, 'purring' as SimJobStatus, 30_000, HOUR);
       shows(sim, PATH, 'complete');
 
@@ -482,7 +469,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       });
       expect(waiting.settledAt).not.toBeNull();
       expect(waiting.reachedAt.ended).toEqual(at(HOUR));
-      expect(await goodIn(batchId)).toBe(0);
     });
 
     it('a cancelled job cancels the run', async () => {
@@ -502,7 +488,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     it('a run whose list the next start may have reset gets check_rejects, even as the last job', async () => {
       const { id, sim } = await newPrinter('Cleo');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id);
+      const { run } = await runFor(id);
       job(sim, PATH, 'completed', 30_000, HOUR);
       // The printer shows no job any more, so the objects it skipped cannot be read.
       shows(sim, null, 'standby');
@@ -511,14 +497,13 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
 
       expect(await get(run.id)).toMatchObject({ outcome: 'complete', details: 'check_rejects' });
       expect((await get(run.id)).settledAt).toBeNull();
-      // A plain clear lands the parts and keeps the mark for a person to check.
+      // A plain clear settles the run and keeps the mark for a person to check.
       await t.hooks.plateCleared.promise({
         printers: [{ id, outcome: 'good' }],
         by: null,
         via: 'printer',
       });
       await until('the parts', async () => (await get(run.id)).settledAt !== null);
-      expect(await goodIn(batchId)).toBe(4);
       expect((await get(run.id)).details).toBe('check_rejects');
     });
 
@@ -701,7 +686,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     it('a real job followed only by a service file job ends, and its plate waits for a clear', async () => {
       const { id, sim } = await newPrinter('Pixel');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id);
+      const { run } = await runFor(id);
       // Moonraker restarted in the middle of the print; Klipper finished it; "Cleared" ran after.
       job(sim, PATH, 'interrupted', 30_000, 40_000);
       const service = serviceFileName('cleared', 'en');
@@ -717,7 +702,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         settledAt: null,
       });
       expect((await t.runs.waitingRun(id))?.id).toBe(run.id);
-      expect(await goodIn(batchId)).toBe(0);
     });
 
     it('a history that cannot be read does not let the live state end the run', async () => {
@@ -945,17 +929,13 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       expect(await runsOf(id)).toHaveLength(1);
     });
 
-    it('one with no job and an idle printer ends with did not start, and the parts are wanted again', async () => {
+    it('one with no job and an idle printer ends with did not start', async () => {
       const { id, sim } = await newPrinter('Espresso');
       await leave(id, sim);
-      const { run, batchId } = await runFor(id, { state: 'unclear' });
+      const { run } = await runFor(id, { state: 'unclear' });
       // A print of the same file from before the command is not the start.
       job(sim, PATH, 'completed', -3 * HOUR, -2 * HOUR);
       shows(sim, null, 'standby');
-      // Until the answer, the four handles count as on their way.
-      expect((await t.runs.forBatches([batchId])).get(batchId)).toEqual({
-        [seeded.parts.handle]: 4,
-      });
 
       await returnTo(id, sim);
 
@@ -966,8 +946,6 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         settledAt: null,
       });
       expect(await t.runs.open(id)).toBeNull();
-      expect(await goodIn(batchId)).toBe(0);
-      expect((await t.runs.forBatches([batchId])).get(batchId) ?? {}).toEqual({});
     });
 
     it('one with no job on a printer that prints its file is left to the live state', async () => {

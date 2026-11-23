@@ -13,8 +13,6 @@ export type BedOverrun = RefusedPlate['bedOverrun'];
 /** What the start dialog shows. */
 export type StartPreview =
   paths['/api/printers/{id}/start-preview']['get']['responses'][200]['content']['application/json'];
-export type AllocationLine = StartPreview['allocation'][number];
-export type PreviewBatch = StartPreview['batches'][number];
 /** The body of `POST /api/printers/{id}/print`. */
 export type StartBody = NonNullable<
   paths['/api/printers/{id}/print']['post']['requestBody']
@@ -168,8 +166,8 @@ export async function clearPlates(api: Api, printers: PlateClearRequest[]): Prom
   return { ok: false, code: typeof code === 'string' ? code : null };
 }
 
-/** Runs of a batch or a plate, newest first; a run's own events bring them up to date. */
-export function runsQuery(api: Api, filter: { batchId: string } | { plateId: string }) {
+/** Runs of an order or a plate, newest first; a run’s own events bring them up to date. */
+export function runsQuery(api: Api, filter: { orderId: string } | { plateId: string }) {
   return queryOptions({
     queryKey: [...PRINT_RUNS_KEY, filter],
     queryFn: () =>

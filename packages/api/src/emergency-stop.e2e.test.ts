@@ -26,7 +26,7 @@ function press(printerId: string, session = operator) {
 function start(printerId: string) {
   return farm.t.printStarts.start({
     printerId,
-    target: { kind: 'version', versionId: plate.versionId, lines: [] },
+    target: { kind: 'version', versionId: plate.versionId },
     slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
     by: whiskers,
     overrideBlock: false,
@@ -48,14 +48,11 @@ async function printing(printerId: string, sim: MoonrakerSim): Promise<string> {
   return runId;
 }
 
-/** How many stock movements a run wrote: none while no part of it landed. */
+/** How many good parts a run settled with: none while it waits or when it delivered nothing. */
 async function landedBy(runId: string): Promise<number> {
-  const rows = await farm.t.database.db
-    .selectFrom('stock_movements')
-    .select('id')
-    .where('run_id', '=', runId)
-    .execute();
-  return rows.length;
+  const run = await farm.t.runs.get(runId);
+  if (run === null || run.settledAt === null || run.outcome !== 'complete') return 0;
+  return Object.values(run.yields).reduce((total, count) => total + count, 0);
 }
 
 /** Waits until the stop has written down what it cut off, after its answer: it lets go then. */

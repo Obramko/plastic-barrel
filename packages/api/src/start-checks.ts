@@ -2,7 +2,6 @@ import {
   type BedOverrun,
   bedOverrun,
   type FarmRuntime,
-  type LotFilament,
   objectOutlines,
   oneOffVersion,
   type PlateVersion,
@@ -98,22 +97,6 @@ export function spoolsBySlot(
         ? []
         : [[version.slots[0]?.slot ?? 0, view.spool] as const],
   );
-}
-
-/** The filament each role of each part would print in, from the spools by slot. */
-export function roleFilaments(
-  roles: PlateVersion['roles'],
-  spools: ReadonlyMap<number, { filamentId: string | null }>,
-): Record<string, Record<string, LotFilament>> {
-  const filaments: Record<string, Record<string, LotFilament>> = {};
-  for (const { partId, roleId, slot } of roles) {
-    const filamentId = spools.get(slot)?.filamentId ?? null;
-    const part = filaments[partId] ?? {};
-    part[roleId] =
-      filamentId !== null ? { kind: 'filaments', filamentIds: [filamentId] } : { kind: 'unknown' };
-    filaments[partId] = part;
-  }
-  return filaments;
 }
 
 /** The reading of spools and versions that starts and repeats share (M2b spec 5, M2c spec 6). */
