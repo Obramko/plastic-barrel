@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PowerHold, PowerSource } from './model.ts';
+import type { PowerHold, PowerSource } from './power.ts';
 import { earliestSlot, peakLoad } from './power.ts';
 
 const MIN = 60_000;

@@ -3,7 +3,7 @@ import type { ConnectionState, HeaterReading, JobSnapshot } from '../printer.ts'
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { AllocationLine } from '../production/order-book.ts';
 import { type PlateVersion, type RoleSlot, versionPrintS } from '../production/plates.ts';
-import type { Spool } from '../scheduler/model.ts';
+import type { Spool } from '../spools.ts';
 import type { SlotFeed } from './gcode-read.ts';
 import type { RunDetails } from './outcome.ts';
 

@@ -12,8 +12,8 @@ import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import { farewellDue, nextArrival, overnightOf } from '../farewells.ts';
 import { stretchAt } from '../greetings.ts';
+import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
-import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCalls } from '../visit-calls.ts';
@@ -76,7 +76,7 @@ export interface FarewellsDeps {
   channels: ChannelRepository;
   accounts: AccountRepository;
   blocks: Pick<PrintBlocks, 'inForce'>;
-  schedulerInputs: Pick<SchedulerInputs, 'presenceFor' | 'recentPresence'>;
+  presenceInputs: Pick<PresenceInputs, 'presenceFor' | 'recentPresence'>;
   onSite: ShiftResolver;
   visitCalls: Pick<VisitCalls, 'current' | 'refresh'>;
 }
@@ -100,7 +100,7 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
   const now = deps.clock.now();
   const locations = deps.farm.locations();
   const farmSettings = effectiveSettings(await deps.settings.farm(), {});
-  const presence = await deps.schedulerInputs.recentPresence();
+  const presence = await deps.presenceInputs.recentPresence();
   const states = new Map<string, LocationState>();
   for (const location of locations) {
     const { plan } = await planInForce(deps, location.id, now);

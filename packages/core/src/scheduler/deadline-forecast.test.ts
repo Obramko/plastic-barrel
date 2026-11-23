@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { PrintBlock } from '../blocks/model.ts';
+import { forecastDeadlines, nextAtRisk } from './deadline-forecast.ts';
 import { anyColour } from './fixtures/filament.ts';
 import { CAT_WANDS, kitPlates, SCRATCHING_POSTS } from './fixtures/kit-plates.ts';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
-import { forecastDeadlines, nextAtRisk } from './forecast.ts';
-import type { PrintBlock, SchedulerInput } from './model.ts';
+import type { SchedulerInput } from './model.ts';
 
 /**
  * The least CPU time of five runs, in ms. The forecast blocks the scheduler loop while it runs, so

@@ -1,5 +1,5 @@
 import type { Clock } from './clock.ts';
-import type { PowerHold, PowerSource } from './scheduler/model.ts';
+import type { PowerHold, PowerSource } from './power.ts';
 
 /** What a bed heats for when the farm claims power for it. */
 export type PowerPurpose = 'preheat' | 'bed_measurement';

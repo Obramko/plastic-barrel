@@ -1,11 +1,6 @@
-import type {
-  Presence,
-  SchedulerInput,
-  SchedulerOrder,
-  SchedulerPlate,
-  SchedulerPrinter,
-} from '../model.ts';
-import { addDays, localToInstant } from '../time.ts';
+import { addDays, localToInstant } from '../../local-time.ts';
+import type { Presence } from '../../presence/model.ts';
+import type { SchedulerInput, SchedulerOrder, SchedulerPlate, SchedulerPrinter } from '../model.ts';
 import { anyColour, ORANGE_PLA, oneSlot } from './filament.ts';
 
 /**

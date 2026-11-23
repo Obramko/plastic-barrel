@@ -2,15 +2,16 @@ import type { Clock } from '../clock.ts';
 import type { HoldActor } from '../hold.ts';
 import { callSafely, type FarmHooks, rankSafely } from '../hooks.ts';
 import { type Scheduler, timerScheduler } from '../light/runner.ts';
+import type { PresenceChange } from '../presence/model.ts';
+import { type ShiftEndGate, type ShiftEndView, shiftEndViews } from '../presence/shift-end.ts';
+import { forecastDeadlines, nextAtRisk } from './deadline-forecast.ts';
 import { decide } from './decide.ts';
 import { explain } from './explain.ts';
-import { forecastDeadlines, nextAtRisk } from './forecast.ts';
 import { likelyDecisions } from './likely.ts';
 import type {
   DecideOptions,
   Decision,
   Option,
-  PresenceChange,
   Reservation,
   ReservationStore,
   SchedulerInput,
@@ -18,7 +19,6 @@ import type {
   SchedulerPrinter,
   StartDecision,
 } from './model.ts';
-import { type EndChoice, endChoices, endDependence, type OpenEnd, openEnds } from './shift-end.ts';
 
 /**
  * What the loop does with its decisions (scheduler spec 3.3):
@@ -177,26 +177,6 @@ export interface DecisionLog {
 /** A request the loop cannot carry out in the printer's state, such as a confirmation nobody awaits. */
 export class SchedulerConflictError extends Error {
   override name = 'SchedulerConflictError';
-}
-
-/**
- * What the farm knows of the questions about the end of a shift (shift-end spec 4, 5): whose
- * question of the day is closed, and until when the farm waits for a person's answer.
- */
-export interface ShiftEndGate {
-  closed(userId: string, locationId: string, now: Date): boolean;
-  /** The end of the wait for the person's answer; null, or a time past, when the farm does not wait. */
-  waitsFor(userId: string, locationId: string, now: Date): Date | null;
-}
-
-/** An open end as the last decision run saw it (shift-end spec 3, 4.1, 6). */
-export interface ShiftEndView extends OpenEnd {
-  /** The ready printers of the location whose decision depends on the answer. */
-  dependent: string[];
-  /** The times the question offers; empty when there is nothing to offer (spec 6.5). */
-  choices: EndChoice[];
-  /** Until when the dependent printers wait for the answer; null when they do not. */
-  waitsUntil: Date | null;
 }
 
 export interface SchedulerLoopDeps {
@@ -871,7 +851,9 @@ export class SchedulerLoop {
       ...(presenceChange === undefined ? {} : { presenceChange }),
     };
     const raw = decide(input, options);
-    this.#shiftEnds = this.#viewShiftEnds(input, raw, (other) => decide(other, options));
+    const gate = this.#deps.shiftEnd;
+    this.#shiftEnds =
+      gate === undefined ? [] : shiftEndViews(input, raw, (other) => decide(other, options), gate);
     const awaiting = new Map<string, { userId: string; until: Date }>();
     for (const end of this.#shiftEnds) {
       if (end.waitsUntil === null) continue;
@@ -934,31 +916,6 @@ export class SchedulerLoop {
       await this.#deps.log.prune(new Date(now.getTime() - this.#keepLogMs));
     }
     this.#announce(mode);
-  }
-
-  /**
-   * The open ends of the input (shift-end spec 3), each with the printers whose decision changes
-   * with the answer, the choices, and the wait the gate says is running.
-   */
-  #viewShiftEnds(
-    input: SchedulerInput,
-    early: Decision[],
-    decideFn: (other: SchedulerInput) => Decision[],
-  ): ShiftEndView[] {
-    const gate = this.#deps.shiftEnd;
-    if (gate === undefined) return [];
-    const now = input.now;
-    return openEnds(input, (userId, locationId) => gate.closed(userId, locationId, now)).map(
-      (end) => {
-        const until = gate.waitsFor(end.userId, end.locationId, now);
-        return {
-          ...end,
-          dependent: endDependence(input, end, early, decideFn),
-          choices: endChoices(input, end, decideFn),
-          waitsUntil: until !== null && until > now ? until : null,
-        };
-      },
-    );
   }
 
   /** Remembers each printer's plates, except where a person narrowed them (see `candidates`). */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PrintBlock, PrintBlockPolicy } from '../blocks/model.ts';
 import { busyEnd, decide } from './decide.ts';
 import { anyColour } from './fixtures/filament.ts';
 import {
@@ -12,8 +13,6 @@ import { exampleTime, MICE, MICE_SHORT, workedExample } from './fixtures/worked-
 import type {
   Allocation,
   Decision,
-  PrintBlock,
-  PrintBlockPolicy,
   SchedulerInput,
   SchedulerPrinter,
   SchedulerPrinterState,

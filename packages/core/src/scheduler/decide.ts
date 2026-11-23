@@ -1,5 +1,19 @@
+import {
+  blockedMs,
+  blockedStretches,
+  firstFree,
+  nextStretch,
+  stretchAt,
+} from '../blocks/blocks.ts';
+import type { BlockedStretch } from '../blocks/model.ts';
+import { localDate } from '../local-time.ts';
+import type { PowerHold } from '../power.ts';
+import { earliestSlot } from '../power.ts';
+import type { Presence } from '../presence/model.ts';
+import { printTimeS } from '../production/print-time.ts';
 import type { ReadyEntry } from '../visit.ts';
-import { blockedMs, blockedStretches, firstFree, nextStretch, stretchAt } from './blocks.ts';
+import type { SchedulerVisit } from '../visits/model.ts';
+import { clearedAt, pauseAction, valuesInForce, visitsFor } from '../visits/visits.ts';
 import {
   type Candidate,
   candidatesFor,
@@ -12,27 +26,19 @@ import {
 import { farmPlan, setupS, visitsHavePrice } from './farm-plan.ts';
 import { placeMeasurement } from './measurement.ts';
 import type {
-  BlockedStretch,
   DecideOptions,
   Decision,
   FollowUp,
   MeasureDecision,
   Option,
   PassedOver,
-  PowerHold,
-  Presence,
   Rule,
   SchedulerInput,
   SchedulerPlate,
   SchedulerPrinter,
-  SchedulerVisit,
   SkippedPlate,
   StartDecision,
 } from './model.ts';
-import { earliestSlot } from './power.ts';
-import { printTimeS } from './print-time.ts';
-import { localDate } from './time.ts';
-import { clearedAt, pauseAction, valuesInForce, visitsFor } from './visits.ts';
 
 const MS = 1000;
 const MINUTE_MS = 60_000;

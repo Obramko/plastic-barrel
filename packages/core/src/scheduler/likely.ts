@@ -1,5 +1,5 @@
+import { visitForecast } from '../visits/forecast.ts';
 import { decide } from './decide.ts';
-import { visitForecast } from './forecast.ts';
 import type { DecideOptions, Decision, SchedulerInput } from './model.ts';
 
 /**

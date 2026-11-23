@@ -4,11 +4,16 @@
  * the input from its entities; the types it must provide are marked "From M2".
  */
 
+import type { BlockedStretch, PrintBlock } from '../blocks/model.ts';
 import type { ActionVia } from '../farm-action.ts';
+import type { PowerHold, PowerSource } from '../power.ts';
+import type { Presence, PresenceChange } from '../presence/model.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { RunOverrides, RunSlot } from '../printing/run.ts';
 import type { AllocationLine } from '../production/order-book.ts';
+import type { Spool } from '../spools.ts';
 import type { VisitValues } from '../visit.ts';
+import type { EngineValues } from '../visits/model.ts';
 
 /** How the idle-versus-priority rule walks the options (scheduler spec 6.3, 12.1). */
 export type SwapStrategy = 'step_by_step' | 'cheapest_saving' | 'priority_only';
@@ -291,232 +296,7 @@ export interface Dispatcher {
   ): Promise<void>;
 }
 
-/** One weekly stretch in a location's local time (scheduler spec 4.1, 5.2). */
-export interface WeeklyStretch {
-  /** ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
-  day: 1 | 2 | 3 | 4 | 5 | 6 | 7;
-  /** Local start, "HH:MM". */
-  from: string;
-  /** Local end, "HH:MM"; at or before `from` it ends the next day. */
-  to: string;
-  /**
-   * A flexible end (shift-end spec 2): the person may stay until this local "HH:MM", within 24
-   * hours of `from`. The planner plans with `to`; this only bounds the question until when.
-   */
-  latest?: string;
-}
-
-/**
- * A pause that repeats every week inside a weekly schedule, such as lunch (scheduler spec 4.1b). It
- * cuts the weekly stretches on its days, and nothing else.
- */
-export interface WeeklyBreak {
-  /** ISO weekdays it falls on: 1 is Monday, 7 is Sunday. */
-  days: Array<WeeklyStretch['day']>;
-  /** Local start, "HH:MM". */
-  from: string;
-  /** Local end, "HH:MM", later than `from` on the same day. */
-  to: string;
-}
-
-/**
- * Hours that repeat every week in which whoever the schedule belongs to has time for hassle plates
- * (scheduler spec 17.4). They mark the weekly stretches on their days and add no presence.
- */
-export interface WeeklyFreeHours {
-  /** ISO weekdays they fall on: 1 is Monday, 7 is Sunday. */
-  days: Array<WeeklyStretch['day']>;
-  /** Local start, "HH:MM". */
-  from: string;
-  /** Local end, "HH:MM", later than `from` on the same day. */
-  to: string;
-}
-
-/**
- * A span during which someone is at a location and can clear plates (scheduler spec 4.1). `userId`
- * null is the location's staffed hours: "someone", with the farm's visit values (H3).
- */
-export interface Presence {
-  locationId: string;
-  userId: string | null;
-  from: Date;
-  to: Date;
-  /** Marked free, with time for hassle plates (scheduler spec 17.4); absent or false is busy. */
-  free?: boolean;
-  /**
-   * The latest the person may stay past `to` when their end is flexible and not known yet
-   * (shift-end spec 2); absent once a change moved the end, and on every other stretch.
-   */
-  latestEnd?: Date;
-}
-
-/**
- * A change someone announces during the day (scheduler spec 4.2). `stay_until`: "today I'll stay
- * until 23:00", also when it is earlier than planned. `leave_at`: "I'm leaving at 18:00"; at now it
- * is "leaving now". `not_coming`: removes presence between `from` and `to`; `userId` null is the
- * location's staffed hours ("nobody tomorrow"). `coming`: "tomorrow I'll be here 10 to 20", also a
- * drop-in. `free` and `busy` mark presence without changing it (scheduler spec 17.4): `free` is "I
- * have time until 14:00" from `from` to `to`, `busy` ends the person's free time from `at` on.
- */
-export type PresenceChange =
-  | { kind: 'stay_until'; userId: string; locationId: string; until: Date }
-  | { kind: 'leave_at'; userId: string; locationId: string; at: Date }
-  | { kind: 'not_coming'; userId: string | null; locationId: string; from: Date; to: Date }
-  | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date }
-  | { kind: 'free'; userId: string; locationId: string; from: Date; to: Date }
-  | { kind: 'busy'; userId: string; locationId: string; at: Date };
-
 export type { VisitValues };
-
-/** The values of the planner, and how long a spool change takes (scheduler spec 4.3, H13). */
-export type EngineValues = VisitValues & {
-  /** The longest time a person needs to change a spool. */
-  spoolChangeMaxS: number;
-  /**
-   * What one visit to the printers is worth, in seconds of printer idle time (scheduler spec
-   * 18.2). Absent or 0: visits are free.
-   */
-  visitCostS?: number;
-};
-
-/**
- * What a person does at a printer in the walk of a visit (scheduler spec 4.13): clear its plate (or
- * check it), change the spool of a print paused for one, or look at a print paused for a reason the
- * farm does not know as a runout.
- */
-export type WalkKind = 'clear' | 'spool_change' | 'look';
-
-/** A planned visit at one location (spec 3.12, scheduler spec 4.3). */
-export interface SchedulerVisit {
-  locationId: string;
-  opensAt: Date;
-  /** When the person is called: the visit's time; every clear time of the visit follows it. */
-  at: Date;
-  windowEndsAt: Date | null;
-  /** The last ready time the visit can take (`PlannedVisit.latestAt`). */
-  latestAt: Date;
-  /** The people present at `at`; empty for the staffed hours (H33). */
-  userIds: string[];
-  /** What the person does, in walk order. */
-  printers: Array<{
-    printerId: string;
-    action: WalkKind;
-    readyAt: Date;
-    doneAt: Date;
-  }>;
-}
-
-/** How a print block behaves (scheduler spec 5.3). New prints never start inside a block. */
-export interface PrintBlockPolicy {
-  /** Prints may run on into the block for at most this many minutes; 0 means they end before it. */
-  overrunMin: number;
-  /** Pre-heat may begin this many minutes before the block ends, so the print begins as it ends. */
-  preheatBeforeEndMin: number;
-  /**
-   * Whether the scheduler starts prints by itself when the block ends. When false, a plate reserved
-   * for after the block waits for a start confirmation (scheduler spec 5.4).
-   */
-  autoStartAfter: boolean;
-  /** Whether bed measurements may run inside the block (bed level 13.6). */
-  measurementsAllowed: boolean;
-}
-
-/** Where a print block applies, from the broadest level to the narrowest (scheduler spec 5.1). */
-export type BlockScope =
-  | { kind: 'farm' }
-  | { kind: 'location'; id: string }
-  | { kind: 'place'; id: string }
-  | { kind: 'printer'; id: string };
-
-/** When a print block is in force (scheduler spec 5.2). */
-export type BlockTiming =
-  /** From `from` (null: already) until `until` (null: until someone lifts it). */
-  | { kind: 'once'; from: Date | null; until: Date | null }
-  /** Every week, in the scope's time zone; a farm-wide block uses the farm's (H15). */
-  | { kind: 'weekly'; stretches: WeeklyStretch[] };
-
-/**
- * Whom the author of a block or a clearing hold tells when they set, change or lift it (scheduler
- * spec 5.9): nobody, the people on shift during the window, everyone who works at the location, the
- * admins, or people picked by hand; and whether the group chats get it too.
- */
-export interface Announcement {
-  recipients: 'nobody' | 'on_shift' | 'location' | 'admins' | { userIds: string[] };
-  groupChats: boolean;
-}
-
-/** A window in which no new prints start, on the farm, a location, a place or a printer (section 5). */
-export interface PrintBlock {
-  id: string;
-  scope: BlockScope;
-  /** Why, in the author's words: "neighbours sleep", "planned power cut". */
-  note: string;
-  timing: BlockTiming;
-  policy: PrintBlockPolicy;
-  announce: Announcement;
-  /** Who set the block; null once that account is deleted. */
-  setById: string | null;
-  /** Their username at the time. */
-  setBy: string;
-  createdAt: Date;
-  /** When someone lifted it; null while it is in force or scheduled. */
-  liftedAt: Date | null;
-  liftedBy: string | null;
-}
-
-/**
- * A span in which a printer may not start: the blocks on its chain that overlap, merged, with the
- * strictest policy per field (scheduler spec 5.16). `to` null means until someone lifts it.
- */
-export interface BlockedStretch {
-  from: Date;
-  to: Date | null;
-  blockIds: string[];
-  notes: string[];
-  policy: PrintBlockPolicy;
-}
-
-/** A power source of a location, in abstract units (scheduler spec 7.1). */
-export interface PowerSource {
-  id: string;
-  locationId: string;
-  name: string;
-  capacity: number;
-}
-
-/** Power held by one heating printer, from the start of pre-heat until the bed stops drawing. */
-export interface PowerHold {
-  sourceId: string;
-  cost: number;
-  from: Date;
-  to: Date;
-}
-
-/** The filament loaded on a printer (scheduler spec 8.1). */
-export interface Spool {
-  /** The Spoolman spool id; null for a manual filament (I18). */
-  id: string | null;
-  /**
-   * The Spoolman id of the spool's filament; null for a manual filament, when Spoolman does not
-   * say, and while the printer uses another Spoolman than the farm's (M2a plan R2a).
-   */
-  filamentId: string | null;
-  material: string;
-  colour: string;
-  /** The low end of the remaining-weight estimate; null when unknown (spec 4.5.4). */
-  remainingG: number | null;
-  /** The spool's weight when full, from Spoolman; null when unknown (H18). */
-  initialG: number | null;
-  source: 'spoolman' | 'manual';
-}
-
-/** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */
-export interface RunoutAdvice {
-  advice: 'change_now' | 'leave_it' | 'none';
-  /** The idle time the runout would cause if the spool is left. */
-  idleS: number;
-  runoutAt: Date | null;
-}
 
 /** A bed measurement the printer needs (bed level 6.1, 6.5); null when the feature is off or there is no probe. */
 export interface MeasurementNeed {

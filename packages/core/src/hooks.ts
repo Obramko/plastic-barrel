@@ -13,6 +13,7 @@ import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
 import type { Shelf } from './notification-route.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
+import type { PresenceChange } from './presence/model.ts';
 import type {
   ControlVia,
   NeedsCheckReason,
@@ -24,9 +25,10 @@ import type {
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { SchedulerMode } from './scheduler/loop.ts';
-import type { Decision, Option, PresenceChange, SchedulerInput, Spool } from './scheduler/model.ts';
+import type { Decision, Option, SchedulerInput } from './scheduler/model.ts';
 import type { CameraAccess } from './settings.ts';
 import type { SpoolChangeCause } from './spool-history.ts';
+import type { Spool } from './spools.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {

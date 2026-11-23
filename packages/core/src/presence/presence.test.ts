@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { localToInstant } from '../local-time.ts';
 import type { Presence, PresenceChange } from './model.ts';
 import {
   applyPresenceChange,
@@ -10,7 +11,6 @@ import {
   presenceWithBreaks,
   type ScheduleInput,
 } from './presence.ts';
-import { localToInstant } from './time.ts';
 
 const ZONE = 'Europe/Paris';
 const MIN = 60;

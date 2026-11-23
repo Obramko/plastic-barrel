@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { BlockedStretch, PrintBlockPolicy } from '../blocks/model.ts';
 import { decide } from './decide.ts';
 import { describePresenceChange, explain, formatDuration } from './explain.ts';
 import { kitPlates } from './fixtures/kit-plates.ts';
 import { exampleTime, HANDLES, MICE, POST, workedExample } from './fixtures/worked-example.ts';
 import type {
-  BlockedStretch,
   MeasureDecision,
   Option,
-  PrintBlockPolicy,
   SchedulerInput,
   StartDecision,
   WaitDecision,

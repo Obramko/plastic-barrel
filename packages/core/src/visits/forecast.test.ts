@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { exampleTime, workedExample } from './fixtures/worked-example.ts';
-import { runoutAdviceAt, visitForecast } from './forecast.ts';
+import { exampleTime, workedExample } from '../scheduler/fixtures/worked-example.ts';
 import type {
   Decision,
   SchedulerInput,
   SchedulerPrinter,
   SchedulerPrinterState,
   StartDecision,
-} from './model.ts';
+} from '../scheduler/model.ts';
+import { runoutAdviceAt, visitForecast } from './forecast.ts';
 
 /** A start decision with only what the forecast reads: the printer and when the plate ends. */
 function startEnding(printerId: string, endsAt: Date): Decision {

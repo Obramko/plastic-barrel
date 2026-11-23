@@ -18,6 +18,8 @@ import {
 import { BED_SETTING_KEYS, bedLevelSettingsOf } from './bed-level-settings.ts';
 import { classifyMeshUpdate } from './bed-mesh-filter.ts';
 import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
+import type { PrinterChain } from './blocks/blocks.ts';
+import type { Announcement } from './blocks/model.ts';
 import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
 import {
@@ -124,8 +126,6 @@ import {
 } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
-import type { PrinterChain } from './scheduler/blocks.ts';
-import type { Announcement, Spool } from './scheduler/model.ts';
 import { probedAt } from './screws.ts';
 import {
   PRINTER_SETTING_KEYS,
@@ -136,6 +136,7 @@ import {
   SETTINGS,
 } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
+import type { Spool } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 

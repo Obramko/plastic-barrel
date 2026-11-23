@@ -1,12 +1,13 @@
 import {
   type Decision,
   FakeClock,
+  FakeScheduler,
   type SchedulerInput,
   type ShiftEndView,
   type StartDecision,
 } from '@plastic-barrel/core';
 import type { ShiftEndOutcome, ShiftEndQuestion } from '@plastic-barrel/db';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
 
 const ZONE = 'Europe/Paris';
@@ -254,5 +255,89 @@ describe('ShiftEndQuestions (shift-end spec 4, 5, 7)', () => {
     });
     await again.start();
     expect(again.waitsFor('ann', 'farm', at('15:05'))).toEqual(at('15:15'));
+  });
+});
+
+describe('ShiftEndQuestions on its own timer', () => {
+  function timed(options: { waitMin?: number } = {}) {
+    const clock = new FakeClock(at('09:00'));
+    const timers = new FakeScheduler(clock);
+    const repo = new MemoryQuestions();
+    let pokes = 0;
+    const questions = new ShiftEndQuestions({
+      questions: repo,
+      clock,
+      timers,
+      settings: {
+        farm: async () => ({ shiftEndWaitMin: options.waitMin ?? 15 }),
+        effective: async () => ({ shiftEndAskLeadMin: 180, shiftEndWaitMin: 15 }) as never,
+      },
+      stayUntil: async () => {},
+      poke: () => {
+        pokes += 1;
+      },
+    });
+    const run = async (hhmm: string, views = [view()], mode: 'shadow' | 'on' = 'shadow') => {
+      clock.set(at(hhmm));
+      await questions.update(views, startsHandles, input, mode);
+    };
+    return { clock, timers, repo, questions, run, pokes: () => pokes };
+  }
+
+  it('asks Ann at 15:00 with one decision run at 14:50, as runs at 14:59 and 15:00 do', async () => {
+    const byRuns = setup();
+    await byRuns.run('14:59');
+    await byRuns.run('15:00');
+    const byTimer = timed();
+    await byTimer.run('14:50');
+    expect(byTimer.questions.asked()).toEqual([]);
+    await byTimer.timers.advance(10 * 60_000);
+    expect(byTimer.questions.asked().map((q) => q.row.askedAt)).toEqual(
+      byRuns.questions.asked().map((q) => q.row.askedAt),
+    );
+    expect(byTimer.questions.asked().map((q) => q.row.askedAt)).toEqual([at('15:00')]);
+    expect(byTimer.questions.waitsFor('ann', 'farm', at('15:00'))).toEqual(at('15:15'));
+    expect(byTimer.pokes()).toBe(1);
+  });
+
+  it("asks again an hour after Don't know yet, with no decision run in between", async () => {
+    const { clock, timers, questions, run } = timed();
+    await run('15:00');
+    clock.set(at('15:02'));
+    await questions.answer('ann', 'farm', { kind: 'unknown' }, 'bot');
+    await timers.advance(at('16:01').getTime() - clock.now().getTime());
+    expect(questions.asked()[0]?.row.asks).toBe(1);
+    await timers.advance(60_000);
+    expect(questions.asked()[0]?.row).toMatchObject({ asks: 2, askedAt: at('16:02') });
+  });
+
+  it('leaves a wait that ran out to the next decision run, which records what was planned', async () => {
+    const { timers, repo, questions, run } = timed({ waitMin: 30 });
+    const outcomes = vi.spyOn(repo, 'outcome');
+    await run('15:00');
+    // Nothing ran when the wait ended at 15:30; the timer at 16:00 neither records nor asks.
+    await timers.advance(60 * 60_000);
+    expect(outcomes).not.toHaveBeenCalled();
+    expect(questions.asked()[0]?.row.asks).toBe(1);
+    await run('16:00', [view()], 'on');
+    expect(outcomes).toHaveBeenCalledOnce();
+    expect(outcomes.mock.calls[0]?.[1]).toMatchObject({ at: at('16:00'), started: true });
+    expect(questions.asked()[0]?.row.asks).toBe(2);
+  });
+
+  it('sets no timer while nothing depends on the answer, nor with the scheduler off', async () => {
+    const { timers, run } = timed();
+    await run('09:00', [view([])]);
+    expect(timers.pending).toBe(0);
+    await run('09:05', []);
+    expect(timers.pending).toBe(0);
+  });
+
+  it('stops its timer on close', async () => {
+    const { timers, questions, run } = timed();
+    await run('14:50');
+    expect(timers.pending).toBe(1);
+    questions.close();
+    expect(timers.pending).toBe(0);
   });
 });

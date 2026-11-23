@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FakeClock } from '../clock.ts';
 import { createFarmHooks, type FarmHooks, type SchedulerDecided } from '../hooks.ts';
 import type { Scheduler } from '../light/runner.ts';
+import type { ShiftEndGate } from '../presence/shift-end.ts';
 import { bodyPlate, laserMouse, mouseOrder } from './fixtures/laser-mouse.ts';
 import { exampleTime } from './fixtures/worked-example.ts';
 import {
@@ -15,7 +16,6 @@ import {
   type SchedulerInputSource,
   SchedulerLoop,
   type SchedulerMode,
-  type ShiftEndGate,
   sameLoggedDecision,
 } from './loop.ts';
 import type {

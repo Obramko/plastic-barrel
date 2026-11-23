@@ -8,6 +8,7 @@ import {
   type SpoolmanSpool,
 } from './adapter.ts';
 import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
+import type { Announcement } from './blocks/model.ts';
 import type { Camera } from './camera.ts';
 import { FakeClock } from './clock.ts';
 import {
@@ -40,7 +41,6 @@ import type { CurrentPause, JobState, PauseCause, PrinterSnapshot } from './prin
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
-import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
 import { nextVisits } from './visit.ts';

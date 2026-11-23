@@ -20,8 +20,8 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { narrowFarm, shownBy } from '../kiosk-shows.ts';
+import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
-import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
@@ -353,7 +353,7 @@ export function planFor(
   });
 }
 
-/** What the next visit of a location knows of presence (`SchedulerInputs.presenceFor`). */
+/** What the next visit of a location knows of presence (`PresenceInputs.presenceFor`). */
 export interface VisitPresence {
   windows: Span[] | null;
   inForce: VisitValues;
@@ -443,7 +443,7 @@ export async function visitPlans(
   clock: Clock,
   settings: VisitSettings,
   blocks: VisitBlocks,
-  inputs: Pick<SchedulerInputs, 'presenceFor'>,
+  inputs: Pick<PresenceInputs, 'presenceFor'>,
 ): Promise<VisitPlans> {
   const locations = [];
   for (const location of farm.locations()) {
@@ -513,7 +513,7 @@ export function visitRoutes(
     channels: ChannelRepository;
     accounts: AccountRepository;
     blocks: Pick<PrintBlocks, 'inForce'>;
-    schedulerInputs: SchedulerInputs;
+    presenceInputs: PresenceInputs;
   },
 ): void {
   app.withTypeProvider<TypeBoxTypeProvider>().get(
@@ -552,7 +552,7 @@ export function visitRoutes(
         deps.clock,
         settings,
         deps.blocks.inForce(),
-        deps.schedulerInputs,
+        deps.presenceInputs,
       );
     },
   );

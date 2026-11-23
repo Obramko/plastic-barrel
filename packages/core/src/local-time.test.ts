@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, expandWeekly, isoWeekday, localDate, localToInstant } from './time.ts';
+import { addDays, expandWeekly, isoWeekday, localDate, localToInstant } from './local-time.ts';
 
 const PARIS = 'Europe/Paris';
 const at = (iso: string) => new Date(iso);

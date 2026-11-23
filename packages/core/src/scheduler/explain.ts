@@ -1,12 +1,6 @@
-import type {
-  BlockedStretch,
-  Decision,
-  Option,
-  PresenceChange,
-  SchedulerInput,
-  StartDecision,
-  WaitDecision,
-} from './model.ts';
+import type { BlockedStretch } from '../blocks/model.ts';
+import type { PresenceChange } from '../presence/model.ts';
+import type { Decision, Option, SchedulerInput, StartDecision, WaitDecision } from './model.ts';
 
 /** "8 h 25 min", "40 min", "0 min", "1 h". Rounds down, so 1 h 59.5 min never reads as "2 h". */
 export function formatDuration(seconds: number): string {

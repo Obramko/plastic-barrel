@@ -1,15 +1,11 @@
 import {
   type CandidatePlates,
   type Clock,
-  type EngineValues,
-  effectiveSettings,
   estimateEndsAt,
   FARM_TARGET,
   type FarmHooks,
   type FarmRuntime,
-  type FreeMark,
   filterSafely,
-  localDate,
   markFree,
   type PowerBudget,
   type Presence,
@@ -28,15 +24,12 @@ import {
   type SchedulerQueue,
   type SettingContext,
   type SettingKey,
-  type Settings,
   type SettingValues,
   type Span,
   settingDefinition,
   type VisitValues,
-  valuesInForce,
   waitingReadyAt,
   waitsForPerson,
-  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import type {
@@ -48,61 +41,32 @@ import type {
   ScheduleRepository,
 } from '@plastic-barrel/db';
 import type { CatalogInputSource } from './catalog-input.ts';
-import { presenceAndFreeAt, WORKED_WITHIN_MS } from './presence.ts';
+import {
+  MAX_AGE_MS,
+  PresenceInputs,
+  type StoredPresence,
+  visitValuesOf,
+} from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'scheduler-input';
-const HOUR_MS = 3_600_000;
-/** How far ahead presence is expanded (the same 48 hours `GET /api/presence` shows by default). */
-const PRESENCE_SPAN_MS = 48 * HOUR_MS;
-/**
- * How far back the stored presence reaches for the reminders: a person's shift that ended within
- * their tolerance (at most four hours, `visitToleranceMin`) still counts as on shift.
- */
-const PRESENCE_LOOKBACK_MS = 24 * HOUR_MS;
-/** The stored presence window slides forward at least this often, even when nothing changed. */
-const MAX_AGE_MS = 15 * 60_000;
 
 /**
- * What takes a database read: presence, the people on it, the farm settings and the values each
- * printer's settings reach.
+ * What the scheduler's input adds to the stored presence and takes a database read: the queues and
+ * the values each printer's settings reach. It is read again with the presence it was read with.
  */
 interface Stored {
+  /** The stored presence this read goes with; a new one makes it stale. */
+  presence: StoredPresence;
   builtAt: Date;
-  /** The locations the presence was read for; a new one makes it stale. */
-  locationIds: string[];
-  presence: Presence[];
-  /** The same stretches and those that ended up to a day before `builtAt`: for the reminders. */
-  recentPresence: Presence[];
-  /** The breaks that cut those stretches (scheduler spec 4.1b), as spans away: for the greeting. */
-  recentBreaks: Presence[];
-  /** The free time people said they have (scheduler spec 17.4); only the engine's input reads it. */
-  free: FreeMark[];
-  people: SchedulerInput['people'];
-  farm: Settings;
   /** The queues and the printers that serve them; a queue change drops them. */
   queues: SchedulerQueue[];
-  /** Days a location avoids runouts on (H31), as local dates, by location id. */
-  avoidRunoutsOn: Record<string, string[]>;
   /**
    * The stored values each printer's context reaches, by printer id, with that context as JSON: a
    * printer that moved or got another profile no longer matches and makes the read stale.
    */
   printerValues: Map<string, { context: string; values: SettingValues }>;
-}
-
-/** Visit values in seconds, from a person's or the farm's settings. */
-function valuesOf(settings: Settings): EngineValues {
-  return {
-    intervalS: settings.visitIntervalMin * 60,
-    toleranceS: settings.visitToleranceMin * 60,
-    idleAllowance: settings.visitIdleAllowance,
-    clearMinS: settings.clearMinS,
-    clearMaxS: settings.clearMaxS,
-    spoolChangeMaxS: settings.spoolChangeMaxS,
-    visitCostS: settings.visitCostMin * 60,
-  };
 }
 
 /** A printer's own scheduler values (scheduler spec 12.1, H9): its settings, resolved for it. */
@@ -415,60 +379,67 @@ export interface SchedulerInputsDeps {
  * pre-heat and start mesh times over its model, profile and itself. The view carries no model, so
  * those two come from the farm runtime, which resolves them as the print start does.
  *
- * What both share and takes a database read (presence, people, the farm settings, the queues, the
- * days that avoid runouts and the values each printer's settings reach) is kept until presence, a
- * setting on any level or a queue changes, a printer appears, moves or gets another profile, or a
- * quarter of an hour has passed. Presence reaches 48 hours ahead.
+ * Presence, people, the farm settings and the days that avoid runouts come from `presence`, the
+ * presence inputs (rethink spec 15.3). What the scheduler adds and takes a database read (the queues
+ * and the values each printer's settings reach) is kept with the presence it was read with, until
+ * that presence is read again, a queue changes, a printer appears, moves or gets another profile,
+ * or a quarter of an hour has passed.
  */
 export class SchedulerInputs {
   readonly #deps: SchedulerInputsDeps;
+  /** Presence, people and the farm settings, which are not the scheduler's (rethink spec 15.3). */
+  readonly presence: PresenceInputs;
   #stored: Promise<Stored> | null = null;
   /** Counts changes, so a read that started before one is not kept. */
   #generation = 0;
-  readonly #listeners = new Set<() => void>();
-  readonly #stopSettings: () => void;
-  readonly #stopOverrides: () => void;
+  readonly #queueListeners = new Set<() => void>();
+  readonly #stopPresence: () => void;
 
   constructor(deps: SchedulerInputsDeps) {
     this.#deps = deps;
-    deps.hooks.presenceChanged.tapPromise(TAP, async () => this.#changed());
-    deps.hooks.queueChanged.tapPromise(TAP, async () => this.#changed());
-    this.#stopSettings = deps.settings.onChange(() => this.#changed());
-    // A value set on a location, a place, a model, a profile or a printer.
-    this.#stopOverrides = deps.settings.onOverridesChange(() => this.#changed());
+    this.presence = new PresenceInputs(deps);
+    // The presence inputs drop their read on a change of presence or of a setting on any level.
+    this.#stopPresence = this.presence.onChange(() => this.#drop());
+    deps.hooks.queueChanged.tapPromise(TAP, async () => {
+      this.#drop();
+      for (const listener of this.#queueListeners) listener();
+    });
   }
 
   /** Stops listening to settings changes, the farm's and every level's. */
   close(): void {
-    this.#stopSettings();
-    this.#stopOverrides();
+    this.#stopPresence();
+    this.presence.close();
   }
 
   /**
-   * Calls `listener` after presence or a setting changed and the stored inputs were dropped, so
-   * the next `build` reads them again; returns a function that stops it.
+   * Calls `listener` after presence, a setting or a queue changed and the stored inputs were
+   * dropped, so the next `build` reads them again; returns a function that stops it.
    */
   onChange(listener: () => void): () => void {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    const stop = this.presence.onChange(listener);
+    this.#queueListeners.add(listener);
+    return () => {
+      stop();
+      this.#queueListeners.delete(listener);
+    };
   }
 
-  #changed(): void {
+  #drop(): void {
     this.#generation += 1;
     this.#stored = null;
-    for (const listener of this.#listeners) listener();
   }
 
   async #read(now: Date): Promise<Stored> {
-    const locationIds = this.#deps.farm.locations().map((location) => location.id);
+    const presence = await this.presence.read(now);
     const views = this.#deps.farm.views();
     if (this.#stored !== null) {
       const stored = await this.#stored;
       const age = now.getTime() - stored.builtAt.getTime();
       if (
+        stored.presence === presence &&
         age >= 0 &&
         age < MAX_AGE_MS &&
-        stored.locationIds.join() === locationIds.join() &&
         views.every(
           (view) =>
             stored.printerValues.get(view.id)?.context === JSON.stringify(settingContextOf(view)),
@@ -478,7 +449,7 @@ export class SchedulerInputs {
       }
     }
     const generation = this.#generation;
-    const reading = this.#load(now, locationIds, views);
+    const reading = this.#load(now, presence, views);
     // A change made while this read was on its way makes it stale: answer it, but do not keep it.
     if (generation === this.#generation) this.#stored = reading;
     try {
@@ -489,65 +460,8 @@ export class SchedulerInputs {
     }
   }
 
-  async #load(now: Date, locationIds: string[], views: PrinterView[]): Promise<Stored> {
-    const { farm: runtime, settings, schedules, accounts, clock, queues } = this.#deps;
-    await schedules.pruneChanges(new Date(now.getTime() - WORKED_WITHIN_MS));
-    const farm = effectiveSettings(await settings.farm(), {});
-    const presence: Presence[] = [];
-    const recentPresence: Presence[] = [];
-    const recentBreaks: Presence[] = [];
-    const free: FreeMark[] = [];
-    const names = new Map<string, string>();
-    const avoidRunoutsOn: Record<string, string[]> = {};
-    for (const location of runtime.locations().filter((l) => locationIds.includes(l.id))) {
-      const zone = zoneOf(location, farm.timeZone);
-      const exceptions = await schedules.exceptions(
-        location.id,
-        localDate(new Date(now.getTime() - PRESENCE_LOOKBACK_MS), zone),
-        localDate(new Date(now.getTime() + PRESENCE_SPAN_MS), zone),
-      );
-      avoidRunoutsOn[location.id] = exceptions
-        .filter((exception) => exception.userId === null && exception.avoidRunouts)
-        .map((exception) => exception.date);
-      const {
-        stretches,
-        breaks,
-        free: marks,
-      } = await presenceAndFreeAt(
-        { accounts, schedules, settings, clock },
-        location,
-        new Date(now.getTime() - PRESENCE_LOOKBACK_MS),
-        new Date(now.getTime() + PRESENCE_SPAN_MS),
-      );
-      free.push(...marks);
-      for (const away of breaks) {
-        recentBreaks.push({
-          locationId: location.id,
-          userId: away.userId,
-          from: away.from,
-          to: away.to,
-        });
-      }
-      for (const stretch of stretches) {
-        const one: Presence = {
-          locationId: location.id,
-          userId: stretch.userId,
-          from: stretch.from,
-          to: stretch.to,
-          ...(stretch.latestEnd === undefined ? {} : { latestEnd: stretch.latestEnd }),
-        };
-        recentPresence.push(one);
-        if (stretch.to <= now) continue;
-        presence.push(one);
-        if (stretch.userId !== null && stretch.username !== null) {
-          names.set(stretch.userId, stretch.username);
-        }
-      }
-    }
-    const people: SchedulerInput['people'] = {};
-    for (const [userId, name] of names) {
-      people[userId] = { name, ...valuesOf(await settings.effective(userId)) };
-    }
+  async #load(now: Date, presence: StoredPresence, views: PrinterView[]): Promise<Stored> {
+    const { settings, queues } = this.#deps;
     // One printer after another: a farm has tens of them, and this read runs a few times an hour.
     const printerValues: Stored['printerValues'] = new Map();
     for (const view of views) {
@@ -558,52 +472,29 @@ export class SchedulerInputs {
       });
     }
     return {
-      builtAt: now,
-      locationIds,
       presence,
-      recentPresence,
-      recentBreaks,
-      free,
-      people,
-      farm,
+      builtAt: now,
       queues: await queues.schedulerQueues(),
-      avoidRunoutsOn,
       printerValues,
     };
   }
 
-  /**
-   * Presence at every location for the reminders: the stretches from now on and those that ended
-   * up to a day ago, so a person whose shift ended within their tolerance is still found. A
-   * location without presence data has none (H5); the staffed hours are stretches of nobody.
-   */
-  async recentPresence(): Promise<Presence[]> {
-    return (await this.#read(this.#deps.clock.now())).recentPresence;
+  /** Presence for the reminders; see `PresenceInputs.recentPresence`. */
+  recentPresence(): Promise<Presence[]> {
+    return this.presence.recentPresence();
   }
 
-  /**
-   * The breaks (scheduler spec 4.1b) of the stretches `recentPresence` gives: the spans a person
-   * is away and comes back, so a stretch after one is known as the same day's work going on.
-   */
-  async recentBreaks(): Promise<Presence[]> {
-    return (await this.#read(this.#deps.clock.now())).recentBreaks;
+  /** The breaks of that presence; see `PresenceInputs.recentBreaks`. */
+  recentBreaks(): Promise<Presence[]> {
+    return this.presence.recentBreaks();
   }
 
-  /**
-   * What the next visit of a location knows of presence (ADR 0017): the stretches from
-   * `now` on as windows, null without presence data, and the values of the people on shift at
-   * `now`, the farm's when nobody is.
-   */
-  async presenceFor(
+  /** What the next visit of a location knows of presence; see `PresenceInputs.presenceFor`. */
+  presenceFor(
     locationId: string,
     now: Date,
   ): Promise<{ windows: Span[] | null; inForce: VisitValues }> {
-    const { presence: stored, people, farm } = await this.#read(now);
-    const presence = stored.filter((p) => p.locationId === locationId && p.to > now);
-    return {
-      windows: presence.length === 0 ? null : windowsOf(presence),
-      inForce: valuesInForce({ presence, farmValues: valuesOf(farm), people }, now),
-    };
+    return this.presence.presenceFor(locationId, now);
   }
 
   /**
@@ -724,7 +615,7 @@ export class SchedulerInputs {
   #valuesOf(view: PrinterView, stored: Stored): PrinterValues {
     const context = settingContextOf(view);
     const values = stored.printerValues.get(view.id)?.values ?? {
-      farm: { [FARM_TARGET]: stored.farm },
+      farm: { [FARM_TARGET]: stored.presence.farm },
     };
     const resolved = schedulerSettingsOf(values, context);
     const own = this.#deps.farm.printerSettings(view.id);
@@ -742,7 +633,7 @@ export class SchedulerInputs {
     stored: Stored,
   ): { views: PrinterView[]; queues: SchedulerQueue[]; input: SchedulerInput } {
     const { farm: runtime } = this.#deps;
-    const { farm } = stored;
+    const { farm } = stored.presence;
     const zones: Record<string, string> = {};
     const lastVisitAt: Record<string, Date | null> = {};
     for (const location of runtime.locations()) {
@@ -769,15 +660,15 @@ export class SchedulerInputs {
         powerSources: [],
         powerHolds: [],
         // Free time splits the stretches but makes the same windows, so the visits do not change.
-        presence: markFree(stored.presence, stored.free),
-        people: stored.people,
-        farmValues: valuesOf(farm),
+        presence: markFree(stored.presence.presence, stored.presence.free),
+        people: stored.presence.people,
+        farmValues: visitValuesOf(farm),
         lastVisitAt,
         zones,
         farmZone: farm.timeZone,
         blocks: [],
         runoutPolicy: farm.runoutPolicy,
-        avoidRunoutsOn: stored.avoidRunoutsOn,
+        avoidRunoutsOn: stored.presence.avoidRunoutsOn,
         blockMargin: { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 },
         fullSpoolG: farm.fullSpoolG,
         deadlineMarginShare: farm.deadlineMarginPct / 100,

@@ -1,13 +1,7 @@
 import type { WarningCondition } from './health.ts';
 import type { NotificationKind } from './hooks.ts';
-import type { WeeklyStretch } from './scheduler/model.ts';
-import {
-  addDays,
-  expandWeekly,
-  type Interval,
-  localDate,
-  localToInstant,
-} from './scheduler/time.ts';
+import type { WeeklyStretch } from './local-time.ts';
+import { addDays, expandWeekly, type Interval, localDate, localToInstant } from './local-time.ts';
 
 /** One quiet window of a weekday, in the person's local time (spec 4.8.3a). */
 export interface QuietWindow {

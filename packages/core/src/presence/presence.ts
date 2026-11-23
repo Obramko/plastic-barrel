@@ -1,11 +1,6 @@
-import type {
-  Presence,
-  PresenceChange,
-  WeeklyBreak,
-  WeeklyFreeHours,
-  WeeklyStretch,
-} from './model.ts';
-import { addDays, expandWeekly, localDate, localToInstant } from './time.ts';
+import type { WeeklyStretch } from '../local-time.ts';
+import { addDays, expandWeekly, localDate, localToInstant } from '../local-time.ts';
+import type { Presence, PresenceChange, WeeklyBreak, WeeklyFreeHours } from './model.ts';
 
 const DAY_MS = 86_400_000;
 

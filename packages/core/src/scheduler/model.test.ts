@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { anyColour, oneSlot } from './fixtures/filament.ts';
 import type {
   Announcement,
   BlockedStretch,
@@ -30,7 +29,8 @@ import type {
   StartDecision,
   WaitDecision,
   WeeklyStretch,
-} from './index.ts';
+} from '../index.ts';
+import { anyColour, oneSlot } from './fixtures/filament.ts';
 
 const at = (iso: string) => new Date(iso);
 

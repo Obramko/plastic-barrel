@@ -1,4 +1,18 @@
-import type { PowerHold, PowerSource } from './model.ts';
+/** A power source of a location, in abstract units (scheduler spec 7.1). */
+export interface PowerSource {
+  id: string;
+  locationId: string;
+  name: string;
+  capacity: number;
+}
+
+/** Power held by one heating printer, from the start of pre-heat until the bed stops drawing. */
+export interface PowerHold {
+  sourceId: string;
+  cost: number;
+  from: Date;
+  to: Date;
+}
 
 /** The most units held at once on a source between `from` and `to`, in epoch milliseconds. */
 function peakLoadAt(holds: PowerHold[], sourceId: string, fromMs: number, toMs: number): number {

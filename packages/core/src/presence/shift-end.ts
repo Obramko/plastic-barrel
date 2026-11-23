@@ -1,6 +1,7 @@
-import { visitForecast } from './forecast.ts';
-import type { Decision, Presence, SchedulerInput } from './model.ts';
-import { windowsOf } from './visits.ts';
+import type { Decision, SchedulerInput } from '../scheduler/model.ts';
+import { visitForecast } from '../visits/forecast.ts';
+import { windowsOf } from '../visits/visits.ts';
+import type { Presence } from './model.ts';
 
 /**
  * A person on site whose end is flexible and not known yet, and whose answer could keep someone at
@@ -49,7 +50,7 @@ function currentStretch(input: SchedulerInput, end: Pick<OpenEnd, 'userId' | 'lo
  * the latest end. `closed` says whose question of the day is closed (spec 7.1, 7.3).
  */
 export function openEnds(
-  input: SchedulerInput,
+  input: Pick<SchedulerInput, 'now' | 'presence'>,
   closed: (userId: string, locationId: string) => boolean = () => false,
 ): OpenEnd[] {
   const now = input.now.getTime();
@@ -155,4 +156,49 @@ export function endChoices(input: SchedulerInput, end: OpenEnd, decideFn: Decide
     .slice(0, MAX_END_CHOICES - 2)
     .sort((a, b) => a.until.getTime() - b.until.getTime());
   return [{ until: end.earliestEnd, printerIds: [] }, ...between, last];
+}
+
+/**
+ * What the farm knows of the questions about the end of a shift (shift-end spec 4, 5): whose
+ * question of the day is closed, and until when the farm waits for a person's answer.
+ */
+export interface ShiftEndGate {
+  closed(userId: string, locationId: string, now: Date): boolean;
+  /** The end of the wait for the person's answer; null, or a time past, when the farm does not wait. */
+  waitsFor(userId: string, locationId: string, now: Date): Date | null;
+}
+
+/** An open end with what the active scheduler makes of it (shift-end spec 3, 4.1, 6). */
+export interface ShiftEndView extends OpenEnd {
+  /** The ready printers of the location whose decision depends on the answer. */
+  dependent: string[];
+  /** The times the question offers; empty when there is nothing to offer (spec 6.5). */
+  choices: EndChoice[];
+  /** Until when the dependent printers wait for the answer; null when they do not. */
+  waitsUntil: Date | null;
+}
+
+/**
+ * The open ends of the input (spec 3), each with the printers whose decision changes with the
+ * answer, the choices, and the wait the gate says is running. `early` are the decisions of the
+ * input as it is, and `decideFn` decides for the input with another end: the active scheduler's.
+ */
+export function shiftEndViews(
+  input: SchedulerInput,
+  early: Decision[],
+  decideFn: DecideFn,
+  gate: ShiftEndGate,
+): ShiftEndView[] {
+  const now = input.now;
+  return openEnds(input, (userId, locationId) => gate.closed(userId, locationId, now)).map(
+    (end) => {
+      const until = gate.waitsFor(end.userId, end.locationId, now);
+      return {
+        ...end,
+        dependent: endDependence(input, end, early, decideFn),
+        choices: endChoices(input, end, decideFn),
+        waitsUntil: until !== null && until > now ? until : null,
+      };
+    },
+  );
 }

@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Presence } from '../presence/model.ts';
 import { decide } from './decide.ts';
 import { explain } from './explain.ts';
 import { anyColour, oneSlot } from './fixtures/filament.ts';
 import { exampleTime, HANDLES, POST, workedExample } from './fixtures/worked-example.ts';
-import type {
-  Decision,
-  Option,
-  Presence,
-  SchedulerInput,
-  SchedulerPlate,
-  StartDecision,
-} from './model.ts';
+import type { Decision, Option, SchedulerInput, SchedulerPlate, StartDecision } from './model.ts';
 
 const MIN = 60;
 const start = (decision: Decision | undefined) => decision as StartDecision;

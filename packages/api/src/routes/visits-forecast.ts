@@ -101,7 +101,8 @@ export interface ForecastOut {
 
 /** What the forecast of the farm's visits is made from. */
 export interface ForecastDeps {
-  schedulerInputs: SchedulerInputs;
+  /** The visit input: printers with their own values, presence and the visit values. */
+  schedulerInputs: Pick<SchedulerInputs, 'visitInput'>;
   farm: Pick<FarmRuntime, 'hold'>;
   blocks: Pick<PrintBlocks, 'inForce'>;
   settings: Pick<SettingsService, 'farm'>;

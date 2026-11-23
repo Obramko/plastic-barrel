@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { Presence } from '../presence/model.ts';
 import type { ReadyEntry } from '../visit.ts';
-import type { EngineValues, Presence } from './model.ts';
+import type { EngineValues } from './model.ts';
 import {
   clearedAt,
   type VisitsInput,

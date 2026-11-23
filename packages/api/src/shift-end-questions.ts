@@ -3,6 +3,7 @@ import {
   type Clock,
   type Decision,
   localDate,
+  type Scheduler,
   type SchedulerInput,
   type SchedulerMode,
   type Settings,
@@ -42,6 +43,21 @@ export interface ShiftEndQuestionsDeps {
   stayUntil: (userId: string, locationId: string, until: Date, via: 'web' | 'bot') => Promise<void>;
   /** Asks the scheduler to decide again, as when a wait starts or ends. */
   poke: () => void;
+  /**
+   * The timers that ask when a question falls due between two decision runs; without them the
+   * questions act only on `update`.
+   */
+  timers?: Scheduler;
+  /** An update the timer ran that failed. */
+  onError?: (error: unknown) => void;
+}
+
+/** What one decision run made of the open ends, as `update` takes it. */
+interface Plan {
+  views: readonly ShiftEndView[];
+  decisions: ReadonlyMap<string, Decision>;
+  input: SchedulerInput | null;
+  mode: SchedulerMode;
 }
 
 /** A question with what the last decision run made of it; `view` is null once the end is not open. */
@@ -53,11 +69,15 @@ export interface ShiftEndEntry {
 const closedBy = (row: ShiftEndQuestion) => row.answer === 'time' || row.answer === 'stop_today';
 
 /**
- * The questions until when a person on site stays (shift-end spec 4 to 8). After each decision run
- * of the scheduler it shows the question of every open end in the app, asks in the chat when the
- * answer changes a decision, starts and ends the wait, and records what was planned when a wait ran
- * out with no answer. It is the scheduler's gate: it says whose question is closed and until when
- * the farm waits.
+ * The questions until when a person on site stays (shift-end spec 4 to 8). It shows the question of
+ * every open end in the app, asks in the chat when the answer changes a decision, starts and ends
+ * the wait, and records what was planned when a wait ran out with no answer. It is the scheduler's
+ * gate: it says whose question is closed and until when the farm waits.
+ *
+ * The scheduler hands it the open ends after each decision run (`update`); in between, its own
+ * timer asks at the moment a question falls due (rethink spec 13.1), with the open ends of the last
+ * run. A run of the timer only shows and asks: a wait that ran out is recorded by the next decision
+ * run, which the scheduler makes when the wait ends, so the record says what it planned after it.
  */
 export class ShiftEndQuestions implements ShiftEndGate {
   readonly #deps: ShiftEndQuestionsDeps;
@@ -67,6 +87,10 @@ export class ShiftEndQuestions implements ShiftEndGate {
   #zones: Record<string, string> = {};
   /** Updates run one after another, in the order the decision runs ended. */
   #queue: Promise<void> = Promise.resolve();
+  /** The open ends of the last decision run, for the timer. */
+  #plan: Plan | null = null;
+  #cancelTimer: (() => void) | null = null;
+  #closed = false;
 
   constructor(deps: ShiftEndQuestionsDeps) {
     this.#deps = deps;
@@ -100,6 +124,13 @@ export class ShiftEndQuestions implements ShiftEndGate {
     return this.#today(userId, locationId, now)?.waitsUntil ?? null;
   }
 
+  /** Stops the timer for good; updates still act. */
+  close(): void {
+    this.#closed = true;
+    this.#cancelTimer?.();
+    this.#cancelTimer = null;
+  }
+
   /** Takes in a decision run: its open ends, decisions, input and mode. */
   update(
     views: readonly ShiftEndView[],
@@ -107,17 +138,19 @@ export class ShiftEndQuestions implements ShiftEndGate {
     input: SchedulerInput | null,
     mode: SchedulerMode,
   ): Promise<void> {
-    const next = this.#queue.then(() => this.#update(views, decisions, input, mode));
+    const plan = { views, decisions, input, mode };
+    this.#plan = plan;
+    return this.#enqueue(() => this.#update(plan, false));
+  }
+
+  #enqueue(run: () => Promise<void>): Promise<void> {
+    const next = this.#queue.then(run);
     this.#queue = next.catch(() => {});
     return next;
   }
 
-  async #update(
-    views: readonly ShiftEndView[],
-    decisions: ReadonlyMap<string, Decision>,
-    input: SchedulerInput | null,
-    mode: SchedulerMode,
-  ): Promise<void> {
+  async #update(plan: Plan, byTimer: boolean): Promise<void> {
+    const { views, decisions, input, mode } = plan;
     this.#views = views;
     if (input !== null) this.#zones = input.zones;
     const now = this.#deps.clock.now();
@@ -137,6 +170,8 @@ export class ShiftEndQuestions implements ShiftEndGate {
         this.#rows.set(row.id, row);
       }
       if (this.#waitRanOut(row, now)) {
+        // The decision run after the wait records what the scheduler planned without the answer.
+        if (byTimer) continue;
         const outcome = this.#outcomeOf(view, decisions, input, mode, now);
         await this.#deps.questions.outcome(row.id, outcome);
         row = { ...row, outcome };
@@ -156,6 +191,51 @@ export class ShiftEndQuestions implements ShiftEndGate {
       }
     }
     if (poke) this.#deps.poke();
+    await this.#arm(now);
+  }
+
+  /** Sets the timer for the next moment a chat may ask one of the open questions (spec 4.1 to 4.4). */
+  async #arm(now: Date): Promise<void> {
+    this.#cancelTimer?.();
+    this.#cancelTimer = null;
+    const { timers } = this.#deps;
+    if (timers === undefined || this.#closed) return;
+    let next = Number.POSITIVE_INFINITY;
+    for (const view of this.#views) {
+      const due = await this.#askAt(view, now);
+      if (due !== null && due > now.getTime()) next = Math.min(next, due);
+    }
+    if (!Number.isFinite(next)) return;
+    this.#cancelTimer = timers.after(next - now.getTime(), () => {
+      this.#cancelTimer = null;
+      const plan = this.#plan;
+      if (plan === null) return;
+      this.#enqueue(() => this.#update(plan, true)).catch((error: unknown) =>
+        this.#deps.onError?.(error),
+      );
+    });
+  }
+
+  /** The epoch milliseconds from which a chat may ask the view's person; null when it may not. */
+  async #askAt(view: ShiftEndView, now: Date): Promise<number | null> {
+    if (view.choices.length === 0 || view.dependent.length === 0) return null;
+    const row = this.#today(view.userId, view.locationId, now);
+    if (row === undefined || closedBy(row) || row.asks >= MAX_ASKS) return null;
+    const leadMin = (await this.#deps.settings.effective(row.userId)).shiftEndAskLeadMin;
+    return Math.max(
+      this.#lastContact(row) + ASK_AGAIN_MS,
+      view.earliestEnd.getTime() - leadMin * MINUTE_MS,
+    );
+  }
+
+  /** When a chat last asked the person, or last heard "Don't know yet" (spec 4.3). */
+  #lastContact(row: ShiftEndQuestion): number {
+    return Math.max(
+      row.askedAt?.getTime() ?? Number.NEGATIVE_INFINITY,
+      row.answer === 'unknown'
+        ? (row.answeredAt?.getTime() ?? Number.NEGATIVE_INFINITY)
+        : -Infinity,
+    );
   }
 
   /** A chat asked, the wait is over and nobody answered since (spec 5.4). */
@@ -170,13 +250,7 @@ export class ShiftEndQuestions implements ShiftEndGate {
   /** When the chat may ask (spec 4.1 to 4.4). */
   async #shouldAsk(row: ShiftEndQuestion, view: ShiftEndView, now: Date): Promise<boolean> {
     if (closedBy(row) || row.asks >= MAX_ASKS || view.dependent.length === 0) return false;
-    const lastContact = Math.max(
-      row.askedAt?.getTime() ?? Number.NEGATIVE_INFINITY,
-      row.answer === 'unknown'
-        ? (row.answeredAt?.getTime() ?? Number.NEGATIVE_INFINITY)
-        : -Infinity,
-    );
-    if (now.getTime() - lastContact < ASK_AGAIN_MS) return false;
+    if (now.getTime() - this.#lastContact(row) < ASK_AGAIN_MS) return false;
     const leadMin = (await this.#deps.settings.effective(row.userId)).shiftEndAskLeadMin;
     return now.getTime() >= view.earliestEnd.getTime() - leadMin * MINUTE_MS;
   }

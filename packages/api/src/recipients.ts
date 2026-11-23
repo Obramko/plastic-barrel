@@ -10,8 +10,8 @@ import {
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
 import { presenceAt, WORKED_WITHIN_MS } from './presence.ts';
+import type { PresenceInputs } from './presence-inputs.ts';
 import { BLOCK_HORIZON_MS } from './print-blocks.ts';
-import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 
 interface RecipientDeps {
@@ -140,11 +140,11 @@ export function holdAudience(deps: RecipientDeps & { farm: Pick<FarmRuntime, 'lo
  * staffed hours are nobody's shift (H33).
  */
 export function shiftResolver(deps: {
-  schedulerInputs: Pick<SchedulerInputs, 'recentPresence'>;
+  presenceInputs: Pick<PresenceInputs, 'recentPresence'>;
   settings: Pick<SettingsService, 'effective'>;
 }): ShiftResolver {
   return async (locationId, at) => {
-    const presence = (await deps.schedulerInputs.recentPresence()).filter(
+    const presence = (await deps.presenceInputs.recentPresence()).filter(
       (stretch) => stretch.locationId === locationId,
     );
     const people = new Set(presence.flatMap((stretch) => stretch.userId ?? []));

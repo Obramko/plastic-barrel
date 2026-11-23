@@ -1,4 +1,5 @@
-import type { Presence, SchedulerInput, SchedulerPlate, SchedulerPrinter } from '../model.ts';
+import type { Presence } from '../../presence/model.ts';
+import type { SchedulerInput, SchedulerPlate, SchedulerPrinter } from '../model.ts';
 import { anyColour, oneSlot } from './filament.ts';
 
 const ORANGE_PETG = 'orange-petg';

@@ -43,8 +43,8 @@ import {
   stretchAt,
   whileNobodyOf,
 } from '../greetings.ts';
+import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
-import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCall, VisitCalls } from '../visit-calls.ts';
@@ -226,7 +226,7 @@ export interface VisitMessagesDeps {
   accounts: AccountRepository;
   runs: Pick<PrintRunRepository, 'waitingRun'>;
   blocks: Pick<PrintBlocks, 'inForce'>;
-  schedulerInputs: Pick<SchedulerInputs, 'presenceFor' | 'recentPresence' | 'recentBreaks'>;
+  presenceInputs: Pick<PresenceInputs, 'presenceFor' | 'recentPresence' | 'recentBreaks'>;
   notifications: Pick<NotificationRepository, 'heldOpen' | 'heldBetween'>;
   channelRecord: Pick<ChannelMessageRepository, 'sentSince'>;
   onSite: ShiftResolver;
@@ -239,13 +239,13 @@ export interface VisitMessagesDeps {
 /** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
 export async function planInForce(
   deps: Pick<VisitMessagesDeps, 'farm' | 'settings' | 'blocks'> & {
-    schedulerInputs: Pick<SchedulerInputs, 'presenceFor'>;
+    presenceInputs: Pick<PresenceInputs, 'presenceFor'>;
   },
   locationId: string,
   now: Date,
 ): Promise<{ plan: VisitPlan; settings: Settings }> {
   const settings = effectiveSettings(await deps.settings.farm(), {});
-  const { inForce } = await deps.schedulerInputs.presenceFor(locationId, now);
+  const { inForce } = await deps.presenceInputs.presenceFor(locationId, now);
   const plan = planFor(
     deps.farm,
     now,
@@ -532,8 +532,8 @@ class GreetingReader {
   ): Promise<Greeting | null> {
     const deps = this.#deps;
     this.#read ??= (async () => ({
-      presence: await deps.schedulerInputs.recentPresence(),
-      breaks: await deps.schedulerInputs.recentBreaks(),
+      presence: await deps.presenceInputs.recentPresence(),
+      breaks: await deps.presenceInputs.recentBreaks(),
       messages: await deps.channelRecord.sentSince(
         this.#channel,
         new Date(this.#now.getTime() - GREETING_LOOKBACK_MS),

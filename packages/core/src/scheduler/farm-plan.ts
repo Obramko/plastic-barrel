@@ -1,4 +1,6 @@
+import { printTimeS } from '../production/print-time.ts';
 import type { ReadyEntry } from '../visit.ts';
+import { clearedAt, visitsFor } from '../visits/visits.ts';
 import type {
   Allocation,
   DecideOptions,
@@ -9,8 +11,6 @@ import type {
   SchedulerPrinterState,
   StartDecision,
 } from './model.ts';
-import { printTimeS } from './print-time.ts';
-import { clearedAt, visitsFor } from './visits.ts';
 
 const MS = 1000;
 /** Presence is known this far ahead; a plan is never played further (scheduler spec 4.7). */

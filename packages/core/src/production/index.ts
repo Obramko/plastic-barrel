@@ -6,6 +6,7 @@ export * from './margins.ts';
 export * from './model.ts';
 export * from './order-book.ts';
 export * from './plates.ts';
+export * from './print-time.ts';
 export * from './scheduler-input.ts';
 export * from './spool-list.ts';
 export * from './spoolman.ts';

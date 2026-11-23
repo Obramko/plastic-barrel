@@ -1,9 +1,33 @@
-import type { RunoutAdvice, SchedulerPlate, Spool } from './model.ts';
+/** The filament loaded on a printer (scheduler spec 8.1). */
+export interface Spool {
+  /** The Spoolman spool id; null for a manual filament (I18). */
+  id: string | null;
+  /**
+   * The Spoolman id of the spool's filament; null for a manual filament, when Spoolman does not
+   * say, and while the printer uses another Spoolman than the farm's (M2a plan R2a).
+   */
+  filamentId: string | null;
+  material: string;
+  colour: string;
+  /** The low end of the remaining-weight estimate; null when unknown (spec 4.5.4). */
+  remainingG: number | null;
+  /** The spool's weight when full, from Spoolman; null when unknown (H18). */
+  initialG: number | null;
+  source: 'spoolman' | 'manual';
+}
+
+/** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */
+export interface RunoutAdvice {
+  advice: 'change_now' | 'leave_it' | 'none';
+  /** The idle time the runout would cause if the spool is left. */
+  idleS: number;
+  runoutAt: Date | null;
+}
 
 /** When the spool runs out during a print that starts at printAt, at the share of the plate's filament the spool still holds; null when it is enough or unknown (remaining null counts as enough). */
 export function runoutAt(
   printAt: Date,
-  plate: Pick<SchedulerPlate, 'durationS' | 'filamentG'>,
+  plate: { durationS: number; filamentG: number },
   spoolG: number | null,
 ): Date | null {
   if (spoolG === null || spoolG >= plate.filamentG) return null;
@@ -14,7 +38,7 @@ export function runoutAt(
 /** Grams left after the plate; null when unknown. When the spool runs out mid-print it is swapped for a full one: the spool's initialG when known, else fullSpoolG (H18), minus what the rest of the plate needs. */
 export function spoolAfter(
   spool: Pick<Spool, 'remainingG' | 'initialG'>,
-  plate: Pick<SchedulerPlate, 'filamentG'>,
+  plate: { filamentG: number },
   fullSpoolG: number,
 ): number | null {
   if (spool.remainingG === null) return null;

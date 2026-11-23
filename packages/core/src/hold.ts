@@ -1,4 +1,4 @@
-import type { Announcement } from './scheduler/model.ts';
+import type { Announcement } from './blocks/model.ts';
 
 /**
  * A clearing hold (spec 4.2.15): while it lasts, people are told to leave finished prints on the

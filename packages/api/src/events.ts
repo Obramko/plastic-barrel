@@ -22,6 +22,7 @@ import { fail } from './errors.ts';
 import { narrowFarm, type ShownPrinter, shownBy, showsPrinter } from './kiosk-shows.ts';
 import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 import type { NotificationChanges } from './notification-changes.ts';
+import type { PresenceInputs } from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
 import { printerDecision } from './routes/scheduler.ts';
@@ -241,7 +242,9 @@ export async function registerEvents(
     clock: Clock;
     eventsRecheckMs?: number;
     settings: SettingsService;
-    schedulerInputs: SchedulerInputs;
+    presenceInputs: Pick<PresenceInputs, 'presenceFor' | 'onChange'>;
+    /** The visit input of the visit forecast. */
+    schedulerInputs: Pick<SchedulerInputs, 'visitInput'>;
     notificationChanges: NotificationChanges;
     accountChanges: AccountChanges;
     blocks: PrintBlocks;
@@ -277,7 +280,7 @@ export async function registerEvents(
     const now = deps.clock.now();
     const presence = new Map<string, VisitPresence>();
     for (const location of locations) {
-      presence.set(location.id, await deps.schedulerInputs.presenceFor(location.id, now));
+      presence.set(location.id, await deps.presenceInputs.presenceFor(location.id, now));
     }
     for (const client of viewers) {
       const settings: VisitSettings = await deps.settings.effective(client.principal.userId);
@@ -647,7 +650,7 @@ export async function registerEvents(
     }
   });
   // Presence and settings both move the visits; the inputs have dropped what they stored by now.
-  const stopWatchingInputs = deps.schedulerInputs.onChange(() => {
+  const stopWatchingInputs = deps.presenceInputs.onChange(() => {
     offerVisits(clients).catch((error: unknown) =>
       app.log.warn({ error }, 'Could not send the visit after a change'),
     );

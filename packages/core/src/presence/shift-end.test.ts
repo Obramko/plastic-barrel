@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { exampleTime, workedExample } from './fixtures/worked-example.ts';
+import { exampleTime, workedExample } from '../scheduler/fixtures/worked-example.ts';
 import type {
   Decision,
-  Presence,
   SchedulerInput,
   SchedulerPrinterState,
   StartDecision,
-} from './model.ts';
+} from '../scheduler/model.ts';
+import type { Presence } from './model.ts';
 import { type DecideFn, endChoices, endDependence, openEnds, withEnd } from './shift-end.ts';
 
 const MIN = 60;

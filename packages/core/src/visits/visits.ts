@@ -1,5 +1,6 @@
+import type { Presence } from '../presence/model.ts';
 import { planVisits, type ReadyEntry, type Span } from '../visit.ts';
-import type { EngineValues, Presence, SchedulerVisit, WalkKind } from './model.ts';
+import type { EngineValues, SchedulerVisit, WalkKind } from './model.ts';
 
 /** What `visitsFor` plans the visits of one location from (scheduler spec 4.3 to 4.8). */
 export interface VisitsInput {

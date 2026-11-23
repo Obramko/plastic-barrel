@@ -1,5 +1,3 @@
-import type { WeeklyStretch } from './model.ts';
-
 /** A span between two instants. */
 export interface Interval {
   from: Date;
@@ -138,4 +136,19 @@ export function expandWeekly(
     }
   }
   return merged.map((stretch) => ({ from: new Date(stretch.from), to: new Date(stretch.to) }));
+}
+
+/** One weekly stretch in a location's local time (scheduler spec 4.1, 5.2). */
+export interface WeeklyStretch {
+  /** ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+  day: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  /** Local start, "HH:MM". */
+  from: string;
+  /** Local end, "HH:MM"; at or before `from` it ends the next day. */
+  to: string;
+  /**
+   * A flexible end (shift-end spec 2): the person may stay until this local "HH:MM", within 24
+   * hours of `from`. The planner plans with `to`; this only bounds the question until when.
+   */
+  latest?: string;
 }

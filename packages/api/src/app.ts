@@ -117,6 +117,7 @@ import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
 import { announcePresence } from './presence.ts';
+import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
@@ -520,13 +521,13 @@ async function startVisitCalls(
   deps: Omit<AppDeps, 'settings'> & {
     settings: SettingsService;
     blocks: PrintBlocks;
-    schedulerInputs: SchedulerInputs;
+    presenceInputs: PresenceInputs;
     quiet: QuietHoursService;
     /** The nozzle temperature a visit's preparation heats a printer to, once it runs. */
     heating: (printerId: string) => number | null;
   },
 ): Promise<void> {
-  const onSite = shiftResolver({ schedulerInputs: deps.schedulerInputs, settings: deps.settings });
+  const onSite = shiftResolver({ presenceInputs: deps.presenceInputs, settings: deps.settings });
   const calls = new VisitCalls({
     clock: deps.clock,
     locations: () => deps.farm.locations().map((location) => location.id),
@@ -850,6 +851,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     onHookError,
   });
+  const presenceInputs = schedulerInputs.presence;
   app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
@@ -924,7 +926,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
   );
   deps.farm.setAudienceResolver(holdAudience({ ...deps, settings }));
-  deps.farm.setShiftResolver(shiftResolver({ schedulerInputs, settings }));
+  deps.farm.setShiftResolver(shiftResolver({ presenceInputs, settings }));
   deps.farm.setAudiences(notificationAudiences({ accounts: deps.accounts, settings }));
 
   app.get(
@@ -1175,14 +1177,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', () => repack.stop());
   fileRepackRoutes(app, { service: repack });
   settingOverrideRoutes(app, { ...deps, settings });
-  visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
+  visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.
   let preparation: VisitPreparation | null = null;
   await startVisitCalls(app, {
     ...deps,
     settings,
     blocks,
-    schedulerInputs,
+    presenceInputs,
     quiet,
     heating: (printerId) => preparation?.heating(printerId) ?? null,
   });
@@ -1315,7 +1317,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   channelClearRoutes(app, { ...deps, clearing, settings });
   channelRecordRoutes(app, deps);
   await startDeliveryLog(app, deps, settings);
-  startNowRepeats(app, deps, shiftResolver({ schedulerInputs, settings }));
+  startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }));
   printStartRoutes(app, {
     ...deps,
     printerFileService,
@@ -1420,7 +1422,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       await announcePresence({ hooks: deps.hooks, log: app.log }, locationId, change);
     },
     poke: () => void schedulerLoop?.poke({ kind: 'shift_end_wait' }),
+    timers: deps.lightSchedule ?? timerScheduler,
+    onError: (error) => app.log.error({ err: error }, 'A question about the end of a shift failed'),
   });
+  app.addHook('onClose', async () => shiftEnds.close());
   await shiftEnds.start();
   deps.onShiftEnds?.(shiftEnds);
   shiftEndQuestionRoutes(app, { ...deps, settings, shiftEnds });
@@ -1453,6 +1458,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const events = await registerEvents(app, {
     ...deps,
     settings,
+    presenceInputs,
     schedulerInputs,
     notificationChanges,
     accountChanges,

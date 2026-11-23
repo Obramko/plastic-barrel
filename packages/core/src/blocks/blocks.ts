@@ -1,5 +1,5 @@
+import { expandWeekly } from '../local-time.ts';
 import type { BlockedStretch, BlockScope, PrintBlock, PrintBlockPolicy } from './model.ts';
-import { expandWeekly } from './time.ts';
 
 /** Where a printer stands: the levels a print block can cover it at (scheduler spec 5.1). */
 export interface PrinterChain {

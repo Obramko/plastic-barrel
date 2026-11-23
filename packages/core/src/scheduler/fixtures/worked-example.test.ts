@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { visitsFor } from '../../visits/visits.ts';
 import { countsOf } from '../candidates.ts';
-import { visitsFor } from '../visits.ts';
 import {
   exampleTime,
   HANDLES,

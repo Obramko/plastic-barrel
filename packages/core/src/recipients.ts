@@ -1,4 +1,4 @@
-import type { Announcement } from './scheduler/model.ts';
+import type { Announcement } from './blocks/model.ts';
 
 /** Who may receive an announcement, worked out by the caller for the window it is about. */
 export interface RecipientContext {

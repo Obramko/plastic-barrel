@@ -1,4 +1,5 @@
-import type { BlockedStretch, MeasurementNeed } from './model.ts';
+import type { BlockedStretch } from '../blocks/model.ts';
+import type { MeasurementNeed } from './model.ts';
 
 /** Why a due bed measurement did not go in front of the plate (bed level 6.2, 6.3, 6.7). */
 export type MeasurementSkip = 'would_add_idle' | 'deadline_at_risk' | 'block' | 'waiting_for_power';

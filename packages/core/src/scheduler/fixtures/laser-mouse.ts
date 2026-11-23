@@ -1,3 +1,4 @@
+import type { Spool } from '../../spools.ts';
 import type {
   PlateSlot,
   RoleRule,
@@ -5,7 +6,6 @@ import type {
   SchedulerOrder,
   SchedulerPlate,
   SchedulerPrinter,
-  Spool,
 } from '../model.ts';
 import { kitPlates } from './kit-plates.ts';
 
