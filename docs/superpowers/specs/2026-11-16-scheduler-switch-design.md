@@ -1,5 +1,8 @@
 # The scheduler switch on the farm page: design
 
+Revised on 23 November 2026 by `2026-11-23-scheduler-rethink-design.md` and ADR 0021: the switch
+chooses between Off and a scheduler, and shadow mode goes.
+
 Status: designed with the owner on 2026-11-16 (backlog F176). Not built. It puts the scheduler's mode on
 the farm page as a switch with two positions, gives that switch a permission of its own, records who
 switched, and marks on every printer who starts its next print. The modes themselves are those of the

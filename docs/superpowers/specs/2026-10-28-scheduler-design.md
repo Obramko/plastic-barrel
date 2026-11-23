@@ -1,5 +1,8 @@
 # plastic-barrel: scheduler
 
+Superseded on 23 November 2026 by `2026-11-23-scheduler-rethink-design.md` and ADR 0021, except the
+parts that design keeps (planned visits, presence, print blocks, print times, runout advice).
+
 Design for M3, 28 October 2026. The owner settled every decision in it on 27 and 28 October 2026.
 Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18), on
 12 November 2026 after a replay of the farm's own starts (section 17), and on 16 November 2026 after

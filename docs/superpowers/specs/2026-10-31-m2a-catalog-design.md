@@ -1,5 +1,8 @@
 # M2a catalog: design
 
+Stock and batches (2.7, 2.8, 3.1 to 3.9) are superseded on 23 November 2026 by
+`2026-11-23-scheduler-rethink-design.md` and ADR 0021. The rest of this design stands.
+
 Status: designed with the owner on 2026-10-31, revised on 2026-11-02 for prints that serve
 several orders (decision 13, 3.8), and revised on 2026-11-04 after the owner reviewed the screens
 (decisions 14 to 20, `docs/design/m2a/README.md`). Nothing here is built yet. It is the first third of
