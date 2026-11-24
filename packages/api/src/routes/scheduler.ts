@@ -1,16 +1,23 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FarmRuntime, SchedulerMode } from '@plastic-barrel/core';
-import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
+import type {
+  AccountRepository,
+  ChannelRepository,
+  ColourRepository,
+  PlateRepository,
+  PlayerDecisionRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { DecisionSchema, ReservedStartSchema } from '../scheduler-decisions.ts';
+import type { PlayerRuntime } from '../player-runtime.ts';
+import { type DecisionOut, DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
-const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('shadow'), Type.Literal('on')], {
+const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('player')], {
   description:
-    'The scheduler mode in force (`schedulerMode`): always `off` until a scheduler returns.',
+    'The scheduler mode in force (`schedulerMode`): `off`, or `player`, the simple player.',
 });
 
 const DecisionAnswer = Type.Object({
@@ -44,34 +51,93 @@ const ConfirmAnswer = Type.Object({
 });
 
 const CONFIRM_REFUSALS =
-  '404 `printer_not_found`; 409 `nothing_to_confirm`, since no scheduler reserves starts now; 403 ' +
+  '404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 ' +
   '`missing_permission` for `saveCompatibility` without `filaments.map`.';
 
+const LogEntrySchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  at: Type.String({ format: 'date-time' }),
+  scheduler: Type.String({ description: 'The scheduler that decided: `player`.' }),
+  printerId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
+  printerName: Type.String({ description: 'The printer’s name at the time.' }),
+  kind: Type.Union([Type.Literal('start'), Type.Literal('nothing')]),
+  queueId: Type.Union([Type.String(), Type.Null()]),
+  rowId: Type.Union([Type.String(), Type.Null()]),
+  plateId: Type.Union([Type.String(), Type.Null()]),
+  sentence: Type.String(),
+  outcome: Type.Union([
+    Type.Literal('started'),
+    Type.Literal('waiting'),
+    Type.Literal('dropped'),
+    Type.Literal('none'),
+  ]),
+  outcomeReason: Type.Union([Type.String(), Type.Null()]),
+  decision: Type.Union([DecisionSchema, Type.Null()], {
+    description: 'The decision as data, as `decisions` gives it, with what the farm did.',
+  }),
+  input: Type.Unknown({
+    description:
+      'What mattered of the snapshot: the printer, and its location’s visits and presence end.',
+  }),
+});
+
 export interface SchedulerRouteDeps {
-  farm: Pick<FarmRuntime, 'view'>;
+  farm: Pick<FarmRuntime, 'view' | 'views'>;
   /** The farm setting `schedulerMode` in force. */
   mode: () => Promise<SchedulerMode>;
   channels: ChannelRepository;
   accounts: AccountRepository;
+  plates: Pick<PlateRepository, 'version'>;
+  colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
+  decisionLog: Pick<PlayerDecisionRepository, 'list'>;
+  /** The scheduler at work; set once the server built it. */
+  player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'waiting' | 'suggestEach'>;
 }
 
 /**
- * The scheduler's decisions over the API (M3 plan Task 7.5). With the old engine gone nothing
- * decides: the decisions are always empty and no start waits for a confirmation. The routes keep
- * their shape for the bots, the app and the scheduler that comes next (rethink spec 11.5).
+ * The scheduler's decisions over the API (rethink spec 11.5, 12): the last run's decision for every
+ * ready printer, the decision log, and the confirmation of a start that waits for a person.
  */
 export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['scheduler'];
 
-  /** No start waits on any printer now, so a confirmation finds nothing once the printer exists. */
-  async function confirm(printerId: string, reply: FastifyReply) {
-    if (deps.farm.view(printerId) === null) {
+  /**
+   * Confirms the start that waits on the printer (spec 10.4). With `save`, each slot's filament
+   * profile that is linked to no filament is linked to the filament loaded now.
+   */
+  async function confirm(printerId: string, reply: FastifyReply, by: string | null, save: boolean) {
+    const view = deps.farm.view(printerId);
+    if (view === null) {
       return reply.code(404).send(fail('printer_not_found', 'No such printer'));
     }
-    return reply
-      .code(409)
-      .send(fail('nothing_to_confirm', 'Nothing on this printer awaits a start confirmation'));
+    const player = deps.player();
+    const waiting = player
+      .last()
+      ?.decisions.find((one) => one.printerId === printerId && one.outcome === 'waiting');
+    if (player.waiting(printerId) === null || waiting?.kind !== 'start') {
+      return reply
+        .code(409)
+        .send(fail('nothing_to_confirm', 'Nothing on this printer awaits a start confirmation'));
+    }
+    const linked: Array<{ slot: number; filamentProfileId: string; filamentId: string }> = [];
+    const filamentId = view.spool?.filamentId ?? null;
+    if (save && filamentId !== null && waiting.awaitsConfirmation.includes('filament_unmapped')) {
+      const version = await deps.plates.version(waiting.versionId);
+      for (const slot of version?.slots ?? []) {
+        const profile = await deps.colours.getProfile(slot.filamentProfileId);
+        if (profile === null || profile.filamentIds.length > 0) continue;
+        await deps.colours.linkProfile(slot.filamentProfileId, [filamentId]);
+        linked.push({ slot: slot.slot, filamentProfileId: slot.filamentProfileId, filamentId });
+      }
+    }
+    await player.confirm(printerId, by);
+    const last = player.last();
+    const after = last?.decisions.find((one) => one.printerId === printerId);
+    return {
+      decision: after === undefined || last?.input == null ? null : decisionOut(after, last.input),
+      linked,
+    };
   }
 
   api.get(
@@ -81,22 +147,92 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
       schema: {
         tags,
         description:
-          'What the scheduler decided at its last run, one entry per ready printer: a plate to ' +
-          'start (with the plates it passed over and why), a wait with its reason, or a bed ' +
-          'measurement, and in `reservations` the starts it reserved. No scheduler decides now, so ' +
-          'both lists are always empty; the answer keeps its shape for the scheduler that comes ' +
-          'next. The event stream would send `scheduler` when a printer’s decision changes ' +
-          '(docs/api/events.md).',
+          'What the scheduler decided at its last run, one entry per printer it decided for: a plate ' +
+          'to start, with its queue, row, the rule that chose it, the queues passed over and the ' +
+          'candidates that lost, or why the printer starts nothing; with the sentence and what the ' +
+          'farm did. Empty while the switch is off. The event stream sends `scheduler` when a ' +
+          'printer’s decision changes (docs/api/events.md).',
         response: {
           200: Type.Object({
             mode: ModeSchema,
+            at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+              description: 'When the last run decided; null before the first.',
+            }),
             decisions: Type.Array(DecisionSchema),
-            reservations: Type.Array(ReservedStartSchema),
           }),
         },
       },
     },
-    async () => ({ mode: await deps.mode(), decisions: [], reservations: [] }),
+    async () => {
+      const last = deps.player().last();
+      const input = last?.input ?? null;
+      return {
+        mode: await deps.mode(),
+        at: last?.at.toISOString() ?? null,
+        decisions:
+          input === null ? [] : (last?.decisions ?? []).map((one) => decisionOut(one, input)),
+      };
+    },
+  );
+
+  api.get(
+    '/api/scheduler/next',
+    {
+      config: { permission: 'printers.view', kiosk: true },
+      schema: {
+        tags,
+        description:
+          'What the scheduler would start next on each printer in auto (rethink spec 14.4, the ' +
+          'tiles’ “Next”): each printer decided as if it alone were ready now, whatever it does and ' +
+          'whatever the switch says. Nothing starts; `outcome` is `suggested`. A printer that ' +
+          'prints may get another plate when it is cleared, as the queues and the farm change.',
+        response: { 200: Type.Object({ decisions: Type.Array(DecisionSchema) }) },
+      },
+    },
+    async () => {
+      const ids = deps.farm
+        .views()
+        .filter((view) => view.mode === 'auto')
+        .map((view) => view.id);
+      if (ids.length === 0) return { decisions: [] };
+      const { decisions, input } = await deps.player().suggestEach(ids);
+      return { decisions: decisions.map((one) => decisionOut(one, input)) };
+    },
+  );
+
+  api.get(
+    '/api/scheduler/decision-log',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          'The scheduler’s decision log, newest first (rethink spec 12.2): every start, every start ' +
+          'that waits or that the server’s check dropped, and every change of why an idle printer ' +
+          'starts nothing. Kept 30 days. `before` pages back.',
+        querystring: Type.Object({
+          printerId: Type.Optional(Type.String({ format: 'uuid' })),
+          before: Type.Optional(Type.String({ format: 'date-time' })),
+          limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 500, default: 100 })),
+        }),
+        response: { 200: Type.Object({ entries: Type.Array(LogEntrySchema) }) },
+      },
+    },
+    async (request) => {
+      const { printerId, before, limit = 100 } = request.query;
+      const entries = await deps.decisionLog.list({
+        ...(printerId === undefined ? {} : { printerId }),
+        ...(before === undefined ? {} : { before: new Date(before) }),
+        limit,
+      });
+      return {
+        entries: entries.map(({ versionId: _, acted: __, at, reasons, ...entry }) => ({
+          ...entry,
+          at: at.toISOString(),
+          decision: (reasons ?? null) as DecisionOut | null,
+        })),
+      };
+    },
   );
 
   api.post(
@@ -106,10 +242,10 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
       schema: {
         tags,
         description:
-          'Confirms the start the scheduler reserved on the printer and waits for a person: after ' +
-          'a print block that does not start by itself, for a plate with a filament change at a ' +
-          'pause, a spool to change first, or a slot whose filament profile is linked to no ' +
-          'filament. No scheduler reserves starts now, so nothing waits on any printer. ' +
+          'Confirms the start that waits for a person on the printer (rethink spec 10.4): after a ' +
+          'print block that does not start by itself, for a plate with a filament change at a ' +
+          'pause, or a slot whose filament profile is linked to no filament. The scheduler starts ' +
+          'it at once if it still picks the same plate. ' +
           CONFIRM_REFUSALS,
         params: IdParams,
         body: ConfirmBody,
@@ -124,7 +260,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           .code(403)
           .send(fail('missing_permission', 'Saving the compatibility needs filaments.map'));
       }
-      return confirm(request.params.id, reply);
+      return confirm(request.params.id, reply, principal?.userId ?? null, save);
     },
   );
 
@@ -164,7 +300,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           .code(403)
           .send(fail('missing_permission', 'The chat’s user lacks filaments.map'));
       }
-      return confirm(request.params.printerId, reply);
+      return confirm(request.params.printerId, reply, user.userId, save);
     },
   );
 }

@@ -16,13 +16,10 @@ import {
   printerProfile,
   printing,
   printRun,
-  reservedStart,
-  schedulerDecision,
-  schedulerStart,
   TEST_NOW,
 } from '../../test/fixtures.ts';
 import type { PrintRun } from '../printing/queries.ts';
-import type { Decision, ReservedStart } from '../scheduler/queries.ts';
+import type { Decision } from '../scheduler/queries.ts';
 
 const clock = new FakeClock(TEST_NOW);
 const MIN = 60_000;
@@ -149,7 +146,6 @@ function serve(
     settings?: Record<string, unknown>;
     runs?: PrintRun[];
     decisions?: Decision[];
-    reservations?: ReservedStart[];
   } = {},
 ) {
   const farm: Record<string, unknown> = { ...DEFAULT_SETTINGS };
@@ -161,8 +157,7 @@ function serve(
       return { status: 200, body: query.get('open') === 'true' ? (options.runs ?? []) : [] };
     }
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      const reservations = options.reservations ?? [];
-      return { status: 200, body: { mode: 'on', decisions: options.decisions, reservations } };
+      return { status: 200, body: { mode: 'player', at: null, decisions: options.decisions } };
     }
     if (path === '/api/printers') return { status: 200, body: options.printers ?? all };
     if (path === '/api/places') return { status: 200, body: options.places ?? [tower, shelf] };
@@ -307,27 +302,6 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     await waitFor(() =>
       expect(within(table).getByRole('row', { name: /Ginger/ })).toHaveTextContent(
         'Wand handles x4',
-      ),
-    );
-  });
-
-  it('says when a reserved start begins on large cards and in the table, not Idle', async () => {
-    const start = schedulerStart({ powerWaitS: 600 });
-    const decisions = [schedulerDecision({ printerId: ginger.id, start })];
-    const reservations = [reservedStart({ printerId: ginger.id, waitsForPower: true })];
-    const { unmount } = renderFarm(
-      serve({ settings: { displayStyleComputer: 'large' }, decisions, reservations }),
-    );
-    const card = await within(await places()).findByRole('link', { name: 'Ginger' });
-    await waitFor(() => expect(card).toHaveTextContent('Waiting for power · pre-heat at 23:45'));
-    expect(card).not.toHaveTextContent('Idle');
-    unmount();
-
-    renderFarm(serve({ settings: { displayStyleComputer: 'table' }, decisions, reservations }));
-    const table = await within(await places()).findByRole('table');
-    await waitFor(() =>
-      expect(within(table).getByRole('row', { name: /Ginger/ })).toHaveTextContent(
-        'Waiting for power · pre-heat at 23:45',
       ),
     );
   });

@@ -16062,7 +16062,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The first row the printer would take from its queues (scheduler rethink spec 10.2, stage 4): the queue, row, plate and version, when it would end, and the queues passed over with why (`empty`, `no_fit`, `conditions`). `next` is null when nothing fits. 404 `printer_not_found`. */
+        /** @description What the scheduler would start on the printer now (scheduler rethink spec 10.2, 11.2): the same decision the player makes for a ready printer, asked for this one as if it were ready, whatever the switch says. Its `start` names the queue, row, plate and version, when it ends and why; `nothing` says why nothing fits. `outcome` is `suggested`. 404 `printer_not_found`. */
         get: {
             parameters: {
                 query?: never;
@@ -16081,24 +16081,122 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            next: {
-                                /** Format: uuid */
-                                queueId: string;
-                                /** Format: uuid */
-                                rowId: string;
-                                /** Format: uuid */
-                                plateId: string;
-                                /** Format: uuid */
-                                versionId: string;
-                                group: number;
-                                /** Format: date-time */
-                                endsAt: string;
+                            /** @description Null when the printer walks no queue of a location the farm knows. */
+                            decision: {
+                                /** @description An id; uuids on a running farm. */
+                                printerId: string;
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
+                                /** @description For `start`; null otherwise. */
+                                start: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
+                                    /** Format: date-time */
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** Format: date-time */
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                    }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
+                                    measurementFirst: {
+                                        /** Format: date-time */
+                                        endsAt: string;
+                                        forced: boolean;
+                                    } | null;
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    loadedSpool: {
+                                        spoolId: string | null;
+                                        filamentId: string | null;
+                                        material: string;
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                        colour: string;
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
+                                        colourName: string | null;
+                                    } | null;
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
+                                        /** Format: date-time */
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
+                                    } | null;
+                                } | null;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
-                            passedOver: {
-                                /** Format: uuid */
-                                queueId: string;
-                                why: "empty" | "no_fit" | "conditions";
-                            }[];
                             /** @description When today’s presence at the printer’s location ends; null for none. */
                             presenceEnd: string | null;
                         };
@@ -27354,7 +27452,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -27971,7 +28069,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -28465,7 +28563,7 @@ export interface paths {
                          * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                          * @enum {string|null}
                          */
-                        schedulerMode?: "off" | null;
+                        schedulerMode?: "off" | "player" | null;
                         /**
                          * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                          * @enum {string|null}
@@ -28899,7 +28997,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -29516,7 +29614,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -30153,7 +30251,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -30770,7 +30868,7 @@ export interface paths {
                                  * @description Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.
                                  * @enum {string}
                                  */
-                                schedulerMode: "off";
+                                schedulerMode: "off" | "player";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -31048,7 +31146,7 @@ export interface paths {
                              * @description The scheduler mode: `off` alone until a scheduler returns.
                              * @enum {string}
                              */
-                            mode: "off";
+                            mode: "off" | "player";
                             /** @description When the mode last changed; `null` before the first recorded change. */
                             changedAt: string | null;
                             /** @description The username of whoever changed it last; `null` before the first. */
@@ -31073,7 +31171,7 @@ export interface paths {
                          * @description The scheduler mode: `off` alone until a scheduler returns.
                          * @enum {string}
                          */
-                        mode: "off";
+                        mode: "off" | "player";
                     };
                 };
             };
@@ -31089,7 +31187,7 @@ export interface paths {
                              * @description The scheduler mode: `off` alone until a scheduler returns.
                              * @enum {string}
                              */
-                            mode: "off";
+                            mode: "off" | "player";
                             /** @description When the mode last changed; `null` before the first recorded change. */
                             changedAt: string | null;
                             /** @description The username of whoever changed it last; `null` before the first. */
@@ -31154,12 +31252,12 @@ export interface paths {
                                  * @description A mode a change recorded: `off`, or the old engine’s `shadow` (decided without acting) and `on` (started prints), which only changes made before it went hold.
                                  * @enum {string}
                                  */
-                                from: "off" | "shadow" | "on";
+                                from: "off" | "player" | "shadow" | "on";
                                 /**
                                  * @description A mode a change recorded: `off`, or the old engine’s `shadow` (decided without acting) and `on` (started prints), which only changes made before it went hold.
                                  * @enum {string}
                                  */
-                                to: "off" | "shadow" | "on";
+                                to: "off" | "player" | "shadow" | "on";
                                 /** Format: date-time */
                                 at: string;
                                 /** @description The username of whoever changed it, at the time. */
@@ -42250,234 +42348,121 @@ export interface paths {
                                  */
                                 uploadId?: string;
                             })[];
-                            /** @description What the scheduler decided next for the cleared printers. No scheduler decides now, so it is always empty. */
+                            /** @description What the scheduler decided next for the cleared printers, once they were cleared: empty while the switch is off. */
                             decisions: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
-                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
-                                likely: boolean;
-                                /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
-                                mode: "shadow" | "on";
-                                kind: "start" | "wait" | "measure";
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
-                                    plate: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        versionId: string | null;
-                                        /** @description The lead order: the one that ranks the plate. */
-                                        orderId: string;
-                                        /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                        allocation: {
-                                            /** @description An id; uuids on a running farm. */
-                                            orderId: string;
-                                            /** @description How many of each part, by part id, go to the order. */
-                                            parts: {
-                                                [key: string]: number;
-                                            };
-                                        }[];
-                                        queuePriority: number;
-                                        orderPriority: number;
-                                        /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                        deadlineAtRisk: boolean;
-                                        hassle: "calm" | "normal" | "hassle";
-                                        /**
-                                         * Format: date-time
-                                         * @description When pre-heat would begin.
-                                         */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        printAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        /** @description When a person would clear it; null after the last known visit window. */
-                                        clearAt: string | null;
-                                        /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                        idleS: number;
-                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                        addedVisits: number;
-                                        /** @description When the spool would run out mid-print, or null. */
-                                        runoutAt: string | null;
-                                        /** @description The spool is changed before the start. */
-                                        spoolFirst: boolean;
-                                        /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                        confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                        /** @description Filament the plate takes, all slots together. */
-                                        grams: number;
-                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                        thumbnailUrl: string | null;
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
-                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
-                                    farmPlan: {
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
+                                    /** Format: date-time */
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description Visits the farm’s plates add until `until` under the plan. */
-                                        visits: number;
-                                        /** @description The same count with every printer on its own pick. */
-                                        visitsBefore: number;
-                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
-                                        savedS: number;
-                                        /** Format: date-time */
-                                        until: string;
-                                    } | null;
-                                    /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
-                                    awaitsConfirmation: boolean;
-                                    confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                    /** @description The confirmation the reserved start got, or null. */
-                                    confirmation: {
-                                        /** Format: date-time */
-                                        confirmedAt: string;
-                                        /** @description The username; null for a confirmation given at the printer. */
-                                        confirmedBy: string | null;
-                                    } | null;
-                                    /** @description A confirmation froze the plate: a better one shows as `passedOver` but does not replace it. */
-                                    frozen: boolean;
-                                    /** @description The reserved plate this decision replaced, or null. */
-                                    replaces: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                    } | null;
-                                    /** @description Seconds the start waits for a power slot. */
-                                    powerWaitS: number;
-                                    /** @description How much idle time a lower-priority plate must save to go first. */
-                                    thresholdS: number;
-                                    /** @description The plate likely to follow on the printer; not a commitment. */
-                                    followUp: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                        /** Format: date-time */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        clearAt: string | null;
-                                        idleS: number;
-                                    } | null;
-                                    /** @description The plates the chosen one won against, and why (scheduler spec 11.1). */
-                                    passedOver: {
-                                        plate: {
-                                            /** @description An id; uuids on a running farm. */
-                                            plateId: string;
-                                            plateName: string | null;
-                                            versionId: string | null;
-                                            /** @description The lead order: the one that ranks the plate. */
-                                            orderId: string;
-                                            /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                            allocation: {
-                                                /** @description An id; uuids on a running farm. */
-                                                orderId: string;
-                                                /** @description How many of each part, by part id, go to the order. */
-                                                parts: {
-                                                    [key: string]: number;
-                                                };
-                                            }[];
-                                            queuePriority: number;
-                                            orderPriority: number;
-                                            /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                            deadlineAtRisk: boolean;
-                                            hassle: "calm" | "normal" | "hassle";
-                                            /**
-                                             * Format: date-time
-                                             * @description When pre-heat would begin.
-                                             */
-                                            heatAt: string;
-                                            /** Format: date-time */
-                                            printAt: string;
-                                            /** Format: date-time */
-                                            endsAt: string;
-                                            /** @description When a person would clear it; null after the last known visit window. */
-                                            clearAt: string | null;
-                                            /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                            idleS: number;
-                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                            addedVisits: number;
-                                            /** @description When the spool would run out mid-print, or null. */
-                                            runoutAt: string | null;
-                                            /** @description The spool is changed before the start. */
-                                            spoolFirst: boolean;
-                                            /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                            confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                            /** @description Filament the plate takes, all slots together. */
-                                            grams: number;
-                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                            thumbnailUrl: string | null;
-                                        };
-                                        reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
-                                        /** @description Idle time the chosen plate saves against this one. */
-                                        savedS: number;
+                                        id: string;
+                                        name: string;
                                     }[];
-                                    /** @description The next blocked stretch that limited the choice, or null. */
-                                    stretch: {
-                                        /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
-                                    } | null;
-                                    /** @description Plates left out because they would print too far into `stretch`. */
-                                    skipped: {
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
                                         /** @description An id; uuids on a running farm. */
                                         plateId: string;
                                         plateName: string | null;
                                         /** Format: date-time */
-                                        endsAt: string;
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
                                     }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
-                                        at: string;
-                                        /** Format: date-time */
                                         endsAt: string;
+                                        forced: boolean;
                                     } | null;
-                                    /** @description For `filament_unmapped`: the plate’s slots whose filament profile is linked to no filament. */
-                                    unmappedSlots: {
-                                        slot: number;
-                                        /** @description An id; uuids on a running farm. */
-                                        filamentProfileId: string;
-                                        filamentProfileName: string;
-                                    }[];
-                                    /** @description The spool on the printer when the engine decided; null when none is known. */
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
                                         /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
-                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
                                     } | null;
-                                } | null;
-                                /** @description For `wait`; null otherwise. */
-                                wait: {
-                                    /** @description Why the printer gets no plate, one reason: such as `no_demand`, `print_block`, `cancelled_by_person` or `over_power_capacity`. */
-                                    reason: string;
-                                    /** @description Free text, such as a guard’s veto. */
-                                    text: string | null;
-                                    stretch: {
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
                                         /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
                                     } | null;
                                 } | null;
-                                /** @description For `measure`; null otherwise. */
-                                measure: {
-                                    reason: "nothing_to_print" | "forced";
-                                    /** Format: date-time */
-                                    at: string;
-                                    /** Format: date-time */
-                                    endsAt: string;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
                                 } | null;
-                                /** @description The engine’s explanation, one line each, in English (scheduler spec 11.2). Clients build their own text from the fields. */
-                                explanation: string[];
                             }[];
                         };
                     };
@@ -49250,7 +49235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the scheduler decided at its last run, one entry per ready printer: a plate to start (with the plates it passed over and why), a wait with its reason, or a bed measurement, and in `reservations` the starts it reserved. No scheduler decides now, so both lists are always empty; the answer keeps its shape for the scheduler that comes next. The event stream would send `scheduler` when a printer’s decision changes (docs/api/events.md). */
+        /** @description What the scheduler decided at its last run, one entry per printer it decided for: a plate to start, with its queue, row, the rule that chose it, the queues passed over and the candidates that lost, or why the printer starts nothing; with the sentence and what the farm did. Empty while the switch is off. The event stream sends `scheduler` when a printer’s decision changes (docs/api/events.md). */
         get: {
             parameters: {
                 query?: never;
@@ -49267,264 +49252,453 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description The scheduler mode in force (`schedulerMode`): always `off` until a scheduler returns. */
-                            mode: "off" | "shadow" | "on";
+                            /** @description The scheduler mode in force (`schedulerMode`): `off`, or `player`, the simple player. */
+                            mode: "off" | "player";
+                            /** @description When the last run decided; null before the first. */
+                            at: string | null;
                             decisions: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
-                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
-                                likely: boolean;
-                                /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
-                                mode: "shadow" | "on";
-                                kind: "start" | "wait" | "measure";
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
-                                    plate: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        versionId: string | null;
-                                        /** @description The lead order: the one that ranks the plate. */
-                                        orderId: string;
-                                        /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                        allocation: {
-                                            /** @description An id; uuids on a running farm. */
-                                            orderId: string;
-                                            /** @description How many of each part, by part id, go to the order. */
-                                            parts: {
-                                                [key: string]: number;
-                                            };
-                                        }[];
-                                        queuePriority: number;
-                                        orderPriority: number;
-                                        /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                        deadlineAtRisk: boolean;
-                                        hassle: "calm" | "normal" | "hassle";
-                                        /**
-                                         * Format: date-time
-                                         * @description When pre-heat would begin.
-                                         */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        printAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        /** @description When a person would clear it; null after the last known visit window. */
-                                        clearAt: string | null;
-                                        /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                        idleS: number;
-                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                        addedVisits: number;
-                                        /** @description When the spool would run out mid-print, or null. */
-                                        runoutAt: string | null;
-                                        /** @description The spool is changed before the start. */
-                                        spoolFirst: boolean;
-                                        /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                        confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                        /** @description Filament the plate takes, all slots together. */
-                                        grams: number;
-                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                        thumbnailUrl: string | null;
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
-                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
-                                    farmPlan: {
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
+                                    /** Format: date-time */
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description Visits the farm’s plates add until `until` under the plan. */
-                                        visits: number;
-                                        /** @description The same count with every printer on its own pick. */
-                                        visitsBefore: number;
-                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
-                                        savedS: number;
-                                        /** Format: date-time */
-                                        until: string;
-                                    } | null;
-                                    /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
-                                    awaitsConfirmation: boolean;
-                                    confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                    /** @description The confirmation the reserved start got, or null. */
-                                    confirmation: {
-                                        /** Format: date-time */
-                                        confirmedAt: string;
-                                        /** @description The username; null for a confirmation given at the printer. */
-                                        confirmedBy: string | null;
-                                    } | null;
-                                    /** @description A confirmation froze the plate: a better one shows as `passedOver` but does not replace it. */
-                                    frozen: boolean;
-                                    /** @description The reserved plate this decision replaced, or null. */
-                                    replaces: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                    } | null;
-                                    /** @description Seconds the start waits for a power slot. */
-                                    powerWaitS: number;
-                                    /** @description How much idle time a lower-priority plate must save to go first. */
-                                    thresholdS: number;
-                                    /** @description The plate likely to follow on the printer; not a commitment. */
-                                    followUp: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                        /** Format: date-time */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        clearAt: string | null;
-                                        idleS: number;
-                                    } | null;
-                                    /** @description The plates the chosen one won against, and why (scheduler spec 11.1). */
-                                    passedOver: {
-                                        plate: {
-                                            /** @description An id; uuids on a running farm. */
-                                            plateId: string;
-                                            plateName: string | null;
-                                            versionId: string | null;
-                                            /** @description The lead order: the one that ranks the plate. */
-                                            orderId: string;
-                                            /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                            allocation: {
-                                                /** @description An id; uuids on a running farm. */
-                                                orderId: string;
-                                                /** @description How many of each part, by part id, go to the order. */
-                                                parts: {
-                                                    [key: string]: number;
-                                                };
-                                            }[];
-                                            queuePriority: number;
-                                            orderPriority: number;
-                                            /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                            deadlineAtRisk: boolean;
-                                            hassle: "calm" | "normal" | "hassle";
-                                            /**
-                                             * Format: date-time
-                                             * @description When pre-heat would begin.
-                                             */
-                                            heatAt: string;
-                                            /** Format: date-time */
-                                            printAt: string;
-                                            /** Format: date-time */
-                                            endsAt: string;
-                                            /** @description When a person would clear it; null after the last known visit window. */
-                                            clearAt: string | null;
-                                            /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                            idleS: number;
-                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                            addedVisits: number;
-                                            /** @description When the spool would run out mid-print, or null. */
-                                            runoutAt: string | null;
-                                            /** @description The spool is changed before the start. */
-                                            spoolFirst: boolean;
-                                            /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                            confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                            /** @description Filament the plate takes, all slots together. */
-                                            grams: number;
-                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                            thumbnailUrl: string | null;
-                                        };
-                                        reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
-                                        /** @description Idle time the chosen plate saves against this one. */
-                                        savedS: number;
+                                        id: string;
+                                        name: string;
                                     }[];
-                                    /** @description The next blocked stretch that limited the choice, or null. */
-                                    stretch: {
-                                        /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
-                                    } | null;
-                                    /** @description Plates left out because they would print too far into `stretch`. */
-                                    skipped: {
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
                                         /** @description An id; uuids on a running farm. */
                                         plateId: string;
                                         plateName: string | null;
                                         /** Format: date-time */
-                                        endsAt: string;
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
                                     }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
-                                        at: string;
-                                        /** Format: date-time */
                                         endsAt: string;
+                                        forced: boolean;
                                     } | null;
-                                    /** @description For `filament_unmapped`: the plate’s slots whose filament profile is linked to no filament. */
-                                    unmappedSlots: {
-                                        slot: number;
-                                        /** @description An id; uuids on a running farm. */
-                                        filamentProfileId: string;
-                                        filamentProfileName: string;
-                                    }[];
-                                    /** @description The spool on the printer when the engine decided; null when none is known. */
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
                                         /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
-                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
                                     } | null;
-                                } | null;
-                                /** @description For `wait`; null otherwise. */
-                                wait: {
-                                    /** @description Why the printer gets no plate, one reason: such as `no_demand`, `print_block`, `cancelled_by_person` or `over_power_capacity`. */
-                                    reason: string;
-                                    /** @description Free text, such as a guard’s veto. */
-                                    text: string | null;
-                                    stretch: {
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
                                         /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
                                     } | null;
                                 } | null;
-                                /** @description For `measure`; null otherwise. */
-                                measure: {
-                                    reason: "nothing_to_print" | "forced";
-                                    /** Format: date-time */
-                                    at: string;
-                                    /** Format: date-time */
-                                    endsAt: string;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
                                 } | null;
-                                /** @description The engine’s explanation, one line each, in English (scheduler spec 11.2). Clients build their own text from the fields. */
-                                explanation: string[];
                             }[];
-                            reservations: {
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduler/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the scheduler would start next on each printer in auto (rethink spec 14.4, the tiles’ “Next”): each printer decided as if it alone were ready now, whatever it does and whatever the switch says. Nothing starts; `outcome` is `suggested`. A printer that prints may get another plate when it is cleared, as the queues and the farm change. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            decisions: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
-                                /** @description An id; uuids on a running farm. */
-                                plateId: string;
-                                plateName: string | null;
-                                /**
-                                 * Format: date-time
-                                 * @description When pre-heat begins; for a start that waits for power, when the slot frees up.
-                                 */
-                                heatAt: string;
-                                /** Format: date-time */
-                                printAt: string;
-                                /** Format: date-time */
-                                endsAt: string;
-                                /** @description The pre-heat waits for a power slot, so `heatAt` is later than it could be. */
-                                waitsForPower: boolean;
-                                /** @description The start waits for a person to confirm it while `confirmation` is null. */
-                                awaitsConfirmation: boolean;
-                                /** @description The confirmation the start got, or null. */
-                                confirmation: {
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
+                                /** @description For `start`; null otherwise. */
+                                start: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
                                     /** Format: date-time */
-                                    confirmedAt: string;
-                                    /** @description The username; null for a confirmation given at the printer. */
-                                    confirmedBy: string | null;
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** Format: date-time */
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                    }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
+                                    measurementFirst: {
+                                        /** Format: date-time */
+                                        endsAt: string;
+                                        forced: boolean;
+                                    } | null;
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    loadedSpool: {
+                                        spoolId: string | null;
+                                        filamentId: string | null;
+                                        material: string;
+                                        /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                        colour: string;
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
+                                        colourName: string | null;
+                                    } | null;
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
+                                        /** Format: date-time */
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
+                                    } | null;
                                 } | null;
-                                /** @description When the printer took the pre-heat command; null before. */
-                                preheatSentAt: string | null;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduler/decision-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The scheduler’s decision log, newest first (rethink spec 12.2): every start, every start that waits or that the server’s check dropped, and every change of why an idle printer starts nothing. Kept 30 days. `before` pages back. */
+        get: {
+            parameters: {
+                query?: {
+                    printerId?: string;
+                    before?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                at: string;
+                                /** @description The scheduler that decided: `player`. */
+                                scheduler: string;
+                                printerId: string | null;
+                                /** @description The printer’s name at the time. */
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                queueId: string | null;
+                                rowId: string | null;
+                                plateId: string | null;
+                                sentence: string;
+                                outcome: "started" | "waiting" | "dropped" | "none";
+                                outcomeReason: string | null;
+                                /** @description The decision as data, as `decisions` gives it, with what the farm did. */
+                                decision: {
+                                    /** @description An id; uuids on a running farm. */
+                                    printerId: string;
+                                    printerName: string;
+                                    kind: "start" | "nothing";
+                                    /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                    sentence: string;
+                                    /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                    outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                    outcomeReason: string | null;
+                                    passedOver: {
+                                        /** @description A queue as a decision names it. */
+                                        queue: {
+                                            /** @description An id; uuids on a running farm. */
+                                            id: string;
+                                            /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                            name: string | null;
+                                            preset: "manual" | "day" | "night" | "rest" | null;
+                                        };
+                                        /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                        why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    }[];
+                                    /** @description For `start`; null otherwise. */
+                                    start: {
+                                        /** @description A queue as a decision names it. */
+                                        queue: {
+                                            /** @description An id; uuids on a running farm. */
+                                            id: string;
+                                            /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                            name: string | null;
+                                            preset: "manual" | "day" | "night" | "rest" | null;
+                                        };
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
+                                        orderId: string | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        plateId: string;
+                                        plateName: string | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        versionId: string;
+                                        group: number;
+                                        /** Format: date-time */
+                                        heatAt: string;
+                                        /** Format: date-time */
+                                        printAt: string;
+                                        /** Format: date-time */
+                                        endsAt: string;
+                                        /**
+                                         * Format: date-time
+                                         * @description When a visit can take the plate: its end plus cooling.
+                                         */
+                                        readyAt: string;
+                                        /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                        rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                        /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                        visitAt: string | null;
+                                        /** @description Printers whose plates end in the same visit. */
+                                        withPrinters: {
+                                            /** @description An id; uuids on a running farm. */
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The candidates of the same group that lost, and why. */
+                                        others: {
+                                            /** @description An id; uuids on a running farm. */
+                                            rowId: string;
+                                            /** @description An id; uuids on a running farm. */
+                                            plateId: string;
+                                            plateName: string | null;
+                                            /** Format: date-time */
+                                            readyAt: string;
+                                            why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        }[];
+                                        /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
+                                        measurementFirst: {
+                                            /** Format: date-time */
+                                            endsAt: string;
+                                            forced: boolean;
+                                        } | null;
+                                        /** @description Why the start waits for a person; empty when it starts by itself. */
+                                        awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                        /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                        loadedSpool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                        } | null;
+                                        /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                        unmappedSlots: {
+                                            slot: number;
+                                            /** @description An id; uuids on a running farm. */
+                                            filamentProfileId: string;
+                                            filamentProfileName: string;
+                                        }[];
+                                        /** @description The confirmation the start got, or null. */
+                                        confirmation: {
+                                            /** Format: date-time */
+                                            confirmedAt: string;
+                                            /** @description The user id; null for a confirmation given at the printer. */
+                                            confirmedBy: string | null;
+                                        } | null;
+                                    } | null;
+                                    /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                    nothing: {
+                                        why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                        spool: {
+                                            material: string;
+                                            colour: string | null;
+                                        } | null;
+                                    } | null;
+                                } | null;
+                                /** @description What mattered of the snapshot: the printer, and its location’s visits and presence end. */
+                                input: unknown;
                             }[];
                         };
                     };
@@ -49548,7 +49722,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Confirms the start the scheduler reserved on the printer and waits for a person: after a print block that does not start by itself, for a plate with a filament change at a pause, a spool to change first, or a slot whose filament profile is linked to no filament. No scheduler reserves starts now, so nothing waits on any printer. 404 `printer_not_found`; 409 `nothing_to_confirm`, since no scheduler reserves starts now; 403 `missing_permission` for `saveCompatibility` without `filaments.map`. */
+        /** @description Confirms the start that waits for a person on the printer (rethink spec 10.4): after a print block that does not start by itself, for a plate with a filament change at a pause, or a slot whose filament profile is linked to no filament. The scheduler starts it at once if it still picks the same plate. 404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 `missing_permission` for `saveCompatibility` without `filaments.map`. */
         post: {
             parameters: {
                 query?: never;
@@ -49578,230 +49752,117 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
-                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
-                                likely: boolean;
-                                /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
-                                mode: "shadow" | "on";
-                                kind: "start" | "wait" | "measure";
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
-                                    plate: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        versionId: string | null;
-                                        /** @description The lead order: the one that ranks the plate. */
-                                        orderId: string;
-                                        /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                        allocation: {
-                                            /** @description An id; uuids on a running farm. */
-                                            orderId: string;
-                                            /** @description How many of each part, by part id, go to the order. */
-                                            parts: {
-                                                [key: string]: number;
-                                            };
-                                        }[];
-                                        queuePriority: number;
-                                        orderPriority: number;
-                                        /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                        deadlineAtRisk: boolean;
-                                        hassle: "calm" | "normal" | "hassle";
-                                        /**
-                                         * Format: date-time
-                                         * @description When pre-heat would begin.
-                                         */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        printAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        /** @description When a person would clear it; null after the last known visit window. */
-                                        clearAt: string | null;
-                                        /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                        idleS: number;
-                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                        addedVisits: number;
-                                        /** @description When the spool would run out mid-print, or null. */
-                                        runoutAt: string | null;
-                                        /** @description The spool is changed before the start. */
-                                        spoolFirst: boolean;
-                                        /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                        confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                        /** @description Filament the plate takes, all slots together. */
-                                        grams: number;
-                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                        thumbnailUrl: string | null;
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
-                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
-                                    farmPlan: {
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
+                                    /** Format: date-time */
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description Visits the farm’s plates add until `until` under the plan. */
-                                        visits: number;
-                                        /** @description The same count with every printer on its own pick. */
-                                        visitsBefore: number;
-                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
-                                        savedS: number;
-                                        /** Format: date-time */
-                                        until: string;
-                                    } | null;
-                                    /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
-                                    awaitsConfirmation: boolean;
-                                    confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                    /** @description The confirmation the reserved start got, or null. */
-                                    confirmation: {
-                                        /** Format: date-time */
-                                        confirmedAt: string;
-                                        /** @description The username; null for a confirmation given at the printer. */
-                                        confirmedBy: string | null;
-                                    } | null;
-                                    /** @description A confirmation froze the plate: a better one shows as `passedOver` but does not replace it. */
-                                    frozen: boolean;
-                                    /** @description The reserved plate this decision replaced, or null. */
-                                    replaces: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                    } | null;
-                                    /** @description Seconds the start waits for a power slot. */
-                                    powerWaitS: number;
-                                    /** @description How much idle time a lower-priority plate must save to go first. */
-                                    thresholdS: number;
-                                    /** @description The plate likely to follow on the printer; not a commitment. */
-                                    followUp: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                        /** Format: date-time */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        clearAt: string | null;
-                                        idleS: number;
-                                    } | null;
-                                    /** @description The plates the chosen one won against, and why (scheduler spec 11.1). */
-                                    passedOver: {
-                                        plate: {
-                                            /** @description An id; uuids on a running farm. */
-                                            plateId: string;
-                                            plateName: string | null;
-                                            versionId: string | null;
-                                            /** @description The lead order: the one that ranks the plate. */
-                                            orderId: string;
-                                            /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                            allocation: {
-                                                /** @description An id; uuids on a running farm. */
-                                                orderId: string;
-                                                /** @description How many of each part, by part id, go to the order. */
-                                                parts: {
-                                                    [key: string]: number;
-                                                };
-                                            }[];
-                                            queuePriority: number;
-                                            orderPriority: number;
-                                            /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                            deadlineAtRisk: boolean;
-                                            hassle: "calm" | "normal" | "hassle";
-                                            /**
-                                             * Format: date-time
-                                             * @description When pre-heat would begin.
-                                             */
-                                            heatAt: string;
-                                            /** Format: date-time */
-                                            printAt: string;
-                                            /** Format: date-time */
-                                            endsAt: string;
-                                            /** @description When a person would clear it; null after the last known visit window. */
-                                            clearAt: string | null;
-                                            /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                            idleS: number;
-                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                            addedVisits: number;
-                                            /** @description When the spool would run out mid-print, or null. */
-                                            runoutAt: string | null;
-                                            /** @description The spool is changed before the start. */
-                                            spoolFirst: boolean;
-                                            /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                            confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                            /** @description Filament the plate takes, all slots together. */
-                                            grams: number;
-                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                            thumbnailUrl: string | null;
-                                        };
-                                        reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
-                                        /** @description Idle time the chosen plate saves against this one. */
-                                        savedS: number;
+                                        id: string;
+                                        name: string;
                                     }[];
-                                    /** @description The next blocked stretch that limited the choice, or null. */
-                                    stretch: {
-                                        /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
-                                    } | null;
-                                    /** @description Plates left out because they would print too far into `stretch`. */
-                                    skipped: {
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
                                         /** @description An id; uuids on a running farm. */
                                         plateId: string;
                                         plateName: string | null;
                                         /** Format: date-time */
-                                        endsAt: string;
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
                                     }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
-                                        at: string;
-                                        /** Format: date-time */
                                         endsAt: string;
+                                        forced: boolean;
                                     } | null;
-                                    /** @description For `filament_unmapped`: the plate’s slots whose filament profile is linked to no filament. */
-                                    unmappedSlots: {
-                                        slot: number;
-                                        /** @description An id; uuids on a running farm. */
-                                        filamentProfileId: string;
-                                        filamentProfileName: string;
-                                    }[];
-                                    /** @description The spool on the printer when the engine decided; null when none is known. */
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
                                         /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
-                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
                                     } | null;
-                                } | null;
-                                /** @description For `wait`; null otherwise. */
-                                wait: {
-                                    /** @description Why the printer gets no plate, one reason: such as `no_demand`, `print_block`, `cancelled_by_person` or `over_power_capacity`. */
-                                    reason: string;
-                                    /** @description Free text, such as a guard’s veto. */
-                                    text: string | null;
-                                    stretch: {
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
                                         /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
                                     } | null;
                                 } | null;
-                                /** @description For `measure`; null otherwise. */
-                                measure: {
-                                    reason: "nothing_to_print" | "forced";
-                                    /** Format: date-time */
-                                    at: string;
-                                    /** Format: date-time */
-                                    endsAt: string;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
                                 } | null;
-                                /** @description The engine’s explanation, one line each, in English (scheduler spec 11.2). Clients build their own text from the fields. */
-                                explanation: string[];
                             } | null;
                             /** @description The links `saveCompatibility` made; empty without it. */
                             linked: {
@@ -49880,7 +49941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A channel extension confirms a reserved start for a linked private chat: the chat’s user does what `POST /api/printers/{id}/start-confirmation` does, with their own permissions (`printers.operate`, and `filaments.map` for `saveCompatibility`). 404 `link_not_found` for a chat that is not a linked private chat (a group is not one person). 404 `printer_not_found`; 409 `nothing_to_confirm`, since no scheduler reserves starts now; 403 `missing_permission` for `saveCompatibility` without `filaments.map`. */
+        /** @description A channel extension confirms a reserved start for a linked private chat: the chat’s user does what `POST /api/printers/{id}/start-confirmation` does, with their own permissions (`printers.operate`, and `filaments.map` for `saveCompatibility`). 404 `link_not_found` for a chat that is not a linked private chat (a group is not one person). 404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 `missing_permission` for `saveCompatibility` without `filaments.map`. */
         post: {
             parameters: {
                 query?: {
@@ -49915,230 +49976,117 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
-                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
-                                likely: boolean;
-                                /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
-                                mode: "shadow" | "on";
-                                kind: "start" | "wait" | "measure";
+                                printerName: string;
+                                kind: "start" | "nothing";
+                                /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
+                                sentence: string;
+                                /** @description `started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
+                                outcomeReason: string | null;
+                                passedOver: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
+                                        /** @description An id; uuids on a running farm. */
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
+                                    };
+                                    /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. */
+                                    why: "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
-                                    plate: {
+                                    /** @description A queue as a decision names it. */
+                                    queue: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        versionId: string | null;
-                                        /** @description The lead order: the one that ranks the plate. */
-                                        orderId: string;
-                                        /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                        allocation: {
-                                            /** @description An id; uuids on a running farm. */
-                                            orderId: string;
-                                            /** @description How many of each part, by part id, go to the order. */
-                                            parts: {
-                                                [key: string]: number;
-                                            };
-                                        }[];
-                                        queuePriority: number;
-                                        orderPriority: number;
-                                        /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                        deadlineAtRisk: boolean;
-                                        hassle: "calm" | "normal" | "hassle";
-                                        /**
-                                         * Format: date-time
-                                         * @description When pre-heat would begin.
-                                         */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        printAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        /** @description When a person would clear it; null after the last known visit window. */
-                                        clearAt: string | null;
-                                        /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                        idleS: number;
-                                        /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                        addedVisits: number;
-                                        /** @description When the spool would run out mid-print, or null. */
-                                        runoutAt: string | null;
-                                        /** @description The spool is changed before the start. */
-                                        spoolFirst: boolean;
-                                        /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                        confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                        /** @description Filament the plate takes, all slots together. */
-                                        grams: number;
-                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                        thumbnailUrl: string | null;
+                                        id: string;
+                                        /** @description The name a person gave; null shows the preset’s name in the reader’s language. */
+                                        name: string | null;
+                                        preset: "manual" | "day" | "night" | "rest" | null;
                                     };
-                                    /** @description Why the plate won (scheduler spec 11.1, 18.4). */
-                                    rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen" | "farm_plan";
-                                    /** @description Set when the farm plan step chose this plate over `plateId`, the printer’s own pick (scheduler spec 18.4); else null. */
-                                    farmPlan: {
+                                    /** @description An id; uuids on a running farm. */
+                                    rowId: string;
+                                    orderId: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    plateId: string;
+                                    plateName: string | null;
+                                    /** @description An id; uuids on a running farm. */
+                                    versionId: string;
+                                    group: number;
+                                    /** Format: date-time */
+                                    heatAt: string;
+                                    /** Format: date-time */
+                                    printAt: string;
+                                    /** Format: date-time */
+                                    endsAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a visit can take the plate: its end plus cooling.
+                                     */
+                                    readyAt: string;
+                                    /** @description What chose the variant (spec 7.3): it lands in a planned visit, it ends together with other printers ready at the same moment, it ends nearest a planned visit, or the order of rows and variants. */
+                                    rule: "planned_visit" | "common_end" | "nearest_visit" | "order";
+                                    /** @description The visit it lands in or is nearest to; null when none is planned. */
+                                    visitAt: string | null;
+                                    /** @description Printers whose plates end in the same visit. */
+                                    withPrinters: {
                                         /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description Visits the farm’s plates add until `until` under the plan. */
-                                        visits: number;
-                                        /** @description The same count with every printer on its own pick. */
-                                        visitsBefore: number;
-                                        /** @description What the plan saves against the printers’ own picks: idle time plus the price of visits, in seconds. */
-                                        savedS: number;
-                                        /** Format: date-time */
-                                        until: string;
-                                    } | null;
-                                    /** @description The engine wants a person to confirm the start. It waits for one while `confirmation` is null. */
-                                    awaitsConfirmation: boolean;
-                                    confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                    /** @description The confirmation the reserved start got, or null. */
-                                    confirmation: {
-                                        /** Format: date-time */
-                                        confirmedAt: string;
-                                        /** @description The username; null for a confirmation given at the printer. */
-                                        confirmedBy: string | null;
-                                    } | null;
-                                    /** @description A confirmation froze the plate: a better one shows as `passedOver` but does not replace it. */
-                                    frozen: boolean;
-                                    /** @description The reserved plate this decision replaced, or null. */
-                                    replaces: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                    } | null;
-                                    /** @description Seconds the start waits for a power slot. */
-                                    powerWaitS: number;
-                                    /** @description How much idle time a lower-priority plate must save to go first. */
-                                    thresholdS: number;
-                                    /** @description The plate likely to follow on the printer; not a commitment. */
-                                    followUp: {
-                                        /** @description An id; uuids on a running farm. */
-                                        plateId: string;
-                                        plateName: string | null;
-                                        /** @description An id; uuids on a running farm. */
-                                        orderId: string;
-                                        /** Format: date-time */
-                                        heatAt: string;
-                                        /** Format: date-time */
-                                        endsAt: string;
-                                        clearAt: string | null;
-                                        idleS: number;
-                                    } | null;
-                                    /** @description The plates the chosen one won against, and why (scheduler spec 11.1). */
-                                    passedOver: {
-                                        plate: {
-                                            /** @description An id; uuids on a running farm. */
-                                            plateId: string;
-                                            plateName: string | null;
-                                            versionId: string | null;
-                                            /** @description The lead order: the one that ranks the plate. */
-                                            orderId: string;
-                                            /** @description Who gets the plate’s parts, lead order first (scheduler spec 9.5). */
-                                            allocation: {
-                                                /** @description An id; uuids on a running farm. */
-                                                orderId: string;
-                                                /** @description How many of each part, by part id, go to the order. */
-                                                parts: {
-                                                    [key: string]: number;
-                                                };
-                                            }[];
-                                            queuePriority: number;
-                                            orderPriority: number;
-                                            /** @description The lead order’s forecast misses its deadline, so it ranks above any priority. */
-                                            deadlineAtRisk: boolean;
-                                            hassle: "calm" | "normal" | "hassle";
-                                            /**
-                                             * Format: date-time
-                                             * @description When pre-heat would begin.
-                                             */
-                                            heatAt: string;
-                                            /** Format: date-time */
-                                            printAt: string;
-                                            /** Format: date-time */
-                                            endsAt: string;
-                                            /** @description When a person would clear it; null after the last known visit window. */
-                                            clearAt: string | null;
-                                            /** @description Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
-                                            idleS: number;
-                                            /** @description Visits the location would not have without this plate and the plates expected after it, while visits have a price (scheduler spec 18.3); 0 while they are free. */
-                                            addedVisits: number;
-                                            /** @description When the spool would run out mid-print, or null. */
-                                            runoutAt: string | null;
-                                            /** @description The spool is changed before the start. */
-                                            spoolFirst: boolean;
-                                            /** @description Why a person must confirm a start of this plate, apart from print blocks. */
-                                            confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
-                                            /** @description Filament the plate takes, all slots together. */
-                                            grams: number;
-                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
-                                            thumbnailUrl: string | null;
-                                        };
-                                        reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
-                                        /** @description Idle time the chosen plate saves against this one. */
-                                        savedS: number;
+                                        id: string;
+                                        name: string;
                                     }[];
-                                    /** @description The next blocked stretch that limited the choice, or null. */
-                                    stretch: {
-                                        /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
-                                    } | null;
-                                    /** @description Plates left out because they would print too far into `stretch`. */
-                                    skipped: {
+                                    /** @description The candidates of the same group that lost, and why. */
+                                    others: {
+                                        /** @description An id; uuids on a running farm. */
+                                        rowId: string;
                                         /** @description An id; uuids on a running farm. */
                                         plateId: string;
                                         plateName: string | null;
                                         /** Format: date-time */
-                                        endsAt: string;
+                                        readyAt: string;
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
                                     }[];
+                                    /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
-                                        at: string;
-                                        /** Format: date-time */
                                         endsAt: string;
+                                        forced: boolean;
                                     } | null;
-                                    /** @description For `filament_unmapped`: the plate’s slots whose filament profile is linked to no filament. */
-                                    unmappedSlots: {
-                                        slot: number;
-                                        /** @description An id; uuids on a running farm. */
-                                        filamentProfileId: string;
-                                        filamentProfileName: string;
-                                    }[];
-                                    /** @description The spool on the printer when the engine decided; null when none is known. */
+                                    /** @description Why the start waits for a person; empty when it starts by itself. */
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
                                         material: string;
                                         /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
                                         colour: string;
-                                        /** @description The farm’s name for the colour, to show people instead of a code: the named colour of a Spoolman spool’s filament, or a hand-entered filament’s own words; null when the farm has no name for it. */
+                                        /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
                                     } | null;
-                                } | null;
-                                /** @description For `wait`; null otherwise. */
-                                wait: {
-                                    /** @description Why the printer gets no plate, one reason: such as `no_demand`, `print_block`, `cancelled_by_person` or `over_power_capacity`. */
-                                    reason: string;
-                                    /** @description Free text, such as a guard’s veto. */
-                                    text: string | null;
-                                    stretch: {
+                                    /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
+                                    unmappedSlots: {
+                                        slot: number;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                    }[];
+                                    /** @description The confirmation the start got, or null. */
+                                    confirmation: {
                                         /** Format: date-time */
-                                        from: string;
-                                        to: string | null;
-                                        blockIds: string[];
-                                        notes: string[];
+                                        confirmedAt: string;
+                                        /** @description The user id; null for a confirmation given at the printer. */
+                                        confirmedBy: string | null;
                                     } | null;
                                 } | null;
-                                /** @description For `measure`; null otherwise. */
-                                measure: {
-                                    reason: "nothing_to_print" | "forced";
-                                    /** Format: date-time */
-                                    at: string;
-                                    /** Format: date-time */
-                                    endsAt: string;
+                                /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
+                                nothing: {
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
                                 } | null;
-                                /** @description The engine’s explanation, one line each, in English (scheduler spec 11.2). Clients build their own text from the fields. */
-                                explanation: string[];
                             } | null;
                             /** @description The links `saveCompatibility` made; empty without it. */
                             linked: {

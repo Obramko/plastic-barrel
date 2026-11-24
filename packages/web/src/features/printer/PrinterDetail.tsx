@@ -28,7 +28,6 @@ import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts'
 import { PrinterQueuesTab } from '../queues/PrinterQueuesTab.tsx';
 import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
-import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
@@ -102,8 +101,7 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
   // A start under way says its step, as the tile does, and what it prints; a start the scheduler
   // reserved says when it begins.
   const runStep = useRunStep()(printer);
-  const scheduledStep = useScheduledStep()(printer, now);
-  const step = runStep ?? scheduledStep;
+  const step = runStep;
   const look = step ?? printerLook;
   const run = useCurrentRun()(printer);
   const printTitle = run === undefined ? null : runTitle(run);
@@ -342,6 +340,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               <div className="grid items-start gap-6 desk:grid-cols-2">
                 <PrintPanel printer={printer} now={now} />
                 <NextPrintPanel
+                  printer={printer}
                   decision={decisionOf(decisions.data, printer.id)}
                   loading={decisions.isPending}
                   failed={decisions.isError}

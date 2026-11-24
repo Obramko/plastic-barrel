@@ -1,0 +1,131 @@
+import {
+  type Clock,
+  loadedSlots,
+  QueueRuleError,
+  type RunSlot,
+  rowNeedsPlate,
+  type StartDecision,
+  startHurdles,
+} from '@plastic-barrel/core';
+import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
+import { colourNamesOf, spoolColourName } from './colour-names.ts';
+import type { ConfirmDetails } from './player-runtime.ts';
+import type { PrintBlocks } from './print-blocks.ts';
+import { stateOf } from './scheduler-input.ts';
+import { type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
+
+/** Why the server refused a scheduler's start (spec 11.3); also a start's own refusal codes. */
+export type CheckRefusal =
+  | 'printer_gone'
+  | 'not_auto'
+  | 'not_ready'
+  | 'start_in_progress'
+  | 'row_gone'
+  | 'row_mismatch'
+  | 'row_closed'
+  | 'row_done'
+  | 'version_gone'
+  | 'print_blocked'
+  | string;
+
+export interface PlayerCheckDeps extends StartCheckDeps {
+  queues: Pick<QueueRepository, 'row'>;
+  orders: Pick<OrderRepository, 'get'>;
+  blocks: Pick<PrintBlocks, 'schedule' | 'featureOn'>;
+  clock: Clock;
+  /** Whether a start or another holder has the printer's lock now. */
+  holds(printerId: string): boolean;
+}
+
+export type CheckResult = { ok: true; slots: RunSlot[] } | { ok: false; reason: CheckRefusal };
+
+/**
+ * The server's check of a start a scheduler decided (scheduler rethink spec 11.3), read again from
+ * the farm as it is now: the printer is in auto, ready and free, the row still needs a plate and
+ * prints this one, its order is active, the version may start on the printer (the start checks of a
+ * start by hand), and no print block covers the start. A decision that fails it is logged and
+ * dropped; one that passes comes with the spools each slot records.
+ */
+export function playerCheck(deps: PlayerCheckDeps) {
+  const { versionRefusals, toolSlots } = startChecks(deps);
+
+  return async function check(decision: StartDecision): Promise<CheckResult> {
+    const now = deps.clock.now();
+    const view = deps.farm.view(decision.printerId);
+    if (view === null) return { ok: false, reason: 'printer_gone' };
+    if (view.mode !== 'auto') return { ok: false, reason: 'not_auto' };
+    const hurdle = startHurdles(view)[0];
+    if (hurdle !== undefined) return { ok: false, reason: hurdle };
+    if (deps.holds(view.id)) return { ok: false, reason: 'start_in_progress' };
+    if (stateOf(view, now).kind !== 'ready') return { ok: false, reason: 'not_ready' };
+    let row: Awaited<ReturnType<QueueRepository['row']>>;
+    try {
+      row = await deps.queues.row(decision.rowId);
+    } catch (error) {
+      if (error instanceof QueueRuleError) return { ok: false, reason: 'row_gone' };
+      throw error;
+    }
+    if (!row.plateIds.includes(decision.plateId)) return { ok: false, reason: 'row_mismatch' };
+    if (row.orderId !== null && (await deps.orders.get(row.orderId))?.state !== 'active') {
+      return { ok: false, reason: 'row_closed' };
+    }
+    if (row.done || !rowNeedsPlate(row.progress)) return { ok: false, reason: 'row_done' };
+    const version = await deps.plates.version(decision.versionId);
+    if (version === null || version.plateId !== decision.plateId) {
+      return { ok: false, reason: 'version_gone' };
+    }
+    const refusal = (await versionRefusals(view, version.id)).refusals[0];
+    if (refusal !== undefined) return { ok: false, reason: refusal };
+    if (deps.blocks.featureOn()) {
+      const waitsForBlock = decision.printAt.getTime() > now.getTime();
+      const blocked = deps.blocks.schedule.at(view.id, now).blocking.length > 0;
+      if (blocked && !waitsForBlock) return { ok: false, reason: 'print_blocked' };
+      if (!deps.blocks.schedule.printFits(view.id, decision.printAt, decision.endsAt)) {
+        return { ok: false, reason: 'print_blocked' };
+      }
+    }
+    const slots = severalTools(version)
+      ? (await toolSlots(view, version)).slots
+      : loadedSlots(view.spool, version.slots.length);
+    return { ok: true, slots };
+  };
+}
+
+/**
+ * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
+ * farm's name for its colour, and the plate's slots whose filament profile is linked to no filament.
+ */
+export function confirmDetails(deps: {
+  farm: Pick<PlayerCheckDeps['farm'], 'view'>;
+  plates: Pick<PlayerCheckDeps['plates'], 'version'>;
+  colours: Pick<ColourRepository, 'getProfile' | 'listNamed' | 'namedFilaments'>;
+}) {
+  return async function details(decision: StartDecision): Promise<ConfirmDetails> {
+    const spool = deps.farm.view(decision.printerId)?.spool ?? null;
+    const names = spool === null ? new Map<string, string>() : await colourNamesOf(deps.colours);
+    const version = await deps.plates.version(decision.versionId);
+    const unmappedSlots: ConfirmDetails['unmappedSlots'] = [];
+    for (const slot of version?.slots ?? []) {
+      const profile = await deps.colours.getProfile(slot.filamentProfileId);
+      if (profile === null || profile.filamentIds.length > 0) continue;
+      unmappedSlots.push({
+        slot: slot.slot,
+        filamentProfileId: profile.id,
+        filamentProfileName: profile.name,
+      });
+    }
+    return {
+      loadedSpool:
+        spool === null
+          ? null
+          : {
+              spoolId: spool.id,
+              filamentId: spool.filamentId,
+              material: spool.material,
+              colour: spool.colour,
+              colourName: spoolColourName(spool, names),
+            },
+      unmappedSlots,
+    };
+  };
+}

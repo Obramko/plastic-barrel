@@ -201,13 +201,11 @@ const TEXT = {
       `${printer}: ${plate}, heat-up ${heat}`,
     confirmBlock: 'after a print block',
     confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
-    confirmSpoolFirst: 'change the spool first',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
     confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
       `${material || 'filament'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, spool ${spoolId}`}`,
     confirmNoSpool: 'no known spool',
-    confirmShadow: 'The scheduler runs in shadow mode: a confirmation reaches no printer.',
     confirmButton: 'Confirm start',
     confirmOnceButton: 'This time only',
     confirmSaveButton: 'Save this compatibility',
@@ -342,13 +340,11 @@ const TEXT = {
       `${printer}: ${plate}, нагрів ${heat}`,
     confirmBlock: 'після блокування друку',
     confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
-    confirmSpoolFirst: 'спершу треба замінити котушку',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
     confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
       `${material || 'філамент'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, котушка ${spoolId}`}`,
     confirmNoSpool: 'невідома котушка',
-    confirmShadow: 'Планувальник працює в тіньовому режимі: підтвердження не дійде до принтера.',
     confirmButton: 'Підтвердити старт',
     confirmOnceButton: 'Лише цього разу',
     confirmSaveButton: 'Зберегти сумісність',
@@ -769,8 +765,8 @@ export function statusText(
 
 /** The first line of /status: the scheduler's mode, none while it is off (scheduler switch spec 8.1). */
 const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
-  en: { on: 'Scheduler: Auto', shadow: 'Scheduler: Shadow' },
-  uk: { on: 'Планувальник: Авто', shadow: 'Планувальник: Тіньовий' },
+  en: { player: 'Scheduler: Simple player' },
+  uk: { player: 'Планувальник: Простий програвач' },
 };
 
 /**
@@ -779,15 +775,13 @@ const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
  */
 const MODE_SWITCHED: Record<Language, Record<string, (by: string) => string>> = {
   en: {
-    shadow: (by) =>
-      `${by} switched the scheduler to Shadow: the farm suggests plates and starts none.`,
-    on: (by) => `${by} switched the scheduler to Auto: the farm starts prints by itself.`,
+    player: (by) =>
+      `${by} switched the scheduler to the simple player: printers in auto take plates from their queues by themselves.`,
     off: (by) => `${by} switched the scheduler off.`,
   },
   uk: {
-    shadow: (by) =>
-      `Планувальник перемкнуто в «Тіньовий» (${by}): ферма підказує плити, але сама не стартує.`,
-    on: (by) => `Планувальник перемкнуто в «Авто» (${by}): ферма сама стартує друк.`,
+    player: (by) =>
+      `Планувальник перемкнуто на «Простий програвач» (${by}): принтери в авто самі беруть плити зі своїх черг.`,
     off: (by) => `Планувальник вимкнено (${by}).`,
   },
 };

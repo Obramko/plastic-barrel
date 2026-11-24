@@ -131,6 +131,8 @@ describe('route table', () => {
         'GET /api/presence',
         'GET /api/presence/breaks',
         'GET /api/scheduler/decisions',
+        // What each printer in auto takes next, for the tiles' "Next" on a screen at the printers.
+        'GET /api/scheduler/next',
         // The mode and who set it; switching it is never a kiosk's (scheduler switch spec 4.2).
         'GET /api/scheduler/mode',
         'GET /api/print-runs',

@@ -1,12 +1,12 @@
 import { Play } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { PlatePicture } from '../printing/PlatePicture.tsx';
 import { hexOf, Swatch } from '../production/bits.tsx';
-import { namedColoursQuery } from '../production/queries.ts';
-import { Forecast, useConfirmationLines, usePlateName, useServedText } from './decisionText.tsx';
+import { useQueueName } from '../queues/queueText.ts';
+import { useConfirmationLines, usePlateName, useStartWhy } from './decisionText.tsx';
 import { SCHEDULER_DECISIONS_KEY, type StartDecision } from './queries.ts';
 
 export interface StartConfirmationProps {
@@ -18,7 +18,7 @@ export interface StartConfirmationProps {
 
 /**
  * Confirms a start the scheduler holds for a person (`POST /api/printers/{id}/start-confirmation`):
- * the plate, its forecast, the loaded spool and why a person confirms it.
+ * the plate, its queue and why it was chosen, the loaded spool and why a person confirms it.
  */
 export function StartConfirmation({
   printerId,
@@ -29,17 +29,14 @@ export function StartConfirmation({
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const served = useServedText();
+  const now = useNow();
   const plateName = usePlateName();
+  const queueName = useQueueName();
+  const why = useStartWhy()(start, now);
   const lines = useConfirmationLines()(start);
-  const named = useQuery(namedColoursQuery(api)).data ?? [];
-  const { plate, loadedSpool: spool } = start;
+  const spool = start.loadedSpool;
   const hex = spool === null ? null : hexOf(spool.colour);
-  const colourName =
-    hex === null
-      ? null
-      : (named.find((colour) => colour.hex?.toLowerCase() === hex.toLowerCase())?.name ?? null);
-  const grams = Math.round(plate.grams);
+  const colourName = spool?.colourName ?? null;
 
   async function confirm(): Promise<string | null> {
     const { data, error } = await api.POST('/api/printers/{id}/start-confirmation', {
@@ -63,14 +60,10 @@ export function StartConfirmation({
       onConfirm={confirm}
     >
       <div className="flex flex-col gap-4 text-text">
-        <div className="flex items-start gap-3">
-          <PlatePicture url={plate.thumbnailUrl} className="size-16" />
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="font-semibold">{plateName(plate.plateName)}</span>
-            <span className="text-muted">{served(plate)}</span>
-          </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-semibold">{plateName(start.plateName)}</span>
+          <span className="text-muted">{t`From ${queueName(start.queue)}: it ${why}.`}</span>
         </div>
-        <Forecast plate={plate} />
         {spool !== null && (
           <div className="flex flex-col gap-0.5">
             <span className="font-medium text-meta text-muted">{t`Loaded`}</span>
@@ -79,7 +72,6 @@ export function StartConfirmation({
               <span>
                 {colourName === null ? spool.material : t`${spool.material}, ${colourName}`}
               </span>
-              <span className="text-muted">{t`the plate takes ${grams} g`}</span>
             </span>
           </div>
         )}
@@ -89,7 +81,7 @@ export function StartConfirmation({
           </p>
         ))}
         <p className="m-0 text-muted">
-          {t`The bed heats as soon as you confirm. A better plate found later does not replace this one by itself.`}
+          {t`The bed heats as soon as you confirm, if the scheduler still picks this plate.`}
         </p>
       </div>
     </ConfirmDialog>

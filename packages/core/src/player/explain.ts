@@ -1,0 +1,134 @@
+import type { Queue, QueuePreset } from '../queues.ts';
+import type {
+  DecideInput,
+  DecideLocation,
+  DecidePrinter,
+  NothingDecision,
+  PassedQueue,
+  StartDecision,
+} from './model.ts';
+
+/**
+ * The English sentences of the player's decisions (rethink spec 12.1). The log and the API carry
+ * them; the web and the bots build their own words from the reasons.
+ */
+
+const PRESET_NAMES: Record<QueuePreset, string> = {
+  manual: 'Manual',
+  day: 'Day',
+  night: 'Night',
+  rest: 'The rest',
+};
+
+/** A queue's name as people see it: the one a person gave, or its preset's. */
+export function queueName(queue: Pick<Queue, 'name' | 'preset'> | undefined): string {
+  if (queue === undefined) return 'a queue';
+  return queue.name ?? (queue.preset === null ? 'a queue' : PRESET_NAMES[queue.preset]);
+}
+
+/** "16:40" in the location's time zone. */
+export function clockTime(at: Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: zone,
+  }).format(at);
+}
+
+/** "Mittens", "Mittens and Tom", "Mittens, Tom and Luna". */
+function names(list: string[]): string {
+  if (list.length <= 1) return list.join('');
+  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
+}
+
+/** Why the chosen variant won, the half of the sentence after the colon. */
+function why(decision: StartDecision, input: DecideInput, zone: string): string {
+  const ends = `it ends at ${clockTime(decision.endsAt, zone)}`;
+  const others = names(decision.withPrinterIds.map((id) => input.printerNames.get(id) ?? id));
+  const with_ = others === '' ? '' : ` with ${others}`;
+  switch (decision.rule) {
+    case 'planned_visit':
+      return `${ends}${with_}, in the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+    case 'common_end':
+      return `${ends}, in one visit${with_} at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+    case 'nearest_visit':
+      return `${ends}, nearest the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+    case 'order':
+      if (decision.others.length === 0) return `${ends}, the only plate that fits`;
+      return decision.others.every((other) => other.rowId === decision.rowId)
+        ? `${ends}, first in its row`
+        : `${ends}, first in its group`;
+  }
+}
+
+/** "Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45." */
+export function startSentence(
+  decision: StartDecision,
+  printer: DecidePrinter,
+  input: DecideInput,
+  zone: string,
+): string {
+  const plate = input.plates.get(decision.plateId)?.name ?? 'a plate';
+  const queue = queueName(input.queues.get(decision.queueId));
+  let sentence = `${printer.name} takes ${plate} from ${queue}: ${why(decision, input, zone)}.`;
+  if (decision.measurementFirst !== null) sentence += ' A bed measurement goes first.';
+  if (decision.awaitsConfirmation.length > 0) sentence += ' It waits for someone to confirm.';
+  return sentence;
+}
+
+/** "Nothing in Whiskers's queues fits its white PLA." */
+export function nothingSentence(decision: NothingDecision, printer: DecidePrinter): string {
+  const name = printer.name;
+  switch (decision.why) {
+    case 'no_queues':
+      return `${name} looks in no queue.`;
+    case 'empty':
+      return `${name}'s queues hold nothing to print.`;
+    case 'taken':
+      return `Printers decided before ${name} took what its queues still needed.`;
+    case 'no_fit':
+      return `Nothing in ${name}'s queues fits it.`;
+    case 'conditions':
+      return `Nothing in ${name}'s queues passes their conditions now.`;
+    case 'colour': {
+      const spool = printer.spool;
+      const loaded =
+        spool === null
+          ? 'spool'
+          : [spool.colour, spool.material].filter((word) => word !== null).join(' ');
+      return `Nothing in ${name}'s queues fits its ${loaded}.`;
+    }
+  }
+}
+
+/** "Night: every plate ends before people leave at 18:00." */
+export function passedOverText(
+  passed: PassedQueue,
+  queue: Queue | undefined,
+  location: Pick<DecideLocation, 'presenceEnd' | 'zone'>,
+): string {
+  const name = queueName(queue);
+  switch (passed.why) {
+    case 'empty':
+      return `${name}: empty.`;
+    case 'taken':
+      return `${name}: printers decided before took what it needed.`;
+    case 'no_fit':
+      return `${name}: no plate fits the printer.`;
+    case 'colour':
+      return `${name}: no row takes the loaded spool.`;
+    case 'conditions': {
+      const end = location.presenceEnd;
+      if (queue?.ends === 'here') {
+        return end === null
+          ? `${name}: nobody is expected for the rest of the day.`
+          : `${name}: no plate ends before people leave at ${clockTime(end, location.zone)}.`;
+      }
+      if (queue?.ends === 'away' && end !== null) {
+        return `${name}: every plate ends before people leave at ${clockTime(end, location.zone)}.`;
+      }
+      return `${name}: the spool would run out before people come.`;
+    }
+  }
+}

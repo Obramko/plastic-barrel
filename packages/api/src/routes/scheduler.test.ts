@@ -80,10 +80,20 @@ describe('scheduler routes', () => {
     await farm?.close();
   });
 
-  it('lists no decisions and no reservations, with the scheduler off', async () => {
+  it('lists no decisions with the scheduler off', async () => {
     const response = await send('nala', 'GET', '/api/scheduler/decisions');
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ mode: 'off', decisions: [], reservations: [] });
+    expect(response.json()).toMatchObject({ mode: 'off', decisions: [] });
+  });
+
+  it('the decision log is empty while nothing decided, and pages by printer', async () => {
+    const response = await send(
+      'nala',
+      'GET',
+      `/api/scheduler/decision-log?printerId=${mittens.id}`,
+    );
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ entries: [] });
   });
 
   it('a confirmation needs printers.operate, and filaments.map to save the compatibility', async () => {

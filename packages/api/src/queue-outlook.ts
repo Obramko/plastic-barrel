@@ -1,80 +1,77 @@
 import {
-  addDays,
   type Clock,
-  type ColourRule,
-  type EndPlate,
-  effectiveSettings,
-  type LotFilament,
-  localDate,
-  localToInstant,
-  type NextRow,
-  nextRow,
-  type OrderState,
-  orderAccepts,
-  type PassedOver,
+  type DecideInput,
+  type Decision,
   type PrinterView,
-  presenceEndOf,
   printableVersion,
   type Queue,
-  type RoughEnd,
-  roughEnds,
-  type Span,
+  type QueueEnd,
   versionPrintS,
   walkOrder,
-  zoneOf,
 } from '@plastic-barrel/core';
-import type {
-  OrderRepository,
-  PlateRepository,
-  PlateWithVersions,
-  PrintRunRepository,
-  QueueRepository,
-} from '@plastic-barrel/db';
-import type { SettingsService } from './settings.ts';
-import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
-
-/** How far the rough end looks for presence, and how far back for the share of time printing. */
-const AHEAD_MS = 28 * 24 * 3600 * 1000;
-const BUSY_WINDOW_MS = 14 * 24 * 3600 * 1000;
+import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
+import { queueEnds } from './player-forecast.ts';
+import type { PlayerSnapshot } from './player-input.ts';
 
 export interface QueueOutlookDeps {
   queues: QueueRepository;
   plates: Pick<PlateRepository, 'list'>;
-  orders: Pick<OrderRepository, 'shelf'>;
-  runs: Pick<PrintRunRepository, 'printedSeconds'>;
-  farm: {
-    view(id: string): PrinterView | null;
-    views(): PrinterView[];
-    locations(): Array<{ id: string; timeZone: string | null }>;
-  };
-  settings: Pick<SettingsService, 'farm'>;
-  spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
-  /** Who is at a location between two moments, merged into windows. */
-  presence(locationId: string, from: Date, to: Date): Promise<Span[]>;
+  farm: { view(id: string): PrinterView | null };
   clock: Clock;
+  /** The scheduler's snapshot of the farm, for the queue ends played forward (spec 11.2). */
+  snapshot(): Promise<PlayerSnapshot>;
+  /** What the scheduler would start on a printer now, as if it were ready (spec 10.2). */
+  suggest(printerId: string): Promise<{ decision: Decision | null; input: DecideInput }>;
 }
 
-/** The next row of a printer with what a screen needs to name it. */
+/** What the scheduler would take next on a printer, with what a screen needs to name it. */
 export interface NextRowAnswer {
-  next: NextRow | null;
-  passedOver: PassedOver[];
+  decision: Decision | null;
+  /** The snapshot it was decided on, for the names. */
+  input: DecideInput;
   presenceEnd: Date | null;
 }
 
-function endPlates(plates: PlateWithVersions[]): Map<string, EndPlate & { grams: number }> {
+/**
+ * The plates a new row takes and their printing, on its first variant with a print time: enough
+ * plates for the part that needs the most of them.
+ */
+function rowWork(
+  row: { plateIds: string[]; targets: Record<string, number> },
+  plates: ReturnType<typeof printable>,
+): { plates: number; printS: number } {
+  const plate = row.plateIds
+    .map((id) => plates.get(id))
+    .find((candidate) => candidate !== undefined && candidate.printS !== null);
+  if (plate === undefined) return { plates: 0, printS: 0 };
+  let count = 0;
+  for (const [partId, target] of Object.entries(row.targets)) {
+    const each = plate.yields[partId] ?? 0;
+    if (target > 0 && each > 0) count = Math.max(count, Math.ceil(target / each));
+  }
+  return { plates: count, printS: count * (plate.printS ?? 0) };
+}
+
+/** Each plate's printable version and profile, for the versions the queues keep on printers. */
+function printable(plates: PlateWithVersions[]): Map<
+  string,
+  {
+    profileId: string;
+    versionId: string | null;
+    printS: number | null;
+    yields: Record<string, number>;
+  }
+> {
   return new Map(
     plates.map((plate) => {
       const version = printableVersion(plate.versions);
       return [
         plate.id,
         {
-          id: plate.id,
           profileId: plate.printerProfileId,
-          requiredTags: plate.requiredTags,
           versionId: version?.id ?? null,
           printS: version === null ? null : versionPrintS(version),
           yields: version?.yields ?? {},
-          grams: version?.slots.reduce((sum, slot) => sum + slot.grams, 0) ?? 0,
         },
       ];
     }),
@@ -82,8 +79,9 @@ function endPlates(plates: PlateWithVersions[]): Map<string, EndPlate & { grams:
 }
 
 /**
- * What the queues say ahead of the player (scheduler rethink spec 10.2, 14.1a, stage 4): the first
- * fitting row of a printer for the start window, and each queue's rough end.
+ * What the queues say ahead (scheduler rethink spec 10.2, 11.2, 14.1a): what the scheduler would
+ * take next on a printer, each queue's end from playing the player forward, the forecast of "Put
+ * into queue", and the versions the queues keep on printers.
  */
 export class QueueOutlook {
   readonly #deps: QueueOutlookDeps;
@@ -92,65 +90,16 @@ export class QueueOutlook {
     this.#deps = deps;
   }
 
-  /** The first fitting row of a printer, with the queues it passed over. */
+  /**
+   * What the scheduler would start on a printer now (spec 10.2): the same `decide` the player runs,
+   * asked for this printer as if it were ready, whatever the switch says.
+   */
   async nextRow(printerId: string): Promise<NextRowAnswer | null> {
-    const { farm, queues, clock } = this.#deps;
-    const view = farm.view(printerId);
+    const view = this.#deps.farm.view(printerId);
     if (view === null) return null;
-    const now = clock.now();
-    const [walk, plateList, shelf, filaments, settings] = await Promise.all([
-      queues.forPrinter(printerId),
-      this.#deps.plates.list(),
-      this.#deps.orders.shelf(),
-      this.#deps.spoolman.filaments(),
-      this.#deps.settings.farm(),
-    ]);
-    const plates = endPlates(plateList);
-    const zone = zoneOf(
-      farm.locations().find((location) => location.id === view.location.id) ?? { timeZone: null },
-      effectiveSettings(settings, {}).timeZone,
-    );
-    const today = localDate(now, zone);
-    const dayEnd = localToInstant(addDays(today, 1), '00:00', zone);
-    const windows = await this.#deps.presence(
-      view.location.id,
-      now,
-      new Date(now.getTime() + AHEAD_MS),
-    );
-    const presenceEnd = presenceEndOf(windows, now, dayEnd);
-    const filamentId = view.spool?.filamentId ?? null;
-    const remainingG = view.spool?.remainingG ?? null;
-    const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) => {
-      if (filamentId === null) return true;
-      const world = { ...shelf.world(orderId ?? ''), filaments };
-      const loaded: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
-      return Object.entries(rules).every(([partId, partRules]) => {
-        const asked = Object.fromEntries(partRules.map((rule) => [rule.roleId, loaded]));
-        return orderAccepts(
-          { parts: [{ partId, margin: null, rules: partRules }] },
-          partId,
-          asked,
-          world,
-          shelf.namedOf,
-        );
-      });
-    };
-    const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
-    const found = nextRow({
-      now,
-      printer: {
-        profileId: view.profileId,
-        tags: view.tags,
-        takes: (row) => takes(row.rules, row.orderId),
-        spoolLasts: (plateId) =>
-          remainingG === null || remainingG >= (plates.get(plateId)?.grams ?? 0),
-      },
-      queues: ordered,
-      plates,
-      orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),
-      presenceEnd,
-    });
-    return { ...found, presenceEnd };
+    const { decision, input } = await this.#deps.suggest(printerId);
+    const presenceEnd = input.locations.get(view.location.id)?.presenceEnd ?? null;
+    return { decision, input, presenceEnd };
   }
 
   /**
@@ -161,7 +110,7 @@ export class QueueOutlook {
   async protectedVersions(printerIds: readonly string[]): Promise<ReadonlySet<string>> {
     const kept = new Set<string>();
     if (printerIds.length === 0) return kept;
-    const plates = endPlates(await this.#deps.plates.list());
+    const plates = printable(await this.#deps.plates.list());
     for (const printerId of printerIds) {
       const view = this.#deps.farm.view(printerId);
       if (view === null) continue;
@@ -223,44 +172,29 @@ export class QueueOutlook {
     );
     const was = before.get(queueId);
     const will = after.get(queueId);
+    // The plates and hours come from the rows themselves; whether and when the printers play them
+    // is the forecast's.
+    const plates = printable(await this.#deps.plates.list());
+    const work = rows.map((row) => rowWork(row, plates));
     return {
-      plates: (will?.plates ?? 0) - (was?.plates ?? 0),
-      printS: (will?.printS ?? 0) - (was?.printS ?? 0),
+      plates: work.reduce((sum, one) => sum + one.plates, 0),
+      printS: work.reduce((sum, one) => sum + one.printS, 0),
       startsAt: was === undefined || was.plates === 0 ? this.#deps.clock.now() : was.at,
       endsAt: will?.at ?? null,
     };
   }
 
-  /** The rough end of each queue of a location or a printer (spec 14.1a). */
-  async ends(queueList: Queue[], locationId: string): Promise<Map<string, RoughEnd>> {
-    const { farm, clock } = this.#deps;
-    const now = clock.now();
-    const printers = farm.views().filter((view) => view.location.id === locationId);
-    const [plateList, shelf, presence, printed] = await Promise.all([
-      this.#deps.plates.list(),
-      this.#deps.orders.shelf(),
-      this.#deps.presence(locationId, now, new Date(now.getTime() + AHEAD_MS)),
-      this.#deps.runs.printedSeconds(
-        printers.map((view) => view.id),
-        new Date(now.getTime() - BUSY_WINDOW_MS),
-        now,
-      ),
-    ]);
-    const elapsed = (printers.length * BUSY_WINDOW_MS) / 1000;
-    const busyShare = elapsed === 0 || printed === 0 ? 1 : printed / elapsed;
-    return roughEnds({
-      now,
-      queues: queueList,
-      plates: endPlates(plateList),
-      orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),
-      printersFor: (plate) =>
-        printers.filter(
-          (view) =>
-            view.profileId === plate.profileId &&
-            plate.requiredTags.every((tag) => view.tags.includes(tag)),
-        ).length,
-      presence,
-      busyShare,
-    });
+  /**
+   * The end of each queue of a location or a printer (spec 14.1a): the player played forward on
+   * the farm as it is now, with `queueList` in place of the stored queues of the same ids.
+   */
+  async ends(queueList: Queue[], locationId: string): Promise<Map<string, QueueEnd>> {
+    const ends = queueEnds(await this.#deps.snapshot(), locationId, queueList);
+    return new Map(
+      queueList.map((queue) => [
+        queue.id,
+        ends.get(queue.id) ?? { at: null, plates: 0, printS: 0 },
+      ]),
+    );
   }
 }

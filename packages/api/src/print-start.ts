@@ -60,6 +60,12 @@ export interface StartRequest {
   replacedSpools?: string[];
   /** The queue row a version start prints for, with the row's order (spec 8.4). */
   row?: { rowId: string; orderId: string | null };
+  /**
+   * For a start a scheduler made under a print block (scheduler rethink spec 7.7): the bed heats at
+   * once, and the print is sent at this moment, when the block ends. Left out: as soon as the bed
+   * is hot.
+   */
+  printAt?: Date;
 }
 
 export type StartConflictCode =
@@ -518,7 +524,8 @@ export class PrinterStarts {
   /** Records the block a person started through, as soon as it is known. */
   #overrides(request: StartRequest): RunOverrides {
     return {
-      block: this.#blockNow(request),
+      // A scheduler's start under a block waits for its end; it overrides nothing.
+      block: request.printAt === undefined ? this.#blockNow(request) : null,
       overBudget: false,
       ...(request.overHeat === undefined ? {} : { strayHeat: true }),
       ...(request.replacedSpools === undefined ? {} : { replacedSpools: request.replacedSpools }),
@@ -630,6 +637,7 @@ export class PrinterStarts {
         open.claim = null;
         await homing.done;
       }
+      if (request.printAt !== undefined) await this.#waitUntil(request.printAt, signal);
       await this.#lastChecks(request, path);
       signal.throwIfAborted();
       const also = new Set(target.kind === 'file' ? [path] : []);
@@ -642,19 +650,38 @@ export class PrinterStarts {
     }
   }
 
+  /** Waits on the farm's timers until `at`, or rejects when the start is cancelled or halted. */
+  #waitUntil(at: Date, signal: AbortSignal): Promise<void> {
+    const ms = at.getTime() - this.#deps.clock.now().getTime();
+    if (ms <= 0) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        stop();
+        reject(signal.reason);
+      };
+      const stop = this.#deps.schedule.after(ms, () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      });
+      if (signal.aborted) onAbort();
+      else signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
   /**
    * Tells the farm when the print should end: after the bed's heating time and the print's own, from
    * the version's finished prints when it has any, else the slicer's; a one-off file's from the
    * slicer's time in the farm's reading of it (plain printing 5.2).
    */
-  async #noteEnd({ printerId, target }: StartRequest, printed: Printed): Promise<void> {
+  async #noteEnd({ printerId, target, printAt }: StartRequest, printed: Printed): Promise<void> {
     const { farm, clock } = this.#deps;
     const { plate, upload } = printed;
     const printS = plate !== null ? printTimeS(plate) : (upload?.analysis.printTimeS ?? 0);
     if (printS === 0) return;
     const bedTempC = this.#bedOf(target, printed) ?? 0;
     const heatS = bedTempC > 0 ? (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60 : 0;
-    await farm.noteStart(printerId, new Date(clock.now().getTime() + (heatS + printS) * 1000));
+    const from = Math.max(clock.now().getTime() + heatS * 1000, printAt?.getTime() ?? 0);
+    await farm.noteStart(printerId, new Date(from + printS * 1000));
   }
 
   /**

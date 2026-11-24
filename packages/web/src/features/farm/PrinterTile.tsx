@@ -1,4 +1,4 @@
-import { CircleDash, Time, Upload, WarningAlt } from '@carbon/icons-react';
+import { Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -9,9 +9,8 @@ import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
-import { useWaitShort } from '../scheduler/decisionText.tsx';
-import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
-import { useScheduledStep } from '../scheduler/scheduledStart.ts';
+import { useNextLine } from '../scheduler/decisionText.tsx';
+import { useSchedulerNext } from '../scheduler/queries.ts';
 import {
   overrunS,
   pausedFilamentStuck,
@@ -57,8 +56,17 @@ function useTileExtras(printer: PrinterView) {
   const stuck = reasonable && change === null && pausedFilamentStuck(printer);
   // A reason to act outranks the name of what prints. A print without a plate has only its file,
   // which is too technical for a tile (owner, 2026-11-10).
+  // A printer in auto says what the player takes next in place of the plate on its bed (owner,
+  // 24 November); the plate stays on the printer page.
+  const nextLine = useNextLine();
+  const decisions = useSchedulerNext().data;
+  const next = nextLine(
+    printer.mode === 'auto'
+      ? decisions?.find((decision) => decision.printerId === printer.id)
+      : undefined,
+  );
   const plate =
-    reasonable && !atChange && !noFilament && !stuck ? (run?.plate?.name ?? null) : null;
+    reasonable && !atChange && !noFilament && !stuck ? (next ?? run?.plate?.name ?? null) : null;
   // When the spool may run out, beside the print it runs out in (main design 4.5.14).
   const runout =
     reasonable && printer.state === 'printing' && (printer.spoolRunout ?? null) !== null;
@@ -97,10 +105,8 @@ export interface TileBodyProps extends PrinterTileProps {
 export function TileBody({ printer, now, named = true, nameId, stateId }: TileBodyProps) {
   const { t } = useLingui();
   const time = useTimeText();
-  // A start under way says its step; a start the scheduler reserved says when it begins.
-  const runStep = useRunStep()(printer);
-  const scheduledStep = useScheduledStep()(printer, now);
-  const step = runStep ?? scheduledStep;
+  // A start under way says its step, the scheduler's starts included.
+  const step = useRunStep()(printer);
   const printerLook = usePrinterLook()(printer, now);
   const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
@@ -118,19 +124,6 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
   const getting = receivingPercent(useReceiving()[printer.id]);
-  const waitShort = useWaitShort();
-  // Why the scheduler leaves a free printer standing, in place of "Idle"; only where it would start
-  // the printer by itself otherwise.
-  const decision = decisionOf(useSchedulerDecisions().data, printer.id);
-  const wait =
-    printer.state === 'idle' &&
-    step === null &&
-    decision?.mode === 'on' &&
-    !decision.likely &&
-    decision.wait != null
-      ? decision.wait
-      : null;
-
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = change === null ? look.label : (step?.label ?? look.label);
   if (outOfService) {
@@ -168,24 +161,6 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
         </span>
       </span>
     );
-  } else if (runStep === null && scheduledStep?.at != null) {
-    // The whole label does not fit a tile; the pre-heat time stays whole at the end, as a print's
-    // end time does.
-    stateText = scheduledStep.label;
-    state = (
-      <span className="flex w-full min-w-0 items-center justify-between gap-2">
-        <StatusMark
-          icon={scheduledStep.icon}
-          tone={scheduledStep.tone}
-          label={scheduledStep.word}
-        />
-        <span className="mono shrink-0 text-body text-muted">{scheduledStep.at}</span>
-      </span>
-    );
-  } else if (wait !== null) {
-    const reason = waitShort(wait);
-    stateText = t`Waits: ${reason}`;
-    state = <StatusMark icon={CircleDash} tone="text-muted" label={stateText} />;
   } else if (noFilament || stuck) {
     stateText = noFilament ? t`Paused, no filament` : t`Paused, filament stuck`;
     state = (

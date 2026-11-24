@@ -13,7 +13,6 @@ import { SchedulerSwitch } from '../farm/SchedulerSwitch.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
 import { startUnderWay, useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
-import { useScheduledStep } from '../scheduler/scheduledStart.ts';
 
 /** The printers and what needs someone, as the kiosk's pages and its screen saver read them. */
 export function useKioskFarm() {
@@ -191,7 +190,6 @@ export function FarmCounts({
   const look = (key: LegendKey) => legend.find((entry) => entry.key === key);
   const stray = useStrayHeat();
   const runs = useOpenRuns();
-  const scheduled = useScheduledStep();
   const counts: Record<CountKey, number> = {
     printing: 0,
     heating: 0,
@@ -204,8 +202,7 @@ export function FarmCounts({
   };
   for (const printer of printers) {
     const state = legendKey(printer, now, stray(printer));
-    const starts =
-      state === 'idle' && (startUnderWay(runs.get(printer.id)) || scheduled(printer, now) !== null);
+    const starts = state === 'idle' && startUnderWay(runs.get(printer.id));
     const key = starts ? 'starting' : COUNT_OF[state];
     if (key !== undefined) counts[key] += 1;
   }

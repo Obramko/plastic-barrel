@@ -18,6 +18,7 @@ import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY } from '../features/production/queri
 import {
   SCHEDULER_DECISIONS_KEY,
   SCHEDULER_MODE_KEY,
+  SCHEDULER_NEXT_KEY,
   type SchedulerModeState,
 } from '../features/scheduler/queries.ts';
 import { REPACK_KEY, type RepackStatus } from '../features/settings/repackQuery.ts';
@@ -415,6 +416,7 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // A printer's decision changed, a printing printer's likely one included; one message
           // carries one printer, and the list is read again whole.
           void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
+          void queryClient.invalidateQueries({ queryKey: SCHEDULER_NEXT_KEY });
         } else if (message.type === 'scheduler_mode') {
           queryClient.setQueryData<SchedulerModeState>(SCHEDULER_MODE_KEY, message.state);
           // The decisions and the history begin with `['scheduler']`: both change with the mode.

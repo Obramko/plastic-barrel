@@ -45,6 +45,7 @@ import {
   PlateUploadRepository,
   PlateVersionProjectRepository,
   PlateVersionSettingsRepository,
+  PlayerDecisionRepository,
   PowerSourceRepository,
   PrintBlockRepository,
   PrinterFileRepository,
@@ -85,6 +86,7 @@ import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
 import type { OneOffStarts } from './one-off-start.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
+import type { PlayerRuntime } from './player-runtime.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
@@ -155,6 +157,8 @@ export interface TestApp {
   readonly lightService: LightService;
   /** The running print starts, to start a print without going through a route. */
   readonly printStarts: PrinterStarts;
+  /** The scheduler at work. */
+  readonly player: PlayerRuntime;
   /** The running starts of one-off files with nobody at the dialog, as a slicer's send starts one. */
   readonly oneOffStarts: OneOffStarts;
   /** The running plate clearing, to clear as a printer or a bot does, without a route. */
@@ -170,6 +174,7 @@ export interface TestApp {
   printBlocks: PrintBlockRepository;
   shiftEndQuestions: ShiftEndQuestionRepository;
   schedulerModeChanges: SchedulerModeChangeRepository;
+  playerDecisions: PlayerDecisionRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -292,6 +297,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let lightService: LightService | null = null;
   let shiftEnds: ShiftEndQuestions | null = null;
   let printStarts: PrinterStarts | null = null;
+  let player: PlayerRuntime | null = null;
   let clearing: PlateClearing | null = null;
   let oneOffStarts: OneOffStarts | null = null;
   let serviceFiles: ServiceFiles | null = null;
@@ -304,6 +310,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
   const schedulerModeChanges = new SchedulerModeChangeRepository(database.db);
+  const playerDecisions = new PlayerDecisionRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const heaterActions = new HeaterActionRepository(database.db);
@@ -385,6 +392,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onPrintStarts: (service) => {
       printStarts = service;
     },
+    onPlayer: (service) => {
+      player = service;
+    },
     onClearing: (service) => {
       clearing = service;
     },
@@ -408,6 +418,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     printBlocks,
     shiftEndQuestions,
     schedulerModeChanges,
+    playerDecisions,
     channelRecord,
     schedules,
     models,
@@ -514,6 +525,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       if (oneOffStarts === null) throw new Error('The one-off starts have not started');
       return oneOffStarts;
     },
+    get player(): PlayerRuntime {
+      if (player === null) throw new Error('The scheduler has not started');
+      return player;
+    },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');
       return printStarts;
@@ -529,6 +544,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     printBlocks,
     shiftEndQuestions,
     schedulerModeChanges,
+    playerDecisions,
     schedules,
     models,
     files: storage.files,

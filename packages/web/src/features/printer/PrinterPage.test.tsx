@@ -16,15 +16,13 @@ import {
   printer,
   printing,
   printRun,
-  reservedStart,
   schedulerDecision,
-  schedulerPlate,
   schedulerStart,
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import type { PrintRun } from '../printing/queries.ts';
-import type { Decision, ReservedStart } from '../scheduler/queries.ts';
+import type { Decision } from '../scheduler/queries.ts';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -65,10 +63,13 @@ function serve(
     history?: PrintRun[];
     /** The answer of `GET /api/scheduler/decisions`; 404 without it. */
     decisions?: {
-      mode: 'off' | 'shadow' | 'on';
+      mode: 'off' | 'player';
       decisions: Decision[];
-      reservations?: ReservedStart[];
     };
+    /** The answer of `GET /api/scheduler/next`. */
+    next?: Decision[];
+    /** The answer of `GET /api/scheduler/decision-log`. */
+    log?: unknown[];
   } = {},
 ) {
   let current = start;
@@ -92,8 +93,19 @@ function serve(
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
     if (path === '/api/notifications') return { status: 200, body: notifications };
+    if (path === '/api/scheduler/mode' && options.decisions !== undefined) {
+      return {
+        status: 200,
+        body: { mode: options.decisions.mode, changedAt: null, changedBy: null },
+      };
+    }
+    if (path === '/api/scheduler/next')
+      return { status: 200, body: { decisions: options.next ?? [] } };
+    if (path === '/api/scheduler/decision-log') {
+      return { status: 200, body: { entries: options.log ?? [] } };
+    }
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      return { status: 200, body: { reservations: [], ...options.decisions } };
+      return { status: 200, body: { at: null, ...options.decisions } };
     }
     if (path === `/api/printers/${current.id}/connection`) {
       return {
@@ -380,18 +392,6 @@ describe('printer page', () => {
     expect(screen.queryByRole('region', { name: 'Last print' })).toBeNull();
   });
 
-  it('before a reserved start opens its run, the header says when it begins, not Idle', async () => {
-    const decisions = [schedulerDecision({ printerId: luna.id })];
-    const reservations = [reservedStart({ printerId: luna.id })];
-    renderPrinter(
-      serve(operator, luna, [], { decisions: { mode: 'on', decisions, reservations } }),
-    );
-    const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
-    const header = title.closest('header') as HTMLElement;
-    expect(await within(header).findByText('Starts at 23:45')).toBeInTheDocument();
-    expect(within(header).queryByText('Idle')).toBeNull();
-  });
-
   it('says how far a print is past its estimate instead of an end time (review S8)', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
     renderPrinter(
@@ -438,74 +438,107 @@ describe('printer page', () => {
 
   describe('the next print on the overview', () => {
     const decided = (decision: Partial<Decision>) => ({
-      mode: 'on' as const,
+      mode: 'player' as const,
       decisions: [schedulerDecision({ printerId: luna.id, ...decision })],
     });
 
-    it('stands beside the last print, and Details opens the Print tab', async () => {
-      const history = renderPrinter(serve(operator, luna, [], { decisions: decided({}) }));
+    it('stands beside the last print with its queue and why, and Details opens the Print tab', async () => {
+      const decision = decided({
+        passedOver: [{ queue: { id: 'queue-manual', name: null, preset: 'manual' }, why: 'empty' }],
+      });
+      const history = renderPrinter(serve(operator, luna, [], { decisions: decision }));
       const next = await screen.findByRole('region', { name: 'Next print' });
       const last = screen.getByRole('region', { name: 'Last print' });
       expect(next.parentElement).toBe(last.parentElement);
       expect(next.parentElement).toHaveClass('desk:grid-cols-2');
       expect(next).toHaveTextContent('Laser mouse shells');
-      expect(next).toHaveTextContent('Pre-heat23:45');
-      expect(next).toHaveTextContent('Ends03:25');
-      expect(next).toHaveTextContent('Cleared08:00');
-      expect(next).toHaveTextContent('Idle4 h 35 min');
+      expect(next).toHaveTextContent('From Day: it ends at 03:25, the only plate that fits.');
+      expect(next).toHaveTextContent('Manual: nothing to print');
 
       await userEvent.setup().click(within(next).getByRole('button', { name: 'Details' }));
       await waitFor(() => expect(history.location.search).toBe('?tab=print'));
       expect(screen.getByRole('tab', { name: 'Print' })).toHaveAttribute('aria-selected', 'true');
     });
 
-    it('shows the likely plate while the printer prints', async () => {
-      const busy = printing({ id: luna.id, name: luna.name, place: luna.place });
-      const likely = decided({
-        likely: true,
-        start: schedulerStart({
-          plate: schedulerPlate({
-            plateName: 'Scratching post base',
-            endsAt: '2026-10-27T08:20:00.000Z',
-            clearAt: '2026-10-27T09:00:00.000Z',
-          }),
-        }),
-      });
-      renderPrinter(serve(operator, busy, [], { decisions: likely }));
-      const next = await screen.findByRole('region', { name: 'Next print' });
-      expect(screen.getByRole('region', { name: 'Current print' })).toBeInTheDocument();
-      expect(next).toHaveTextContent('Likely');
-      expect(next).toHaveTextContent('Scratching post base');
-      expect(next).toHaveTextContent('Ends08:20');
-      expect(next).toHaveTextContent('Cleared09:00');
-      expect(next).not.toHaveTextContent('Pre-heat');
-      expect(next).toHaveTextContent('until then the choice can change');
-      expect(within(next).getByRole('button', { name: 'Details' })).toBeInTheDocument();
-    });
-
-    it('gives the one reason a free printer waits, in Ukrainian too', async () => {
+    it('says why a free printer starts nothing, in Ukrainian too', async () => {
       activateLocale('uk');
       try {
-        const waiting = decided({
-          kind: 'wait',
+        const nothing = decided({
+          kind: 'nothing',
+          outcome: 'none',
           start: null,
-          wait: { reason: 'no_matching_colour', text: null, stretch: null },
+          nothing: { why: 'conditions', spool: null },
         });
-        renderPrinter(serve(operator, luna, [], { decisions: waiting }));
+        renderPrinter(serve(operator, luna, [], { decisions: nothing }));
         const next = await screen.findByRole('region', { name: 'Наступний друк' });
-        expect(next).toHaveTextContent(
-          'Чекає: жоден заряджений філамент не підходить під кольори замовлень',
-        );
         expect(within(next).getByRole('button', { name: 'Детальніше' })).toBeInTheDocument();
       } finally {
         activateLocale('en');
       }
     });
 
-    it('says so when the scheduler decided nothing for the printer', async () => {
-      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions: [] } }));
+    it('says why the plate on the bed is there, and what the printer takes next (owner, 24 November)', async () => {
+      const busy = printing({ id: luna.id, name: luna.name, place: luna.place, mode: 'auto' });
+      const run = printRun({
+        printerId: luna.id,
+        state: 'printing',
+        startedBy: null,
+        createdAt: '2026-10-26T20:27:00.000Z',
+      });
+      const started = schedulerDecision({
+        printerId: luna.id,
+        start: schedulerStart({
+          plateId: run.plate?.id ?? '',
+          plateName: 'Laser mice',
+          rule: 'planned_visit',
+          endsAt: '2026-10-27T00:40:00.000Z',
+          visitAt: '2026-10-27T00:45:00.000Z',
+          withPrinters: [{ id: 'mittens', name: 'Mittens' }],
+        }),
+      });
+      const log = [
+        {
+          id: 'log-1',
+          at: '2026-10-26T20:27:00.000Z',
+          scheduler: 'player',
+          printerId: luna.id,
+          printerName: 'Luna',
+          kind: 'start',
+          queueId: 'queue-day',
+          rowId: 'row-mice',
+          plateId: run.plate?.id ?? '',
+          sentence: '',
+          outcome: 'started',
+          outcomeReason: null,
+          decision: started,
+          input: {},
+        },
+      ];
+      renderPrinter(
+        serve(operator, busy, [], {
+          decisions: { mode: 'player', decisions: [] },
+          openRuns: [run],
+          log,
+          next: [schedulerDecision({ printerId: luna.id, outcome: 'suggested' })],
+        }),
+      );
       const next = await screen.findByRole('region', { name: 'Next print' });
-      expect(next).toHaveTextContent('The scheduler has nothing planned for this printer.');
+      expect(
+        await within(next).findByText(
+          'Took Laser mice from Day: it ends at 00:40 with Mittens, in the visit at 00:45.',
+        ),
+      ).toBeInTheDocument();
+      expect(next).toHaveTextContent('Why this plate · 20:27');
+      expect(next).toHaveTextContent('Laser mouse shells');
+      expect(next).toHaveTextContent(
+        'That is if it were free now; it decides again when it is cleared.',
+      );
+    });
+
+    it('says the scheduler decides once the printer is free while it has no decision', async () => {
+      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'player', decisions: [] } }));
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      expect(next).toHaveTextContent('The scheduler decides once the printer is free.');
       expect(within(next).queryByRole('button', { name: 'Details' })).toBeNull();
     });
 

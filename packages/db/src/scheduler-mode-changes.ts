@@ -5,7 +5,7 @@ import type { Database, SchedulerModeChangesTable } from './database.ts';
  * A mode a change of the scheduler mode recorded: the setting's values now, and the `shadow` and
  * `on` of the old engine that the history keeps (scheduler rethink spec 11.4).
  */
-export const RECORDED_SCHEDULER_MODES = ['off', 'shadow', 'on'] as const;
+export const RECORDED_SCHEDULER_MODES = ['off', 'player', 'shadow', 'on'] as const;
 export type RecordedSchedulerMode = (typeof RECORDED_SCHEDULER_MODES)[number];
 
 /** One change of the scheduler mode (scheduler switch spec 7.1). */

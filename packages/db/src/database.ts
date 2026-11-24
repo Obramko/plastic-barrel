@@ -751,6 +751,26 @@ export interface SchedulerModeChangesTable {
   seq: Generated<string>;
 }
 
+export interface PlayerDecisionsTable {
+  id: Generated<string>;
+  at: Date;
+  scheduler: string;
+  acted: boolean;
+  printer_id: string | null;
+  printer_name: string;
+  kind: string;
+  queue_id: string | null;
+  row_id: string | null;
+  plate_id: string | null;
+  version_id: string | null;
+  sentence: string;
+  reasons: Json;
+  input: Json;
+  outcome: string;
+  outcome_reason: string | null;
+  seq: Generated<string>;
+}
+
 export interface ShiftEndQuestionsTable {
   id: Generated<string>;
   user_id: string;
@@ -1081,6 +1101,7 @@ export interface Database {
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
+  player_decisions: PlayerDecisionsTable;
   scheduler_mode_changes: SchedulerModeChangesTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;

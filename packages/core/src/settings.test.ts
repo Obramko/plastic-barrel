@@ -495,9 +495,10 @@ describe('settings registry', () => {
     expect(SETTINGS.schedulerMode.scopes).toEqual(['farm']);
   });
 
-  it('the scheduler mode offers off alone (rethink spec 11.4, 16.4)', () => {
-    expect(SCHEDULER_MODES).toEqual(['off']);
+  it('the scheduler mode offers off and the simple player (rethink spec 11.4, 16.4)', () => {
+    expect(SCHEDULER_MODES).toEqual(['off', 'player']);
     expect(isValidSetting('schedulerMode', 'off')).toBe(true);
+    expect(isValidSetting('schedulerMode', 'player')).toBe(true);
     expect(isValidSetting('schedulerMode', 'on')).toBe(false);
     expect(isValidSetting('schedulerMode', 'shadow')).toBe(false);
     expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');

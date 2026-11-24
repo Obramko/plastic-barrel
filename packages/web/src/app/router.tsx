@@ -15,6 +15,7 @@ import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
 import { platesSearch } from '../features/production/platesSearch.ts';
+import { decisionLogSearch } from '../features/scheduler/decisionLogSearch.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { walkScreenSearch } from '../features/walk/walkSearch.ts';
 import { Root } from './Root.tsx';
@@ -76,6 +77,10 @@ const PlatePage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 
 const PrintBlocksPage = lazyRouteComponent(
   () => import('../pages/PrintBlocksPage.tsx'),
   'PrintBlocksPage',
+);
+const DecisionLogRoute = lazyRouteComponent(
+  () => import('../pages/DecisionLogRoute.tsx'),
+  'DecisionLogRoute',
 );
 const CalendarPage = lazyRouteComponent(
   () => import('../features/calendar/CalendarPage.tsx'),
@@ -193,6 +198,12 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/print-blocks',
     component: PrintBlocksPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/decision-log',
+    validateSearch: decisionLogSearch,
+    component: DecisionLogRoute,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

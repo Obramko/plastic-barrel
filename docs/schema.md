@@ -503,6 +503,25 @@ erDiagram
     timestamptz created_at
     boolean service
   }
+  player_decisions {
+    uuid id PK
+    timestamptz at
+    text scheduler
+    boolean acted
+    uuid printer_id FK
+    text printer_name
+    text kind
+    uuid queue_id
+    uuid row_id
+    uuid plate_id
+    uuid version_id
+    text sentence
+    jsonb reasons
+    jsonb input
+    text outcome
+    text outcome_reason
+    bigint seq
+  }
   power_sources {
     uuid id PK
     uuid location_id FK
@@ -1005,6 +1024,7 @@ erDiagram
   plate_versions ||--o{ plate_version_slots : "version_id"
   plates ||--o{ plate_versions : "plate_id"
   printer_profiles ||--o{ plates : "printer_profile_id"
+  printers |o--o{ player_decisions : "printer_id"
   locations ||--o{ power_sources : "location_id"
   locations ||--o{ presence_changes : "location_id"
   users |o--o{ presence_changes : "said_by_id"
@@ -2120,6 +2140,35 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
 - Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`queue_row_variants`](#queue_row_variants)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 
+## player_decisions
+
+Every decision of the scheduler for a ready printer, with its sentence and the reasons that mattered, so a wrong start can be traced (scheduler rethink spec 12.2). Kept 30 days.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `at` | `timestamp with time zone` | no |  | When the scheduler decided. |
+| `scheduler` | `text` | no |  | The scheduler that decided: player. |
+| `acted` | `boolean` | no |  | True when the farm acted on it (the switch was on); false for a decision only shown, such as the start dialog’s. |
+| `printer_id` | `uuid` | yes |  | The printer decided for; null once the printer is deleted. |
+| `printer_name` | `text` | no |  | The printer’s name at the time. |
+| `kind` | `text` | no |  | start: a plate to start; nothing: the printer stays idle, and the sentence says why. |
+| `queue_id` | `uuid` | yes |  | The queue the plate came from; null for nothing. No reference: the log outlives the queue. |
+| `row_id` | `uuid` | yes |  | The row the plate came from; null for nothing. No reference: the log outlives the row. |
+| `plate_id` | `uuid` | yes |  | The plate chosen; null for nothing. No reference: the log outlives the plate. |
+| `version_id` | `uuid` | yes |  | The plate version chosen; null for nothing. |
+| `sentence` | `text` | no |  | The decision in one English sentence. |
+| `reasons` | `jsonb` | no |  | The decision as data: the rule that chose, the visit, the queues passed over and why, the candidates that lost. |
+| `input` | `jsonb` | no |  | The part of the snapshot that mattered: the printer, its candidates and the planned visits of its location. |
+| `outcome` | `text` | no |  | started: the farm started it; waiting: it waits for a person to confirm; dropped: the server’s check refused it; none: nothing to start, or the switch was off. |
+| `outcome_reason` | `text` | yes |  | Why a start was dropped, as the check’s code; null otherwise. |
+| `seq` | `bigint` | no |  | The order of the decisions, for two written within the same moment. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Check: `CHECK ((kind = ANY (ARRAY['start'::text, 'nothing'::text])))`
+- Check: `CHECK ((outcome = ANY (ARRAY['started'::text, 'waiting'::text, 'dropped'::text, 'none'::text])))`
+
 ## power_sources
 
 A circuit or outlet group of a location that limits how many printers heat at once (spec 4.4, scheduler spec 7). The limit is in abstract units; each printer draws its start cost from it while it heats.
@@ -2515,7 +2564,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -2694,8 +2743,8 @@ Every change of the scheduler mode, from the switch on the farm page or the farm
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `from_mode` | `text` | no |  | The mode before the change: `off`, `shadow` or `on`. |
-| `to_mode` | `text` | no |  | The mode after the change: `off`, `shadow` or `on`. |
+| `from_mode` | `text` | no |  | The mode before the change: off or player; shadow and on are the old engine's, kept in the history. |
+| `to_mode` | `text` | no |  | The mode after the change: off or player; shadow and on are the old engine's, kept in the history. |
 | `changed_by_id` | `uuid` | yes |  | Who changed it; null for a change nobody made by hand and once the account is deleted. |
 | `changed_by_name` | `text` | no |  | Their username at the time, kept for when the account is gone. |
 | `at` | `timestamp with time zone` | no |  | When the mode changed. |
@@ -2703,8 +2752,8 @@ Every change of the scheduler mode, from the switch on the farm page or the farm
 
 - Primary key: `id`
 - `changed_by_id` → [`users`](#users)`.id` (on delete set null)
-- Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
-- Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
+- Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text, 'player'::text])))`
+- Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text, 'player'::text])))`
 
 ## sessions
 

@@ -173,14 +173,17 @@ describe('the scheduler tab', () => {
     );
   }, 15_000);
 
-  it('opens on the mode, which offers Off alone (rethink spec 11.4)', async () => {
+  it('opens on the mode, which offers Off and the simple player (rethink spec 11.4)', async () => {
     renderTab(saving());
     const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
     expect(
       within(modes)
         .getAllByRole('radio')
         .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual([expect.stringMatching(/^Off.*People start every print\.$/)]);
+    ).toEqual([
+      expect.stringMatching(/^Off.*People start every print\.$/),
+      expect.stringMatching(/^Simple player.*as they are cleared\.$/),
+    ]);
     expect(within(modes).getByRole('radio', { name: /^Off/ })).toBeChecked();
   });
 

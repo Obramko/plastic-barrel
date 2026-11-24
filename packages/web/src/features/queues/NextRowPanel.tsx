@@ -5,11 +5,13 @@ import { Link } from '@tanstack/react-router';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import type { PrinterView } from '../../app/api.ts';
 import { useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useDuration } from '../../app/units.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { PlatePicture } from '../printing/PlatePicture.tsx';
+import { useNothingWhy, useStartWhy } from '../scheduler/decisionText.tsx';
 import { useQueueCatalog } from './catalog.ts';
 import { nextRowQuery, printerQueuesQuery, type Queue } from './queries.ts';
 import { useQueueName } from './queueText.ts';
@@ -21,7 +23,8 @@ const MENU_ITEM =
 /**
  * "Next from the queues" on the Print tab (scheduler rethink spec 10.2, owner 24 November): the
  * plate the player would take, its row and what is left, its queue, when it ends and why, with
- * "Print" and "Another row". The player does not run yet (stage 4): this is the first fitting row.
+ * "Print" and "Another row". The player decides it as it would for the printer ready now, whether
+ * or not the switch lets it start anything.
  */
 export function NextRowPanel({
   printer,
@@ -37,6 +40,9 @@ export function NextRowPanel({
   const duration = useDuration();
   const queueName = useQueueName();
   const catalog = useQueueCatalog();
+  const now = useNow();
+  const startWhy = useStartWhy();
+  const nothingWhy = useNothingWhy();
   const next = useQuery(nextRowQuery(api, printer.id));
   const walk = useQuery(printerQueuesQuery(api, printer.id));
   if (next.data === undefined || walk.data === undefined) return null;
@@ -44,7 +50,18 @@ export function NextRowPanel({
   const queueOf = (id: string) => queues.find((queue) => queue.id === id);
   const where = (queue: Queue) =>
     `${queueName(queue)}, ${queue.owner.kind === 'location' ? printer.location.name : printer.name}`;
-  const found = next.data.next;
+  const decision = next.data.decision;
+  const start = decision?.start ?? null;
+  const found =
+    start === null
+      ? null
+      : {
+          queueId: start.queue.id,
+          rowId: start.rowId,
+          plateId: start.plateId,
+          versionId: start.versionId,
+          endsAt: start.endsAt,
+        };
   const others = queues.flatMap((queue) =>
     queue.rows
       .filter((row) => !row.done && row.id !== found?.rowId)
@@ -61,14 +78,16 @@ export function NextRowPanel({
           : [{ row, queue, plate, versionId }];
       }),
   );
-  const reasons: Record<'empty' | 'no_fit' | 'conditions', string> = {
+  const reasons: Record<'empty' | 'no_fit' | 'conditions' | 'colour' | 'taken', string> = {
     empty: t`nothing to print`,
-    no_fit: t`nothing fits ${printer.name} and its spool`,
+    no_fit: t`nothing fits ${printer.name}`,
     conditions: t`nothing passes its conditions now`,
+    colour: t`no row takes the loaded spool`,
+    taken: t`other printers took what it needed`,
   };
-  const passed = next.data.passedOver
+  const passed = (decision?.passedOver ?? [])
     .map((entry) => {
-      const queue = queueOf(entry.queueId);
+      const queue = queueOf(entry.queue.id);
       return queue === undefined ? null : `${where(queue)}: ${reasons[entry.why]}`;
     })
     .filter((line) => line !== null);
@@ -77,10 +96,11 @@ export function NextRowPanel({
     return (
       <Section title={t`Next from the queues`} divider={false}>
         <p className="m-0 max-w-prose text-muted">
-          {passed.length === 0
+          {decision === null || passed.length === 0
             ? t`The queues of ${printer.name} are empty.`
-            : t`Nothing in the queues fits ${printer.name} now. ${passed.join('. ')}.`}
+            : nothingWhy(decision)}
         </p>
+        <PassedList lines={passed} />
       </Section>
     );
   }
@@ -89,12 +109,9 @@ export function NextRowPanel({
   const plate = catalog.plate(found.plateId);
   const part = row === undefined ? undefined : Object.values(row.progress)[0];
   const ends = new Date(found.endsAt);
+  const because = start === null ? '' : startWhy(start, now);
   const why =
-    queue === undefined
-      ? ''
-      : passed.length === 0
-        ? t`${printer.name} takes it from ${where(queue)}: the first row that fits.`
-        : t`${printer.name} takes it from ${where(queue)}. ${passed.join('. ')}.`;
+    queue === undefined ? '' : t`${printer.name} takes it from ${where(queue)}: it ${because}.`;
   return (
     <Section title={t`Next from the queues`} divider={false}>
       <div className="flex flex-wrap items-center gap-4">
@@ -173,10 +190,25 @@ export function NextRowPanel({
           )}
         </span>
       </div>
-      <p className="m-0 max-w-prose text-muted">
-        {why}
-        {printer.state !== 'idle' && ` ${t`${printer.name} takes it once it is free.`}`}
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="m-0 max-w-prose text-muted">
+          {why}
+          {printer.state !== 'idle' && ` ${t`${printer.name} takes it once it is free.`}`}
+        </p>
+        <PassedList lines={passed} />
+      </div>
     </Section>
+  );
+}
+
+/** The queues passed over, one small line each, under the sentence (owner, 24 November). */
+function PassedList({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   );
 }

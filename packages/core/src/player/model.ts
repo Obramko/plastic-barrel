@@ -1,0 +1,200 @@
+/**
+ * The scheduler interface and the decisions of the simple player (scheduler rethink spec 7, 11, 12).
+ * A scheduler is a pure function of a snapshot of the farm: what each ready printer should start now,
+ * with one sentence for people and the reasons as data.
+ */
+import type { OrderState } from '../production/model.ts';
+import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
+import type { Queue, QueueRow } from '../queues.ts';
+import type { MeasurementNeed } from '../scheduler/model.ts';
+import type { Span } from '../visit.ts';
+
+/** Why a start needs a person to confirm it (spec 10.4). */
+export type ConfirmReason = 'block' | 'pause_change' | 'filament_unmapped';
+
+/** A plate as a scheduler sees it: what it fits, how long it prints, what it asks of a start. */
+export interface DecidePlate extends WalkPlate {
+  name: string;
+  /** Parts one print gives, by part id. */
+  yields: Record<string, number>;
+  /** Why its start needs a person, apart from print blocks: a change at a pause, an unlinked slot. */
+  confirm: ConfirmReason[];
+}
+
+/** A visit the location's visit plan already holds, from the other printers' ready times. */
+export interface PlannedVisitTime {
+  /** When the person is called. */
+  at: Date;
+  /** The first ready time it takes, or its window's start. */
+  opensAt: Date;
+  /** The last ready time it can take. */
+  latestAt: Date;
+  /** The printers it clears. */
+  printerIds: string[];
+}
+
+/** A location as a scheduler sees it. */
+export interface DecideLocation {
+  id: string;
+  /** Its time zone, for the sentences. */
+  zone: string;
+  /** The windows when someone is there, from now on, merged. */
+  presence: Span[];
+  /** When today's presence ends (spec 6.3a); null when nobody is expected for the rest of the day. */
+  presenceEnd: Date | null;
+  /** The planned visits, in time order. */
+  visits: PlannedVisitTime[];
+  /** The visit tolerance in force, in seconds. */
+  toleranceS: number;
+}
+
+/** A print block a printer is under now (spec 7.7). */
+export interface DecideBlock {
+  endsAt: Date;
+  /** The block's pre-heat lead before its end, in seconds. */
+  preheatS: number;
+  /** Whether a start after the block begins by itself; false waits for a person (spec 10.4). */
+  autoStart: boolean;
+  /** Whether a bed measurement may run inside it (bed level 13.6). */
+  measurementsAllowed: boolean;
+}
+
+/** A printer a scheduler decides for: in auto, idle, cleared, with no latch (spec 6.5). */
+export interface DecidePrinter {
+  id: string;
+  name: string;
+  locationId: string;
+  profileId: string | null;
+  tags: string[];
+  /** How long a finished plate cools before it can be taken off. */
+  coolingS: number;
+  /** From the decision to the print's first layer: heating and the start mesh, in seconds. */
+  startS: number;
+  /** The queues it walks, in the order of spec 4.5. */
+  queueIds: string[];
+  /** Whether its loaded spools take a row's colour rules; the player never swaps a spool. */
+  takes(row: Pick<QueueRow, 'rules' | 'orderId'>): boolean;
+  /** Whether none of its spools runs out while nobody is there, for a print ending at `endsAt`. */
+  spoolLasts(plateId: string, endsAt: Date): boolean;
+  /** Whether a print from `from` to `to` respects its print blocks (blocks 5.5). */
+  fits(from: Date, to: Date): boolean;
+  /** The print block it is under now; null when none. */
+  block: DecideBlock | null;
+  /** A bed measurement it needs; null when none or when the farm cannot run one. */
+  measurement: MeasurementNeed | null;
+  /** The spool on it, for "nothing fits its white PLA"; null when none is known. */
+  spool: { material: string; colour: string | null } | null;
+  /**
+   * Printers with the same `kind` have the same candidates at the same moment (spec 7.6a): the same
+   * profile, tags, loaded filament and spool weight, queues, location, cooling, start time and
+   * blocks. The snapshot builds it; a printer with a kind of its own is never grouped.
+   */
+  kind: string;
+}
+
+/** Everything one decision run reads, as a snapshot taken at `now` (spec 11.1). */
+export interface DecideInput {
+  now: Date;
+  /** The printers to decide for: ready now, or under a block whose pre-heat lead has begun. */
+  printers: DecidePrinter[];
+  /** Every queue a printer walks, by id. */
+  queues: ReadonlyMap<string, Queue>;
+  plates: ReadonlyMap<string, DecidePlate>;
+  /** The state of each order a row prints for. */
+  orders: ReadonlyMap<string, OrderState>;
+  locations: ReadonlyMap<string, DecideLocation>;
+  /** The name of every printer of the farm, by id, for the sentences ("with Mittens"). */
+  printerNames: ReadonlyMap<string, string>;
+}
+
+/** A queue a printer passed over, and why (spec 12.1). */
+export interface PassedQueue {
+  queueId: string;
+  /**
+   * As the walk says, or `colour` when only the loaded spool kept the printer from a row, or `taken`
+   * when printers decided earlier in the same run took what the rows still needed (spec 7.4).
+   */
+  why: PassedOverWhy | 'colour' | 'taken';
+}
+
+/** Which rule of spec 7.3 chose the variant. */
+export type ChoiceRule = 'planned_visit' | 'common_end' | 'nearest_visit' | 'order';
+
+/** A candidate that lost, and to what (spec 7.3). */
+export interface LostCandidate {
+  rowId: string;
+  plateId: string;
+  readyAt: Date;
+  why: 'misses_visit' | 'farther_from_visit' | 'not_in_common_end' | 'later_in_order';
+}
+
+/** A start a scheduler asks for. */
+export interface StartDecision {
+  kind: 'start';
+  printerId: string;
+  queueId: string;
+  rowId: string;
+  /** The row's order; null for a row a person added by hand. */
+  orderId: string | null;
+  plateId: string;
+  versionId: string;
+  group: number;
+  /** When the bed starts to heat: now. */
+  heatAt: Date;
+  /** When the print begins: after heating, or at the end of a block. */
+  printAt: Date;
+  /**
+   * The end of the print block the printer is under: the start heats now and sends the print
+   * then (spec 7.7). Null without a block, when the print goes as soon as the bed is hot.
+   */
+  blockEndsAt: Date | null;
+  endsAt: Date;
+  /** When a visit can take the plate: its end plus cooling. */
+  readyAt: Date;
+  rule: ChoiceRule;
+  /** The visit the plate lands in or is nearest to; null when none is planned. */
+  visitAt: Date | null;
+  /** Printers whose plates end in the same visit, for "with Mittens". */
+  withPrinterIds: string[];
+  others: LostCandidate[];
+  /** A due or forced bed measurement goes first (spec 10.6); null when none. */
+  measurementFirst: { endsAt: Date; forced: boolean } | null;
+  /** Why the start waits for a person; empty when it starts by itself. */
+  awaitsConfirmation: ConfirmReason[];
+  passedOver: PassedQueue[];
+  sentence: string;
+}
+
+/** Why a ready printer gets nothing (spec 7.5). */
+export type NothingWhy =
+  /** It walks no queue. */
+  | 'no_queues'
+  /** Its queues hold no row that needs parts. */
+  | 'empty'
+  /** No variant fits its profile, tags or blocks. */
+  | 'no_fit'
+  /** No variant that fits passes the conditions. */
+  | 'conditions'
+  /** No row takes its loaded spool. */
+  | 'colour'
+  /** Printers decided before it in this run took what was left. */
+  | 'taken';
+
+/** A ready printer that starts nothing. */
+export interface NothingDecision {
+  kind: 'nothing';
+  printerId: string;
+  why: NothingWhy;
+  passedOver: PassedQueue[];
+  sentence: string;
+}
+
+export type Decision = StartDecision | NothingDecision;
+
+/** One scheduler behind the switch (spec 11.1). */
+export interface Scheduler {
+  /** Stable id, stored in the setting `schedulerMode`, such as `player`. */
+  id: string;
+  /** What each printer of the input should start now, with the reasons. */
+  decide(input: DecideInput): Decision[];
+}

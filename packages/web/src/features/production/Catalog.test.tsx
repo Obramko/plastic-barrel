@@ -343,6 +343,7 @@ describe('catalog screens', () => {
       '/plates',
       '/filaments',
       '/print-blocks',
+      '/decision-log',
       '/settings',
     ]);
     const bottom = screen.getAllByRole('navigation', { name: 'Sections' }).at(-1) as HTMLElement;

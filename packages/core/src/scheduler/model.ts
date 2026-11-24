@@ -14,8 +14,8 @@ import type { Spool } from '../spools.ts';
 import type { VisitValues } from '../visit.ts';
 import type { EngineValues } from '../visits/model.ts';
 
-/** The farm setting `schedulerMode` (rethink spec 11.4): `off` alone until a scheduler returns. */
-export type SchedulerMode = 'off';
+/** The farm setting `schedulerMode` (rethink spec 11.4): `off` or the simple player. */
+export type SchedulerMode = 'off' | 'player';
 
 /** A plate as the engine sees it (spec 3.8, 4.6.3). From M2a and M2b. */
 /** One filament slot of a plate version: a tool, a lane of a multi-material unit or a pause change. */

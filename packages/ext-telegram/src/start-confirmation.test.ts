@@ -42,15 +42,17 @@ const LINKS = [
 function start(printerId: string, plate: string, reasons: string[], extra: object = {}) {
   return {
     printerId,
-    mode: 'shadow',
     kind: 'start',
-    wait: null,
-    measure: null,
-    explanation: [],
+    outcome: 'waiting',
+    outcomeReason: null,
+    sentence: '',
+    passedOver: [],
+    nothing: null,
     start: {
-      plate: { plateId: `${plate}-id`, plateName: plate, heatAt: '2026-11-14T08:10:00.000Z' },
-      awaitsConfirmation: true,
-      confirmationReasons: reasons,
+      plateId: `${plate}-id`,
+      plateName: plate,
+      heatAt: '2026-11-14T08:10:00.000Z',
+      awaitsConfirmation: reasons,
       confirmation: null,
       unmappedSlots: [],
       loadedSpool: null,
@@ -86,7 +88,7 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
     ]);
   }
   if (pathname === '/api/scheduler/decisions') {
-    return json({ mode: 'shadow', decisions: farm.decisions });
+    return json({ mode: 'player', at: null, decisions: farm.decisions });
   }
   const confirm =
     /^\/api\/channel-links\/telegram\/([^/]+)\/printers\/([^/]+)\/start-confirmation$/;
@@ -195,7 +197,7 @@ describe('start confirmation in the bot', () => {
     expect(message.text).toContain('Luna: Laser mice x8');
     expect(message.text).toContain('після блокування друку');
     expect(message.text).toContain('плита міняє філамент на паузі, хтось має бути поруч');
-    expect(message.text).toContain('тіньовому режимі');
+    expect(message.text).not.toContain('тіньовому режимі');
     expect(labels(message)).toEqual([
       'Luna: Підтвердити старт',
       'Mittens: Лише цього разу',

@@ -327,17 +327,11 @@ describe('statusText', () => {
 
   it('opens with the scheduler mode, and leaves it out while the scheduler is off (scheduler switch spec 8.1)', () => {
     const printers = [printer('printing')];
-    expect(statusText('en', 'UTC', printers, now, 'on')).toBe(
-      'Scheduler: Auto\nPrinters: printing 1',
+    expect(statusText('en', 'UTC', printers, now, 'player')).toBe(
+      'Scheduler: Simple player\nPrinters: printing 1',
     );
-    expect(statusText('en', 'UTC', printers, now, 'shadow')).toBe(
-      'Scheduler: Shadow\nPrinters: printing 1',
-    );
-    expect(statusText('uk', 'UTC', printers, now, 'on')).toBe(
-      'Планувальник: Авто\nПринтери: друкують 1',
-    );
-    expect(statusText('uk', 'UTC', printers, now, 'shadow')).toBe(
-      'Планувальник: Тіньовий\nПринтери: друкують 1',
+    expect(statusText('uk', 'UTC', printers, now, 'player')).toBe(
+      'Планувальник: Простий програвач\nПринтери: друкують 1',
     );
     expect(statusText('en', 'UTC', printers, now, 'off')).toBe('Printers: printing 1');
     expect(statusText('en', 'UTC', printers, now)).toBe('Printers: printing 1');

@@ -31,9 +31,8 @@ export interface StartConfirmationOptions {
 /** A start that waits for a person and has none yet. */
 function waits(decision: Decision): boolean {
   return (
-    decision.kind === 'start' &&
+    decision.outcome === 'waiting' &&
     decision.start !== null &&
-    decision.start.awaitsConfirmation &&
     decision.start.confirmation === null
   );
 }
@@ -43,10 +42,9 @@ function reasonsOf(language: Language, decision: Decision): string[] {
   const texts = text(language);
   const start = decision.start;
   if (start === null) return [];
-  return start.confirmationReasons.map((reason) => {
+  return start.awaitsConfirmation.map((reason) => {
     if (reason === 'block') return texts.confirmBlock;
     if (reason === 'pause_change') return texts.confirmPauseChange;
-    if (reason === 'spool_first') return texts.confirmSpoolFirst;
     const spool = start.loadedSpool;
     return texts.confirmUnmapped(
       start.unmappedSlots.map((slot) => slot.filamentProfileName),
@@ -123,7 +121,6 @@ export class StartConfirmation {
     timeZone: string,
     sender: ChannelLink,
     waiting: Array<{ name: string; decision: Decision }>,
-    shadow: boolean,
   ): Reply {
     const texts = text(language);
     const now = this.#options.clock.now().toISOString();
@@ -134,15 +131,15 @@ export class StartConfirmation {
     for (const { name, decision } of waiting) {
       const start = decision.start;
       if (start === null) continue;
-      const heat = texts.atTime(endTime(language, timeZone, String(start.plate.heatAt), now));
-      lines.push(texts.confirmLine(name, start.plate.plateName ?? '?', heat));
+      const heat = texts.atTime(endTime(language, timeZone, String(start.heatAt), now));
+      lines.push(texts.confirmLine(name, start.plateName ?? '?', heat));
       for (const reason of reasonsOf(language, decision)) lines.push(`  · ${reason}`);
       if (this.#options.webUrl !== undefined) {
         lines.push(`  ${this.#options.webUrl}/printers/${decision.printerId}`);
       }
       if (!mayConfirm) continue;
       const label = (button: string) => texts.printerButton(name, button);
-      if (start.confirmationReasons.includes('filament_unmapped')) {
+      if (start.awaitsConfirmation.includes('filament_unmapped')) {
         rows.push([
           {
             text: label(texts.confirmOnceButton),
@@ -163,7 +160,6 @@ export class StartConfirmation {
         ]);
       }
     }
-    if (shadow) lines.push(texts.confirmShadow);
     return { text: lines.join('\n'), rows };
   }
 
@@ -202,13 +198,7 @@ export class StartConfirmation {
       .map((decision) => ({ name: names.get(decision.printerId) ?? '?', decision }))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (waiting.length === 0) return plain(texts.confirmNone);
-    return this.#listOf(
-      chat.language,
-      chat.timeZone,
-      sender,
-      waiting,
-      decisions.data.mode === 'shadow',
-    );
+    return this.#listOf(chat.language, chat.timeZone, sender, waiting);
   }
 
   /**

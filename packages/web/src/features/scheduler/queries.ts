@@ -6,15 +6,12 @@ import { can, useMe } from '../../app/session.ts';
 /** What `GET /api/scheduler/decisions` answers. */
 export type DecisionsAnswer =
   paths['/api/scheduler/decisions']['get']['responses'][200]['content']['application/json'];
-/** What the scheduler decided for one printer at its last run, or expects at its next clear. */
+/** What the scheduler decided for one printer at its last run (rethink spec 11.1). */
 export type Decision = DecisionsAnswer['decisions'][number];
+/** The plate it starts, with its queue, row and why. */
 export type StartDecision = NonNullable<Decision['start']>;
-/** A plate the scheduler weighed for a printer. */
-export type Candidate = StartDecision['plate'];
-/** A stretch of time in which print blocks keep a printer from starting. */
-export type Stretch = NonNullable<StartDecision['stretch']>;
-/** Why a printer gets no plate. */
-export type Wait = NonNullable<Decision['wait']>;
+/** A queue the printer passed over, and why. */
+export type PassedOver = Decision['passedOver'][number];
 
 /** Made stale by the event stream's `scheduler` messages. */
 export const SCHEDULER_DECISIONS_KEY = ['scheduler', 'decisions'] as const;
@@ -114,7 +111,6 @@ export function useSchedulerModeChanges(limit: number) {
  * A start the scheduler holds for a printer until its run opens, whatever later runs decide
  * meanwhile: the printer's decision may already be a likely one for the plate after it.
  */
-export type ReservedStart = DecisionsAnswer['reservations'][number];
 
 /** A printer's decision; undefined while the scheduler is off or has none for it. */
 export function decisionOf(
@@ -123,4 +119,50 @@ export function decisionOf(
 ): Decision | undefined {
   if (answer === undefined || answer.mode === 'off') return undefined;
   return (answer.decisions ?? []).find((decision) => decision.printerId === printerId);
+}
+
+export const SCHEDULER_NEXT_KEY = ['scheduler', 'next'] as const;
+
+/** How often the tiles' "Next" is read again: time alone moves plates in and out of conditions. */
+const NEXT_REFRESH_MS = 60_000;
+
+/**
+ * What the scheduler would start next on each printer in auto (`GET /api/scheduler/next`), read
+ * only while the simple player runs; the tiles show it as "Next" (owner, 24 November).
+ */
+export function useSchedulerNext() {
+  const api = useApi();
+  const me = useMe().data;
+  const mode = useSchedulerMode().data?.mode;
+  const canView = me != null && can(me, 'printers.view');
+  return useQuery({
+    queryKey: SCHEDULER_NEXT_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/scheduler/next');
+      if (data === undefined) throw new ApiError('GET /api/scheduler/next', response.status);
+      return data.decisions;
+    },
+    enabled: canView && mode === 'player',
+    refetchInterval: NEXT_REFRESH_MS,
+  });
+}
+
+export type DecisionLogEntry =
+  paths['/api/scheduler/decision-log']['get']['responses'][200]['content']['application/json']['entries'][number];
+
+/** The newest entries of one printer's decision log (rethink spec 12.2). */
+export function usePrinterDecisionLog(printerId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...SCHEDULER_DECISIONS_KEY, 'log', printerId] as const,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/scheduler/decision-log', {
+        params: { query: { printerId, limit: 20 } },
+      });
+      if (data === undefined)
+        throw new ApiError('GET /api/scheduler/decision-log', response.status);
+      return data.entries;
+    },
+    enabled,
+  });
 }

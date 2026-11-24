@@ -19,8 +19,8 @@ import {
   readyEntriesOf,
   type Scheduler,
   type ShiftResolver,
+  player as simplePlayer,
   timerScheduler,
-  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import {
@@ -52,6 +52,7 @@ import {
   type PlateUploadRepository,
   type PlateVersionProjectRepository,
   type PlateVersionSettingsRepository,
+  type PlayerDecisionRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
   type PrinterFileRepository,
@@ -107,8 +108,11 @@ import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
 import type { PermissionRegistry } from './permissions.ts';
+import { confirmDetails, playerCheck } from './player-check.ts';
+import { PlayerInputs } from './player-input.ts';
+import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
-import { announcePresence, presenceAndBreaksAt } from './presence.ts';
+import { announcePresence } from './presence.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
@@ -287,6 +291,8 @@ export interface AppDeps {
   printBlocks: PrintBlockRepository;
   /** Every change of the scheduler's mode (scheduler switch spec 7.1). */
   schedulerModeChanges: SchedulerModeChangeRepository;
+  /** The scheduler's decision log (scheduler rethink spec 12.2). */
+  playerDecisions: PlayerDecisionRepository;
   schedules: ScheduleRepository;
   /** The questions until when a person on site stays (shift-end spec 11.2). */
   shiftEndQuestions: ShiftEndQuestionRepository;
@@ -365,6 +371,8 @@ export interface AppDeps {
   /** Told the running services, for tests that reach them. */
   onDistributions?: (service: PrinterDistributions, files: PrinterFileService) => void;
   lightSchedule?: Scheduler;
+  /** Hears the scheduler at work once it is built; tests wait for its runs. */
+  onPlayer?: (player: PlayerRuntime) => void;
   /** Called with the print starts once they run, for tests that start prints directly. */
   onPrintStarts?: (starts: PrinterStarts) => void;
   /** Called with the starts of one-off files with nobody at the dialog, for tests that start one. */
@@ -831,23 +839,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
   });
   const presenceInputs = schedulerInputs.presence;
+  const playerInputs = new PlayerInputs({ ...deps, schedulerInputs, settings, spoolman, blocks });
+  // The scheduler at work comes after the start sequence; routes registered before ask for it late.
+  let playerRuntime: PlayerRuntime | null = null;
+  const player = (): PlayerRuntime => {
+    if (playerRuntime === null) throw new Error('The scheduler is not built yet');
+    return playerRuntime;
+  };
   const queueOutlook = new QueueOutlook({
     ...deps,
-    settings,
-    spoolman,
-    presence: async (locationId, from, to) => {
-      const location = deps.farm.locations().find((candidate) => candidate.id === locationId);
-      if (location === undefined) return [];
-      const { stretches } = await presenceAndBreaksAt({ ...deps, settings }, location, from, to);
-      return windowsOf(
-        stretches.map((stretch) => ({
-          locationId,
-          userId: stretch.userId,
-          from: stretch.from,
-          to: stretch.to,
-        })),
-      );
-    },
+    snapshot: () => playerInputs.snapshot(),
+    suggest: (printerId) => player().suggest(printerId),
   });
   app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);
@@ -1236,6 +1238,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
+  playerRuntime = new PlayerRuntime({
+    mode: () => schedulerMode.mode(),
+    scheduler: simplePlayer,
+    inputs: playerInputs,
+    check: playerCheck({
+      ...deps,
+      spoolman,
+      blocks,
+      writesAllowed,
+      holds: (printerId) => printStarts.holds(printerId),
+    }),
+    starts: printStarts,
+    details: confirmDetails(deps),
+    log: deps.playerDecisions,
+    clock: deps.clock,
+    timers: deps.lightSchedule ?? timerScheduler,
+    onError: (error) => app.log.error({ err: error }, 'The scheduler failed'),
+  });
+  followPlayerTriggers(playerRuntime, { ...deps, schedulerInputs, blocks, schedulerMode });
+  deps.onPlayer?.(playerRuntime);
+  app.addHook('onReady', async () => player().start());
+  app.addHook('onClose', async () => {
+    player().stop();
+    await player().idle();
+  });
   const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, writesAllowed, spoolman });
   deps.onOneOffStarts?.(oneOffStarts);
   lateOneOffStarts = oneOffStarts;
@@ -1271,7 +1298,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   servicePaths = (printerId) => serviceFiles.paths(printerId);
   ownFile = (printerId, path) => serviceFiles.ownFile(printerId, path);
   deps.onServiceFiles?.(serviceFiles);
-  printerRoutes(app, { ...deps, blocks, clearing });
+  printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
   channelRecordRoutes(app, deps);
   await startDeliveryLog(app, deps, settings);
@@ -1396,7 +1423,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.hooks.startConfirmedAtPrinter.tapPromise('scheduler', async ({ printerId }) => {
     app.log.info({ printerId }, 'A printer confirmed a start; nothing waited there');
   });
-  schedulerRoutes(app, { ...deps, mode: () => schedulerMode.mode() });
+  schedulerRoutes(app, {
+    ...deps,
+    mode: () => schedulerMode.mode(),
+    decisionLog: deps.playerDecisions,
+    player,
+  });
   const events = await registerEvents(app, {
     ...deps,
     settings,
@@ -1406,6 +1438,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     accountChanges,
     blocks,
     schedulerMode,
+    player: player(),
     debug: logBook,
   });
   systemRoutes(app, {

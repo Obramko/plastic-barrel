@@ -1,35 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { waitingToStart } from './status.ts';
 
-const held = (printerId: string, overrides: Record<string, unknown> = {}) => ({
-  printerId,
-  awaitsConfirmation: false,
-  confirmation: null,
-  ...overrides,
-});
-
 describe('waitingToStart', () => {
-  it('names printers with a reserved start on Auto or a start under way', () => {
-    const scheduler = {
-      mode: 'on',
-      reservations: [
-        held('luna'),
-        held('tom', { awaitsConfirmation: true }),
-        held('ginger', {
-          awaitsConfirmation: true,
-          confirmation: { confirmedAt: '2026-10-27T21:00:00.000Z', confirmedBy: 'whiskers' },
-        }),
-      ],
-    };
+  it('names printers with a start under way that does not print yet', () => {
     const runs = [
       { printerId: 'smudge', state: 'uploading' },
+      { printerId: 'luna', state: 'preheating' },
       { printerId: 'oscar', state: 'printing' },
+      { printerId: null, state: 'starting' },
     ];
-    expect(waitingToStart(scheduler, runs)).toEqual(new Set(['luna', 'ginger', 'smudge']));
+    expect(waitingToStart(runs)).toEqual(new Set(['smudge', 'luna']));
   });
 
-  it('counts no reserved start outside Auto, where nothing would start', () => {
-    expect(waitingToStart({ mode: 'shadow', reservations: [held('luna')] }, [])).toEqual(new Set());
-    expect(waitingToStart(undefined, undefined)).toEqual(new Set());
+  it('names none without an answer', () => {
+    expect(waitingToStart(undefined)).toEqual(new Set());
   });
 });

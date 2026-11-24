@@ -11,12 +11,7 @@ import type {
   VisitResponse,
 } from '../app/api.ts';
 import type { PrintRun } from '../features/printing/queries.ts';
-import type {
-  Candidate,
-  Decision,
-  ReservedStart,
-  StartDecision,
-} from '../features/scheduler/queries.ts';
+import type { Decision, StartDecision } from '../features/scheduler/queries.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
@@ -131,88 +126,49 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
   };
 }
 
-/** A plate the scheduler weighed: "Laser mouse shells" for the order "Laser mice", ending 03:25. */
-export function schedulerPlate(overrides: Partial<Candidate> = {}): Candidate {
+/**
+ * A start the player chose for the default printer: "Laser mouse shells" from the location's Day
+ * queue, heating at 23:45 and ending at 03:25, the only plate that fits.
+ */
+export function schedulerStart(overrides: Partial<StartDecision> = {}): StartDecision {
   return {
+    queue: { id: 'queue-day', name: null, preset: 'day' },
+    rowId: 'row-mice',
+    orderId: '00000000-0000-4000-8000-0000000000e1',
     plateId: '00000000-0000-4000-8000-0000000000f1',
     plateName: 'Laser mouse shells',
     versionId: 'version-mice',
-    orderId: '00000000-0000-4000-8000-0000000000e1',
-    allocation: [{ orderId: '00000000-0000-4000-8000-0000000000e1', parts: {} }],
-    queuePriority: 2,
-    orderPriority: 1,
-    deadlineAtRisk: false,
-    hassle: 'normal',
+    group: 1,
     heatAt: '2026-10-26T23:45:00.000Z',
     printAt: '2026-10-26T23:50:00.000Z',
     endsAt: '2026-10-27T03:25:00.000Z',
-    clearAt: '2026-10-27T08:00:00.000Z',
-    idleS: 4 * 3600 + 35 * 60,
-    addedVisits: 0,
-    runoutAt: null,
-    spoolFirst: false,
-    confirmationReasons: [],
-    grams: 140,
-    thumbnailUrl: null,
-    ...overrides,
-  };
-}
-
-/** A start of `schedulerPlate` the scheduler chose as the only plate that fits. */
-export function schedulerStart(overrides: Partial<StartDecision> = {}): StartDecision {
-  return {
-    plate: schedulerPlate(),
-    rule: 'only_option',
-    farmPlan: null,
-    awaitsConfirmation: false,
-    confirmationReasons: [],
-    confirmation: null,
-    frozen: false,
-    replaces: null,
-    powerWaitS: 0,
-    thresholdS: 3600,
-    followUp: null,
-    passedOver: [],
-    stretch: null,
-    skipped: [],
+    readyAt: '2026-10-27T03:25:00.000Z',
+    rule: 'order',
+    visitAt: null,
+    withPrinters: [],
+    others: [],
     measurementFirst: null,
-    unmappedSlots: [],
+    awaitsConfirmation: [],
     loadedSpool: null,
+    unmappedSlots: [],
+    confirmation: null,
     ...overrides,
   };
 }
 
-/** The scheduler's decision for the default printer in the mode `on`: a start of `schedulerStart`. */
+/** The player's decision for the default printer: it started `schedulerStart`. */
 export function schedulerDecision(overrides: Partial<Decision> = {}): Decision {
   return {
     printerId: '00000000-0000-4000-8000-000000000001',
-    likely: false,
-    mode: 'on',
+    printerName: 'Whiskers',
     kind: 'start',
+    sentence:
+      'Whiskers takes Laser mouse shells from Day: it ends at 03:25, the only plate that fits.',
+    outcome: 'started',
+    outcomeReason: null,
+    passedOver: [],
     start: schedulerStart(),
-    wait: null,
-    measure: null,
-    explanation: [],
-    ...overrides,
-  };
-}
-
-/**
- * The start the scheduler holds for the default printer: `schedulerPlate`, pre-heat at 23:45, no
- * power wait and no confirmation to wait for.
- */
-export function reservedStart(overrides: Partial<ReservedStart> = {}): ReservedStart {
-  return {
-    printerId: '00000000-0000-4000-8000-000000000001',
-    plateId: '00000000-0000-4000-8000-0000000000f1',
-    plateName: 'Laser mouse shells',
-    heatAt: '2026-10-26T23:45:00.000Z',
-    printAt: '2026-10-26T23:50:00.000Z',
-    endsAt: '2026-10-27T03:25:00.000Z',
-    waitsForPower: false,
-    awaitsConfirmation: false,
-    confirmation: null,
-    preheatSentAt: null,
+    nothing: null,
     ...overrides,
   };
 }

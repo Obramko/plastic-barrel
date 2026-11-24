@@ -220,16 +220,19 @@ describe('queue routes', () => {
     const day = await queueOf('day');
     await send('POST', `/api/queues/${day}/rows`, operator, handles());
     const nobody = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
-    expect(nobody.next).toBeNull();
-    expect(nobody.passedOver).toContainEqual({ queueId: day, why: 'conditions' });
+    expect(nobody.decision).toMatchObject({ kind: 'nothing', outcome: 'suggested' });
+    expect(nobody.decision.passedOver).toContainEqual({
+      queue: { id: day, name: null, preset: 'day' },
+      why: 'conditions',
+    });
 
     const manual = await queueOf('manual');
     const caps = (
       await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }))
     ).json() as { id: string };
     const next = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
-    expect(next.next).toMatchObject({
-      queueId: manual,
+    expect(next.decision.start).toMatchObject({
+      queue: { id: manual },
       rowId: caps.id,
       plateId: seeded.plates.handles,
     });

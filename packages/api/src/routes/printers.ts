@@ -3,6 +3,7 @@ import {
   type ClearOutcome,
   type Clock,
   CONFIG_FILE_MAX_BYTES,
+  type DecideInput,
   type FarmHooks,
   type FarmRuntime,
   PlateInUseError,
@@ -28,8 +29,9 @@ import { ClearError, type ClearRequest, type PlateClearing } from '../clearing.t
 import { fail } from '../errors.ts';
 import { receiveUpload, sendFileError } from '../files.ts';
 import { shownBy, showsPrinter } from '../kiosk-shows.ts';
+import type { PlayerRuntime } from '../player-runtime.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
-import { DecisionSchema } from '../scheduler-decisions.ts';
+import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
 import {
   ApiKey,
   BaseUrl,
@@ -98,6 +100,8 @@ export function printerRoutes(
     hooks: FarmHooks;
     blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
     clearing: PlateClearing;
+    /** The scheduler at work, asked once the plates are off. */
+    player: () => Pick<PlayerRuntime, 'run' | 'last'>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -671,7 +675,7 @@ export function printerRoutes(
             repeats: Type.Array(RepeatResult),
             decisions: Type.Array(DecisionSchema, {
               description:
-                'What the scheduler decided next for the cleared printers. No scheduler decides now, so it is always empty.',
+                'What the scheduler decided next for the cleared printers, once they were cleared: empty while the switch is off.',
             }),
           }),
           400: ErrorBody,
@@ -716,7 +720,18 @@ export function printerRoutes(
           requests,
           request.principal?.userId ?? null,
         );
-        return { printers: views, repeats, decisions: [] };
+        // The cleared printers are ready: the scheduler decides for them before the answer.
+        const player = deps.player();
+        await player.run();
+        const last = player.last();
+        const cleared = new Set(requests.map((one) => one.printerId));
+        const decisions =
+          last?.input == null
+            ? []
+            : last.decisions
+                .filter((decision) => cleared.has(decision.printerId))
+                .map((decision) => decisionOut(decision, last.input as DecideInput));
+        return { printers: views, repeats, decisions };
       } catch (error) {
         if (error instanceof ClearError) {
           return reply.code(error.status).send(fail(error.code, error.message));

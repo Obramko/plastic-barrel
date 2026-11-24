@@ -199,6 +199,11 @@ export {
   type StoredPlateVersion,
 } from './plates.ts';
 export {
+  type PlayerDecisionEntry,
+  type PlayerDecisionOutcome,
+  PlayerDecisionRepository,
+} from './player-decisions.ts';
+export {
   type NewPowerSource,
   type PowerSourceChanges,
   PowerSourceRepository,

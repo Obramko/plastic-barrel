@@ -396,16 +396,16 @@ describe('Notifier', () => {
         kind: 'scheduler_mode_changed',
         printerId: null,
         printerName: '',
-        reason: 'shadow',
+        reason: 'player',
         hold: { by: 'tiger', note: '', endsAt: null },
         createdAt: '2026-10-26T04:00:00.000Z',
       });
       await settle();
       expect(sentTo(chatId).map((m) => m.text)).toEqual([
-        'Планувальник перемкнуто в «Тіньовий» (tiger): ферма підказує плити, але сама не стартує.',
+        'Планувальник перемкнуто на «Простий програвач» (tiger): принтери в авто самі беруть плити зі своїх черг.',
       ]);
       expect(sentTo(group).map((m) => m.text)).toEqual([
-        'tiger switched the scheduler to Shadow: the farm suggests plates and starts none.',
+        'tiger switched the scheduler to the simple player: printers in auto take plates from their queues by themselves.',
       ]);
       await n.stop();
     });

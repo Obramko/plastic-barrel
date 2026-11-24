@@ -2,7 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
-import { fakeFetch, me, printer, printRun, reservedStart, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer, printRun, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { FarmCounts } from './KioskOverview.tsx';
 
@@ -43,18 +43,20 @@ describe('the kiosk’s counts', () => {
     expect(within(row('Heating') as HTMLElement).getByText('1')).toBeInTheDocument();
   });
 
-  it('counts a printer waiting for its reserved start or sending its file apart from idle ones', async () => {
+  it('counts a printer whose start sends its file apart from idle ones', async () => {
     const luna = printer({ id: 'p-luna', name: 'Luna' });
     const tom = printer({ id: 'p-tom', name: 'Tom' });
     const ginger = printer({ id: 'p-ginger', name: 'Ginger' });
     const fetch = fakeFetch((_method, path, _body, query) => {
       if (path === '/api/auth/me') return { status: 200, body: me() };
       if (path === '/api/print-runs' && query.get('open') === 'true') {
-        return { status: 200, body: [printRun({ printerId: tom.id, state: 'uploading' })] };
-      }
-      if (path === '/api/scheduler/decisions') {
-        const reservations = [reservedStart({ printerId: luna.id, waitsForPower: true })];
-        return { status: 200, body: { mode: 'on', decisions: [], reservations } };
+        return {
+          status: 200,
+          body: [
+            printRun({ printerId: tom.id, state: 'uploading' }),
+            printRun({ id: 'run-2', printerId: luna.id, state: 'waiting_for_power' }),
+          ],
+        };
       }
       return { status: 404 };
     });

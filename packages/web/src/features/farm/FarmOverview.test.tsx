@@ -181,6 +181,8 @@ function serve(
     /** The newest entry of the decision log, by printer. */
     /** The scheduler's mode and who set it; 404 without it. */
     mode?: SchedulerModeState;
+    /** What the scheduler would start on each printer, by printer id. */
+    nextRows?: Record<string, Decision>;
   } = {},
 ) {
   return fakeFetch((method, path, body) => {
@@ -193,10 +195,24 @@ function serve(
     if (path === '/api/presence') return { status: 200, body: options.presence ?? [] };
     if (path === '/api/presence/breaks') return { status: 200, body: options.breaks ?? [] };
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      return { status: 200, body: { mode: 'on', decisions: options.decisions } };
+      return { status: 200, body: { mode: 'player', at: null, decisions: options.decisions } };
     }
     if (path === '/api/scheduler/mode' && options.mode !== undefined) {
+      if (method === 'PUT') {
+        const mode = (body as { mode: 'off' | 'player' }).mode;
+        return {
+          status: 200,
+          body: { mode, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' },
+        };
+      }
       return { status: 200, body: options.mode };
+    }
+    const nextRow = /^\/api\/printers\/([^/]+)\/next-row$/.exec(path);
+    if (nextRow !== null && options.nextRows !== undefined) {
+      return {
+        status: 200,
+        body: { decision: options.nextRows[nextRow[1] as string] ?? null, presenceEnd: null },
+      };
     }
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
@@ -255,11 +271,50 @@ describe('farm page: the scheduler switch (scheduler switch spec 5.1, 5.5)', () 
     vi.unstubAllGlobals();
   });
 
-  it('shows no switch while the scheduler is off', async () => {
-    openFarm(serve(operator, [], { mode: { mode: 'off', changedAt: null, changedBy: null } }));
+  const off = { mode: 'off' as const, changedAt: null, changedBy: null };
+
+  it('shows someone without scheduler.mode nothing while the scheduler is off', async () => {
+    openFarm(serve(viewer, [], { mode: off }));
     await screen.findByRole('heading', { name: 'Farm', level: 1 });
     await screen.findByText('No printers yet');
     expect(screen.queryByText(/Scheduler/)).not.toBeInTheDocument();
+  });
+
+  it('shows someone without scheduler.mode the simple player as a line', async () => {
+    const on = { mode: 'player' as const, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' };
+    openFarm(serve(viewer, [], { mode: on }));
+    expect(await screen.findByText('Scheduler: Simple player')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('asks before the simple player and names what starts at once (owner, 24 November)', async () => {
+    const tom = printer({ id: '00000000-0000-4000-8000-0000000000a1', name: 'Tom', mode: 'auto' });
+    const mittens = printer({
+      id: '00000000-0000-4000-8000-0000000000a2',
+      name: 'Mittens',
+      mode: 'manual',
+    });
+    const switcher = me({
+      permissions: [...operator.permissions, 'scheduler.mode', 'prints.start'],
+    });
+    const fetch = serve(switcher, [tom, mittens], {
+      mode: off,
+      nextRows: { [tom.id]: schedulerDecision({ printerId: tom.id, outcome: 'suggested' }) },
+    });
+    openFarm(fetch);
+    const user = userEvent.setup();
+    const modes = await screen.findByRole('radiogroup', { name: 'Scheduler' });
+    expect(within(modes).getByRole('radio', { name: 'Off' })).toBeChecked();
+    await user.click(within(modes).getByRole('radio', { name: 'Simple player' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Switch on the simple player?' });
+    expect(await within(dialog).findByText('Tom: Laser mouse shells from Day')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('In manual, the player leaves them alone: Mittens.');
+    await user.click(within(dialog).getByRole('button', { name: 'Switch on' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.some((call) => call.method === 'PUT' && call.path === '/api/scheduler/mode'),
+      ).toBe(true),
+    );
   });
 });
 
@@ -1095,7 +1150,8 @@ describe('farm page: what needs you', () => {
     const awaiting = (overrides: Partial<Decision> = {}) =>
       schedulerDecision({
         printerId: ginger.id,
-        start: schedulerStart({ awaitsConfirmation: true, confirmationReasons: ['pause_change'] }),
+        outcome: 'waiting',
+        start: schedulerStart({ awaitsConfirmation: ['pause_change'] }),
         ...overrides,
       });
     it('gets its own group after the plates to clear, with the plate and why', async () => {
@@ -1131,20 +1187,15 @@ describe('farm page: what needs you', () => {
       expect(within(group).queryByRole('button')).toBeNull();
     });
 
-    it('leaves out confirmed, likely and shadow starts', async () => {
+    it('leaves out confirmed starts and starts that do not wait', async () => {
       const confirmed = awaiting({
         start: schedulerStart({
-          awaitsConfirmation: true,
-          confirmationReasons: ['block'],
+          awaitsConfirmation: ['block'],
           confirmation: { confirmedAt: ago(1), confirmedBy: 'Tom' },
         }),
       });
       const fetch = serve(operator, [ginger, felix], {
-        decisions: [
-          confirmed,
-          awaiting({ printerId: felix.id, likely: true }),
-          awaiting({ printerId: luna.id, mode: 'shadow' }),
-        ],
+        decisions: [confirmed, awaiting({ printerId: felix.id, outcome: 'started' })],
       });
       openFarm(fetch);
       const list = await needsYou();

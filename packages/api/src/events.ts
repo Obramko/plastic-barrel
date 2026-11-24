@@ -16,6 +16,7 @@ import { fail } from './errors.ts';
 import { narrowFarm, type ShownPrinter, shownBy, showsPrinter } from './kiosk-shows.ts';
 import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 import type { NotificationChanges } from './notification-changes.ts';
+import type { PlayerRuntime } from './player-runtime.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
@@ -31,7 +32,7 @@ import {
   visitSettingsKey,
 } from './routes/visit.ts';
 import { currentForecast, type ForecastOut, forecastKey } from './routes/visits-forecast.ts';
-import type { DecisionOut } from './scheduler-decisions.ts';
+import { type DecisionOut, decisionOut } from './scheduler-decisions.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
 import type { SettingsService } from './settings.ts';
@@ -242,6 +243,8 @@ export async function registerEvents(
     blocks: PrintBlocks;
     /** The scheduler switch, whose changes go out as `scheduler_mode` (scheduler switch spec 5.8). */
     schedulerMode?: Pick<SchedulerModeSwitch, 'onChange'>;
+    /** The scheduler at work, whose changed decisions go out as `scheduler` (rethink spec 11.5). */
+    player?: Pick<PlayerRuntime, 'onRun'>;
     /** Where streams opening and closing go when the `notifications` category is on. */
     debug?: DebugLog;
   },
@@ -340,6 +343,35 @@ export async function registerEvents(
     const message = { type: 'scheduler_mode' as const, state: schedulerModeOut(state) };
     for (const client of clients) {
       if (client.principal.permissions.has('printers.view')) send(client, message);
+    }
+  });
+
+  // A printer's decision changed: the tile, the printer page and the bots show it at once.
+  const sentDecisions = new Map<string, string>();
+  const stopWatchingPlayer = deps.player?.onRun((run) => {
+    const decided = new Set<string>();
+    const messages: Array<{ type: 'scheduler'; printerId: string; decision: DecisionOut | null }> =
+      run.decisions.flatMap((decision) => {
+        decided.add(decision.printerId);
+        const key = `${decision.outcome}|${decision.sentence}`;
+        if (sentDecisions.get(decision.printerId) === key || run.input === null) return [];
+        sentDecisions.set(decision.printerId, key);
+        return [
+          {
+            type: 'scheduler' as const,
+            printerId: decision.printerId,
+            decision: decisionOut(decision, run.input),
+          },
+        ];
+      });
+    for (const printerId of [...sentDecisions.keys()]) {
+      if (decided.has(printerId)) continue;
+      sentDecisions.delete(printerId);
+      messages.push({ type: 'scheduler', printerId, decision: null });
+    }
+    for (const client of clients) {
+      if (!client.principal.permissions.has('printers.view')) continue;
+      for (const message of messages) send(client, message);
     }
   });
 
@@ -572,6 +604,7 @@ export async function registerEvents(
     stopWatchingNotifications();
     stopWatchingAccounts();
     stopWatchingMode?.();
+    stopWatchingPlayer?.();
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
     for (const client of clients) {

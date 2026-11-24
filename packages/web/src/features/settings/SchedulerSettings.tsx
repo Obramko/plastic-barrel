@@ -93,6 +93,11 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
                   label: t`Off`,
                   description: t`The scheduler decides nothing. People start every print.`,
                 },
+                {
+                  id: 'player',
+                  label: t`Simple player`,
+                  description: t`Printers in auto take plates from their queues by themselves, as they are cleared.`,
+                },
               ]}
             />
             <ModeChanges />
@@ -267,12 +272,12 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
   );
 }
 
-/** "Oct 26, 19:30 · tiger · Auto → Shadow": the last changes of the mode, newest first (spec 7.2). */
+/** "Oct 26, 19:30 · tiger · Off → Simple player": the last changes of the mode, newest first (spec 7.2). */
 function ModeChanges() {
   const { t } = useLingui();
   const dates = useDates();
   const changes = useSchedulerModeChanges(20);
-  const names = { off: t`Off`, shadow: t`Shadow`, on: t`Auto` } as const;
+  const names = { off: t`Off`, player: t`Simple player`, shadow: t`Shadow`, on: t`Auto` } as const;
   const heading = t`Recent changes of the mode`;
   if (changes.data === undefined) {
     return changes.isError ? (

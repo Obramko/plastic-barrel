@@ -15,6 +15,7 @@ import {
   Locked,
   Notification,
   Printer,
+  RecentlyViewed,
   Roadmap,
   Settings,
   User,
@@ -47,6 +48,7 @@ type To =
   | '/plates'
   | '/filaments'
   | '/print-blocks'
+  | '/decision-log'
   | '/farm/edit'
   | '/printer-models'
   | '/access'
@@ -172,7 +174,13 @@ export function useNavItems(me: Me): {
       label: t`Scheduler`,
       icon: Roadmap,
       // Print blocks leave with their feature switch; people's weeks are on the calendar.
-      items: blocks ? [{ to: '/print-blocks', label: t`Print blocks`, icon: Locked }] : [],
+      items: [
+        ...(blocks ? [{ to: '/print-blocks' as const, label: t`Print blocks`, icon: Locked }] : []),
+        // What the scheduler did with the queues, for whoever may see the queues.
+        ...(can(me, 'queues.view')
+          ? [{ to: '/decision-log' as const, label: t`Decision log`, icon: RecentlyViewed }]
+          : []),
+      ],
     },
   };
   const setup: NavItem[] = [];

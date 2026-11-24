@@ -1,0 +1,284 @@
+import {
+  addDays,
+  type ColourRule,
+  type ConfirmReason,
+  type DecideBlock,
+  type DecideInput,
+  type DecideLocation,
+  type DecidePlate,
+  type DecidePrinter,
+  effectiveSettings,
+  type FarmRuntime,
+  type LotFilament,
+  localDate,
+  localToInstant,
+  type OrderState,
+  orderAccepts,
+  type PlannedVisitTime,
+  presenceEndOf,
+  type Queue,
+  type SchedulerInput,
+  type SchedulerPlate,
+  type SchedulerPrinter,
+  stretchAt,
+  valuesInForce,
+  visitForecast,
+  walkOrder,
+  windowsOf,
+} from '@plastic-barrel/core';
+import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
+import { colourNamesOf } from './colour-names.ts';
+import type { PrintBlocks } from './print-blocks.ts';
+import type { SchedulerInputs } from './scheduler-input.ts';
+import type { SettingsService } from './settings.ts';
+import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
+
+/** How far ahead the block chains are read for a printer's kind (spec 7.6a). */
+const BLOCK_LOOK_MS = 8 * 86_400_000;
+
+/** A block that a person has to lift ends, for the player, never. */
+const NEVER = new Date(8.64e15);
+
+export interface PlayerInputsDeps {
+  schedulerInputs: Pick<SchedulerInputs, 'snapshot'>;
+  queues: Pick<QueueRepository, 'forPrinter'>;
+  orders: Pick<OrderRepository, 'shelf'>;
+  spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
+  blocks: Pick<PrintBlocks, 'schedule' | 'inForce' | 'featureOn'>;
+  settings: Pick<SettingsService, 'farm'>;
+  farm: Pick<FarmRuntime, 'view'>;
+  colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+}
+
+/** The snapshot a scheduler decides on, with what the server needs around it. */
+export interface PlayerSnapshot {
+  input: DecideInput;
+  /** Every printer the forecast plays, ready or not, in auto or by hand. */
+  auto: DecidePrinter[];
+  /** When each printer that prints or waits for a person is cleared, from the visit forecast. */
+  busy: Map<string, Date>;
+}
+
+/** What `snapshot` decides for. */
+export interface SnapshotOptions {
+  /**
+   * These printers, as if ready now, whatever their state or mode: the start dialog asks what a
+   * printer would take (spec 10.2). Left out: the printers in auto that are ready.
+   */
+  asIfReady?: readonly string[];
+}
+
+/** A plate as the player sees it, from the catalog's input. */
+export function decidePlate(plate: SchedulerPlate): DecidePlate {
+  const confirm: ConfirmReason[] = [];
+  if (plate.slots.some((slot) => slot.feed === 'pause')) confirm.push('pause_change');
+  if (plate.slots.some((slot) => slot.compatibleFilamentIds === null)) {
+    confirm.push('filament_unmapped');
+  }
+  const printS = plate.historyS ?? plate.durationS;
+  return {
+    id: plate.id,
+    name: plate.name,
+    profileId: plate.profileId,
+    requiredTags: plate.requiredTags,
+    versionId: plate.versionId,
+    printS: printS > 0 ? printS : null,
+    yields: plate.yields,
+    confirm,
+  };
+}
+
+/**
+ * The player's snapshot of the farm (scheduler rethink spec 11.1): the printers to decide for with
+ * the queues they walk, the plates, the orders' states, and per location the presence, the end of
+ * today's presence, the planned visits and the visit tolerance in force.
+ */
+export class PlayerInputs {
+  readonly #deps: PlayerInputsDeps;
+
+  constructor(deps: PlayerInputsDeps) {
+    this.#deps = deps;
+  }
+
+  async snapshot(options: SnapshotOptions = {}): Promise<PlayerSnapshot> {
+    const { schedulerInputs, orders, spoolman, blocks, settings } = this.#deps;
+    const [{ input: whole }, shelf, filaments, farmSettings, colourNames] = await Promise.all([
+      schedulerInputs.snapshot(),
+      orders.shelf(),
+      spoolman.filaments(),
+      settings.farm(),
+      colourNamesOf(this.#deps.colours),
+    ]);
+    const now = whole.now;
+    const forecast = visitForecast(whole, {
+      blocks: blocks.inForce(),
+      blockedPrintsCall: effectiveSettings(farmSettings, {}).blockedPrintsCall === 'on',
+    });
+    const busy = new Map<string, Date>();
+    const visits = new Map<string, PlannedVisitTime[]>();
+    for (const { locationId, visits: planned } of forecast.locations) {
+      visits.set(
+        locationId,
+        planned.map((visit) => ({
+          at: visit.at,
+          opensAt: visit.opensAt,
+          latestAt: visit.latestAt,
+          printerIds: visit.printers.map((printer) => printer.printerId),
+        })),
+      );
+      for (const visit of planned) {
+        for (const printer of visit.printers) busy.set(printer.printerId, printer.doneAt);
+      }
+    }
+    const asked = options.asIfReady === undefined ? null : new Set(options.asIfReady);
+    const playing = whole.printers.filter((printer) => this.#plays(printer));
+    // Only a printer in auto is ever `ready`: a manual one is unavailable to the scheduler.
+    const chosen = whole.printers.filter((printer) =>
+      asked === null ? printer.state.kind === 'ready' : asked.has(printer.id),
+    );
+    const players = [...new Set([...playing, ...chosen])];
+    const queues = new Map<string, Queue>();
+    const world = (orderId: string | null) => ({ ...shelf.world(orderId ?? ''), filaments });
+    const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
+    const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
+    const auto = await Promise.all(
+      players.map(async (printer) => {
+        const walk = await this.#deps.queues.forPrinter(printer.id);
+        const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
+        for (const queue of ordered) queues.set(queue.id, queue);
+        return this.#printer(printer, ordered, now, { world, shelf, grams, colourNames });
+      }),
+    );
+    const decided = auto.filter((printer) => chosen.some((one) => one.id === printer.id));
+    const locations = new Map<string, DecideLocation>();
+    for (const locationId of new Set(auto.map((printer) => printer.locationId))) {
+      locations.set(locationId, this.#location(whole, locationId, visits.get(locationId) ?? []));
+    }
+    const printerNames = new Map(whole.printers.map((printer) => [printer.id, printer.name]));
+    return {
+      input: {
+        now,
+        printers: decided,
+        queues,
+        plates,
+        orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),
+        locations,
+        printerNames,
+      },
+      auto,
+      busy,
+    };
+  }
+
+  /**
+   * Whether the forecast plays the printer: one that can print, in auto or by hand. People at a
+   * manual printer take "Next from the queues" too, so the queue ends count it; only the player's
+   * starts are for printers in auto (spec 10.1).
+   */
+  #plays(printer: SchedulerPrinter): boolean {
+    if (this.#deps.farm.view(printer.id)?.mode === 'out_of_service') return false;
+    const { state } = printer;
+    return !(
+      state.kind === 'unavailable' &&
+      (state.reason === 'offline' || state.reason === 'error' || state.reason === 'out_of_service')
+    );
+  }
+
+  #location(
+    whole: SchedulerInput,
+    locationId: string,
+    planned: PlannedVisitTime[],
+  ): DecideLocation {
+    const presence = whole.presence.filter((stretch) => stretch.locationId === locationId);
+    const windows = windowsOf(presence);
+    const zone = whole.zones[locationId] ?? whole.farmZone;
+    const dayEnd = localToInstant(addDays(localDate(whole.now, zone), 1), '00:00', zone);
+    return {
+      id: locationId,
+      zone,
+      presence: windows,
+      presenceEnd: presenceEndOf(windows, whole.now, dayEnd),
+      visits: planned,
+      toleranceS: valuesInForce(
+        { presence, farmValues: whole.farmValues, people: whole.people },
+        whole.now,
+      ).toleranceS,
+    };
+  }
+
+  #printer(
+    printer: SchedulerPrinter,
+    ordered: Queue[],
+    now: Date,
+    context: {
+      world: (orderId: string | null) => Parameters<typeof orderAccepts>[3];
+      shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
+      grams: Map<string, number>;
+      colourNames: ReadonlyMap<string, string>;
+    },
+  ): DecidePrinter {
+    const { blocks } = this.#deps;
+    const filamentId = printer.spool?.filamentId ?? null;
+    const remainingG = printer.spool?.remainingG ?? null;
+    const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) => {
+      if (filamentId === null) return true;
+      const loaded: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
+      return Object.entries(rules).every(([partId, partRules]) => {
+        const asked = Object.fromEntries(partRules.map((rule) => [rule.roleId, loaded]));
+        return orderAccepts(
+          { parts: [{ partId, margin: null, rules: partRules }] },
+          partId,
+          asked,
+          context.world(orderId),
+          context.shelf.namedOf,
+        );
+      });
+    };
+    const blocksOn = blocks.featureOn();
+    const stretches = blocksOn
+      ? blocks.schedule.stretches(printer.id, now, new Date(now.getTime() + BLOCK_LOOK_MS))
+      : [];
+    const stretch = stretchAt(stretches, now);
+    const block: DecideBlock | null =
+      stretch === null
+        ? null
+        : {
+            endsAt: stretch.to ?? NEVER,
+            preheatS: stretch.policy.preheatBeforeEndMin * 60,
+            autoStart: stretch.policy.autoStartAfter,
+            measurementsAllowed: stretch.policy.measurementsAllowed,
+          };
+    const queueIds = ordered.map((queue) => queue.id);
+    const startS = printer.preheatS + printer.startMeshS;
+    return {
+      id: printer.id,
+      name: printer.name,
+      locationId: printer.locationId,
+      profileId: printer.profileId,
+      tags: printer.tags,
+      coolingS: printer.coolingS,
+      startS,
+      queueIds,
+      takes: (row) => takes(row.rules, row.orderId),
+      spoolLasts: (plateId) =>
+        remainingG === null || remainingG >= (context.grams.get(plateId) ?? 0),
+      fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
+      block,
+      // The farm has no controlled measurement runner yet (bed level A16 to A22): no need is read.
+      measurement: null,
+      spool: printer.spool === null ? null : { material: printer.spool.material, colour: null },
+      kind: JSON.stringify([
+        printer.profileId,
+        [...printer.tags].sort(),
+        filamentId,
+        remainingG,
+        queueIds,
+        printer.locationId,
+        printer.placeId,
+        printer.coolingS,
+        startS,
+        stretches.map((one) => [one.from.getTime(), one.to?.getTime() ?? null, one.blockIds]),
+      ]),
+    };
+  }
+}

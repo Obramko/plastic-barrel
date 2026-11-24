@@ -12,6 +12,7 @@ import Type from 'typebox';
 import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
+import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 
 const Id = Type.String({ format: 'uuid' });
@@ -297,31 +298,13 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'The first row the printer would take from its queues (scheduler rethink spec 10.2, stage 4): the queue, row, plate and version, when it would end, and the queues passed over with why (`empty`, `no_fit`, `conditions`). `next` is null when nothing fits. 404 `printer_not_found`.',
+          'What the scheduler would start on the printer now (scheduler rethink spec 10.2, 11.2): the same decision the player makes for a ready printer, asked for this one as if it were ready, whatever the switch says. Its `start` names the queue, row, plate and version, when it ends and why; `nothing` says why nothing fits. `outcome` is `suggested`. 404 `printer_not_found`.',
         params: IdParams,
         response: {
           200: Type.Object({
-            next: Type.Union([
-              Type.Object({
-                queueId: Id,
-                rowId: Id,
-                plateId: Id,
-                versionId: Id,
-                group: Type.Integer(),
-                endsAt: Type.String({ format: 'date-time' }),
-              }),
-              Type.Null(),
-            ]),
-            passedOver: Type.Array(
-              Type.Object({
-                queueId: Id,
-                why: Type.Union([
-                  Type.Literal('empty'),
-                  Type.Literal('no_fit'),
-                  Type.Literal('conditions'),
-                ]),
-              }),
-            ),
+            decision: Type.Union([DecisionSchema, Type.Null()], {
+              description: 'Null when the printer walks no queue of a location the farm knows.',
+            }),
             presenceEnd: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
               description: 'When today’s presence at the printer’s location ends; null for none.',
             }),
@@ -334,20 +317,8 @@ export function queueRoutes(
       const answer = await deps.outlook.nextRow(request.params.id);
       if (answer === null)
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      const { next } = answer;
       return {
-        next:
-          next === null
-            ? null
-            : {
-                queueId: next.queueId,
-                rowId: next.rowId,
-                plateId: next.plateId,
-                versionId: next.versionId,
-                group: next.group,
-                endsAt: next.endsAt.toISOString(),
-              },
-        passedOver: answer.passedOver,
+        decision: answer.decision === null ? null : decisionOut(answer.decision, answer.input),
         presenceEnd: answer.presenceEnd?.toISOString() ?? null,
       };
     },

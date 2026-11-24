@@ -9,27 +9,20 @@ import { useConfirmationShort, usePlateName } from './decisionText.tsx';
 import { decisionOf, type StartDecision, useSchedulerDecisions } from './queries.ts';
 import { StartConfirmation } from './StartConfirmation.tsx';
 
-/** A printer whose reserved start waits for a person to confirm it. */
+/** A printer whose start waits for a person to confirm it (rethink spec 10.4). */
 export interface AwaitingStart {
   printer: PrinterView;
   start: StartDecision;
 }
 
-/**
- * The printers whose start the scheduler holds for a person: decided in the mode `on`, not a likely
- * decision, and not confirmed yet.
- */
+/** The printers whose start the scheduler holds for a person and nobody has confirmed yet. */
 export function useAwaitingStarts(printers: PrinterView[]): AwaitingStart[] {
   const answer = useSchedulerDecisions().data;
   return printers.flatMap((printer) => {
     const decision = decisionOf(answer, printer.id);
     const start = decision?.start;
     if (decision === undefined || start == null) return [];
-    const awaits =
-      decision.mode === 'on' &&
-      !decision.likely &&
-      start.awaitsConfirmation &&
-      start.confirmation === null;
+    const awaits = decision.outcome === 'waiting' && start.confirmation === null;
     return awaits ? [{ printer, start }] : [];
   });
 }
@@ -68,7 +61,7 @@ export function ConfirmStartRow({
           {where !== null && <span className="truncate text-meta text-muted">{where}</span>}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 desk:flex-1">
-          <span>{plateName(start.plate.plateName)}</span>
+          <span>{plateName(start.plateName)}</span>
           {reasons !== '' && <span className="text-muted">· {reasons}</span>}
         </div>
       </div>
