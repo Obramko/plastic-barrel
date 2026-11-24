@@ -145,8 +145,9 @@ class Upstream {
   }
 
   /**
-   * Closes the upstream and breaks off every viewer's stream, so a browser sees the picture fail and
-   * tries again rather than keeping the last frame.
+   * Closes the upstream and breaks off every viewer's stream, so a viewer that reads the stream sees
+   * it end and asks again. An image element that plays the stream gives no such sign: it keeps the
+   * last frame.
    */
   end(): void {
     if (this.#ended) return;

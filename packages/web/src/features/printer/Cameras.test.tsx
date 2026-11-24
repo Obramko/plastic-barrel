@@ -132,12 +132,168 @@ describe('cameras', () => {
   describe('through the server', () => {
     const base = '/api/printers/00000000-0000-4000-8000-000000000001/cameras';
 
-    it('loads the stream from the server, never from the printer', async () => {
-      show([camera({ name: 'Whisker cam/2' })], undefined, [], 'server');
-      expect(await screen.findByRole('img', { name: 'Whisker cam/2' })).toHaveAttribute(
-        'src',
-        `${base}/Whisker%20cam%2F2/stream`,
+    /** Every frame the page shows, by the object URL it made for it. */
+    function framesShown() {
+      const frames = new Map<string, Blob>();
+      vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+        const url = `blob:frame-${frames.size + 1}`;
+        frames.set(url, blob as Blob);
+        return url;
+      });
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+      return {
+        async of(image: HTMLElement): Promise<string> {
+          const blob = frames.get(image.getAttribute('src') ?? '');
+          return blob === undefined ? '' : blob.text();
+        },
+      };
+    }
+
+    interface Feed {
+      send(frame: string): void;
+      end(): void;
+    }
+
+    /**
+     * A server whose camera streams answer in turn from `answers`: a number is an error status,
+     * `stream` an open stream the test feeds. Streams beyond the list wait forever.
+     */
+    function cameraServer(answers: (number | 'stream')[]) {
+      const feeds: Feed[] = [];
+      const streams: string[] = [];
+      const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : new Request(input, init);
+        const path = new URL(request.url).pathname;
+        if (!path.endsWith('/stream')) return new Response(null, { status: 404 });
+        streams.push(path);
+        const answer = answers[streams.length - 1] ?? 'stream';
+        if (typeof answer === 'number') {
+          return new Response(JSON.stringify({ code: 'camera_unreachable', message: 'No' }), {
+            status: answer,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            feeds.push({
+              send: (frame) =>
+                controller.enqueue(
+                  encoder.encode(
+                    `--pbframe\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.length}\r\n\r\n${frame}\r\n`,
+                  ),
+                ),
+              end: () => controller.close(),
+            });
+            request.signal.addEventListener('abort', () => controller.error(request.signal.reason));
+          },
+        });
+        return new Response(body, {
+          headers: { 'content-type': 'multipart/x-mixed-replace; boundary=pbframe' },
+        });
+      };
+      return {
+        fetch,
+        streams,
+        /** The feed of the `n`th stream (from 1), once the page opened it. */
+        async feed(n: number): Promise<Feed> {
+          await waitFor(() => expect(feeds.length).toBeGreaterThanOrEqual(n));
+          return feeds[n - 1] as Feed;
+        },
+      };
+    }
+
+    const quick = { reconnectMs: 10, retryMs: 30, stallMs: 5000 };
+
+    function watch(fetch: typeof globalThis.fetch, timings = quick) {
+      return renderInApp(
+        <Cameras
+          printer={printer({ name: 'Luna', cameras: [camera()], cameraAccess: 'server' })}
+          streamTimings={timings}
+        />,
+        { clock, fetch },
       );
+    }
+
+    it('loads the stream from the server, never from the printer', async () => {
+      const frames = framesShown();
+      const server = cameraServer(['stream']);
+      renderInApp(
+        <Cameras
+          printer={printer({
+            name: 'Luna',
+            cameras: [camera({ name: 'Whisker cam/2' })],
+            cameraAccess: 'server',
+          })}
+        />,
+        { clock, fetch: server.fetch },
+      );
+      (await server.feed(1)).send('kitten');
+      const image = await screen.findByRole('img', { name: 'Whisker cam/2' });
+      await waitFor(async () => expect(await frames.of(image)).toBe('kitten'));
+      expect(server.streams).toEqual([`${base}/Whisker%20cam%2F2/stream`]);
+    });
+
+    it('connects again by itself when the stream ends, and says so meanwhile', async () => {
+      const frames = framesShown();
+      const server = cameraServer(['stream', 'stream']);
+      watch(server.fetch, { ...quick, reconnectMs: 200 });
+      const first = await server.feed(1);
+      first.send('kitten');
+      const image = await screen.findByRole('img', { name: 'Whisker cam' });
+      await waitFor(async () => expect(await frames.of(image)).toBe('kitten'));
+      first.end();
+      expect(await screen.findByText('The stream stopped. Connecting again…')).toBeInTheDocument();
+      (await server.feed(2)).send('pounce');
+      await waitFor(async () =>
+        expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('pounce'),
+      );
+      expect(screen.queryByText('The stream stopped. Connecting again…')).toBeNull();
+    });
+
+    it('connects again when the stream goes quiet', async () => {
+      const frames = framesShown();
+      const server = cameraServer(['stream', 'stream']);
+      watch(server.fetch, { ...quick, stallMs: 50 });
+      (await server.feed(1)).send('kitten');
+      (await server.feed(2)).send('pounce');
+      await waitFor(async () =>
+        expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('pounce'),
+      );
+    });
+
+    it('says the server cannot reach a camera, and shows it once it can', async () => {
+      const frames = framesShown();
+      const server = cameraServer([502, 'stream']);
+      watch(server.fetch);
+      expect(await screen.findByText('The server cannot reach this camera.')).toBeInTheDocument();
+      (await server.feed(1)).send('kitten');
+      await waitFor(async () =>
+        expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('kitten'),
+      );
+      expect(screen.queryByText('The server cannot reach this camera.')).toBeNull();
+    });
+
+    it('says the server cannot reach a camera whose stream ends and does not come back', async () => {
+      framesShown();
+      const server = cameraServer(['stream', 502]);
+      watch(server.fetch, { ...quick, retryMs: 60_000 });
+      const first = await server.feed(1);
+      first.send('kitten');
+      await screen.findByRole('img', { name: 'Whisker cam' });
+      first.end();
+      expect(await screen.findByText('The server cannot reach this camera.')).toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: 'Whisker cam' })).toBeNull();
+    });
+
+    it('closes the stream when the camera goes away', async () => {
+      framesShown();
+      const server = cameraServer(['stream']);
+      const { unmount } = watch(server.fetch);
+      await server.feed(1);
+      unmount();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(server.streams).toHaveLength(1);
     });
 
     it('shows the snapshot of a stream it cannot play without a link to the printer', async () => {
@@ -155,8 +311,13 @@ describe('cameras', () => {
       expect(screen.queryByRole('link', { name: /Open stream/ })).toBeNull();
     });
 
-    it('says the server cannot reach a camera that fails', async () => {
-      show([camera()], undefined, [], 'server');
+    it('says the server cannot reach a camera whose snapshot fails', async () => {
+      show(
+        [camera({ streamFormat: 'other', streamUrl: 'http://luna.local/webcam/webrtc' })],
+        undefined,
+        [],
+        'server',
+      );
       fireEvent.error(await screen.findByRole('img', { name: 'Whisker cam' }));
       expect(screen.getByText('The server cannot reach this camera.')).toBeInTheDocument();
     });

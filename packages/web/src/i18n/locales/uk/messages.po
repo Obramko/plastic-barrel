@@ -17784,6 +17784,10 @@ msgstr "Збережений файл пошкоджено; завантажте
 msgid "The stored file is damaged. Upload it again."
 msgstr "Збережений файл пошкоджено. Завантажте його знову."
 
+#: src/features/printer/Cameras.tsx
+msgid "The stream stopped. Connecting again…"
+msgstr "Трансляція зупинилася. Підключаємося знову…"
+
 #: src/features/settings/Personalisation.tsx
 msgid "The tall table has no places to fold: it is always shown in full."
 msgstr "У високій таблиці немає місць, які можна згорнути: вона завжди показана повністю."

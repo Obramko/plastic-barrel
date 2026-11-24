@@ -17784,6 +17784,10 @@ msgstr "The stored file is damaged; upload it again"
 msgid "The stored file is damaged. Upload it again."
 msgstr "The stored file is damaged. Upload it again."
 
+#: src/features/printer/Cameras.tsx
+msgid "The stream stopped. Connecting again…"
+msgstr "The stream stopped. Connecting again…"
+
 #: src/features/settings/Personalisation.tsx
 msgid "The tall table has no places to fold: it is always shown in full."
 msgstr "The tall table has no places to fold: it is always shown in full."

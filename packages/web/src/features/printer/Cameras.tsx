@@ -1,4 +1,4 @@
-import { Launch, Maximize, Minimize, VideoOff } from '@carbon/icons-react';
+import { Launch, Maximize, Minimize, Renew, VideoOff } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
   type CSSProperties,
@@ -15,6 +15,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { LightControl, LightNote } from './LightControl.tsx';
 import { type CameraLight, useCameraLight } from './useCameraLight.ts';
+import { type StreamTimings, useMjpegStream } from './useMjpegStream.ts';
 
 type Camera = PrinterView['cameras'][number];
 type CameraAccess = PrinterView['cameraAccess'];
@@ -255,40 +256,56 @@ function stopLoadingOnRemoval(image: HTMLImageElement | null) {
 
 function Picture({
   camera,
-  url,
+  address,
+  src,
   throughServer,
   failed,
+  reconnecting = false,
   onFailed,
   onLoaded,
 }: {
   camera: Camera;
-  url: string | null;
+  /** Where the picture comes from; null when the printer gives none. */
+  address: string | null;
+  /** What the image shows: the address itself, or a frame read from it; null while none came. */
+  src: string | null;
   /** Whether the picture comes through the server, which then is what failed to reach the camera. */
   throughServer: boolean;
   failed: boolean;
+  /** Whether the stream ended and a new one is on its way; the last frame stays meanwhile. */
+  reconnecting?: boolean;
   onFailed: () => void;
-  onLoaded: () => void;
+  onLoaded: (src: string) => void;
 }) {
   const { image } = frame(camera);
-  const host = url === null ? '' : hostOf(url);
+  const host = address === null ? '' : hostOf(address);
   return (
     <>
-      {url !== null && (
+      {src !== null && (
         <img
           ref={stopLoadingOnRemoval}
-          src={url}
+          src={src}
           alt={camera.name}
           hidden={failed}
           onError={onFailed}
-          onLoad={onLoaded}
+          onLoad={() => onLoaded(src)}
           className="absolute top-1/2 left-1/2 max-w-none object-contain"
           style={image}
         />
       )}
-      {(url === null || failed) && (
+      {reconnecting && !failed && (
+        <p
+          role="status"
+          className="absolute inset-x-0 bottom-0 m-0 flex items-center justify-center gap-2 bg-chrome/80 p-2 text-center"
+        >
+          <Renew size={16} aria-hidden="true" />
+          <Trans>The stream stopped. Connecting again…</Trans>
+        </p>
+      )}
+      {(address === null || failed) && (
         <p className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-muted">
           <VideoOff size={20} aria-hidden="true" />
-          {url === null ? (
+          {address === null ? (
             <Trans>The printer gives no address for this camera.</Trans>
           ) : throughServer ? (
             <Trans>The server cannot reach this camera.</Trans>
@@ -319,6 +336,8 @@ export interface CameraViewProps {
   layout?: 'section' | 'slide';
   /** Called with the state of the camera's light when it changes. */
   onLight?: (light: CameraLight) => void;
+  /** How a stream through the server is opened again; for tests. */
+  streamTimings?: StreamTimings | undefined;
 }
 
 export function CameraView({
@@ -328,11 +347,22 @@ export function CameraView({
   refreshMs = SNAPSHOT_REFRESH_MS,
   layout = 'section',
   onLight,
+  streamTimings,
 }: CameraViewProps) {
   const { t } = useLingui();
   const sources = cameraSources(printerId, camera, access);
   const live = sources.stream !== null;
   const url = sources.stream ?? sources.snapshot;
+  const tabShown = useTabShown();
+  // A stream through the server is read by the page, which then sees it end and opens it again.
+  // A stream straight from the printer cannot be read across origins, so an image plays it.
+  const read = live && access === 'server';
+  const stream = useMjpegStream(
+    printerId,
+    camera.name,
+    read && (layout !== 'slide' || tabShown),
+    streamTimings,
+  );
   const [count, setCount] = useState(0);
   const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -350,15 +380,14 @@ export function CameraView({
   }, [lightState, lightNote, lightReason]);
 
   // Back from a hidden tab the picture loads afresh, so the stream does not resume a stale frame.
-  const tabShown = useTabShown();
   const wasShown = useRef(tabShown);
   useEffect(() => {
     if (layout === 'slide' && tabShown && !wasShown.current) setCount((n) => n + 1);
     wasShown.current = tabShown;
   }, [layout, tabShown]);
 
-  // A snapshot is loaded again every few seconds; a live stream only after it failed.
-  const ticking = url !== null && (!live || failed);
+  // A snapshot is loaded again every few seconds; a stream the image plays only after it failed.
+  const ticking = url !== null && !read && (!live || failed);
   useEffect(() => {
     if (!ticking) return;
     const timer = setInterval(() => setCount((n) => n + 1), live ? RETRY_MS : refreshMs);
@@ -368,10 +397,22 @@ export function CameraView({
   const name = camera.name;
   const openStream = sources.link;
   const overlay = fullScreen.mode === 'overlay';
-  const picture = (
+  const picture = read ? (
     <Picture
       camera={camera}
-      url={url === null ? null : fresh(url, count)}
+      address={url}
+      src={stream.frame}
+      throughServer
+      failed={stream.state === 'unreachable'}
+      reconnecting={stream.state === 'reconnecting'}
+      onFailed={() => {}}
+      onLoaded={stream.shown}
+    />
+  ) : (
+    <Picture
+      camera={camera}
+      address={url}
+      src={url === null ? null : fresh(url, count)}
       throughServer={access === 'server'}
       failed={failed}
       onFailed={() => setFailed(true)}
@@ -467,6 +508,8 @@ export interface CamerasProps {
   refreshMs?: number | undefined;
   /** One camera without a heading, as beside a dialog's choices. */
   compact?: boolean;
+  /** How a stream through the server is opened again; for tests. */
+  streamTimings?: StreamTimings | undefined;
 }
 
 /**
@@ -480,6 +523,7 @@ export function Cameras({
   printer,
   refreshMs = SNAPSHOT_REFRESH_MS,
   compact = false,
+  streamTimings,
 }: CamerasProps) {
   const { t } = useLingui();
   const { listed, shown } = shownCameras(printer);
@@ -503,6 +547,7 @@ export function Cameras({
         printerId={printer.id}
         access={printer.cameraAccess}
         refreshMs={refreshMs}
+        streamTimings={streamTimings}
       />
     );
   }
@@ -516,6 +561,7 @@ export function Cameras({
             printerId={printer.id}
             access={printer.cameraAccess}
             refreshMs={refreshMs}
+            streamTimings={streamTimings}
           />
         ))}
       </div>
