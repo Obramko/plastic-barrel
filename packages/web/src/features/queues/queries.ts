@@ -1,26 +1,74 @@
-import type { PrinterView } from '../../app/api.ts';
-import type { Queue } from '../production/queries.ts';
+import type { paths } from '@plastic-barrel/sdk';
+import { queryOptions } from '@tanstack/react-query';
+import { type Api, ApiError } from '../../app/api.ts';
+import { QUEUES_KEY } from '../production/queries.ts';
 
-export { QUEUES_KEY, type Queue, queuesQuery } from '../production/queries.ts';
+export { QUEUES_KEY };
 
-/** What a queue does with the parts of an order. */
-export type PartsOrder = Queue['partsOrder'];
+type Ok<P extends keyof paths, M extends 'get' | 'post'> = paths[P][M] extends {
+  responses: { 200: { content: { 'application/json': infer T } } };
+}
+  ? T
+  : never;
 
-/** The printers of the list that no queue lists as one it serves. */
-export function printersServingNothing(
-  printers: readonly PrinterView[],
-  queues: readonly Queue[],
-): PrinterView[] {
-  const serving = new Set(queues.flatMap((queue) => queue.printerIds));
-  return printers.filter((printer) => !serving.has(printer.id));
+/** A queue of a location or a printer with its rows and rough end (scheduler rethink spec 14.1). */
+export type Queue = Ok<'/api/locations/{id}/queues', 'get'>[number];
+export type QueueRow = Queue['rows'][number];
+export type QueuePreset = NonNullable<Queue['preset']>;
+export type QueueEnds = Queue['ends'];
+export type PrinterQueues = Ok<'/api/printers/{id}/queues', 'get'>;
+export type NextRow = Ok<'/api/printers/{id}/next-row', 'get'>;
+export type GroupChoice = { join: number } | { newAt: number };
+
+async function read<T>(
+  request: string,
+  call: Promise<{ data?: T; response: Response }>,
+): Promise<T> {
+  const { data, response } = await call;
+  if (data === undefined) throw new ApiError(request, response.status);
+  return data;
 }
 
-/** The queues of the list a printer serves, in the list's order. */
-export function queuesOfPrinter(queues: readonly Queue[], printerId: string): Queue[] {
-  return queues.filter((queue) => queue.printerIds.includes(printerId));
+export function locationQueuesQuery(api: Api, locationId: string) {
+  return queryOptions({
+    queryKey: [...QUEUES_KEY, 'location', locationId],
+    queryFn: () =>
+      read(
+        'GET /api/locations/{id}/queues',
+        api.GET('/api/locations/{id}/queues', { params: { path: { id: locationId } } }),
+      ),
+  });
 }
 
-/** Whether two lists of ids hold the same ids, in any order. */
-export function sameIds(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
+export function printerQueuesQuery(api: Api, printerId: string) {
+  return queryOptions({
+    queryKey: [...QUEUES_KEY, 'printer', printerId],
+    queryFn: () =>
+      read(
+        'GET /api/printers/{id}/queues',
+        api.GET('/api/printers/{id}/queues', { params: { path: { id: printerId } } }),
+      ),
+  });
+}
+
+export function nextRowQuery(api: Api, printerId: string) {
+  return queryOptions({
+    queryKey: [...QUEUES_KEY, 'next', printerId],
+    queryFn: () =>
+      read(
+        'GET /api/printers/{id}/next-row',
+        api.GET('/api/printers/{id}/next-row', { params: { path: { id: printerId } } }),
+      ),
+  });
+}
+
+/** The groups of a queue in order, each with its active rows. Done rows stand apart. */
+export function groupsOf(queue: Pick<Queue, 'rows'>): Array<{ group: number; rows: QueueRow[] }> {
+  const groups = new Map<number, QueueRow[]>();
+  for (const row of queue.rows.filter((candidate) => !candidate.done)) {
+    groups.set(row.group, [...(groups.get(row.group) ?? []), row]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([group, rows]) => ({ group, rows: rows.sort((a, b) => a.position - b.position) }));
 }

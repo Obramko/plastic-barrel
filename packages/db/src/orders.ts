@@ -9,9 +9,11 @@ import {
   type OrderTarget,
   orderComplete,
   orderNeeds,
+  runCounts,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
 import type { Database, OrdersTable } from './database.ts';
+import { type KeyedRun, runPartCounts } from './run-counts.ts';
 import { writeOverrides } from './settings.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
@@ -65,6 +67,23 @@ async function bomOf(db: Db, productIds: string[]): Promise<Record<string, BomLi
 const bomFor = (bom: Record<string, BomLine[]>, order: Pick<Order, 'target'>) =>
   order.target.kind === 'product' ? (bom[order.target.productId] ?? []) : [];
 
+/**
+ * An order's made parts: the frozen count with corrections plus what its complete runs made, never
+ * below 0; and what its runs print now (scheduler rethink spec 9.2).
+ */
+function madeOf(
+  frozen: Array<{ part_id: string; count: number }>,
+  runs: KeyedRun[],
+): { made: Record<string, number>; printing: Record<string, number> } {
+  const counted = runCounts(runs);
+  const made: Record<string, number> = { ...counted.made };
+  for (const entry of frozen) made[entry.part_id] = (made[entry.part_id] ?? 0) + entry.count;
+  for (const [partId, count] of Object.entries(made)) {
+    if (count <= 0) delete made[partId];
+  }
+  return { made, printing: counted.printing };
+}
+
 /** Reads the given order rows with their parts, rules, made counts and needs. */
 export async function readOrders(
   db: Db,
@@ -72,7 +91,7 @@ export async function readOrders(
 ): Promise<OrderWithNeeds[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
-  const [parts, rules, made, bom] = await Promise.all([
+  const [parts, rules, frozen, runs, bom] = await Promise.all([
     db.selectFrom('order_parts').selectAll().where('order_id', 'in', ids).execute(),
     db
       .selectFrom('order_colour_rules')
@@ -82,6 +101,7 @@ export async function readOrders(
       .orderBy('part_roles.position')
       .execute(),
     db.selectFrom('order_made_parts').selectAll().where('order_id', 'in', ids).execute(),
+    runPartCounts(db, { orderIds: ids }),
     bomOf(
       db,
       rows.flatMap((row) => (row.product_id === null ? [] : [row.product_id])),
@@ -124,11 +144,14 @@ export async function readOrders(
           : { kind: 'part', partId: row.part_id ?? '', count: row.quantity },
       state: row.state,
       parts: orderParts,
-      made: Object.fromEntries(
-        made
-          .filter((entry) => entry.order_id === row.id)
-          .map((entry) => [entry.part_id, entry.count]),
-      ),
+      made: madeOf(
+        frozen.filter((entry) => entry.order_id === row.id),
+        runs.filter((run) => run.key === row.id),
+      ).made,
+      printing: madeOf(
+        [],
+        runs.filter((run) => run.key === row.id),
+      ).printing,
       createdAt: row.created_at,
     };
     return { ...order, needs: orderNeeds(order, bomFor(bom, order)) };
@@ -291,15 +314,20 @@ export class OrderRepository {
               'A count names a part the order does not make',
             );
           }
+          // The count is the whole made; what runs made stays theirs, the rest is adjusted here.
+          const fromRuns =
+            runCounts(
+              (await runPartCounts(trx, { orderIds: [id] })).filter((run) => run.key === id),
+            ).made[partId] ?? 0;
           await trx
             .deleteFrom('order_made_parts')
             .where('order_id', '=', id)
             .where('part_id', '=', partId)
             .execute();
-          if (count > 0) {
+          if (count - fromRuns !== 0) {
             await trx
               .insertInto('order_made_parts')
-              .values({ order_id: id, part_id: partId, count })
+              .values({ order_id: id, part_id: partId, count: count - fromRuns })
               .execute();
           }
         }
@@ -349,6 +377,27 @@ export class OrderRepository {
     return this.#getOrThrow(id);
   }
 
+  /**
+   * Settles the state of each order after its runs moved (scheduler rethink spec 9.2): done when
+   * every part is made, active again when a reject took a part back. Returns the ids that changed.
+   */
+  async settleFor(ids: string[]): Promise<string[]> {
+    const changed: string[] = [];
+    for (const id of [...new Set(ids)].sort()) {
+      const moved = await this.#db.transaction().execute(async (trx) => {
+        const locked = await trx
+          .selectFrom('orders')
+          .select('id')
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirst();
+        return locked === undefined ? false : settleState(trx, id);
+      });
+      if (moved) changed.push(id);
+    }
+    return changed;
+  }
+
   /** Every order with the BOM lines and colour worlds that judge them; see `loadOrders`. */
   shelf(): Promise<OrderShelf> {
     return loadOrders(this.#db);
@@ -392,17 +441,20 @@ export class OrderRepository {
   }
 }
 
-/** Marks an active order done when every part is made, and a done one active when it is not. */
-async function settleState(trx: Transaction<Database>, id: string): Promise<void> {
+/**
+ * Marks an active order done when every part is made, and a done one active when it is not. True
+ * when the state changed.
+ */
+async function settleState(trx: Transaction<Database>, id: string): Promise<boolean> {
   const row = await trx.selectFrom('orders').selectAll().where('id', '=', id).executeTakeFirst();
   const order = row === undefined ? undefined : (await readOrders(trx, [row]))[0];
-  if (order === undefined || (order.state !== 'active' && order.state !== 'done')) return;
+  if (order === undefined || (order.state !== 'active' && order.state !== 'done')) return false;
   const bom = await bomOf(trx, order.target.kind === 'product' ? [order.target.productId] : []);
   const complete = orderComplete(order, bomFor(bom, order));
   const state = complete ? 'done' : 'active';
-  if (state !== order.state) {
-    await trx.updateTable('orders').set({ state }).where('id', '=', id).execute();
-  }
+  if (state === order.state) return false;
+  await trx.updateTable('orders').set({ state }).where('id', '=', id).execute();
+  return true;
 }
 
 /** Replaces an order's part margins and colour rules. */

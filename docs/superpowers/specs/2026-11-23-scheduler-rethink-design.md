@@ -75,7 +75,10 @@ rename it, change its conditions, move it, delete it. **[owner]**
 |---|---|
 | Day | ends while someone is here |
 | Night | ends without people; spool lasts until people come |
-| Reserve | none |
+| The rest («Решта») | none |
+
+The fourth was first called Reserve; the owner renamed it The rest, since it takes whatever is left when
+nothing in Manual, Day or Night passes. **[owner, 24 November]**
 
 A new printer gets only its Manual queue. **[my call]** Most printers follow their location, and
 three empty queues on every printer page would be noise.
@@ -213,8 +216,10 @@ then, and the print starts when the block ends, as the blocks do today. **[my ca
 ## 8. Counting parts
 
 {8.1} A row counts parts, not plates. **[owner]** Its target is a number for each part its variants
-make. A person may type a number of plates instead; the screen turns it into parts with the first
-variant's yield.
+make, typed in parts only. Under the field the screen shows how what is left splits into the row's
+plates on each profile, for example "Tabby 250: 2 × Wand handles x10 + 1 × Wand handles x6 = 26".
+**[owner, 24 November]** The one place that counts in plates is the confirmation of a plate action on
+the Print tab ({14.3}), which stores the parts.
 
 {8.2} The counts come from runs, not from a counter that the code increments: **[my call]**
 
@@ -232,7 +237,9 @@ with it, because the counts are read from the runs.
 There is no stock to put them in.
 
 {8.4} A run belongs to a row when it starts from that row: by the player, or by a person who chose the
-row in the start dialog. A run started without a row counts for no row.
+row in the start dialog. A person who picks a plate from the list that is a variant of an active row
+gets that row ticked in the start window ("Count it for the row Wand handle"); unticking starts the
+plate without a row. **[owner, 24 November]** A run started without a row counts for no row.
 
 {8.5} A run records its row and, when the row belongs to an order, the order, at the moment it starts.
 An order's progress is read from the runs that carry it, so removing a done row or a cancelled order's
@@ -251,7 +258,8 @@ the move (section 16). It is done when every part it needs is made. **[owner]**
 - lists the parts the order still needs, with its margins;
 - offers the plates that make them, across profiles, and lets the person choose plates and counts;
   plates that make the same parts become variants of one row;
-- asks for the location or printer and the queue, by default the location's Day queue;
+- asks for the location or printer and the queue, by default the location's Day queue, and one
+  priority for all the order's rows, so they form one group **[owner, 24 November]**;
 - copies the order's colour rule into each row; a later change of the order's rule does not change rows
   already in a queue, and a person edits those rows by hand **[my call]**;
 - shows a rough forecast before the person confirms: how many plates, how many printer hours, and when
@@ -271,7 +279,9 @@ one-off file is never in a queue (plain printing design 5.5). **[owner]**
 {10.2} The start dialog of every printer shows the next row the scheduler would take for it, with the
 explanation. The person can start it, pick another row, or start a plate without a row. When the
 scheduler switch is off, the dialog still asks the player, which suggests and starts nothing.
-**[owner: next row in the dialog; my call: the player suggests while the switch is off]**
+**[owner: next row in the dialog; my call: the player suggests while the switch is off]** The
+printer's Print tab opens with it as "Next from the queues": the plate, its row and what is left, its
+queue, when it ends and why, with "Print" and "Another row". **[owner, 24 November]**
 
 {10.3} A person who wants a plate next puts it into a Manual queue, the printer's or the location's, as
 they choose. The old "next plate" pick of a person goes. **[owner]**
@@ -324,6 +334,9 @@ admins and operators have. The history of switches and its notification stay. **
 change conditions) stays with admins, as today. A new `queues.rows` (add, edit, reorder and remove rows,
 "Put into queue", "Put next") goes to admins and operators, so the person on shift lays out the day.
 **[my call]** `queues.view` stays.
+
+A printer's own queues and its tick "only my own queues" belong to whoever may start prints on that
+printer (`prints.start`), not only to `queues.manage`. **[owner, 24 November]**
 
 {11.5} The API keeps its current shape where it can, so the bots and the web change little:
 
@@ -384,14 +397,31 @@ is built.
 
 {14.1} Queue screen, per location and per printer: the queues in order, each with its conditions and
 its rows; a row shows its variants, its target, made and running, its colour rule and its group number.
-The list is the truth. **[owner]**
+The list is the truth. **[owner]** A location's queues are a page under Production > Queues, one tab per
+location; a printer's are a "Queues" tab on its page, with the location's queues as one line each in
+the order the printer walks them. **[owner, 24 November]** The frames are in `docs/design/queues`.
+
+{14.1a} Each queue shows a rough end ("Ends ≈ Thu 26 Nov, in 3 days · 61 h of printing"). Until the
+player can be played forward, the end is counted from the time windows a queue's conditions allow: the
+presence hours for "ends while someone is here", one plate per fitting printer per night for "ends
+without people", any hour for a queue without an end condition. Queues and groups before it take those
+hours first, and the hours are scaled by the share of time the location's printers printed over the last
+14 days. Once the player exists (stage 5), the end comes from playing it forward ({11.2}). **[owner, 24
+November; the 14 days: my call]**
 
 {14.2} Time bars for a day, a week or a month, in the manner of the schedule screen: one band per
 printer with the plates the scheduler's forecast puts there. Dragging a bar reorders the rows in the
 list; the bars only show the forecast. **[owner]**
 
-{14.3} The "Put into queue" dialog of {9.3}, and a "Put next" action on a plate that asks for the
-printer's or the location's Manual queue.
+{14.3} The "Put into queue" dialog of {9.3}, and actions on the plate rows of a printer's Print tab in
+place of a separate "Put next" dialog: a busy printer shows "Next" (into the printer's Manual queue) and
+"Into a queue" (the location's Manual queue, the printer's own queues, the location's queues); a free
+printer shows "Print" and "Into a queue". Each asks first: a confirmation with the destination and a
+count in plates, with the parts and the time under it, and a priority for a queue with groups. "Print"
+keeps the usual start window as its confirmation. **[owner, 24 November]**
+
+{14.3a} The order page's parts table shows, per part, what is needed, made, printing and left, and the
+queue the order's row stands in, as a link. **[owner, 24 November]**
 
 {14.4} The farm page: the switch of {11.4}; a printer tile in auto says what it will take next and from
 which queue; the decision panel on the printer page shows the sentence and the queues passed over.
@@ -520,7 +550,7 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
 
 ## 19. Calls made without the owner
 
-1. A new printer gets only its Manual queue; Day, Night and Reserve sit on locations ({4.4}).
+1. A new printer gets only its Manual queue; Day, Night and The rest sit on locations ({4.4}).
 2. The printer's Manual queue comes first, then the location's, then the other queues ({4.5}).
 3. Variants of a row make the same parts, in any counts ({5.2}).
 4. A done row moves to a "Done" list of its queue ({5.6}).

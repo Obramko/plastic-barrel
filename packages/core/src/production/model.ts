@@ -106,10 +106,13 @@ export interface Order {
   state: OrderState;
   parts: OrderPart[];
   /**
-   * Good parts the order has made, by part id (scheduler rethink spec 16.2): frozen from its batches
-   * when they were removed, or corrected by a person. A part with no entry has none.
+   * Good parts the order has made, by part id (scheduler rethink spec 9.2): what was frozen from its
+   * batches when they were removed (16.2), adjusted by a person's corrections, plus what the complete
+   * runs printed for it made less their rejects. A part with no entry has none.
    */
   made: Record<string, number>;
+  /** Parts its runs that have not ended will make, by part id; absent counts as none. */
+  printing?: Record<string, number>;
   createdAt: Date;
 }
 

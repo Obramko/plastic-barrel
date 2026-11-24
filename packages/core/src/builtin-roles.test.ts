@@ -44,6 +44,7 @@ describe('built-in roles', () => {
       'prints.pause',
       'prints.reject',
       'prints.start',
+      'queues.rows',
       'queues.view',
       'rejects.view',
       'scheduler.mode',

@@ -25,7 +25,6 @@ export type SpoolList = Ok<'/api/spools', 'get'>;
 export type SpoolRow = SpoolList['linked']['spools'][number];
 export type Order = Ok<'/api/orders', 'get'>[number];
 export type OrderState = Order['state'];
-export type Queue = Ok<'/api/queues', 'get'>[number];
 export type RulePreview = Ok<'/api/colour-rules/preview', 'post'>;
 /** A colour rule as an order sends it: one per colour of a part. */
 export type ColourRule = NonNullable<
@@ -102,13 +101,6 @@ export function orderSettingsQuery(api: Api, id: string) {
         'GET /api/orders/{id}/settings',
         api.GET('/api/orders/{id}/settings', { params: { path: { id } } }),
       ),
-  });
-}
-
-export function queuesQuery(api: Api) {
-  return queryOptions({
-    queryKey: QUEUES_KEY,
-    queryFn: () => read('GET /api/queues', api.GET('/api/queues')),
   });
 }
 

@@ -81,6 +81,8 @@ export interface PlatePickerProps {
   onClose: () => void;
   /** Shown as a section of the printer's Print tab instead of a dialog; it has no Cancel then. */
   inline?: boolean;
+  /** Buttons at the end of each plate row of the list, such as putting it into a queue. */
+  rowActions?: (choice: PlateChoice) => ReactNode;
 }
 
 /** A dialog, or a section of a page when `inline`. */
@@ -221,21 +223,26 @@ function PlateRow({
   facts,
   onPick,
   onZoom,
+  actions,
 }: {
   choice: PlateChoice;
   why?: string | undefined;
   facts: (choice: PlateChoice) => ReactNode;
   onPick: () => void;
   onZoom: () => void;
+  /** Buttons at the end of the row, such as putting the plate into a queue. */
+  actions?: ReactNode;
 }) {
   const given = yields(choice);
   return (
-    <li className="relative [&>button:first-child]:top-11 [&>button:first-child]:left-11">
+    <li
+      className={`relative [&>button:first-child]:top-11 [&>button:first-child]:left-11 ${actions === undefined ? '' : 'flex flex-col gap-2 desk:flex-row desk:items-center'}`}
+    >
       <PlateZoom choice={choice} onZoom={onZoom} />
       <Button
         variant="plain"
         onPress={onPick}
-        className="flex min-h-20 w-full items-center gap-x-3 gap-y-1 whitespace-normal text-left"
+        className="flex min-h-20 w-full min-w-0 items-center gap-x-3 gap-y-1 whitespace-normal text-left desk:flex-1"
       >
         <PlatePicture url={choice.thumbnailUrl} className="size-16" />
         <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
@@ -251,6 +258,7 @@ function PlateRow({
           <VisitFit fit={choice.fit} />
         </span>
       </Button>
+      {actions}
     </li>
   );
 }
@@ -357,6 +365,7 @@ export function PlatePicker({
   onRepeat,
   onClose,
   inline = false,
+  rowActions,
 }: PlatePickerProps) {
   const { t } = useLingui();
   const api = useApi();
@@ -437,6 +446,7 @@ export function PlatePicker({
             facts={facts}
             onPick={() => pick(choice)}
             onZoom={() => setZoomed(choice)}
+            {...(rowActions === undefined ? {} : { actions: rowActions(choice) })}
           />
         ))}
       </ul>

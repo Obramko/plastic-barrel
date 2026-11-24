@@ -123,7 +123,6 @@ export function laserMouse(): SchedulerInput {
       id: name.toLowerCase(),
       name,
       profileId: 'cat-0.4',
-      queueIds: ['wands'],
       spool: spool(filamentId),
     };
   };

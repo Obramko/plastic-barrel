@@ -31,7 +31,6 @@ describe('the worked example', () => {
       expect(printer.power).toEqual({ sourceId: 'inverter', cost: 1 });
       expect(printer.preheatS).toBe(10 * MIN);
       expect(printer.spool).toMatchObject({ material: 'PLA', colour: 'orange' });
-      expect(printer.queueIds).toEqual(['wands', 'toys']);
       expect(printer.state).toEqual({ kind: 'ready' });
       expect(printer.settings).toEqual({
         runoutIdleMaxS: Number.POSITIVE_INFINITY,
@@ -41,11 +40,7 @@ describe('the worked example', () => {
       ...LARGE,
     ]);
 
-    // The queues, orders and plates of the table.
-    expect(input.queues.map((queue) => [queue.name, queue.priority])).toEqual([
-      ['Wands', 1],
-      ['Toys', 2],
-    ]);
+    // The orders and plates of the table.
     expect(input.orders.map((order) => [order.name, countsOf(order)])).toEqual([
       ['Cat wands', { handle: 32 }],
       ['Laser mice', { 'mouse-shell': 48 }],

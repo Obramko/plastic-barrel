@@ -37,6 +37,7 @@ const KNOWN = [
   'prints.reject',
   'prints.start',
   'queues.manage',
+  'queues.rows',
   'queues.view',
   'rejects.view',
   'roles.manage',

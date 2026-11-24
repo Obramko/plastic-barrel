@@ -1,0 +1,228 @@
+import { OverflowMenuVertical, PauseOutline } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { Link } from '@tanstack/react-router';
+import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { useDates } from '../../app/dates.ts';
+import { useDuration } from '../../app/units.ts';
+import { Button } from '../../ui/Button.tsx';
+import { SplitBar } from '../../ui/SplitBar.tsx';
+import { StatusMark } from '../../ui/StatusMark.tsx';
+import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
+import { Chip } from '../production/bits.tsx';
+import type { QueueCatalog } from './catalog.ts';
+import type { QueueRow } from './queries.ts';
+
+export type RowAction = 'edit' | 'up' | 'down' | 'remove';
+
+const MENU_ITEM =
+  'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
+
+/** The progress of one part: what is left of the target, what is made and what prints. */
+function PartProgress({
+  partName,
+  progress,
+  named,
+}: {
+  partName: string;
+  progress: QueueRow['progress'][string];
+  named: boolean;
+}) {
+  const { t } = useLingui();
+  const { left, target, made, printing } = progress;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="font-medium">
+          {named && <span className="font-normal text-muted">{partName}: </span>}
+          <Trans>
+            <span className="mono">{left}</span> left{' '}
+            <span className="font-normal text-muted">
+              of <span className="mono">{target}</span>
+            </span>
+          </Trans>
+        </span>
+        <span className="text-meta text-muted">
+          <Trans>
+            <span className="mono text-done">{made}</span> made
+          </Trans>
+          {printing > 0 && (
+            <>
+              {' · '}
+              <Trans>
+                <span className="mono text-busy">{printing}</span> printing
+              </Trans>
+            </>
+          )}
+        </span>
+      </div>
+      <SplitBar
+        made={made}
+        printing={printing}
+        target={target}
+        label={t`${made} made, ${printing} printing of ${target}`}
+      />
+    </div>
+  );
+}
+
+/** The parts a row makes, as its title. */
+export function rowTitle(row: Pick<QueueRow, 'targets'>, catalog: QueueCatalog): string {
+  return Object.keys(row.targets)
+    .map((partId) => catalog.partName(partId))
+    .join(', ');
+}
+
+/** The colour rules of a row as a short line: "Wand handle: red (PLA)", or any colour. */
+export function useRuleLine(): (row: Pick<QueueRow, 'rules'>, catalog: QueueCatalog) => string {
+  const { t } = useLingui();
+  return (row, catalog) => {
+    const lines = Object.entries(row.rules).flatMap(([partId, rules]) =>
+      rules.map((rule) => {
+        const role = catalog.roleName(partId, rule.roleId);
+        const title =
+          role === '' ? catalog.partName(partId) : `${catalog.partName(partId)}, ${role}`;
+        const values =
+          rule.mode === 'any'
+            ? t`any`
+            : rule.mode === 'named'
+              ? rule.values.map((id) => catalog.namedName(id)).join(', ')
+              : rule.mode === 'hex'
+                ? rule.values.join(', ')
+                : t`chosen filaments`;
+        const materials = rule.materials === null ? '' : ` (${rule.materials.join(', ')})`;
+        return `${title}: ${values}${materials}`;
+      }),
+    );
+    return lines.length === 0 ? t`any colour of the plate’s material` : lines.join('; ');
+  };
+}
+
+/**
+ * One row of a queue (scheduler rethink spec 14.1): the parts it makes and its order, its plates in
+ * their order, its colour rule and its progress per part, with its menu.
+ */
+export function RowLine({
+  row,
+  catalog,
+  canChange,
+  first,
+  last,
+  onAction,
+}: {
+  row: QueueRow;
+  catalog: QueueCatalog;
+  canChange: boolean;
+  first: boolean;
+  last: boolean;
+  onAction: (action: RowAction) => void;
+}) {
+  const { t } = useLingui();
+  const dates = useDates();
+  const duration = useDuration();
+  const ruleLine = useRuleLine();
+  const order = catalog.order(row.orderId);
+  const parts = Object.keys(row.progress);
+  return (
+    <div className="flex items-start gap-1 py-3 desk:gap-3">
+      <div className="flex min-w-0 grow flex-col gap-3 pt-2 desk:flex-row desk:gap-6">
+        <div className="flex min-w-0 flex-col gap-1.5 desk:flex-1">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium text-label">{rowTitle(row, catalog)}</span>
+            {order !== undefined && (
+              <span className="text-meta text-muted">
+                <Trans>Order</Trans>{' '}
+                <Link
+                  to="/orders/$orderId"
+                  params={{ orderId: order.id }}
+                  className="text-brass-hi"
+                >
+                  {order.name}
+                </Link>
+                {order.deadline !== null &&
+                  ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
+              </span>
+            )}
+            {order?.state === 'paused' && (
+              <StatusMark
+                icon={PauseOutline}
+                tone="text-pause"
+                truncate={false}
+                label={t`Order paused: the row is skipped`}
+                className="text-meta"
+              />
+            )}
+          </div>
+          <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
+            {row.plateIds.map((plateId, index) => {
+              const plate = catalog.plate(plateId);
+              return (
+                <li key={plateId} className="flex flex-wrap items-center gap-x-1.5">
+                  {row.plateIds.length > 1 && <span className="mono text-faint">{index + 1}.</span>}
+                  <span className="text-text">{plate?.name ?? t`A removed plate`}</span>
+                  {plate !== undefined && (
+                    <>
+                      <span className="whitespace-nowrap">· {plate.profileName}</span>
+                      {plate.printS !== null && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          · <span className="mono">{duration(plate.printS)}</span>
+                          <PrintTimeSource
+                            fromHistory={plate.fromHistory}
+                            slicerS={null}
+                            interactive={false}
+                          />
+                        </span>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <div className="desk:w-52 desk:shrink-0">
+          <Chip wrap>{ruleLine(row, catalog)}</Chip>
+        </div>
+        <div className="flex flex-col gap-2 desk:w-72 desk:shrink-0">
+          {parts.map((partId) => {
+            const progress = row.progress[partId];
+            return progress === undefined ? null : (
+              <PartProgress
+                key={partId}
+                partName={catalog.partName(partId)}
+                progress={progress}
+                named={parts.length > 1}
+              />
+            );
+          })}
+        </div>
+      </div>
+      {canChange && (
+        <MenuTrigger>
+          <Button variant="quiet" size="icon" aria-label={t`Row actions`}>
+            <OverflowMenuVertical size={16} aria-hidden="true" />
+          </Button>
+          <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+            <Menu
+              className="outline-none"
+              onAction={(key) => onAction(key as RowAction)}
+              disabledKeys={[...(first ? ['up'] : []), ...(last ? ['down'] : [])]}
+            >
+              <MenuItem id="edit" className={MENU_ITEM}>
+                <Trans>Change</Trans>
+              </MenuItem>
+              <MenuItem id="up" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
+                <Trans>Move up</Trans>
+              </MenuItem>
+              <MenuItem id="down" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
+                <Trans>Move down</Trans>
+              </MenuItem>
+              <MenuItem id="remove" className={`${MENU_ITEM} text-err`}>
+                <Trans>Remove from the queue</Trans>
+              </MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
+      )}
+    </div>
+  );
+}

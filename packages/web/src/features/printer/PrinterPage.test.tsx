@@ -742,7 +742,7 @@ describe('printer page', () => {
     const user = userEvent.setup();
     await screen.findByRole('heading', { level: 1, name: 'Luna' });
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs.slice(0, 3)).toEqual(['Overview', 'Print', 'History']);
+    expect(tabs.slice(0, 4)).toEqual(['Overview', 'Print', 'Queues', 'History']);
 
     await user.click(screen.getByRole('button', { name: 'Print' }));
     await waitFor(() => expect(history.location.search).toBe('?tab=print'));

@@ -6,6 +6,7 @@ describe('included views', () => {
     expect(INCLUDED_VIEWS).toEqual({
       'orders.manage': 'orders.view',
       'queues.manage': 'queues.view',
+      'queues.rows': 'queues.view',
       'catalog.manage': 'catalog.view',
       'prints.reject': 'rejects.view',
       'presence.manage': 'presence.view',

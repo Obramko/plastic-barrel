@@ -1,8 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
+  callSafely,
   effectiveSettings,
   emergencyStopRefusal,
+  type FarmHooks,
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
@@ -18,6 +20,7 @@ import {
   type PrinterView,
   printableVersion,
   printReadyAt,
+  QueueRuleError,
   restartRefusal,
   type SpoolmanDirectory,
   type SpoolWarning,
@@ -43,6 +46,7 @@ import type {
   PrinterModelRepository,
   PrintRunRepository,
   ProductRepository,
+  QueueRepository,
   SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
@@ -67,6 +71,7 @@ import type { ForecastOut } from './visits-forecast.ts';
 
 interface PrintStartDeps {
   farm: FarmRuntime;
+  hooks: FarmHooks;
   parts: PartRepository;
   plates: PlateRepository;
   plateFiles: PlateFileRepository;
@@ -79,7 +84,8 @@ interface PrintStartDeps {
   repeats: Repeats;
   power: PowerBudget;
   blocks: PrintBlocks;
-  orders: Pick<OrderRepository, 'shelf'>;
+  orders: Pick<OrderRepository, 'shelf' | 'get'>;
+  queues: Pick<QueueRepository, 'row'>;
   runs: PrintRunRepository;
   clock: Clock;
   writesAllowed: (printerId: string) => Promise<boolean>;
@@ -364,6 +370,13 @@ const Common = {
 const StartBody = Type.Union([
   Type.Object({
     versionId: Type.String({ format: 'uuid' }),
+    rowId: Type.Optional(
+      Type.String({
+        format: 'uuid',
+        description:
+          'The queue row the print counts for (scheduler rethink spec 8.4): the run records it and its lines carry the row’s order. 404 `row_not_found`; 400 `row_mismatch` when the row’s plates do not include this version’s plate; 409 `row_closed` for a row of a paused or cancelled order.',
+      }),
+    ),
     spools: Type.Optional(
       Type.Array(
         Type.Object({
@@ -425,6 +438,38 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       return { status: 409, error: fail('upload_not_one_off', 'The upload is not a one-off file') };
     }
     return { upload };
+  }
+
+  /**
+   * The row a start counts for (scheduler rethink spec 8.4): 404 when it is gone, 400 when its plates
+   * do not include the plate started, 409 when its order is paused or cancelled.
+   */
+  async function rowFor(
+    rowId: string,
+    plateId: string,
+  ): Promise<
+    | { row: { rowId: string; orderId: string | null } }
+    | { status: 400 | 404 | 409; error: ReturnType<typeof fail> }
+  > {
+    let found: Awaited<ReturnType<QueueRepository['row']>>;
+    try {
+      found = await deps.queues.row(rowId);
+    } catch (error) {
+      if (error instanceof QueueRuleError) {
+        return { status: 404, error: fail('row_not_found', 'No such row') };
+      }
+      throw error;
+    }
+    if (!found.plateIds.includes(plateId)) {
+      return { status: 400, error: fail('row_mismatch', 'The row does not print this plate') };
+    }
+    if (found.orderId !== null) {
+      const order = await deps.orders.get(found.orderId);
+      if (order?.state !== 'active') {
+        return { status: 409, error: fail('row_closed', 'The order of the row is not active') };
+      }
+    }
+    return { row: { rowId: found.id, orderId: found.orderId } };
   }
 
   /** What each tool has for the preview: the spools of `picked`, as `1:57,2:61`, over the printer's. */
@@ -1193,6 +1238,12 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if ('versionId' in body && version === null) {
         return reply.code(404).send(fail('version_not_found', 'No such plate version'));
       }
+      let row: { rowId: string; orderId: string | null } | undefined;
+      if ('rowId' in body && body.rowId !== undefined && version !== null) {
+        const found = await rowFor(body.rowId, version.plateId);
+        if ('error' in found) return reply.code(found.status).send(found.error);
+        row = found.row;
+      }
       let upload: PlateUpload | null = null;
       if ('uploadId' in body) {
         const found = await oneOffUpload(body.uploadId);
@@ -1260,11 +1311,22 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           via: 'web',
           overrideBlock,
           power,
+          ...(row === undefined ? {} : { row }),
           // Heat that went away meanwhile needs no record of having been ignored.
           ...(overrideHeat && view.state === 'heating'
             ? { overHeat: { by: principal?.username ?? null } }
             : {}),
         });
+        // A start from a row moves the row's and its order's counts at once (spec 8.2).
+        if (row !== undefined) {
+          const onError = (error: unknown, tap: string) =>
+            app.log.error({ err: error, tap }, 'hook failed');
+          const queueId = (await deps.queues.row(row.rowId)).queueId;
+          await callSafely(deps.hooks.queueChanged, { queueId }, onError);
+          if (row.orderId !== null) {
+            await callSafely(deps.hooks.orderChanged, { orderId: row.orderId }, onError);
+          }
+        }
         return reply.code(202).send({ runId });
       } catch (error) {
         if (error instanceof StartConflict) {

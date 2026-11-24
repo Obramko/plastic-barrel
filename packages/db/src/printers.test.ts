@@ -1,11 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
-import {
-  FakeClock,
-  type LightDescriptor,
-  QueueRuleError,
-  rectangleBed,
-} from '@plastic-barrel/core';
+import { FakeClock, type LightDescriptor, rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FILE_GRACE_MS } from './files/index.ts';
@@ -57,35 +52,16 @@ const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG_HEAD = [0xff, 0xd8, 0xff];
 
 describe('PrinterRepository', () => {
-  it('creates a printer with its queues, or none of it when a queue is missing', async () => {
+  it('creates a printer with its Manual queue and nothing else', async () => {
     const queues = new QueueRepository(test.db);
-    const main = (await queues.top()).id;
     const created = await printers.create({
       adapter: 'moonraker',
       name: 'Queue Mittens',
       baseUrl: 'http://mittens.local',
       apiKey: null,
-      queueIds: [main],
     });
-    expect((await queues.top()).printerIds).toContain(created.id);
-    const refused = printers.create({
-      adapter: 'moonraker',
-      name: 'Queue Whiskers',
-      baseUrl: 'http://whiskers.local',
-      apiKey: null,
-      queueIds: [main, '00000000-0000-4000-8000-000000000000'],
-    });
-    await expect(refused).rejects.toBeInstanceOf(QueueRuleError);
-    expect((await printers.list()).some((printer) => printer.name === 'Queue Whiskers')).toBe(
-      false,
-    );
-    // The name is free again, so a retry is not met by name_taken.
-    await printers.create({
-      adapter: 'moonraker',
-      name: 'Queue Whiskers',
-      baseUrl: 'http://whiskers.local',
-      apiKey: null,
-    });
+    const own = await queues.list({ kind: 'printer', id: created.id });
+    expect(own.map((queue) => queue.preset)).toEqual(['manual']);
   });
 
   it('stores a printer without exposing its key', async () => {

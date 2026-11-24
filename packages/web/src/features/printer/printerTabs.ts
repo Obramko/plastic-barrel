@@ -1,7 +1,14 @@
 import { type PrinterListSearch, walkSearch } from '../farm/farmOrder.ts';
 
 /** The parts of the printer page; the main view has no `tab` in its address. */
-export type PrinterTab = 'overview' | 'print' | 'control' | 'history' | 'files' | 'system';
+export type PrinterTab =
+  | 'overview'
+  | 'print'
+  | 'queues'
+  | 'control'
+  | 'history'
+  | 'files'
+  | 'system';
 
 export interface PrinterSearch extends PrinterListSearch {
   tab?: Exclude<PrinterTab, 'overview'>;
@@ -15,6 +22,7 @@ export function printerSearch(search: Record<string, unknown>): PrinterSearch {
   return {
     ...walkSearch(search),
     ...(search.tab === 'print' ||
+    search.tab === 'queues' ||
     search.tab === 'control' ||
     search.tab === 'history' ||
     search.tab === 'files' ||

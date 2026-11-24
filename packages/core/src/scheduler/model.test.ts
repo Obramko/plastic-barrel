@@ -15,7 +15,6 @@ import type {
   SchedulerOrder,
   SchedulerPlate,
   SchedulerPrinter,
-  SchedulerQueue,
   SchedulerVisit,
   Spool,
   WeeklyStretch,
@@ -46,14 +45,6 @@ const order = {
   runoutIdleMaxS: null,
   demand: anyColour({ handle: 12 }),
 } satisfies SchedulerOrder;
-
-const queue = {
-  id: 'toys',
-  name: 'Toys',
-  priority: 1,
-  partsOrder: 'balanced_kits',
-  printerIds: ['luna'],
-} satisfies SchedulerQueue;
 
 const values = {
   intervalS: 5400,
@@ -113,7 +104,6 @@ const luna = {
   placeId: null,
   tags: ['large'],
   profileId: 'large-0.4',
-  queueIds: ['toys'],
   power: { sourceId: 'inverter', cost: 1 },
   preheatS: 600,
   startMeshS: 180,
@@ -174,7 +164,6 @@ describe('the scheduler model', () => {
       now: at('2026-10-30T19:00:00Z'),
       printers: [luna, { ...luna, id: 'smokey', state: { kind: 'measuring', endsAt: printAt } }],
       plates: [plate],
-      queues: [queue],
       orders: [order],
       spareSpools: [],
       powerSources: [source],

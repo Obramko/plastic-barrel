@@ -7,7 +7,6 @@ import {
   type FarmRuntime,
   PlateInUseError,
   PrinterFileError,
-  QueueRuleError,
 } from '@plastic-barrel/core';
 import {
   FileStorageError,
@@ -22,7 +21,6 @@ import {
   type PrinterRepository,
   PrinterRuleError,
   type PrintRunRepository,
-  type QueueRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -55,7 +53,6 @@ import {
 import { placeRuleCode, placeRuleStatus } from './places.ts';
 import { powerSourceRuleBody, powerSourceRuleStatus } from './power-sources.ts';
 import { modelRuleStatus } from './printer-models.ts';
-import { announceQueues } from './queues.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
@@ -98,7 +95,6 @@ export function printerRoutes(
     printerLog: PrinterLogRepository;
     runs: PrintRunRepository;
     files: FileStore;
-    queues: QueueRepository;
     hooks: FarmHooks;
     blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
     clearing: PlateClearing;
@@ -317,29 +313,15 @@ export function printerRoutes(
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
-          queueIds: Type.Optional(
-            Type.Array(Type.String({ format: 'uuid' }), {
-              maxItems: 1000,
-              description:
-                'The queues the printer serves (`GET /api/queues`); the queue with the highest ' +
-                'priority when left out, none for an empty list. 400 `unknown_queue` for a queue ' +
-                'that does not exist.',
-            }),
-          ),
         }),
         response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
     },
     async (request, reply) => {
-      const { queueIds: requestedQueues, ...fields } = request.body;
-      const known = new Set((await deps.queues.list()).map((queue) => queue.id));
-      if (requestedQueues?.some((queueId) => !known.has(queueId))) {
-        return reply.code(400).send(fail('unknown_queue', 'No such queue'));
-      }
-      const queueIds = requestedQueues ?? [(await deps.queues.top()).id];
+      const fields = request.body;
       let created: Awaited<ReturnType<PrinterRepository['create']>>;
       try {
-        created = await deps.printers.create({ adapter: 'moonraker', ...fields, queueIds });
+        created = await deps.printers.create({ adapter: 'moonraker', ...fields });
       } catch (error) {
         if (error instanceof PlaceRuleError)
           return reply.code(placeRuleStatus(error)).send(fail(placeRuleCode(error), error.message));
@@ -349,15 +331,9 @@ export function printerRoutes(
           return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
         if (error instanceof NameTakenError)
           return reply.code(409).send(fail('name_taken', error.message));
-        // A queue removed since the check above: nothing was created.
-        if (error instanceof QueueRuleError)
-          return reply.code(400).send(fail('unknown_queue', 'No such queue'));
         throw error;
       }
       await deps.farm.reload(created.id);
-      await announceQueues(deps.hooks, queueIds, (error, tap) =>
-        app.log.error({ err: error, tap }, 'hook failed'),
-      );
       const view = deps.farm.view(created.id);
       if (view === null)
         return reply
@@ -446,8 +422,6 @@ export function printerRoutes(
     },
     async (request, reply) => {
       let outcome: Awaited<ReturnType<PrinterRepository['deleteArchived']>>;
-      // Deleting drops the printer's rows in the queues it served.
-      const served = await deps.queues.servedBy(request.params.id);
       try {
         // With print blocks off nobody can lift a block by hand, so the delete lifts it.
         await deps.blocks.load();
@@ -471,9 +445,6 @@ export function printerRoutes(
             ),
           );
       }
-      await announceQueues(deps.hooks, served, (error, tap) =>
-        app.log.error({ err: error, tap }, 'hook failed'),
-      );
       return reply.code(204).send(null);
     },
   );

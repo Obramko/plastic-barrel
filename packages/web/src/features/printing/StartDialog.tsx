@@ -11,6 +11,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { RowCreditTick, useRowCandidate } from '../queues/RowCredit.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { usePlateTime } from './PlatePicker.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
@@ -54,7 +55,12 @@ export interface OneOffTarget {
 }
 
 export type StartChoice =
-  | { kind: 'plate'; choice: PlateTarget }
+  | {
+      kind: 'plate';
+      choice: PlateTarget;
+      /** The queue row the start is for, as "Next from the queues" chose it. */
+      rowId?: string;
+    }
   | { kind: 'file'; file: OnceFile }
   | { kind: 'upload'; upload: OneOffTarget };
 
@@ -68,6 +74,12 @@ export interface StartDialogProps {
 
 /** The one screen of a start by hand (D1): camera, plate, spool, power. */
 export function StartDialog({ printer, target, notice, onClose }: StartDialogProps) {
+  const credit = useRowCandidate(
+    printer.id,
+    target.kind === 'plate' ? target.choice.plateId : null,
+    target.kind === 'plate' ? target.rowId : undefined,
+  );
+  const [counted, setCounted] = useState(true);
   const { t } = useLingui();
   const api = useApi();
   const client = useQueryClient();
@@ -162,6 +174,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
         target.kind === 'plate'
           ? {
               versionId: target.choice.versionId,
+              ...(credit !== null && counted ? { rowId: credit.row.id } : {}),
               ...spools,
               ...shared,
             }
@@ -252,6 +265,14 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
                 )}
               </div>
             </section>
+          )}
+          {credit !== null && (
+            <RowCreditTick
+              candidate={credit}
+              locationName={printer.location.name}
+              checked={counted}
+              onChange={setCounted}
+            />
           )}
           {data !== undefined && (
             <>

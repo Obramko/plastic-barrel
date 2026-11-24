@@ -52,16 +52,4 @@ describe('CustomerRepository', () => {
     await customers.delete(lonely.id);
     expect((await customers.list()).map((customer) => customer.id)).not.toContain(lonely.id);
   });
-
-  it('deleting a customer clears it from its queue', async () => {
-    const owner = await customers.create('Cat Café regulars');
-    const queue = await sql<{ id: string }>`insert into queues (name, priority, customer_id)
-      values ('Customer queue', (select coalesce(max(priority), 0) + 1 from queues), ${owner.id})
-      returning id`.execute(test.db);
-    const queueId = queue.rows[0]?.id ?? '';
-    await customers.delete(owner.id);
-    const after = await sql<{ customer_id: string | null }>`
-      select customer_id from queues where id = ${queueId}`.execute(test.db);
-    expect(after.rows).toEqual([{ customer_id: null }]);
-  });
 });

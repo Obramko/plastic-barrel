@@ -260,8 +260,17 @@ export {
   type ProductListOptions,
   ProductRepository,
 } from './products.ts';
-export { type NewQueue, type QueueChanges, QueueRepository } from './queues.ts';
+export {
+  type NewQueue,
+  type OrderRowPlace,
+  type PrinterQueues,
+  type QueueChanges,
+  QueueRepository,
+  type RowInput,
+  type RowPlace,
+} from './queues.ts';
 export { QuietHoursRepository } from './quiet-hours.ts';
+export { type KeyedRun, runPartCounts } from './run-counts.ts';
 export {
   RECORDED_SCHEDULER_MODES,
   type RecordedSchedulerMode,

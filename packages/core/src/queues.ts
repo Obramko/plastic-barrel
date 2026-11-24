@@ -1,26 +1,152 @@
-/** How a queue spreads the parts of its orders over the plates it asks for (M2c spec 3.4). */
-export type PartsOrder = 'balanced_kits' | 'part_by_part';
+import type { RunOutcome, RunState } from './printing/run.ts';
+import type { ColourRule } from './production/colour-rules.ts';
 
-/** A queue of orders and the printers that serve it (M2c spec 3.4). */
-export interface Queue {
+/**
+ * When a plate of a queue may end (scheduler rethink spec 6.3): `any` without a condition, `here`
+ * while someone is at the location (before today's presence ends), `away` after it ends.
+ */
+export type QueueEnds = 'any' | 'here' | 'away';
+
+/** A queue the farm made by itself (spec 4.3, 4.4); a queue a person adds has none. */
+export type QueuePreset = 'manual' | 'day' | 'night' | 'rest';
+
+/** Whose queue it is: a location's or a printer's (spec 4.1). */
+export interface QueueOwner {
+  kind: 'location' | 'printer';
   id: string;
-  name: string;
-  /** 1 is the highest; kept as 1 to n with no gaps. */
-  priority: number;
-  partsOrder: PartsOrder;
-  /** The customer whose queue it is; null for a queue of everyone's work. */
-  customerId: string | null;
-  /** The printers that serve the queue; an archived printer keeps its place but is left out. */
-  printerIds: string[];
 }
 
-/** A change to the queues that the rules refuse. */
+/**
+ * How many of a part a row has made and prints now, read from its runs (spec 8.2): `made` is the
+ * yield less rejects of its complete runs, `printing` the yield of its runs that started and have
+ * not ended, `left` the target less both, never below 0.
+ */
+export interface PartProgress {
+  target: number;
+  made: number;
+  printing: number;
+  left: number;
+}
+
+/** One thing to print in a queue (spec 5). */
+export interface QueueRow {
+  id: string;
+  queueId: string;
+  /** The order the row prints for; null for a row a person added by hand. */
+  orderId: string | null;
+  /** Rows with the same number have equal priority; 1 to n with no gaps, 1 first. */
+  group: number;
+  /** The order of the rows within the group. */
+  position: number;
+  /** The plates of the row, the preferred first. */
+  plateIds: string[];
+  /** The target in parts, by part id. */
+  targets: Record<string, number>;
+  /** The colour rules by part id, the kind an order has. */
+  rules: Record<string, ColourRule[]>;
+  progress: Record<string, PartProgress>;
+  /** The target is met and nothing prints (spec 5.6). */
+  done: boolean;
+}
+
+/** An ordered list of rows on a location or a printer, with conditions (spec 4, 6). */
+export interface Queue {
+  id: string;
+  owner: QueueOwner;
+  preset: QueuePreset | null;
+  /** The name a person gave; null shows the preset's name in the reader's language. */
+  name: string | null;
+  /** 0 for Manual, then 1 to n. */
+  position: number;
+  ends: QueueEnds;
+  spoolLasts: boolean;
+  /** Active rows first by group and position, done rows after them. */
+  rows: QueueRow[];
+}
+
+/**
+ * Where a row goes among the groups of its queue: into an existing group, or a new group at a place,
+ * `newAt` 1 for first and n + 1 for last.
+ */
+export type GroupChoice = { join: number } | { newAt: number };
+
+/** A change to the queues or rows that the rules refuse. */
 export class QueueRuleError extends Error {
-  readonly code: 'last_queue' | 'not_found' | 'order_mismatch';
+  readonly code:
+    | 'not_found'
+    | 'manual_fixed'
+    | 'order_mismatch'
+    | 'no_variant'
+    | 'mixed_parts'
+    | 'no_target'
+    | 'no_name';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);
     this.name = 'QueueRuleError';
     this.code = code;
   }
+}
+
+/** Progress of each target part from what the row's runs made (spec 8.2). */
+export function rowProgress(
+  targets: Record<string, number>,
+  made: Record<string, number>,
+  printing: Record<string, number>,
+): Record<string, PartProgress> {
+  return Object.fromEntries(
+    Object.entries(targets).map(([partId, target]) => {
+      const m = made[partId] ?? 0;
+      const p = printing[partId] ?? 0;
+      return [partId, { target, made: m, printing: p, left: Math.max(0, target - m - p) }];
+    }),
+  );
+}
+
+/** A row needs a plate while any of its parts is still needed (spec 8.2). */
+export function rowNeedsPlate(progress: Record<string, PartProgress>): boolean {
+  return Object.values(progress).some((part) => part.left > 0);
+}
+
+/** Done: the target is met and nothing of the row prints (spec 5.6). */
+export function rowDone(progress: Record<string, PartProgress>): boolean {
+  const parts = Object.values(progress);
+  return parts.every((part) => part.made >= part.target && part.printing === 0);
+}
+
+/** What a run tells the counts of rows and orders (spec 8.2). */
+export interface CountedRun {
+  state: RunState;
+  outcome: RunOutcome | null;
+  /** The parts the run makes, by part: its allocation lines, or its yields for a print by hand. */
+  made: Record<string, number>;
+  /** Its rejects by part; at most what it makes counts. */
+  rejects: Record<string, number>;
+}
+
+/**
+ * Made and printing by part from runs: a complete run adds what it made less its rejects, a run that
+ * has not ended adds what it will make, a failed or cancelled run adds nothing (spec 8.2). A run in an
+ * unclear state still counts as printing, so its parts do not return to the row before it is known.
+ */
+export function runCounts(runs: CountedRun[]): {
+  made: Record<string, number>;
+  printing: Record<string, number>;
+} {
+  const made: Record<string, number> = {};
+  const printing: Record<string, number> = {};
+  for (const run of runs) {
+    if (run.state === 'ended') {
+      if (run.outcome !== 'complete') continue;
+      for (const [partId, count] of Object.entries(run.made)) {
+        const good = count - Math.min(count, run.rejects[partId] ?? 0);
+        if (good > 0) made[partId] = (made[partId] ?? 0) + good;
+      }
+    } else {
+      for (const [partId, count] of Object.entries(run.made)) {
+        printing[partId] = (printing[partId] ?? 0) + count;
+      }
+    }
+  }
+  return { made, printing };
 }

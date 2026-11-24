@@ -11,6 +11,8 @@ export interface OrderNeed {
   margin: number;
   /** Good parts made so far. */
   made: number;
+  /** Parts its runs print now. */
+  printing: number;
   /** What is still to make: required plus margin less made, never below 0. */
   left: number;
 }
@@ -21,7 +23,7 @@ export interface OrderNeed {
  * else the BOM line's (M2a spec 2.2).
  */
 export function orderNeeds(
-  order: Pick<Order, 'target' | 'parts' | 'made'>,
+  order: Pick<Order, 'target' | 'parts' | 'made' | 'printing'>,
   bom: BomLine[],
 ): OrderNeed[] {
   const kits = orderQuantity(order);
@@ -39,6 +41,7 @@ export function orderNeeds(
       required,
       margin,
       made,
+      printing: order.printing?.[line.partId] ?? 0,
       left: Math.max(0, required + margin - made),
     };
   });

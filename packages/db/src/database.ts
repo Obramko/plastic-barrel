@@ -47,6 +47,7 @@ export interface PrintersTable {
   archived_from: unknown;
   history_imported_at: Date | null;
   created_at: Generated<Date>;
+  own_queues_only: Generated<boolean>;
 }
 
 /** A job from a printer's own history, read once (migration 0110). */
@@ -319,6 +320,8 @@ export interface PrintRunsTable {
   nozzle_targets: JsonWithDefault;
   filament_curve: NullableJson;
   runout_check: NullableJson;
+  row_id: Generated<string | null>;
+  credits_orders: Generated<boolean>;
 }
 
 export interface HeaterActionsTable {
@@ -438,16 +441,45 @@ export interface PlateVersionRolesTable {
 
 export interface QueuesTable {
   id: Generated<string>;
-  name: string;
-  priority: Generated<number>;
-  parts_order: Generated<'balanced_kits' | 'part_by_part'>;
-  customer_id: string | null;
+  location_id: string | null;
+  printer_id: string | null;
+  preset: 'manual' | 'day' | 'night' | 'rest' | null;
+  name: string | null;
+  position: number;
+  ends: Generated<'any' | 'here' | 'away'>;
+  spool_lasts: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
-export interface QueuePrintersTable {
+export interface QueueRowsTable {
+  id: Generated<string>;
   queue_id: string;
-  printer_id: string;
+  order_id: string | null;
+  group_no: number;
+  position: number;
+  created_at: Generated<Date>;
+}
+
+export interface QueueRowVariantsTable {
+  row_id: string;
+  position: number;
+  plate_id: string;
+}
+
+export interface QueueRowTargetsTable {
+  row_id: string;
+  part_id: string;
+  count: number;
+}
+
+export interface QueueRowColourRulesTable {
+  row_id: string;
+  part_id: string;
+  role_id: string;
+  materials: string[] | null;
+  mode: 'any' | 'named' | 'hex' | 'filament';
+  values: string[];
+  mixing: boolean;
 }
 
 export interface OrdersTable {
@@ -1016,7 +1048,10 @@ export interface Database {
   print_run_slots: PrintRunSlotsTable;
   print_run_spool_changes: PrintRunSpoolChangesTable;
   queues: QueuesTable;
-  queue_printers: QueuePrintersTable;
+  queue_rows: QueueRowsTable;
+  queue_row_variants: QueueRowVariantsTable;
+  queue_row_targets: QueueRowTargetsTable;
+  queue_row_colour_rules: QueueRowColourRulesTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;
   order_made_parts: OrderMadePartsTable;

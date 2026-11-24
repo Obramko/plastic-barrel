@@ -2,291 +2,256 @@ import { FakeClock } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, place, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import { AddPrinterDialog } from '../farm/AddPrinterDialog.tsx';
-import { PrinterQueues } from './QueueServing.tsx';
+import { PlateActions } from './PlateActions.tsx';
 import { QueuesView } from './QueuesView.tsx';
+import type { Queue, QueueRow } from './queries.ts';
 
 const clock = new FakeClock(TEST_NOW);
+const CAT_ROOM = '00000000-0000-4000-8000-0000000000a1';
+const TABBY = '00000000-0000-4000-8000-0000000000b1';
+const HANDLE = '00000000-0000-4000-8000-0000000000e1';
+const CLIP = '00000000-0000-4000-8000-0000000000e2';
+const HANDLES_X10 = '00000000-0000-4000-8000-0000000000f1';
+const CLIPS_X24 = '00000000-0000-4000-8000-0000000000f2';
 
-const MAIN = '00000000-0000-4000-8000-00000000d001';
-const CAFE = '00000000-0000-4000-8000-00000000d002';
-const SHOP = '00000000-0000-4000-8000-00000000c001';
+function plate(id: string, name: string, partId: string, count: number) {
+  return {
+    id,
+    name,
+    printerProfileId: TABBY,
+    requiredTags: [],
+    service: false,
+    archived: false,
+    lastPrintedAt: null,
+    versions: [
+      {
+        id: `${id}-v1`,
+        number: 1,
+        createdAt: '2026-10-01T10:00:00Z',
+        durationS: 4 * 3600,
+        historyS: null,
+        bedTempC: 60,
+        yields: { [partId]: count },
+        slots: [],
+        roles: [],
+        hasFile: true,
+        filesDeletedAt: null,
+        sentByName: null,
+        thumbnailUrl: null,
+        pauseChanges: [],
+        unmapped: [],
+      },
+    ],
+  };
+}
 
-const MITTENS = '00000000-0000-4000-8000-000000000001';
-const WHISKERS = '00000000-0000-4000-8000-000000000002';
-const LUNA = '00000000-0000-4000-8000-000000000003';
-const SOCKS = '00000000-0000-4000-8000-000000000004';
-const TIGER = '00000000-0000-4000-8000-000000000005';
+function row(
+  id: string,
+  group: number,
+  plateId: string,
+  partId: string,
+  change: Partial<QueueRow> = {},
+): QueueRow {
+  return {
+    id,
+    queueId: 'day',
+    orderId: null,
+    group,
+    position: 0,
+    plateIds: [plateId],
+    targets: { [partId]: 66 },
+    rules: {},
+    progress: { [partId]: { target: 66, made: 30, printing: 10, left: 26 } },
+    done: false,
+    ...change,
+  };
+}
 
-const printers = [
-  printer({ id: MITTENS, name: 'Mittens' }),
-  printer({ id: WHISKERS, name: 'Whiskers' }),
-  printer({ id: LUNA, name: 'Luna' }),
-  printer({ id: SOCKS, name: 'Socks' }),
-  printer({ id: TIGER, name: 'Tiger' }),
+function queue(
+  id: string,
+  preset: Queue['preset'],
+  ends: Queue['ends'],
+  rows: QueueRow[],
+  position: number,
+): Queue {
+  return {
+    id,
+    owner: { kind: 'location', id: CAT_ROOM },
+    preset,
+    name: null,
+    position,
+    ends,
+    spoolLasts: preset === 'night',
+    rows,
+    end: null,
+  };
+}
+
+const QUEUES: Queue[] = [
+  queue('manual', 'manual', 'any', [], 0),
+  queue(
+    'day',
+    'day',
+    'here',
+    [
+      row('handles', 1, HANDLES_X10, HANDLE),
+      { ...row('clips', 1, CLIPS_X24, CLIP), position: 1 },
+      row('made', 2, HANDLES_X10, HANDLE, { done: true }),
+    ],
+    1,
+  ),
+  queue('night', 'night', 'away', [], 2),
+  queue('rest', 'rest', 'any', [], 3),
 ];
 
-const main = {
-  id: MAIN,
-  name: 'Main',
-  priority: 1,
-  partsOrder: 'balanced_kits',
-  customerId: null,
-  printerIds: [MITTENS, WHISKERS, LUNA, SOCKS],
-};
-const cafe = {
-  id: CAFE,
-  name: 'Cat Café',
-  priority: 2,
-  partsOrder: 'part_by_part',
-  customerId: SHOP,
-  printerIds: [LUNA, SOCKS],
-};
-
-const customers = [{ id: SHOP, name: 'Cat Café', archived: false }];
-
-const admin = me({
-  username: 'tabby',
-  roles: ['admin'],
-  permissions: ['printers.view', 'printers.manage', 'queues.manage', 'orders.manage'],
-});
-const operator = me({ username: 'whiskers', permissions: ['printers.view'] });
-
-function serve(
-  extra: (method: string, path: string, body: unknown, query: URLSearchParams) => unknown = () =>
-    null,
-  user: Me = admin,
-) {
-  return fakeFetch((method, path, body, query) => {
-    const answer = extra(method, path, body, query);
-    if (answer !== null && answer !== undefined) {
-      return answer as { status: number; body?: unknown };
+function serve(permissions: string[]) {
+  return fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
+    if (path === '/api/settings') {
+      const values = { language: 'en', timeZone: 'UTC' };
+      return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
-    if (path === '/api/auth/me') return { status: 200, body: user };
-    if (path === '/api/queues') return { status: 200, body: [main, cafe] };
-    if (path === '/api/printers') return { status: 200, body: printers };
-    if (path === '/api/customers') return { status: 200, body: customers };
-    if (path === '/api/places') return { status: 200, body: [place()] };
-    return { status: 404 };
+    if (path === '/api/locations') {
+      return {
+        status: 200,
+        body: [
+          {
+            id: CAT_ROOM,
+            name: 'Cat room',
+            timeZone: null,
+            isDefault: true,
+            sort: 0,
+            lastVisitAt: null,
+            powerSourceId: null,
+          },
+        ],
+      };
+    }
+    if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
+    if (path === '/api/plates') {
+      return {
+        status: 200,
+        body: [
+          plate(HANDLES_X10, 'Wand handles x10', HANDLE, 10),
+          plate(CLIPS_X24, 'Feather clips x24', CLIP, 24),
+        ],
+      };
+    }
+    if (path === '/api/parts') {
+      return {
+        status: 200,
+        body: [
+          { id: HANDLE, name: 'Wand handle', archived: false, imageId: null, roles: [] },
+          { id: CLIP, name: 'Feather clip', archived: false, imageId: null, roles: [] },
+        ],
+      };
+    }
+    if (path === '/api/printer-profiles')
+      return { status: 200, body: [{ id: TABBY, name: 'Tabby 250' }] };
+    if (method === 'GET') return { status: 200, body: [] };
+    return { status: 201, body: {} };
   });
 }
 
-describe('the queues page', () => {
-  it('lists the queues in priority order with their printers', async () => {
-    renderInApp(<QueuesView />, { clock, fetch: serve() });
-    const first = await screen.findByRole('listitem', { name: /Main/ });
-    expect(first).toHaveTextContent('Balanced kits');
-    // The printers are a separate answer; the list shows up before them.
-    await waitFor(() => expect(first).toHaveTextContent('Mittens, Whiskers, Luna, Socks'));
-    const second = screen.getByRole('listitem', { name: /Cat Café/ });
-    expect(second).toHaveTextContent('Part by part · customer Cat Café');
-    expect(second).toHaveTextContent('Luna, Socks');
-    expect(await screen.findByText('2 queues, 5 printers')).toBeInTheDocument();
-    expect(await screen.findByText(/Tiger serves no queue/)).toBeInTheDocument();
-  });
-
-  it('moving Cat Café up makes it first', async () => {
-    const user = userEvent.setup();
-    let order = [main, cafe];
-    const fetch = serve((method, path, body) => {
-      if (path === '/api/queues' && method === 'GET') return { status: 200, body: order };
-      if (path === '/api/queues/order' && method === 'PUT') {
-        const { ids } = body as { ids: string[] };
-        order = ids.map((id) => [main, cafe].find((queue) => queue.id === id) ?? main);
-        return { status: 200, body: order };
-      }
-      return null;
+describe('the queues of a location', () => {
+  it('shows the four queues, a group as one block and the done rows folded', async () => {
+    renderInApp(<QueuesView />, {
+      clock,
+      fetch: serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']),
     });
-    renderInApp(<QueuesView />, { clock, fetch });
-    await screen.findByRole('listitem', { name: /Main/ });
-    expect(screen.getByRole('button', { name: 'Move Main up' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Move Cat Café up' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/queues/order',
-        body: { ids: [CAFE, MAIN] },
-      }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole('listitem').map((item) => item.getAttribute('aria-label')),
-      ).toEqual(['Cat Café', 'Main']),
-    );
-    expect(screen.getByRole('button', { name: 'Move Cat Café down' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Move Cat Café up' })).toBeDisabled();
+    const day = await screen.findByRole('region', { name: 'Day' });
+    expect(within(day).getByText('Ends while someone is here')).toBeInTheDocument();
+    const rows = within(day).getByRole('list', { name: 'Rows of Day' });
+    // One group of two rows: its number once.
+    expect(within(rows).getAllByText('Group 1')).toHaveLength(1);
+    expect(await within(rows).findByText('Wand handle')).toBeInTheDocument();
+    expect(within(rows).getByText('Feather clip')).toBeInTheDocument();
+    expect(within(day).getByRole('button', { name: /Done/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Manual' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The rest' })).toBeInTheDocument();
   });
 
-  it('an operator sees the queues without edit buttons', async () => {
-    renderInApp(<QueuesView />, { clock, fetch: serve(() => null, operator) });
-    await screen.findByRole('listitem', { name: /Main/ });
-    expect(screen.getByRole('listitem', { name: /Cat Café/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'New queue' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Change/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Move/ })).toBeNull();
-    expect(
-      screen.getByText('Changing the queues needs the “Manage queues” permission.'),
-    ).toBeInTheDocument();
-  });
-
-  it('deleting names the printers that stop serving the queue', async () => {
-    const user = userEvent.setup();
-    let deleted = false;
-    const fetch = serve((method, path) => {
-      if (method === 'DELETE' && path === `/api/queues/${CAFE}`) {
-        deleted = true;
-        return { status: 204 };
-      }
-      return null;
+  it('an operator adds prints but has no queue menu', async () => {
+    renderInApp(<QueuesView />, {
+      clock,
+      fetch: serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']),
     });
-    renderInApp(<QueuesView />, { clock, fetch });
-    await screen.findByRole('listitem', { name: /Cat Café/ });
-    await user.click(screen.getByRole('button', { name: 'Change Cat Café' }));
-    const edit = await screen.findByRole('dialog', { name: 'Change Cat Café' });
-    await user.click(within(edit).getByRole('button', { name: 'Delete queue' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete the queue Cat Café?' });
-    expect(dialog).toHaveTextContent('Luna and Socks stop serving it.');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete queue' }));
-    await waitFor(() => expect(deleted).toBe(true));
+    const day = await screen.findByRole('region', { name: 'Day' });
+    expect(within(day).getByRole('button', { name: 'Add print' })).toBeInTheDocument();
+    expect(within(day).queryByRole('button', { name: 'Queue actions' })).toBeNull();
   });
 
-  it('the last queue cannot be deleted, and the dialog says why', async () => {
+  it('the priority list offers new groups between the groups', async () => {
     const user = userEvent.setup();
-    const fetch = serve((method, path) =>
-      method === 'GET' && path === '/api/queues' ? { status: 200, body: [main] } : null,
-    );
-    renderInApp(<QueuesView />, { clock, fetch });
-    await user.click(await screen.findByRole('button', { name: 'Change Main' }));
-    const edit = await screen.findByRole('dialog', { name: 'Change Main' });
-    expect(within(edit).getByRole('button', { name: 'Delete queue' })).toBeDisabled();
-    expect(edit).toHaveTextContent('The last queue cannot be deleted.');
-  });
-
-  it('a new queue saves its name, order, customer and printers', async () => {
-    const user = userEvent.setup();
-    const fetch = serve((method, path) => {
-      if (method === 'POST' && path === '/api/queues') {
-        return { status: 201, body: { ...cafe, id: '00000000-0000-4000-8000-00000000d003' } };
-      }
-      if (method === 'PUT' && path.endsWith('/printers')) return { status: 200, body: cafe };
-      return null;
+    renderInApp(<QueuesView />, {
+      clock,
+      fetch: serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows', 'queues.manage']),
     });
-    renderInApp(<QueuesView />, { clock, fetch });
-    await user.click(await screen.findByRole('button', { name: 'New queue' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New queue' });
-    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Cat Café rush');
-    await user.click(within(dialog).getByRole('radio', { name: /Part by part/ }));
-    await user.click(within(dialog).getByRole('checkbox', { name: /Tiger/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add queue' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: '/api/queues',
-        body: { name: 'Cat Café rush', partsOrder: 'part_by_part', customerId: null },
-      }),
-    );
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/queues/00000000-0000-4000-8000-00000000d003/printers',
-        body: { printerIds: [TIGER] },
-      }),
-    );
+    const night = await screen.findByRole('region', { name: 'Day' });
+    await within(night).findByText('Wand handle');
+    await user.click(within(night).getByRole('button', { name: 'Add print' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    await user.click(within(dialog).getByRole('button', { name: /Priority/ }));
+    const options = (await screen.findAllByRole('option')).map((option) => option.textContent);
+    expect(options).toEqual([
+      'New group, first',
+      'Group 1, with «Wand handle», «Feather clip»',
+      'New group, last',
+    ]);
   });
 });
 
-describe('the add printer dialog', () => {
-  it('the add dialog ticks the top queue', async () => {
+describe('plate actions on the Print tab', () => {
+  it('Next on a busy printer puts two plates, 20 handles, first into its Manual queue', async () => {
     const user = userEvent.setup();
-    const fetch = serve((method, path) =>
-      method === 'POST' && path === '/api/printers'
-        ? { status: 201, body: printer({ name: 'Tiger' }) }
-        : null,
-    );
-    renderInApp(<AddPrinterDialog isOpen places={[place()]} printers={[]} onClose={() => {}} />, {
-      clock,
-      fetch,
+    const mittens = printer({ id: 'mittens', name: 'Mittens', state: 'printing' });
+    const own = {
+      ...queue('own-manual', 'manual', 'any', [], 0),
+      owner: { kind: 'printer' as const, id: 'mittens' },
+    };
+    const fetch = fakeFetch((method, path) => {
+      if (path === '/api/printers/mittens/queues') {
+        return {
+          status: 200,
+          body: { locationId: CAT_ROOM, ownOnly: false, own: [own], location: QUEUES },
+        };
+      }
+      if (method === 'GET') return { status: 200, body: [] };
+      return { status: 201, body: {} };
     });
-    const dialog = await screen.findByRole('dialog', { name: 'Add printer' });
-    const top = await within(dialog).findByRole('checkbox', { name: /^1 · Main/ });
-    expect(top).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: /^2 · Cat Café/ })).not.toBeChecked();
-    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Tiger');
-    await user.type(
-      within(dialog).getByRole('textbox', { name: 'Moonraker URL' }),
-      'http://tiger.local:7125',
+    renderInApp(
+      <PlateActions
+        printer={mittens}
+        canQueue
+        plate={{
+          plateId: HANDLES_X10,
+          plateName: 'Wand handles x10',
+          printS: 4 * 3600,
+          parts: [{ partId: HANDLE, name: 'Wand handle', count: 10 }],
+        }}
+        onPrint={() => {}}
+      />,
+      { clock, fetch },
     );
-    await user.click(within(dialog).getByRole('checkbox', { name: /^2 · Cat Café/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add printer' }));
-    await waitFor(() => {
-      const post = fetch.calls.find((call) => call.method === 'POST');
-      expect(post?.body).toMatchObject({ name: 'Tiger', queueIds: [MAIN, CAFE] });
-    });
-  });
-
-  it('unticking every queue sends none', async () => {
-    const user = userEvent.setup();
-    const fetch = serve((method, path) =>
-      method === 'POST' && path === '/api/printers'
-        ? { status: 201, body: printer({ name: 'Tiger' }) }
-        : null,
-    );
-    renderInApp(<AddPrinterDialog isOpen places={[place()]} printers={[]} onClose={() => {}} />, {
-      clock,
-      fetch,
-    });
-    const dialog = await screen.findByRole('dialog', { name: 'Add printer' });
-    await user.click(await within(dialog).findByRole('checkbox', { name: /^1 · Main/ }));
-    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Tiger');
-    await user.type(
-      within(dialog).getByRole('textbox', { name: 'Moonraker URL' }),
-      'http://tiger.local:7125',
-    );
-    await user.click(within(dialog).getByRole('button', { name: 'Add printer' }));
-    await waitFor(() => {
-      const post = fetch.calls.find((call) => call.method === 'POST');
-      expect(post?.body).toMatchObject({ queueIds: [] });
-    });
-  });
-});
-
-describe('the queues of a printer', () => {
-  it('ticks the queues the printer serves and saves the choice', async () => {
-    const user = userEvent.setup();
-    const fetch = serve((method, path) =>
-      method === 'PUT' && path === `/api/printers/${MITTENS}/queues`
-        ? { status: 200, body: [main, cafe] }
-        : null,
-    );
-    renderInApp(<PrinterQueues printerId={MITTENS} printerName="Mittens" />, { clock, fetch });
-    const first = await screen.findByRole('checkbox', { name: /^1 · Main/ });
-    expect(first).toBeChecked();
-    const second = screen.getByRole('checkbox', { name: /^2 · Cat Café/ });
-    expect(second).not.toBeChecked();
-    expect(screen.getByRole('link', { name: /Order of the queues/ })).toBeInTheDocument();
-    await user.click(second);
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Put next' });
+    await user.click(within(dialog).getByRole('button', { name: 'More' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Put next' }));
     await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: `/api/printers/${MITTENS}/queues`,
-        body: { queueIds: [MAIN, CAFE] },
-      }),
+      expect(fetch.calls.filter((call) => call.method === 'POST')).toEqual([
+        {
+          method: 'POST',
+          path: '/api/queues/own-manual/rows',
+          body: {
+            plateIds: [HANDLES_X10],
+            targets: { [HANDLE]: 20 },
+            rules: {},
+            group: { newAt: 1 },
+          },
+        },
+      ]),
     );
-  });
-
-  it('shows the choice but changes nothing without queues.manage', async () => {
-    renderInApp(<PrinterQueues printerId={MITTENS} printerName="Mittens" />, {
-      clock,
-      fetch: serve(() => null, operator),
-    });
-    expect(await screen.findByRole('checkbox', { name: /^1 · Main/ })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-    expect(
-      screen.getByText('Changing the queues needs the “Manage queues” permission.'),
-    ).toBeInTheDocument();
   });
 });

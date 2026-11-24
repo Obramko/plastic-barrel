@@ -18,7 +18,6 @@ import {
   type SchedulerOrder,
   type SchedulerPrinter,
   type SchedulerPrinterState,
-  type SchedulerQueue,
   type SettingContext,
   type SettingKey,
   type SettingValues,
@@ -57,8 +56,6 @@ interface Stored {
   /** The stored presence this read goes with; a new one makes it stale. */
   presence: StoredPresence;
   builtAt: Date;
-  /** The queues and the printers that serve them; a queue change drops them. */
-  queues: SchedulerQueue[];
   /**
    * The stored values each printer's context reaches, by printer id, with that context as JSON: a
    * printer that moved or got another profile no longer matches and makes the read stale.
@@ -229,7 +226,7 @@ export function stateOf(
 /** A printer as the engine sees it, from its view, the queues it serves, its values and its run. */
 export function printerOf(
   view: PrinterView,
-  facts: { queueIds: string[]; values: PrinterValues; open: OpenRun | null },
+  facts: { values: PrinterValues; open: OpenRun | null },
   now: Date,
 ): SchedulerPrinter {
   const { values, open } = facts;
@@ -241,7 +238,6 @@ export function printerOf(
     placeId: view.place?.id ?? null,
     tags: view.tags,
     profileId: view.profileId,
-    queueIds: facts.queueIds,
     power: view.power === null ? null : { sourceId: view.power.sourceId, cost: view.power.cost },
     preheatS: values.preheatS,
     startMeshS: values.startMeshS,
@@ -444,7 +440,7 @@ export class SchedulerInputs {
   }
 
   async #load(now: Date, presence: StoredPresence, views: PrinterView[]): Promise<Stored> {
-    const { settings, queues } = this.#deps;
+    const { settings } = this.#deps;
     // One printer after another: a farm has tens of them, and this read runs a few times an hour.
     const printerValues: Stored['printerValues'] = new Map();
     for (const view of views) {
@@ -457,7 +453,6 @@ export class SchedulerInputs {
     return {
       presence,
       builtAt: now,
-      queues: await queues.schedulerQueues(),
       printerValues,
     };
   }
@@ -488,14 +483,13 @@ export class SchedulerInputs {
   async visitInput(): Promise<SchedulerInput> {
     const now = this.#deps.clock.now();
     const stored = await this.#read(now);
-    const { views, queues, input } = this.#shared(now, stored);
+    const { views, input } = this.#shared(now, stored);
     return {
       ...input,
       printers: views.map((view) =>
         printerOf(
           view,
           {
-            queueIds: queueIdsOf(queues, view.id),
             values: this.#valuesOf(view, stored),
             open: null,
           },
@@ -521,7 +515,7 @@ export class SchedulerInputs {
       runs.openRuns(),
       powerSources.list(),
     ]);
-    const { views, queues, input } = this.#shared(now, stored);
+    const { views, input } = this.#shared(now, stored);
     const runByPrinter = new Map(openRuns.map((run) => [run.printerId, run]));
     const oneOffTimes = await this.#oneOffTimes(openRuns);
     const running: RunningPrint[] = [];
@@ -538,7 +532,7 @@ export class SchedulerInputs {
                 run.uploadId === undefined ? null : (oneOffTimes.get(run.uploadId) ?? null),
             };
       if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
-      return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
+      return printerOf(view, { values, open }, now);
     });
     const whole: SchedulerInput = {
       ...input,
@@ -597,10 +591,7 @@ export class SchedulerInputs {
   }
 
   /** What both inputs share: the views, the queues of active printers and the rest of the input. */
-  #shared(
-    now: Date,
-    stored: Stored,
-  ): { views: PrinterView[]; queues: SchedulerQueue[]; input: SchedulerInput } {
+  #shared(now: Date, stored: Stored): { views: PrinterView[]; input: SchedulerInput } {
     const { farm: runtime } = this.#deps;
     const { farm } = stored.presence;
     const zones: Record<string, string> = {};
@@ -610,20 +601,12 @@ export class SchedulerInputs {
       lastVisitAt[location.id] = runtime.lastVisitAt(location.id);
     }
     const views = runtime.views();
-    // A printer archived since the queues were read no longer serves any of them.
-    const active = new Set(views.map((view) => view.id));
-    const queues = stored.queues.map((queue) => ({
-      ...queue,
-      printerIds: queue.printerIds.filter((printerId) => active.has(printerId)),
-    }));
     return {
       views,
-      queues,
       input: {
         now,
         printers: [],
         plates: [],
-        queues,
         orders: [],
         spareSpools: [],
         powerSources: [],
@@ -640,9 +623,4 @@ export class SchedulerInputs {
       },
     };
   }
-}
-
-/** The queues a printer serves. */
-function queueIdsOf(queues: SchedulerQueue[], printerId: string): string[] {
-  return queues.filter((queue) => queue.printerIds.includes(printerId)).map((queue) => queue.id);
 }

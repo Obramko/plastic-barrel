@@ -1,381 +1,120 @@
-import { TrashCan } from '@carbon/icons-react';
-import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { Form } from 'react-aria-components';
-import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
-import { printersQuery } from '../../app/printers.ts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
-import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
-import { formatCell } from '../farm/position.ts';
-import { customersQuery, type Queue } from '../production/queries.ts';
-import { CheckRow } from './QueueServing.tsx';
-import { type PartsOrder, QUEUES_KEY, sameIds } from './queries.ts';
+import { QUEUES_KEY, type Queue, type QueueEnds } from './queries.ts';
+import { useQueueName } from './queueText.ts';
 
-const NO_CUSTOMER = 'none';
-
-/** "Cat tower · B2": where a printer stands, or its location when it has no place. */
-function whereIs(printer: PrinterView): string {
-  const { place, location } = printer;
-  return place === null ? location.name : `${place.name} · ${formatCell(place)}`;
-}
-
-function QueueForm({
-  target,
-  queues,
-  onDone,
-  onDelete,
+/**
+ * A queue's name and conditions (scheduler rethink spec 6, owner 24 November): when the print ends
+ * is one of three cards, so a queue cannot ask for both ends at once; the spool is a tick of its own.
+ * Adds a queue when `queue` is null.
+ */
+export function QueueDialog({
+  isOpen,
+  onClose,
+  queue,
+  owner,
 }: {
-  /** The queue being changed, or null for a new one. */
-  target: Queue | null;
-  queues: readonly Queue[];
-  onDone: () => void;
-  onDelete: (queue: Queue) => void;
+  isOpen: boolean;
+  onClose: () => void;
+  queue: Queue | null;
+  owner: Queue['owner'];
 }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const printers = useQuery(printersQuery(api));
-  const customers = useQuery(customersQuery(api));
-  /** A queue this form added: when a later step fails, saving again changes it instead of adding. */
-  const [created, setCreated] = useState<Queue | null>(null);
-  const existing = target ?? created;
-  const [name, setName] = useState(target?.name ?? '');
-  const [partsOrder, setPartsOrder] = useState<PartsOrder>(target?.partsOrder ?? 'balanced_kits');
-  const [customerId, setCustomerId] = useState(target?.customerId ?? NO_CUSTOMER);
-  const [printerIds, setPrinterIds] = useState<string[]>(target?.printerIds ?? []);
+  const queueName = useQueueName();
+  const [name, setName] = useState(queue === null ? '' : queueName(queue));
+  const [ends, setEnds] = useState<QueueEnds>(queue?.ends ?? 'any');
+  const [spoolLasts, setSpoolLasts] = useState(queue?.spoolLasts ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const unsaved = useUnsavedChanges({
-    isDirty: differs(
-      { name, partsOrder, customerId, printerIds: [...printerIds].sort() },
-      {
-        name: target?.name ?? '',
-        partsOrder: target?.partsOrder ?? 'balanced_kits',
-        customerId: target?.customerId ?? NO_CUSTOMER,
-        printerIds: [...(target?.printerIds ?? [])].sort(),
-      },
-    ),
-    onSave: save,
-    formRef,
-  });
 
-  /** Adds or changes the queue, then its printers; resolves to whether the server took everything. */
-  async function save(): Promise<boolean> {
+  async function save() {
     setPending(true);
     setError(null);
     try {
-      let queue = existing;
-      const fields = {
-        name: name.trim(),
-        partsOrder,
-        customerId: customerId === NO_CUSTOMER ? null : customerId,
-      };
-      if (queue === null) {
-        const { data, error: refused } = await api.POST('/api/queues', { body: fields });
-        if (data === undefined) {
-          setError(
-            errorMessage(refused) ?? t`The server did not take the queue. Check the fields.`,
-          );
-          return false;
-        }
-        queue = data;
-        setCreated(data);
-      } else {
-        const changes = {
-          ...(fields.name === queue.name ? {} : { name: fields.name }),
-          ...(fields.partsOrder === queue.partsOrder ? {} : { partsOrder: fields.partsOrder }),
-          ...(fields.customerId === queue.customerId ? {} : { customerId: fields.customerId }),
-        };
-        if (Object.keys(changes).length > 0) {
-          const { data, error: refused } = await api.PATCH('/api/queues/{id}', {
-            params: { path: { id: queue.id } },
-            body: changes,
-          });
-          if (data === undefined) {
-            setError(
-              errorMessage(refused) ?? t`The server did not take the queue. Check the fields.`,
-            );
-            return false;
-          }
-          queue = data;
-        }
-      }
-      if (!sameIds(printerIds, queue.printerIds)) {
-        const { data, error: refused } = await api.PUT('/api/queues/{id}/printers', {
-          params: { path: { id: queue.id } },
-          body: { printerIds },
-        });
-        if (data === undefined) {
-          await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
-          setError(errorMessage(refused) ?? t`The server did not set the printers of the queue.`);
-          return false;
-        }
+      const trimmed = name.trim();
+      // A preset queue keeps its own name in every language while the name stays as shown.
+      const named =
+        queue !== null && queue.preset !== null && trimmed === queueName({ ...queue, name: null })
+          ? null
+          : trimmed;
+      const { error: failure } =
+        queue === null
+          ? await api.POST('/api/queues', { body: { owner, name: trimmed, ends, spoolLasts } })
+          : await api.PATCH('/api/queues/{id}', {
+              params: { path: { id: queue.id } },
+              body: { name: named, ends, spoolLasts },
+            });
+      if (failure !== undefined) {
+        setError(errorMessage(failure) ?? t`The queue did not change.`);
+        return;
       }
       await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
-      return true;
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-      return false;
+      onClose();
     } finally {
       setPending(false);
     }
   }
 
-  const others = (printerId: string) =>
-    queues.filter((queue) => queue.id !== existing?.id && queue.printerIds.includes(printerId));
-  const alsoIn = (printer: PrinterView) => {
-    const names = others(printer.id).map((queue) => queue.name);
-    if (names.length > 0) {
-      const list = names.join(', ');
-      return (
-        <span className="text-meta text-muted">
-          {t({
-            message: plural(names.length, { one: `also in ${list}`, other: `also in ${list}` }),
-          })}
-        </span>
-      );
-    }
-    if (printerIds.includes(printer.id)) return null;
-    return <span className="text-check text-meta">{t`in no queue`}</span>;
-  };
-  const customerOptions = [
-    { id: NO_CUSTOMER, label: t`No customer` },
-    ...(customers.data ?? [])
-      .filter((customer) => !customer.archived || customer.id === customerId)
-      .map((customer) => ({ id: customer.id, label: customer.name })),
-  ];
-  const onlyQueue = queues.length <= 1;
-
-  return (
-    <>
-      <Form
-        ref={formRef}
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save().then((saved) => saved && onDone());
-        }}
-      >
-        <TextField
-          label={t`Name`}
-          name="name"
-          isRequired
-          autoFocus
-          maxLength={100}
-          value={name}
-          onChange={setName}
-          validate={(value) => (value.trim() === '' ? t`Give the queue a name.` : null)}
-        />
-        <FieldGroup legend={t`Order of parts`}>
-          <ChoiceCards<PartsOrder>
-            label={t`Order of parts`}
-            labelHidden
-            value={partsOrder}
-            onChange={setPartsOrder}
-            options={[
-              {
-                id: 'balanced_kits',
-                label: t`Balanced kits`,
-                description: t`Prints first the part that whole kits lack most, so kits get ready together.`,
-              },
-              {
-                id: 'part_by_part',
-                label: t`Part by part`,
-                description: t`Prints all of one part, then the next one.`,
-              },
-            ]}
-          />
-        </FieldGroup>
-        <Select
-          label={t`Customer`}
-          layout="stacked"
-          options={customerOptions}
-          value={customerId}
-          onChange={setCustomerId}
-          description={t`Optional. A new order for this customer offers this queue first.`}
-        />
-        {printers.data !== undefined && (
-          <FieldGroup
-            legend={t`Printers`}
-            description={t`They take work from this queue. A printer can serve several queues.`}
-          >
-            <ul aria-label={t`Printers of the queue`} className="m-0 list-none p-0">
-              {printers.data.map((printer) => (
-                <CheckRow
-                  key={printer.id}
-                  name={printer.name}
-                  detail={whereIs(printer)}
-                  aside={alsoIn(printer)}
-                  isSelected={printerIds.includes(printer.id)}
-                  onChange={(on) =>
-                    setPrinterIds(
-                      on
-                        ? [...printerIds, printer.id]
-                        : printerIds.filter((id) => id !== printer.id),
-                    )
-                  }
-                />
-              ))}
-            </ul>
-          </FieldGroup>
-        )}
-        {error !== null && <Alert tone="error">{error}</Alert>}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {existing !== null && (
-            <div className="flex flex-col items-start gap-1">
-              <Button
-                variant="danger"
-                isDisabled={onlyQueue}
-                {...(onlyQueue ? { 'aria-describedby': 'queue-delete-reason' } : {})}
-                onPress={() => onDelete(existing)}
-              >
-                <TrashCan size={16} aria-hidden="true" />
-                <Trans>Delete queue</Trans>
-              </Button>
-              {onlyQueue && (
-                <span id="queue-delete-reason" className="text-meta text-muted">
-                  <Trans>The last queue cannot be deleted.</Trans>
-                </span>
-              )}
-            </div>
-          )}
-          <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Button variant="quiet" onPress={() => unsaved.confirmLeave(onDone)}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button type="submit" variant="brass" isPending={pending}>
-              {existing === null ? <Trans>Add queue</Trans> : <Trans>Save</Trans>}
-            </Button>
-          </div>
-        </div>
-      </Form>
-      {unsaved.dialog}
-    </>
-  );
-}
-
-export interface QueueDialogProps {
-  /** The queue to change, `'new'` for a new one, or null while the dialog is closed. */
-  target: Queue | 'new' | null;
-  queues: readonly Queue[];
-  onClose: () => void;
-  /** The person chose to delete the queue; the page closes this dialog and asks to confirm. */
-  onDelete: (queue: Queue) => void;
-}
-
-/**
- * Adds a queue or changes one: name, order of parts, customer and the printers that serve it
- * (`queues.manage`). Deleting starts from here and goes on in `DeleteQueueDialog`.
- */
-export function QueueDialog({ target, queues, onClose, onDelete }: QueueDialogProps) {
-  const { t } = useLingui();
-  const name = target === null || target === 'new' ? '' : target.name;
   return (
     <Modal
-      title={target === 'new' ? t`New queue` : t`Change ${name}`}
-      isOpen={target !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      title={queue === null ? t`New queue` : t`Queue ${queueName(queue)}`}
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && onClose()}
     >
-      {target !== null && (
-        <QueueForm
-          key={target === 'new' ? 'new' : target.id}
-          target={target === 'new' ? null : target}
-          queues={queues}
-          onDone={onClose}
-          onDelete={onDelete}
-        />
-      )}
-    </Modal>
-  );
-}
-
-/** "Luna and Socks": the names as a sentence part, in the app language. */
-function useNames(): (names: readonly string[]) => string {
-  const { i18n } = useLingui();
-  return (names) => new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(names);
-}
-
-/** Asks before a queue is deleted, naming the printers that stop serving it and the ones left in no queue (spec 3.3). */
-export function DeleteQueueDialog({
-  queue,
-  queues,
-  onClose,
-}: {
-  queue: Queue;
-  queues: readonly Queue[];
-  onClose: () => void;
-}) {
-  const { t } = useLingui();
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const names = useNames();
-  const printers = useQuery(printersQuery(api)).data;
-  const others = queues.filter((candidate) => candidate.id !== queue.id);
-
-  const stopping = (printers ?? []).filter((printer) => queue.printerIds.includes(printer.id));
-  // A printer that no other queue lists is left with none.
-  const left = stopping.filter(
-    (printer) => !others.some((candidate) => candidate.printerIds.includes(printer.id)),
-  );
-  const stoppingNames = names(stopping.map((printer) => printer.name));
-  const leftNames = names(left.map((printer) => printer.name));
-  const queueName = queue.name;
-
-  async function remove(): Promise<string | null> {
-    const { error } = await api.DELETE('/api/queues/{id}', {
-      params: { path: { id: queue.id } },
-    });
-    if (error !== undefined) {
-      return errorMessage(error) ?? t`The server did not delete the queue.`;
-    }
-    await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
-    return null;
-  }
-
-  return (
-    <ConfirmDialog
-      title={t`Delete the queue ${queueName}?`}
-      isOpen
-      onClose={onClose}
-      confirmLabel={t`Delete queue`}
-      confirmIcon={TrashCan}
-      onConfirm={remove}
-    >
-      <div className="flex flex-col gap-4">
-        {stopping.length > 0 && (
-          <p className="m-0">
-            {t({
-              message: plural(stopping.length, {
-                one: `${stoppingNames} stops serving it.`,
-                other: `${stoppingNames} stop serving it.`,
-              }),
-            })}
-            {left.length > 0 && (
-              <>
-                {' '}
-                {t({
-                  message: plural(left.length, {
-                    one: `${leftNames} then serves no queue and prints only when someone starts it.`,
-                    other: `${leftNames} then serve no queue and print only when someone starts them.`,
-                  }),
-                })}
-              </>
-            )}
-          </p>
-        )}
+      <TextField label={t`Name`} labelSize="small" value={name} onChange={setName} isRequired />
+      <ChoiceCards
+        label={t`When the print ends`}
+        value={ends}
+        onChange={setEnds}
+        options={[
+          { id: 'any', label: t`Any time`, description: t`No condition on the end.` },
+          {
+            id: 'here',
+            label: t`While someone is here`,
+            description: t`A plate passes when it ends before today’s presence ends, so someone clears it.`,
+          },
+          {
+            id: 'away',
+            label: t`Without people`,
+            description: t`A plate passes when it ends after today’s presence, at night or on a day off.`,
+          },
+        ]}
+      />
+      <div className="flex flex-col">
+        <Checkbox isSelected={spoolLasts} onChange={setSpoolLasts}>
+          <Trans>Spool lasts until people come</Trans>
+        </Checkbox>
+        <span className="pl-7 text-meta text-muted">
+          <Trans>
+            A plate passes when no spool runs out while nobody is there. A spool of unknown weight
+            passes.
+          </Trans>
+        </span>
       </div>
-    </ConfirmDialog>
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      <div className="flex flex-col-reverse gap-2 border-rule border-t pt-4 desk:flex-row desk:justify-end">
+        <Button onPress={onClose}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button
+          variant="brass"
+          isPending={pending}
+          isDisabled={name.trim() === ''}
+          onPress={() => void save()}
+        >
+          {queue === null ? <Trans>Add the queue</Trans> : <Trans>Save</Trans>}
+        </Button>
+      </div>
+    </Modal>
   );
 }

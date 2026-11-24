@@ -47,6 +47,8 @@ export * from './presence/shift-end.ts';
 export * from './printer.ts';
 export * from './printing/index.ts';
 export * from './production/index.ts';
+export * from './queue-end.ts';
+export * from './queue-walk.ts';
 export * from './queues.ts';
 export * from './quiet-hours.ts';
 export * from './recipients.ts';

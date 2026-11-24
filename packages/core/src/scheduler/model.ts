@@ -117,16 +117,6 @@ export interface SchedulerOrder {
   demand: PartDemand[];
 }
 
-/** A queue and the printers that serve it (spec 3.4, 4.3.7). From M2c. */
-export interface SchedulerQueue {
-  id: string;
-  name: string;
-  /** 1 is the highest. */
-  priority: number;
-  partsOrder: 'balanced_kits' | 'part_by_part';
-  printerIds: string[];
-}
-
 /** What a busy printer prints, for visits and same-part visits (spec 4.2.4). From M2b. */
 export interface RunningPrint {
   printerId: string;
@@ -168,6 +158,11 @@ export interface RunOpening {
    */
   startedVia?: ActionVia | 'slicer';
   overrides: RunOverrides;
+  /**
+   * The queue row the run starts from (scheduler rethink spec 8.4, 8.5): the run records it, and its
+   * lines carry the row's order. Left out for a start without a row.
+   */
+  row?: { rowId: string; orderId: string | null };
 }
 
 /** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
@@ -259,8 +254,6 @@ export interface SchedulerPrinter {
   tags: string[];
   /** The printer profile it prints with; a printer without one has no candidates (I21). */
   profileId: string | null;
-  /** The queues it serves (spec 3.4). */
-  queueIds: string[];
   /** Its power source and start cost; null means no limit. */
   power: { sourceId: string; cost: number } | null;
   /** How long its bed takes to heat for a print, the conservative `preheatMin` (H9). */
@@ -287,7 +280,6 @@ export interface SchedulerInput {
   now: Date;
   printers: SchedulerPrinter[];
   plates: SchedulerPlate[];
-  queues: SchedulerQueue[];
   orders: SchedulerOrder[];
   /** Spools on hand that a printer could get after a runout (M2a plan R3, R4). */
   spareSpools: SpareSpool[];

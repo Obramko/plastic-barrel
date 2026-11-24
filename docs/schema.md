@@ -595,6 +595,8 @@ erDiagram
     jsonb nozzle_targets
     text started_via
     uuid upload_id FK
+    uuid row_id FK
+    boolean credits_orders
   }
   printer_files {
     uuid printer_id PK,FK
@@ -720,6 +722,7 @@ erDiagram
     boolean manual_reminded
     timestamptz last_control_at
     timestamptz history_imported_at
+    boolean own_queues_only
   }
   products {
     uuid id PK
@@ -728,17 +731,43 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
-  queue_printers {
-    uuid queue_id PK,FK
-    uuid printer_id PK,FK
+  queue_row_colour_rules {
+    uuid row_id PK,FK
+    uuid part_id FK
+    uuid role_id PK,FK
+    text_array materials
+    text mode
+    text_array values
+    boolean mixing
+  }
+  queue_row_targets {
+    uuid row_id PK,FK
+    uuid part_id PK,FK
+    integer count
+  }
+  queue_row_variants {
+    uuid row_id PK,FK
+    integer position PK
+    uuid plate_id FK
+  }
+  queue_rows {
+    uuid id PK
+    uuid queue_id FK
+    uuid order_id FK
+    integer group_no
+    integer position
+    timestamptz created_at
   }
   queues {
     uuid id PK
+    uuid location_id FK
+    uuid printer_id FK
+    text preset
     text name
-    integer priority
+    integer position
+    text ends
+    boolean spool_lasts
     timestamptz created_at
-    text parts_order
-    uuid customer_id FK
   }
   quiet_hours {
     uuid user_id PK,FK
@@ -986,6 +1015,7 @@ erDiagram
   print_runs ||--o{ print_run_slots : "run_id"
   print_runs ||--o{ print_run_spool_changes : "run_id"
   printers |o--o{ print_runs : "printer_id"
+  queue_rows |o--o{ print_runs : "row_id"
   users |o--o{ print_runs : "started_by"
   plate_uploads |o--o{ print_runs : "upload_id"
   plate_versions |o--o{ print_runs : "version_id"
@@ -1005,9 +1035,17 @@ erDiagram
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
   customers |o--o{ products : "customer_id"
-  printers ||--o{ queue_printers : "printer_id"
-  queues ||--o{ queue_printers : "queue_id"
-  customers |o--o{ queues : "customer_id"
+  parts ||--o{ queue_row_colour_rules : "part_id"
+  part_roles ||--o{ queue_row_colour_rules : "role_id"
+  queue_rows ||--o{ queue_row_colour_rules : "row_id"
+  parts ||--o{ queue_row_targets : "part_id"
+  queue_rows ||--o{ queue_row_targets : "row_id"
+  plates ||--o{ queue_row_variants : "plate_id"
+  queue_rows ||--o{ queue_row_variants : "row_id"
+  orders |o--o{ queue_rows : "order_id"
+  queues ||--o{ queue_rows : "queue_id"
+  locations |o--o{ queues : "location_id"
+  printers |o--o{ queues : "printer_id"
   users ||--o{ quiet_hours : "user_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "set_by_id"
@@ -1289,7 +1327,7 @@ Someone the farm makes products for (M2a spec 2.3). Products and orders may name
 | `created_at` | `timestamp with time zone` | no | `now()` | When the customer was added. |
 
 - Primary key: `id`
-- Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`, [`queues`](#queues)`.customer_id`
+- Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`
 
 ## distribution_targets
 
@@ -1637,7 +1675,7 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 
 - Primary key: `id`
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
-- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`kiosk_shows`](#kiosk_shows)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`, [`shift_end_questions`](#shift_end_questions)`.location_id`
+- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`kiosk_shows`](#kiosk_shows)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`queues`](#queues)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`, [`shift_end_questions`](#shift_end_questions)`.location_id`
 
 ## named_colours
 
@@ -1758,18 +1796,18 @@ The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A col
 
 ## order_made_parts
 
-The parts of an order made outside its queue rows, per part (scheduler rethink spec 16.2): the count frozen from its batches when stock and batches were removed, or a person's correction. A part with no row has none.
+The parts of an order made outside its queue rows, per part (scheduler rethink spec 9.2, 16.2): the count frozen from its batches when stock and batches were removed, adjusted by a person's corrections. The order's made parts are these plus what the runs of its rows made.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `order_id` | `uuid` | no |  | The order. Deleting it deletes these rows. |
 | `part_id` | `uuid` | no |  | The part. |
-| `count` | `integer` | no |  | How many good parts of it the order has, more than 0. |
+| `count` | `integer` | no |  | Parts added to what the order’s runs made: more than 0 when more is there, less than 0 when a person counted fewer than the runs did. Never 0. |
 
 - Primary key: `order_id`, `part_id`
 - `order_id` → [`orders`](#orders)`.id` (on delete cascade)
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
-- Check: `CHECK ((count > 0))`
+- Check: `CHECK ((count <> 0))`
 
 ## order_parts
 
@@ -1814,7 +1852,7 @@ An order for a number of kits of a product or of one part (M2a spec 2.6, schedul
 - Check: `CHECK ((num_nonnulls(product_id, part_id) = 1))`
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
-- Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`
+- Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`queue_rows`](#queue_rows)`.order_id`
 
 ## part_roles
 
@@ -1830,7 +1868,7 @@ A colour of a part, called a role in the code (M2a spec 2.1): the laser mouse ha
 - Primary key: `id`
 - Unique: `part_id`, `position`
 - `part_id` → [`parts`](#parts)`.id` (on delete cascade)
-- Referenced by: [`order_colour_rules`](#order_colour_rules)`.role_id`, [`plate_version_roles`](#plate_version_roles)`.role_id`
+- Referenced by: [`order_colour_rules`](#order_colour_rules)`.role_id`, [`plate_version_roles`](#plate_version_roles)`.role_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.role_id`
 
 ## parts
 
@@ -1846,7 +1884,7 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
-- Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`
+- Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.part_id`, [`queue_row_targets`](#queue_row_targets)`.part_id`
 
 ## person_schedules
 
@@ -2080,7 +2118,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
-- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`queue_row_variants`](#queue_row_variants)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 
 ## power_sources
 
@@ -2241,9 +2279,12 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `nozzle_targets` | `jsonb` | no | `'{}'::jsonb` | How many seconds the job held each nozzle target while it printed, by tool number and target in °C: {"0": {"215": 600, "230": 3600}}. Counted from the printer's readings, pauses left out, and written when the job pauses or ends; empty for runs from before and runs never seen printing. |
 | `started_via` | `text` | yes |  | Where the start came from: `web` for the app, `bot` for a channel extension, `printer` for a print begun on the printer itself, `slicer` for a file sent from the slicer with a printer chosen; null for a start the scheduler made and for runs from before it was kept. |
 | `upload_id` | `uuid` | yes |  | The one-off file the run printed; null for a run of a plate version or of a file that was never an upload, and once the upload is deleted. Linking the upload to a plate sets `version_id` on its runs. |
+| `row_id` | `uuid` | yes |  | The queue row the run started from (scheduler rethink spec 8.4); null for a run started without one. Removing the row clears it; the order the parts were for stays on the allocation lines. |
+| `credits_orders` | `boolean` | no | `false` | Whether the parts on the run’s allocation lines add to the progress of their orders (scheduler rethink spec 8.5, 9.2): true for a run started from a queue row. False for every run from before queues and rows, whose parts the frozen count in order_made_parts holds already; their lines keep the order for history. Removing the row keeps it. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
 - `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
@@ -2455,6 +2496,7 @@ A printer the farm manages, reached through one adapter.
 | `manual_reminded` | `boolean` | no | `false` | Whether the reminder that the printer is still in manual went out for this switch, or a print started after it, so it comes at most once. |
 | `last_control_at` | `timestamp with time zone` | yes |  | When a person last acted on the printer from the farm since the switch; null when a person set the mode. |
 | `history_imported_at` | `timestamp with time zone` | yes |  | When the printer's own job history was read into printer_job_history; null while it is still to read, as for a printer just added. |
+| `own_queues_only` | `boolean` | no | `false` | The tick "only its own queues": the printer takes nothing from its location’s queues (scheduler rethink spec 4.5). |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2473,7 +2515,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -2491,36 +2533,104 @@ A kit of parts, such as the cat wand toy made of a handle and two feather clips 
 - `customer_id` → [`customers`](#customers)`.id` (on delete no action)
 - Referenced by: [`bom_lines`](#bom_lines)`.product_id`, [`orders`](#orders)`.product_id`
 
-## queue_printers
+## queue_row_colour_rules
 
-The printers that serve a queue (M2c spec 3.4). A printer may serve several queues. An archived printer keeps its rows; the scheduler leaves it out.
+The colour rule of one colour (role) of a part in a row (scheduler rethink spec 5.1, 9.3), the kind an order has. A row put into a queue from an order gets a copy of the order’s rules; a later change of the order does not change it. A colour without a rule accepts any filament of the plate’s material.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `queue_id` | `uuid` | no |  | The queue. |
-| `printer_id` | `uuid` | no |  | The printer that serves it. |
+| `row_id` | `uuid` | no |  | The row. Deleting the row deletes its rules. |
+| `part_id` | `uuid` | no |  | The part the colour belongs to. |
+| `role_id` | `uuid` | no |  | The colour of the part. |
+| `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for any material, never empty. Null in the filament mode. |
+| `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
+| `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
+| `mixing` | `boolean` | no |  | Whether a print may change to a filament of another value when a spool runs out. |
 
-- Primary key: `queue_id`, `printer_id`
-- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- `queue_id` → [`queues`](#queues)`.id` (on delete cascade)
+- Primary key: `row_id`, `role_id`
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `role_id` → [`part_roles`](#part_roles)`.id` (on delete no action)
+- `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete cascade)
+- Check: `CHECK ((mode = ANY (ARRAY['any'::text, 'named'::text, 'hex'::text, 'filament'::text])))`
+- Check: `CHECK ((((mode = 'filament'::text) AND (materials IS NULL)) OR ((mode <> 'filament'::text) AND ((materials IS NULL) OR (cardinality(materials) > 0)))))`
 
-## queues
+## queue_row_targets
 
-A queue of orders and the printers that serve it (M2c spec 3.4). Priorities run 1 to n with no gaps; a higher queue gets free stock and printers first (spec 3.3).
+How many of each part a row makes before it is done (scheduler rethink spec 8.1).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `row_id` | `uuid` | no |  | The row. Deleting the row deletes its targets. |
+| `part_id` | `uuid` | no |  | A part the row’s variants make. |
+| `count` | `integer` | no |  | The target in parts, more than 0. |
+
+- Primary key: `row_id`, `part_id`
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete cascade)
+- Check: `CHECK ((count > 0))`
+
+## queue_row_variants
+
+The plates of a row, each a variant (scheduler rethink spec 5.1 to 5.3). A row prints the current version of one of them; on equal terms the earlier variant wins. A plate a row names cannot be deleted.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `row_id` | `uuid` | no |  | The row. Deleting the row deletes its variants. |
+| `position` | `integer` | no |  | The order of the variants, 0 first. |
+| `plate_id` | `uuid` | no |  | The plate. |
+
+- Primary key: `row_id`, `position`
+- Unique: `row_id`, `plate_id`
+- `plate_id` → [`plates`](#plates)`.id` (on delete no action)
+- `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete cascade)
+- Check: `CHECK (("position" >= 0))`
+
+## queue_rows
+
+One thing to print in a queue: plate variants that make the same parts, a target in parts and a colour rule (scheduler rethink spec 5). Made and printing are read from the runs that carry the row, never stored.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `name` | `text` | no |  | Name shown to people. |
-| `priority` | `integer` | no | `1` | The queue's priority, 1 the highest, kept as 1 to n with no gaps; free stock goes to the higher queue first (spec 3.3). |
-| `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
-| `parts_order` | `text` | no | `'balanced_kits'::text` | How the queue spreads the parts of its orders over plates: balanced_kits (whole kits come out together) or part_by_part (one part after another). |
-| `customer_id` | `uuid` | yes |  | The customer whose queue it is; null for a queue of everyone's work. Deleting the customer clears it. |
+| `queue_id` | `uuid` | no |  | The queue. Deleting the queue deletes its rows. |
+| `order_id` | `uuid` | yes |  | The order the row prints for; null for a row a person added by hand. Cancelling the order removes its rows. |
+| `group_no` | `integer` | no |  | The group: rows of a queue with the same number have equal priority. 1 to n with no gaps; 1 is taken first. |
+| `position` | `integer` | no |  | The order of the rows within a group, the last word between them. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the row was added. |
 
 - Primary key: `id`
-- `customer_id` → [`customers`](#customers)`.id` (on delete set null)
-- Check: `CHECK ((parts_order = ANY (ARRAY['balanced_kits'::text, 'part_by_part'::text])))`
-- Referenced by: [`queue_printers`](#queue_printers)`.queue_id`
+- `order_id` → [`orders`](#orders)`.id` (on delete cascade)
+- `queue_id` → [`queues`](#queues)`.id` (on delete cascade)
+- Check: `CHECK ((group_no >= 1))`
+- Check: `CHECK (("position" >= 0))`
+- Referenced by: [`print_runs`](#print_runs)`.row_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.row_id`, [`queue_row_targets`](#queue_row_targets)`.row_id`, [`queue_row_variants`](#queue_row_variants)`.row_id`
+
+## queues
+
+An ordered list of rows to print on a location or a printer, with conditions (scheduler rethink spec 4, 6). A printer walks its own Manual queue, its location’s Manual queue, its other queues, then its location’s other queues.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `location_id` | `uuid` | yes |  | The location the queue belongs to; null for a printer’s queue. Deleting the location deletes its queues. |
+| `printer_id` | `uuid` | yes |  | The printer the queue belongs to; null for a location’s queue. Deleting the printer deletes its queues. |
+| `preset` | `text` | yes |  | manual, day, night or rest for a queue the farm made by itself; null for a queue a person added. A manual queue is always first, has no conditions and cannot be renamed, moved or deleted. |
+| `name` | `text` | yes |  | The name a person gave; null shows the preset’s name in the reader’s language. |
+| `position` | `integer` | no |  | The order among the queues of the same location or printer: 0 for Manual, then 1 to n with no gaps. |
+| `ends` | `text` | no | `'any'::text` | When a plate of the queue may end: any, here (while someone is at the location, before today’s presence ends) or away (after it ends). |
+| `spool_lasts` | `boolean` | no | `false` | Whether a plate passes only when none of its spools runs out while nobody is at the location; a spool of unknown weight passes. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
+
+- Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((ends = ANY (ARRAY['any'::text, 'here'::text, 'away'::text])))`
+- Check: `CHECK (((location_id IS NULL) <> (printer_id IS NULL)))`
+- Check: `CHECK (("position" >= 0))`
+- Check: `CHECK ((preset = ANY (ARRAY['manual'::text, 'day'::text, 'night'::text, 'rest'::text])))`
+- Check: `CHECK (((preset IS DISTINCT FROM 'manual'::text) OR (("position" = 0) AND (ends = 'any'::text) AND (NOT spool_lasts))))`
+- Check: `CHECK (((preset IS NOT NULL) OR (name IS NOT NULL)))`
+- Referenced by: [`queue_rows`](#queue_rows)`.queue_id`
 
 ## quiet_hours
 

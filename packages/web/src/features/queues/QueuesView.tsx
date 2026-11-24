@@ -1,273 +1,220 @@
-import { Add, ArrowDown, ArrowUp } from '@carbon/icons-react';
-import { plural } from '@lingui/core/macro';
+import { Add, ChevronRight } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { errorMessage, useApi } from '../../app/api.ts';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { locationsQuery } from '../../app/locations.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
-import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { usePermissionLabel } from '../access/permissions.ts';
-import { DeleteQueueDialog, QueueDialog } from './QueueDialog.tsx';
-import { useQueueLine } from './QueueServing.tsx';
-import { printersServingNothing, QUEUES_KEY, type Queue, queuesQuery } from './queries.ts';
+import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { useQueueCatalog } from './catalog.ts';
+import { QueueDialog } from './QueueDialog.tsx';
+import { QueueSection } from './QueueSection.tsx';
+import { locationQueuesQuery, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
+import { useQueueName } from './queueText.ts';
+import { RowDialog } from './RowDialog.tsx';
 
-/**
- * The columns of the list once the list itself is wide enough for all five (a container query, since the
- * sidebar takes room the viewport width does not tell); narrower, each row stacks under its name.
- */
-const COLUMNS =
-  'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-2 @4xl:grid-cols-[4.5rem_minmax(0,1.2fr)_minmax(0,1.4fr)_13.5rem] @4xl:items-center @4xl:gap-x-4';
+/** Moves a queue up or down among its owner's queues; Manual stays first. */
+export async function moveQueue(
+  api: ReturnType<typeof useApi>,
+  queues: Queue[],
+  queue: Queue,
+  way: 'up' | 'down',
+): Promise<void> {
+  const movable = queues.filter((candidate) => candidate.preset !== 'manual').map((q) => q.id);
+  const at = movable.indexOf(queue.id);
+  const to = way === 'up' ? at - 1 : at + 1;
+  if (at < 0 || to < 0 || to >= movable.length) return;
+  const ids = [...movable];
+  ids.splice(at, 1);
+  ids.splice(to, 0, queue.id);
+  await api.PUT('/api/queues/order', { body: { owner: queue.owner, ids } });
+}
 
-function QueueRow({
-  queue,
-  index,
-  last,
-  manage,
-  busy,
-  printerNames,
-  onMove,
-  onChange,
-}: {
-  queue: Queue;
-  index: number;
-  last: boolean;
-  manage: boolean;
-  busy: boolean;
-  /** The names of the printers that serve it; null while they are not known. */
-  printerNames: string[] | null;
-  onMove: (direction: -1 | 1) => void;
-  onChange: () => void;
-}) {
+/** A row dialog's state: adding to a queue, or changing a row of it. */
+export type Editing = { queue: Queue; row: QueueRow | null } | null;
+
+/** The queues of one location, in order, with their dialogs (scheduler rethink spec 14.1). */
+function LocationQueues({ locationId }: { locationId: string }) {
   const { t } = useLingui();
-  const line = useQueueLine();
-  const name = queue.name;
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const me = useMe().data;
+  const now = useNow(60_000);
+  const catalog = useQueueCatalog();
+  const queues = useQuery(locationQueuesQuery(api, locationId));
+  const printers = useQuery(printersQuery(api));
+  const name = useQueueName();
+  const [editing, setEditing] = useState<Editing>(null);
+  const [changing, setChanging] = useState<Queue | null>(null);
+  const canStructure = me != null && can(me, 'queues.manage');
+  const canRows = me != null && can(me, 'queues.rows');
+
+  if (queues.data === undefined) {
+    return (
+      <p role={queues.isError ? 'alert' : 'status'} className="m-0 text-muted">
+        {queues.isError ? (
+          <Trans>Could not load the queues.</Trans>
+        ) : (
+          <Trans>Loading the queues…</Trans>
+        )}
+      </p>
+    );
+  }
+  const list = queues.data;
+  const own = (printers.data ?? []).filter((printer) => printer.location.id === locationId);
   return (
-    <li aria-label={name} className={`${COLUMNS} border-rule border-b py-3`}>
-      <span className="font-semibold text-label">{index + 1}</span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="break-words font-semibold text-label">{name}</span>
-        <span className="text-meta text-muted">{line(queue)}</span>
-      </div>
-      <div className="col-start-2 flex min-w-0 flex-col @4xl:col-auto">
-        <span className="text-meta text-muted @4xl:hidden">
-          <Trans>Printers</Trans>
-        </span>
-        <span className="break-words">
-          {printerNames === null ? (
-            t({
-              message: plural(queue.printerIds.length, { one: '# printer', other: '# printers' }),
-            })
-          ) : printerNames.length === 0 ? (
+    <>
+      {list.map((queue, index) => (
+        <QueueSection
+          key={queue.id}
+          queue={queue}
+          catalog={catalog}
+          now={now}
+          canStructure={canStructure}
+          canRows={canRows}
+          first={index <= 1}
+          last={index === list.length - 1}
+          onAddPrint={() => setEditing({ queue, row: null })}
+          onEditRow={(row) => setEditing({ queue, row })}
+          onChangeQueue={() => setChanging(queue)}
+          onMoveQueue={(way) =>
+            void moveQueue(api, list, queue, way).then(() =>
+              queryClient.invalidateQueries({ queryKey: QUEUES_KEY }),
+            )
+          }
+        />
+      ))}
+      {own.length > 0 && (
+        <section className="flex flex-col gap-4 border-rule border-t pt-6">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="m-0 font-semibold text-heading">
+              <Trans>Printers’ own queues</Trans>
+            </h2>
             <span className="text-muted">
-              <Trans>No printers</Trans>
+              <Trans>A printer looks at its own Manual queue first, then at this location’s.</Trans>
             </span>
-          ) : (
-            printerNames.join(', ')
-          )}
-        </span>
-      </div>
-      {manage && (
-        <div className="col-start-2 flex gap-2 @4xl:col-auto">
-          <Button
-            size="icon"
-            aria-label={t`Move ${name} up`}
-            isDisabled={index === 0 || busy}
-            onPress={() => onMove(-1)}
-          >
-            <ArrowUp size={16} aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            aria-label={t`Move ${name} down`}
-            isDisabled={last || busy}
-            onPress={() => onMove(1)}
-          >
-            <ArrowDown size={16} aria-hidden="true" />
-          </Button>
-          <Button aria-label={t`Change ${name}`} onPress={onChange}>
-            <Trans>Change</Trans>
-          </Button>
-        </div>
+          </div>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {own.map((printer) => (
+              <li key={printer.id} className="border-rule border-t first:border-t-0">
+                <Link
+                  to="/printers/$printerId"
+                  params={{ printerId: printer.id }}
+                  search={{ tab: 'queues' }}
+                  className="flex min-h-11 items-center gap-3 py-2 text-text no-underline hover:bg-surface-hover"
+                >
+                  <span className="grow font-medium">{printer.name}</span>
+                  <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-    </li>
+      {editing !== null && (
+        <RowDialog
+          isOpen
+          onClose={() => setEditing(null)}
+          queue={editing.queue}
+          queues={list}
+          row={editing.row}
+          catalog={catalog}
+        />
+      )}
+      {changing !== null && (
+        <QueueDialog
+          isOpen
+          onClose={() => setChanging(null)}
+          queue={changing}
+          owner={changing.owner}
+        />
+      )}
+      <span className="sr-only">{t`${list.length} queues: ${list.map(name).join(', ')}`}</span>
+    </>
   );
 }
 
 /**
- * Production > Queues (M2c spec 3.3): the queues in priority order and which printers serve each. People with `queues.manage` add, change, move and delete queues; everyone
- * else reads the list.
+ * Production > Queues: one tab per location with its queues (scheduler rethink spec 14.1). The
+ * scheduler does not play them yet (stage 5); the start window offers their next row.
  */
 export function QueuesView() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const api = useApi();
-  const queryClient = useQueryClient();
   const me = useMe().data;
-  const manage = me != null && can(me, 'queues.manage');
-  const permission = usePermissionLabel()('queues.manage').label;
-  const canSeePrinters = me != null && can(me, 'printers.view');
-  const queues = useQuery(queuesQuery(api));
-  const printers = useQuery({ ...printersQuery(api), enabled: canSeePrinters });
-  const [dialog, setDialog] = useState<Queue | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<Queue | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const list = queues.data;
-  const printerList = printers.data;
-  const unserved =
-    list === undefined || printerList === undefined
-      ? []
-      : printersServingNothing(printerList, list);
-  const unservedNames = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
-    unserved.map((printer) => printer.name),
-  );
-
-  async function move(from: number, direction: -1 | 1) {
-    if (list === undefined) return;
-    const ids = list.map((queue) => queue.id);
-    const [id] = ids.splice(from, 1);
-    if (id === undefined) return;
-    ids.splice(from + direction, 0, id);
-    setMoving(true);
-    setError(null);
-    try {
-      const { data, error: refused } = await api.PUT('/api/queues/order', { body: { ids } });
-      if (data === undefined) {
-        setError(errorMessage(refused) ?? t`The server did not move the queue.`);
-        await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
-        return;
-      }
-      queryClient.setQueryData(QUEUES_KEY, data);
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setMoving(false);
-    }
-  }
-
-  const queueCount = list?.length ?? 0;
-  const summary =
-    list === undefined
-      ? undefined
-      : printerList === undefined
-        ? t({ message: plural(queueCount, { one: '# queue', other: '# queues' }) })
-        : (() => {
-            const queuesText = t({
-              message: plural(queueCount, { one: '# queue', other: '# queues' }),
-            });
-            const printersText = t({
-              message: plural(printerList.length, { one: '# printer', other: '# printers' }),
-            });
-            return t`${queuesText}, ${printersText}`;
-          })();
-
+  const locations = useQuery(locationsQuery(api));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const list = locations.data ?? [];
+  const current = selected ?? list[0]?.id ?? null;
   return (
     <>
       <PageHeader
         title={t`Queues`}
-        summary={summary}
+        summary={
+          <span className="max-w-prose">
+            <Trans>
+              The scheduler is off: printers start by hand, and the start window offers the next
+              row.
+            </Trans>
+          </span>
+        }
         actions={
-          manage && (
-            <Button variant="brass" onPress={() => setDialog('new')}>
+          me != null &&
+          can(me, 'queues.manage') &&
+          current !== null && (
+            <Button onPress={() => setAdding(true)}>
               <Add size={16} aria-hidden="true" />
               <Trans>New queue</Trans>
             </Button>
           )
         }
       />
-      <div className="flex max-w-[62.5rem] flex-col gap-6">
-        <Alert tone="info">
-          <Trans>
-            Printers take work from the top queue first. Until the scheduler starts prints by
-            itself, the queues change nothing about a start by hand.
-          </Trans>
-        </Alert>
-        {list === undefined ? (
-          <p role={queues.isError ? 'alert' : 'status'} className="m-0 text-muted">
-            {queues.isError ? (
-              <Trans>Could not load the queues.</Trans>
-            ) : (
-              <Trans>Loading the queues…</Trans>
-            )}
-          </p>
-        ) : list.length === 0 ? (
-          <p className="m-0 max-w-prose text-muted">
-            <Trans>There are no queues yet.</Trans>
-          </p>
-        ) : (
-          <div className="@container flex flex-col">
-            <div
-              aria-hidden="true"
-              className={`${COLUMNS} hidden border-rule border-t border-b py-2 text-meta text-muted @4xl:grid`}
-            >
-              <span>
-                <Trans>Priority</Trans>
-              </span>
-              <span>
-                <Trans>Queue</Trans>
-              </span>
-              <span>
-                <Trans>Printers</Trans>
-              </span>
-              <span>
-                <Trans>Orders</Trans>
-              </span>
-              <span />
-            </div>
-            <ol className="m-0 flex list-none flex-col p-0">
-              {list.map((queue, index) => (
-                <QueueRow
-                  key={queue.id}
-                  queue={queue}
-                  index={index}
-                  last={index === list.length - 1}
-                  manage={manage}
-                  busy={moving}
-                  printerNames={
-                    printerList === undefined
-                      ? null
-                      : printerList
-                          .filter((printer) => queue.printerIds.includes(printer.id))
-                          .map((printer) => printer.name)
-                  }
-                  onMove={(direction) => void move(index, direction)}
-                  onChange={() => setDialog(queue)}
-                />
-              ))}
-            </ol>
-          </div>
-        )}
-        {error !== null && <Alert tone="error">{error}</Alert>}
-        {unserved.length > 0 && (
-          <Alert tone="warning">
-            {t({
-              message: plural(unserved.length, {
-                one: `${unservedNames} serves no queue: the scheduler gives it no work, and it prints only when someone starts it.`,
-                other: `${unservedNames} serve no queue: the scheduler gives them no work, and they print only when someone starts them.`,
-              }),
-            })}
-          </Alert>
-        )}
-        {me != null && !manage && (
-          <p className="m-0 text-muted">
-            <Trans>Changing the queues needs the “{permission}” permission.</Trans>
-          </p>
-        )}
-      </div>
-      <QueueDialog
-        target={dialog}
-        queues={list ?? []}
-        onClose={() => setDialog(null)}
-        onDelete={(queue) => {
-          setDialog(null);
-          setDeleting(queue);
-        }}
-      />
-      {deleting !== null && (
-        <DeleteQueueDialog queue={deleting} queues={list ?? []} onClose={() => setDeleting(null)} />
+      {locations.data === undefined ? (
+        <p role={locations.isError ? 'alert' : 'status'} className="m-0 text-muted">
+          {locations.isError ? (
+            <Trans>Could not load the locations.</Trans>
+          ) : (
+            <Trans>Loading the locations…</Trans>
+          )}
+        </p>
+      ) : list.length === 1 && current !== null ? (
+        <div className={PAGE_TAB_PANEL_CLASS}>
+          <LocationQueues locationId={current} />
+        </div>
+      ) : (
+        <Tabs
+          selectedKey={current ?? ''}
+          onSelectionChange={(key) => setSelected(String(key))}
+          className="flex min-w-0 flex-col gap-6"
+        >
+          <TabList aria-label={t`Locations`} className={PAGE_TAB_LIST_CLASS}>
+            {list.map((location) => (
+              <Tab key={location.id} id={location.id} className={PAGE_TAB_CLASS}>
+                {location.name}
+              </Tab>
+            ))}
+          </TabList>
+          {list.map((location) => (
+            <TabPanel key={location.id} id={location.id} className={PAGE_TAB_PANEL_CLASS}>
+              <LocationQueues locationId={location.id} />
+            </TabPanel>
+          ))}
+        </Tabs>
+      )}
+      {adding && current !== null && (
+        <QueueDialog
+          isOpen
+          onClose={() => setAdding(false)}
+          queue={null}
+          owner={{ kind: 'location', id: current }}
+        />
       )}
     </>
   );

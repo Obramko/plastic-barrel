@@ -3,12 +3,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { printersQuery } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { NextRowPanel } from '../queues/NextRowPanel.tsx';
+import { PlateActions } from '../queues/PlateActions.tsx';
 import { CheckWindow } from './CheckWindow.tsx';
 import { PlatePicker } from './PlatePicker.tsx';
-import { PRINT_START_KEY, printerPlatesQuery, type RefusedPlate } from './queries.ts';
+import {
+  type PlateChoice,
+  PRINT_START_KEY,
+  printerPlatesQuery,
+  type RefusedPlate,
+} from './queries.ts';
 import { useRefusalText } from './refusals.ts';
 import {
   type OnceFile,
@@ -90,6 +98,8 @@ export function PrintFlow({
 }: PrintFlowProps) {
   const api = useApi();
   const client = useQueryClient();
+  const me = useMe().data;
+  const canQueue = me != null && (can(me, 'queues.rows') || can(me, 'prints.start'));
   const printer = useQuery(printersQuery(api)).data?.find((view) => view.id === printerId);
   const plates = useQuery(printerPlatesQuery(api, printerId));
   const [target, setTarget] = useState<StartChoice | null>(
@@ -170,6 +180,20 @@ export function PrintFlow({
   return (
     <>
       {dialog}
+      {inline && (
+        <NextRowPanel
+          printer={printer}
+          onStart={({ rowId, versionId }) => {
+            const listed = plates.data?.printable.find((entry) => entry.versionId === versionId);
+            if (listed === undefined) {
+              setWanted({ versionId });
+              return;
+            }
+            setWanted(null);
+            setTarget({ kind: 'plate', choice: listed, rowId });
+          }}
+        />
+      )}
       <PlatePicker
         inline={inline}
         printer={printer}
@@ -191,6 +215,26 @@ export function PrintFlow({
           setReading(true);
         }}
         onClose={onClose}
+        {...(inline
+          ? {
+              rowActions: (choice: PlateChoice) => (
+                <PlateActions
+                  printer={printer}
+                  canQueue={canQueue}
+                  plate={{
+                    plateId: choice.plateId,
+                    plateName: choice.plateName,
+                    printS: choice.historyS ?? choice.durationS,
+                    parts: choice.parts,
+                  }}
+                  onPrint={() => {
+                    setWanted(null);
+                    setTarget({ kind: 'plate', choice });
+                  }}
+                />
+              ),
+            }
+          : {})}
       />
     </>
   );

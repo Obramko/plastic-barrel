@@ -25,8 +25,8 @@ function wands(made: Record<string, number>, overrides: Partial<Order> = {}): Or
 describe('orderNeeds', () => {
   it('needs the kits times the BOM quantity with the margin over the whole order', () => {
     expect(orderNeeds(wands({ clip: 12 }), BOM)).toEqual([
-      { partId: 'clip', required: 20, margin: 2, made: 12, left: 10 },
-      { partId: 'handle', required: 10, margin: 1, made: 0, left: 11 },
+      { partId: 'clip', required: 20, margin: 2, made: 12, printing: 0, left: 10 },
+      { partId: 'handle', required: 10, margin: 1, made: 0, printing: 0, left: 11 },
     ]);
   });
 
@@ -39,7 +39,7 @@ describe('orderNeeds', () => {
       },
     );
     expect(orderNeeds(mice, [])).toEqual([
-      { partId: 'mouse', required: 5, margin: 1, made: 9, left: 0 },
+      { partId: 'mouse', required: 5, margin: 1, made: 9, printing: 0, left: 0 },
     ]);
   });
 });

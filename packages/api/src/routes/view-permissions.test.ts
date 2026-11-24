@@ -113,7 +113,6 @@ describe('production view permissions', () => {
     '/api/named-colours',
     '/api/filament-profiles',
     '/api/customers',
-    '/api/queues',
     '/api/print-runs',
     '/api/print-runs?open=true',
   ])('%s stays open as a dictionary', async (url) => {

@@ -25,6 +25,7 @@ import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
+import { PrinterQueuesTab } from '../queues/PrinterQueuesTab.tsx';
 import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { useScheduledStep } from '../scheduler/scheduledStart.ts';
@@ -175,6 +176,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
   const canPrint = me != null && can(me, 'prints.start');
+  const canSeeQueues = me != null && can(me, 'queues.view');
   /** The Control tab is for people who may heat, move, maintain or run macros. */
   const canSeeControl =
     me != null &&
@@ -308,6 +310,11 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="print" className={PAGE_TAB_CLASS} onHoverStart={preloadPrintTab}>
             <Trans context="a printer page tab">Print</Trans>
           </Tab>
+          {canSeeQueues && (
+            <Tab id="queues" className={PAGE_TAB_CLASS}>
+              <Trans context="a printer page tab">Queues</Trans>
+            </Tab>
+          )}
           {canSeeControl && (
             <Tab id="control" className={PAGE_TAB_CLASS} onHoverStart={preloadControlTab}>
               <Trans context="a printer page tab">Control</Trans>
@@ -358,13 +365,14 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           {/* What the scheduler would print next and why, then the choice by hand. */}
           <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>
             <Suspense fallback={<TabLoading />}>
-              <PrintTab
-                printer={printer}
-                canPrint={canPrint}
-                onStartByHand={({ versionId }) => setPrinting({ startWithVersion: versionId })}
-              />
+              <PrintTab printer={printer} canPrint={canPrint} />
             </Suspense>
           </TabPanel>
+          {canSeeQueues && (
+            <TabPanel id="queues" className={PAGE_TAB_PANEL_CLASS}>
+              <PrinterQueuesTab printer={printer} />
+            </TabPanel>
+          )}
           {/*
             What the printer printed, with the rejects to enter, and which spools stood on it; kept
             off the overview.

@@ -59,6 +59,8 @@ export interface PrintRun {
   versionId: string | null;
   /** The one-off upload a run with no version prints (plain printing 5.1); absent for any other run. */
   uploadId?: string;
+  /** The queue row the run started from (scheduler rethink spec 8.4); absent for none. */
+  rowId?: string;
   source: RunSource;
   startedBy: string | null;
   path: string | null;

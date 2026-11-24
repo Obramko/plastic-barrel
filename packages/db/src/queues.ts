@@ -1,71 +1,305 @@
 import {
-  type PartsOrder,
+  type ColourRule,
+  type CountedRun,
+  type GroupChoice,
   type Queue,
+  type QueueEnds,
+  type QueueOwner,
+  type QueueRow,
   QueueRuleError,
-  type SchedulerQueue,
+  rowDone,
+  rowProgress,
+  runCounts,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, QueuesTable } from './database.ts';
+import { runPartCounts } from './run-counts.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
-/** What a new queue is made of; it goes last and has no printers yet. */
+/** What a row is made of (scheduler rethink spec 5.1). */
+export interface RowInput {
+  /** The order the row prints for; null or left out for a row by hand. */
+  orderId?: string | null;
+  /** The plates, the preferred first; at least one, all making the same parts. */
+  plateIds: string[];
+  /** The target in parts by part id: the parts the plates make, each more than 0. */
+  targets: Record<string, number>;
+  /** Colour rules by part id; a part without rules accepts any filament of the plate's material. */
+  rules: Record<string, ColourRule[]>;
+}
+
+/** A new queue a person adds; it goes last among the queues of its owner. */
 export interface NewQueue {
   name: string;
-  /** `balanced_kits` when left out. */
-  partsOrder?: PartsOrder;
-  customerId?: string | null;
+  ends?: QueueEnds;
+  spoolLasts?: boolean;
 }
 
-/** What `update` can change; the priority changes through `reorder`, the printers through `setPrinters`. */
 export interface QueueChanges {
-  name?: string;
-  partsOrder?: PartsOrder;
-  customerId?: string | null;
+  /** A new name; null puts back the preset's name of a queue the farm made. */
+  name?: string | null;
+  ends?: QueueEnds;
+  spoolLasts?: boolean;
 }
 
-function toQueue(row: Selectable<QueuesTable>, printerIds: string[]): Queue {
-  return {
-    id: row.id,
-    name: row.name,
-    priority: row.priority,
-    partsOrder: row.parts_order,
-    customerId: row.customer_id,
-    printerIds,
-  };
+/** Where a row goes: a queue (its own when left out), a group, and a place in the group. */
+export interface RowPlace {
+  queueId?: string;
+  group: GroupChoice;
+  /** The place among the rows of the group, 0 first; last when left out. */
+  index?: number;
 }
 
-/** Queues that change priorities take this first, so two changes never interleave. */
-async function lockQueues(trx: Transaction<Database>): Promise<void> {
-  await sql`lock table queues in share row exclusive mode`.execute(trx);
+/** A printer's queues and its location's, as it walks them (spec 4.5). */
+export interface PrinterQueues {
+  locationId: string;
+  ownOnly: boolean;
+  own: Queue[];
+  location: Queue[];
 }
 
-async function readQueues(db: Db): Promise<Queue[]> {
+/** A row of an order with where it stands, for the order's page. */
+export interface OrderRowPlace {
+  rowId: string;
+  queueId: string;
+  owner: QueueOwner;
+  preset: Queue['preset'];
+  name: string | null;
+  partIds: string[];
+}
+
+const FIRST: Record<QueueOwner['kind'], 'location_id' | 'printer_id'> = {
+  location: 'location_id',
+  printer: 'printer_id',
+};
+
+function ownerOf(row: Selectable<QueuesTable>): QueueOwner {
+  return row.location_id !== null
+    ? { kind: 'location', id: row.location_id }
+    : { kind: 'printer', id: row.printer_id ?? '' };
+}
+
+/** Reads queues with their rows, variants, targets, rules and counts from runs. */
+async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Queue[]> {
+  const ids = queues.map((queue) => queue.id);
+  if (ids.length === 0) return [];
   const rows = await db
+    .selectFrom('queue_rows')
+    .selectAll()
+    .where('queue_id', 'in', ids)
+    .orderBy('group_no')
+    .orderBy('position')
+    .execute();
+  const rowsByQueue = await readRows(db, rows);
+  return queues.map((queue) => ({
+    id: queue.id,
+    owner: ownerOf(queue),
+    preset: queue.preset,
+    name: queue.name,
+    position: queue.position,
+    ends: queue.ends,
+    spoolLasts: queue.spool_lasts,
+    rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
+  }));
+}
+
+function activeFirst(rows: QueueRow[]): QueueRow[] {
+  return [...rows.filter((row) => !row.done), ...rows.filter((row) => row.done)];
+}
+
+async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Promise<QueueRow[]> {
+  const ids = rows.map((row) => row.id);
+  if (ids.length === 0) return [];
+  const [variants, targets, rules, runs] = await Promise.all([
+    db
+      .selectFrom('queue_row_variants')
+      .selectAll()
+      .where('row_id', 'in', ids)
+      .orderBy('position')
+      .execute(),
+    db.selectFrom('queue_row_targets').selectAll().where('row_id', 'in', ids).execute(),
+    db
+      .selectFrom('queue_row_colour_rules')
+      .innerJoin('part_roles', 'part_roles.id', 'queue_row_colour_rules.role_id')
+      .selectAll('queue_row_colour_rules')
+      .where('queue_row_colour_rules.row_id', 'in', ids)
+      .orderBy('part_roles.position')
+      .execute(),
+    runPartCounts(db, { rowIds: ids }),
+  ]);
+  return rows.map((row) => {
+    const own = runs.filter((run) => run.key === row.id);
+    const { made, printing } = runCounts(own as CountedRun[]);
+    const rowTargets = Object.fromEntries(
+      targets.filter((t) => t.row_id === row.id).map((t) => [t.part_id, t.count]),
+    );
+    const progress = rowProgress(rowTargets, made, printing);
+    const rowRules: Record<string, ColourRule[]> = {};
+    for (const rule of rules.filter((r) => r.row_id === row.id)) {
+      const list = rowRules[rule.part_id] ?? [];
+      list.push({
+        roleId: rule.role_id,
+        materials: rule.materials,
+        mode: rule.mode,
+        values: rule.values,
+        mixing: rule.mixing,
+      });
+      rowRules[rule.part_id] = list;
+    }
+    return {
+      id: row.id,
+      queueId: row.queue_id,
+      orderId: row.order_id,
+      group: row.group_no,
+      position: row.position,
+      plateIds: variants.filter((v) => v.row_id === row.id).map((v) => v.plate_id),
+      targets: rowTargets,
+      rules: rowRules,
+      progress,
+      done: rowDone(progress),
+    };
+  });
+}
+
+/** Takes the queue's row lock first, so two changes to its rows never interleave. */
+async function lockQueue(trx: Transaction<Database>, queueId: string) {
+  const queue = await trx
     .selectFrom('queues')
     .selectAll()
-    .orderBy('priority')
-    .orderBy('name')
-    .orderBy('id')
-    .execute();
-  const serving = await db
-    .selectFrom('queue_printers')
-    .innerJoin('printers', 'printers.id', 'queue_printers.printer_id')
-    .select(['queue_printers.queue_id as queue_id', 'printers.id as printer_id'])
-    .where('printers.archived_at', 'is', null)
-    .orderBy('printers.name')
-    .orderBy('printers.id')
-    .execute();
-  const byQueue = new Map<string, string[]>();
-  for (const row of serving) {
-    const ids = byQueue.get(row.queue_id) ?? [];
-    ids.push(row.printer_id);
-    byQueue.set(row.queue_id, ids);
-  }
-  return rows.map((row) => toQueue(row, byQueue.get(row.id) ?? []));
+    .where('id', '=', queueId)
+    .forUpdate()
+    .executeTakeFirst();
+  if (queue === undefined) throw notFound();
+  return queue;
 }
 
-/** Queues and the printers that serve them (M2c spec 3.4). Priorities run 1 to n with no gaps. */
+/** Numbers the groups of a queue 1 to n and the rows of each group 0 to k, keeping their order. */
+async function renumberRows(trx: Transaction<Database>, queueId: string): Promise<void> {
+  await sql`
+    update queue_rows set group_no = numbered.group_no, position = numbered.position
+    from (
+      select id,
+        dense_rank() over (order by group_no) as group_no,
+        row_number() over (partition by group_no order by position, created_at, id) - 1 as position
+      from queue_rows where queue_id = ${queueId}
+    ) as numbered
+    where queue_rows.id = numbered.id
+      and (queue_rows.group_no <> numbered.group_no or queue_rows.position <> numbered.position)
+  `.execute(trx);
+}
+
+/** Opens room for a row: returns the group number and position it takes. */
+async function makeRoom(
+  trx: Transaction<Database>,
+  queueId: string,
+  choice: GroupChoice,
+  index: number | undefined,
+): Promise<{ group: number; position: number }> {
+  if ('newAt' in choice) {
+    const at = Math.max(1, choice.newAt);
+    await sql`update queue_rows set group_no = group_no + 1
+      where queue_id = ${queueId} and group_no >= ${at}`.execute(trx);
+    return { group: at, position: 0 };
+  }
+  const members = await trx
+    .selectFrom('queue_rows')
+    .select(['id', 'position'])
+    .where('queue_id', '=', queueId)
+    .where('group_no', '=', choice.join)
+    .orderBy('position')
+    .execute();
+  if (members.length === 0) throw notFound();
+  const place = index === undefined ? members.length : Math.min(Math.max(0, index), members.length);
+  await sql`update queue_rows set position = position + 1
+    where queue_id = ${queueId} and group_no = ${choice.join} and position >= ${place}`.execute(
+    trx,
+  );
+  return { group: choice.join, position: place };
+}
+
+/** Checks a row's plates and targets: at least one plate, all making the target's parts. */
+async function checkRow(db: Db, input: Pick<RowInput, 'plateIds' | 'targets'>): Promise<void> {
+  if (input.plateIds.length === 0) throw new QueueRuleError('no_variant', 'A row needs a plate');
+  const targetParts = Object.keys(input.targets).sort();
+  if (targetParts.length === 0 || Object.values(input.targets).some((count) => !(count > 0))) {
+    throw new QueueRuleError('no_target', 'A row needs a target of more than 0 for each part');
+  }
+  const newest = await sql<{ plate_id: string; parts: string[] | null }>`
+    select plates.id as plate_id,
+      (select array_agg(part_id order by part_id) from plate_version_parts
+        where version_id = (select id from plate_versions
+          where plate_id = plates.id order by number desc limit 1)
+          and count > 0) as parts
+    from plates where plates.id = any(${input.plateIds})`.execute(db);
+  if (newest.rows.length !== new Set(input.plateIds).size) throw notFound();
+  for (const plate of newest.rows) {
+    const parts = plate.parts ?? [];
+    if (parts.join(',') !== targetParts.join(',')) {
+      throw new QueueRuleError('mixed_parts', 'The plates of a row make the same parts');
+    }
+  }
+}
+
+async function writeRowParts(
+  trx: Transaction<Database>,
+  rowId: string,
+  input: Partial<RowInput>,
+): Promise<void> {
+  if (input.plateIds !== undefined) {
+    await trx.deleteFrom('queue_row_variants').where('row_id', '=', rowId).execute();
+    await trx
+      .insertInto('queue_row_variants')
+      .values(
+        input.plateIds.map((plateId, position) => ({ row_id: rowId, position, plate_id: plateId })),
+      )
+      .execute();
+  }
+  if (input.targets !== undefined) {
+    await trx.deleteFrom('queue_row_targets').where('row_id', '=', rowId).execute();
+    await trx
+      .insertInto('queue_row_targets')
+      .values(
+        Object.entries(input.targets).map(([partId, count]) => ({
+          row_id: rowId,
+          part_id: partId,
+          count,
+        })),
+      )
+      .execute();
+  }
+  if (input.rules !== undefined) {
+    await trx.deleteFrom('queue_row_colour_rules').where('row_id', '=', rowId).execute();
+    const lines = Object.entries(input.rules).flatMap(([partId, rules]) =>
+      rules.map((rule) => ({
+        row_id: rowId,
+        part_id: partId,
+        role_id: rule.roleId,
+        materials: rule.mode === 'filament' ? null : rule.materials,
+        mode: rule.mode,
+        values: rule.values,
+        mixing: rule.mixing,
+      })),
+    );
+    if (lines.length > 0) await trx.insertInto('queue_row_colour_rules').values(lines).execute();
+  }
+}
+
+/** The location a printer belongs to: its place's, or the default location without a place. */
+async function locationOf(db: Db, printerId: string): Promise<string> {
+  const found = await sql<{ location_id: string | null }>`
+    select coalesce(places.location_id, (select id from locations where is_default)) as location_id
+    from printers left join places on places.id = printers.place_id
+    where printers.id = ${printerId}`.execute(db);
+  const id = found.rows[0]?.location_id;
+  if (id === undefined || id === null) throw notFound();
+  return id;
+}
+
+/**
+ * Queues on locations and printers and their rows (scheduler rethink spec 4, 5). Every location has
+ * Manual, Day, Night and The rest from the start, every printer its Manual; Manual is first and fixed.
+ */
 export class QueueRepository {
   readonly #db: Kysely<Database>;
 
@@ -73,216 +307,398 @@ export class QueueRepository {
     this.#db = db;
   }
 
-  /** Every queue, the highest priority first. Archived printers are left out of `printerIds`. */
-  async list(): Promise<Queue[]> {
-    return readQueues(this.#db);
+  /** The queues of a location or a printer in their order, Manual first. */
+  async list(owner: QueueOwner): Promise<Queue[]> {
+    const rows = await this.#db
+      .selectFrom('queues')
+      .selectAll()
+      .where(FIRST[owner.kind], '=', owner.id)
+      .orderBy('position')
+      .execute();
+    return readQueues(this.#db, rows);
   }
 
-  /** The queue with the highest priority. */
-  async top(): Promise<Queue> {
-    const first = (await readQueues(this.#db))[0];
-    if (first === undefined) throw new QueueRuleError('not_found', 'There is no queue');
-    return first;
+  async get(id: string): Promise<Queue> {
+    const row = await this.#db
+      .selectFrom('queues')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    const queue = row === undefined ? undefined : (await readQueues(this.#db, [row]))[0];
+    if (queue === undefined) throw notFound();
+    return queue;
   }
 
-  /** Adds a queue after all others. */
-  async create(input: NewQueue): Promise<Queue> {
+  /** A printer's own queues and its location's, with its tick "only its own queues". */
+  async forPrinter(printerId: string): Promise<PrinterQueues> {
+    const printer = await this.#db
+      .selectFrom('printers')
+      .select('own_queues_only')
+      .where('id', '=', printerId)
+      .executeTakeFirst();
+    if (printer === undefined) throw notFound();
+    const locationId = await locationOf(this.#db, printerId);
+    const [own, location] = await Promise.all([
+      this.list({ kind: 'printer', id: printerId }),
+      this.list({ kind: 'location', id: locationId }),
+    ]);
+    return { locationId, ownOnly: printer.own_queues_only, own, location };
+  }
+
+  /** The location a printer belongs to. */
+  async locationOf(printerId: string): Promise<string> {
+    return locationOf(this.#db, printerId);
+  }
+
+  async setOwnOnly(printerId: string, on: boolean): Promise<void> {
+    const done = await this.#db
+      .updateTable('printers')
+      .set({ own_queues_only: on })
+      .where('id', '=', printerId)
+      .returning('id')
+      .executeTakeFirst();
+    if (done === undefined) throw notFound();
+  }
+
+  /** Adds a queue after the owner's others. */
+  async create(owner: QueueOwner, input: NewQueue): Promise<Queue> {
+    if (input.name.trim() === '') throw new QueueRuleError('no_name', 'A queue needs a name');
     const id = await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
-        await lockQueues(trx);
+        await sql`lock table queues in share row exclusive mode`.execute(trx);
         const last = await trx
           .selectFrom('queues')
-          .select((eb) => eb.fn.max('priority').as('last'))
+          .select((eb) => eb.fn.max('position').as('last'))
+          .where(FIRST[owner.kind], '=', owner.id)
           .executeTakeFirst();
         const row = await trx
           .insertInto('queues')
           .values({
-            name: input.name,
-            priority: (last?.last ?? 0) + 1,
-            parts_order: input.partsOrder ?? 'balanced_kits',
-            customer_id: input.customerId ?? null,
+            [FIRST[owner.kind]]: owner.id,
+            name: input.name.trim(),
+            position: (last?.last ?? 0) + 1,
+            ends: input.ends ?? 'any',
+            spool_lasts: input.spoolLasts ?? false,
           })
           .returning('id')
           .executeTakeFirstOrThrow();
         return row.id;
       }),
     );
-    return this.#get(id);
+    return this.get(id);
   }
 
+  /** Renames a queue or changes its conditions; Manual takes no change. */
   async update(id: string, changes: QueueChanges): Promise<Queue> {
-    const set: Partial<Pick<QueuesTable, 'name' | 'customer_id'>> & {
-      parts_order?: PartsOrder;
-    } = {};
-    if (changes.name !== undefined) set.name = changes.name;
-    if (changes.partsOrder !== undefined) set.parts_order = changes.partsOrder;
-    if (changes.customerId !== undefined) set.customer_id = changes.customerId;
-    if (Object.keys(set).length > 0) {
-      const done = await missingIsNotFound(() =>
-        this.#db
-          .updateTable('queues')
-          .set(set)
-          .where('id', '=', id)
-          .returning('id')
-          .executeTakeFirst(),
-      );
-      if (done === undefined) throw notFound();
-    }
-    return this.#get(id);
+    await this.#db.transaction().execute(async (trx) => {
+      const queue = await lockQueue(trx, id);
+      if (queue.preset === 'manual') throw manualFixed();
+      const name = changes.name === undefined ? queue.name : changes.name?.trim() || null;
+      if (name === null && queue.preset === null) {
+        throw new QueueRuleError('no_name', 'A queue needs a name');
+      }
+      await trx
+        .updateTable('queues')
+        .set({
+          name,
+          ends: changes.ends ?? queue.ends,
+          spool_lasts: changes.spoolLasts ?? queue.spool_lasts,
+        })
+        .where('id', '=', id)
+        .execute();
+    });
+    return this.get(id);
   }
 
   /**
-   * Gives the queues the priorities 1 to n in the order of `ids`, which must name every queue once;
-   * anything else is `order_mismatch`.
+   * Puts the owner's queues other than Manual in the order of `ids`, which must name each of them
+   * once; Manual stays first.
    */
-  async reorder(ids: string[]): Promise<Queue[]> {
+  async reorder(owner: QueueOwner, ids: string[]): Promise<Queue[]> {
     await this.#db.transaction().execute(async (trx) => {
-      await lockQueues(trx);
-      const existing = await trx.selectFrom('queues').select('id').execute();
-      const known = new Set(existing.map((row) => row.id));
+      await sql`lock table queues in share row exclusive mode`.execute(trx);
+      const existing = await trx
+        .selectFrom('queues')
+        .select(['id', 'preset'])
+        .where(FIRST[owner.kind], '=', owner.id)
+        .execute();
+      const movable = new Set(existing.filter((q) => q.preset !== 'manual').map((q) => q.id));
       if (
-        ids.length !== known.size ||
+        ids.length !== movable.size ||
         new Set(ids).size !== ids.length ||
-        !ids.every((id) => known.has(id))
+        !ids.every((id) => movable.has(id))
       ) {
-        throw new QueueRuleError('order_mismatch', 'The list must name every queue exactly once');
+        throw new QueueRuleError(
+          'order_mismatch',
+          'The list must name every queue but Manual once',
+        );
       }
-      await renumber(trx, ids);
+      for (const [index, queueId] of ids.entries()) {
+        await trx
+          .updateTable('queues')
+          .set({ position: index + 1 })
+          .where('id', '=', queueId)
+          .execute();
+      }
     });
-    return readQueues(this.#db);
+    return this.list(owner);
   }
 
-  /** Removes a queue: its printers stop serving it, and the priorities close the gap. */
+  /** Deletes a queue and its rows; Manual stays. The others close the gap. */
   async remove(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
-      await lockQueues(trx);
-      const queues = await trx
-        .selectFrom('queues')
-        .select(['id', 'priority', 'name'])
-        .orderBy('priority')
-        .orderBy('name')
-        .orderBy('id')
-        .execute();
-      if (!queues.some((queue) => queue.id === id)) throw notFound();
-      if (queues.length === 1) {
-        throw new QueueRuleError('last_queue', 'The last queue cannot be removed');
-      }
+      const queue = await lockQueue(trx, id);
+      if (queue.preset === 'manual') throw manualFixed();
       await trx.deleteFrom('queues').where('id', '=', id).execute();
-      await renumber(
-        trx,
-        queues.map((queue) => queue.id).filter((queueId) => queueId !== id),
-      );
+      const owner = ownerOf(queue);
+      await sql`update queues set position = numbered.position
+        from (select id, row_number() over (order by position) as position from queues
+          where ${sql.ref(FIRST[owner.kind])} = ${owner.id} and preset is distinct from 'manual')
+          as numbered
+        where queues.id = numbered.id`.execute(trx);
     });
   }
 
-  /** The ids of the queues a printer serves, an archived printer's included. */
-  async servedBy(printerId: string): Promise<string[]> {
-    const rows = await this.#db
-      .selectFrom('queue_printers')
-      .select('queue_id')
-      .where('printer_id', '=', printerId)
-      .orderBy('queue_id')
-      .execute();
-    return rows.map((row) => row.queue_id);
-  }
-
-  /** The queues a printer serves, replacing what it served before. */
-  async setServing(printerId: string, queueIds: string[]): Promise<void> {
-    const wanted = [...new Set(queueIds)];
-    await missingIsNotFound(() =>
+  /** Adds a row to a queue in the group chosen (spec 5.4). */
+  async addRow(queueId: string, input: RowInput, group: GroupChoice): Promise<QueueRow> {
+    await checkRow(this.#db, input);
+    const rowId = await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
-        const found =
-          wanted.length === 0
-            ? []
-            : await trx.selectFrom('queues').select('id').where('id', 'in', wanted).execute();
-        if (found.length !== wanted.length) throw notFound();
-        await trx.deleteFrom('queue_printers').where('printer_id', '=', printerId).execute();
-        if (wanted.length > 0) {
-          await trx
-            .insertInto('queue_printers')
-            .values(wanted.map((queueId) => ({ queue_id: queueId, printer_id: printerId })))
-            .execute();
-        }
+        await lockQueue(trx, queueId);
+        const place = await makeRoom(trx, queueId, group, undefined);
+        const row = await trx
+          .insertInto('queue_rows')
+          .values({
+            queue_id: queueId,
+            order_id: input.orderId ?? null,
+            group_no: place.group,
+            position: place.position,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await writeRowParts(trx, row.id, input);
+        await renumberRows(trx, queueId);
+        return row.id;
       }),
     );
+    return this.row(rowId);
   }
 
-  /**
-   * The printers that serve a queue, replacing what served it before. An archived printer that is
-   * not in the list keeps its place (it serves the queue again when it returns).
-   */
-  async setPrinters(queueId: string, printerIds: string[]): Promise<void> {
-    const wanted = [...new Set(printerIds)];
+  /** Adds several rows of one order to a queue as one group (spec 9.3). */
+  async addRows(queueId: string, inputs: RowInput[], group: GroupChoice): Promise<QueueRow[]> {
+    const first = inputs[0];
+    if (first === undefined) return [];
+    const added = [await this.addRow(queueId, first, group)];
+    for (const input of inputs.slice(1)) {
+      const joined = { join: added[0]?.group ?? 1 };
+      added.push(await this.addRow(queueId, input, joined));
+    }
+    return Promise.all(added.map((row) => this.row(row.id)));
+  }
+
+  async row(id: string): Promise<QueueRow> {
+    const row = await this.#db
+      .selectFrom('queue_rows')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    const found = row === undefined ? undefined : (await readRows(this.#db, [row]))[0];
+    if (found === undefined) throw notFound();
+    return found;
+  }
+
+  /** Changes a row's plates, targets or colour rules. */
+  async updateRow(id: string, input: Partial<Omit<RowInput, 'orderId'>>): Promise<QueueRow> {
+    const current = await this.row(id);
+    await checkRow(this.#db, {
+      plateIds: input.plateIds ?? current.plateIds,
+      targets: input.targets ?? current.targets,
+    });
     await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
-        const queue = await trx
-          .selectFrom('queues')
+        await lockQueue(trx, current.queueId);
+        await writeRowParts(trx, id, input);
+      }),
+    );
+    return this.row(id);
+  }
+
+  /** Moves a row to a group, a place in it, or another queue (spec 5.4). */
+  async placeRow(id: string, place: RowPlace): Promise<QueueRow> {
+    const current = await this.row(id);
+    const target = place.queueId ?? current.queueId;
+    await missingIsNotFound(() =>
+      this.#db.transaction().execute(async (trx) => {
+        // Lock both queues in one order, so two moves between them never wait on each other.
+        for (const queueId of [...new Set([current.queueId, target])].sort()) {
+          await lockQueue(trx, queueId);
+        }
+        // The choice names groups as they stand now; a row alone in its group leaves a gap that
+        // closes, so a group after it moves up by one.
+        const mates = await trx
+          .selectFrom('queue_rows')
           .select('id')
-          .where('id', '=', queueId)
+          .where('queue_id', '=', current.queueId)
+          .where('group_no', '=', current.group)
+          .execute();
+        const choice =
+          target === current.queueId && mates.length === 1
+            ? shiftAfter(place.group, current.group)
+            : place.group;
+        // Out of its place first: a far group number nobody uses, then the rest close up.
+        await trx
+          .updateTable('queue_rows')
+          .set({ queue_id: target, group_no: 1_000_000, position: 0 })
+          .where('id', '=', id)
+          .execute();
+        await renumberRows(trx, current.queueId);
+        if (target !== current.queueId) await renumberRows(trx, target);
+        const groups = await trx
+          .selectFrom('queue_rows')
+          .select((eb) => eb.fn.max('group_no').as('last'))
+          .where('queue_id', '=', target)
+          .where('id', '<>', id)
           .executeTakeFirst();
-        if (queue === undefined) throw notFound();
-        let drop = trx
-          .deleteFrom('queue_printers')
-          .where('queue_id', '=', queueId)
-          .where('printer_id', 'in', (eb) =>
-            eb.selectFrom('printers').select('id').where('archived_at', 'is', null),
-          );
-        if (wanted.length > 0) drop = drop.where('printer_id', 'not in', wanted);
-        await drop.execute();
-        if (wanted.length > 0) {
-          await trx
-            .insertInto('queue_printers')
-            .values(wanted.map((printerId) => ({ queue_id: queueId, printer_id: printerId })))
-            .onConflict((oc) => oc.doNothing())
-            .execute();
-        }
+        const room = await makeRoom(
+          trx,
+          target,
+          clampChoice(choice, groups?.last ?? 0),
+          place.index,
+        );
+        await trx
+          .updateTable('queue_rows')
+          .set({ group_no: room.group, position: room.position })
+          .where('id', '=', id)
+          .execute();
+        await renumberRows(trx, target);
       }),
     );
+    return this.row(id);
   }
 
-  /** The queues as the scheduler sees them: archived printers are left out. */
-  async schedulerQueues(): Promise<SchedulerQueue[]> {
-    return (await readQueues(this.#db)).map((queue) => ({
-      id: queue.id,
-      name: queue.name,
-      priority: queue.priority,
-      partsOrder: queue.partsOrder,
-      printerIds: queue.printerIds,
+  /** Removes a row; its runs keep their order lines. */
+  async removeRow(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const row = await trx
+        .selectFrom('queue_rows')
+        .select('queue_id')
+        .where('id', '=', id)
+        .executeTakeFirst();
+      if (row === undefined) throw notFound();
+      await lockQueue(trx, row.queue_id);
+      await trx.deleteFrom('queue_rows').where('id', '=', id).execute();
+      await renumberRows(trx, row.queue_id);
+    });
+  }
+
+  /** Removes the rows of a cancelled order (spec 9.4). Returns the queues that changed. */
+  async removeOrderRows(orderId: string): Promise<string[]> {
+    return this.#db.transaction().execute(async (trx) => {
+      const rows = await trx
+        .selectFrom('queue_rows')
+        .select('queue_id')
+        .distinct()
+        .where('order_id', '=', orderId)
+        .execute();
+      const queueIds = rows.map((row) => row.queue_id).sort();
+      for (const queueId of queueIds) await lockQueue(trx, queueId);
+      await trx.deleteFrom('queue_rows').where('order_id', '=', orderId).execute();
+      for (const queueId of queueIds) await renumberRows(trx, queueId);
+      return queueIds;
+    });
+  }
+
+  /** Where the rows of each order stand, for the orders' pages. */
+  async orderRows(orderIds: string[]): Promise<Map<string, OrderRowPlace[]>> {
+    const found = new Map<string, OrderRowPlace[]>();
+    if (orderIds.length === 0) return found;
+    const rows = await this.#db
+      .selectFrom('queue_rows')
+      .innerJoin('queues', 'queues.id', 'queue_rows.queue_id')
+      .select([
+        'queue_rows.id as row_id',
+        'queue_rows.order_id',
+        'queues.id as queue_id',
+        'queues.location_id',
+        'queues.printer_id',
+        'queues.preset',
+        'queues.name',
+      ])
+      .where('queue_rows.order_id', 'in', orderIds)
+      .orderBy('queues.position')
+      .orderBy('queue_rows.group_no')
+      .orderBy('queue_rows.position')
+      .execute();
+    if (rows.length === 0) return found;
+    const targets = await this.#db
+      .selectFrom('queue_row_targets')
+      .select(['row_id', 'part_id'])
+      .where(
+        'row_id',
+        'in',
+        rows.map((row) => row.row_id),
+      )
+      .execute();
+    for (const row of rows) {
+      if (row.order_id === null) continue;
+      const list = found.get(row.order_id) ?? [];
+      list.push({
+        rowId: row.row_id,
+        queueId: row.queue_id,
+        owner:
+          row.location_id !== null
+            ? { kind: 'location', id: row.location_id }
+            : { kind: 'printer', id: row.printer_id ?? '' },
+        preset: row.preset,
+        name: row.name,
+        partIds: targets
+          .filter((t) => t.row_id === row.row_id)
+          .map((t) => t.part_id)
+          .sort(),
+      });
+      found.set(row.order_id, list);
+    }
+    return found;
+  }
+
+  /** The plates of every row that still needs parts, by queue id, for the printers' storage. */
+  async activePlates(): Promise<Array<{ queueId: string; owner: QueueOwner; plateIds: string[] }>> {
+    const queues = await this.#db.selectFrom('queues').selectAll().execute();
+    return (await readQueues(this.#db, queues)).map((queue) => ({
+      queueId: queue.id,
+      owner: queue.owner,
+      plateIds: [...new Set(queue.rows.filter((row) => !row.done).flatMap((row) => row.plateIds))],
     }));
   }
+}
 
-  async #get(id: string): Promise<Queue> {
-    const queue = (await readQueues(this.#db)).find((candidate) => candidate.id === id);
-    if (queue === undefined) throw notFound();
-    return queue;
-  }
+/** A group choice once the group `left` closes: groups after it move up by one. */
+function shiftAfter(choice: GroupChoice, left: number): GroupChoice {
+  if ('join' in choice) return choice.join > left ? { join: choice.join - 1 } : choice;
+  return choice.newAt > left ? { newAt: choice.newAt - 1 } : choice;
+}
+
+/** A join of a group that is gone becomes a new last group; a new group beyond the end goes last. */
+function clampChoice(choice: GroupChoice, last: number): GroupChoice {
+  if ('join' in choice)
+    return choice.join >= 1 && choice.join <= last ? choice : { newAt: last + 1 };
+  return { newAt: Math.min(Math.max(1, choice.newAt), last + 1) };
 }
 
 function notFound(): QueueRuleError {
-  return new QueueRuleError('not_found', 'No such queue');
+  return new QueueRuleError('not_found', 'No such queue or row');
 }
 
-/**
- * Runs `work`, turning a foreign key violation (a printer, queue or customer that does not exist,
- * or a queue removed while the change ran) into `not_found`.
- */
+function manualFixed(): QueueRuleError {
+  return new QueueRuleError('manual_fixed', 'The Manual queue cannot be changed, moved or deleted');
+}
+
+/** Turns a foreign key violation (a queue, plate, part, order or colour that is gone) into `not_found`. */
 async function missingIsNotFound<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    if ((error as { code?: unknown } | null)?.code === '23503') {
-      throw new QueueRuleError('not_found', 'A queue, printer or customer does not exist');
-    }
+    if ((error as { code?: unknown } | null)?.code === '23503') throw notFound();
     throw error;
-  }
-}
-
-async function renumber(trx: Transaction<Database>, ids: string[]): Promise<void> {
-  for (const [index, queueId] of ids.entries()) {
-    await trx
-      .updateTable('queues')
-      .set({ priority: index + 1 })
-      .where('id', '=', queueId)
-      .execute();
   }
 }

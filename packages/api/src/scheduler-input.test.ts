@@ -206,7 +206,7 @@ describe('the scheduler state of a printer in each case (I2)', () => {
     }) as unknown as PrinterView;
   /** Luna built from `view` and her open run, as the scheduler's input holds her. */
   const stateFor = (view: PrinterView, open: OpenRun | null = null) =>
-    printerOf(view, { queueIds: ['wands'], values, open }, at).state;
+    printerOf(view, { values, open }, at).state;
   const run = (changes: Partial<PrintRun>): PrintRun =>
     ({
       id: 'run-1',
@@ -382,69 +382,21 @@ describe('the scheduler input', () => {
     t = await createTestApp();
     sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
     inputs = await schedulerInputsOf(t, new SettingsService(t.settings, t.clock));
+    for (const name of ['Mittens', 'Whiskers']) {
+      const printer = await t.printers.create({
+        adapter: 'moonraker',
+        name,
+        baseUrl: sim.url,
+        apiKey: 'cat-key',
+      });
+      await t.farm.reload(printer.id);
+    }
   });
 
   afterAll(async () => {
     inputs?.close();
     await t?.close();
     await sim?.stop();
-  });
-
-  it('scheduler input gives each printer the queues it serves', async () => {
-    const mittens = (
-      await t.printers.create({
-        adapter: 'moonraker',
-        name: 'Mittens',
-        baseUrl: sim.url,
-        apiKey: 'cat-key',
-      })
-    ).id;
-    const whiskers = (
-      await t.printers.create({
-        adapter: 'moonraker',
-        name: 'Whiskers',
-        baseUrl: sim.url,
-        apiKey: 'cat-key',
-      })
-    ).id;
-    await t.farm.reload(mittens);
-    await t.farm.reload(whiskers);
-    const main = (await t.queues.top()).id;
-    const cafe = (await t.queues.create({ name: 'Cat Café', partsOrder: 'part_by_part' })).id;
-    await t.queues.setServing(mittens, [main, cafe]);
-    await t.queues.setServing(whiskers, [cafe]);
-
-    const built = await inputs.visitInput();
-    expect(built.queues).toEqual([
-      {
-        id: main,
-        name: 'Main',
-        priority: 1,
-        partsOrder: 'balanced_kits',
-        printerIds: [mittens],
-      },
-      {
-        id: cafe,
-        name: 'Cat Café',
-        priority: 2,
-        partsOrder: 'part_by_part',
-        printerIds: [mittens, whiskers],
-      },
-    ]);
-    const byName = Object.fromEntries(built.printers.map((printer) => [printer.name, printer]));
-    expect(byName.Mittens?.queueIds).toEqual([main, cafe]);
-    expect(byName.Whiskers?.queueIds).toEqual([cafe]);
-  });
-
-  it('follows a queue change without waiting for the stored inputs to age', async () => {
-    const before = await inputs.visitInput();
-    const cafe = before.queues.find((queue) => queue.name === 'Cat Café');
-    const whiskers = before.printers.find((printer) => printer.name === 'Whiskers');
-    if (cafe === undefined || whiskers === undefined) throw new Error('Setup is missing');
-    await t.queues.setServing(whiskers.id, []);
-    await t.hooks.queueChanged.promise({ queueId: cafe.id });
-    const after = await inputs.visitInput();
-    expect(after.printers.find((printer) => printer.name === 'Whiskers')?.queueIds).toEqual([]);
   });
 
   it('carries a flexible end into the presence (shift-end spec 2)', async () => {

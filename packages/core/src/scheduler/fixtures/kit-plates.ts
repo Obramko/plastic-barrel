@@ -61,14 +61,13 @@ export const SCRATCHING_POSTS: SchedulerOrder = {
   demand: anyColour({ base: 1 }),
 };
 
-const printer = (name: string, queueIds: string[]): SchedulerPrinter => ({
+const printer = (name: string): SchedulerPrinter => ({
   id: name.toLowerCase(),
   name,
   locationId: 'farm',
   placeId: null,
   tags: [],
   profileId: PROFILE,
-  queueIds,
   power: null,
   preheatS: 10 * MIN,
   startMeshS: 0,
@@ -99,24 +98,8 @@ export function kitPlates(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
   });
   return {
     now,
-    printers: [printer('Luna', ['wands']), printer('Tiger', ['posts'])],
+    printers: [printer('Luna'), printer('Tiger')],
     plates: [WAND_HANDLES, HANDLE_AND_BASE, CLIPS_A, POST_BASES],
-    queues: [
-      {
-        id: 'wands',
-        name: 'Wands',
-        priority: 1,
-        partsOrder: 'balanced_kits',
-        printerIds: ['luna'],
-      },
-      {
-        id: 'posts',
-        name: 'Posts',
-        priority: 2,
-        partsOrder: 'balanced_kits',
-        printerIds: ['tiger'],
-      },
-    ],
     orders: [CAT_WANDS, SCRATCHING_POSTS],
     spareSpools: [],
     powerSources: [],

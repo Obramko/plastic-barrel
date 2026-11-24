@@ -5,7 +5,6 @@ import { CatalogRuleError } from './catalog-errors.ts';
 import { OrderRepository, OrderRuleError } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { ProductRepository } from './products.ts';
-import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import {
   createTestDatabase,
@@ -19,14 +18,12 @@ import {
 let test: TestDatabase;
 let storage: TestFiles;
 let orders: OrderRepository;
-let queues: QueueRepository;
 let seeded: SeededCatalog;
 
 beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
   orders = new OrderRepository(test.db, new FakeClock(new Date('2026-11-04T10:00:00Z')));
-  queues = new QueueRepository(test.db);
   seeded = await seedCatalog(test.db, storage.files);
 });
 
@@ -57,12 +54,6 @@ async function insertOrder(target: { productId?: string; partId?: string }): Pro
 }
 
 describe('orders in the database', () => {
-  it('the migration creates the queue Main', async () => {
-    expect(await queues.list()).toMatchObject([
-      { id: expect.any(String), name: 'Main', priority: 1 },
-    ]);
-  });
-
   it('an order targets a product or a part, never both', async () => {
     await expect(
       insertOrder({ productId: seeded.products.wand, partId: seeded.parts.handle }),
@@ -150,6 +141,7 @@ describe('orders in the database', () => {
       required: 10,
       margin: 2,
       made: 0,
+      printing: 0,
       left: 12,
     });
     const changed = await orders.update(order.id, { made: { [seeded.parts.handle]: 5 } });
@@ -157,6 +149,51 @@ describe('orders in the database', () => {
     expect(changed.needs.find((need) => need.partId === seeded.parts.handle)?.left).toBe(7);
     const cleared = await orders.update(order.id, { made: { [seeded.parts.handle]: 0 } });
     expect(cleared.made).toEqual({});
+  });
+
+  it('counts the parts its rows made and print on top of the frozen count', async () => {
+    const order = await orders.create(
+      {
+        name: 'Cat wands for the pet shop',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 20 },
+        parts: [],
+      },
+      null,
+    );
+    await orders.update(order.id, { made: { [seeded.parts.handle]: 5 } });
+    const run = async (
+      state: string,
+      outcome: string | null,
+      count: number,
+      rejects = {},
+      credits = true,
+    ) => {
+      const made = await sql<{ id: string }>`insert into print_runs
+          (printer_name, source, state, outcome, yields, rejects, created_at, version_id,
+            credits_orders)
+        values ('Mittens', 'manager', ${state}, ${outcome}, '{}', ${JSON.stringify(rejects)}, now(),
+          (select id from plate_versions limit 1), ${credits})
+        returning id`.execute(test.db);
+      await sql`insert into print_run_allocations (run_id, position, order_id, part_id, count)
+        values (${made.rows[0]?.id ?? ''}, 0, ${order.id}, ${seeded.parts.handle}, ${count})`.execute(
+        test.db,
+      );
+    };
+    // Runs printed for the order before the freeze: the frozen count holds their parts already.
+    await run('ended', 'complete', 9, {}, false);
+    await run('printing', null, 3, {}, false);
+    await run('ended', 'complete', 10, { [seeded.parts.handle]: 1 });
+    await run('printing', null, 4);
+    await run('ended', 'cancelled', 10);
+    const counted = await orders.get(order.id);
+    expect(counted?.needs[0]).toMatchObject({ made: 14, printing: 4, left: 6 });
+
+    // A correction names the whole count; the runs keep theirs.
+    const corrected = await orders.update(order.id, { made: { [seeded.parts.handle]: 12 } });
+    expect(corrected.needs[0]).toMatchObject({ made: 12, left: 8 });
+    await run('ended', 'complete', 8);
+    expect((await orders.get(order.id))?.needs[0]).toMatchObject({ made: 20, left: 0 });
   });
 
   it('an order with every part made is done, and needs more again when its quantity grows', async () => {

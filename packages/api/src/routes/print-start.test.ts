@@ -178,6 +178,51 @@ describe('start routes', () => {
     });
   });
 
+  it('a start from a row records the row and credits its order', async () => {
+    const order = await farm.t.orders.create(
+      {
+        name: 'Cat wands for the shelter',
+        deadline: null,
+        target: { kind: 'part', partId: farm.handle, count: 40 },
+        parts: [],
+      },
+      null,
+    );
+    const location = (await farm.t.locations.default()).id;
+    const day = (await farm.t.queues.list({ kind: 'location', id: location })).find(
+      (queue) => queue.preset === 'day',
+    );
+    if (day === undefined) throw new Error('no Day');
+    const row = await farm.t.queues.addRow(
+      day.id,
+      { orderId: order.id, plateIds: [plate.id], targets: { [farm.handle]: 40 }, rules: {} },
+      { newAt: 1 },
+    );
+    const other = await farm.plateOf('Wand handles x6');
+
+    const { id } = await farm.addPrinter('Row cat Ginger');
+    const mismatch = await start(id, operator, { versionId: other.versionId, rowId: row.id });
+    expect(mismatch.statusCode).toBe(400);
+    expect(mismatch.json()).toMatchObject({ code: 'row_mismatch' });
+
+    const answer = await start(id, operator, { rowId: row.id });
+    expect(answer.statusCode).toBe(202);
+    const run = await farm.t.runs.get(answer.json().runId);
+    expect(run?.rowId).toBe(row.id);
+    expect(run?.allocation).toEqual([{ orderId: order.id, partId: farm.handle, count: 4 }]);
+    expect((await farm.t.queues.row(row.id)).progress[farm.handle]).toMatchObject({
+      printing: 4,
+      left: 36,
+    });
+    expect((await farm.t.orders.get(order.id))?.needs[0]).toMatchObject({ printing: 4, left: 40 });
+
+    await farm.t.orders.setPaused(order.id, true);
+    const { id: second } = await farm.addPrinter('Row cat Pumpkin');
+    const closed = await start(second, operator, { rowId: row.id });
+    expect(closed.statusCode).toBe(409);
+    expect(closed.json()).toMatchObject({ code: 'row_closed' });
+  });
+
   it('a one-off start answers 202 with a run that has no version', async () => {
     const { id, sim } = await farm.addPrinter('Socks');
     sim.files.put('calibration-cube.gcode', new Uint8Array(8));

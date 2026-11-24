@@ -34,6 +34,8 @@ export interface SelectProps {
   /** Keeps the label for assistive technology only, where a row already names the choice. */
   labelHidden?: boolean;
   labelSize?: FieldLabelSize;
+  /** Shown while nothing is chosen, such as "Choose a plate". */
+  placeholder?: string;
 }
 
 /** A labelled single choice on React Aria, with the label beside the field or above it. */
@@ -50,6 +52,7 @@ export function Select({
   description,
   labelHidden = false,
   labelSize,
+  placeholder,
 }: SelectProps) {
   const fieldLabel = (
     <FieldLabel
@@ -65,6 +68,7 @@ export function Select({
       autoFocus={autoFocus}
       isRequired={isRequired}
       selectedKey={value}
+      {...(placeholder === undefined ? {} : { placeholder })}
       onSelectionChange={(key: Key | null) => {
         if (key !== null) onChange(String(key));
       }}

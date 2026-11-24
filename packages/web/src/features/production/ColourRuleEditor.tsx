@@ -100,6 +100,11 @@ export interface ColourRuleEditorProps {
   onCopyToAll?: (() => void) | undefined;
   /** Shows what keeps the rule from being saved, after a save was tried. */
   showProblem: boolean;
+  /**
+   * Drawn inside a dialog, which is a surface already: no surface of its own, and no tolerance
+   * slider, since the tolerance belongs to an order and the farm, not to a queue row.
+   */
+  plain?: boolean;
 }
 
 /**
@@ -116,6 +121,7 @@ export function ColourRuleEditor({
   orderId,
   onCopyToAll,
   showProblem,
+  plain = false,
 }: ColourRuleEditorProps) {
   const { t } = useLingui();
   const problem = ruleProblem(rule);
@@ -139,7 +145,11 @@ export function ColourRuleEditor({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-4 rounded-surface border border-rule bg-surface p-4"
+      className={
+        plain
+          ? 'flex flex-col gap-4'
+          : 'flex flex-col gap-4 rounded-surface border border-rule bg-surface p-4'
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="m-0 font-semibold text-label">{title}</h3>
@@ -185,7 +195,7 @@ export function ColourRuleEditor({
             onChange={(hex) => onChange({ ...rule, values: hex === null ? [] : [hex] })}
             labelSize="small"
           />
-          <DistanceSlider distance={distance} />
+          {!plain && <DistanceSlider distance={distance} />}
         </div>
       )}
       {rule.mode === 'filament' && (

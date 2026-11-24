@@ -1,15 +1,19 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { callSafely, type FarmHooks, type OrderPart } from '@plastic-barrel/core';
+import { callSafely, type FarmHooks, type OrderPart, QueueRuleError } from '@plastic-barrel/core';
 import {
   type OrderRepository,
+  type OrderRowPlace,
   OrderRuleError,
   type OrderWithNeeds,
+  type QueueRepository,
   type SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
+import type { QueueOutlook } from '../queue-outlook.ts';
 import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { GroupChoiceSchema, may, QueueRowSchema } from './queues.ts';
 
 const Margin = Type.Union([
   Type.Object({
@@ -92,8 +96,31 @@ const OrderSchema = Type.Object({
       partId: Type.String({ format: 'uuid' }),
       required: Type.Integer({ description: 'The kits times the BOM quantity, or the count.' }),
       margin: Type.Integer({ description: 'The spare parts on top, over the whole order.' }),
-      made: Type.Integer({ description: 'Good parts made so far.' }),
+      made: Type.Integer({
+        description:
+          'Good parts made so far: the count frozen at the move plus what the runs printed for the order made.',
+      }),
+      printing: Type.Integer({ description: 'Parts the order’s runs print now.' }),
       left: Type.Integer({ description: 'max(0, required + margin − made).' }),
+      queues: Type.Array(
+        Type.Object({
+          queueId: Type.String({ format: 'uuid' }),
+          rowId: Type.String({ format: 'uuid' }),
+          owner: Type.Object({
+            kind: Type.Union([Type.Literal('location'), Type.Literal('printer')]),
+            id: Type.String({ format: 'uuid' }),
+          }),
+          preset: Type.Union([
+            Type.Literal('manual'),
+            Type.Literal('day'),
+            Type.Literal('night'),
+            Type.Literal('rest'),
+            Type.Null(),
+          ]),
+          name: Type.Union([Type.String(), Type.Null()]),
+        }),
+        { description: 'The queues where rows of the order make this part.' },
+      ),
     }),
     { description: 'What the order needs of each part and how much of it is made, in BOM order.' },
   ),
@@ -155,6 +182,8 @@ const MATERIALS_REQUIRED = fail(
 
 export interface OrderRouteDeps {
   orders: OrderRepository;
+  queues: QueueRepository;
+  outlook: Pick<QueueOutlook, 'preview'>;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
   onHookError: (error: unknown, tap: string) => void;
@@ -176,8 +205,8 @@ function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply
   }
 }
 
-/** An order as the API answers it. */
-function orderOut(order: OrderWithNeeds) {
+/** An order as the API answers it, with where its rows stand. */
+function orderOut(order: OrderWithNeeds, places: OrderRowPlace[] = []) {
   return {
     id: order.id,
     name: order.name,
@@ -187,7 +216,18 @@ function orderOut(order: OrderWithNeeds) {
     state: order.state,
     parts: order.parts,
     createdAt: order.createdAt.toISOString(),
-    needs: order.needs,
+    needs: order.needs.map((need) => ({
+      ...need,
+      queues: places
+        .filter((place) => place.partIds.includes(need.partId))
+        .map(({ queueId, rowId, owner, preset, name }) => ({
+          queueId,
+          rowId,
+          owner,
+          preset,
+          name,
+        })),
+    })),
     demand:
       order.state === 'active'
         ? Object.fromEntries(
@@ -207,9 +247,20 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   const tags = ['orders'];
   const manage = { permission: 'orders.manage' } as const;
 
+  async function out(order: OrderWithNeeds) {
+    return orderOut(order, (await deps.queues.orderRows([order.id])).get(order.id) ?? []);
+  }
+
   async function changed(order: OrderWithNeeds) {
     await callSafely(deps.hooks.orderChanged, { orderId: order.id }, deps.onHookError);
-    return orderOut(order);
+    return out(order);
+  }
+
+  /** Tells the queues of the order's rows, so their pages show it paused, resumed or gone. */
+  async function announceRows(queueIds: string[]) {
+    for (const queueId of new Set(queueIds)) {
+      await callSafely(deps.hooks.queueChanged, { queueId }, deps.onHookError);
+    }
   }
 
   async function guarded<T>(reply: FastifyReply, work: () => Promise<T>) {
@@ -246,7 +297,8 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const orders = await deps.orders.list(
         request.query.state === undefined ? {} : { state: request.query.state },
       );
-      return orders.map(orderOut);
+      const places = await deps.queues.orderRows(orders.map((order) => order.id));
+      return orders.map((order) => orderOut(order, places.get(order.id) ?? []));
     },
   );
 
@@ -302,7 +354,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
     async (request, reply) => {
       const order = await deps.orders.get(request.params.id);
       if (order === null) return reply.code(404).send(fail('order_not_found', 'No such order'));
-      return orderOut(order);
+      return out(order);
     },
   );
 
@@ -370,10 +422,150 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
             action === 'cancel'
               ? await deps.orders.cancel(request.params.id)
               : await deps.orders.setPaused(request.params.id, action === 'pause');
+          // A cancelled order's rows go; its running prints finish and still count (spec 9.4).
+          const queueIds =
+            action === 'cancel'
+              ? await deps.queues.removeOrderRows(order.id)
+              : ((await deps.queues.orderRows([order.id])).get(order.id) ?? []).map(
+                  (place) => place.queueId,
+                );
+          await announceRows(queueIds);
           return changed(order);
         }),
     );
   }
+
+  api.post(
+    '/api/orders/:id/queue/preview',
+    {
+      config: { permission: ['queues.rows', 'prints.start'] },
+      schema: {
+        tags,
+        description:
+          'The rough forecast of putting the order into a queue (scheduler rethink spec 9.3): the plates and printer hours the rows take, and when they would start and end behind what the queue holds. Changes nothing.',
+        params: IdParams,
+        body: Type.Object({
+          queueId: Type.String({ format: 'uuid' }),
+          rows: Type.Array(
+            Type.Object({
+              plateIds: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 20 }),
+              targets: Type.Record(
+                Type.String({ format: 'uuid' }),
+                Type.Integer({ minimum: 1, maximum: 1_000_000 }),
+                { maxProperties: 50 },
+              ),
+            }),
+            { maxItems: 20 },
+          ),
+        }),
+        response: {
+          200: Type.Object({
+            plates: Type.Integer(),
+            printS: Type.Number(),
+            startsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+            endsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+          }),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const forecast = await deps.outlook.preview(request.body.queueId, request.body.rows);
+        return {
+          ...forecast,
+          startsAt: forecast.startsAt?.toISOString() ?? null,
+          endsAt: forecast.endsAt?.toISOString() ?? null,
+        };
+      } catch (error) {
+        if (error instanceof QueueRuleError) {
+          return reply.code(404).send(fail('queue_not_found', 'No such queue'));
+        }
+        throw error;
+      }
+    },
+  );
+
+  api.post(
+    '/api/orders/:id/queue',
+    {
+      config: { permission: ['queues.rows', 'prints.start'] },
+      schema: {
+        tags,
+        description:
+          'Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order does not change the rows. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
+        params: IdParams,
+        body: Type.Object({
+          queueId: Type.String({ format: 'uuid' }),
+          group: GroupChoiceSchema,
+          rows: Type.Array(
+            Type.Object({
+              plateIds: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 20 }),
+              targets: Type.Record(
+                Type.String({ format: 'uuid' }),
+                Type.Integer({ minimum: 1, maximum: 1_000_000 }),
+                { maxProperties: 50 },
+              ),
+            }),
+            { minItems: 1, maxItems: 20 },
+          ),
+        }),
+        response: {
+          201: Type.Array(QueueRowSchema),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const order = await deps.orders.get(request.params.id);
+      if (order === null) return reply.code(404).send(fail('order_not_found', 'No such order'));
+      if (order.state !== 'active' && order.state !== 'paused') {
+        return reply.code(409).send(fail('order_not_active', `The order is ${order.state}`));
+      }
+      let queue: Awaited<ReturnType<QueueRepository['get']>>;
+      try {
+        queue = await deps.queues.get(request.body.queueId);
+      } catch (error) {
+        if (error instanceof QueueRuleError) {
+          return reply.code(404).send(fail('queue_not_found', 'No such queue'));
+        }
+        throw error;
+      }
+      if (!may(request, queue.owner, 'rows')) {
+        return reply
+          .code(403)
+          .send(fail('missing_permission', 'Missing permission for this queue'));
+      }
+      const rules = (partId: string) =>
+        order.parts.find((part) => part.partId === partId)?.rules ?? [];
+      try {
+        const rows = await deps.queues.addRows(
+          queue.id,
+          request.body.rows.map((row) => ({
+            orderId: order.id,
+            plateIds: row.plateIds,
+            targets: row.targets,
+            rules: Object.fromEntries(Object.keys(row.targets).map((id) => [id, rules(id)])),
+          })),
+          request.body.group,
+        );
+        await announceRows([queue.id]);
+        await callSafely(deps.hooks.orderChanged, { orderId: order.id }, deps.onHookError);
+        return reply.code(201).send(rows);
+      } catch (error) {
+        if (error instanceof QueueRuleError) {
+          const status = error.code === 'not_found' ? 404 : 400;
+          return reply
+            .code(status)
+            .send(fail(error.code === 'not_found' ? 'queue_not_found' : error.code, error.message));
+        }
+        throw error;
+      }
+    },
+  );
 
   api.get(
     '/api/orders/:id/settings',

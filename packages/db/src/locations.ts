@@ -93,11 +93,24 @@ export class LocationRepository {
       .selectFrom('locations')
       .select((eb) => eb.fn.max('sort').as('last'))
       .executeTakeFirst();
-    const row = await this.#db
-      .insertInto('locations')
-      .values({ name: input.name, time_zone: input.timeZone, sort: (last?.last ?? -1) + 1 })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+    const row = await this.#db.transaction().execute(async (trx) => {
+      const added = await trx
+        .insertInto('locations')
+        .values({ name: input.name, time_zone: input.timeZone, sort: (last?.last ?? -1) + 1 })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      // Manual, Day, Night and The rest, in this order (scheduler rethink spec 4.4).
+      await trx
+        .insertInto('queues')
+        .values([
+          { location_id: added.id, preset: 'manual', position: 0 },
+          { location_id: added.id, preset: 'day', position: 1, ends: 'here' },
+          { location_id: added.id, preset: 'night', position: 2, ends: 'away', spool_lasts: true },
+          { location_id: added.id, preset: 'rest', position: 3 },
+        ])
+        .execute();
+      return added;
+    });
     return toLocation(row);
   }
 

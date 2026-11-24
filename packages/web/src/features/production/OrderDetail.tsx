@@ -1,4 +1,4 @@
-import { Edit, Pause, Play } from '@carbon/icons-react';
+import { Add, Edit, Pause, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,9 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { OrderRuns } from '../printing/RunHistory.tsx';
+import { useQueueCatalog } from '../queues/catalog.ts';
+import { PutIntoQueueDialog } from '../queues/PutIntoQueueDialog.tsx';
+import { useQueueName } from '../queues/queueText.ts';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { MadeDialog } from './MadeDialog.tsx';
 import { madeQuantity, orderQuantity } from './OrdersView.tsx';
@@ -58,6 +61,9 @@ function OrderView({ order }: { order: Order }) {
   const named = useQuery(namedColoursQuery(api));
   const [correcting, setCorrecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [putting, setPutting] = useState(false);
+  const mayQueue = me != null && (can(me, 'queues.rows') || can(me, 'prints.start'));
+  const catalog = useQueueCatalog();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,33 +121,43 @@ function OrderView({ order }: { order: Order }) {
           </span>
         }
         actions={
-          manage &&
-          live && (
+          live &&
+          (manage || mayQueue) && (
             <>
-              <Button
-                isPending={pending}
-                onPress={() =>
-                  void act(order.state === 'paused' ? 'resume' : 'pause').then(setError)
-                }
-              >
-                {order.state === 'paused' ? (
-                  <Play size={16} aria-hidden="true" />
-                ) : (
-                  <Pause size={16} aria-hidden="true" />
-                )}
-                {order.state === 'paused' ? <Trans>Resume</Trans> : <Trans>Pause</Trans>}
-              </Button>
-              <Link
-                to="/orders/$orderId/edit"
-                params={{ orderId: order.id }}
-                className={`${buttonClass('plain')} no-underline`}
-              >
-                <Edit size={16} aria-hidden="true" />
-                <Trans>Edit</Trans>
-              </Link>
-              <Button variant="danger" onPress={() => setCancelling(true)}>
-                <Trans>Cancel order</Trans>
-              </Button>
+              {mayQueue && (
+                <Button variant="brass" onPress={() => setPutting(true)}>
+                  <Add size={16} aria-hidden="true" />
+                  <Trans>Put into queue</Trans>
+                </Button>
+              )}
+              {manage && (
+                <>
+                  <Button
+                    isPending={pending}
+                    onPress={() =>
+                      void act(order.state === 'paused' ? 'resume' : 'pause').then(setError)
+                    }
+                  >
+                    {order.state === 'paused' ? (
+                      <Play size={16} aria-hidden="true" />
+                    ) : (
+                      <Pause size={16} aria-hidden="true" />
+                    )}
+                    {order.state === 'paused' ? <Trans>Resume</Trans> : <Trans>Pause</Trans>}
+                  </Button>
+                  <Link
+                    to="/orders/$orderId/edit"
+                    params={{ orderId: order.id }}
+                    className={`${buttonClass('plain')} no-underline`}
+                  >
+                    <Edit size={16} aria-hidden="true" />
+                    <Trans>Edit</Trans>
+                  </Link>
+                  <Button variant="danger" onPress={() => setCancelling(true)}>
+                    <Trans>Cancel order</Trans>
+                  </Button>
+                </>
+              )}
             </>
           )
         }
@@ -178,23 +194,46 @@ function OrderView({ order }: { order: Order }) {
                 <th className={`${TH} text-right`}>
                   <Trans>Made</Trans>
                 </th>
+                <th className={`${TH} hidden text-right desk:table-cell`}>
+                  <Trans>Printing</Trans>
+                </th>
                 <th className={`${TH} text-right`}>
                   <Trans>Left</Trans>
+                </th>
+                <th className={`${TH} hidden desk:table-cell`}>
+                  <Trans>Queue</Trans>
                 </th>
               </tr>
             </thead>
             <tbody>
               {order.needs.map((need) => (
                 <tr key={need.partId} className={ROW}>
-                  <td className="px-3 py-2 font-medium">{partName(need.partId)}</td>
+                  <td className="px-3 py-2">
+                    <span className="font-medium">{partName(need.partId)}</span>
+                    {/* On a phone the printing count and the queues go under the part's name. */}
+                    <span className="flex flex-col desk:hidden">
+                      {need.printing > 0 && (
+                        <span className="text-meta text-busy">{t`${need.printing} printing`}</span>
+                      )}
+                      <QueueLinks places={need.queues} />
+                    </span>
+                  </td>
                   <td className="mono whitespace-nowrap px-3 py-2 text-right">
                     {need.margin === 0 ? need.required : `${need.required} + ${need.margin}`}
                   </td>
                   <td className="mono px-3 py-2 text-right">{need.made}</td>
                   <td
+                    className={`mono hidden px-3 py-2 text-right desk:table-cell ${need.printing > 0 ? 'text-busy' : 'text-muted'}`}
+                  >
+                    {need.printing}
+                  </td>
+                  <td
                     className={`mono px-3 py-2 text-right font-semibold ${need.left === 0 ? 'text-done' : 'text-brass-hi'}`}
                   >
                     {need.left}
+                  </td>
+                  <td className="hidden px-3 py-2 desk:table-cell">
+                    <QueueLinks places={need.queues} />
                   </td>
                 </tr>
               ))}
@@ -226,6 +265,9 @@ function OrderView({ order }: { order: Order }) {
         isOpen={correcting}
         onClose={() => setCorrecting(false)}
       />
+      {putting && (
+        <PutIntoQueueDialog order={order} catalog={catalog} onClose={() => setPutting(false)} />
+      )}
       <ConfirmDialog
         title={t`Cancel this order?`}
         isOpen={cancelling}
@@ -267,4 +309,30 @@ function OrderView({ order }: { order: Order }) {
     const materials = rule.materials === null ? '' : ` (${rule.materials.join(', ')})`;
     return `${title}: ${values}${materials}`;
   }
+}
+
+/** The queues where the order's rows make a part, each a link to the queue's page. */
+function QueueLinks({ places }: { places: Order['needs'][number]['queues'] }) {
+  const name = useQueueName();
+  const { t } = useLingui();
+  if (places.length === 0) return <span className="text-muted">{t`not in a queue`}</span>;
+  return (
+    <span className="flex flex-col">
+      {places.map((place) => (
+        <Link
+          key={place.rowId}
+          {...(place.owner.kind === 'printer'
+            ? {
+                to: '/printers/$printerId',
+                params: { printerId: place.owner.id },
+                search: { tab: 'queues' as const },
+              }
+            : { to: '/queues' })}
+          className="inline-flex min-h-11 min-w-11 items-center text-brass-hi"
+        >
+          {name(place)}
+        </Link>
+      ))}
+    </span>
+  );
 }

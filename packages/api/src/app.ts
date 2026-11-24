@@ -16,11 +16,11 @@ import {
   localToInstant,
   nozzleHeat,
   PRINTER_SETTING_KEYS,
-  queuedVersions,
   readyEntriesOf,
   type Scheduler,
   type ShiftResolver,
   timerScheduler,
+  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import {
@@ -108,7 +108,7 @@ import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
-import { announcePresence } from './presence.ts';
+import { announcePresence, presenceAndBreaksAt } from './presence.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
@@ -120,6 +120,7 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
 import { holdAudience, notificationAudiences, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
@@ -203,6 +204,7 @@ import { visitRoutes } from './routes/visit.ts';
 import { planInForce, visitMessageRoutes } from './routes/visit-messages.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunOutcomes } from './run-outcomes.ts';
+import { followRunProgress } from './run-progress.ts';
 import { RunTracker } from './run-tracker.ts';
 import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
@@ -829,6 +831,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
   });
   const presenceInputs = schedulerInputs.presence;
+  const queueOutlook = new QueueOutlook({
+    ...deps,
+    settings,
+    spoolman,
+    presence: async (locationId, from, to) => {
+      const location = deps.farm.locations().find((candidate) => candidate.id === locationId);
+      if (location === undefined) return [];
+      const { stretches } = await presenceAndBreaksAt({ ...deps, settings }, location, from, to);
+      return windowsOf(
+        stretches.map((stretch) => ({
+          locationId,
+          userId: stretch.userId,
+          from: stretch.from,
+          to: stretch.to,
+        })),
+      );
+    },
+  });
   app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
@@ -843,8 +863,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const printerStorage = new PrinterStorage({
     ...deps,
-    queuedVersions: async (printerIds) =>
-      queuedVersions((await schedulerInputs.snapshot()).input, printerIds),
+    queuedVersions: (printerIds) => queueOutlook.protectedVersions(printerIds),
     onError: (error, printerId) =>
       app.log.warn({ err: error, printerId }, 'Keeping space free on a printer failed'),
   });
@@ -1041,12 +1060,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   queueRoutes(app, {
     queues: deps.queues,
-    printers: deps.printers,
+    outlook: queueOutlook,
     hooks: deps.hooks,
     onHookError,
   });
   orderRoutes(app, {
     orders: deps.orders,
+    queues: deps.queues,
+    outlook: queueOutlook,
     settingsRepository: deps.settings,
     hooks: deps.hooks,
     onHookError,
@@ -1319,6 +1340,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });
+  followRunProgress({ ...deps, onHookError });
   await distributions.start();
   distributionRoutes(app, { service: distributions });
   deps.onDistributions?.(distributions, printerFileService);

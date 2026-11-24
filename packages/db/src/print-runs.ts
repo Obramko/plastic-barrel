@@ -38,6 +38,13 @@ export interface NewRun {
   overrides: RunOverrides;
   /** When the print began; the run is created at this time. */
   at: Date;
+  /** The queue row the run starts from; null or left out for none (scheduler rethink spec 8.4). */
+  rowId?: string | null;
+  /**
+   * Whether the parts on its lines add to their orders' progress (spec 8.5, 9.2): true for a start
+   * from a queue row; false or left out otherwise.
+   */
+  creditsOrders?: boolean;
   /** Moonraker's id of the job, when it is known. */
   jobId?: string;
   /**
@@ -83,6 +90,42 @@ export class PrintRunRepository {
     this.#db = db;
   }
 
+  /**
+   * Seconds the printers spent printing in the runs that began since `since` (scheduler rethink
+   * spec 14.1a): their printed time, or the time since they began for a run still printing.
+   */
+  async printedSeconds(printerIds: string[], since: Date, now: Date): Promise<number> {
+    if (printerIds.length === 0) return 0;
+    const found = await sql<{ seconds: number | null }>`
+      select sum(case
+        when state = 'ended' then coalesce(printed_s, 0)
+        else greatest(0, extract(epoch from (${now}::timestamptz - created_at)))
+      end)::float8 as seconds
+      from print_runs
+      where printer_id = any(${printerIds}) and created_at >= ${since}
+        and version_id is not null`.execute(this.#db);
+    return found.rows[0]?.seconds ?? 0;
+  }
+
+  /**
+   * What a run credits (scheduler rethink spec 8.5): its row and the orders on its lines when it
+   * credits orders; null for no such run.
+   */
+  async credits(runId: string): Promise<{ rowId: string | null; orderIds: string[] } | null> {
+    const found = await sql<{
+      row_id: string | null;
+      credits_orders: boolean;
+      order_ids: string[];
+    }>`
+      select row_id, credits_orders,
+        coalesce((select array_agg(distinct order_id) from print_run_allocations
+          where run_id = print_runs.id and order_id is not null), '{}') as order_ids
+      from print_runs where id = ${runId}`.execute(this.#db);
+    const row = found.rows[0];
+    if (row === undefined) return null;
+    return { rowId: row.row_id, orderIds: row.credits_orders ? row.order_ids : [] };
+  }
+
   /** Stores a run with its lines; rejects with `OpenRunError` while the printer has an open run. */
   async create(input: NewRun): Promise<PrintRun> {
     const id = await this.#db
@@ -107,6 +150,8 @@ export class PrintRunRepository {
               ...(input.ended === undefined ? {} : { ended: input.ended.at.toISOString() }),
             }),
             created_at: input.at,
+            row_id: input.rowId ?? null,
+            credits_orders: input.creditsOrders ?? false,
             ...(input.jobId === undefined ? {} : { job_id: input.jobId }),
             ...(input.ended === undefined
               ? {}
@@ -891,6 +936,7 @@ export class PrintRunRepository {
       printerName: row.printer_name,
       versionId: row.version_id,
       ...(row.upload_id === null ? {} : { uploadId: row.upload_id }),
+      ...(row.row_id === null ? {} : { rowId: row.row_id }),
       source: row.source as RunSource,
       startedBy: row.started_by,
       path: row.path,

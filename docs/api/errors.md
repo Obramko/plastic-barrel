@@ -201,9 +201,17 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `service_yields` | 400 | A version of a service plate yields a part, or a confirmation that makes a service plate names a part, a colour map or a product; a service plate yields none. |
 | `foreign_profile` | 400 | A slot of a plate version uses a filament profile of another printer profile than the plate's. |
 | `queue_not_found` | 404 | No queue with that id. |
-| `last_queue` | 409 | The last queue cannot be removed. |
-| `order_mismatch` | 400 | A new order of the queues must list every queue exactly once. |
-| `unknown_queue` | 400 | A request names a queue that does not exist, such as a queue a printer is to serve. |
+| `last_queue` | 409 | No longer sent: the M2c queues are gone (scheduler rethink stage 4). |
+| `order_mismatch` | 400 | A new order of the queues must list every queue of the location or printer but Manual exactly once. |
+| `unknown_queue` | 400 | A request names a queue that does not exist. |
+| `manual_fixed` | 409 | The Manual queue cannot be renamed, given conditions, moved or deleted. |
+| `no_name` | 400 | A queue a person adds needs a name. |
+| `no_variant` | 400 | A row needs at least one plate. |
+| `no_target` | 400 | A row needs a target of more than 0 for each part its plates make. |
+| `mixed_parts` | 400 | The plates of a row must make the same parts, and the target must name exactly those. |
+| `row_not_found` | 404 | No queue row with that id. |
+| `row_mismatch` | 400 | A start names a row whose plates do not include the plate started. |
+| `row_closed` | 409 | A start names a row of a paused or cancelled order, or a row that needs nothing more. |
 | `unknown_printer` | 400 | A request names a printer that does not exist, such as one a queue is to be served by. An archived printer may be listed; it keeps its place. |
 | `order_not_found` | 404 | No order with that id. |
 | `version_not_found` | 404 | No plate version with that id. |

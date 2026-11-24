@@ -86,7 +86,6 @@ const printer = (name: string, size: 'large' | 'small'): SchedulerPrinter => ({
   placeId: null,
   tags: [size],
   profileId: PROFILE,
-  queueIds: ['wands', 'toys'],
   power: { sourceId: 'inverter', cost: 1 },
   preheatS: 10 * MIN,
   startMeshS: 0,
@@ -124,22 +123,6 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
     now,
     printers,
     plates: [HANDLES, MICE, POST],
-    queues: [
-      {
-        id: 'wands',
-        name: 'Wands',
-        priority: 1,
-        partsOrder: 'balanced_kits',
-        printerIds: printers.map((p) => p.id),
-      },
-      {
-        id: 'toys',
-        name: 'Toys',
-        priority: 2,
-        partsOrder: 'balanced_kits',
-        printerIds: printers.map((p) => p.id),
-      },
-    ],
     orders: [
       order('wands', 'Cat wands', 'handle', 32),
       order('mice', 'Laser mice', 'mouse-shell', 48),

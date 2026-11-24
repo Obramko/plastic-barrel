@@ -55,7 +55,17 @@ describe('order routes', () => {
     orderId = created.json().id;
     expect(created.json()).toMatchObject({
       state: 'active',
-      needs: [{ partId: seeded.parts.handle, required: 6, margin: 0, made: 0, left: 6 }],
+      needs: [
+        {
+          partId: seeded.parts.handle,
+          required: 6,
+          margin: 0,
+          made: 0,
+          printing: 0,
+          left: 6,
+          queues: [],
+        },
+      ],
       demand: { [seeded.parts.handle]: 6 },
     });
     expect(heard.filter((h) => h.type === 'order')).toEqual([{ type: 'order', id: orderId }]);
@@ -169,5 +179,72 @@ describe('order routes', () => {
     );
     const again = await send('POST', `/api/orders/${orderId}/cancel`, admin);
     expect(again.statusCode).toBe(409);
+  });
+
+  it('puts an order into Day as one group of rows with its colour rules, and cancel removes them', async () => {
+    const wands = await send('POST', '/api/orders', admin, {
+      name: 'Cat wands for the pet shop',
+      deadline: null,
+      target: { kind: 'product', productId: seeded.products.wand, kits: 10 },
+      parts: [
+        {
+          partId: seeded.parts.handle,
+          margin: null,
+          rules: [
+            {
+              roleId: seeded.roles.handle,
+              materials: ['PLA'],
+              mode: 'named',
+              values: [seeded.colours.pink],
+              mixing: false,
+            },
+          ],
+        },
+      ],
+    });
+    const wandsId = wands.json().id as string;
+    const location = (await t.locations.default()).id;
+    const day = (await t.queues.list({ kind: 'location', id: location })).find(
+      (queue) => queue.preset === 'day',
+    );
+    if (day === undefined) throw new Error('no Day');
+    const preview = await send('POST', `/api/orders/${wandsId}/queue/preview`, operator, {
+      queueId: day.id,
+      rows: [{ plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: 10 } }],
+    });
+    // 10 handles on plates of 4: 3 plates of 2 hours.
+    expect(preview.json()).toMatchObject({ plates: 3, printS: 6 * 3600 });
+    const put = await send('POST', `/api/orders/${wandsId}/queue`, operator, {
+      queueId: day.id,
+      group: { newAt: 1 },
+      rows: [
+        { plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: 10 } },
+        {
+          plateIds: [seeded.plates.clips],
+          targets: { [seeded.parts.clipA]: 10, [seeded.parts.clipB]: 10 },
+        },
+      ],
+    });
+    expect(put.statusCode).toBe(201);
+    const rows = put.json() as Array<{ group: number; orderId: string; rules: object }>;
+    expect(rows.map((row) => row.group)).toEqual([1, 1]);
+    expect(rows[0]).toMatchObject({
+      orderId: wandsId,
+      rules: { [seeded.parts.handle]: [{ mode: 'named', values: [seeded.colours.pink] }] },
+    });
+    const read = (await send('GET', `/api/orders/${wandsId}`, operator)).json();
+    const handle = read.needs.find(
+      (need: { partId: string }) => need.partId === seeded.parts.handle,
+    );
+    expect(handle.queues).toEqual([
+      expect.objectContaining({
+        queueId: day.id,
+        preset: 'day',
+        owner: { kind: 'location', id: location },
+      }),
+    ]);
+
+    expect((await send('POST', `/api/orders/${wandsId}/cancel`, admin)).statusCode).toBe(200);
+    expect((await t.queues.get(day.id)).rows).toEqual([]);
   });
 });

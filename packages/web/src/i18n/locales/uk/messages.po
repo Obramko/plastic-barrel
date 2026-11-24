@@ -39,25 +39,10 @@ msgstr "«Можливо до» має бути пізніше за кінець
 msgid "“Spool replaced”"
 msgstr "«Котушку замінено»"
 
-#. placeholder {0}: left.length
-#: src/features/queues/QueueDialog.tsx
-msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
-msgstr "{0, plural, =1 {Після цього {leftNames} не обслуговуватиме жодної черги й друкуватиме лише тоді, коли його запустять вручну.} one {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} few {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} many {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} other {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.}}"
-
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
 msgstr "{0, plural, one {{printer}: {value}, # котушка} few {{printer}: {value}, # котушки} many {{printer}: {value}, # котушок} other {{printer}: {value}, # котушки}}"
-
-#. placeholder {0}: stopping.length
-#: src/features/queues/QueueDialog.tsx
-msgid "{0, plural, one {{stoppingNames} stops serving it.} other {{stoppingNames} stop serving it.}}"
-msgstr "{0, plural, =1 {{stoppingNames} перестане її обслуговувати.} one {{stoppingNames} перестануть її обслуговувати.} few {{stoppingNames} перестануть її обслуговувати.} many {{stoppingNames} перестануть її обслуговувати.} other {{stoppingNames} перестануть її обслуговувати.}}"
-
-#. placeholder {0}: unserved.length
-#: src/features/queues/QueuesView.tsx
-msgid "{0, plural, one {{unservedNames} serves no queue: the scheduler gives it no work, and it prints only when someone starts it.} other {{unservedNames} serve no queue: the scheduler gives them no work, and they print only when someone starts them.}}"
-msgstr "{0, plural, =1 {{unservedNames} не обслуговує жодної черги: планувальник не дає йому роботи, він друкує лише тоді, коли його запускають вручну.} one {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} few {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} many {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} other {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.}}"
 
 #. placeholder {0}: eventStreams.clients
 #: src/features/settings/system/HealthSection.tsx
@@ -116,16 +101,12 @@ msgstr "{0, plural, one {# відкинута} few {# відкинуті} many {
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# відкрите} few {# відкриті} many {# відкритих} other {# відкритого}}"
 
+#. placeholder {0}: end.plates
 #. placeholder {0}: hits.length
 #: src/features/printing/PlatePicker.tsx
+#: src/features/queues/queueText.ts
 msgid "{0, plural, one {# plate} other {# plates}}"
 msgstr "{0, plural, one {# плита} few {# плити} many {# плит} other {# плити}}"
-
-#. placeholder {0}: printerList.length
-#. placeholder {0}: queue.printerIds.length
-#: src/features/queues/QueuesView.tsx
-msgid "{0, plural, one {# printer} other {# printers}}"
-msgstr "{0, plural, one {# принтер} few {# принтери} many {# принтерів} other {# принтера}}"
 
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
@@ -144,15 +125,15 @@ msgstr "{0, plural, one {# чекає зараз} few {# чекають зара
 msgid "{0, plural, one {# with an access token} other {# with access tokens}}"
 msgstr "{0, plural, one {# з токеном доступу} few {# з токенами доступу} many {# з токенами доступу} other {# з токенами доступу}}"
 
-#. placeholder {0}: names.length
-#: src/features/queues/QueueDialog.tsx
-msgid "{0, plural, one {also in {list}} other {also in {list}}}"
-msgstr "{0, plural, one {також у черзі {list}} few {також у чергах {list}} many {також у чергах {list}} other {також у чергах {list}}}"
-
 #. placeholder {0}: rows.length - SHOWN
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {І ще # філамент.} few {І ще # філаменти.} many {І ще # філаментів.} other {І ще # філаменту.}}"
+
+#. placeholder {0}: end.nights
+#: src/features/queues/queueText.ts
+msgid "{0, plural, one {in # night} other {in # nights}}"
+msgstr "{0, plural, one {за # ніч} few {за # ночі} many {за # ночей} other {за # ночі}}"
 
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
@@ -232,6 +213,19 @@ msgstr "{0} за останню хвилину"
 msgid "{0} is not linked to {1}"
 msgstr "{0} не привʼязано до {1}"
 
+#. placeholder {0}: part.left
+#. placeholder {1}: part.target
+#: src/features/queues/NextRowPanel.tsx
+#: src/features/queues/RowCredit.tsx
+msgid "{0} left of {1}"
+msgstr "ще {0} з {1}"
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: printer.location.name
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "{0} looks at its own queues and at those of {1}, in the order below."
+msgstr "{0} дивиться у свої черги й у черги локації «{1}» у порядку, як нижче."
+
 #. placeholder {0}: i18n.number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "{0} mm"
@@ -276,6 +270,11 @@ msgstr "зайнято {0} з {1}, вільно {2}"
 msgid "{0} of {1}; the oldest go first, and a restart empties the log."
 msgstr "{0} з {1}; найстаріші записи йдуть першими, а перезапуск очищує журнал."
 
+#. placeholder {0}: duration(end.printS)
+#: src/features/queues/queueText.ts
+msgid "{0} of printing"
+msgstr "{0} друку"
+
 #. placeholder {0}: bytes(uploadSessions.bytes)
 #: src/features/settings/system/HealthSection.tsx
 msgid "{0} on disk"
@@ -287,14 +286,58 @@ msgstr "{0} на диску"
 msgid "{0} open, {1} raised in the last hour"
 msgstr "{0} відкритих, {1} за останню годину"
 
+#. placeholder {0}: data.plates
+#. placeholder {1}: duration(data.printS)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "{0} plates, {1} of printing"
+msgstr "Плит: {0}, {1} друку"
+
+#. placeholder {0}: need.printing
+#: src/features/production/OrderDetail.tsx
+msgid "{0} printing"
+msgstr "друкується {0}"
+
+#. placeholder {0}: list.length
+#. placeholder {1}: list.map(name).join(', ')
+#: src/features/queues/QueuesView.tsx
+msgid "{0} queues: {1}"
+msgstr "Черг: {0}: {1}"
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: where(queue)
+#: src/features/queues/NextRowPanel.tsx
+msgid "{0} takes it from {1}: the first row that fits."
+msgstr "{0} бере її з черги «{1}»: це перший рядок, що підходить."
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: where(queue)
+#. placeholder {2}: passed.join('. ')
+#: src/features/queues/NextRowPanel.tsx
+msgid "{0} takes it from {1}. {2}."
+msgstr "{0} бере її з черги «{1}». {2}."
+
+#. placeholder {0}: printer.name
+#: src/features/queues/NextRowPanel.tsx
+msgid "{0} takes it once it is free."
+msgstr "{0} візьме її, щойно звільниться."
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: printer.location.name
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "{0} takes nothing from the queues of {1}."
+msgstr "{0} нічого не бере з черг локації «{1}»."
+
 #. placeholder {0}: texts.visitLightsHelp
 #: src/features/settings/MySettings.tsx
 msgid "{0} Your choice counts while you are the one on the way. {source}"
 msgstr "{0} Ваш вибір діє, поки в дорозі саме ви. {source}"
 
+#. placeholder {0}: queueName(destination.queue)
 #. placeholder {0}: stretch.manual.material
+#. placeholder {1}: destination.queue.owner.kind === 'printer' ? printer.name : printer.location.name
 #. placeholder {1}: stretch.manual.colour
 #: src/features/printer/SpoolHistory.tsx
+#: src/features/queues/PlateActions.tsx
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
@@ -330,6 +373,12 @@ msgstr "{0}, по ядрах {1}"
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: printer.name
+#: src/features/queues/PlateActions.tsx
+msgid "{0}’s Manual queue, first: it prints when {1} is free."
+msgstr "Ручна черга принтера {0}, першою: друкується, щойно {1} звільниться."
 
 #: src/features/production/PartsView.tsx
 msgid "{active, plural, one {# part} other {# parts}}"
@@ -512,7 +561,6 @@ msgid "{count, plural, one {# printer: {names}} other {# printers: {names}}}"
 msgstr "{count, plural, one {# принтер: {names}} few {# принтери: {names}} many {# принтерів: {names}} other {# принтера: {names}}}"
 
 #: src/features/farm/Places.tsx
-#: src/features/queues/QueueServing.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# printer} other {# printers}}"
 msgstr "{count, plural, one {# принтер} few {# принтери} many {# принтерів} other {# принтера}}"
@@ -662,6 +710,10 @@ msgstr "{dayName}, проміжок {number}, до"
 #: src/features/condition/ConditionPage.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+
+#: src/features/queues/queueText.ts
+msgid "{days, plural, one {in # day} other {in # days}}"
+msgstr "{days, plural, one {за # день} few {за # дні} many {за # днів} other {за # дня}}"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
@@ -884,6 +936,10 @@ msgstr "{locationName}: місця без власного джерела"
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{log, plural, one {# log entry} other {# log entries}}"
 msgstr "{log, plural, one {# запис журналу} few {# записи журналу} many {# записів журналу} other {# запису журналу}}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{made} made, {printing} printing of {target}"
+msgstr "Зроблено {made}, друкується {printing} з {target}"
 
 #: src/features/production/OrdersView.tsx
 msgid "{made} of {total}"
@@ -1412,10 +1468,6 @@ msgstr "{printerName} каже: сопло {nozzle} мм."
 msgid "{printerName} starts by itself when power is free."
 msgstr "Друк запуститься сам, коли буде живлення."
 
-#: src/features/queues/QueueServing.tsx
-msgid "{printerName} takes work from the ticked queues, the top one first. In no queue, it prints only when someone starts it."
-msgstr "{printerName} бере роботу з позначених черг, спершу з верхньої. Без жодної черги він друкує лише тоді, коли його запускають вручну."
-
 #: src/features/printing/StartOverrides.tsx
 msgid "{printerName} waits and starts by itself. You can cancel while it waits."
 msgstr "Друк чекає й запуститься сам. Поки чекає, його можна скасувати."
@@ -1454,14 +1506,6 @@ msgstr "{profiles, plural, one {# профіль} few {# профілі} many {#
 msgid "{put} · {0}"
 msgstr "{put} · {0}"
 
-#: src/features/queues/QueuesView.tsx
-msgid "{queueCount, plural, one {# queue} other {# queues}}"
-msgstr "{queueCount, plural, one {# черга} few {# черги} many {# черг} other {# черги}}"
-
-#: src/features/queues/QueuesView.tsx
-msgid "{queuesText}, {printersText}"
-msgstr "{queuesText}, {printersText}"
-
 #: src/ui/Table.tsx
 msgid "{range} of {total}"
 msgstr "{range} з {total}"
@@ -1497,6 +1541,10 @@ msgstr "ще {rest}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "спробує ще раз: {retrying}"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "{rows, plural, one {# row} other {# rows}}"
+msgstr "{rows, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}"
 
 #: src/features/printing/BindRun.tsx
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
@@ -1794,6 +1842,18 @@ msgstr "ще {hidden}"
 msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
 msgstr "<0>{0} друкує з котушки №{1}.</0> Її не можна зняти, доки друк не закінчиться. Оберіть іншу котушку."
 
+#: src/features/queues/RowLine.tsx
+msgid "<0>{left}</0> left <1>of <2>{target}</2></1>"
+msgstr "ще <0>{left}</0> <1>з <2>{target}</2></1>"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{made}</0> made"
+msgstr "<0>{made}</0> зроблено"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{printing}</0> printing"
+msgstr "<0>{printing}</0> друкується"
+
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
 #. placeholder {2}: printer.name
@@ -1802,6 +1862,19 @@ msgstr "<0>{0} друкує з котушки №{1}.</0> Її не можна �
 #: src/features/spools/SpoolPicker.tsx
 msgid "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
 msgstr "<0>Котушка №{0} зараз на {1}.</0> Щоб поставити її на {2}, її треба зняти з {3}, який лишиться без відомого філаменту. {4} простоює."
+
+#. placeholder {0}: entry.parts
+#. placeholder {1}: duration(entry.printS)
+#: src/features/queues/RowDialog.tsx
+msgid "= {0}, {1}"
+msgstr "= {0}, {1}"
+
+#. placeholder {0}: entry.parts
+#. placeholder {1}: entry.parts - left
+#. placeholder {2}: duration(entry.printS)
+#: src/features/queues/RowDialog.tsx
+msgid "= {0}, {1} spare, {2}"
+msgstr "= {0}, {1} зайвих, {2}"
 
 #: src/features/printing/StartDialog.tsx
 msgid "≈ {left} g left"
@@ -2180,10 +2253,6 @@ msgstr "Нова плита"
 msgid "a new print started"
 msgstr "почався новий друк"
 
-#: src/features/farm/AddPrinterDialog.tsx
-msgid "A new printer joins the top queue. Untick it to keep the printer out of the scheduler’s work."
-msgstr "Новий принтер долучається до верхньої черги. Зніміть позначку, щоб планувальник не давав йому роботи."
-
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "Нова роль потребує назви й машинного імені з малих латинських літер, цифр і підкреслень."
@@ -2292,6 +2361,18 @@ msgstr "Плита підходить лише принтерам цього п�
 msgid "A plate got a new version"
 msgstr "Плита отримала нову версію"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "A plate passes when it ends after today’s presence, at night or on a day off."
+msgstr "Плита проходить, коли закінчиться після сьогоднішньої присутності: уночі чи у вихідний."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "A plate passes when it ends before today’s presence ends, so someone clears it."
+msgstr "Плита проходить, коли закінчиться до кінця сьогоднішньої присутності, тож хтось її зніме."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "A plate passes when no spool runs out while nobody is there. A spool of unknown weight passes."
+msgstr "Плита проходить, коли жодна котушка не закінчиться, поки нікого немає. Котушка невідомої ваги проходить."
+
 #: src/features/production/FilamentsView.tsx
 msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
 msgstr "Плита з цим профілем стартує лише після підтвердження котушки людиною. Привʼяжіть філаменти, щоб планувальник вирішував сам."
@@ -2394,6 +2475,10 @@ msgstr "Один із принтерів друкує цей файл. Спро�
 msgid "A printer less"
 msgstr "На один принтер менше"
 
+#: src/features/queues/QueuesView.tsx
+msgid "A printer looks at its own Manual queue first, then at this location’s."
+msgstr "Принтер спершу дивиться у свою Ручну чергу, потім у чергу цієї локації."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "a printer model"
@@ -2454,6 +2539,8 @@ msgstr "Червона крапка і слово «Біда» в заголов
 msgid "A removed part"
 msgstr "Вилучена деталь"
 
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
 #: src/features/scheduler/decisionText.tsx
 msgid "A removed plate"
 msgstr "Вилучена плита"
@@ -2742,6 +2829,10 @@ msgstr "Додати Spoolman"
 msgid "Add a tag"
 msgstr "Додати тег"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Add a variant"
+msgstr "Додати варіант"
+
 #: src/features/access/permissions.ts
 msgid "add and edit lights and their addresses"
 msgstr "додавання й зміна світла та його адрес"
@@ -2806,6 +2897,11 @@ msgstr "Додати місце"
 msgid "Add power source"
 msgstr "Додати джерело живлення"
 
+#: src/features/queues/QueueSection.tsx
+#: src/features/queues/RowDialog.tsx
+msgid "Add print"
+msgstr "Додати друк"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/FarmEdit.tsx
 msgid "Add printer"
@@ -2824,10 +2920,6 @@ msgstr "Додати профіль"
 msgid "Add project"
 msgstr "Додати проєкт"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Add queue"
-msgstr "Додати чергу"
-
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/RolesPanel.tsx
 msgid "Add role"
@@ -2844,6 +2936,10 @@ msgstr "Додати кіоск"
 #: src/features/production/ProductDetail.tsx
 msgid "Add the parts one kit is made of: one the farm already has, or a new one."
 msgstr "Додайте деталі, з яких складається один комплект: ті, що вже є на фермі, або нові."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Add the queue"
+msgstr "Додати чергу"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
@@ -3001,6 +3097,10 @@ msgstr "Усі збережені файли вже відповідають н�
 #: src/features/settings/RepackPanel.tsx
 msgid "All stored files match these settings."
 msgstr "Усі збережені файли відповідають цим налаштуванням."
+
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "All the order’s rows go into this group, with equal priority."
+msgstr "Усі рядки замовлення підуть у цю групу, з рівним пріоритетом."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
@@ -3176,17 +3276,26 @@ msgstr "його замінив інший друк"
 msgid "Another printer on the farm is called {refused}. Choose a new name."
 msgstr "На фермі вже є принтер із назвою {refused}. Оберіть нову назву."
 
+#: src/features/queues/NextRowPanel.tsx
+msgid "Another row"
+msgstr "Інший рядок"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Another stretch"
 msgstr "Ще один проміжок"
 
 #: src/features/production/OrderDetail.tsx
+#: src/features/queues/RowLine.tsx
 msgid "any"
 msgstr "будь-який"
 
 #: src/ui/ColourChooser.tsx
 msgid "Any colour"
 msgstr "Будь-який колір"
+
+#: src/features/queues/RowLine.tsx
+msgid "any colour of the plate’s material"
+msgstr "будь-який колір матеріалу плити"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any filament"
@@ -3195,6 +3304,10 @@ msgstr "Будь-який філамент"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any material"
 msgstr "Будь-який матеріал"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Any time"
+msgstr "Будь-коли"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
@@ -3501,11 +3614,6 @@ msgstr "Резервна копія"
 #: src/features/settings/Personalisation.tsx
 msgid "Badge on the tab icon"
 msgstr "Індикатор на іконці вкладки"
-
-#: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueueServing.tsx
-msgid "Balanced kits"
-msgstr "Збалансовані комплекти"
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "Base, leave it"
@@ -3876,7 +3984,10 @@ msgstr "Можна йти"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -3990,7 +4101,8 @@ msgstr "Центральний"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
 #: src/features/calendar/PeopleView.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
 msgid "Change"
 msgstr "Змінити"
 
@@ -4002,8 +4114,6 @@ msgstr "Змінити {editedName}"
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/production/FilamentsView.tsx
-#: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "Change {name}"
 msgstr "Змінити {name}"
 
@@ -4188,11 +4298,6 @@ msgstr "Щоб змінювати принтер, потрібен дозвіл 
 msgid "Changing the farm needs the printers.manage permission."
 msgstr "Щоб змінювати ферму, потрібен дозвіл printers.manage."
 
-#: src/features/queues/QueueServing.tsx
-#: src/features/queues/QueuesView.tsx
-msgid "Changing the queues needs the “{permission}” permission."
-msgstr "Змінювати черги можна лише з дозволом «{permission}»."
-
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Chart key"
 msgstr "Умовні позначення графіка"
@@ -4280,6 +4385,10 @@ msgstr "Виберіть людину"
 msgid "Choose a person."
 msgstr "Оберіть людину."
 
+#: src/features/queues/RowDialog.tsx
+msgid "Choose a plate"
+msgstr "Виберіть плиту"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Choose a plate yourself"
 msgstr "Обрати плиту самому"
@@ -4305,6 +4414,10 @@ msgstr "Виберіть щонайменше один матеріал або �
 msgid "Choose at least one permission."
 msgstr "Виберіть хоча б один дозвіл."
 
+#: src/app/api.ts
+msgid "Choose at least one plate."
+msgstr "Виберіть хоча б одну плиту."
+
 #. placeholder {0}: index + 1
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose colour {0}"
@@ -4329,6 +4442,10 @@ msgstr "Оберіть…"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen"
 msgstr "Обрано"
+
+#: src/features/queues/RowLine.tsx
+msgid "chosen filaments"
+msgstr "вибрані філаменти"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen for the farm as a whole instead of {own}: {count} until {until} instead of {visitsBefore}."
@@ -4550,6 +4667,7 @@ msgstr "Холодна, °C"
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/PartColoursEditor.tsx
+#: src/features/queues/RowDialog.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -4819,6 +4937,10 @@ msgstr "Охолоджується: {current} °C, до {cold} °C"
 msgid "Copied"
 msgstr "Скопійовано"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Copied from the order; a later change of the order does not change it."
+msgstr "Скопійовано із замовлення; пізніша зміна замовлення його не змінює."
+
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/ui/CopyButton.tsx
 msgid "Copy"
@@ -5018,6 +5140,7 @@ msgid "Could not load the linked chats."
 msgstr "Не вдалося завантажити прив’язані чати."
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Could not load the locations."
 msgstr "Не вдалося завантажити локації."
 
@@ -5107,7 +5230,7 @@ msgstr "Не вдалося завантажити друки."
 msgid "Could not load the profile’s own settings."
 msgstr "Не вдалося завантажити власні налаштування профілю."
 
-#: src/features/queues/QueueServing.tsx
+#: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Could not load the queues."
 msgstr "Не вдалося завантажити черги."
@@ -5268,8 +5391,6 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
-#: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueuesView.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PersonPresence.tsx
@@ -5347,6 +5468,11 @@ msgstr "Не вдалося вимкнути світло: {subject}"
 #: src/features/printing/NeedsDetails.tsx
 msgid "Count {printer}, {when}"
 msgstr "У підрахунку: {printer}, {when}"
+
+#. placeholder {0}: rowTitle(row, catalog)
+#: src/features/queues/RowCredit.tsx
+msgid "Count it for the row «{0}»"
+msgstr "Зарахувати в рядок «{0}»"
 
 #: src/features/printing/Recount.tsx
 msgid "Count of {label}"
@@ -5452,13 +5578,8 @@ msgstr "Інший варіант сопла"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
-#: src/features/queues/QueueDialog.tsx
 msgid "Customer"
 msgstr "Замовник"
-
-#: src/features/queues/QueueServing.tsx
-msgid "customer {customer}"
-msgstr "замовник {customer}"
 
 #: src/features/production/OrderForm.tsx
 msgid "Customer and deadline"
@@ -5507,6 +5628,11 @@ msgstr "База даних"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Дата"
+
+#: src/features/queues/queueText.ts
+msgctxt "a queue"
+msgid "Day"
+msgstr "День"
 
 #: src/features/calendar/DayList.tsx
 #: src/features/calendar/MonthView.tsx
@@ -5577,6 +5703,7 @@ msgstr "Типовий набір"
 #: src/features/locations/LocationDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PartDetail.tsx
+#: src/features/queues/QueueSection.tsx
 msgid "Delete"
 msgstr "Видалити"
 
@@ -5675,10 +5802,6 @@ msgstr "Видалити місце"
 msgid "Delete profile"
 msgstr "Видалити профіль"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Delete queue"
-msgstr "Видалити чергу"
-
 #: src/features/access/RolesPanel.tsx
 msgid "Delete role"
 msgstr "Видалити роль"
@@ -5708,9 +5831,14 @@ msgstr "Видалити кіоск"
 msgid "Delete the kiosk “{0}”?"
 msgstr "Видалити кіоск «{0}»?"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Delete the queue {queueName}?"
-msgstr "Видалити чергу «{queueName}»?"
+#: src/features/queues/QueueSection.tsx
+msgid "Delete the queue"
+msgstr "Видалити чергу"
+
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "Delete the queue {0}?"
+msgstr "Видалити чергу «{0}»?"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -5861,6 +5989,11 @@ msgctxt "order state"
 msgid "Done"
 msgstr "Виконане"
 
+#. placeholder {0}: done.length
+#: src/features/queues/QueueSection.tsx
+msgid "Done <0>{0}</0>"
+msgstr "Готові <0>{0}</0>"
+
 #. placeholder {0}: time(at)
 #: src/features/control/ControlTab.tsx
 msgid "Done at {0}"
@@ -5917,6 +6050,12 @@ msgstr "Заскочу…"
 msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Заскочить…"
+
+#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
+msgid "due {0}"
+msgstr "дедлайн {0}"
 
 #: src/features/control/ControlTab.tsx
 msgid "During a print the file sets this fan and overrides your speed at the next layer."
@@ -5983,6 +6122,10 @@ msgstr "Кожен принтер, що повідомляє про Spoolman, п
 #: src/features/blocks/BlockDialog.tsx
 msgid "Each reserved print waits for a start confirmation"
 msgstr "Кожен зарезервований друк чекає підтвердження старту"
+
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
+msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
@@ -6130,6 +6273,14 @@ msgstr "Порожнє: зараз."
 msgid "Empty: until someone lifts it."
 msgstr "Порожнє: доки хтось не зніме."
 
+#: src/features/queues/QueueSection.tsx
+msgid "Empty. A plate put here is printed next."
+msgstr "Порожня. Плиту, додану сюди, надрукують наступною."
+
+#: src/features/queues/QueueSection.tsx
+msgid "Empty. Add a print, or put an order into this queue from its page."
+msgstr "Порожня. Додайте друк або поставте сюди замовлення з його сторінки."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Encryption key"
 msgstr "Ключ шифрування"
@@ -6171,9 +6322,44 @@ msgctxt "a plate forecast"
 msgid "Ends"
 msgstr "Кінець"
 
+#. placeholder {0}: dates.time(ends)
+#: src/features/queues/NextRowPanel.tsx
+msgid "ends ≈ {0}"
+msgstr "закінчиться ≈ о {0}"
+
+#. placeholder {0}: dates.format(new Date(data.endsAt), { weekday: 'short', day: 'numeric', month: 'short' })
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Ends ≈ {0}"
+msgstr "Кінець ≈ {0}"
+
+#: src/features/queues/queueText.ts
+msgid "Ends ≈ {day}, {span} · {work}"
+msgstr "Кінець ≈ {day}, {span} · {work}"
+
+#. placeholder {0}: dates.time(at)
+#: src/features/queues/queueText.ts
+msgid "Ends ≈ today at {0} · {work}"
+msgstr "Кінець ≈ сьогодні о {0} · {work}"
+
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Ends beyond the presence that is known"
+msgstr "Кінець пізніше, ніж відома присутність"
+
+#: src/features/queues/queueText.ts
+msgid "Ends beyond the presence that is known · {work}"
+msgstr "Кінець пізніше, ніж відома присутність · {work}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Ends the next day."
 msgstr "Закінчується наступного дня."
+
+#: src/features/queues/queueText.ts
+msgid "Ends while someone is here"
+msgstr "Закінчиться, поки хтось є"
+
+#: src/features/queues/queueText.ts
+msgid "Ends without people"
+msgstr "Закінчиться без людей"
 
 #: src/features/settings/lightTexts.ts
 msgid "Enforced by the manager"
@@ -6480,6 +6666,12 @@ msgstr "Можливості"
 msgid "Fetching the file from {printerName}…"
 msgstr "Завантажуємо файл із {printerName}…"
 
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
+msgid "Fewer"
+msgstr "Менше"
+
 #: src/features/production/MadeDialog.tsx
 msgid "Fewer {name}"
 msgstr "Менше: {name}"
@@ -6752,6 +6944,10 @@ msgstr "Прошивку перезапущено: {subject}"
 #: src/features/farm/states.tsx
 msgid "First connection"
 msgstr "Перше під’єднання"
+
+#: src/features/queues/RowDialog.tsx
+msgid "First group"
+msgstr "Перша група"
 
 #: src/features/farm/display.ts
 msgid "First one open"
@@ -7324,7 +7520,7 @@ msgstr "Дайте принтеру назву."
 msgid "Give the profile a name."
 msgstr "Дайте профілю назву."
 
-#: src/features/queues/QueueDialog.tsx
+#: src/app/api.ts
 msgid "Give the queue a name."
 msgstr "Дайте черзі назву."
 
@@ -7426,6 +7622,14 @@ msgstr "Зелений"
 #: src/ui/ColourChooser.tsx
 msgid "grey"
 msgstr "сірий"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Group {n}"
+msgstr "Група {n}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Group {shown}, with {names}"
+msgstr "Група {shown}, разом із {names}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Group plates by"
@@ -7772,9 +7976,18 @@ msgstr "Скільки деталей кожного виду в брак? Ре�
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
 
+#: src/features/queues/RowDialog.tsx
+msgid "How many to make"
+msgstr "Скільки зробити"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "How many units of start cost may heat at once. Most printers take 1."
 msgstr "Скільки одиниць вартості запуску можуть грітися одночасно. Більшість принтерів займає 1."
+
+#. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "How many: {0}"
+msgstr "Скільки: {0}"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "How much is left is not known. The scheduler assumes there is enough."
@@ -7909,10 +8122,6 @@ msgstr "Діють зараз"
 msgid "In line"
 msgstr "У черзі"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "in no queue"
-msgstr "у жодній черзі"
-
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
 msgstr "В OrcaSlicer відкрийте «Plugins», виберіть «Install local plugin», вкажіть завантажений файл і перезапустіть OrcaSlicer."
@@ -8009,6 +8218,10 @@ msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Перервано"
 
+#: src/features/queues/PlateActions.tsx
+msgid "Into a queue"
+msgstr "У чергу"
+
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
 msgid "Is going"
@@ -8082,9 +8295,18 @@ msgstr "Світло вмикає Moonraker цього принтера."
 msgid "Its own folder"
 msgstr "Власна тека"
 
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/RowCredit.tsx
+msgid "its own queue"
+msgstr "власна черга принтера"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
 msgstr "свій інструмент"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Its rows go with it. What they printed still counts for their orders."
+msgstr "Її рядки зникнуть разом із нею. Те, що вони надрукували, і далі зараховується замовленням."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Its screens are signed out at once and show the connect screen."
@@ -8447,6 +8669,10 @@ msgstr "Лишилося"
 #: src/features/printer/SpoolCard.tsx
 msgid "Left on the spool"
 msgstr "Лишилось на котушці"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Left to print <0>{left}</0>, for example:"
+msgstr "Лишилось надрукувати <0>{left}</0>, наприклад:"
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "Legend"
@@ -8931,6 +9157,7 @@ msgid "Loading the linked chats…"
 msgstr "Завантаження прив’язаних чатів…"
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Loading the locations…"
 msgstr "Завантажуємо локації…"
 
@@ -9049,7 +9276,7 @@ msgstr "Завантаження профілю…"
 msgid "Loading the QR code…"
 msgstr "Завантаження QR-коду…"
 
-#: src/features/queues/QueueServing.tsx
+#: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
 msgstr "Завантажуємо черги…"
@@ -9146,6 +9373,7 @@ msgid "Location"
 msgstr "Локація"
 
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/queues/QueuesView.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Locations"
 msgstr "Локації"
@@ -9190,6 +9418,34 @@ msgstr "світло камери вмикається, поки на неї д�
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here at place {place}"
+msgstr "Дивиться сюди {place}-ю"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here fifth"
+msgstr "Дивиться сюди п’ятою"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here first"
+msgstr "Дивиться сюди першою"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here fourth"
+msgstr "Дивиться сюди четвертою"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here second"
+msgstr "Дивиться сюди другою"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here sixth"
+msgstr "Дивиться сюди шостою"
+
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Looks here third"
+msgstr "Дивиться сюди третьою"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Looks like the pictures of plates."
@@ -9260,6 +9516,12 @@ msgstr "Зроблено"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Made {0} by version {1} · {2}"
 msgstr "Зроблено {0} версією {1} · {2}"
+
+#. placeholder {0}: progress[partId].made
+#. placeholder {1}: progress[partId].printing
+#: src/features/queues/RowDialog.tsx
+msgid "Made {0}, printing {1}."
+msgstr "Зроблено {0}, друкується {1}."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Made when you link the file."
@@ -9365,6 +9627,16 @@ msgstr "Лише менеджер"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
 msgstr "Вручну"
+
+#: src/features/queues/queueText.ts
+msgctxt "a queue"
+msgid "Manual"
+msgstr "Ручна"
+
+#. placeholder {0}: printer.location.name
+#: src/features/queues/PlateActions.tsx
+msgid "Manual queue of {0}"
+msgstr "Ручна черга локації «{0}»"
 
 #. placeholder {0}: time(new Date(manualBy.since))
 #. placeholder {1}: manualByText(manualBy)
@@ -9657,6 +9929,9 @@ msgstr "Стрічка WLED через Moonraker"
 #: src/app/Shell.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
 msgid "More"
 msgstr "Ще"
 
@@ -9722,18 +9997,22 @@ msgid "Move {name}"
 msgstr "Перемістити {name}"
 
 #: src/features/farm/FarmEdit.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "Move {name} down"
 msgstr "Посунути {name} нижче"
 
 #: src/features/farm/FarmEdit.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "Move {name} up"
 msgstr "Посунути {name} вище"
 
 #: src/features/files/ProductCards.tsx
 msgid "Move {part}"
 msgstr "Перенести {part}"
+
+#: src/features/queues/QueueSection.tsx
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
+msgid "Move down"
+msgstr "Нижче"
 
 #: src/features/files/ProductCards.tsx
 msgid "Move it into a product and the product’s orders ask for it too."
@@ -9758,6 +10037,12 @@ msgstr "Порухайте мишею або торкніться екрана, 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move them to"
 msgstr "Перевести на"
+
+#: src/features/queues/QueueSection.tsx
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
+msgid "Move up"
+msgstr "Вище"
 
 #: src/features/control/ControlTab.tsx
 msgid "Movement"
@@ -9810,6 +10095,10 @@ msgstr "назва"
 #: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Назва"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Name and conditions"
+msgstr "Назва й умови"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
@@ -10028,6 +10317,18 @@ msgstr "Новий колір"
 msgid "New files"
 msgstr "Нові файли"
 
+#: src/features/queues/RowDialog.tsx
+msgid "New group between {index} and {shown}"
+msgstr "Нова група між {index} і {shown}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "New group, first"
+msgstr "Нова група, перша"
+
+#: src/features/queues/RowDialog.tsx
+msgid "New group, last"
+msgstr "Нова група, остання"
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "New name"
 msgstr "Нова назва"
@@ -10067,6 +10368,7 @@ msgstr "Новий виріб"
 msgid "New product from these parts"
 msgstr "Новий виріб із цих деталей"
 
+#: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "New queue"
@@ -10089,6 +10391,11 @@ msgstr "найновіша"
 msgid "Next"
 msgstr "Далі"
 
+#: src/features/queues/PlateActions.tsx
+msgctxt "put a plate next"
+msgid "Next"
+msgstr "Наступною"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Next at the farm: <0/>"
 msgstr "Наступного разу на фермі: <0/>"
@@ -10096,6 +10403,10 @@ msgstr "Наступного разу на фермі: <0/>"
 #: src/features/farm/NextVisit.tsx
 msgid "Next at the farm: <0/>, {names}"
 msgstr "Наступного разу на фермі: <0/>, {names}"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "Next from the queues"
+msgstr "Наступне з черг"
 
 #. placeholder {0}: printer.name
 #. placeholder {1}: next.plateName
@@ -10105,6 +10416,10 @@ msgstr "Наступного разу на фермі: <0/>, {names}"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
 msgstr "Далі на {0}: {1}, слот {2} використовує профіль <0>{3}</0> ({4})."
+
+#: src/features/queues/PlateActions.tsx
+msgid "Next on any free printer"
+msgstr "Наступною на будь-який вільний"
 
 #: src/ui/Table.tsx
 msgid "Next page"
@@ -10161,6 +10476,11 @@ msgstr "Наступний обхід · {name}"
 msgid "Next visits:"
 msgstr "Наступні обходи:"
 
+#: src/features/queues/queueText.ts
+msgctxt "a queue"
+msgid "Night"
+msgstr "Ніч"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Night at home"
 msgstr "Ніч удома"
@@ -10216,6 +10536,19 @@ msgstr "без назви кольору"
 msgid "No colour rules: every colour accepts any filament."
 msgstr "Колірних правил нема: кожен колір приймає будь-який філамент."
 
+#: src/features/queues/QueueDialog.tsx
+msgid "No condition on the end."
+msgstr "Без умови на кінець друку."
+
+#: src/features/queues/PrinterQueuesTab.tsx
+#: src/features/queues/QueueSection.tsx
+msgid "No conditions"
+msgstr "Без умов"
+
+#: src/features/queues/QueueSection.tsx
+msgid "No conditions. Looked at first."
+msgstr "Без умов. Сюди дивляться першою."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "No configuration files were backed up."
 msgstr "Резервних копій конфігурації не створювали."
@@ -10226,7 +10559,6 @@ msgstr "Немає зв’язку з фермою."
 
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
-#: src/features/queues/QueueDialog.tsx
 msgid "No customer"
 msgstr "Без замовника"
 
@@ -10480,6 +10812,10 @@ msgstr "Місць ще немає. Додайте стелажі, столи й
 msgid "No plate and no parts. The file stays on the farm among one-off files."
 msgstr "Без плити й деталей. Файл лишиться на фермі серед разових файлів."
 
+#: src/features/queues/RowDialog.tsx
+msgid "No plate can go here yet. Add a plate to the catalog first."
+msgstr "Сюди ще не підходить жодна плита. Спершу додайте плиту в каталог."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate can print on {printerName} now."
 msgstr "Зараз жодна плита не може друкуватися на {printerName}."
@@ -10504,6 +10840,10 @@ msgstr "Жодна плита не дає цієї деталі."
 #: src/features/production/PlateBrowser.tsx
 msgid "No plate is archived."
 msgstr "Жодна плита не архівована."
+
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "No plate makes what the order still needs. Add one to the catalog first."
+msgstr "Жодна плита не робить того, що ще треба замовленню. Спершу додайте її в каталог."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "no plate matches its tags, loaded filament and queues"
@@ -10590,10 +10930,6 @@ msgstr "Жоден такий принтер не має відповідних 
 #: src/features/farm/FarmEdit.tsx
 msgid "No printer stands there."
 msgstr "Там не стоїть жоден принтер."
-
-#: src/features/queues/QueuesView.tsx
-msgid "No printers"
-msgstr "Немає принтерів"
 
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
@@ -10956,6 +11292,10 @@ msgstr "Не на місці"
 msgid "Not here yet"
 msgstr "Ще нема"
 
+#: src/features/production/OrderDetail.tsx
+msgid "not in a queue"
+msgstr "не в черзі"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "not known yet"
 msgstr "ще не відомо"
@@ -11038,6 +11378,11 @@ msgstr "Не там, куди його поклав би менеджер:"
 msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
 
+#. placeholder {0}: printer.name
+#: src/features/queues/NextRowPanel.tsx
+msgid "nothing fits {0} and its spool"
+msgstr "нічого не підходить до принтера {0} і його котушки"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Nothing for “{search}” on {printerName}"
 msgstr "За запитом «{search}» на {printerName} нічого немає"
@@ -11045,6 +11390,12 @@ msgstr "За запитом «{search}» на {printerName} нічого нем�
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: passed.join('. ')
+#: src/features/queues/NextRowPanel.tsx
+msgid "Nothing in the queues fits {0} now. {1}."
+msgstr "Зараз у чергах нічого не підходить для принтера {0}. {1}."
 
 #: src/features/production/RulePreview.tsx
 msgid "Nothing is filtered for this colour."
@@ -11087,6 +11438,10 @@ msgstr "На {printerName} нічого не змінюється. Потім к
 msgid "Nothing on this printer waits for a start confirmation."
 msgstr "На цьому принтері ніщо не чекає підтвердження старту."
 
+#: src/features/queues/NextRowPanel.tsx
+msgid "nothing passes its conditions now"
+msgstr "зараз нічого не проходить її умови"
+
 #: src/features/schedule/PersonPresence.tsx
 msgid "Nothing said for {name} in the last day."
 msgstr "За останню добу для {name} нічого не вказано."
@@ -11103,6 +11458,10 @@ msgstr "Тихо"
 #: src/features/printing/RunHistory.tsx
 msgid "nothing to enter"
 msgstr "нічого вносити"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "nothing to print"
+msgstr "нічого друкувати"
 
 #: src/features/control/ControlTab.tsx
 msgid "Nothing to save"
@@ -11694,6 +12053,10 @@ msgstr "Видалити можна лише архівований принте
 msgid "Only during a print"
 msgstr "Лише під час друку"
 
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Only its own queues"
+msgstr "Лише власні черги"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Only one version so far. A new one appears when the file changes."
 msgstr "Поки що є лише одна версія. Нова з’явиться, коли файл зміниться."
@@ -11790,10 +12153,6 @@ msgstr "Операційна система"
 msgid "Optional."
 msgstr "Необовʼязково."
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Optional. A new order for this customer offers this queue first."
-msgstr "Необов’язково. Нове замовлення для цього замовника спершу пропонує цю чергу."
-
 #: src/features/printer/SpoolCard.tsx
 msgid "Optional. Empty uses the farm’s {farmFull} g."
 msgstr "Необовʼязково. Порожнє — береться {farmFull} г ферми."
@@ -11828,26 +12187,28 @@ msgid "OrcaSlicer 2.5 and newer"
 msgstr "OrcaSlicer 2.5 і новіші"
 
 #: src/features/production/OrdersView.tsx
+#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowLine.tsx
 msgid "Order"
 msgstr "Замовлення"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Order of parts"
-msgstr "Порядок деталей"
+#. placeholder {0}: order.name
+#: src/features/queues/RowCredit.tsx
+msgid "order «{0}»"
+msgstr "замовлення «{0}»"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Order of the “Needs you” groups"
 msgstr "Порядок груп «Потребують вас»"
 
-#: src/features/queues/QueueServing.tsx
-msgid "Order of the queues"
-msgstr "Порядок черг"
+#: src/features/queues/RowLine.tsx
+msgid "Order paused: the row is skipped"
+msgstr "Замовлення призупинено: рядок пропускається"
 
 #: src/app/navItems.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
-#: src/features/queues/QueuesView.tsx
 #: src/pages/OrderPages.tsx
 msgid "Orders"
 msgstr "Замовлення"
@@ -11992,11 +12353,6 @@ msgstr "Деталь"
 #: src/features/printing/Recount.tsx
 msgid "Part and filament"
 msgstr "Деталь і філамент"
-
-#: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueueServing.tsx
-msgid "Part by part"
-msgstr "Деталь за деталлю"
 
 #: src/features/control/ControlTab.tsx
 msgid "Part cooling"
@@ -12426,6 +12782,7 @@ msgstr "Планування бере нижню межу оцінки."
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/production/PlateBrowser.tsx
+#: src/features/queues/RowDialog.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Plate"
 msgstr "Плита"
@@ -12495,6 +12852,8 @@ msgstr "Плита: {name} ×{count}"
 #: src/features/production/PlateBrowser.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/RowDialog.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Плити"
@@ -12616,6 +12975,8 @@ msgstr "Попередній принтер: {name}"
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/queues/NextRowPanel.tsx
+#: src/features/queues/PlateActions.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/walk/SlidePrint.tsx
 msgid "Print"
@@ -12763,6 +13124,10 @@ msgstr "Друк у кількох кольорах"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Print in several colours: {partName}"
 msgstr "Друк у кількох кольорах: {partName}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Print in the queue"
+msgstr "Друк у черзі"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Print on {pickedName}"
@@ -12969,8 +13334,6 @@ msgstr "Значення принтера"
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
-#: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "Printers"
 msgstr "Принтери"
 
@@ -12998,10 +13361,6 @@ msgstr "Принтери можна перевести лише на інший 
 msgid "Printers it serves"
 msgstr "Принтери, яким воно світить"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Printers of the queue"
-msgstr "Принтери черги"
-
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printers on one computer can share a gcodes folder: a file then goes there once and counts for all of them."
 msgstr "Принтери на одному комп’ютері можуть мати спільну теку gcodes: файл потрапляє туди один раз і вважається наявним на всіх."
@@ -13017,10 +13376,6 @@ msgstr "Принтери ще живляться від цього джерел�
 #: src/features/settings/FilesSettings.tsx
 msgid "Printers still get plain gcode. This applies to new files."
 msgstr "Принтери й далі отримують звичайний gcode. Діє на нові файли."
-
-#: src/features/queues/QueuesView.tsx
-msgid "Printers take work from the top queue first. Until the scheduler starts prints by itself, the queues change nothing about a start by hand."
-msgstr "Принтери спершу беруть роботу з верхньої черги. Поки планувальник сам не запускає друк, черги нічого не змінюють у ручному запуску."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Printers that use this light will no longer have it. Its mode and its own values go with it."
@@ -13039,9 +13394,14 @@ msgstr "Принтери використовують цей профіль. С�
 msgid "Printers would stand outside the new size. Move them first."
 msgstr "Деякі принтери опиняться поза новим розміром. Спершу перемістіть їх."
 
+#: src/features/queues/QueuesView.tsx
+msgid "Printers’ own queues"
+msgstr "Власні черги принтерів"
+
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
 #: src/features/printer/panels.tsx
+#: src/features/production/OrderDetail.tsx
 msgid "Printing"
 msgstr "Друкує"
 
@@ -13104,14 +13464,6 @@ msgstr "Друки"
 msgid "prints again"
 msgstr "друкує ще раз"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Prints all of one part, then the next one."
-msgstr "Друкує всі деталі одного виду, тоді наступного."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "Prints first the part that whole kits lack most, so kits get ready together."
-msgstr "Спершу друкує деталь, якої найбільше бракує до цілих комплектів, тож комплекти готові разом."
-
 #: src/features/production/BomEditor.tsx
 msgid "Prints for the example order"
 msgstr "Друкується на приклад замовлення"
@@ -13136,7 +13488,9 @@ msgstr "друк має закінчитися до початку"
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Друки, що зупинилися з помилкою або їх скасували, разом із власною історією принтера"
 
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
 msgid "Priority"
 msgstr "Пріоритет"
 
@@ -13245,6 +13599,23 @@ msgstr "Протягнути"
 msgid "put clearing on hold"
 msgstr "заборона зняття"
 
+#: src/features/queues/PlateActions.tsx
+msgid "Put into a queue"
+msgstr "Поставити в чергу"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Put into queue"
+msgstr "Поставити в чергу"
+
+#: src/features/queues/PlateActions.tsx
+msgid "Put into the queue"
+msgstr "Поставити в чергу"
+
+#: src/features/queues/PlateActions.tsx
+msgid "Put next"
+msgstr "Поставити наступною"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 msgstr "Переводить принтер у режим «Не працює», як однойменна кнопка. Повернути його до роботи можна в застосунку."
@@ -13266,30 +13637,35 @@ msgctxt "condition columns"
 msgid "Quality in the period"
 msgstr "Якість за період"
 
-#: src/features/queues/QueuesView.tsx
+#: src/features/production/OrderDetail.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
 msgid "Queue"
 msgstr "Черга"
 
+#. placeholder {0}: queueName(queue)
+#: src/features/queues/QueueDialog.tsx
+msgid "Queue {0}"
+msgstr "Черга «{0}»"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Queue actions"
+msgstr "Дії з чергою"
+
 #: src/app/navItems.tsx
-#: src/features/farm/AddPrinterDialog.tsx
-#: src/features/printer/PrinterSettings.tsx
-#: src/features/queues/QueueServing.tsx
 #: src/features/queues/QueuesView.tsx
 #: src/pages/QueuesPage.tsx
+msgid "Queues"
+msgstr "Черги"
+
+#: src/features/printer/PrinterDetail.tsx
+msgctxt "a printer page tab"
 msgid "Queues"
 msgstr "Черги"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Queues and delays"
 msgstr "Черги й затримки"
-
-#: src/features/queues/QueueServing.tsx
-msgid "Queues of {printerName}"
-msgstr "Черги принтера {printerName}"
-
-#: src/features/farm/AddPrinterDialog.tsx
-msgid "Queues of the new printer"
-msgstr "Черги нового принтера"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Quick limit (mm)"
@@ -13502,6 +13878,7 @@ msgid "Remember for this slicer plate"
 msgstr "Запам’ятати для цієї плити слайсера"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/queues/QueueSection.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
@@ -13540,6 +13917,10 @@ msgstr "Прибрати колір {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Вилучити колір {name}"
+
+#: src/features/queues/RowLine.tsx
+msgid "Remove from the queue"
+msgstr "Прибрати з черги"
 
 #: src/features/production/BomEditor.tsx
 msgid "Remove line"
@@ -13620,6 +14001,14 @@ msgstr "Прибрати тег {tag}"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
 msgstr "Видалити токен"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Remove the variant"
+msgstr "Прибрати варіант"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Remove this row?"
+msgstr "Прибрати цей рядок?"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Removed within the hour"
@@ -13911,14 +14300,36 @@ msgstr "ролі й дозволи"
 msgid "Roles and permissions"
 msgstr "Ролі й дозволи"
 
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Rough forecast"
+msgstr "Приблизний прогноз"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Round"
 msgstr "Круглий"
+
+#. placeholder {0}: rowTitle(row, catalog)
+#: src/features/queues/NextRowPanel.tsx
+msgid "Row «{0}»"
+msgstr "Рядок «{0}»"
+
+#: src/features/queues/RowLine.tsx
+msgid "Row actions"
+msgstr "Дії з рядком"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Rows"
 msgstr "Ряди"
+
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "Rows of {0}"
+msgstr "Рядки черги «{0}»"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Rows of one group have equal priority: a printer takes whichever fits better."
+msgstr "Рядки однієї групи мають рівний пріоритет: принтер бере той, що краще пасує."
 
 #: src/features/control/ControlTab.tsx
 msgid "Run"
@@ -13995,7 +14406,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
-#: src/features/queues/QueueServing.tsx
+#: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -14109,6 +14520,10 @@ msgstr "Збережено."
 #: src/features/calendar/PeopleView.tsx
 msgid "Say for them what they would say themselves. It counts as theirs and shows who said it."
 msgstr "Вказуйте за людину те, що вона сказала б сама. Це зараховується як її слова, і видно, хто вказав."
+
+#: src/app/api.ts
+msgid "Say how many parts to make, more than 0 of each."
+msgstr "Вкажіть, скільки деталей зробити: більше 0 кожної."
 
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
@@ -14756,6 +15171,10 @@ msgstr "Розміри й формати"
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
 
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "Skipped: only its own queues"
+msgstr "Пропускає: лише власні черги"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Slice a file for this profile and link it, or print a file that is on {printerName} already."
 msgstr "Наріжте файл для цього профілю й привʼяжіть його або надрукуйте файл, що вже є на {printerName}."
@@ -15014,6 +15433,15 @@ msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу �
 #: src/features/printer/warningText.ts
 msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
+
+#: src/features/queues/queueText.ts
+msgid "spool lasts until people come"
+msgstr "котушки вистачить до приходу людей"
+
+#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/queueText.ts
+msgid "Spool lasts until people come"
+msgstr "Котушки вистачить до приходу людей"
 
 #: src/features/printing/PauseChange.tsx
 msgid "Spool №{spoolId} is recorded for this colour."
@@ -15308,6 +15736,11 @@ msgstr "Запускається на {printerName}"
 #: src/features/printing/PrinterChooser.tsx
 msgid "Starting…"
 msgstr "Запускається…"
+
+#. placeholder {0}: dates.format(new Date(data.startsAt), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Starts after what the queue already holds, ≈ {0}"
+msgstr "Почнеться після того, що вже є в черзі, ≈ {0}"
 
 #: src/features/scheduler/scheduledStart.ts
 msgid "Starts at {at}"
@@ -15800,6 +16233,14 @@ msgid "That role no longer exists. Reload the page."
 msgstr "Цієї ролі вже немає. Оновіть сторінку."
 
 #: src/app/api.ts
+msgid "That row does not print this plate."
+msgstr "Цей рядок не друкує цю плиту."
+
+#: src/app/api.ts
+msgid "That row no longer exists. Reload the page."
+msgstr "Цього рядка вже немає. Оновіть сторінку."
+
+#: src/app/api.ts
 msgid "That schedule exception no longer exists."
 msgstr "Цього винятку з графіка вже немає."
 
@@ -15991,6 +16432,11 @@ msgstr "Кількість не змінилася."
 #: src/app/api.ts
 msgid "The current password is wrong."
 msgstr "Поточний пароль неправильний."
+
+#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "the deadline is {0}"
+msgstr "дедлайн {0}"
 
 #: src/app/api.ts
 msgid "The default location cannot be deleted."
@@ -16370,10 +16816,6 @@ msgstr "в останнього друку немає версії плити, �
 msgid "The last print is still on the bed until someone clears it."
 msgstr "Останній друк лежить на столі, доки хтось його не зніме."
 
-#: src/features/queues/QueueDialog.tsx
-msgid "The last queue cannot be deleted."
-msgstr "Останню чергу видалити не можна."
-
 #: src/app/api.ts
 msgid "The last queue cannot be removed."
 msgstr "Останню чергу не можна видалити."
@@ -16481,6 +16923,15 @@ msgstr "тека менеджера"
 #: src/features/access/permissions.ts
 msgid "the manager's own health"
 msgstr "стан самого менеджера"
+
+#: src/app/api.ts
+msgid "The Manual queue cannot be renamed, given conditions, moved or deleted."
+msgstr "Ручну чергу не можна перейменувати, дати їй умови, перемістити чи видалити."
+
+#. placeholder {0}: printer.location.name
+#: src/features/queues/PlateActions.tsx
+msgid "The Manual queue of {0}, first: the first free printer there takes it."
+msgstr "Ручна черга локації «{0}», першою: її візьме перший вільний принтер там."
 
 #: src/features/production/FilamentsView.tsx
 msgid "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
@@ -16628,6 +17079,14 @@ msgstr "Замовлення не змінилося."
 #: src/features/printing/PlatePicker.tsx
 msgid "The order does not take the spool on {printerName}."
 msgstr "Замовлення не бере котушку на {printerName}."
+
+#: src/app/api.ts
+msgid "The order of that row is paused or closed."
+msgstr "Замовлення цього рядка призупинене або закрите."
+
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "The order was not put into the queue."
+msgstr "Замовлення не поставлено в чергу."
 
 #: src/features/production/OrderForm.tsx
 msgid "The order was not saved."
@@ -16777,9 +17236,17 @@ msgstr "версію плити не можна надрукувати"
 msgid "the plate version has no file"
 msgstr "у версії плити немає файлу"
 
+#: src/features/queues/PlateActions.tsx
+msgid "The plate was not put into the queue."
+msgstr "Плиту не поставлено в чергу."
+
 #: src/features/production/PlateDetail.tsx
 msgid "The plate was not saved."
 msgstr "Плиту не збережено."
+
+#: src/app/api.ts
+msgid "The plates of a row must make the same parts."
+msgstr "Плити одного рядка мають робити ті самі деталі."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "the plates that would serve start by hand only"
@@ -16836,6 +17303,10 @@ msgstr "друк продовжено"
 #: src/features/printing/ChangeRejectsDialog.tsx
 msgid "The print waits for these numbers. Saving keeps them on the print."
 msgstr "Друк чекає на ці числа. Збереження запише їх на друк."
+
+#: src/features/queues/RowDialog.tsx
+msgid "The print was not added."
+msgstr "Друк не додано."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/notifications/kinds.tsx
@@ -17179,9 +17650,22 @@ msgstr "Проєкт не підходить до цієї версії."
 msgid "The project was not removed."
 msgstr "Проєкт не прибрано."
 
+#: src/features/queues/QueueDialog.tsx
+msgid "The queue did not change."
+msgstr "Черга не змінилася."
+
+#: src/features/queues/QueueSection.tsx
+msgid "The queue was not deleted."
+msgstr "Чергу не видалено."
+
 #: src/app/api.ts
 msgid "The queues changed meanwhile. Reload the page."
 msgstr "Черги тим часом змінилися. Перезавантажте сторінку."
+
+#. placeholder {0}: printer.name
+#: src/features/queues/NextRowPanel.tsx
+msgid "The queues of {0} are empty."
+msgstr "Черги принтера {0} порожні."
 
 #: src/features/settings/texts.ts
 msgid "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
@@ -17199,9 +17683,27 @@ msgstr "Найшвидше, як ви міняєте котушку."
 msgid "The reserved plate stays: no other saves enough idle time to replace it."
 msgstr "Зарезервована плита лишається: жодна інша не заощаджує достатньо простою, щоб її замінити."
 
+#: src/features/queues/queueText.ts
+msgctxt "a queue"
+msgid "The rest"
+msgstr "Решта"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The restore at the last start failed, and the farm is as it was before. {reason}"
 msgstr "Відновлення під час останнього запуску не вдалося, ферма така ж, як була. {reason}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "The row did not change."
+msgstr "Рядок не змінився."
+
+#: src/features/queues/QueueSection.tsx
+#: src/features/queues/RowDialog.tsx
+msgid "The row did not move."
+msgstr "Рядок не перемістився."
+
+#: src/features/queues/QueueSection.tsx
+msgid "The row was not removed."
+msgstr "Рядок не прибрано."
 
 #: src/features/printing/StartDialog.tsx
 msgid "The run will not know the filament of {unknownColours}. A colour rule of an order cannot check it."
@@ -17236,6 +17738,10 @@ msgstr "Планувальник вирішить, коли поточну пл�
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "The scheduler has nothing planned for this printer."
 msgstr "Планувальник нічого не запланував для цього принтера."
+
+#: src/features/queues/QueuesView.tsx
+msgid "The scheduler is off: printers start by hand, and the start window offers the next row."
+msgstr "Планувальник вимкнено: принтери запускають вручну, а вікно запуску пропонує наступний рядок."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
@@ -17416,10 +17922,6 @@ msgstr "Сервер не видалив принтер."
 msgid "The server did not delete the profile."
 msgstr "Сервер не видалив профіль."
 
-#: src/features/queues/QueueDialog.tsx
-msgid "The server did not delete the queue."
-msgstr "Сервер не видалив чергу."
-
 #: src/features/access/roleActions.ts
 msgid "The server did not delete the role."
 msgstr "Сервер не видалив роль."
@@ -17444,10 +17946,6 @@ msgstr "Сервер не імпортував моделі."
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
 msgstr "Сервер не перемістив принтер."
-
-#: src/features/queues/QueuesView.tsx
-msgid "The server did not move the queue."
-msgstr "Сервер не пересунув чергу."
 
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The server did not remove the key."
@@ -17493,10 +17991,6 @@ msgstr "Сервер не зберіг токен."
 #: src/features/account/QuietHoursPanel.tsx
 msgid "The server did not save your quiet hours."
 msgstr "Сервер не зберіг ваші тихі години."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "The server did not set the printers of the queue."
-msgstr "Сервер не задав принтери черги."
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
@@ -17553,10 +18047,6 @@ msgstr "Сервер не прийняв числа."
 #: src/features/files/VersionProject.tsx
 msgid "The server did not take the project."
 msgstr "Сервер не прийняв проєкт."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "The server did not take the queue. Check the fields."
-msgstr "Сервер не прийняв чергу. Перевірте поля."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The server did not take the source."
@@ -17788,6 +18278,10 @@ msgstr "Збережений файл пошкоджено. Завантажте
 msgid "The stream stopped. Connecting again…"
 msgstr "Трансляція зупинилася. Підключаємося знову…"
 
+#: src/features/queues/PrinterQueuesTab.tsx
+msgid "The switch did not change."
+msgstr "Перемикач не змінився."
+
 #: src/features/settings/Personalisation.tsx
 msgid "The tall table has no places to fold: it is always shown in full."
 msgstr "У високій таблиці немає місць, які можна згорнути: вона завжди показана повністю."
@@ -17907,10 +18401,6 @@ msgstr "Далі, ймовірно"
 msgid "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
 msgstr "Далі, ймовірно, <0>{follow}</0> до <1>{end}</1>, простій {idle}"
 
-#: src/features/queues/QueuesView.tsx
-msgid "There are no queues yet."
-msgstr "Черг ще немає."
-
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
@@ -17947,10 +18437,6 @@ msgstr "Ці не імпортовано:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "They take work from this queue. A printer can serve several queues."
-msgstr "Вони беруть роботу з цієї черги. Принтер може обслуговувати кілька черг."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This archive comes from a newer version of the manager. Update this one first."
@@ -19080,6 +19566,10 @@ msgstr "Користується іншим Spoolman"
 msgid "UTF-8 in file names"
 msgstr "UTF-8 у назвах файлів"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Variants make the same parts. On equal terms the one higher up wins."
+msgstr "Варіанти роблять ті самі деталі. За рівних умов перемагає той, що вище."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "vendor"
 msgstr "виробник"
@@ -19435,6 +19925,10 @@ msgstr "Що це за значок?"
 msgid "What it can do"
 msgstr "Що він уміє"
 
+#: src/features/queues/QueueSection.tsx
+msgid "What it printed still counts for its order."
+msgstr "Те, що він надрукував, і далі зараховується його замовленню."
+
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
@@ -19516,6 +20010,10 @@ msgstr "Коли хтось каже «Я йду» або починає зні�
 msgid "When the newest bed measurement ran"
 msgstr "Коли було найновіше вимірювання столу"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "When the print ends"
+msgstr "Коли закінчиться друк"
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "When to go"
 msgstr "Коли йти"
@@ -19525,6 +20023,8 @@ msgid "When to start"
 msgstr "Коли запускати"
 
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/queues/PlateActions.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Where"
 msgstr "Де"
 
@@ -19580,6 +20080,10 @@ msgstr "Які макроси дозволені"
 msgid "Which part is each object"
 msgstr "Яка деталь який об’єкт"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Which plates really print is up to the printers that are free."
+msgstr "Які плити підуть насправді, залежить від того, які принтери звільняться."
+
 #: src/features/condition/ConditionPage.tsx
 msgid "Which printers"
 msgstr "Які принтери"
@@ -19591,6 +20095,10 @@ msgstr "Який слот друкує який колір деталі"
 #: src/features/settings/MySettings.tsx
 msgid "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."
 msgstr "Коли на фермі нікого немає, друк на паузі, невдалий чи втрачений чекає на ранок. Якщо ввімкнено, він одразу приходить у ваші чати зі звуком."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "While someone is here"
+msgstr "Поки хтось є"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
@@ -19680,6 +20188,10 @@ msgstr "Без токена GitHub відповідає серверу 60 раз
 #: src/features/files/LinkFileDialog.tsx
 msgid "Without it the scheduler cannot plan this plate."
 msgstr "Без нього планувальник не зможе планувати цю плиту."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Without people"
+msgstr "Без людей"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Without the encryption key of its farm"

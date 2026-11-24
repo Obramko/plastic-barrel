@@ -145,7 +145,15 @@ function order(overrides: object = {}) {
 }
 
 function need(partId: string, margin: number, made: number) {
-  return { partId, required: 20, margin, made, left: Math.max(0, 20 + margin - made) };
+  return {
+    partId,
+    required: 20,
+    margin,
+    made,
+    printing: 0,
+    left: Math.max(0, 20 + margin - made),
+    queues: [],
+  };
 }
 
 interface Options {
@@ -529,13 +537,13 @@ describe('order screens', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Part', 'Needed', 'Made', 'Left']);
+    ).toEqual(['Part', 'Needed', 'Made', 'Printing', 'Left', 'Queue']);
     const clip = await within(table).findByRole('row', { name: /Feather clip A/ });
     expect(
       within(clip)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Feather clip A', '20 + 2', '12', '10']);
+    ).toEqual(['Feather clip Anot in a queue', '20 + 2', '12', '0', '10', 'not in a queue']);
     expect(screen.getByText('8 of 20 kits made')).toBeInTheDocument();
   });
 

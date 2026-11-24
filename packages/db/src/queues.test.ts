@@ -1,44 +1,56 @@
-import { QueueRuleError } from '@plastic-barrel/core';
+import { type GroupChoice, QueueRuleError } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { migrateToLatest } from './migrations.ts';
-import { QueueRepository } from './queues.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import { LocationRepository } from './locations.ts';
+import { QueueRepository, type RowInput } from './queues.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type SeededCatalog,
+  seedCatalog,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
 
 let test: TestDatabase;
+let storage: TestFiles;
 let queues: QueueRepository;
+let seeded: SeededCatalog;
 
 beforeAll(async () => {
   test = await createTestDatabase();
+  storage = await createTestFiles(test.db);
   queues = new QueueRepository(test.db);
+  seeded = await seedCatalog(test.db, storage.files);
 });
 
 afterAll(async () => {
+  await storage?.remove();
   await test?.drop();
 });
 
-/** Back to the one queue "Main" with no printers and no orders. */
 beforeEach(async () => {
-  await sql`delete from orders`.execute(test.db);
+  await sql`delete from queue_rows`.execute(test.db);
+  await sql`delete from print_runs`.execute(test.db);
+  await sql`delete from queues where preset is null`.execute(test.db);
   await sql`delete from printers`.execute(test.db);
-  await sql`delete from queues where name <> 'Main'`.execute(test.db);
-  await sql`update queues set priority = 1, parts_order = 'balanced_kits', customer_id = null`.execute(
-    test.db,
-  );
+  await sql`delete from locations where not is_default`.execute(test.db);
 });
 
-async function addPrinter(name: string, archived = false): Promise<string> {
+async function catRoom(): Promise<string> {
+  return (await new LocationRepository(test.db).default()).id;
+}
+
+async function addPrinter(name: string): Promise<string> {
   const row = await test.db
     .insertInto('printers')
-    .values({
-      name,
-      adapter: 'moonraker',
-      base_url: 'http://cat.local',
-      api_key_encrypted: '',
-      archived_at: archived ? new Date('2026-11-01T10:00:00Z') : null,
-    })
+    .values({ name, adapter: 'moonraker', base_url: 'http://cat.local', api_key_encrypted: '' })
     .returning('id')
     .executeTakeFirstOrThrow();
+  await test.db
+    .insertInto('queues')
+    .values({ printer_id: row.id, preset: 'manual', position: 0 })
+    .execute();
   return row.id;
 }
 
@@ -52,247 +64,217 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
   return undefined;
 }
 
-async function mainId(): Promise<string> {
-  const main = (await queues.list()).find((queue) => queue.name === 'Main');
-  if (main === undefined) throw new Error('no Main');
-  return main.id;
+async function day(): Promise<string> {
+  const found = (await queues.list({ kind: 'location', id: await catRoom() })).find(
+    (queue) => queue.preset === 'day',
+  );
+  if (found === undefined) throw new Error('no Day');
+  return found.id;
 }
 
-describe('the migration', () => {
-  it('puts every printer that is not archived into Main', async () => {
-    const before = await createTestDatabase({ migrateTo: '0068-version-files-deleted' });
-    try {
-      for (const [name, archived] of [
-        ['Mittens', false],
-        ['Whiskers', false],
-        ['Luna', true],
-      ] as const) {
-        await before.db
-          .insertInto('printers')
-          .values({
-            name,
-            adapter: 'moonraker',
-            base_url: 'http://cat.local',
-            api_key_encrypted: '',
-            archived_at: archived ? new Date('2026-11-01T10:00:00Z') : null,
-          })
-          .execute();
-      }
-      await migrateToLatest(before.db);
+const handles = (count = 66): RowInput => ({
+  plateIds: [seeded.plates.handles],
+  targets: { [seeded.parts.handle]: count },
+  rules: {},
+});
 
-      const { rows } = await sql<{ queue: string; printer: string }>`
-        select q.name as queue, p.name as printer
-        from queue_printers qp
-        join queues q on q.id = qp.queue_id
-        join printers p on p.id = qp.printer_id
-        order by p.name`.execute(before.db);
-      expect(rows).toEqual([
-        { queue: 'Main', printer: 'Mittens' },
-        { queue: 'Main', printer: 'Whiskers' },
-      ]);
-      const main = await before.db.selectFrom('queues').selectAll().executeTakeFirstOrThrow();
-      expect(main.parts_order).toBe('balanced_kits');
-      expect(main.customer_id).toBeNull();
-    } finally {
-      await before.drop();
-    }
+const clips = (count = 24): RowInput => ({
+  plateIds: [seeded.plates.clips],
+  targets: { [seeded.parts.clipA]: count, [seeded.parts.clipB]: count },
+  rules: {},
+});
+
+const mice = (): RowInput => ({
+  plateIds: [seeded.plates.mice],
+  targets: { [seeded.parts.mouse]: 20 },
+  rules: {},
+});
+
+/** The rows of a queue as "group:plate", in the order they stand. */
+async function layout(queueId: string): Promise<string[]> {
+  const names: Record<string, string> = {
+    [seeded.plates.handles]: 'handles',
+    [seeded.plates.clips]: 'clips',
+    [seeded.plates.mice]: 'mice',
+  };
+  return (await queues.get(queueId)).rows.map(
+    (row) => `${row.group}:${row.plateIds.map((id) => names[id]).join('+')}`,
+  );
+}
+
+describe('queues', () => {
+  it('a new location gets Manual, Day, Night and The rest', async () => {
+    const garage = await new LocationRepository(test.db).create({ name: 'Garage', timeZone: null });
+    const list = await queues.list({ kind: 'location', id: garage.id });
+    expect(list.map((queue) => [queue.preset, queue.ends, queue.spoolLasts])).toEqual([
+      ['manual', 'any', false],
+      ['day', 'here', false],
+      ['night', 'away', true],
+      ['rest', 'any', false],
+    ]);
   });
 
-  it('uses the queue with the lowest priority number when Main is gone', async () => {
-    const before = await createTestDatabase({ migrateTo: '0068-version-files-deleted' });
-    try {
-      await sql`update queues set name = 'Cat Café', priority = 2`.execute(before.db);
-      await sql`insert into queues (name, priority) values ('Scratching posts', 1)`.execute(
-        before.db,
-      );
-      await before.db
-        .insertInto('printers')
-        .values({
-          name: 'Socks',
-          adapter: 'moonraker',
-          base_url: 'http://cat.local',
-          api_key_encrypted: '',
-        })
-        .execute();
-      await migrateToLatest(before.db);
+  it('Manual cannot be renamed, given conditions, moved or deleted', async () => {
+    const [manual, ...others] = await queues.list({ kind: 'location', id: await catRoom() });
+    if (manual === undefined) throw new Error('no Manual');
+    expect(await codeOf(queues.update(manual.id, { name: 'Mine' }))).toBe('manual_fixed');
+    expect(await codeOf(queues.update(manual.id, { ends: 'away' }))).toBe('manual_fixed');
+    expect(await codeOf(queues.remove(manual.id))).toBe('manual_fixed');
+    const ids = others.map((queue) => queue.id);
+    expect(
+      await codeOf(queues.reorder({ kind: 'location', id: await catRoom() }, [manual.id, ...ids])),
+    ).toBe('order_mismatch');
+    const reordered = await queues.reorder(
+      { kind: 'location', id: await catRoom() },
+      [...ids].reverse(),
+    );
+    expect(reordered.map((queue) => queue.preset)).toEqual(['manual', 'rest', 'night', 'day']);
+    await queues.reorder({ kind: 'location', id: await catRoom() }, ids);
+  });
 
-      const { rows } = await sql<{ queue: string }>`
-        select q.name as queue from queue_printers qp join queues q on q.id = qp.queue_id`.execute(
-        before.db,
-      );
-      expect(rows).toEqual([{ queue: 'Scratching posts' }]);
-    } finally {
-      await before.drop();
-    }
+  it('a printer gets queues of its own and the tick "only its own queues"', async () => {
+    const mittens = await addPrinter('Mittens');
+    const long = await queues.create(
+      { kind: 'printer', id: mittens },
+      {
+        name: 'Long prints',
+        ends: 'away',
+      },
+    );
+    expect(long.position).toBe(1);
+    await queues.setOwnOnly(mittens, true);
+    const walk = await queues.forPrinter(mittens);
+    expect(walk.ownOnly).toBe(true);
+    expect(walk.locationId).toBe(await catRoom());
+    expect(walk.own.map((queue) => queue.preset ?? queue.name)).toEqual(['manual', 'Long prints']);
+    expect(walk.location.map((queue) => queue.preset)).toEqual(['manual', 'day', 'night', 'rest']);
+  });
+
+  it('deleting a printer takes its queues and rows with it', async () => {
+    const tom = await addPrinter('Tom');
+    const [manual] = await queues.list({ kind: 'printer', id: tom });
+    if (manual === undefined) throw new Error('no Manual');
+    await queues.addRow(manual.id, handles(), { newAt: 1 });
+    await sql`delete from printers where id = ${tom}`.execute(test.db);
+    const left = await sql<{ n: number }>`select count(*)::int as n from queue_rows`.execute(
+      test.db,
+    );
+    expect(left.rows[0]?.n).toBe(0);
   });
 });
 
-describe('queues in the database', () => {
-  it('lists Main first with balanced_kits and no printers', async () => {
-    expect(await queues.list()).toEqual([
-      {
-        id: expect.any(String),
-        name: 'Main',
-        priority: 1,
-        partsOrder: 'balanced_kits',
-        customerId: null,
-        printerIds: [],
-      },
-    ]);
+describe('rows', () => {
+  it('a new group between 1 and 2 pushes the old group 2 down', async () => {
+    const queueId = await day();
+    await queues.addRow(queueId, handles(), { newAt: 1 });
+    await queues.addRow(queueId, clips(), { join: 1 });
+    await queues.addRow(queueId, mice(), { newAt: 2 });
+    expect(await layout(queueId)).toEqual(['1:handles', '1:clips', '2:mice']);
+
+    await queues.placeRow((await queues.get(queueId)).rows[1]?.id ?? '', { group: { newAt: 2 } });
+    expect(await layout(queueId)).toEqual(['1:handles', '2:clips', '3:mice']);
   });
 
-  it('a new queue goes last with balanced_kits', async () => {
-    const created = await queues.create({ name: 'Cat Café' });
-    expect(created).toMatchObject({
-      name: 'Cat Café',
-      priority: 2,
-      partsOrder: 'balanced_kits',
-      customerId: null,
-      printerIds: [],
-    });
-    const third = await queues.create({ name: 'Scratching posts', partsOrder: 'part_by_part' });
-    expect(third).toMatchObject({ priority: 3, partsOrder: 'part_by_part' });
-    expect((await queues.list()).map((queue) => queue.name)).toEqual([
-      'Main',
-      'Cat Café',
-      'Scratching posts',
-    ]);
+  it('a row alone in its group joins a later group by its number as it stands', async () => {
+    const queueId = await day();
+    const first = await queues.addRow(queueId, handles(), { newAt: 1 });
+    await queues.addRow(queueId, clips(), { newAt: 2 });
+    await queues.addRow(queueId, mice(), { newAt: 3 });
+    await queues.placeRow(first.id, { group: { join: 3 }, index: 0 });
+    expect(await layout(queueId)).toEqual(['1:clips', '2:handles', '2:mice']);
   });
 
-  it('a queue can belong to a customer, and update changes it', async () => {
-    const customer = await test.db
-      .insertInto('customers')
-      .values({ name: 'Cat Café Ltd' })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    const created = await queues.create({ name: 'Cat Café', customerId: customer.id });
-    expect(created.customerId).toBe(customer.id);
-    const changed = await queues.update(created.id, {
-      name: 'Cat Café wands',
-      partsOrder: 'part_by_part',
-      customerId: null,
-    });
-    expect(changed).toMatchObject({
-      name: 'Cat Café wands',
-      partsOrder: 'part_by_part',
-      customerId: null,
-      priority: 2,
-    });
-    expect(await codeOf(queues.update('00000000-0000-4000-8000-000000000000', { name: 'x' }))).toBe(
-      'not_found',
+  it('keeps groups 1 to n when a group empties', async () => {
+    const queueId = await day();
+    const first = await queues.addRow(queueId, handles(), { newAt: 1 });
+    await queues.addRow(queueId, clips(), { newAt: 2 });
+    await queues.addRow(queueId, mice(), { newAt: 3 });
+    await queues.removeRow(first.id);
+    expect(await layout(queueId)).toEqual(['1:clips', '2:mice']);
+  });
+
+  it('stays gapless when two people regroup the same queue at once', async () => {
+    const queueId = await day();
+    const a = await queues.addRow(queueId, handles(), { newAt: 1 });
+    const b = await queues.addRow(queueId, clips(), { newAt: 2 });
+    await queues.addRow(queueId, mice(), { newAt: 3 });
+    const choices: GroupChoice[] = [{ join: 3 }, { newAt: 1 }];
+    await Promise.all([
+      queues.placeRow(a.id, { group: choices[0] ?? { newAt: 1 } }),
+      queues.placeRow(b.id, { group: choices[1] ?? { newAt: 1 } }),
+    ]);
+    const groups = [...new Set((await queues.get(queueId)).rows.map((row) => row.group))].sort();
+    expect(groups).toEqual(groups.map((_, index) => index + 1));
+  });
+
+  it('moves a row to another queue', async () => {
+    const queueId = await day();
+    const row = await queues.addRow(queueId, handles(), { newAt: 1 });
+    const night = (await queues.list({ kind: 'location', id: await catRoom() })).find(
+      (queue) => queue.preset === 'night',
     );
+    if (night === undefined) throw new Error('no Night');
+    await queues.placeRow(row.id, { queueId: night.id, group: { newAt: 1 } });
+    expect(await layout(queueId)).toEqual([]);
+    expect(await layout(night.id)).toEqual(['1:handles']);
   });
 
-  it('reorder rewrites priorities 1 to n', async () => {
-    const main = await mainId();
-    const cafe = (await queues.create({ name: 'Cat Café' })).id;
-    const posts = (await queues.create({ name: 'Scratching posts' })).id;
-    const result = await queues.reorder([posts, main, cafe]);
-    expect(result.map((queue) => [queue.name, queue.priority])).toEqual([
-      ['Scratching posts', 1],
-      ['Main', 2],
-      ['Cat Café', 3],
-    ]);
-    expect((await queues.list()).map((queue) => queue.name)).toEqual([
-      'Scratching posts',
-      'Main',
-      'Cat Café',
-    ]);
-    expect((await queues.top()).name).toBe('Scratching posts');
-  });
-
-  it('reorder refuses a list that misses a queue', async () => {
-    const main = await mainId();
-    const cafe = (await queues.create({ name: 'Cat Café' })).id;
-    expect(await codeOf(queues.reorder([cafe]))).toBe('order_mismatch');
-    expect(await codeOf(queues.reorder([cafe, cafe]))).toBe('order_mismatch');
-    expect(await codeOf(queues.reorder([cafe, main, '00000000-0000-4000-8000-000000000000']))).toBe(
-      'order_mismatch',
+  it('refuses a row without plates, without a target or with plates of other parts', async () => {
+    const queueId = await day();
+    expect(await codeOf(queues.addRow(queueId, { ...handles(), plateIds: [] }, { newAt: 1 }))).toBe(
+      'no_variant',
     );
-    expect((await queues.list()).map((queue) => queue.name)).toEqual(['Main', 'Cat Café']);
+    expect(await codeOf(queues.addRow(queueId, { ...handles(), targets: {} }, { newAt: 1 }))).toBe(
+      'no_target',
+    );
+    expect(
+      await codeOf(
+        queues.addRow(
+          queueId,
+          { ...handles(), plateIds: [seeded.plates.handles, seeded.plates.mice] },
+          { newAt: 1 },
+        ),
+      ),
+    ).toBe('mixed_parts');
   });
 
-  it('remove takes the queue from its printers and closes the gap in the priorities', async () => {
-    const cafe = (await queues.create({ name: 'Cat Café' })).id;
-    const posts = (await queues.create({ name: 'Scratching posts' })).id;
-    const mittens = await addPrinter('Mittens');
-    await queues.setPrinters(cafe, [mittens]);
+  it('counts made and printing from the runs of the row', async () => {
+    const queueId = await day();
+    const row = await queues.addRow(queueId, handles(66), { newAt: 1 });
+    const run = async (state: string, outcome: string | null, count: number, rejects = {}) => {
+      const made = await sql<{ id: string }>`insert into print_runs
+          (printer_name, source, state, outcome, yields, rejects, created_at, row_id)
+        values ('Mittens', 'manager', ${state}, ${outcome}, '{}', ${JSON.stringify(rejects)},
+          now(), ${row.id}) returning id`.execute(test.db);
+      const id = made.rows[0]?.id ?? '';
+      await sql`insert into print_run_allocations (run_id, position, order_id, part_id, count)
+        values (${id}, 0, null, ${seeded.parts.handle}, ${count})`.execute(test.db);
+    };
+    await run('ended', 'complete', 10, { [seeded.parts.handle]: 2 });
+    await run('printing', null, 10);
+    await run('ended', 'cancelled', 10);
+    const counted = await queues.row(row.id);
+    expect(counted.progress[seeded.parts.handle]).toEqual({
+      target: 66,
+      made: 8,
+      printing: 10,
+      left: 48,
+    });
+    expect(counted.done).toBe(false);
+  });
 
-    await queues.remove(cafe);
-
-    const left = await queues.list();
-    expect(left.map((queue) => [queue.name, queue.priority])).toEqual([
-      ['Main', 1],
-      ['Scratching posts', 2],
-    ]);
-    expect(left.find((queue) => queue.id === posts)?.printerIds).toEqual([]);
-    const { rows } = await sql`select 1 from queue_printers where queue_id = ${cafe}`.execute(
+  it('removes the rows of a cancelled order and closes the gaps', async () => {
+    const queueId = await day();
+    const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
+      values ('Cat wands for the shelter', ${seeded.parts.handle}, 40, 'active') returning id`.execute(
       test.db,
     );
-    expect(rows).toEqual([]);
-  });
-
-  it('remove refuses a missing queue', async () => {
-    await queues.create({ name: 'Cat Café' });
-    expect(await codeOf(queues.remove('00000000-0000-4000-8000-000000000000'))).toBe('not_found');
-    expect(await queues.list()).toHaveLength(2);
-  });
-
-  it('the last queue cannot be removed', async () => {
-    const main = await mainId();
-    expect(await codeOf(queues.remove(main))).toBe('last_queue');
-    expect(await queues.list()).toHaveLength(1);
-  });
-
-  it('setServing replaces the queues a printer serves', async () => {
-    const main = await mainId();
-    const cafe = (await queues.create({ name: 'Cat Café' })).id;
-    const mittens = await addPrinter('Mittens');
-    await queues.setServing(mittens, [main, cafe]);
-    expect((await queues.list()).map((queue) => queue.printerIds)).toEqual([[mittens], [mittens]]);
-    await queues.setServing(mittens, [cafe]);
-    expect((await queues.list()).map((queue) => queue.printerIds)).toEqual([[], [mittens]]);
-    await queues.setServing(mittens, []);
-    expect((await queues.list()).map((queue) => queue.printerIds)).toEqual([[], []]);
-  });
-
-  it('setPrinters replaces the printers of a queue and keeps archived ones', async () => {
-    const main = await mainId();
-    const mittens = await addPrinter('Mittens');
-    const whiskers = await addPrinter('Whiskers');
-    const luna = await addPrinter('Luna', true);
-    await queues.setPrinters(main, [mittens, luna]);
-    await queues.setPrinters(main, [whiskers]);
-    const { rows } = await sql<{ printer_id: string }>`
-      select printer_id from queue_printers where queue_id = ${main}`.execute(test.db);
-    expect(rows.map((row) => row.printer_id).sort()).toEqual([whiskers, luna].sort());
-    expect((await queues.list())[0]?.printerIds).toEqual([whiskers]);
-    expect(await codeOf(queues.setPrinters('00000000-0000-4000-8000-000000000000', []))).toBe(
-      'not_found',
-    );
-  });
-
-  it('an id that does not exist is not_found, not a database error', async () => {
-    const main = await mainId();
-    const mittens = await addPrinter('Mittens');
-    const nobody = '00000000-0000-4000-8000-000000000000';
-    expect(await codeOf(queues.setPrinters(main, [mittens, nobody]))).toBe('not_found');
-    expect(await codeOf(queues.setServing(nobody, [main]))).toBe('not_found');
-    expect(await codeOf(queues.create({ name: 'Cat Café', customerId: nobody }))).toBe('not_found');
-    expect(await codeOf(queues.update(main, { customerId: nobody }))).toBe('not_found');
-    expect((await queues.list())[0]?.printerIds).toEqual([]);
-  });
-
-  it('scheduler queues leave archived printers out', async () => {
-    const main = await mainId();
-    const cafe = (await queues.create({ name: 'Cat Café', partsOrder: 'part_by_part' })).id;
-    const mittens = await addPrinter('Mittens');
-    const luna = await addPrinter('Luna', true);
-    await queues.setPrinters(main, [mittens, luna]);
-    await queues.setPrinters(cafe, [luna]);
-    expect(await queues.schedulerQueues()).toEqual([
-      { id: main, name: 'Main', priority: 1, partsOrder: 'balanced_kits', printerIds: [mittens] },
-      { id: cafe, name: 'Cat Café', priority: 2, partsOrder: 'part_by_part', printerIds: [] },
-    ]);
+    const orderId = order.rows[0]?.id ?? '';
+    await queues.addRow(queueId, { ...handles(), orderId }, { newAt: 1 });
+    await queues.addRow(queueId, mice(), { newAt: 2 });
+    expect(await queues.removeOrderRows(orderId)).toEqual([queueId]);
+    expect(await layout(queueId)).toEqual(['1:mice']);
+    const places = await queues.orderRows([orderId]);
+    expect(places.get(orderId)).toBeUndefined();
   });
 });

@@ -31,8 +31,9 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | `filaments.density` | Write the density a filament's used-up spools give to the farm's Spoolman (`POST /api/spoolman/filaments/{id}/density`), the only write the farm makes to Spoolman. Granted to `admin` only. Reading the densities (`GET /api/spoolman/filament-density`) needs `catalog.view`. |
 | `orders.view` | See orders, what they need and have made, and their settings (`GET /api/orders`, `/api/orders/{id}`, `/api/orders/{id}/settings`). `orders.manage` includes it. Granted to `operator`, `dispatcher`, `viewer` and `admin`. |
 | `orders.manage` | Create, change, pause, resume and cancel orders, and correct the parts an order has made. Granted to `admin`. Includes `orders.view`. |
-| `queues.view` | See the queues page in the web app. The list of queues (`GET /api/queues`) stays open to everyone signed in, because orders and printers name their queues. `queues.manage` includes it. Granted to `operator`, `dispatcher`, `viewer` and `admin`. |
-| `queues.manage` | Create, rename, reorder and delete queues and choose the printers each serves. Granted to `admin` only. Includes `queues.view`. |
+| `queues.view` | See the queues of locations and printers and their rows (`GET /api/locations/{id}/queues`, `GET /api/printers/{id}/queues`). `queues.manage` and `queues.rows` include it. Granted to `operator`, `dispatcher`, `viewer` and `admin`. |
+| `queues.manage` | Create, rename, change the conditions of, reorder and delete a location's queues (scheduler rethink spec 11.4a). A printer's own queues and its tick "only its own queues" also take `prints.start`. Granted to `admin` only. Includes `queues.view`. |
+| `queues.rows` | Add, change, move and remove rows of a location's queues, put an order into a queue and put a plate next. Rows of a printer's own queues also take `prints.start`. Granted to `operator` and `admin`; migration `0126` gave it to every role and token that held `orders.manage` or `queues.manage`. Includes `queues.view`. |
 | `files.upload` | Upload a gcode file from the browser or the API (`POST /api/uploads`), and have your own slicer addresses (`/api/slicer-endpoints`), one per printer profile, whose files are recorded as sent by you. The file waits for a person to link it to a plate. Granted to `operator`, `dispatcher` and `admin`. Everyone signed in reads uploads. |
 | `files.confirm` | Link a waiting upload to a plate, which makes the plate's next version or the first version of a new plate, a service plate with `service` (`POST /api/uploads/{id}/confirm`), make a waiting upload a one-off file (`POST /api/uploads/{id}/one-off`), link a one-off file to a plate the same way, which gives the version its runs, and discard a waiting upload or delete a one-off file (`POST /api/uploads/{id}/discard`), and say they looked at a plate's versions, which closes its `plate_version_added` notifications (`POST /api/plates/{id}/versions-seen`). People with it get the `upload_waiting` and `plate_version_added` notifications and the `upload_changed` event. Granted to `operator`, `dispatcher` and `admin`. |
 | `files.distribute` | Send a plate's newest version to printers, stop it and try it again (`POST /api/plates/:id/distribute`, `POST /api/distributions/:id/cancel`, `POST /api/distributions/:id/retry`). Admin and operator by default. |
@@ -59,7 +60,7 @@ hold. An API token has the permissions it was created with, narrowed to what its
 ## Seeing what a permission changes
 
 Five view permissions come with the permission that changes the same thing: `orders.manage` includes
-`orders.view`, `queues.manage` includes `queues.view`, `catalog.manage` includes `catalog.view`,
+`orders.view`, `queues.manage` and `queues.rows` include `queues.view`, `catalog.manage` includes `catalog.view`,
 `prints.reject` includes `rejects.view`, and `presence.manage`
 and `presence.report` include `presence.view`. A user holds the included view whatever their roles
 store, and so does an API token that holds the including permission. `GET /api/auth/me` lists the

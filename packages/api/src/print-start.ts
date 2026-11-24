@@ -58,6 +58,8 @@ export interface StartRequest {
   overHeat?: { by: string | null };
   /** Spools the printer's tool macros name that a person replaced in the dialog. */
   replacedSpools?: string[];
+  /** The queue row a version start prints for, with the row's order (spec 8.4). */
+  row?: { rowId: string; orderId: string | null };
 }
 
 export type StartConflictCode =
@@ -542,6 +544,7 @@ export class PrinterStarts {
         startedBy: by,
         ...(via === undefined ? {} : { startedVia: via }),
         overrides,
+        ...(request.row === undefined ? {} : { row: request.row }),
       });
       const run = opened === null ? null : await runs.get(opened.runId);
       if (run === null) throw new StartConflict('start_in_progress', 'The printer has an open run');

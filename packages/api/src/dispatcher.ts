@@ -167,7 +167,8 @@ export class MoonrakerDispatcher implements Dispatcher {
     opening: RunOpening,
   ): Promise<{ runId: string; allocation: AllocationLine[] } | null> {
     const view = this.#view(printerId);
-    const lines = yieldLines(plate.yields);
+    const orderId = opening.row?.orderId ?? null;
+    const lines = yieldLines(plate.yields).map((line) => ({ ...line, orderId }));
     try {
       const run = await this.#deps.runs.create({
         printerId,
@@ -182,6 +183,8 @@ export class MoonrakerDispatcher implements Dispatcher {
         allocation: lines,
         slots: opening.slots,
         overrides: opening.overrides,
+        rowId: opening.row?.rowId ?? null,
+        creditsOrders: opening.row !== undefined,
         at: this.#deps.clock.now(),
       });
       await this.#raise(run.id, printerId);

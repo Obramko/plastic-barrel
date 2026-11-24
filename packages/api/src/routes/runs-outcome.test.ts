@@ -296,6 +296,40 @@ describe('changing the rejects of a settled run', () => {
   });
 });
 
+describe('runs move the orders they print for', () => {
+  it('the last handles an order needs make it done, and a reject takes it back', async () => {
+    const handle = await newPart('Wand handle for the shelter');
+    const order = await farm.t.orders.create(
+      {
+        name: 'Cat wands for the shelter',
+        deadline: null,
+        target: { kind: 'part', partId: handle, count: 4 },
+        parts: [],
+      },
+      null,
+    );
+    const heard: string[] = [];
+    farm.t.hooks.orderChanged.tapPromise('shelter', async ({ orderId }) => {
+      heard.push(orderId);
+    });
+    const runId = await settledRun({
+      yields: { [handle]: 4 },
+      allocation: [{ orderId: order.id, partId: handle, count: 4 }],
+      creditsOrders: true,
+    });
+    await farm.t.hooks.runChanged.promise({ runId, printerId: mittens });
+    expect((await farm.t.orders.get(order.id))?.state).toBe('done');
+    expect(heard).toContain(order.id);
+
+    const answer = await send('PUT', `/api/print-runs/${runId}/rejects`, operator, {
+      rejects: { [handle]: 1 },
+    });
+    expect(answer.statusCode).toBe(200);
+    expect((await farm.t.orders.get(order.id))?.state).toBe('active');
+    expect((await farm.t.orders.get(order.id))?.needs[0]).toMatchObject({ made: 3, left: 1 });
+  });
+});
+
 describe('finishing a run that needs details', () => {
   it('keeps a needs_details run as good and clears the mark', async () => {
     const clip = await newPart('Cat wand clip D');

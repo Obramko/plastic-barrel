@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type Place, type PrinterView, useApi } from '../../app/api.ts';
@@ -7,12 +7,9 @@ import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
-import { QueueChoices } from '../queues/QueueServing.tsx';
-import { queuesQuery } from '../queues/queries.ts';
 import { type CellChoice, CellPicker, choicePlacement } from './CellPicker.tsx';
 
 /** "big-bed, 0.6-nozzle" as a list of tags, without blanks or repeats. */
@@ -52,24 +49,18 @@ function AddPrinterForm({
   const [apiKey, setApiKey] = useState('');
   const [tags, setTags] = useState('');
   const [choice, setChoice] = useState<CellChoice>({ placeId: null, cell: '' });
-  const queues = useQuery(queuesQuery(api));
-  // Until the person ticks something, the new printer joins the top queue, as the server would do.
-  const [queueChoice, setQueueChoice] = useState<string[] | null>(null);
-  const topQueue = queues.data?.[0]?.id;
-  const queueIds = queueChoice ?? (topQueue === undefined ? [] : [topQueue]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
     isDirty: differs(
-      { name, baseUrl, apiKey, tags, choice, queueChoice },
+      { name, baseUrl, apiKey, tags, choice },
       {
         name: '',
         baseUrl: '',
         apiKey: '',
         tags: '',
         choice: { placeId: null, cell: '' },
-        queueChoice: null,
       },
     ),
     onSave: save,
@@ -98,8 +89,6 @@ function AddPrinterForm({
           apiKey: apiKey === '' ? null : apiKey,
           tags: splitTags(tags),
           ...(placement === null ? {} : { placement }),
-          // Without the list the server picks the top queue itself.
-          ...(queues.data === undefined ? {} : { queueIds }),
         },
       });
       if (data === undefined) {
@@ -168,19 +157,6 @@ function AddPrinterForm({
           onChange={setTags}
         />
         <CellPicker value={choice} onChange={setChoice} places={places} printers={printers} />
-        {queues.data !== undefined && (
-          <FieldGroup
-            legend={t`Queues`}
-            description={t`A new printer joins the top queue. Untick it to keep the printer out of the scheduler’s work.`}
-          >
-            <QueueChoices
-              label={t`Queues of the new printer`}
-              queues={queues.data}
-              value={queueIds}
-              onChange={setQueueChoice}
-            />
-          </FieldGroup>
-        )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>

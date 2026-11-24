@@ -1,24 +1,35 @@
+import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
+let seeded: SeededCatalog;
 let admin: string;
 let operator: string;
+let starter: string;
 let viewer: string;
+let catRoom: string;
 const heard: string[] = [];
-const NOBODY = '00000000-0000-4000-8000-000000000000';
 
 beforeAll(async () => {
   t = await createTestApp();
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+  seeded = await seedCatalog(t.database.db, t.files);
+  await t.accounts.createRole('starters', {
+    labels: { en: 'Starters' },
+    permissions: ['prints.start', 'printers.view'],
+  });
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('tiger', 'roar-roar', ['operator']);
+  await t.createUser('ginger', 'mew-mew-mew', ['starters']);
   await t.createUser('socks', 'meow-meow', ['viewer']);
   admin = await t.login('whiskers', 'purr-purr');
   operator = await t.login('tiger', 'roar-roar');
+  starter = await t.login('ginger', 'mew-mew-mew');
   viewer = await t.login('socks', 'meow-meow');
+  catRoom = (await t.locations.default()).id;
   t.hooks.queueChanged.tapPromise('test', async ({ queueId }) => {
     heard.push(queueId);
   });
@@ -29,21 +40,11 @@ afterAll(async () => {
   await sim?.stop();
 });
 
-/** Back to the one queue "Main" with no printers. */
 beforeEach(async () => {
   heard.length = 0;
-  for (const queue of await t.queues.list()) {
-    if (queue.name !== 'Main') await t.queues.remove(queue.id);
-  }
-  await t.queues.setPrinters(await mainId(), []);
-  for (const printer of await t.printers.list()) await t.queues.setServing(printer.id, []);
+  await t.database.db.deleteFrom('queue_rows').execute();
+  await t.database.db.deleteFrom('queues').where('preset', 'is', null).execute();
 });
-
-async function mainId(): Promise<string> {
-  const main = (await t.queues.list()).find((queue) => queue.name === 'Main');
-  if (main === undefined) throw new Error('Main is gone');
-  return main.id;
-}
 
 const send = (
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -58,175 +59,187 @@ const send = (
     ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
   });
 
-async function addPrinter(name: string, extra: Record<string, unknown> = {}) {
-  const response = await send('POST', '/api/printers', admin, {
-    name,
-    baseUrl: sim.url,
-    apiKey: 'cat-key',
-    ...extra,
-  });
-  return response;
+async function queueOf(preset: string): Promise<string> {
+  const list = (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
+    id: string;
+    preset: string | null;
+  }>;
+  const found = list.find((queue) => queue.preset === preset);
+  if (found === undefined) throw new Error(`no ${preset}`);
+  return found.id;
 }
 
+async function mittens(): Promise<string> {
+  const existing = (await t.printers.list()).find((printer) => printer.name === 'Mittens');
+  if (existing !== undefined) return existing.id;
+  const response = await send('POST', '/api/printers', admin, {
+    name: 'Mittens',
+    baseUrl: sim.url,
+    apiKey: 'cat-key',
+  });
+  return (response.json() as { id: string }).id;
+}
+
+const handles = (group: unknown = { newAt: 1 }) => ({
+  plateIds: [seeded.plates.handles],
+  targets: { [seeded.parts.handle]: 66 },
+  rules: {},
+  group,
+});
+
 describe('queue routes', () => {
-  it('lists the one queue Main to anyone signed in', async () => {
-    const response = await send('GET', '/api/queues', viewer);
+  it('lists a location’s four queues to a viewer', async () => {
+    const response = await send('GET', `/api/locations/${catRoom}/queues`, viewer);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual([
-      {
-        id: expect.any(String),
-        name: 'Main',
-        priority: 1,
-        partsOrder: 'balanced_kits',
-        customerId: null,
-        printerIds: [],
-      },
+    expect(
+      (response.json() as Array<{ preset: string; ends: string }>).map((queue) => [
+        queue.preset,
+        queue.ends,
+      ]),
+    ).toEqual([
+      ['manual', 'any'],
+      ['day', 'here'],
+      ['night', 'away'],
+      ['rest', 'any'],
     ]);
   });
 
-  it('an operator cannot create a queue', async () => {
-    const response = await send('POST', '/api/queues', operator, { name: 'Cat Café' });
-    expect(response.statusCode).toBe(403);
-    expect(await t.queues.list()).toHaveLength(1);
-  });
-
-  it('creates, changes, orders and removes queues, and says so on the event stream', async () => {
-    const created = await send('POST', '/api/queues', admin, {
-      name: 'Cat Café',
-      partsOrder: 'part_by_part',
+  it('an operator adds rows to Day but cannot rename it; an admin can', async () => {
+    const day = await queueOf('day');
+    const added = await send('POST', `/api/queues/${day}/rows`, operator, handles());
+    expect(added.statusCode).toBe(201);
+    expect(added.json()).toMatchObject({
+      group: 1,
+      progress: { [seeded.parts.handle]: { target: 66, made: 0, printing: 0, left: 66 } },
+      done: false,
     });
-    expect(created.statusCode).toBe(201);
-    const cafe = created.json();
-    expect(cafe).toMatchObject({ name: 'Cat Café', priority: 2, partsOrder: 'part_by_part' });
-    expect(heard).toEqual([cafe.id]);
-
-    const renamed = await send('PATCH', `/api/queues/${cafe.id}`, admin, {
-      name: 'Cat Café orders',
-      partsOrder: 'balanced_kits',
-    });
-    expect(renamed.json()).toMatchObject({ name: 'Cat Café orders', partsOrder: 'balanced_kits' });
-
-    const main = await mainId();
-    heard.length = 0;
-    const reordered = await send('PUT', '/api/queues/order', admin, { ids: [cafe.id, main] });
-    expect(reordered.statusCode).toBe(200);
-    expect(reordered.json().map((queue: { id: string }) => queue.id)).toEqual([cafe.id, main]);
-    expect(heard.sort()).toEqual([cafe.id, main].sort());
-
-    const partial = await send('PUT', '/api/queues/order', admin, { ids: [cafe.id] });
-    expect(partial.statusCode).toBe(400);
-    expect(partial.json().code).toBe('order_mismatch');
-
-    heard.length = 0;
-    const removed = await send('DELETE', `/api/queues/${cafe.id}`, admin);
-    expect(removed.statusCode).toBe(204);
-    expect(heard.sort()).toEqual([cafe.id, main].sort());
-    expect(await t.queues.list()).toHaveLength(1);
-  });
-
-  it('deleting an unknown queue or the last one is refused', async () => {
-    const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    expect((await send('DELETE', `/api/queues/${NOBODY}`, admin)).statusCode).toBe(404);
-    await t.queues.remove(cafe);
-    const last = await send('DELETE', `/api/queues/${await mainId()}`, admin);
-    expect(last.statusCode).toBe(409);
-    expect(last.json().code).toBe('last_queue');
-    expect(await t.queues.list()).toHaveLength(1);
-  });
-
-  it('answers an unknown customer, queue and printer with a 4xx and a code', async () => {
-    const main = await mainId();
-    const customer = await send('POST', '/api/queues', admin, {
-      name: 'Cat Café',
-      customerId: NOBODY,
-    });
-    expect(customer.statusCode).toBe(400);
-    expect(customer.json().code).toBe('unknown_customer');
-    const patched = await send('PATCH', `/api/queues/${main}`, admin, { customerId: NOBODY });
-    expect(patched.statusCode).toBe(400);
-    expect(patched.json().code).toBe('unknown_customer');
+    expect(heard).toContain(day);
     expect(
-      (await send('PATCH', `/api/queues/${NOBODY}`, admin, { name: 'Ghost' })).statusCode,
-    ).toBe(404);
-    const printers = await send('PUT', `/api/queues/${main}/printers`, admin, {
-      printerIds: [NOBODY],
-    });
-    expect(printers.statusCode).toBe(400);
-    expect(printers.json().code).toBe('unknown_printer');
-    expect(
-      (await send('PUT', `/api/queues/${NOBODY}/printers`, admin, { printerIds: [] })).statusCode,
-    ).toBe(404);
-    expect(await t.queues.list()).toHaveLength(1);
-  });
-
-  it('chooses the printers of a queue and the queues of a printer', async () => {
-    const created = await addPrinter('Mittens', { queueIds: [] });
-    expect(created.statusCode).toBe(201);
-    const mittens = created.json().id as string;
-    const main = await mainId();
-    const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    heard.length = 0;
-
-    const served = await send('PUT', `/api/queues/${cafe}/printers`, admin, {
-      printerIds: [mittens],
-    });
-    expect(served.statusCode).toBe(200);
-    expect(served.json().printerIds).toEqual([mittens]);
-    expect(heard).toEqual([cafe]);
-
-    heard.length = 0;
-    const moved = await send('PUT', `/api/printers/${mittens}/queues`, admin, {
-      queueIds: [main],
-    });
-    expect(moved.statusCode).toBe(200);
-    expect(moved.json().map((queue: { id: string }) => queue.id)).toEqual([main]);
-    expect(heard.sort()).toEqual([main, cafe].sort());
-    expect((await t.queues.list()).map((queue) => queue.printerIds)).toEqual([[mittens], []]);
-
-    const unknownQueue = await send('PUT', `/api/printers/${mittens}/queues`, admin, {
-      queueIds: [main, NOBODY],
-    });
-    expect(unknownQueue.statusCode).toBe(400);
-    expect(unknownQueue.json().code).toBe('unknown_queue');
-    expect((await t.queues.list()).map((queue) => queue.printerIds)).toEqual([[mittens], []]);
-    expect(
-      (await send('PUT', `/api/printers/${NOBODY}/queues`, admin, { queueIds: [] })).statusCode,
-    ).toBe(404);
-    expect(
-      (await send('PUT', `/api/printers/${mittens}/queues`, operator, { queueIds: [] })).statusCode,
+      (await send('PATCH', `/api/queues/${day}`, operator, { name: 'Sunny' })).statusCode,
     ).toBe(403);
+    const renamed = await send('PATCH', `/api/queues/${day}`, admin, { name: 'Sunny' });
+    expect(renamed.json()).toMatchObject({ preset: 'day', name: 'Sunny' });
+    await send('PATCH', `/api/queues/${day}`, admin, { name: null });
   });
 
-  it('a printer created without queues serves the top queue', async () => {
-    const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    const main = await mainId();
-    await t.queues.reorder([cafe, main]);
-    const created = await addPrinter('Whiskers');
-    expect(created.statusCode).toBe(201);
-    const whiskers = created.json().id as string;
-    expect((await t.queues.list()).map((queue) => queue.printerIds)).toEqual([[whiskers], []]);
-    expect(heard).toEqual([cafe]);
+  it('a viewer cannot add rows', async () => {
+    const day = await queueOf('day');
+    expect((await send('POST', `/api/queues/${day}/rows`, viewer, handles())).statusCode).toBe(403);
   });
 
-  it('a printer created with an empty list serves none', async () => {
-    const created = await addPrinter('Luna', { queueIds: [] });
-    expect(created.statusCode).toBe(201);
-    expect((await t.queues.list()).flatMap((queue) => queue.printerIds)).toEqual([]);
+  it('Manual cannot be renamed or deleted', async () => {
+    const manual = await queueOf('manual');
+    const renamed = await send('PATCH', `/api/queues/${manual}`, admin, { name: 'Mine' });
+    expect(renamed.statusCode).toBe(409);
+    expect(renamed.json()).toMatchObject({ code: 'manual_fixed' });
+    expect((await send('DELETE', `/api/queues/${manual}`, admin)).statusCode).toBe(409);
   });
 
-  it('a printer created with queues serves them, and an unknown queue refuses it', async () => {
-    const main = await mainId();
-    const cafe = (await t.queues.create({ name: 'Cat Café' })).id;
-    const refused = await addPrinter('Socks', { queueIds: [cafe, NOBODY] });
-    expect(refused.statusCode).toBe(400);
-    expect(refused.json().code).toBe('unknown_queue');
-    expect((await t.printers.list()).some((printer) => printer.name === 'Socks')).toBe(false);
-    const created = await addPrinter('Socks', { queueIds: [cafe] });
+  it('whoever starts prints lays out a printer’s own queues, not the location’s', async () => {
+    const printer = await mittens();
+    const created = await send('POST', '/api/queues', starter, {
+      owner: { kind: 'printer', id: printer },
+      name: 'Long prints',
+      ends: 'away',
+    });
     expect(created.statusCode).toBe(201);
-    const socks = created.json().id as string;
-    expect((await t.queues.list()).map((queue) => [queue.id, queue.printerIds])).toEqual([
-      [main, []],
-      [cafe, [socks]],
-    ]);
+    const queueId = (created.json() as { id: string }).id;
+    expect(
+      (await send('PUT', `/api/printers/${printer}/own-queues-only`, starter, { on: true }))
+        .statusCode,
+    ).toBe(204);
+    expect((await send('POST', `/api/queues/${queueId}/rows`, starter, handles())).statusCode).toBe(
+      201,
+    );
+    const location = await send('POST', '/api/queues', starter, {
+      owner: { kind: 'location', id: catRoom },
+      name: 'Weekend',
+    });
+    expect(location.statusCode).toBe(403);
+    const walk = (await send('GET', `/api/printers/${printer}/queues`, viewer)).json() as {
+      ownOnly: boolean;
+      own: Array<{ name: string | null; preset: string | null }>;
+    };
+    expect(walk.ownOnly).toBe(true);
+    expect(walk.own.map((queue) => queue.preset ?? queue.name)).toEqual(['manual', 'Long prints']);
+    await send('PUT', `/api/printers/${printer}/own-queues-only`, starter, { on: false });
+  });
+
+  it('refuses plates of other parts in one row', async () => {
+    const day = await queueOf('day');
+    const response = await send('POST', `/api/queues/${day}/rows`, operator, {
+      ...handles(),
+      plateIds: [seeded.plates.handles, seeded.plates.mice],
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ code: 'mixed_parts' });
+  });
+
+  it('moves a row into a new group between two others', async () => {
+    const day = await queueOf('day');
+    const first = (await send('POST', `/api/queues/${day}/rows`, operator, handles())).json() as {
+      id: string;
+    };
+    await send('POST', `/api/queues/${day}/rows`, operator, {
+      plateIds: [seeded.plates.mice],
+      targets: { [seeded.parts.mouse]: 20 },
+      rules: {},
+      group: { newAt: 2 },
+    });
+    const clips = (
+      await send('POST', `/api/queues/${day}/rows`, operator, {
+        plateIds: [seeded.plates.clips],
+        targets: { [seeded.parts.clipA]: 24, [seeded.parts.clipB]: 24 },
+        rules: {},
+        group: { join: 1 },
+      })
+    ).json() as { id: string };
+    const moved = await send('PUT', `/api/queue-rows/${clips.id}/place`, operator, {
+      group: { newAt: 2 },
+    });
+    expect(moved.json()).toMatchObject({ group: 2 });
+    const rows = (
+      (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
+        id: string;
+        rows: Array<{ id: string; group: number }>;
+      }>
+    ).find((queue) => queue.id === day)?.rows;
+    expect(rows?.map((row) => row.group)).toEqual([1, 2, 3]);
+    expect(rows?.[0]?.id).toBe(first.id);
+    expect((await send('DELETE', `/api/queue-rows/${first.id}`, operator)).statusCode).toBe(204);
+  });
+
+  it('the next row of a printer takes Manual first and passes over Day without presence', async () => {
+    const tabby = await send('POST', '/api/printers', admin, {
+      name: 'Tabby',
+      baseUrl: sim.url,
+      apiKey: 'cat-key',
+      profileId: seeded.printerProfileId,
+    });
+    const printer = (tabby.json() as { id: string }).id;
+    const day = await queueOf('day');
+    await send('POST', `/api/queues/${day}/rows`, operator, handles());
+    const nobody = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
+    expect(nobody.next).toBeNull();
+    expect(nobody.passedOver).toContainEqual({ queueId: day, why: 'conditions' });
+
+    const manual = await queueOf('manual');
+    const caps = (
+      await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }))
+    ).json() as { id: string };
+    const next = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
+    expect(next.next).toMatchObject({
+      queueId: manual,
+      rowId: caps.id,
+      plateId: seeded.plates.handles,
+    });
+
+    const list = (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
+      id: string;
+      end: { plates: number } | null;
+    }>;
+    expect(list.find((queue) => queue.id === manual)?.end).toMatchObject({ plates: 17 });
+    const rest = await queueOf('rest');
+    expect(list.find((queue) => queue.id === rest)?.end ?? null).toBeNull();
   });
 });
