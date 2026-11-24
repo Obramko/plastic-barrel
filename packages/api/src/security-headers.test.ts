@@ -64,8 +64,9 @@ describe('security headers', () => {
       expect(policy[name], name).toEqual(["'self'"]);
     }
     // Printer cameras are shown straight from wherever the printer says they are (spec 4.9.1), and
-    // the tab icon with its badge is drawn into a data URL (favicon badge design).
-    expect(policy['img-src']).toEqual(["'self'", 'data:', 'http:', 'https:']);
+    // the tab icon with its badge is drawn into a data URL (favicon badge design), and a camera
+    // stream read through the server shows each frame from a blob URL.
+    expect(policy['img-src']).toEqual(["'self'", 'data:', 'blob:', 'http:', 'https:']);
     expect(policy['connect-src']).toEqual([
       "'self'",
       'ws://farm.cats:18080',

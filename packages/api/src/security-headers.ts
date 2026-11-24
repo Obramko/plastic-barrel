@@ -23,7 +23,8 @@ const PLAIN_HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])(?::\d{1,5})
  * plain name is left out rather than copied into the header. Images may come from anywhere over
  * http or https, since printer cameras are shown straight from where the printer says they are
  * (spec 4.9.1). `data:` images are allowed for the tab icon, which is drawn with its badge into a
- * data URL (favicon badge design).
+ * data URL (favicon badge design), and `blob:` images for a camera stream read through the server,
+ * whose frames the page shows one by one from blob URLs.
  */
 function appPolicy(host: string | undefined): string {
   const socket = host !== undefined && PLAIN_HOST.test(host) ? ` ws://${host} wss://${host}` : '';
@@ -32,7 +33,7 @@ function appPolicy(host: string | undefined): string {
     "script-src 'self'",
     `style-src 'self' ${REACT_ARIA_STYLES}`,
     "font-src 'self'",
-    "img-src 'self' data: http: https:",
+    "img-src 'self' data: blob: http: https:",
     "manifest-src 'self'",
     "worker-src 'self'",
     `connect-src 'self'${socket}`,
