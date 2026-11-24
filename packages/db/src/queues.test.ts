@@ -2,6 +2,7 @@ import { type GroupChoice, QueueRuleError } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LocationRepository } from './locations.ts';
+import { PlateRepository } from './plates.ts';
 import { QueueRepository, type RowInput } from './queues.ts';
 import {
   createTestDatabase,
@@ -290,5 +291,118 @@ describe('rows', () => {
     expect(await layout(queueId)).toEqual(['1:mice']);
     const places = await queues.orderRows([orderId]);
     expect(places.get(orderId)).toBeUndefined();
+  });
+});
+
+describe('archiving a plate that rows print', () => {
+  const plates = () => new PlateRepository(test.db);
+
+  /** A new plate of wand handles on the seeded profile, so a test may archive it. */
+  async function handlePlate(name: string, perPlate: number, part = seeded.parts.handle) {
+    const like = await plates().get(seeded.plates.handles);
+    if (like === null) throw new Error('no handles');
+    const plate = await plates().create({
+      name,
+      printerProfileId: like.printerProfileId,
+      requiredTags: [],
+    });
+    await plates().addVersion(plate.id, {
+      yields: { [part]: perPlate },
+      slots: [{ slot: 0, filamentProfileId: seeded.profiles.pla, grams: 40 }],
+      durationS: 3600,
+      bedTempC: 60,
+    });
+    return plate.id;
+  }
+
+  const row = (plateIds: string[], count = 20): RowInput => ({
+    plateIds,
+    targets: { [seeded.parts.handle]: count },
+    rules: {},
+  });
+
+  async function night(): Promise<string> {
+    const found = (await queues.list({ kind: 'location', id: await catRoom() })).find(
+      (queue) => queue.preset === 'night',
+    );
+    if (found === undefined) throw new Error('no Night');
+    return found.id;
+  }
+
+  it('lists the rows that print a plate with their queues', async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const dayRow = await queues.addRow(await day(), row([x8, seeded.plates.handles]), {
+      newAt: 1,
+    });
+    const mittens = await addPrinter('Mittens');
+    const [own] = await queues.list({ kind: 'printer', id: mittens });
+    if (own === undefined) throw new Error('no Manual of Mittens');
+    const ownRow = await queues.addRow(own.id, row([x8]), { newAt: 1 });
+    await queues.addRow(await day(), mice(), { newAt: 2 });
+    const found = await queues.plateRows(x8);
+    expect(
+      found.map((entry) => [
+        entry.row.id,
+        entry.queue.preset,
+        entry.queue.owner.kind,
+        entry.ownerName,
+      ]),
+    ).toEqual([
+      [dayRow.id, 'day', 'location', (await new LocationRepository(test.db).default()).name],
+      [ownRow.id, 'manual', 'printer', 'Mittens'],
+    ]);
+  });
+
+  it('removing takes the plate out of its rows, and a row left with no plate out of its queue', async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const dayId = await day();
+    const nightId = await night();
+    const kept = await queues.addRow(dayId, row([x8, seeded.plates.handles]), { newAt: 1 });
+    await queues.addRow(nightId, row([x8]), { newAt: 1 });
+    await queues.addRow(nightId, mice(), { newAt: 2 });
+    expect((await queues.archivePlate(x8, null)).sort()).toEqual([dayId, nightId].sort());
+    expect((await queues.row(kept.id)).plateIds).toEqual([seeded.plates.handles]);
+    expect(await layout(nightId)).toEqual(['1:mice']);
+    expect((await plates().get(x8))?.archived).toBe(true);
+  });
+
+  it("replacing puts the new plate in the old one's place, and only once in a row", async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const x12 = await handlePlate('Wand handles x12', 12);
+    const dayId = await day();
+    const first = await queues.addRow(dayId, row([seeded.plates.handles, x8]), { newAt: 1 });
+    const both = await queues.addRow(dayId, row([x8, x12]), { newAt: 2 });
+    await queues.archivePlate(x8, x12);
+    expect((await queues.row(first.id)).plateIds).toEqual([seeded.plates.handles, x12]);
+    expect((await queues.row(both.id)).plateIds).toEqual([x12]);
+    expect((await plates().get(x8))?.archived).toBe(true);
+  });
+
+  it('refuses a replacement that makes other parts, is archived or is the plate itself', async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const old = await handlePlate('Wand handles x2', 2);
+    await plates().update(old, { archived: true });
+    const kept = await queues.addRow(await day(), row([x8]), { newAt: 1 });
+    expect(await codeOf(queues.archivePlate(x8, seeded.plates.mice))).toBe('mixed_parts');
+    expect(await codeOf(queues.archivePlate(x8, old))).toBe('plate_archived');
+    expect(await codeOf(queues.archivePlate(x8, x8))).toBe('plate_archived');
+    expect((await queues.row(kept.id)).plateIds).toEqual([x8]);
+    expect((await plates().get(x8))?.archived).toBe(false);
+  });
+
+  it('refuses an archived plate in a row, but leaves one a row already has', async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const kept = await queues.addRow(await day(), row([x8]), { newAt: 1 });
+    await plates().update(x8, { archived: true });
+    expect(await codeOf(queues.addRow(await day(), row([x8]), { newAt: 1 }))).toBe(
+      'plate_archived',
+    );
+    expect(
+      await codeOf(queues.updateRow(kept.id, { plateIds: [seeded.plates.handles, x8] })),
+    ).toBeUndefined();
+    const other = await queues.addRow(await day(), row([seeded.plates.handles]), { newAt: 1 });
+    expect(
+      await codeOf(queues.updateRow(other.id, { plateIds: [seeded.plates.handles, x8] })),
+    ).toBe('plate_archived');
   });
 });

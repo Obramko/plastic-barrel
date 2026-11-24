@@ -227,9 +227,10 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   no_target: 400,
   no_name: 400,
   bad_colour: 400,
+  plate_archived: 400,
 };
 
-function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
+export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
   const code = error.code === 'not_found' ? 'queue_not_found' : error.code;
   return reply.code(RULE_STATUS[error.code]).send(fail(code, error.message));
 }

@@ -198,7 +198,7 @@ function sweepPlate() {
 
 function serve(
   user: Me = manager,
-  options: { kitten?: boolean; orders?: unknown[]; sweep?: boolean } = {},
+  options: { kitten?: boolean; orders?: unknown[]; sweep?: boolean; rows?: unknown[] } = {},
 ) {
   let list: Array<
     | ReturnType<typeof plates>[number]
@@ -255,6 +255,17 @@ function serve(
       };
     }
     if (path === '/api/plates' && method === 'GET') return { status: 200, body: list };
+    if (path.endsWith('/rows') && method === 'GET') {
+      return { status: 200, body: options.rows ?? [] };
+    }
+    if (
+      method === 'PATCH' &&
+      (options.rows ?? []).length > 0 &&
+      (body as { archived?: boolean; rows?: unknown }).archived === true &&
+      (body as { rows?: unknown }).rows === undefined
+    ) {
+      return { status: 409, body: { error: 'Queue rows print it', code: 'plate_in_rows' } };
+    }
     const one = /^\/api\/plates\/([^/]+)(\/printer-profile)?$/.exec(path);
     if (one !== null && method !== 'GET') {
       const change =
@@ -587,5 +598,54 @@ describe('plate screens', () => {
         { method: 'PATCH', path: `/api/plates/${MICE}`, body: { archived: true } },
       ]),
     );
+  });
+
+  it('archiving a plate that queue rows print asks what the rows do first', async () => {
+    const user = userEvent.setup();
+    const night = {
+      row: {
+        id: 'night-row',
+        queueId: 'night',
+        orderId: null,
+        group: 1,
+        position: 0,
+        plateIds: [WANDS],
+        targets: { [HANDLE]: 20 },
+        rules: {},
+        progress: { [HANDLE]: { target: 20, made: 8, printing: 0, left: 12 } },
+        done: false,
+      },
+      queue: {
+        id: 'night',
+        owner: { kind: 'printer', id: 'whiskers' },
+        preset: 'night',
+        name: null,
+      },
+      ownerName: 'Whiskers',
+    };
+    const fetch = serve(manager, { kitten: true, rows: [night] });
+    renderAt(`/plates/${WANDS}`, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Wand handles?' });
+    expect(await within(dialog).findByText(/Night, Whiskers/)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('12 left of 20');
+    expect(dialog).toHaveTextContent('No other plate: the row leaves the queue.');
+    await user.click(within(dialog).getByRole('radio', { name: /Replace it with another plate/ }));
+    expect(dialog).not.toHaveTextContent('the row leaves the queue');
+    expect(within(dialog).getByRole('button', { name: /Plate/ })).toHaveTextContent(
+      'Bell balls · Kitten mini 150',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Archive' }));
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        { method: 'PATCH', path: `/api/plates/${WANDS}`, body: { archived: true } },
+        {
+          method: 'PATCH',
+          path: `/api/plates/${WANDS}`,
+          body: { archived: true, rows: { action: 'replace', plateId: BELLS } },
+        },
+      ]),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

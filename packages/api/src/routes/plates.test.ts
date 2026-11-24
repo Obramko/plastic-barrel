@@ -179,3 +179,115 @@ describe('plate routes', () => {
     expect(response.json().code).toBe('profile_in_use');
   });
 });
+
+describe('archiving a plate that queue rows print', () => {
+  let keeper: string;
+  const heard: string[] = [];
+
+  beforeAll(async () => {
+    await t.accounts.createRole('catalog_keepers', {
+      labels: { en: 'Catalog keepers' },
+      permissions: ['catalog.manage', 'queues.view'],
+    });
+    await t.createUser('tabby', 'stripes-stripes', ['catalog_keepers']);
+    keeper = await t.login('tabby', 'stripes-stripes');
+    t.hooks.queueChanged.tapPromise('test', async ({ queueId }) => {
+      heard.push(queueId);
+    });
+  });
+
+  /** A new plate of wand handles, so each test archives its own. */
+  async function handlePlate(name: string, perPlate: number): Promise<string> {
+    const plate = await t.plates.create({
+      name,
+      printerProfileId: seeded.printerProfileId,
+      requiredTags: [],
+    });
+    await t.plates.addVersion(plate.id, {
+      yields: { [seeded.parts.handle]: perPlate },
+      slots: [{ slot: 0, filamentProfileId: seeded.profiles.pla, grams: 40 }],
+      durationS: 3600,
+      bedTempC: 60,
+    });
+    return plate.id;
+  }
+
+  async function dayQueue(): Promise<string> {
+    const list = await t.queues.list({ kind: 'location', id: (await t.locations.default()).id });
+    const day = list.find((queue) => queue.preset === 'day');
+    if (day === undefined) throw new Error('no Day');
+    return day.id;
+  }
+
+  async function handlesRow(plateIds: string[]) {
+    return t.queues.addRow(
+      await dayQueue(),
+      { plateIds, targets: { [seeded.parts.handle]: 20 }, rules: {} },
+      { newAt: 1 },
+    );
+  }
+
+  it('lists the rows that print a plate', async () => {
+    const x8 = await handlePlate('Wand handles x8', 8);
+    const x4 = await handlePlate('Wand handles x4 (slow)', 4);
+    const row = await handlesRow([x8, x4]);
+    const listed = await send('GET', `/api/plates/${x8}/rows`, keeper);
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json()).toEqual([
+      {
+        row: expect.objectContaining({ id: row.id, plateIds: [x8, x4] }),
+        queue: expect.objectContaining({ id: await dayQueue(), preset: 'day', name: null }),
+        ownerName: (await t.locations.default()).name,
+      },
+    ]);
+  });
+
+  it('refuses to archive it until the request says what the rows do', async () => {
+    const x8 = await handlePlate('Wand handles x6', 6);
+    await handlesRow([x8]);
+    const refused = await send('PATCH', `/api/plates/${x8}`, admin, { archived: true });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('plate_in_rows');
+    expect((await t.plates.get(x8))?.archived).toBe(false);
+  });
+
+  it('removes it from its rows, or replaces it, with the permission to change rows', async () => {
+    const x10 = await handlePlate('Wand handles x10', 10);
+    const x12 = await handlePlate('Wand handles x12', 12);
+    const x3 = await handlePlate('Wand handles x3', 3);
+    const row = await handlesRow([x10, x3]);
+    const noRows = await send('PATCH', `/api/plates/${x10}`, keeper, {
+      archived: true,
+      rows: { action: 'remove' },
+    });
+    expect(noRows.statusCode).toBe(403);
+    const mixed = await send('PATCH', `/api/plates/${x10}`, admin, {
+      archived: true,
+      rows: { action: 'replace', plateId: seeded.plates.mice },
+    });
+    expect(mixed.statusCode).toBe(400);
+    expect(mixed.json().code).toBe('mixed_parts');
+    heard.length = 0;
+    const replaced = await send('PATCH', `/api/plates/${x10}`, admin, {
+      archived: true,
+      rows: { action: 'replace', plateId: x12 },
+    });
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.json().archived).toBe(true);
+    expect((await t.queues.row(row.id)).plateIds).toEqual([x12, x3]);
+    expect(heard).toEqual([await dayQueue()]);
+  });
+
+  it('a row refuses an archived plate', async () => {
+    const x2 = await handlePlate('Wand handles x2', 2);
+    await t.plates.update(x2, { archived: true });
+    const added = await send('POST', `/api/queues/${await dayQueue()}/rows`, admin, {
+      plateIds: [x2],
+      targets: { [seeded.parts.handle]: 4 },
+      rules: {},
+      group: { newAt: 1 },
+    });
+    expect(added.statusCode).toBe(400);
+    expect(added.json().code).toBe('plate_archived');
+  });
+});

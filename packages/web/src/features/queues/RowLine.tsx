@@ -65,6 +65,56 @@ function PartProgress({
   );
 }
 
+/**
+ * A row's plates in their order, each with its profile and print time; an archived one says so, and
+ * `marked` names the plate a dialog is about.
+ */
+export function RowVariants({
+  plateIds,
+  catalog,
+  marked,
+}: {
+  plateIds: string[];
+  catalog: QueueCatalog;
+  marked?: string;
+}) {
+  const { t } = useLingui();
+  const duration = useDuration();
+  return (
+    <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
+      {plateIds.map((plateId, index) => {
+        const plate = catalog.plate(plateId);
+        return (
+          <li key={plateId} className="flex flex-wrap items-center gap-x-1.5">
+            {plateIds.length > 1 && <span className="mono text-faint">{index + 1}.</span>}
+            <span className="text-text">{plate?.name ?? t`A removed plate`}</span>
+            {plate !== undefined && (
+              <>
+                <span className="whitespace-nowrap">· {plate.profileName}</span>
+                {plate.printS !== null && (
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    · <span className="mono">{duration(plate.printS)}</span>
+                    <PrintTimeSource
+                      fromHistory={plate.fromHistory}
+                      slicerS={null}
+                      interactive={false}
+                    />
+                  </span>
+                )}
+                {plateId === marked ? (
+                  <span className="font-medium text-brass-hi">· {t`this one`}</span>
+                ) : (
+                  plate.archived && <Chip>{t`Archived`}</Chip>
+                )}
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** The parts a row makes, as its title. */
 export function rowTitle(row: Pick<QueueRow, 'targets'>, catalog: QueueCatalog): string {
   return Object.keys(row.targets)
@@ -118,7 +168,6 @@ export function RowLine({
 }) {
   const { t } = useLingui();
   const dates = useDates();
-  const duration = useDuration();
   const ruleLine = useRuleLine();
   const order = catalog.order(row.orderId);
   const parts = Object.keys(row.progress);
@@ -152,32 +201,7 @@ export function RowLine({
               />
             )}
           </div>
-          <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
-            {row.plateIds.map((plateId, index) => {
-              const plate = catalog.plate(plateId);
-              return (
-                <li key={plateId} className="flex flex-wrap items-center gap-x-1.5">
-                  {row.plateIds.length > 1 && <span className="mono text-faint">{index + 1}.</span>}
-                  <span className="text-text">{plate?.name ?? t`A removed plate`}</span>
-                  {plate !== undefined && (
-                    <>
-                      <span className="whitespace-nowrap">· {plate.profileName}</span>
-                      {plate.printS !== null && (
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          · <span className="mono">{duration(plate.printS)}</span>
-                          <PrintTimeSource
-                            fromHistory={plate.fromHistory}
-                            slicerS={null}
-                            interactive={false}
-                          />
-                        </span>
-                      )}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <RowVariants plateIds={row.plateIds} catalog={catalog} />
         </div>
         <div className="desk:w-52 desk:shrink-0">
           <Chip wrap>{ruleLine(row, catalog)}</Chip>

@@ -230,6 +230,8 @@ export const ERROR_CODES = [
   'no_variant',
   'no_target',
   'mixed_parts',
+  'plate_archived',
+  'plate_in_rows',
   'row_not_found',
   'row_mismatch',
   'row_closed',

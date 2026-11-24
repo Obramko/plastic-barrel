@@ -16,6 +16,7 @@ export interface PlateFacts {
   name: string;
   profileId: string;
   profileName: string;
+  archived: boolean;
   /** The time the farm counts with, seconds; null when unknown. */
   printS: number | null;
   /** Whether that time comes from the version's finished prints. */
@@ -53,6 +54,7 @@ export function useQueueCatalog() {
           name: plate.name,
           profileId: plate.printerProfileId,
           profileName: profileName.get(plate.printerProfileId) ?? '',
+          archived: plate.archived,
           printS: version === null ? null : (version.historyS ?? version.durationS),
           fromHistory: version?.historyS != null,
           yields: version?.yields ?? {},

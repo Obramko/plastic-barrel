@@ -56,6 +56,14 @@ export interface RowPlace {
   index?: number;
 }
 
+/** A row that prints a plate, with the queue it stands in (see `QueueRepository.plateRows`). */
+export interface PlateRow {
+  row: QueueRow;
+  queue: Pick<Queue, 'id' | 'owner' | 'preset' | 'name'>;
+  /** The name of the queue's location or printer. */
+  ownerName: string;
+}
+
 /** A printer's queues and its location's, as it walks them (spec 4.5). */
 export interface PrinterQueues {
   locationId: string;
@@ -224,15 +232,22 @@ async function makeRoom(
   return { group: choice.join, position: place };
 }
 
-/** Checks a row's plates and targets: at least one plate, all making the target's parts. */
-async function checkRow(db: Db, input: Pick<RowInput, 'plateIds' | 'targets'>): Promise<void> {
+/**
+ * Checks a row's plates and targets: at least one plate, all making the target's parts, none
+ * archived unless the row already has it (`kept`).
+ */
+async function checkRow(
+  db: Db,
+  input: Pick<RowInput, 'plateIds' | 'targets'>,
+  kept: readonly string[] = [],
+): Promise<void> {
   if (input.plateIds.length === 0) throw new QueueRuleError('no_variant', 'A row needs a plate');
   const targetParts = Object.keys(input.targets).sort();
   if (targetParts.length === 0 || Object.values(input.targets).some((count) => !(count > 0))) {
     throw new QueueRuleError('no_target', 'A row needs a target of more than 0 for each part');
   }
-  const newest = await sql<{ plate_id: string; parts: string[] | null }>`
-    select plates.id as plate_id,
+  const newest = await sql<{ plate_id: string; archived: boolean; parts: string[] | null }>`
+    select plates.id as plate_id, plates.archived_at is not null as archived,
       (select array_agg(part_id order by part_id) from plate_version_parts
         where version_id = (select id from plate_versions
           where plate_id = plates.id order by number desc limit 1)
@@ -240,6 +255,9 @@ async function checkRow(db: Db, input: Pick<RowInput, 'plateIds' | 'targets'>): 
     from plates where plates.id = any(${input.plateIds})`.execute(db);
   if (newest.rows.length !== new Set(input.plateIds).size) throw notFound();
   for (const plate of newest.rows) {
+    if (plate.archived && !kept.includes(plate.plate_id)) {
+      throw new QueueRuleError('plate_archived', 'An archived plate does not print');
+    }
     const parts = plate.parts ?? [];
     if (parts.join(',') !== targetParts.join(',')) {
       throw new QueueRuleError('mixed_parts', 'The plates of a row make the same parts');
@@ -521,10 +539,14 @@ export class QueueRepository {
   /** Changes a row's plates, targets or colour rules. */
   async updateRow(id: string, input: Partial<Omit<RowInput, 'orderId'>>): Promise<QueueRow> {
     const current = await this.row(id);
-    await checkRow(this.#db, {
-      plateIds: input.plateIds ?? current.plateIds,
-      targets: input.targets ?? current.targets,
-    });
+    await checkRow(
+      this.#db,
+      {
+        plateIds: input.plateIds ?? current.plateIds,
+        targets: input.targets ?? current.targets,
+      },
+      current.plateIds,
+    );
     await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
         await lockQueue(trx, current.queueId);
@@ -670,6 +692,122 @@ export class QueueRepository {
       found.set(row.order_id, list);
     }
     return found;
+  }
+
+  /**
+   * The rows that print a plate, done ones too, with the queue each stands in and the name of the
+   * queue's location or printer; in the order of the queues, then of the rows.
+   */
+  async plateRows(plateId: string): Promise<PlateRow[]> {
+    const rows = await this.#db
+      .selectFrom('queue_rows')
+      .innerJoin('queue_row_variants', 'queue_row_variants.row_id', 'queue_rows.id')
+      .innerJoin('queues', 'queues.id', 'queue_rows.queue_id')
+      .leftJoin('locations', 'locations.id', 'queues.location_id')
+      .leftJoin('printers', 'printers.id', 'queues.printer_id')
+      .selectAll('queue_rows')
+      .select([
+        'queues.location_id',
+        'queues.printer_id',
+        'queues.preset',
+        'queues.name as queue_name',
+        'locations.name as location_name',
+        'printers.name as printer_name',
+      ])
+      .where('queue_row_variants.plate_id', '=', plateId)
+      .orderBy('queues.printer_id', (ob) => ob.nullsFirst())
+      .orderBy('locations.name')
+      .orderBy('printers.name')
+      .orderBy('queues.position')
+      .orderBy('queue_rows.group_no')
+      .orderBy('queue_rows.position')
+      .execute();
+    const read = await readRows(this.#db, rows);
+    return rows.flatMap((stored, index) => {
+      const row = read[index];
+      if (row === undefined) return [];
+      return [
+        {
+          row,
+          queue: {
+            id: stored.queue_id,
+            owner:
+              stored.location_id !== null
+                ? { kind: 'location' as const, id: stored.location_id }
+                : { kind: 'printer' as const, id: stored.printer_id ?? '' },
+            preset: stored.preset,
+            name: stored.queue_name,
+          },
+          ownerName: stored.location_name ?? stored.printer_name ?? '',
+        },
+      ];
+    });
+  }
+
+  /**
+   * Archives a plate and takes it out of the rows that print it, in one go: `replaceWith` takes its
+   * place in each row (only once where the row has it already), or with null the plate leaves its
+   * rows and a row left with no plate leaves its queue. The replacement must be another plate, not
+   * archived, that makes the parts of each row. Returns the queues that changed.
+   */
+  async archivePlate(plateId: string, replaceWith: string | null): Promise<string[]> {
+    return missingIsNotFound(() =>
+      this.#db.transaction().execute(async (trx) => {
+        const plate = await trx
+          .selectFrom('plates')
+          .select('id')
+          .where('id', '=', plateId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (plate === undefined) throw notFound();
+        const using = await trx
+          .selectFrom('queue_rows')
+          .innerJoin('queue_row_variants', 'queue_row_variants.row_id', 'queue_rows.id')
+          .select(['queue_rows.id', 'queue_rows.queue_id'])
+          .where('queue_row_variants.plate_id', '=', plateId)
+          .execute();
+        const queueIds = [...new Set(using.map((row) => row.queue_id))].sort();
+        for (const queueId of queueIds) await lockQueue(trx, queueId);
+        if (replaceWith === plateId) {
+          throw new QueueRuleError('plate_archived', 'A plate cannot replace itself');
+        }
+        const rows =
+          using.length === 0
+            ? []
+            : await readRows(
+                trx,
+                await trx
+                  .selectFrom('queue_rows')
+                  .selectAll()
+                  .where(
+                    'id',
+                    'in',
+                    using.map((row) => row.id),
+                  )
+                  .execute(),
+              );
+        for (const row of rows) {
+          const plateIds = [
+            ...new Set(row.plateIds.map((id) => (id === plateId ? replaceWith : id))),
+          ].filter((id): id is string => id !== null);
+          if (plateIds.length === 0) {
+            await trx.deleteFrom('queue_rows').where('id', '=', row.id).execute();
+            continue;
+          }
+          if (replaceWith !== null) {
+            await checkRow(trx, { plateIds, targets: row.targets }, row.plateIds);
+          }
+          await writeRowParts(trx, row.id, { plateIds });
+        }
+        for (const queueId of queueIds) await renumberRows(trx, queueId);
+        await trx
+          .updateTable('plates')
+          .set({ archived_at: sql`coalesce(archived_at, now())` })
+          .where('id', '=', plateId)
+          .execute();
+        return queueIds;
+      }),
+    );
   }
 
   /** The plates of every row that still needs parts, by queue id, for the printers' storage. */

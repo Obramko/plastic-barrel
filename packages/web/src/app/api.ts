@@ -277,6 +277,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   no_variant: msg`Choose at least one plate.`,
   no_target: msg`Say how many parts to make, more than 0 of each.`,
   mixed_parts: msg`The plates of a row must make the same parts.`,
+  plate_archived: msg`An archived plate does not print. Choose another plate.`,
+  plate_in_rows: msg`Queue rows print this plate. Say what they do, then archive it.`,
   row_not_found: msg`That row no longer exists. Reload the page.`,
   row_mismatch: msg`That row does not print this plate.`,
   row_closed: msg`The order of that row is paused or closed.`,

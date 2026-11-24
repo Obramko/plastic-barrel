@@ -268,6 +268,7 @@ export {
 export {
   type NewQueue,
   type OrderRowPlace,
+  type PlateRow,
   type PrinterQueues,
   type QueueChanges,
   QueueRepository,

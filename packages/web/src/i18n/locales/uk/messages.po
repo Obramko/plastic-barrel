@@ -137,6 +137,11 @@ msgstr "{0, plural, one {# чекає зараз} few {# чекають зара
 msgid "{0, plural, one {# with an access token} other {# with access tokens}}"
 msgstr "{0, plural, one {# з токеном доступу} few {# з токенами доступу} many {# з токенами доступу} other {# з токенами доступу}}"
 
+#. placeholder {0}: list.length
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "{0, plural, one {An archived plate does not print. One queue row prints this one:} other {An archived plate does not print. # queue rows print this one:}}"
+msgstr "{0, plural, one {Архівна плита не друкується. Цю плиту друкує # рядок черги:} few {Архівна плита не друкується. Цю плиту друкують # рядки черг:} many {Архівна плита не друкується. Цю плиту друкують # рядків черг:} other {Архівна плита не друкується. Цю плиту друкують # рядка черг:}}"
+
 #. placeholder {0}: rows.length - SHOWN
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
@@ -933,6 +938,10 @@ msgstr "отримають пізніше: {later}"
 #: src/features/printer/SpoolCard.tsx
 msgid "{left} g"
 msgstr "{left} г"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "{left} left of {target}"
+msgstr "ще {left} з {target}"
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{light} goes dark until you pick another printer to switch it."
@@ -3158,6 +3167,10 @@ msgid "An archived plate does not print."
 msgstr "Архівована плита не друкується."
 
 #: src/app/api.ts
+msgid "An archived plate does not print. Choose another plate."
+msgstr "Архівна плита не друкується. Виберіть іншу плиту."
+
+#: src/app/api.ts
 msgid "An archived product or part cannot go in a new order."
 msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
 
@@ -3307,11 +3320,17 @@ msgstr "Діє на"
 msgid "Archive"
 msgstr "Архів"
 
+#: src/features/production/ArchivePlateDialog.tsx
+msgctxt "confirm a plate"
+msgid "Archive"
+msgstr "Архівувати"
+
 #: src/features/production/CustomersPanel.tsx
 msgid "Archive {name}"
 msgstr "Архівувати {name}"
 
 #: src/features/archive/ArchiveDialog.tsx
+#: src/features/production/ArchivePlateDialog.tsx
 msgid "Archive {name}?"
 msgstr "Архівувати {name}?"
 
@@ -3344,6 +3363,7 @@ msgstr "в архіві"
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/RowLine.tsx
 msgid "Archived"
 msgstr "Архівовано"
 
@@ -5168,6 +5188,10 @@ msgstr "Не вдалося завантажити друки."
 msgid "Could not load the profile’s own settings."
 msgstr "Не вдалося завантажити власні налаштування профілю."
 
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "Could not load the queue rows of this plate."
+msgstr "Не вдалося завантажити рядки черг цієї плити."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Could not load the queues."
@@ -5913,6 +5937,10 @@ msgstr "Не питати сьогодні"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Don’t know yet"
 msgstr "Ще не знаю"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "done"
+msgstr "готово"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
@@ -9262,6 +9290,10 @@ msgstr "Завантаження профілю…"
 msgid "Loading the QR code…"
 msgstr "Завантаження QR-коду…"
 
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "Loading the queue rows of this plate…"
+msgstr "Завантажуємо рядки черг цієї плити…"
+
 #: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
@@ -10719,6 +10751,14 @@ msgstr "Тут замовлень нема."
 #: src/features/production/OrdersView.tsx
 msgid "No orders in work. A new order says what to make, by when and in which colours."
 msgstr "Замовлень у роботі нема. Нове замовлення каже, що робити, до коли і в яких кольорах."
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "No other plate makes these parts, so the plate leaves its rows."
+msgstr "Жодна інша плита не робить цих деталей, тож плита зникне з рядків."
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "No other plate: the row leaves the queue."
+msgstr "Інших плит немає: рядок зникне з черги."
 
 #: src/features/access/RolesPanel.tsx
 msgid "No other role of yours gives this permission, so you will no longer be able to change roles."
@@ -12222,6 +12262,11 @@ msgstr "Замовлення"
 msgid "order «{0}»"
 msgstr "замовлення «{0}»"
 
+#. placeholder {0}: order.name
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "Order {0}"
+msgstr "Замовлення {0}"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Order of the “Needs you” groups"
 msgstr "Порядок груп «Потребують вас»"
@@ -12819,6 +12864,7 @@ msgstr "Планування бере нижню межу оцінки."
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/production/ArchivePlateDialog.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Plate"
@@ -13680,6 +13726,10 @@ msgstr "Черга «{0}»"
 msgid "Queue actions"
 msgstr "Дії з чергою"
 
+#: src/app/api.ts
+msgid "Queue rows print this plate. Say what they do, then archive it."
+msgstr "Цю плиту друкують рядки черг. Скажіть, що з ними зробити, і тоді архівуйте її."
+
 #: src/app/navItems.tsx
 #: src/features/queues/QueuesView.tsx
 #: src/pages/QueuesPage.tsx
@@ -13967,6 +14017,10 @@ msgstr "Вилучити колір {name}"
 msgid "Remove from the queue"
 msgstr "Прибрати з черги"
 
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "Remove it from the rows"
+msgstr "Прибрати її з рядків"
+
 #: src/features/production/BomEditor.tsx
 msgid "Remove line"
 msgstr "Прибрати рядок"
@@ -14145,6 +14199,10 @@ msgstr "Замінити"
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Replace file"
 msgstr "Замінити файл"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "Replace it with another plate"
+msgstr "Замінити іншою плитою"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -17021,6 +17079,10 @@ msgstr "Нова деталь з іншого рядка."
 msgid "The new passwords do not match."
 msgstr "Нові паролі не збігаються."
 
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "The new plate takes its place in each row."
+msgstr "Нова плита стане на її місце в кожному рядку."
+
 #: src/features/condition/columns.tsx
 msgid "The newest measurement: the highest point minus the lowest"
 msgstr "Найновіше вимірювання: найвища точка мінус найнижча"
@@ -17253,6 +17315,10 @@ msgstr "версію плити не можна надрукувати"
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate version has no file"
 msgstr "у версії плити немає файлу"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "The plate was not archived."
+msgstr "Плиту не архівовано."
 
 #: src/features/queues/PlateActions.tsx
 msgid "The plate was not put into the queue."
@@ -17734,6 +17800,10 @@ msgstr "Рядок не прибрано."
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row was removed"
 msgstr "рядок видалено"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "The rows print their other plates."
+msgstr "Рядки друкуватимуть свої інші плити."
 
 #: src/features/printing/StartDialog.tsx
 msgid "The run will not know the filament of {unknownColours}. A colour rule of an order cannot check it."
@@ -18744,6 +18814,10 @@ msgstr "Цей названий колір містить філаменти і�
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
+
+#: src/features/queues/RowLine.tsx
+msgid "this one"
+msgstr "ця"
 
 #: src/features/production/PlatesView.tsx
 msgid "This one-off file is no longer on the farm."
@@ -19977,6 +20051,10 @@ msgstr "Чому принтер чекає перевірки"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "Що є на принтері: {own}"
+
+#: src/features/production/ArchivePlateDialog.tsx
+msgid "What the rows do"
+msgstr "Що зробити з рядками"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"

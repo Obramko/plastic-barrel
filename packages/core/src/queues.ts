@@ -123,7 +123,8 @@ export class QueueRuleError extends Error {
     | 'mixed_parts'
     | 'no_target'
     | 'no_name'
-    | 'bad_colour';
+    | 'bad_colour'
+    | 'plate_archived';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

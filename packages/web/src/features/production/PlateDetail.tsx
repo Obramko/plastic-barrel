@@ -20,6 +20,7 @@ import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
+import { ArchivePlateDialog } from './ArchivePlateDialog.tsx';
 import { BackLink, Chip, LoadState, ROW, ServiceMark, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { ArchiveButton } from './PartDetail.tsx';
@@ -55,6 +56,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   const printerProfiles = useQuery(profilesQuery(api));
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const plate = plates.data?.find((candidate) => candidate.id === plateId);
   const confirmer = me != null && can(me, 'files.confirm');
 
@@ -73,11 +75,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
     );
   }
 
-  async function patch(body: {
-    name?: string;
-    requiredTags?: string[];
-    archived?: boolean;
-  }): Promise<string | null> {
+  async function patch(body: { name?: string; requiredTags?: string[] }): Promise<string | null> {
     const { data, error } = await api.PATCH('/api/plates/{id}', {
       params: { path: { id: plateId } },
       body,
@@ -85,6 +83,23 @@ export function PlateDetail({ plateId }: { plateId: string }) {
     if (data === undefined) return errorMessage(error) ?? t`The plate was not saved.`;
     replace(data);
     return null;
+  }
+
+  /** Archives or restores the plate; one that queue rows print asks first what they do. */
+  async function setArchived(archived: boolean): Promise<string | null> {
+    const { data, error } = await api.PATCH('/api/plates/{id}', {
+      params: { path: { id: plateId } },
+      body: { archived },
+    });
+    if (data !== undefined) {
+      replace(data);
+      return null;
+    }
+    if (error?.code === 'plate_in_rows') {
+      setArchiving(true);
+      return null;
+    }
+    return errorMessage(error) ?? t`The plate was not saved.`;
   }
 
   if (plate === undefined) {
@@ -134,10 +149,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
                     <Edit size={16} aria-hidden="true" />
                     <Trans>Rename</Trans>
                   </Button>
-                  <ArchiveButton
-                    archived={plate.archived}
-                    onPress={(archived) => patch({ archived })}
-                  />
+                  <ArchiveButton archived={plate.archived} onPress={setArchived} />
                 </>
               )}
             </div>
@@ -186,6 +198,13 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         onClose={() => setTarget(null)}
         onChanged={replace}
       />
+      {archiving && (
+        <ArchivePlateDialog
+          plate={plate}
+          onClose={() => setArchiving(false)}
+          onArchived={replace}
+        />
+      )}
       {printing && <PrintThisPlate plate={plate} onClose={() => setPrinting(false)} />}
       {renaming && (
         <RenamePlateDialog
