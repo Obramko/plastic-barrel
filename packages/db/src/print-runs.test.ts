@@ -483,6 +483,29 @@ describe('PrintRunRepository', () => {
     expect(await runs.list({ printerId: luna, limit: 1 })).toHaveLength(1);
   });
 
+  it('since: runs of the printers that ended after the moment or still print, oldest first', async () => {
+    const whiskers = await printer('Whiskers 21');
+    const mittens = await printer('Mittens 21');
+    const morning = new Date('2026-11-06T00:00:00Z');
+    const yesterday = await runs.create(newRun(whiskers, { at: new Date('2026-11-05T12:00:00Z') }));
+    await runs.setState(yesterday.id, 'ended', new Date('2026-11-05T16:00:00Z'), {
+      outcome: 'complete',
+    });
+    const early = await runs.create(newRun(whiskers, { at: new Date('2026-11-05T22:00:00Z') }));
+    await runs.setState(early.id, 'ended', new Date('2026-11-06T06:00:00Z'), {
+      outcome: 'complete',
+    });
+    const printing = await runs.create(
+      newRun(whiskers, { state: 'printing', at: new Date('2026-11-06T08:00:00Z') }),
+    );
+    await runs.create(newRun(mittens, { at: new Date('2026-11-06T08:00:00Z') }));
+    expect((await runs.since([whiskers], morning)).map((run) => run.id)).toEqual([
+      early.id,
+      printing.id,
+    ]);
+    expect(await runs.since([], morning)).toEqual([]);
+  });
+
   it('a new run has no rejects, no excluded objects and no details', async () => {
     const luna = await printer('Luna 13');
     const created = await runs.create(newRun(luna));

@@ -273,6 +273,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   unknown_queue: msg`That queue no longer exists. Reload the page.`,
   manual_fixed: msg`The Manual queue cannot be renamed, given conditions, moved or deleted.`,
   no_name: msg`Give the queue a name.`,
+  bad_colour: msg`Choose the queue's colour again.`,
   no_variant: msg`Choose at least one plate.`,
   no_target: msg`Say how many parts to make, more than 0 of each.`,
   mixed_parts: msg`The plates of a row must make the same parts.`,

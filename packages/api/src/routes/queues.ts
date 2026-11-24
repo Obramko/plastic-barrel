@@ -14,6 +14,7 @@ import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
+import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
 
@@ -73,6 +74,12 @@ export const QueueRowSchema = Type.Object({
   done: Type.Boolean({ description: 'The target is made and nothing of the row prints.' }),
 });
 
+const Colour = Type.String({
+  pattern: '^(series-[1-8]|#[0-9a-f]{6})$',
+  description:
+    'The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case.',
+});
+
 export const QueueSchema = Type.Object({
   id: Id,
   owner: Owner,
@@ -89,6 +96,7 @@ export const QueueSchema = Type.Object({
   position: Type.Integer({ description: '0 for Manual, then 1 to n.' }),
   ends: Ends,
   spoolLasts: Type.Boolean(),
+  colour: Colour,
   rows: Type.Array(QueueRowSchema, { description: 'Active rows by group, then done rows.' }),
   end: Type.Optional(
     Type.Union(
@@ -147,6 +155,69 @@ export async function announceQueues(
   }
 }
 
+const Instant = Type.String({ format: 'date-time' });
+const MaybeInstant = Type.Union([Instant, Type.Null()]);
+
+const TimeBarsSchema = Type.Object({
+  now: Instant,
+  from: Type.String({ format: 'date-time', description: 'The start of today at the location.' }),
+  until: Type.String({ format: 'date-time', description: 'The end of the forecast.' }),
+  zone: Type.String({ description: 'The location’s time zone.' }),
+  printers: Type.Array(
+    Type.Object({
+      id: Id,
+      name: Type.String(),
+      mode: Type.Union([
+        Type.Literal('auto'),
+        Type.Literal('manual'),
+        Type.Literal('out_of_service'),
+      ]),
+    }),
+    { description: 'The location’s printers by name.' },
+  ),
+  starts: Type.Array(
+    Type.Object({
+      printerId: Id,
+      queueId: Id,
+      rowId: Id,
+      plateId: Id,
+      plateName: Type.String(),
+      printAt: Instant,
+      endsAt: Instant,
+      readyAt: Type.String({ format: 'date-time', description: 'The end plus cooling.' }),
+      clearedAt: Type.Union([Instant, Type.Null()], {
+        description:
+          'When a visit clears it and the printer is free again; null when none is known.',
+      }),
+    }),
+    { description: 'The plates the forecast starts, in the order it starts them.' },
+  ),
+  runs: Type.Array(
+    Type.Object({
+      printerId: Id,
+      runId: Id,
+      plateName: Type.String(),
+      rowId: Type.Union([Id, Type.Null()]),
+      startedAt: Instant,
+      endsAt: Type.Union([Instant, Type.Null()], {
+        description: 'When it ended, or for a print going on when the printer expects it to end.',
+      }),
+      ended: Type.Boolean(),
+      settledAt: MaybeInstant,
+    }),
+    { description: 'Runs that ended since the start of today or have not ended.' },
+  ),
+  presence: Type.Array(Type.Object({ from: Instant, to: Instant }), {
+    description: 'When someone is at the location, as the forecast plays it.',
+  }),
+  blocks: Type.Array(Type.Object({ printerId: Id, from: Instant, to: MaybeInstant }), {
+    description: 'Print blocks on the location’s printers; `to` null until a person lifts it.',
+  }),
+  queues: Type.Array(QueueSchema, {
+    description: 'The location’s queues and its printers’ own, without their ends.',
+  }),
+});
+
 const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   not_found: 404,
   manual_fixed: 409,
@@ -155,6 +226,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   mixed_parts: 400,
   no_target: 400,
   no_name: 400,
+  bad_colour: 400,
 };
 
 function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
@@ -189,6 +261,8 @@ export function queueRoutes(
   deps: {
     queues: QueueRepository;
     outlook: Pick<QueueOutlook, 'ends' | 'nextRow'>;
+    /** The time bars of a location (spec 14.2); null for a location the farm does not know. */
+    timeBars: (locationId: string) => Promise<TimeBars | null>;
     hooks: FarmHooks;
     onHookError: (error: unknown, tap: string) => void;
   },
@@ -252,6 +326,59 @@ export function queueRoutes(
         await deps.queues.list({ kind: 'location', id: request.params.id }),
         request.params.id,
       ),
+  );
+
+  api.get(
+    '/api/locations/:id/time-bars',
+    {
+      config: { permission: 'queues.view' },
+      schema: {
+        tags,
+        description:
+          'The time bars of a location (scheduler rethink spec 14.2): its printers, the player played forward from now to a month after the start of today, the runs since the start of today, the presence windows, the print blocks and the queues the printers there walk. The forecast plays printers in manual too, since people there take the next row; out-of-service printers get nothing. 404 `location_not_found`.',
+        params: IdParams,
+        response: { 200: TimeBarsSchema, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const bars = await deps.timeBars(request.params.id);
+      if (bars === null) {
+        return reply.code(404).send(fail('location_not_found', 'No such location'));
+      }
+      const at = (date: Date) => date.toISOString();
+      const maybe = (date: Date | null) => (date === null ? null : date.toISOString());
+      return {
+        now: at(bars.now),
+        from: at(bars.from),
+        until: at(bars.until),
+        zone: bars.zone,
+        printers: bars.printers,
+        starts: bars.starts.map((start) => ({
+          printerId: start.printerId,
+          queueId: start.queueId,
+          rowId: start.rowId,
+          plateId: start.plateId,
+          plateName: start.plateName,
+          printAt: at(start.printAt),
+          endsAt: at(start.endsAt),
+          readyAt: at(start.readyAt),
+          clearedAt: maybe(start.clearedAt),
+        })),
+        runs: bars.runs.map((run) => ({
+          ...run,
+          startedAt: at(run.startedAt),
+          endsAt: maybe(run.endsAt),
+          settledAt: maybe(run.settledAt),
+        })),
+        presence: bars.presence.map((window) => ({ from: at(window.from), to: at(window.to) })),
+        blocks: bars.blocks.map((block) => ({
+          ...block,
+          from: at(block.from),
+          to: maybe(block.to),
+        })),
+        queues: bars.queues,
+      };
+    },
   );
 
   api.get(
@@ -363,6 +490,7 @@ export function queueRoutes(
           name: Type.String({ minLength: 1, maxLength: 80 }),
           ends: Type.Optional(Ends),
           spoolLasts: Type.Optional(Type.Boolean()),
+          colour: Type.Optional(Colour),
         }),
         response: { 201: QueueSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
@@ -384,12 +512,13 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'Renames a queue or changes its conditions. 409 `manual_fixed` for the Manual queue.',
+          'Renames a queue, changes its conditions or its colour. 409 `manual_fixed` for the Manual queue.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(Type.Union([Type.String({ maxLength: 80 }), Type.Null()])),
           ends: Type.Optional(Ends),
           spoolLasts: Type.Optional(Type.Boolean()),
+          colour: Type.Optional(Colour),
         }),
         response: {
           200: QueueSchema,

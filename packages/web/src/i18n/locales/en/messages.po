@@ -39,6 +39,18 @@ msgstr "“Maybe until” must come after the end of the hours, within a day of 
 msgid "“Spool replaced”"
 msgstr "“Spool replaced”"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» already stands in front of «{target}»."
+msgstr "«{title}» already stands in front of «{target}»."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» goes in front of «{target}» in {name}."
+msgstr "«{title}» goes in front of «{target}» in {name}."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» moved in {name}."
+msgstr "«{title}» moved in {name}."
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -1225,6 +1237,10 @@ msgstr "{name} will not end in time: it ends at {ends}."
 msgid "{name}, {place}: {full}"
 msgstr "{name}, {place}: {full}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{name}, {queueLabel}, {from}–{to}"
+msgstr "{name}, {queueLabel}, {from}–{to}"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, colour of the part: {colours}"
@@ -1404,6 +1420,14 @@ msgstr "{plateVersions, plural, one {This profile is used by # plate version, on
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} of {estimate}"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "{printer} · {from} – {to}"
+msgstr "{printer} · {from} – {to}"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "{printer} · {from} – {to} · cleared at {cleared}"
+msgstr "{printer} · {from} – {to} · cleared at {cleared}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{printerName} cannot be asked for its files right now."
@@ -3752,6 +3776,7 @@ msgstr "black"
 msgid "Blocked: {blockedNames}"
 msgstr "Blocked: {blockedNames}"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "blue"
 msgstr "blue"
@@ -3831,6 +3856,10 @@ msgstr "brown"
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "by {day}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "by hand"
+msgstr "by hand"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
@@ -4374,6 +4403,10 @@ msgstr "Choose the key file"
 msgid "Choose the printer profile the file was sliced for."
 msgstr "Choose the printer profile the file was sliced for."
 
+#: src/app/api.ts
+msgid "Choose the queue's colour again."
+msgstr "Choose the queue's colour again."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
 msgstr "Choose…"
@@ -4580,6 +4613,7 @@ msgstr "Cold, °C"
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/PartColoursEditor.tsx
+#: src/features/queues/QueueColourField.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -5171,6 +5205,10 @@ msgstr "Could not load the spools."
 msgid "Could not load the temperatures."
 msgstr "Could not load the temperatures."
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Could not load the time bars."
+msgstr "Could not load the time bars."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Could not load the tokens."
 msgstr "Could not load the tokens."
@@ -5533,6 +5571,11 @@ msgstr "Date"
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
+msgid "Day"
+msgstr "Day"
+
+#: src/features/queues/QueuesView.tsx
+msgctxt "time bars"
 msgid "Day"
 msgstr "Day"
 
@@ -5936,6 +5979,10 @@ msgstr "Drop a slicer project here"
 msgid "Drop gcode files here"
 msgstr "Drop gcode files here"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Drop it on a plate of {name} to put «{title}» in front of its row."
+msgstr "Drop it on a plate of {name} to put «{title}» in front of its row."
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Dropped: {why}"
 msgstr "Dropped: {why}"
@@ -6035,6 +6082,7 @@ msgid "Each set of parts becomes a row. Its ticked plates become its variants. T
 msgstr "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/queues/bars/TimeBars.tsx
 msgid "Earlier"
 msgstr "Earlier"
 
@@ -7052,6 +7100,10 @@ msgstr "Forced every (days)"
 msgid "Forced measurement"
 msgstr "Forced measurement"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "forecast"
+msgstr "forecast"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Forget the saved password"
@@ -7542,6 +7594,7 @@ msgstr "grams"
 msgid "Grams"
 msgstr "Grams"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "green"
 msgstr "green"
@@ -8035,6 +8088,10 @@ msgstr "Importing printer models needs the printers.manage permission."
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "in auto"
+msgstr "in auto"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
 msgstr "In force now"
@@ -8513,6 +8570,10 @@ msgstr "Last request from Google on {day} at {time}"
 msgid "Last visit"
 msgstr "Last visit"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Later"
+msgstr "Later"
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "later in the row order"
 msgstr "later in the row order"
@@ -8879,6 +8940,7 @@ msgstr "Links point to {stored}."
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "List"
 msgstr "List"
 
@@ -9392,6 +9454,10 @@ msgstr "Lost: {plate}, {why}"
 msgid "Low voltage on the host board"
 msgstr "Low voltage on the host board"
 
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Lower priority"
+msgstr "Lower priority"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Lowest"
 msgstr "Lowest"
@@ -9825,6 +9891,7 @@ msgid "modes, checks"
 msgstr "modes, checks"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Month"
 msgstr "Month"
 
@@ -10023,10 +10090,6 @@ msgstr "name"
 msgid "Name"
 msgstr "Name"
 
-#: src/features/queues/QueueSection.tsx
-msgid "Name and conditions"
-msgstr "Name and conditions"
-
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
 msgstr "Name each new part and the new plate."
@@ -10058,6 +10121,10 @@ msgstr "Name the colour of {name}"
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
 msgstr "Name, A to Z"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Name, colour and conditions"
+msgstr "Name, colour and conditions"
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, Z to A"
@@ -10827,6 +10894,10 @@ msgstr "No printer stands there."
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
 msgstr "No printers are archived."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "No printers at this location."
+msgstr "No printers at this location."
 
 #: src/features/condition/ConditionPage.tsx
 msgid "No printers on the farm yet."
@@ -12030,6 +12101,10 @@ msgstr "Only the Spoolman filaments you tick."
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
 msgstr "Only when Spoolman sits behind a login. Leave empty otherwise."
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Only within {name}. To move a row to another queue, change its queue in the row."
+msgstr "Only within {name}. To move a row to another queue, change its queue in the row."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
 msgstr "Only your own permissions can be given to a token."
@@ -12078,6 +12153,10 @@ msgstr "Open the Password tab"
 msgid "Open the plate"
 msgstr "Open the plate"
 
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Open the row"
+msgstr "Open the row"
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Open the thread"
 msgstr "Open the thread"
@@ -12123,6 +12202,7 @@ msgstr "Or drop gcode files anywhere on this page"
 msgid "Or type the code from the farm settings"
 msgstr "Or type the code from the farm settings"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "orange"
 msgstr "orange"
@@ -12182,6 +12262,10 @@ msgstr "Original"
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 
+#: src/features/queues/QueueColourField.tsx
+msgid "Other colour"
+msgstr "Other colour"
+
 #: src/features/calendar/DayList.tsx
 msgid "Other hours on this day…"
 msgstr "Other hours on this day…"
@@ -12231,6 +12315,10 @@ msgstr "Other spools: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Other time…"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "out of service"
+msgstr "out of service"
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -12673,6 +12761,7 @@ msgstr "Pictures at the farm’s sizes: {scaledSizes}, shown at a third of their
 msgid "Pin"
 msgstr "Pin"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "pink"
 msgstr "pink"
@@ -12710,6 +12799,10 @@ msgstr "Places as furniture, a photo, the full state and the file"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Planned power cut"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "planned visit"
+msgstr "planned visit"
 
 #: src/features/calendar/DayList.tsx
 msgid "Planned visits"
@@ -12800,6 +12893,10 @@ msgstr "Plates still use this filament profile."
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
 msgstr "Play"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Playing the queues forward…"
+msgstr "Playing the queues forward…"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Point at a day to see the hours. Click it to change them."
@@ -12929,6 +13026,10 @@ msgstr "Print {partName}"
 #: src/features/printing/StartDialog.tsx
 msgid "Print {plateName} on {printerName}"
 msgstr "Print {plateName} on {printerName}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Print block"
+msgstr "Print block"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Print block “{note}” is in force until {until}."
@@ -13101,6 +13202,10 @@ msgstr "Print time, shortest first"
 msgid "Print: {label}"
 msgstr "Print: {label}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "printed"
+msgstr "printed"
+
 #: src/features/printing/Recount.tsx
 msgid "Printed"
 msgstr "Printed"
@@ -13116,6 +13221,10 @@ msgstr "printed {printed}, for {where}"
 #: src/features/files/OneOffFiles.tsx
 msgid "Printed without a plate or parts. The farm keeps them until you delete them."
 msgstr "Printed without a plate or parts. The farm keeps them until you delete them."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Printed: {label}"
+msgstr "Printed: {label}"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13328,6 +13437,10 @@ msgstr "Printing from the manager is off for this printer on this server."
 msgid "printing from the manager is off on this server"
 msgstr "printing from the manager is off on this server"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "printing now"
+msgstr "printing now"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
 msgstr "Printing on {printerName}"
@@ -13347,6 +13460,10 @@ msgstr "Printing, idle, needs a check; it always shows"
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Printing, no file of this plate"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Printing: {label}"
+msgstr "Printing: {label}"
 
 #: src/features/control/refusals.ts
 msgid "Printing: moves are not available"
@@ -13627,6 +13744,14 @@ msgstr "Quiet now, until {until}."
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Rack"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Raise priority"
+msgstr "Raise priority"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Raise priority: the row goes in front of «{ahead}» in {name}."
+msgstr "Raise priority: the row goes in front of «{ahead}» in {name}."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Reachable"
@@ -14232,6 +14357,10 @@ msgstr "Round"
 #: src/features/queues/NextRowPanel.tsx
 msgid "Row «{0}»"
 msgstr "Row «{0}»"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Row «{title}» · {left} left of {target} · {name}, {place} of {places}"
+msgstr "Row «{title}» · {left} left of {target} · {name}, {place} of {places}"
 
 #: src/features/queues/RowLine.tsx
 msgid "Row actions"
@@ -14936,6 +15065,7 @@ msgid "Shortest"
 msgstr "Shortest"
 
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Show"
 msgstr "Show"
 
@@ -15104,6 +15234,10 @@ msgstr "Skip to content"
 msgid "Skipped: only its own queues"
 msgstr "Skipped: only its own queues"
 
+#: src/features/queues/queueColour.ts
+msgid "slate"
+msgstr "slate"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Slice a file for this profile and link it, or print a file that is on {printerName} already."
 msgstr "Slice a file for this profile and link it, or print a file that is on {printerName} already."
@@ -15265,6 +15399,10 @@ msgstr "Someone from a listed Google Workspace domain who signs in for the first
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
 msgstr "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "someone is here"
+msgstr "someone is here"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."
@@ -15922,6 +16060,10 @@ msgstr "Target for {name}, °C"
 #: src/features/production/OrderForm.tsx
 msgid "Target:"
 msgstr "Target:"
+
+#: src/features/queues/queueColour.ts
+msgid "teal"
+msgstr "teal"
 
 #: src/features/account/chatName.ts
 msgid "Telegram chat"
@@ -18168,6 +18310,10 @@ msgstr "The stored file is damaged. Upload it again."
 msgid "The stream stopped. Connecting again…"
 msgstr "The stream stopped. Connecting again…"
 
+#: src/features/queues/QueueColourField.tsx
+msgid "The stripe of this queue’s plates on the time bars."
+msgstr "The stripe of this queue’s plates on the time bars."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
 msgstr "The switch did not change."
@@ -18831,6 +18977,10 @@ msgstr "Ticked as in the farm settings; a change here is for this plate only."
 msgid "Time"
 msgstr "Time"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Time bars"
+msgstr "Time bars"
+
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Time from finished prints"
 msgstr "Time from finished prints"
@@ -18916,6 +19066,7 @@ msgstr "today"
 
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/queues/bars/TimeBars.tsx
 msgid "Today"
 msgstr "Today"
 
@@ -19069,6 +19220,10 @@ msgstr "Type this code on the kiosk. It works once, for 10 minutes."
 #: src/features/printing/runText.ts
 msgid "Under way"
 msgstr "Under way"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Undo"
+msgstr "Undo"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "unknown"
@@ -19605,6 +19760,10 @@ msgstr "View queues"
 msgid "View the catalog"
 msgstr "View the catalog"
 
+#: src/features/queues/queueColour.ts
+msgid "violet"
+msgstr "violet"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"
 msgstr "visit {at}"
@@ -19692,6 +19851,10 @@ msgstr "Waits for a person: {why}"
 msgid "Waits for a start confirmation"
 msgstr "Waits for a start confirmation"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "waits for clearing"
+msgstr "waits for clearing"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "waits for your start after"
@@ -19754,6 +19917,7 @@ msgid "Webcam"
 msgstr "Webcam"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/queues/QueuesView.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Week"
 msgstr "Week"
@@ -20138,6 +20302,7 @@ msgstr "Wrong code. Ask for a new one in Settings → Kiosks."
 msgid "Wrong username or password."
 msgstr "Wrong username or password."
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "yellow"
 msgstr "yellow"
@@ -20342,3 +20507,19 @@ msgstr "Z offset during a print"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Zoom {name}"
 msgstr "Zoom {name}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom: Ctrl + mouse wheel"
+msgstr "Zoom: Ctrl + mouse wheel"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom: pinch"
+msgstr "Zoom: pinch"

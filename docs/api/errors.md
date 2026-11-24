@@ -206,6 +206,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_queue` | 400 | A request names a queue that does not exist. |
 | `manual_fixed` | 409 | The Manual queue cannot be renamed, given conditions, moved or deleted. |
 | `no_name` | 400 | A queue a person adds needs a name. |
+| `bad_colour` | 400 | A queue's colour is neither a palette name (`series-1` to `series-8`) nor `#rrggbb` in lower case. |
 | `no_variant` | 400 | A row needs at least one plate. |
 | `no_target` | 400 | A row needs a target of more than 0 for each part its plates make. |
 | `mixed_parts` | 400 | The plates of a row must make the same parts, and the target must name exactly those. |

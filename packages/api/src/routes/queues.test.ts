@@ -80,6 +80,19 @@ async function mittens(): Promise<string> {
   return (response.json() as { id: string }).id;
 }
 
+/** Tabby, a printer of the seeded profile on the simulator; made once. */
+async function tabby(): Promise<string> {
+  const existing = (await t.printers.list()).find((printer) => printer.name === 'Tabby');
+  if (existing !== undefined) return existing.id;
+  const response = await send('POST', '/api/printers', admin, {
+    name: 'Tabby',
+    baseUrl: sim.url,
+    apiKey: 'cat-key',
+    profileId: seeded.printerProfileId,
+  });
+  return (response.json() as { id: string }).id;
+}
+
 const handles = (group: unknown = { newAt: 1 }) => ({
   plateIds: [seeded.plates.handles],
   targets: { [seeded.parts.handle]: 66 },
@@ -133,6 +146,23 @@ describe('queue routes', () => {
     expect(renamed.statusCode).toBe(409);
     expect(renamed.json()).toMatchObject({ code: 'manual_fixed' });
     expect((await send('DELETE', `/api/queues/${manual}`, admin)).statusCode).toBe(409);
+  });
+
+  it('a queue has a colour: its own or the first its neighbours lack', async () => {
+    const day = await send('PATCH', `/api/queues/${await queueOf('day')}`, admin, {
+      colour: '#a1b2c3',
+    });
+    expect(day.json()).toMatchObject({ preset: 'day', colour: '#a1b2c3' });
+    await send('PATCH', `/api/queues/${await queueOf('day')}`, admin, { colour: 'series-1' });
+    const created = await send('POST', '/api/queues', admin, {
+      owner: { kind: 'location', id: catRoom },
+      name: 'Gift sets',
+    });
+    expect(created.json()).toMatchObject({ colour: 'series-2' });
+    const id = (created.json() as { id: string }).id;
+    const wrong = await send('PATCH', `/api/queues/${id}`, admin, { colour: 'teal' });
+    expect(wrong.statusCode).toBe(400);
+    await send('DELETE', `/api/queues/${id}`, admin);
   });
 
   it('whoever starts prints lays out a printer’s own queues, not the location’s', async () => {
@@ -244,5 +274,76 @@ describe('queue routes', () => {
     expect(list.find((queue) => queue.id === manual)?.end).toMatchObject({ plates: 17 });
     const rest = await queueOf('rest');
     expect(list.find((queue) => queue.id === rest)?.end ?? null).toBeNull();
+  });
+
+  it('the time bars of a location: printers, the forecast of its queues, runs, presence and queues', async () => {
+    const printer = await tabby();
+    const manual = await queueOf('manual');
+    const row = (
+      await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }))
+    ).json() as { id: string };
+
+    const response = await send('GET', `/api/locations/${catRoom}/time-bars`, viewer);
+    expect(response.statusCode).toBe(200);
+    const bars = response.json();
+    expect(bars.printers).toContainEqual(expect.objectContaining({ id: printer, name: 'Tabby' }));
+    const own = bars.starts.filter((start: { printerId: string }) => start.printerId === printer);
+    expect(own.length).toBeGreaterThan(1);
+    expect(own[0]).toMatchObject({
+      queueId: manual,
+      rowId: row.id,
+      plateId: seeded.plates.handles,
+      plateName: expect.any(String),
+      clearedAt: expect.any(String),
+    });
+    expect(Date.parse(bars.from)).toBeLessThanOrEqual(Date.parse(bars.now));
+    expect(Date.parse(bars.until) - Date.parse(bars.from)).toBe(31 * 86_400_000);
+    expect(bars.queues.map((queue: { id: string }) => queue.id)).toContain(manual);
+    expect(bars.runs).toEqual([]);
+    expect(bars.presence).toEqual([]);
+
+    expect((await send('GET', `/api/locations/${catRoom}/time-bars`, starter)).statusCode).toBe(
+      403,
+    );
+    const unknown = await send(
+      'GET',
+      '/api/locations/00000000-0000-4000-8000-000000000000/time-bars',
+      viewer,
+    );
+    expect(unknown.statusCode).toBe(404);
+  });
+
+  it('the time bars know presence for the whole month, so Day plates go on past two days', async () => {
+    await tabby();
+    const weekly = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, from: '08:00', to: '18:00' }));
+    expect(
+      (await send('PUT', `/api/locations/${catRoom}/hours`, admin, { weekly, breaks: [] }))
+        .statusCode,
+    ).toBe(200);
+    const day = await queueOf('day');
+    await send('POST', `/api/queues/${day}/rows`, operator, {
+      ...handles(),
+      targets: { [seeded.parts.handle]: 5000 },
+    });
+    const bars = (await send('GET', `/api/locations/${catRoom}/time-bars`, viewer)).json();
+    expect(bars.presence.length).toBeGreaterThanOrEqual(28);
+    const now = Date.parse(bars.now);
+    const late = bars.starts.filter(
+      (start: { printAt: string }) => Date.parse(start.printAt) > now + 7 * 86_400_000,
+    );
+    expect(late.length).toBeGreaterThan(0);
+    // The queue's end plays the same presence: as many Day plates in its 28 days.
+    const list = (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
+      id: string;
+      end: { plates: number } | null;
+    }>;
+    const inEnd = bars.starts.filter(
+      (start: { queueId: string; printAt: string }) =>
+        start.queueId === day && Date.parse(start.printAt) <= now + 28 * 86_400_000,
+    );
+    // Two reads a few milliseconds apart may differ by the one plate on the 28 days' edge.
+    const plates = list.find((queue) => queue.id === day)?.end?.plates ?? 0;
+    expect(Math.abs(plates - inEnd.length)).toBeLessThanOrEqual(1);
+    await send('PUT', `/api/locations/${catRoom}/hours`, admin, { weekly: [], breaks: [] });
   });
 });

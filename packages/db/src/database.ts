@@ -448,6 +448,7 @@ export interface QueuesTable {
   position: number;
   ends: Generated<'any' | 'here' | 'away'>;
   spool_lasts: Generated<boolean>;
+  colour: string;
   created_at: Generated<Date>;
 }
 

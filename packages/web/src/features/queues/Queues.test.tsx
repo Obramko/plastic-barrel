@@ -84,6 +84,7 @@ function queue(
     position,
     ends,
     spoolLasts: preset === 'night',
+    colour: 'series-2',
     rows,
     end: null,
   };
@@ -200,6 +201,51 @@ describe('the queues of a location', () => {
       'Group 1, with «Wand handle», «Feather clip»',
       'New group, last',
     ]);
+  });
+
+  it('the queue dialog gives Night a colour of the set or any other', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows', 'queues.manage']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const night = await screen.findByRole('region', { name: 'Night' });
+    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Name, colour and conditions' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Queue Night' });
+    const colours = within(dialog).getByRole('listbox', { name: 'Colour' });
+    expect(within(colours).getAllByRole('option')).toHaveLength(8);
+    expect(within(colours).getByRole('option', { name: 'blue' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(within(colours).getByRole('option', { name: 'yellow' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/api/queues/night',
+        body: { name: null, ends: 'away', spoolLasts: true, colour: 'series-7' },
+      }),
+    );
+
+    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Name, colour and conditions' }));
+    const again = await screen.findByRole('dialog', { name: 'Queue Night' });
+    await user.click(within(again).getByRole('button', { name: 'Other colour' }));
+    const code = await screen.findByRole('textbox', { name: 'Colour code' });
+    await user.clear(code);
+    await user.type(code, '#1A2B3C');
+    // The code counts once the field lets go of it.
+    await user.tab();
+    await user.keyboard('{Escape}');
+    expect(within(again).getByRole('button', { name: 'Other colour' })).toBeInTheDocument();
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/api/queues/night',
+        body: { name: null, ends: 'away', spoolLasts: true, colour: '#1a2b3c' },
+      }),
+    );
   });
 });
 

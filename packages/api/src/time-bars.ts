@@ -1,0 +1,148 @@
+import {
+  addDays,
+  type Clock,
+  localDate,
+  localToInstant,
+  type PlannedStart,
+  type PrinterMode,
+  type PrinterView,
+  type PrintRun,
+  type Queue,
+  type Span,
+  zoneOf,
+} from '@plastic-barrel/core';
+import type {
+  LocationRepository,
+  PlateRepository,
+  PrintRunRepository,
+  QueueRepository,
+} from '@plastic-barrel/db';
+import { locationPlay } from './player-forecast.ts';
+import type { PlayerSnapshot } from './player-input.ts';
+import type { PrintBlocks } from './print-blocks.ts';
+
+/** How far the time bars reach: a month from the start of today (scheduler rethink spec 14.2). */
+export const TIME_BARS_DAYS = 31;
+
+export interface TimeBarsDeps {
+  clock: Clock;
+  snapshot(): Promise<PlayerSnapshot>;
+  /** The presence windows at a location between two moments, merged across people. */
+  presenceAt(locationId: string, from: Date, until: Date): Promise<Span[]>;
+  /** The farm's time zone, for a location without its own. */
+  farmZone(): Promise<string>;
+  locations: Pick<LocationRepository, 'get'>;
+  farm: { views(): PrinterView[] };
+  runs: Pick<PrintRunRepository, 'since'>;
+  plates: Pick<PlateRepository, 'list'>;
+  queues: Pick<QueueRepository, 'list'>;
+  blocks?: Pick<PrintBlocks, 'featureOn' | 'schedule'>;
+}
+
+export interface TimeBarsRun {
+  printerId: string;
+  runId: string;
+  plateName: string;
+  rowId: string | null;
+  startedAt: Date;
+  /** When it ended, or for a print going on when the printer expects to end; null when unknown. */
+  endsAt: Date | null;
+  ended: boolean;
+  /** When a person cleared it; null while it waits or prints. */
+  settledAt: Date | null;
+}
+
+/** What the time bars of a location draw (scheduler rethink spec 14.2). */
+export interface TimeBars {
+  now: Date;
+  from: Date;
+  until: Date;
+  zone: string;
+  printers: Array<{ id: string; name: string; mode: PrinterMode }>;
+  starts: Array<PlannedStart & { plateName: string }>;
+  runs: TimeBarsRun[];
+  presence: Array<{ from: Date; to: Date }>;
+  blocks: Array<{ printerId: string; from: Date; to: Date | null }>;
+  queues: Queue[];
+}
+
+function endOf(run: PrintRun): Date | null {
+  return run.state === 'ended' ? (run.reachedAt.ended ?? null) : null;
+}
+
+/**
+ * The time bars of a location: its printers in name order, the player played forward from now to
+ * a month after the start of today, the runs since the start of today, the presence windows, the
+ * print blocks, and the queues the forecast walks there with their rows. Null for a location the
+ * farm does not know.
+ */
+export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<TimeBars | null> {
+  const location = await deps.locations.get(locationId);
+  if (location === null) return null;
+  const now = deps.clock.now();
+  const zone = zoneOf(location, await deps.farmZone());
+  const from = localToInstant(localDate(now, zone), '00:00', zone);
+  const until = localToInstant(addDays(localDate(now, zone), TIME_BARS_DAYS), '00:00', zone);
+  const views = deps.farm
+    .views()
+    .filter((view) => view.location.id === locationId)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const printerIds = views.map((view) => view.id);
+  const [snapshot, presence, plates, runs, locationQueues, ownQueues] = await Promise.all([
+    deps.snapshot(),
+    deps.presenceAt(locationId, now, until),
+    deps.plates.list(),
+    deps.runs.since(printerIds, from),
+    deps.queues.list({ kind: 'location', id: locationId }),
+    Promise.all(printerIds.map((id) => deps.queues.list({ kind: 'printer', id }))),
+  ]);
+  const plateNames = new Map(plates.map((plate) => [plate.id, plate.name]));
+  const versionNames = new Map(
+    plates.flatMap((plate) => plate.versions.map((version) => [version.id, plate.name] as const)),
+  );
+  const played = locationPlay(snapshot, locationId, { until, presence });
+  const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
+  const blocksOn = deps.blocks?.featureOn() ?? false;
+  return {
+    now,
+    from,
+    until,
+    zone,
+    printers: views.map((view) => ({ id: view.id, name: view.name, mode: view.mode })),
+    starts: played.starts.map((start) => ({
+      ...start,
+      plateName: plateNames.get(start.plateId) ?? '',
+    })),
+    runs: runs.flatMap((run): TimeBarsRun[] => {
+      if (run.printerId === null) return [];
+      const ended = endOf(run);
+      return [
+        {
+          printerId: run.printerId,
+          runId: run.id,
+          plateName:
+            (run.versionId === null ? undefined : versionNames.get(run.versionId)) ??
+            run.path?.split('/').at(-1) ??
+            '',
+          rowId: run.rowId ?? null,
+          startedAt: run.reachedAt.printing ?? run.createdAt,
+          endsAt: ended ?? endsAt.get(run.printerId) ?? null,
+          ended: ended !== null,
+          settledAt: run.settledAt,
+        },
+      ];
+    }),
+    presence: presence.map((window) => ({ from: window.from, to: window.to })),
+    blocks:
+      deps.blocks === undefined || !blocksOn
+        ? []
+        : printerIds.flatMap((printerId) =>
+            (deps.blocks?.schedule.stretches(printerId, from, until) ?? []).map((stretch) => ({
+              printerId,
+              from: stretch.from,
+              to: stretch.to,
+            })),
+          ),
+    queues: [...locationQueues, ...ownQueues.flat()],
+  };
+}

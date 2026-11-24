@@ -2,6 +2,8 @@ import {
   type ColourRule,
   type CountedRun,
   type GroupChoice,
+  isQueueColour,
+  nextQueueColour,
   type Queue,
   type QueueEnds,
   type QueueOwner,
@@ -34,6 +36,8 @@ export interface NewQueue {
   name: string;
   ends?: QueueEnds;
   spoolLasts?: boolean;
+  /** A palette name or `#rrggbb`; the first colour the owner's other queues lack when left out. */
+  colour?: string;
 }
 
 export interface QueueChanges {
@@ -41,6 +45,7 @@ export interface QueueChanges {
   name?: string | null;
   ends?: QueueEnds;
   spoolLasts?: boolean;
+  colour?: string;
 }
 
 /** Where a row goes: a queue (its own when left out), a group, and a place in the group. */
@@ -100,6 +105,7 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     position: queue.position,
     ends: queue.ends,
     spoolLasts: queue.spool_lasts,
+    colour: queue.colour,
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
   }));
 }
@@ -363,22 +369,25 @@ export class QueueRepository {
   /** Adds a queue after the owner's others. */
   async create(owner: QueueOwner, input: NewQueue): Promise<Queue> {
     if (input.name.trim() === '') throw new QueueRuleError('no_name', 'A queue needs a name');
+    if (input.colour !== undefined) checkColour(input.colour);
     const id = await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
         await sql`lock table queues in share row exclusive mode`.execute(trx);
-        const last = await trx
+        const others = await trx
           .selectFrom('queues')
-          .select((eb) => eb.fn.max('position').as('last'))
+          .select(['position', 'colour'])
           .where(FIRST[owner.kind], '=', owner.id)
-          .executeTakeFirst();
+          .execute();
+        const last = Math.max(0, ...others.map((other) => other.position));
         const row = await trx
           .insertInto('queues')
           .values({
             [FIRST[owner.kind]]: owner.id,
             name: input.name.trim(),
-            position: (last?.last ?? 0) + 1,
+            position: last + 1,
             ends: input.ends ?? 'any',
             spool_lasts: input.spoolLasts ?? false,
+            colour: input.colour ?? nextQueueColour(others.map((other) => other.colour)),
           })
           .returning('id')
           .executeTakeFirstOrThrow();
@@ -390,6 +399,7 @@ export class QueueRepository {
 
   /** Renames a queue or changes its conditions; Manual takes no change. */
   async update(id: string, changes: QueueChanges): Promise<Queue> {
+    if (changes.colour !== undefined) checkColour(changes.colour);
     await this.#db.transaction().execute(async (trx) => {
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
@@ -403,6 +413,7 @@ export class QueueRepository {
           name,
           ends: changes.ends ?? queue.ends,
           spool_lasts: changes.spoolLasts ?? queue.spool_lasts,
+          colour: changes.colour ?? queue.colour,
         })
         .where('id', '=', id)
         .execute();
@@ -687,6 +698,12 @@ function clampChoice(choice: GroupChoice, last: number): GroupChoice {
 
 function notFound(): QueueRuleError {
   return new QueueRuleError('not_found', 'No such queue or row');
+}
+
+function checkColour(colour: string): void {
+  if (!isQueueColour(colour)) {
+    throw new QueueRuleError('bad_colour', 'A queue colour is a palette name or #rrggbb');
+  }
 }
 
 function manualFixed(): QueueRuleError {

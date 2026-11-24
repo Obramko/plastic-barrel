@@ -14,6 +14,7 @@ import type {
   PrinterPower,
   PrinterRuntime,
 } from '@plastic-barrel/core';
+import { PRESET_COLOURS } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PrintersTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
@@ -373,7 +374,12 @@ export class PrinterRepository {
       // A new printer gets its Manual queue and nothing else (scheduler rethink spec 4.4).
       await trx
         .insertInto('queues')
-        .values({ printer_id: row.id, preset: 'manual', position: 0 })
+        .values({
+          printer_id: row.id,
+          preset: 'manual',
+          position: 0,
+          colour: PRESET_COLOURS.manual,
+        })
         .execute();
       return row.id;
     });

@@ -92,6 +92,7 @@ export function queue(
     position: 1,
     ends: 'any',
     spoolLasts: false,
+    colour: 'series-2',
     rows: rows.map((r) => ({ ...r, queueId: id })),
     ...change,
   };

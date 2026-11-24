@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQueryClient } from '@tanstack/react-query';
+import { nextQueueColour } from '@plastic-barrel/core';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -8,11 +9,18 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { QUEUES_KEY, type Queue, type QueueEnds } from './queries.ts';
+import { QueueColourField } from './QueueColourField.tsx';
+import {
+  locationQueuesQuery,
+  printerQueuesQuery,
+  QUEUES_KEY,
+  type Queue,
+  type QueueEnds,
+} from './queries.ts';
 import { useQueueName } from './queueText.ts';
 
 /**
- * A queue's name and conditions (scheduler rethink spec 6, owner 24 November): when the print ends
+ * A queue's name, colour and conditions (scheduler rethink spec 6, owner 24 November): when the print ends
  * is one of three cards, so a queue cannot ask for both ends at once; the spool is a tick of its own.
  * Adds a queue when `queue` is null.
  */
@@ -34,6 +42,20 @@ export function QueueDialog({
   const [name, setName] = useState(queue === null ? '' : queueName(queue));
   const [ends, setEnds] = useState<QueueEnds>(queue?.ends ?? 'any');
   const [spoolLasts, setSpoolLasts] = useState(queue?.spoolLasts ?? false);
+  const [chosen, setChosen] = useState<string | undefined>(queue?.colour);
+  // A new queue starts with a colour its neighbours lack, as the server would pick.
+  const located = owner.kind === 'location' && queue === null;
+  const locationQueues = useQuery({ ...locationQueuesQuery(api, owner.id), enabled: located });
+  const printerQueues = useQuery({
+    ...printerQueuesQuery(api, owner.id),
+    enabled: owner.kind === 'printer' && queue === null,
+  });
+  const neighbours = located ? locationQueues.data : printerQueues.data?.own;
+  const colour =
+    chosen ??
+    (neighbours === undefined
+      ? undefined
+      : nextQueueColour(neighbours.map((other) => other.colour)));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,10 +71,18 @@ export function QueueDialog({
           : trimmed;
       const { error: failure } =
         queue === null
-          ? await api.POST('/api/queues', { body: { owner, name: trimmed, ends, spoolLasts } })
+          ? await api.POST('/api/queues', {
+              body: {
+                owner,
+                name: trimmed,
+                ends,
+                spoolLasts,
+                ...(colour === undefined ? {} : { colour }),
+              },
+            })
           : await api.PATCH('/api/queues/{id}', {
               params: { path: { id: queue.id } },
-              body: { name: named, ends, spoolLasts },
+              body: { name: named, ends, spoolLasts, ...(colour === undefined ? {} : { colour }) },
             });
       if (failure !== undefined) {
         setError(errorMessage(failure) ?? t`The queue did not change.`);
@@ -72,6 +102,7 @@ export function QueueDialog({
       onOpenChange={(open) => !open && onClose()}
     >
       <TextField label={t`Name`} labelSize="small" value={name} onChange={setName} isRequired />
+      {colour !== undefined && <QueueColourField value={colour} onChange={setChosen} />}
       <ChoiceCards
         label={t`When the print ends`}
         value={ends}

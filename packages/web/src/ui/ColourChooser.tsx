@@ -127,19 +127,6 @@ export function ColourChooser({
       ? null
       : ([...groups.farm, ...groups.basic].find((swatch) => swatch.hex === value)?.name ?? null);
 
-  // The shade keeps its hue apart from the value: a grey has none, and the slider must not jump back.
-  const [shade, setShade] = useState(() => shadeOf(value));
-  const [shown, setShown] = useState(value);
-  if (value !== shown) {
-    setShown(value);
-    if (value === null || hexOfColour(shade) !== value) setShade(shadeOf(value));
-  }
-  function pickShade(next: Color) {
-    setShade(next);
-    const hex = hexOfColour(next);
-    if (hex !== value) onChange(hex);
-  }
-
   const swatch = (
     <span
       aria-hidden="true"
@@ -210,43 +197,7 @@ export function ColourChooser({
                     close();
                   }}
                 />
-                <div className="flex flex-col gap-2">
-                  <p className="m-0 font-medium text-meta text-muted">{t`Any colour`}</p>
-                  <ColorArea
-                    aria-label={t`Shade`}
-                    colorSpace="hsb"
-                    xChannel="saturation"
-                    yChannel="brightness"
-                    value={shade}
-                    onChange={pickShade}
-                    className="h-36 w-full rounded-control"
-                  >
-                    <ColorThumb className={THUMB} />
-                  </ColorArea>
-                  <ColorSlider
-                    channel="hue"
-                    colorSpace="hsb"
-                    value={shade}
-                    onChange={pickShade}
-                    className="flex flex-col gap-1"
-                  >
-                    <Label className="text-meta text-muted">{t`Hue`}</Label>
-                    <SliderTrack className="relative h-11 w-full rounded-control desk:h-8">
-                      <ColorThumb className={`top-1/2 ${THUMB}`} />
-                    </SliderTrack>
-                  </ColorSlider>
-                </div>
-                <ColorField
-                  value={value}
-                  onChange={(next) => onChange(next === null ? null : hexOfColour(next))}
-                  className="flex flex-col gap-1"
-                >
-                  <Label className="font-medium text-meta text-muted">{t`Colour code`}</Label>
-                  <Input
-                    placeholder="#1a1a1a"
-                    className="field mono min-h-11 w-40 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
-                  />
-                </ColorField>
+                <AnyColour value={value} onChange={(hex) => onChange(hex)} />
               </I18nProvider>
             )}
           </Dialog>
@@ -258,6 +209,73 @@ export function ColourChooser({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Any colour without typing a code: a shade area with a hue slider, and the colour code field. Gives
+ * `#rrggbb` in lower case, or null when the person empties the code.
+ */
+export function AnyColour({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (hex: string | null) => void;
+}) {
+  const { t } = useLingui();
+  // The shade keeps its hue apart from the value: a grey has none, and the slider must not jump back.
+  const [shade, setShade] = useState(() => shadeOf(value));
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    if (value === null || hexOfColour(shade) !== value) setShade(shadeOf(value));
+  }
+  function pickShade(next: Color) {
+    setShade(next);
+    const hex = hexOfColour(next);
+    if (hex !== value) onChange(hex);
+  }
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <p className="m-0 font-medium text-meta text-muted">{t`Any colour`}</p>
+        <ColorArea
+          aria-label={t`Shade`}
+          colorSpace="hsb"
+          xChannel="saturation"
+          yChannel="brightness"
+          value={shade}
+          onChange={pickShade}
+          className="h-36 w-full rounded-control"
+        >
+          <ColorThumb className={THUMB} />
+        </ColorArea>
+        <ColorSlider
+          channel="hue"
+          colorSpace="hsb"
+          value={shade}
+          onChange={pickShade}
+          className="flex flex-col gap-1"
+        >
+          <Label className="text-meta text-muted">{t`Hue`}</Label>
+          <SliderTrack className="relative h-11 w-full rounded-control desk:h-8">
+            <ColorThumb className={`top-1/2 ${THUMB}`} />
+          </SliderTrack>
+        </ColorSlider>
+      </div>
+      <ColorField
+        value={value}
+        onChange={(next) => onChange(next === null ? null : hexOfColour(next))}
+        className="flex flex-col gap-1"
+      >
+        <Label className="font-medium text-meta text-muted">{t`Colour code`}</Label>
+        <Input
+          placeholder="#1a1a1a"
+          className="field mono min-h-11 w-40 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
+        />
+      </ColorField>
+    </>
   );
 }
 

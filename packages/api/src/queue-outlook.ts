@@ -6,11 +6,12 @@ import {
   printableVersion,
   type Queue,
   type QueueEnd,
+  type Span,
   versionPrintS,
   walkOrder,
 } from '@plastic-barrel/core';
 import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
-import { queueEnds } from './player-forecast.ts';
+import { FORECAST_AHEAD_MS, queueEnds } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 
 export interface QueueOutlookDeps {
@@ -20,6 +21,11 @@ export interface QueueOutlookDeps {
   clock: Clock;
   /** The scheduler's snapshot of the farm, for the queue ends played forward (spec 11.2). */
   snapshot(): Promise<PlayerSnapshot>;
+  /**
+   * The presence windows at a location between two moments, for the 28 days the ends are played;
+   * left out, the snapshot's two days.
+   */
+  presenceAt?(locationId: string, from: Date, until: Date): Promise<Span[]>;
   /** What the scheduler would start on a printer now, as if it were ready (spec 10.2). */
   suggest(printerId: string): Promise<{ decision: Decision | null; input: DecideInput }>;
 }
@@ -189,7 +195,12 @@ export class QueueOutlook {
    * the farm as it is now, with `queueList` in place of the stored queues of the same ids.
    */
   async ends(queueList: Queue[], locationId: string): Promise<Map<string, QueueEnd>> {
-    const ends = queueEnds(await this.#deps.snapshot(), locationId, queueList);
+    const now = this.#deps.clock.now();
+    const [snapshot, presence] = await Promise.all([
+      this.#deps.snapshot(),
+      this.#deps.presenceAt?.(locationId, now, new Date(now.getTime() + FORECAST_AHEAD_MS)),
+    ]);
+    const ends = queueEnds(snapshot, locationId, queueList, presence);
     return new Map(
       queueList.map((queue) => [
         queue.id,

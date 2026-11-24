@@ -168,7 +168,7 @@ export function QueueSection({
                   }}
                 >
                   <MenuItem id="change" className={MENU_ITEM}>
-                    <Trans>Name and conditions</Trans>
+                    <Trans>Name, colour and conditions</Trans>
                   </MenuItem>
                   <MenuItem id="up" className={MENU_ITEM}>
                     <Trans>Move up</Trans>

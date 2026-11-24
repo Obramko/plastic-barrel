@@ -112,7 +112,7 @@ import { confirmDetails, playerCheck } from './player-check.ts';
 import { PlayerInputs } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
-import { announcePresence } from './presence.ts';
+import { announcePresence, presenceWindows } from './presence.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
@@ -227,6 +227,7 @@ import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directo
 import { oneOffReading } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
 import { farmNotificationOf } from './store.ts';
+import { timeBars } from './time-bars.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
@@ -846,8 +847,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (playerRuntime === null) throw new Error('The scheduler is not built yet');
     return playerRuntime;
   };
+  const presenceAt = async (locationId: string, from: Date, until: Date) => {
+    const location = deps.farm.locations().find((one) => one.id === locationId);
+    return location === undefined
+      ? []
+      : presenceWindows({ ...deps, settings }, location, from, until);
+  };
   const queueOutlook = new QueueOutlook({
     ...deps,
+    presenceAt,
     snapshot: () => playerInputs.snapshot(),
     suggest: (printerId) => player().suggest(printerId),
   });
@@ -1063,6 +1071,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
+    timeBars: (locationId) =>
+      timeBars(
+        {
+          ...deps,
+          blocks,
+          snapshot: () => playerInputs.snapshot(),
+          farmZone: async () => effectiveSettings(await settings.farm(), {}).timeZone,
+          presenceAt,
+        },
+        locationId,
+      ),
     hooks: deps.hooks,
     onHookError,
   });

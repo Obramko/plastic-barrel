@@ -226,6 +226,7 @@ export const ERROR_CODES = [
   'unknown_queue',
   'manual_fixed',
   'no_name',
+  'bad_colour',
   'no_variant',
   'no_target',
   'mixed_parts',

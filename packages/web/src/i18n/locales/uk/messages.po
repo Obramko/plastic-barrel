@@ -39,6 +39,18 @@ msgstr "«Можливо до» має бути пізніше за кінець
 msgid "“Spool replaced”"
 msgstr "«Котушку замінено»"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» already stands in front of «{target}»."
+msgstr "«{title}» уже стоїть перед «{target}»."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» goes in front of «{target}» in {name}."
+msgstr "«{title}» стане перед «{target}» у черзі {name}."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "«{title}» moved in {name}."
+msgstr "«{title}» пересунуто в черзі {name}."
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -1225,6 +1237,10 @@ msgstr "{name} не встигне: закінчує о {ends}."
 msgid "{name}, {place}: {full}"
 msgstr "{name}, {place}: {full}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{name}, {queueLabel}, {from}–{to}"
+msgstr "{name}, {queueLabel}, {from}–{to}"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, колір деталі: {colours}"
@@ -1404,6 +1420,14 @@ msgstr "{plateVersions, plural, one {Цей профіль використов�
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} з {estimate}"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "{printer} · {from} – {to}"
+msgstr "{printer} · {from} – {to}"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "{printer} · {from} – {to} · cleared at {cleared}"
+msgstr "{printer} · {from} – {to} · знімуть о {cleared}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{printerName} cannot be asked for its files right now."
@@ -3752,6 +3776,7 @@ msgstr "чорний"
 msgid "Blocked: {blockedNames}"
 msgstr "Блокування друку: {blockedNames}"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "blue"
 msgstr "синій"
@@ -3831,6 +3856,10 @@ msgstr "коричневий"
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "до {day}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "by hand"
+msgstr "вручну"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
@@ -4374,6 +4403,10 @@ msgstr "Вибрати файл ключа"
 msgid "Choose the printer profile the file was sliced for."
 msgstr "Оберіть профіль принтера, для якого нарізано файл."
 
+#: src/app/api.ts
+msgid "Choose the queue's colour again."
+msgstr "Виберіть колір черги ще раз."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
 msgstr "Оберіть…"
@@ -4580,6 +4613,7 @@ msgstr "Холодна, °C"
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/PartColoursEditor.tsx
+#: src/features/queues/QueueColourField.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -5171,6 +5205,10 @@ msgstr "Не вдалося завантажити котушки."
 msgid "Could not load the temperatures."
 msgstr "Не вдалося завантажити температури."
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Could not load the time bars."
+msgstr "Не вдалося завантажити смуги часу."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Could not load the tokens."
 msgstr "Не вдалося завантажити токени."
@@ -5533,6 +5571,11 @@ msgstr "Дата"
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
+msgid "Day"
+msgstr "День"
+
+#: src/features/queues/QueuesView.tsx
+msgctxt "time bars"
 msgid "Day"
 msgstr "День"
 
@@ -5936,6 +5979,10 @@ msgstr "Перетягніть сюди проєкт слайсера"
 msgid "Drop gcode files here"
 msgstr "Перетягніть сюди gcode-файли"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Drop it on a plate of {name} to put «{title}» in front of its row."
+msgstr "Киньте на плиту черги {name}, щоб поставити «{title}» перед її рядком."
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Dropped: {why}"
 msgstr "Відкинуто: {why}"
@@ -6035,6 +6082,7 @@ msgid "Each set of parts becomes a row. Its ticked plates become its variants. T
 msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
 
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/queues/bars/TimeBars.tsx
 msgid "Earlier"
 msgstr "Раніше"
 
@@ -7052,6 +7100,10 @@ msgstr "Інтервал примусового вимірювання (днів
 msgid "Forced measurement"
 msgstr "Примусове вимірювання"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "forecast"
+msgstr "прогноз"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Забути збережений пароль"
@@ -7542,6 +7594,7 @@ msgstr "грами"
 msgid "Grams"
 msgstr "Грамів"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "green"
 msgstr "зелений"
@@ -8035,6 +8088,10 @@ msgstr "Для імпорту моделей принтерів потрібен
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "in auto"
+msgstr "в автоматі"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
 msgstr "Діють зараз"
@@ -8513,6 +8570,10 @@ msgstr "останній запит від Google {day} о {time}"
 msgid "Last visit"
 msgstr "Останній обхід"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Later"
+msgstr "Пізніше"
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "later in the row order"
 msgstr "пізніше за порядком рядків"
@@ -8879,6 +8940,7 @@ msgstr "Посилання ведуть до {stored}."
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "List"
 msgstr "Список"
 
@@ -9392,6 +9454,10 @@ msgstr "Програла: {plate}, {why}"
 msgid "Low voltage on the host board"
 msgstr "Низька напруга живлення плати хоста"
 
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Lower priority"
+msgstr "Знизити пріоритет"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Lowest"
 msgstr "Найнижча"
@@ -9825,6 +9891,7 @@ msgid "modes, checks"
 msgstr "режими, перевірки"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Month"
 msgstr "Місяць"
 
@@ -10023,10 +10090,6 @@ msgstr "назва"
 msgid "Name"
 msgstr "Назва"
 
-#: src/features/queues/QueueSection.tsx
-msgid "Name and conditions"
-msgstr "Назва й умови"
-
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
 msgstr "Назвіть кожну нову деталь і нову плиту."
@@ -10058,6 +10121,10 @@ msgstr "Назвати колір {name}"
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
 msgstr "Назва, від А до Я"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Name, colour and conditions"
+msgstr "Назва, колір і умови"
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, Z to A"
@@ -10827,6 +10894,10 @@ msgstr "Там не стоїть жоден принтер."
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
 msgstr "В архіві немає принтерів."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "No printers at this location."
+msgstr "На цій локації немає принтерів."
 
 #: src/features/condition/ConditionPage.tsx
 msgid "No printers on the farm yet."
@@ -12030,6 +12101,10 @@ msgstr "Лише позначені філаменти Spoolman."
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
 msgstr "Лише якщо Spoolman захищено логіном. Інакше лишіть порожнім."
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Only within {name}. To move a row to another queue, change its queue in the row."
+msgstr "Лише в межах черги {name}. Щоб перенести рядок в іншу чергу, змініть чергу в самому рядку."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
 msgstr "Токену можна дати лише ваші власні дозволи."
@@ -12078,6 +12153,10 @@ msgstr "Відкрити вкладку «Пароль»"
 msgid "Open the plate"
 msgstr "Відкрити плиту"
 
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Open the row"
+msgstr "Відкрити рядок"
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Open the thread"
 msgstr "Відкривати тред"
@@ -12123,6 +12202,7 @@ msgstr "Або перетягніть gcode-файли будь-куди на ц
 msgid "Or type the code from the farm settings"
 msgstr "Або наберіть код із налаштувань ферми"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "orange"
 msgstr "помаранчевий"
@@ -12182,6 +12262,10 @@ msgstr "Оригінал"
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Інші браузери й пристрої, де ви ввійшли, попросять новий пароль. У цьому браузері ви залишитеся в системі, а API-токени працюватимуть і далі."
 
+#: src/features/queues/QueueColourField.tsx
+msgid "Other colour"
+msgstr "Інший колір"
+
 #: src/features/calendar/DayList.tsx
 msgid "Other hours on this day…"
 msgstr "Інші години цього дня…"
@@ -12231,6 +12315,10 @@ msgstr "Інші котушки: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Інший час…"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "out of service"
+msgstr "поза обслуговуванням"
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -12673,6 +12761,7 @@ msgstr "Мініатюри в розмірах ферми: {scaledSizes}, утр
 msgid "Pin"
 msgstr "Пін"
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "pink"
 msgstr "рожевий"
@@ -12710,6 +12799,10 @@ msgstr "Місця як меблі, фото, стан повністю і фа�
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Планове відключення світла"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "planned visit"
+msgstr "обхід"
 
 #: src/features/calendar/DayList.tsx
 msgid "Planned visits"
@@ -12800,6 +12893,10 @@ msgstr "Цей профіль філаменту ще використовуют
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
 msgstr "Автопоказ"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Playing the queues forward…"
+msgstr "Програю черги наперед…"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Point at a day to see the hours. Click it to change them."
@@ -12929,6 +13026,10 @@ msgstr "Друкувати «{partName}»"
 #: src/features/printing/StartDialog.tsx
 msgid "Print {plateName} on {printerName}"
 msgstr "Друкувати «{plateName}» на {printerName}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Print block"
+msgstr "Блокування друку"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Print block “{note}” is in force until {until}."
@@ -13101,6 +13202,10 @@ msgstr "Час друку, спершу найкоротші"
 msgid "Print: {label}"
 msgstr "Друкувати: {label}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "printed"
+msgstr "надруковано"
+
 #: src/features/printing/Recount.tsx
 msgid "Printed"
 msgstr "Надруковано"
@@ -13116,6 +13221,10 @@ msgstr "надруковано {printed}, для {where}"
 #: src/features/files/OneOffFiles.tsx
 msgid "Printed without a plate or parts. The farm keeps them until you delete them."
 msgstr "Друкуються без плити й деталей. Ферма тримає їх, доки ви їх не видалите."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Printed: {label}"
+msgstr "Надруковано: {label}"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13328,6 +13437,10 @@ msgstr "Друк із менеджера для цього принтера ви
 msgid "printing from the manager is off on this server"
 msgstr "друк із менеджера вимкнено на цьому сервері"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "printing now"
+msgstr "друкується зараз"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
 msgstr "Друкується на {printerName}"
@@ -13347,6 +13460,10 @@ msgstr "Друкує, простоює, потребує перевірки; п�
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Друкує, файлу цієї плити нема"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Printing: {label}"
+msgstr "Друкується: {label}"
 
 #: src/features/control/refusals.ts
 msgid "Printing: moves are not available"
@@ -13627,6 +13744,14 @@ msgstr "Зараз тихо, до {until}."
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Стелаж"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Raise priority"
+msgstr "Підвищити пріоритет"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Raise priority: the row goes in front of «{ahead}» in {name}."
+msgstr "Підвищити пріоритет: ряд стане перед «{ahead}» у черзі {name}."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Reachable"
@@ -14232,6 +14357,10 @@ msgstr "Круглий"
 #: src/features/queues/NextRowPanel.tsx
 msgid "Row «{0}»"
 msgstr "Рядок «{0}»"
+
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "Row «{title}» · {left} left of {target} · {name}, {place} of {places}"
+msgstr "Рядок «{title}» · ще {left} з {target} · {name}, {place} з {places}"
 
 #: src/features/queues/RowLine.tsx
 msgid "Row actions"
@@ -14936,6 +15065,7 @@ msgid "Shortest"
 msgstr "Найкоротша"
 
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/queues/QueuesView.tsx
 msgid "Show"
 msgstr "Показати"
 
@@ -15104,6 +15234,10 @@ msgstr "Перейти до вмісту"
 msgid "Skipped: only its own queues"
 msgstr "Пропускає: лише власні черги"
 
+#: src/features/queues/queueColour.ts
+msgid "slate"
+msgstr "сіро-блакитний"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Slice a file for this profile and link it, or print a file that is on {printerName} already."
 msgstr "Наріжте файл для цього профілю й привʼяжіть його або надрукуйте файл, що вже є на {printerName}."
@@ -15265,6 +15399,10 @@ msgstr "Людина з указаного домену Google Workspace, що �
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
 msgstr "У ці години хтось є на фермі, ми не уточнюємо хто. Власні розклади людей додаються до них."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "someone is here"
+msgstr "хтось є"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."
@@ -15922,6 +16060,10 @@ msgstr "Ціль: {name}, °C"
 #: src/features/production/OrderForm.tsx
 msgid "Target:"
 msgstr "Ціль:"
+
+#: src/features/queues/queueColour.ts
+msgid "teal"
+msgstr "бірюзовий"
 
 #: src/features/account/chatName.ts
 msgid "Telegram chat"
@@ -18168,6 +18310,10 @@ msgstr "Збережений файл пошкоджено. Завантажте
 msgid "The stream stopped. Connecting again…"
 msgstr "Трансляція зупинилася. Підключаємося знову…"
 
+#: src/features/queues/QueueColourField.tsx
+msgid "The stripe of this queue’s plates on the time bars."
+msgstr "Смужка плит цієї черги на смугах принтерів."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
 msgstr "Перемикач не змінився."
@@ -18831,6 +18977,10 @@ msgstr "Позначено як у налаштуваннях ферми; змі
 msgid "Time"
 msgstr "Час"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Time bars"
+msgstr "Смуги часу"
+
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Time from finished prints"
 msgstr "Час за завершеними друками"
@@ -18916,6 +19066,7 @@ msgstr "сьогодні"
 
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/queues/bars/TimeBars.tsx
 msgid "Today"
 msgstr "Сьогодні"
 
@@ -19069,6 +19220,10 @@ msgstr "Наберіть цей код на кіоску. Він спрацює 
 #: src/features/printing/runText.ts
 msgid "Under way"
 msgstr "Триває"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Undo"
+msgstr "Скасувати"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "unknown"
@@ -19605,6 +19760,10 @@ msgstr "Переглядати черги"
 msgid "View the catalog"
 msgstr "Переглядати каталог"
 
+#: src/features/queues/queueColour.ts
+msgid "violet"
+msgstr "фіолетовий"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"
 msgstr "обхід {at}"
@@ -19692,6 +19851,10 @@ msgstr "Чекає людину: {why}"
 msgid "Waits for a start confirmation"
 msgstr "Чекає підтвердження старту"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "waits for clearing"
+msgstr "чекає на зняття"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "після нього чекає вашого старту"
@@ -19754,6 +19917,7 @@ msgid "Webcam"
 msgstr "Вебкамера"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/queues/QueuesView.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Week"
 msgstr "Тиждень"
@@ -20138,6 +20302,7 @@ msgstr "Код не підійшов. Новий можна взяти в Нал
 msgid "Wrong username or password."
 msgstr "Неправильне ім’я користувача або пароль."
 
+#: src/features/queues/queueColour.ts
 #: src/ui/ColourChooser.tsx
 msgid "yellow"
 msgstr "жовтий"
@@ -20342,3 +20507,19 @@ msgstr "Зміщення Z під час друку"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Zoom {name}"
 msgstr "Збільшити {name}"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom in"
+msgstr "Наблизити"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom out"
+msgstr "Віддалити"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom: Ctrl + mouse wheel"
+msgstr "Зум: Ctrl + колесо миші"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Zoom: pinch"
+msgstr "Зум: зведіть або розведіть пальці"

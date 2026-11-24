@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { type CountedRun, rowDone, rowNeedsPlate, rowProgress, runCounts } from './queues.ts';
+import {
+  type CountedRun,
+  isQueueColour,
+  nextQueueColour,
+  PRESET_COLOURS,
+  QUEUE_PALETTE,
+  rowDone,
+  rowNeedsPlate,
+  rowProgress,
+  runCounts,
+} from './queues.ts';
 
 const HANDLE = 'wand-handle';
 const CLIP = 'feather-clip';
@@ -57,5 +67,38 @@ describe('row progress', () => {
     expect(rowNeedsPlate(printingLast)).toBe(false);
     expect(rowDone(printingLast)).toBe(false);
     expect(rowDone(rowProgress({ [HANDLE]: 10 }, { [HANDLE]: 12 }, {}))).toBe(true);
+  });
+});
+
+describe('queue colours', () => {
+  it('takes a colour of the palette or a #rrggbb code', () => {
+    expect(isQueueColour('series-1')).toBe(true);
+    expect(isQueueColour('series-8')).toBe(true);
+    expect(isQueueColour('#6aa7de')).toBe(true);
+    expect(isQueueColour('series-9')).toBe(false);
+    expect(isQueueColour('#6AA7DE')).toBe(false);
+    expect(isQueueColour('#fff')).toBe(false);
+    expect(isQueueColour('blue')).toBe(false);
+  });
+
+  it('gives a new queue the first palette colour its neighbours do not have', () => {
+    const presets = ['series-3', 'series-1', 'series-4', 'series-5'];
+    expect(nextQueueColour(presets)).toBe('series-2');
+    expect(nextQueueColour([...presets, 'series-2', '#123456'])).toBe('series-6');
+  });
+
+  it('when every colour is taken, the one used least, the first of them', () => {
+    const all = QUEUE_PALETTE.map((colour) => colour);
+    expect(nextQueueColour(all)).toBe('series-1');
+    expect(nextQueueColour([...all, 'series-1', 'series-2'])).toBe('series-3');
+  });
+
+  it('the preset queues keep the colours they had on the bars', () => {
+    expect(PRESET_COLOURS).toEqual({
+      manual: 'series-3',
+      day: 'series-1',
+      night: 'series-4',
+      rest: 'series-5',
+    });
   });
 });

@@ -1,0 +1,272 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../../test/fixtures.ts';
+import { renderInApp } from '../../../test/render.tsx';
+import { QueuesView } from '../QueuesView.tsx';
+import type { Queue, QueueRow } from '../queries.ts';
+
+const clock = new FakeClock(TEST_NOW);
+const CAT_ROOM = '00000000-0000-4000-8000-0000000000a1';
+const POST = '00000000-0000-4000-8000-0000000000e1';
+const HANDLE = '00000000-0000-4000-8000-0000000000e2';
+const CLIP = '00000000-0000-4000-8000-0000000000e3';
+
+function row(id: string, queueId: string, group: number, partId: string): QueueRow {
+  return {
+    id,
+    queueId,
+    orderId: null,
+    group,
+    position: 0,
+    plateIds: [],
+    targets: { [partId]: 48 },
+    rules: {},
+    progress: { [partId]: { target: 48, made: 0, printing: 0, left: 48 } },
+    done: false,
+  };
+}
+
+function queue(id: string, preset: Queue['preset'], position: number, rows: QueueRow[]): Queue {
+  return {
+    id,
+    owner: { kind: 'location', id: CAT_ROOM },
+    preset,
+    name: null,
+    position,
+    ends: preset === 'night' ? 'away' : 'here',
+    spoolLasts: false,
+    colour: 'series-2',
+    rows,
+  };
+}
+
+const QUEUES = [
+  queue('day', 'day', 1, [row('clips', 'day', 1, CLIP)]),
+  queue('night', 'night', 2, [row('post', 'night', 1, POST), row('wand', 'night', 2, HANDLE)]),
+];
+
+const start = (
+  printerId: string,
+  queueId: string,
+  rowId: string,
+  plateName: string,
+  printAt: string,
+  endsAt: string,
+) => ({
+  printerId,
+  queueId,
+  rowId,
+  plateId: `${rowId}-plate`,
+  plateName,
+  printAt,
+  endsAt,
+  readyAt: endsAt,
+  clearedAt: '2026-10-27T08:00:00.000Z',
+});
+
+const BARS = {
+  now: TEST_NOW.toISOString(),
+  from: '2026-10-26T00:00:00.000Z',
+  until: '2026-11-26T00:00:00.000Z',
+  zone: 'UTC',
+  printers: [
+    { id: 'whiskers', name: 'Whiskers', mode: 'auto' },
+    { id: 'mittens', name: 'Mittens', mode: 'auto' },
+    { id: 'tom', name: 'Tom', mode: 'manual' },
+  ],
+  starts: [
+    start(
+      'whiskers',
+      'night',
+      'wand',
+      'Wand handles x24',
+      '2026-10-27T00:00:00.000Z',
+      '2026-10-27T10:10:00.000Z',
+    ),
+    start(
+      'mittens',
+      'night',
+      'post',
+      'Scratching post base',
+      '2026-10-27T00:00:00.000Z',
+      '2026-10-27T13:50:00.000Z',
+    ),
+    start(
+      'tom',
+      'day',
+      'clips',
+      'Feather clips x24',
+      '2026-10-27T08:00:00.000Z',
+      '2026-10-27T09:45:00.000Z',
+    ),
+  ],
+  runs: [
+    {
+      printerId: 'whiskers',
+      runId: 'run-1',
+      plateName: 'Wand handles x10',
+      rowId: null,
+      startedAt: '2026-10-26T19:30:00.000Z',
+      endsAt: '2026-10-26T23:50:00.000Z',
+      ended: false,
+      settledAt: null,
+    },
+  ],
+  presence: [{ from: '2026-10-27T08:00:00.000Z', to: '2026-10-27T18:00:00.000Z' }],
+  blocks: [],
+  queues: QUEUES,
+};
+
+function serve(permissions: string[]) {
+  return fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
+    if (path === '/api/settings') {
+      const values = { language: 'en', timeZone: 'UTC' };
+      return { status: 200, body: { farm: values, mine: {}, effective: values } };
+    }
+    if (path === '/api/locations') {
+      return {
+        status: 200,
+        body: [
+          {
+            id: CAT_ROOM,
+            name: 'Cat room',
+            timeZone: null,
+            isDefault: true,
+            sort: 0,
+            lastVisitAt: null,
+            powerSourceId: null,
+          },
+        ],
+      };
+    }
+    if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
+    if (path === `/api/locations/${CAT_ROOM}/time-bars`) return { status: 200, body: BARS };
+    if (path === '/api/parts') {
+      return {
+        status: 200,
+        body: [
+          { id: POST, name: 'Scratching post base', archived: false, imageId: null, roles: [] },
+          { id: HANDLE, name: 'Wand handle', archived: false, imageId: null, roles: [] },
+          { id: CLIP, name: 'Feather clip', archived: false, imageId: null, roles: [] },
+        ],
+      };
+    }
+    if (method === 'GET') return { status: 200, body: [] };
+    return { status: 200, body: {} };
+  });
+}
+
+const ROWS = ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'];
+
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe('the time bars of the Queues page', () => {
+  it('the switch shows the bars for Week and the list for List, and remembers the choice', async () => {
+    const user = userEvent.setup();
+    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    await screen.findByRole('region', { name: 'Day' });
+    await user.click(screen.getByRole('radio', { name: 'Week' }));
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    expect(within(bars).getByText('Whiskers')).toBeInTheDocument();
+    expect(within(bars).getByText('by hand')).toBeInTheDocument();
+    expect(
+      within(bars).getByRole('img', { name: /Printing: Wand handles x10/ }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem('pb.queues.show')).toBe('week');
+    // At the start of today there is nothing earlier.
+    expect(within(bars).getByRole('button', { name: 'Earlier' })).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: 'List' }));
+    expect(await screen.findByRole('region', { name: 'Night' })).toBeInTheDocument();
+  });
+
+  it('Raise priority in a plate’s sheet moves Wand handle in front of Scratching post base, and Undo puts it back', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const user = userEvent.setup();
+    const fetch = serve(ROWS);
+    renderInApp(<QueuesView />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: /^Wand handles x24, Night/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
+    expect(within(sheet).getByText(/Whiskers · .* cleared at 08:00/)).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(
+        'Raise priority: the row goes in front of «Scratching post base» in Night.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Lower priority' })).toBeDisabled();
+    await user.click(within(sheet).getByRole('button', { name: 'Raise priority' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/queue-rows/wand/place',
+        body: { group: { newAt: 1 } },
+      }),
+    );
+    const status = await screen.findByText('«Wand handle» moved in Night.');
+    await user.click(
+      within(status.parentElement as HTMLElement).getByRole('button', { name: 'Undo' }),
+    );
+    await waitFor(() =>
+      expect(fetch.calls.filter((call) => call.method === 'PUT')).toHaveLength(2),
+    );
+  });
+
+  it('dragging Wand handles x24 onto Mittens’s Scratching post base moves the row in front of it', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const fetch = serve(ROWS);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const wand = await screen.findByRole('button', { name: /^Wand handles x24, Night/ });
+    const post = screen.getByRole('button', { name: /^Scratching post base, Night/ });
+    document.elementFromPoint = vi.fn(() => post);
+    fireEvent.pointerDown(wand, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 40, clientY: 60 });
+    expect(
+      await screen.findByText('«Wand handle» goes in front of «Scratching post base» in Night.'),
+    ).toBeInTheDocument();
+    fireEvent.pointerUp(window, { clientX: 40, clientY: 60 });
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/queue-rows/wand/place',
+        body: { group: { newAt: 1 } },
+      }),
+    );
+  });
+
+  it('a plate dragged onto a Day plate says why and moves nothing', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const fetch = serve(ROWS);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const wand = await screen.findByRole('button', { name: /^Wand handles x24, Night/ });
+    const clips = screen.getByRole('button', { name: /^Feather clips x24, Day/ });
+    document.elementFromPoint = vi.fn(() => clips);
+    fireEvent.pointerDown(wand, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 40, clientY: 120 });
+    expect(
+      await screen.findByText(
+        'Only within Night. To move a row to another queue, change its queue in the row.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.pointerUp(window, { clientX: 40, clientY: 120 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+  });
+
+  it('a viewer sees the sheet without Raise priority and Lower priority', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const user = userEvent.setup();
+    renderInApp(<QueuesView />, {
+      clock,
+      fetch: serve(['printers.view', ...PRODUCTION_VIEWS]),
+    });
+    await user.click(await screen.findByRole('button', { name: /^Wand handles x24, Night/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
+    expect(within(sheet).queryByRole('button', { name: 'Raise priority' })).toBeNull();
+    expect(within(sheet).getByRole('button', { name: 'Open the row' })).toBeInTheDocument();
+  });
+});

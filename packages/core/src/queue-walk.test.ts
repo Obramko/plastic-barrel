@@ -20,6 +20,7 @@ function queue(
     position,
     ends,
     spoolLasts: false,
+    colour: 'series-2',
     rows: rows.map((r) => ({ ...r, queueId: id })),
   };
 }

@@ -8,6 +8,8 @@ import {
   localDate,
   type PresenceChange,
   presenceWithBreaks,
+  type Span,
+  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
@@ -43,7 +45,7 @@ export interface PresenceStretch {
   latestEnd?: Date;
 }
 
-type PresenceDeps = {
+export type PresenceDeps = {
   accounts: AccountRepository;
   schedules: ScheduleRepository;
   settings: SettingsService;
@@ -140,4 +142,27 @@ export async function presenceAndBreaksAt(
     stretches: named(presence),
     breaks: named(breaks),
   };
+}
+
+/**
+ * When someone is at a location between two moments, merged across people and staffed hours, as
+ * the player reads presence; for a forecast that reaches further than the stored read's two days.
+ */
+export async function presenceWindows(
+  deps: PresenceDeps,
+  location: Location,
+  from: Date,
+  to: Date,
+): Promise<Span[]> {
+  const { stretches } = await presenceAndBreaksAt(deps, location, from, to);
+  return windowsOf(
+    stretches
+      .filter((stretch) => stretch.to > from)
+      .map((stretch) => ({
+        locationId: location.id,
+        userId: stretch.userId,
+        from: stretch.from,
+        to: stretch.to,
+      })),
+  );
 }

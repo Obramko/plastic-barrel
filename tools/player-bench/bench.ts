@@ -35,7 +35,10 @@ function random(seed: number): () => number {
   };
 }
 
-function farm(printerCount: number): {
+function farm(
+  printerCount: number,
+  scale = 1,
+): {
   input: DecideInput;
   windows: Array<{ from: Date; to: Date }>;
 } {
@@ -70,7 +73,7 @@ function farm(printerCount: number): {
     for (let i = 0; i < count; i++) {
       const toy = plates[Math.floor(next() * 6)] as DecidePlate;
       const part = Object.keys(toy.yields)[0] as string;
-      const target = 20 + Math.floor(next() * 200);
+      const target = (20 + Math.floor(next() * 200)) * scale;
       rowId += 1;
       rows.push({
         id: `row-${rowId}`,
@@ -93,6 +96,7 @@ function farm(printerCount: number): {
       position: QUEUES.indexOf(name),
       ends: ENDS[name],
       spoolLasts: false,
+      colour: 'series-2',
       rows,
     });
   }
@@ -117,7 +121,7 @@ function farm(printerCount: number): {
       kind: `${profileId}|${colour}`,
     };
   });
-  const windows = Array.from({ length: 10 }, (_, day) => ({
+  const windows = Array.from({ length: 35 }, (_, day) => ({
     from: new Date(START + day * 24 * H),
     to: new Date(START + day * 24 * H + 10 * H),
   }));
@@ -162,6 +166,30 @@ function time(runs: number, work: () => unknown): number {
   return median(times);
 }
 
+/** The forecast played over `days`, with the number of starts it gave out. */
+function forecast(
+  input: DecideInput,
+  windows: Array<{ from: Date; to: Date }>,
+  days: number,
+): number {
+  return playForward({
+    ...input,
+    busy: new Map(),
+    until: new Date(input.now.getTime() + days * 24 * H),
+    clearedAt: (_id, readyAt) => {
+      const window = windows.find((one) => one.to >= readyAt);
+      if (window === undefined) return null;
+      return new Date(Math.max(window.from.getTime(), readyAt.getTime()));
+    },
+    presenceEndAt: (_id, at) =>
+      presenceEndOf(
+        windows,
+        at,
+        new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1)),
+      ),
+  }).starts.length;
+}
+
 console.log(`median of ${RUNS} runs, in ms`);
 console.log(
   'printers | decide, all ready | without 7.6a | decide, one ready | forecast, 7 days | starts in forecast',
@@ -172,25 +200,26 @@ for (const count of [10, 50, 100]) {
   const plain = time(RUNS, () => decide(input, { alike: false }));
   const one = time(RUNS, () => decide({ ...input, printers: input.printers.slice(0, 1) }));
   let starts = 0;
-  const forecast = time(Math.max(1, Math.floor(RUNS / 4)), () => {
-    starts = playForward({
-      ...input,
-      busy: new Map(),
-      until: new Date(input.now.getTime() + 7 * 24 * H),
-      clearedAt: (_id, readyAt) => {
-        const window = windows.find((one) => one.to >= readyAt);
-        if (window === undefined) return null;
-        return new Date(Math.max(window.from.getTime(), readyAt.getTime()));
-      },
-      presenceEndAt: (_id, at) =>
-        presenceEndOf(
-          windows,
-          at,
-          new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1)),
-        ),
-    }).starts.length;
+  const week = time(Math.max(1, Math.floor(RUNS / 4)), () => {
+    starts = forecast(input, windows, 7);
   });
   console.log(
-    `${String(count).padStart(8)} | ${all.toFixed(1).padStart(17)} | ${plain.toFixed(1).padStart(12)} | ${one.toFixed(2).padStart(17)} | ${forecast.toFixed(0).padStart(16)} | ${starts}`,
+    `${String(count).padStart(8)} | ${all.toFixed(1).padStart(17)} | ${plain.toFixed(1).padStart(12)} | ${one.toFixed(2).padStart(17)} | ${week.toFixed(0).padStart(16)} | ${starts}`,
   );
+}
+
+// The time bars (stage 6) play a day, a week or a month on queues that hold a month of work.
+console.log('\ntime bars, queues that last a month');
+console.log('printers | day | starts | week | starts | month | starts');
+for (const count of [10, 50, 100]) {
+  const { input, windows } = farm(count, 30);
+  const cells: string[] = [];
+  for (const days of [1, 7, 30]) {
+    let starts = 0;
+    const ms = time(Math.max(1, Math.floor(RUNS / (days === 30 ? 10 : 4))), () => {
+      starts = forecast(input, windows, days);
+    });
+    cells.push(ms.toFixed(0), String(starts));
+  }
+  console.log(`${String(count).padStart(8)} | ${cells.join(' | ')}`);
 }

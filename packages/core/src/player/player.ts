@@ -108,14 +108,26 @@ function commonEnd(
   const toleranceMs = location.toleranceS * 1000;
   // A plate ready while nobody is there is cleared by the first visit of the next window: that is
   // the visit it shares with the others (spec 7.3 step 3, the owner's "ends without people").
-  const clearAt = (candidate: Candidate): number =>
-    inPresence(candidate.readyAt, location)
+  // Worked out once per candidate: the loops below ask for it for every pair of printers.
+  const clears = new Map<Candidate, number>();
+  const clearAt = (candidate: Candidate): number => {
+    const known = clears.get(candidate);
+    if (known !== undefined) return known;
+    const at = inPresence(candidate.readyAt, location)
       ? candidate.readyAt.getTime()
       : (visitDistance(candidate.readyAt, location)?.visitAt.getTime() ??
         candidate.readyAt.getTime());
+    clears.set(candidate, at);
+    return at;
+  };
+  // A window depends only on where it opens, so an anchor that opens one already tried adds
+  // nothing: the first window found keeps winning its ties.
+  const tried = new Set<number>();
   for (const anchorPrinter of printers) {
     for (const anchor of sets.get(anchorPrinter.id)?.candidates ?? []) {
       const from = clearAt(anchor);
+      if (tried.has(from)) continue;
+      tried.add(from);
       const left: RowLeft = new Map(pool.left);
       const members: Array<{ printer: DecidePrinter; candidate: Candidate; others: Candidate[] }> =
         [];

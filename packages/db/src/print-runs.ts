@@ -400,6 +400,24 @@ export class PrintRunRepository {
     return this.#withLines(rows);
   }
 
+  /** Runs of these printers that ended at or after `from` or have not ended, oldest first. */
+  async since(printerIds: readonly string[], from: Date): Promise<PrintRun[]> {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .where('printer_id', 'in', [...printerIds])
+      .where((eb) =>
+        eb.or([
+          eb('state', '<>', 'ended'),
+          eb(sql<Date>`(reached_at->>'ended')::timestamptz`, '>=', from),
+        ]),
+      )
+      .orderBy('created_at')
+      .execute();
+    return this.#withLines(rows);
+  }
+
   /**
    * The run whose plate waits to be cleared on each printer: its newest ended run, whatever its
    * outcome, while that run has not settled. Its id is the token a clear names (M2c R3).

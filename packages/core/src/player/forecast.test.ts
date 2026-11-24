@@ -69,6 +69,16 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     expect(result.queueEnds.get('Night')?.at).toEqual(at('18:10', 1));
   });
 
+  it('each start says when a visit clears its plate: a night plate at the next morning', () => {
+    const night = queue('Night', [row('Night', ['Laser mouse x4'], 16)], { ends: 'away' });
+    const result = playForward(
+      forecast(at('18:00'), [printer('Luna', { queueIds: ['Night'] })], [night], at('18:00', 1)),
+    );
+    const [first] = result.starts;
+    expect(first?.readyAt).toEqual(at('01:00', 1));
+    expect(first?.clearedAt).toEqual(at('08:00', 1));
+  });
+
   it('a queue not done by the end of the forecast has no end', () => {
     const day = queue('Day', [row('Day', ['Two hours'], 1000)], { ends: 'here' });
     const result = playForward(

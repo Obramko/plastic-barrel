@@ -26,14 +26,22 @@ export function queueName(queue: Pick<Queue, 'name' | 'preset'> | undefined): st
   return queue.name ?? (queue.preset === null ? 'a queue' : PRESET_NAMES[queue.preset]);
 }
 
+/** One formatter per time zone: making one costs far more than using it. */
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** "16:40" in the location's time zone. */
 export function clockTime(at: Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: zone,
-  }).format(at);
+  let format = clockFormats.get(zone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: zone,
+    });
+    clockFormats.set(zone, format);
+  }
+  return format.format(at);
 }
 
 /** "Mittens", "Mittens and Tom", "Mittens, Tom and Luna". */

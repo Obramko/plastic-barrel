@@ -29,6 +29,8 @@ export interface PlannedStart {
   printAt: Date;
   endsAt: Date;
   readyAt: Date;
+  /** When a visit clears the plate and the printer is free again; null when no visit is known. */
+  clearedAt: Date | null;
 }
 
 /** A queue's end as the forecast sees it (spec 14.1a). */
@@ -138,6 +140,7 @@ export function playForward(input: ForecastInput): {
         printAt: decision.printAt,
         endsAt: decision.endsAt,
         readyAt: decision.readyAt,
+        clearedAt: clear,
       });
     }
     // A printer left out of the decisions (a block's lead not begun) also waits for the next look.

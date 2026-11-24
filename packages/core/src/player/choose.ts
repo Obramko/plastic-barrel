@@ -35,9 +35,12 @@ export function visitDistance(
   if (!inside) {
     const next = location.presence.find((window) => window.from.getTime() > time);
     if (next === undefined) return null;
-    const first = location.visits.find(
-      (visit) => visit.at >= next.from && visit.at.getTime() <= next.to.getTime(),
-    );
+    const from = next.from.getTime();
+    const to = next.to.getTime();
+    const first = location.visits.find((visit) => {
+      const at = visit.at.getTime();
+      return at >= from && at <= to;
+    });
     const visitAt = first?.at ?? next.from;
     return { visitAt, distanceS: (visitAt.getTime() - time) / 1000 };
   }

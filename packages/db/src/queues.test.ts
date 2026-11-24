@@ -49,7 +49,7 @@ async function addPrinter(name: string): Promise<string> {
     .executeTakeFirstOrThrow();
   await test.db
     .insertInto('queues')
-    .values({ printer_id: row.id, preset: 'manual', position: 0 })
+    .values({ printer_id: row.id, preset: 'manual', position: 0, colour: 'series-3' })
     .execute();
   return row.id;
 }
@@ -106,12 +106,26 @@ describe('queues', () => {
   it('a new location gets Manual, Day, Night and The rest', async () => {
     const garage = await new LocationRepository(test.db).create({ name: 'Garage', timeZone: null });
     const list = await queues.list({ kind: 'location', id: garage.id });
-    expect(list.map((queue) => [queue.preset, queue.ends, queue.spoolLasts])).toEqual([
-      ['manual', 'any', false],
-      ['day', 'here', false],
-      ['night', 'away', true],
-      ['rest', 'any', false],
-    ]);
+    expect(list.map((queue) => [queue.preset, queue.ends, queue.spoolLasts, queue.colour])).toEqual(
+      [
+        ['manual', 'any', false, 'series-3'],
+        ['day', 'here', false, 'series-1'],
+        ['night', 'away', true, 'series-4'],
+        ['rest', 'any', false, 'series-5'],
+      ],
+    );
+  });
+
+  it('a new queue takes a colour its neighbours lack, and a person changes it', async () => {
+    const owner = { kind: 'location' as const, id: await catRoom() };
+    const gifts = await queues.create(owner, { name: 'Gift sets' });
+    expect(gifts.colour).toBe('series-2');
+    const trials = await queues.create(owner, { name: 'Trial colours', colour: '#1a2b3c' });
+    expect(trials.colour).toBe('#1a2b3c');
+    expect((await queues.update(gifts.id, { colour: 'series-7' })).colour).toBe('series-7');
+    expect((await queues.update(gifts.id, { name: 'Gifts' })).colour).toBe('series-7');
+    expect(await codeOf(queues.update(gifts.id, { colour: 'teal' }))).toBe('bad_colour');
+    expect(await codeOf(queues.create(owner, { name: 'Odd', colour: '#FFF' }))).toBe('bad_colour');
   });
 
   it('Manual cannot be renamed, given conditions, moved or deleted', async () => {

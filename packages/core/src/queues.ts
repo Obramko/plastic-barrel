@@ -10,6 +10,47 @@ export type QueueEnds = 'any' | 'here' | 'away';
 /** A queue the farm made by itself (spec 4.3, 4.4); a queue a person adds has none. */
 export type QueuePreset = 'manual' | 'day' | 'night' | 'rest';
 
+/**
+ * The colours a queue can take by name (time bars, owner 24 November): the chart colours of the
+ * web app's tokens. A queue keeps the name, so the colour follows the tokens.
+ */
+export const QUEUE_PALETTE = [
+  'series-1',
+  'series-2',
+  'series-3',
+  'series-4',
+  'series-5',
+  'series-6',
+  'series-7',
+  'series-8',
+] as const;
+
+/** The colour of each preset queue the farm makes. */
+export const PRESET_COLOURS: Record<QueuePreset, (typeof QUEUE_PALETTE)[number]> = {
+  manual: 'series-3',
+  day: 'series-1',
+  night: 'series-4',
+  rest: 'series-5',
+};
+
+const ANY_COLOUR = /^#[0-9a-f]{6}$/;
+
+/** A queue's colour: a name from the palette, or any other colour as `#rrggbb` in lower case. */
+export function isQueueColour(value: string): boolean {
+  return (QUEUE_PALETTE as readonly string[]).includes(value) || ANY_COLOUR.test(value);
+}
+
+/**
+ * The colour a new queue gets beside queues of the colours `used`: the first palette colour none
+ * of them has, else the one fewest have, the first of those.
+ */
+export function nextQueueColour(used: readonly string[]): string {
+  const count = (colour: string) => used.filter((other) => other === colour).length;
+  let best: string = QUEUE_PALETTE[0];
+  for (const colour of QUEUE_PALETTE) if (count(colour) < count(best)) best = colour;
+  return best;
+}
+
 /** Whose queue it is: a location's or a printer's (spec 4.1). */
 export interface QueueOwner {
   kind: 'location' | 'printer';
@@ -60,6 +101,8 @@ export interface Queue {
   position: number;
   ends: QueueEnds;
   spoolLasts: boolean;
+  /** Its colour on the time bars: a palette name such as `series-2`, or `#rrggbb`. */
+  colour: string;
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }
@@ -79,7 +122,8 @@ export class QueueRuleError extends Error {
     | 'no_variant'
     | 'mixed_parts'
     | 'no_target'
-    | 'no_name';
+    | 'no_name'
+    | 'bad_colour';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);
