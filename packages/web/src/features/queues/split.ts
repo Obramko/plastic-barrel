@@ -27,44 +27,53 @@ export function splitByProfile(left: number, plates: SplitPlate[]): Split[] {
       .filter((plate) => plate.profileId === profileId && plate.gives > 0)
       .slice(0, 3);
     if (own.length === 0) return [];
-    let best: Array<{ id: string; count: number }> | null = null;
-    let bestScore: [number, number] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
-    const limits = own.map((plate) => Math.ceil(left / plate.gives));
-    const counts = own.map(() => 0);
-    const visit = (index: number): void => {
-      if (index === own.length) {
-        const parts = own.reduce((sum, plate, i) => sum + plate.gives * (counts[i] ?? 0), 0);
-        if (parts < left) return;
-        const plateCount = counts.reduce((sum, count) => sum + count, 0);
-        const score: [number, number] = [parts - left, plateCount];
-        if (score[0] < bestScore[0] || (score[0] === bestScore[0] && score[1] < bestScore[1])) {
-          bestScore = score;
-          best = own.map((plate, i) => ({ id: plate.id, count: counts[i] ?? 0 }));
-        }
-        return;
-      }
-      for (let count = 0; count <= (limits[index] ?? 0); count += 1) {
-        counts[index] = count;
-        visit(index + 1);
-      }
-      counts[index] = 0;
-    };
-    visit(0);
-    const chosen = (best ?? []) as Array<{ id: string; count: number }>;
-    const used = chosen.filter((entry) => entry.count > 0);
+    const counts = fewestPlates(
+      left,
+      own.map((plate) => plate.gives),
+    );
+    const used = own
+      .map((plate, i) => ({ plate, count: counts[i] ?? 0 }))
+      .filter((entry) => entry.count > 0);
     return [
       {
         profileId,
-        plates: used,
-        parts: used.reduce(
-          (sum, entry) => sum + entry.count * (own.find((p) => p.id === entry.id)?.gives ?? 0),
-          0,
-        ),
-        printS: used.reduce(
-          (sum, entry) => sum + entry.count * (own.find((p) => p.id === entry.id)?.printS ?? 0),
-          0,
-        ),
+        plates: used.map(({ plate, count }) => ({ id: plate.id, count })),
+        parts: used.reduce((sum, { plate, count }) => sum + count * plate.gives, 0),
+        printS: used.reduce((sum, { plate, count }) => sum + count * plate.printS, 0),
       },
     ];
+  });
+}
+
+/**
+ * How many of each plate make at least `left` parts with the fewest spare, then the fewest plates;
+ * of those, the one with the most of the first plate, then of the second, and so on. Counted as
+ * change is counted from coins, in steps of one part, instead of trying every count of every plate:
+ * the fewest spare is always under the largest plate's yield, so no total past that matters.
+ */
+function fewestPlates(left: number, gives: number[]): number[] {
+  const top = left + Math.max(...gives) - 1;
+  // fewest[i][t]: the fewest plates from the i-th on that make exactly t parts.
+  const fewest: number[][] = [Array.from({ length: top + 1 }, (_, t) => (t === 0 ? 0 : Infinity))];
+  for (let i = gives.length - 1; i >= 0; i -= 1) {
+    const after = fewest[0] as number[];
+    const give = gives[i] as number;
+    const here = [...after];
+    for (let t = give; t <= top; t += 1) {
+      here[t] = Math.min(here[t] as number, (here[t - give] as number) + 1);
+    }
+    fewest.unshift(here);
+  }
+  const all = fewest[0] as number[];
+  let total = left;
+  while (total < top && all[total] === Infinity) total += 1;
+  let plateCount = all[total] as number;
+  return gives.map((give, i) => {
+    const rest = fewest[i + 1] as number[];
+    let count = Math.floor(total / give);
+    while (rest[total - count * give] !== plateCount - count) count -= 1;
+    total -= count * give;
+    plateCount -= count;
+    return count;
   });
 }
