@@ -1,7 +1,8 @@
 # Replacing the scheduler with a queue player: design
 
-Status: designed with the owner on 21 and 23 November 2026. Not built. It replaces the scheduler of
-`2026-10-28-scheduler-design.md` ("the old scheduler" below), stock and batches of
+Status: designed with the owner on 21 and 23 November 2026, stage 7 on 25 November. Stages 1 to 6
+are built. It replaces the scheduler of `2026-10-28-scheduler-design.md` ("the old scheduler" below),
+stock and batches of
 `2026-10-31-m2a-catalog-design.md`, the queues of `2026-11-07-m2c-queues-design.md` and hassle, with
 ordered queues of plates that a person lays out and a simple player that starts them. ADR 0021 records
 the decision.
@@ -286,8 +287,9 @@ one-off file is never in a queue (plain printing design 5.5). **[owner]**
 
 {10.2} The start dialog of every printer shows the next row the scheduler would take for it, with the
 explanation. The person can start it, pick another row, or start a plate without a row. When the
-scheduler switch is off, the dialog still asks the player, which suggests and starts nothing.
-**[owner: next row in the dialog; my call: the player suggests while the switch is off]** The
+scheduler switch is off, no scheduler runs and nothing suggests a row: the dialog shows the queues
+without a pick. **[owner: next row in the dialog; owner, 25 November: nothing suggests while the
+switch is off, see {11.6c}]** The
 printer's Print tab opens with it as "Next from the queues": the plate, its row and what is left, its
 queue, when it ends and why, with "Print" and "Another row". **[owner, 24 November]**
 
@@ -313,7 +315,7 @@ scheduler]**
 
 ```ts
 interface Scheduler {
-  /** Stable id, stored in the setting schedulerMode, such as 'player'. */
+  /** Stable id, such as 'player'; each queue names the scheduler that picks its plates ({11.6b}). */
   id: string;
   /** What each ready printer should start now, with the reasons. */
   decide(input: SchedulerInput): SchedulerDecision[];
@@ -327,8 +329,8 @@ reasons as data: the queue taken, the queues passed over and why, the group, and
 the candidates. The builder settles the exact types.
 
 {11.2} The start dialog and the queue forecast call the same `decide` with a snapshot shaped for the
-question: one printer, or the farm played forward on predicted ends. A scheduler that cannot forecast
-shows no time bars. **[my call]**
+question: one printer, or the farm played forward on predicted ends. A queue on an outside scheduler
+is forecast through imagined situations it answers in batches ({11.6i}). **[owner, 25 November]**
 
 {11.2a} The forecast clears plates by the visits the farm would plan for them, not the moment each is
 ready. At every step it plans the visits for the plates waiting at the location, as the visit plan does:
@@ -344,9 +346,10 @@ plate is cleared when it is ready.
 and the safety rules of the start. A decision that fails the check is logged with the reason and
 dropped. This holds for the built-in player and for any later scheduler.
 
-{11.4} The setting `schedulerMode` takes `off` or a scheduler id; at first only `player`. The switch on
-the farm page shows "Off" and "Simple player", behind the existing permission `scheduler.mode`, which
-admins and operators have. The history of switches and its notification stay. **[my call]**
+{11.4} The switch on the farm page turns automatic starts on and off ({11.6c}); each queue names its
+scheduler ({11.6b}). The switch stays behind the existing permission `scheduler.mode`, which admins and
+operators have. The history of switches and its notification stay. **[my call; owner, 25 November: on
+and off]**
 
 {11.4a} Two permissions cover the queues. `queues.manage` (create, rename, delete and reorder queues,
 change conditions) stays with admins, as today. A new `queues.rows` (add, edit, reorder and remove rows,
@@ -374,9 +377,145 @@ printer (`prints.start`), not only to `queues.manage`. **[owner, 24 November]**
 New paths for rows, conditions, "Put into queue" and the forecast come with their stages. The stream
 messages `scheduler`, `scheduler_mode` and `visits` stay.
 
-{11.6} A later stage lets a scheduler run outside the server: it reads the same input from the API and
-posts decisions in the same shape, which the server checks as {11.3} says. Whether that goes through an
-extension (ADR 0005) or a module (ADR 0018, proposed) is that stage's question.
+{11.6} Outside schedulers and a scheduler per queue. **[owner, 25 November]**
+
+{11.6a} Every scheduler is equal. A scheduler outside the server is an extension (ADR 0005): a process
+of its own that talks to the public API with an API token. The simple player stays inside the server
+and becomes a module (ADR 0018) in a stage of its own once modules exist (stage 8). The player has no
+place above any other scheduler: the server asks a scheduler for decisions, checks each one ({11.3}),
+writes it to the decision log and acts on it or drops it, in the same way whoever answered. The player
+answers at once from inside the server; an outside scheduler answers through the API when it can.
+Nothing falls back to the player when another scheduler is slow or gone. **[owner]**
+
+{11.6b} A scheduler per queue. Every queue names the scheduler that picks its plates: the simple
+player, or an outside scheduler that registered itself ({11.6h}). A new queue, the Manual queues
+included, takes the simple player. **[owner; my call: the player as the default]** Whoever may change
+the queue chooses its scheduler: `queues.manage` for a location's queues, `prints.start` for a
+printer's own queues ({11.4a}). **[my call]**
+
+The walk belongs to the farm. A ready printer walks its queues in the order of {4.5}; the first queue
+with a plate that passes the hard fits of {6.5} and the queue's conditions ({6}) is open, and the farm
+asks that queue's scheduler which plate the printer takes from it. The scheduler picks inside its
+queue: the row, the variant, and nothing more. Groups and the order of rows are the person's advice to
+the scheduler, which the player follows and the check does not enforce; the conditions are enforced
+({11.6g}). When the scheduler answers "nothing", the printer walks on to the next open queue. When it
+does not answer, the printer waits ({11.6d}). **[owner: the farm walks, the queue's scheduler picks;
+my call: "nothing" walks on]**
+
+Printers ready at the same moment whose walks reach queues of the same scheduler are asked together,
+so that scheduler shares the rows between them and can line their ends up ({7.3a}, {7.4}). A plate
+given out counts against its row before the next printer walks. For the player the walk moves out of
+`decide` into the farm; with every queue on the player it starts the same plates as before.
+
+{11.6c} The switch. The farm switch of {11.4} becomes "Auto: on | off". On, every queue's scheduler
+starts printers in auto; off, nothing starts by itself and nothing suggests: the print dialog shows the
+queues without a pick, and there are no "Next" on the tiles, no time bars forecast and no queue ends.
+**[owner: on and off; owner: nothing suggests while it is off, which replaces "the player suggests
+while the switch is off"]** The setting `schedulerMode` keeps its name and takes `on` or `off`; a farm on
+`player` moves to `on`. The permission `scheduler.mode`, the history of switches and its notification
+stay.
+
+{11.6d} Asking. When a run of {7.1} brings printers to a queue whose scheduler is outside, the server
+opens a decision request for that scheduler: an id, the time, and the printers it asks about, each with
+the queue it reached. The printers asked about are the ones the player would decide for: in auto and
+ready, or under a print block whose pre-heat lead has begun ({7.7}). The server announces the request on
+the event stream and serves it with its input on a read of the API, for a scheduler that polls or
+restarts and catches up. **[my call: both; the stream answers within a second, polling costs up to one
+polling interval]**
+
+A request stays open until the scheduler answers for its printers. A run that finds another set of
+printers at the scheduler's queues, or that follows a change of queues, presence, settings or print
+blocks, replaces the open request with a new one. The minute timer replaces it too when a printer got
+"nothing" there or waits for a person, and carries the printers still unanswered into the new request,
+so a printer is asked again once a minute, as the player decides once a minute. **[my call]**
+
+A printer waits until the scheduler of the queue it reached answers for it. The farm page says which
+scheduler keeps which printers waiting and since when, for example "Longest plate first has not
+answered for Whiskers since 21:00", so a person can move the queue to another scheduler. **[owner: the
+printer waits]**
+
+{11.6e} The input as data. A request's input is the snapshot the player decides on, narrowed to the
+queues the request is about, with the parts that are functions in the server turned into data:
+
+- per printer, the rows of the queue that its loaded spools can print under the rows' colour rules,
+  its print block stretches for the next eight days, and the grams left on its spools;
+- per plate, the grams of filament it takes;
+- per printer asked about, its candidates in the queue it reached: every plate of every row, with
+  whether it passes the hard fits of {6.5}, the server's start checks and the queue's conditions if
+  started now, the reason when it does not, and when it would end;
+- per location, the presence windows, the end of today's presence, the planned visits, the visit
+  tolerance and the interval between visits, and the printers that print or wait to be cleared, with
+  when each plate is ready for a person.
+
+Every object carries its ids: printers, places, locations, queues, rows, plates, versions, orders,
+customers, parts, profiles, spools and filaments. A scheduler that needs more reads it through the API,
+with the read permissions its token holds. **[owner: every id; my call: the shape]**
+
+{11.6f} Answers. A decision names a printer and either a row and a plate of the queue it was asked
+about, or nothing. Each carries one sentence for people ({12.1}), which the farm shows as it comes, in
+whatever language the scheduler writes it. The reasons as data of {11.1} are optional for an outside
+scheduler. The server fills in what it knows itself: the row's queue and order, the version it prints,
+when the print begins and ends from the print times and the print block the printer is under ({7.7}),
+and why the start waits for a person ({10.4}). A due bed measurement is not placed in front of an
+outside scheduler's start in this stage, since the farm has no measurement runner yet. **[my call]**
+
+A start that waits for a person waits as a player's start does: the printer is asked again in the next
+requests, a different answer replaces the waiting start, and a person's confirmation opens a new
+request and starts the print only when the answer names the same row and plate. **[my call: the
+player's rule]**
+
+The answer may cover some printers of the request; the request stays open for the rest. An answer to a
+request that a newer one replaced still counts for every printer that still waits at that scheduler's
+queue, since the check reads the farm as it is now. An answer for a printer that does not wait there
+any more is logged as dropped with the reason `not_waiting`. The server answers the post with what it
+did with each decision: started, waiting for a person, or dropped and why. **[my call]**
+
+{11.6g} Checks. The check of {11.3} gains, for every scheduler alike, what the player kept by itself:
+the row lies in the queue the printer reached, the printer has the plate's required tags, its loaded
+spools meet the row's colour rule, and the plate passes the queue's conditions now. A decision that
+breaks a condition is dropped with the reason `conditions`. **[owner: conditions are checked for every
+scheduler; my call: the other three]**
+
+{11.6h} Registration and permission. An outside scheduler registers with an id and a name, such as
+`longest-plate-first` and "Longest plate first", and says whether it answers imagined situations
+({11.6i}). It needs an API token with the new permission `scheduler.decide`, which lets it register,
+read its requests and their input, answer them and answer imagined situations, and nothing else. The id
+is bound to the token that registered it: only that token answers for the scheduler, and another token
+takes the id over only after the first one is revoked. The id `player` is reserved. A queue's scheduler
+field lists the player and every registered scheduler. Whoever holds `scheduler.mode` removes a
+registration; the queues on it move to the player. **[my call]**
+
+{11.6i} Forecasts and suggestions. The forecast of {11.2} plays the farm forward in the server, and at
+each step the queue a printer reaches decides with its scheduler. The player answers in the server. An
+outside scheduler answers imagined situations: the same question as a request, about a moment ahead and
+the farm as the forecast has played it so far. **[owner, 25 November: forecasts in rounds of batches,
+two days ahead]**
+
+1. The server plays the forecast with the plates of an outside scheduler's queue taken in list order
+   (the first plate that passes the fits and the conditions), and notes each situation where it did.
+2. It sends that scheduler the situations of the first two days in one batch.
+3. It plays the forecast again with the answers. Where an answer took the plate the list order took,
+   nothing after it changes; where it did not, it sends the situations after it that changed as the
+   next batch.
+4. It stops after four rounds or ten seconds. A situation still unanswered, and every situation after
+   the first two days, keeps the list order, and the time bars mark those plates: "Night: in list order;
+   Longest plate first gave no forecast here."
+
+A scheduler that does not answer imagined situations gets the list order in all of its forecast.
+Real starts never use the list order: a printer waits for its answer.
+
+The other places that ask what a printer would take use the same imagined situations, one at a time,
+with ten seconds to answer: the print dialog's "Next from the queues" for a printer as if it were ready
+({10.2}), "Next" on the tiles ({14.4}), and the previews that play rows not saved yet ("Put into queue")
+or another visit tolerance (the time bars' field). Without an answer in time they take the list order
+and say so. **[my call: ten seconds]**
+
+{11.6j} The decision log names the scheduler behind each entry. An outside scheduler's dropped decision
+shows its reason there as a player's does.
+
+{11.6k} The repository ships a small outside scheduler as an example, "Longest plate first", with an
+end-to-end test against the simulator, and developer documentation for writing one under
+`docs/schedulers/`.
 
 ## 12. Explanations and the decision log
 
@@ -559,9 +698,18 @@ switches it on by hand on the live farm.
 list. Risk: the forecast plays the player forward, so a slow player makes a slow screen. Stages 5 and
 6 measure the player and the forecast on simulated farms of 10, 50 and 100 printers. **[owner]**
 
-**Stage 7, later. External schedulers.** Opens the scheduler's input and decisions through the API, so a
-scheduler can run outside the server under the checks of {11.3}. Risk: none for the farm until someone
-writes such a scheduler; the stage is planned when one is wanted.
+**Stage 7. Outside schedulers, a scheduler per queue, paused rows.** Opens the scheduler's input and
+decisions through the API as {11.6} says, so a scheduler can run outside the server under the checks of
+{11.3}. Moves the walk of the queues from the player into the farm, gives every queue its scheduler and
+turns the farm switch into "Auto: on | off". Adds registration, the permission `scheduler.decide`, the
+forecast in rounds, the example "Longest plate first" and the developer documentation. A second pull
+request lets a person pause a queue or a part of it (designed with the owner when that pull request
+starts). Planned with the owner on 25 November. Risk: the player's runtime and its walk are rewritten on
+a farm that runs on them; with every queue on the player, `tools/player-day` must give the same starts
+before and after.
+
+**Stage 8, after modules exist. The player as a module.** Moves the simple player into a module of ADR
+0018 once the farm has modules, with nothing a person sees changing. **[owner, 25 November]**
 
 Every stage that changes what a farm owner or operator sees updates `docs/user/` in English and
 Ukrainian in the same pull request, as AGENTS.md requires. Pages that change: confirm starts, your day,
@@ -586,10 +734,13 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
 7. Counts are read from runs, never kept as a counter ({8.2}).
 8. Paused orders' rows are skipped; cancelled orders' rows are removed ({9.4}).
 9. Order deadlines stay as information; the deadline warnings go ({9.5}).
-10. With the switch off, the start dialog still asks the player for a suggestion ({10.2}).
+10. ~~With the switch off, the start dialog still asks the player for a suggestion ({10.2}).~~ The
+    owner decided otherwise on 25 November: with the switch off nothing suggests ({11.6c}).
 11. "Change the spool first" leaves start confirmation ({10.4}).
 12. Automatic bed measurement moves into the player with its rule unchanged ({10.6}).
-13. A scheduler without a forecast shows no time bars ({11.2}).
+13. ~~A scheduler without a forecast shows no time bars ({11.2}).~~ The owner made the forecast a
+    question of imagined situations each queue's scheduler answers, in rounds of batches, on 25 November
+    ({11.6i}).
 14. The switch stays behind `scheduler.mode`, for admins and operators ({11.4}).
 15. The new decision log keeps 30 days ({12.2}).
 16. Order progress before the move is frozen into the order as a count per part ({16.2}).
@@ -601,3 +752,24 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
 21. Runs carry their row and order, so removing rows keeps order progress ({8.5}).
 22. "Put into queue" copies the order's colour rule into the rows ({9.3}).
 23. Operators get a new `queues.rows` permission; queue structure stays with admins ({11.4a}).
+24. A new queue, Manual included, takes the simple player; the queue's own permission chooses its
+    scheduler ({11.6b}).
+25. A scheduler that answers "nothing" sends the printer on to the next open queue ({11.6b}).
+26. A decision request is announced on the event stream and read through the API; both, not one
+    ({11.6d}).
+27. A request is replaced when the printers at its queues or the input change, and by the minute timer
+    when a printer got "nothing" or waits for a person ({11.6d}).
+28. The input carries, per asked printer, its candidates in its queue with the result of the hard fits,
+    the start checks and the conditions ({11.6e}).
+29. The server fills in the queue, order, version, print times and confirmations of an outside
+    scheduler's start; its reasons as data are optional; no bed measurement goes in front of it
+    ({11.6f}).
+30. A start of an outside scheduler that waits for a person follows the player's rule ({11.6f}).
+31. An answer to a replaced request still counts for printers that still wait ({11.6f}).
+32. The check gains the queue the printer reached, the tags and the colour rule ({11.6g}).
+33. Registration binds a scheduler id to one token; `scheduler.decide` holds nothing else; removing a
+    scheduler moves its queues to the player ({11.6h}).
+34. Single imagined situations (dialog, tiles, previews) get ten seconds, then the list order
+    ({11.6i}).
+35. Groups and row order are advice the check does not enforce; conditions are enforced ({11.6b}).
+36. The setting keeps the name `schedulerMode`, with the values `on` and `off` ({11.6c}).
