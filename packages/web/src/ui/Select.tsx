@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 import {
   Select as AriaSelect,
   Button,
+  Header,
   type Key,
   ListBox,
   ListBoxItem,
+  ListBoxSection,
   Popover,
   SelectValue,
   Text,
@@ -15,6 +17,48 @@ import { FieldLabel, type FieldLabelSize } from './FieldLabel.tsx';
 export interface SelectOption {
   id: string;
   label: string;
+  /** A second line under the label in the list, such as what the choice means; the field shows the label alone. */
+  line?: string;
+  /** The heading of the section the option stands under; options of a section follow each other. */
+  section?: string;
+}
+
+/** Consecutive options grouped by their section. */
+function sectionsOf(options: SelectOption[]): Array<{ name: string; options: SelectOption[] }> {
+  const sections: Array<{ name: string; options: SelectOption[] }> = [];
+  for (const option of options) {
+    const name = option.section ?? '';
+    const last = sections.at(-1);
+    if (last !== undefined && last.name === name) last.options.push(option);
+    else sections.push({ name, options: [option] });
+  }
+  return sections;
+}
+
+function Option({ option }: { option: SelectOption }) {
+  return (
+    <ListBoxItem
+      id={option.id}
+      textValue={option.label}
+      className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-1 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] desk:min-h-9"
+    >
+      {({ isSelected }) => (
+        <>
+          {option.line === undefined ? (
+            option.label
+          ) : (
+            <span className="flex min-w-0 flex-col">
+              <Text slot="label">{option.label}</Text>
+              <Text slot="description" className="text-meta text-muted">
+                {option.line}
+              </Text>
+            </span>
+          )}
+          {isSelected && <Checkmark size={16} aria-hidden="true" className="shrink-0 text-muted" />}
+        </>
+      )}
+    </ListBoxItem>
+  );
 }
 
 export interface SelectProps {
@@ -76,7 +120,11 @@ export function Select({
     >
       {labelHidden ? <span className="sr-only">{fieldLabel}</span> : fieldLabel}
       <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">
-        <SelectValue className="truncate" />
+        <SelectValue className="truncate">
+          {({ selectedText, isPlaceholder, defaultChildren }) =>
+            isPlaceholder ? defaultChildren : selectedText
+          }
+        </SelectValue>
         <ChevronDown size={16} aria-hidden="true" className="text-muted" />
       </Button>
       {description !== undefined && (
@@ -86,21 +134,20 @@ export function Select({
       )}
       <Popover className="surface min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
         <ListBox className="outline-none">
-          {options.map((option) => (
-            <ListBoxItem
-              key={option.id}
-              id={option.id}
-              textValue={option.label}
-              className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] desk:min-h-9"
-            >
-              {({ isSelected }) => (
-                <>
-                  {option.label}
-                  {isSelected && <Checkmark size={16} aria-hidden="true" className="text-muted" />}
-                </>
-              )}
-            </ListBoxItem>
-          ))}
+          {options.some((option) => option.section !== undefined)
+            ? sectionsOf(options).map((section) => (
+                <ListBoxSection key={section.name} className="flex flex-col">
+                  {section.name !== '' && (
+                    <Header className="px-3 pt-2 pb-1 font-medium text-meta text-muted">
+                      {section.name}
+                    </Header>
+                  )}
+                  {section.options.map((option) => (
+                    <Option key={option.id} option={option} />
+                  ))}
+                </ListBoxSection>
+              ))
+            : options.map((option) => <Option key={option.id} option={option} />)}
         </ListBox>
       </Popover>
     </AriaSelect>

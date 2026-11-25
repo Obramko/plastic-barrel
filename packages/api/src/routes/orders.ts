@@ -13,6 +13,7 @@ import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { ForecastSchema, PreviewRows } from './queue-forecast.ts';
 import { GroupChoiceSchema, may, QueueRowSchema } from './queues.ts';
 
 const Margin = Type.Union([
@@ -444,27 +445,9 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
         description:
           'The rough forecast of putting the order into a queue (scheduler rethink spec 9.3): the plates and printer hours the rows take, and when they would start and end behind what the queue holds. Changes nothing.',
         params: IdParams,
-        body: Type.Object({
-          queueId: Type.String({ format: 'uuid' }),
-          rows: Type.Array(
-            Type.Object({
-              plateIds: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 20 }),
-              targets: Type.Record(
-                Type.String({ format: 'uuid' }),
-                Type.Integer({ minimum: 1, maximum: 1_000_000 }),
-                { maxProperties: 50 },
-              ),
-            }),
-            { maxItems: 20 },
-          ),
-        }),
+        body: Type.Object({ queueId: Type.String({ format: 'uuid' }), rows: PreviewRows }),
         response: {
-          200: Type.Object({
-            plates: Type.Integer(),
-            printS: Type.Number(),
-            startsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
-            endsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
-          }),
+          200: ForecastSchema,
           404: ErrorBody,
         },
       },

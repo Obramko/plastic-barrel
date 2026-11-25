@@ -955,6 +955,10 @@ msgstr "{locationName}: places without their own source"
 msgid "{log, plural, one {# log entry} other {# log entries}}"
 msgstr "{log, plural, one {# log entry} other {# log entries}}"
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{made} = {parts}, {time}"
+msgstr "{made} = {parts}, {time}"
+
 #: src/features/queues/RowLine.tsx
 msgid "{made} made, {printing} printing of {target}"
 msgstr "{made} made, {printing} printing of {target}"
@@ -970,6 +974,10 @@ msgstr "{made} of {total} kits made"
 #: src/features/production/OrderDetail.tsx
 msgid "{made} of {total} parts made"
 msgstr "{made} of {total} parts made"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{made}, {time}"
+msgstr "{made}, {time}"
 
 #: src/features/printing/StartDialog.tsx
 msgid "{material}, Spoolman №{id}"
@@ -1270,6 +1278,10 @@ msgstr "{name}: {why}"
 msgid "{name}: could not reach the server."
 msgstr "{name}: could not reach the server."
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{name}: ends beyond the presence that is known"
+msgstr "{name}: ends beyond the presence that is known"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no plate fits the printer"
 msgstr "{name}: no plate fits the printer"
@@ -1289,6 +1301,10 @@ msgstr "{name}: nothing to print"
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: other printers took what it needed"
 msgstr "{name}: other printers took what it needed"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{name}: starts ≈ {start}, ends ≈ {end}"
+msgstr "{name}: starts ≈ {start}, ends ≈ {end}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "{name}: version {nextNumber}"
@@ -1361,6 +1377,10 @@ msgstr "{people} and {kiosks} have this role."
 msgid "{perMinute} a minute over 15 minutes"
 msgstr "{perMinute} a minute over 15 minutes"
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{perPrint} per print"
+msgstr "{perPrint} per print"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{pickedModels, plural, one {# model picked} other {# models picked}}"
 msgstr "{pickedModels, plural, one {# model picked} other {# models picked}}"
@@ -1421,6 +1441,10 @@ msgstr "{plateName}, version {number}"
 #: src/features/printing/RunHistory.tsx
 msgid "{plateName}, version {versionNumber}"
 msgstr "{plateName}, version {versionNumber}"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{plates, plural, one {# plate, {time} of printing} other {# plates, {time} of printing}}"
+msgstr "{plates, plural, one {# plate, {time} of printing} other {# plates, {time} of printing}}"
 
 #: src/features/production/FilamentsView.tsx
 msgid "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
@@ -1700,6 +1724,10 @@ msgstr "{temperature} °C"
 #: src/features/printing/NeedsDetails.tsx
 msgid "{tickedCount} of {total} ticked"
 msgstr "{tickedCount} of {total} ticked"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "{tickedPrinterCount, plural, one {Put on # printer} other {Put on # printers}}"
+msgstr "{tickedPrinterCount, plural, one {Put on # printer} other {Put on # printers}}"
 
 #: src/features/printing/StartDialog.tsx
 msgid "{time}, {grams} g"
@@ -3981,6 +4009,7 @@ msgstr "Can go"
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/PlateActions.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
@@ -4097,7 +4126,7 @@ msgstr "Centre"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
 #: src/features/calendar/PeopleView.tsx
-#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowColour.tsx
 #: src/features/queues/RowLine.tsx
 msgid "Change"
 msgstr "Change"
@@ -4634,7 +4663,7 @@ msgstr "Cold, °C"
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/queues/QueueColourField.tsx
-#: src/features/queues/RowDialog.tsx
+#: src/features/queues/RowColour.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -6309,6 +6338,10 @@ msgstr "Ends ≈ {0}"
 msgid "Ends ≈ {day}, {span} · {work}"
 msgstr "Ends ≈ {day}, {span} · {work}"
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Ends ≈ {end}"
+msgstr "Ends ≈ {end}"
+
 #. placeholder {0}: dates.time(at)
 #: src/features/queues/queueText.ts
 msgid "Ends ≈ today at {0} · {work}"
@@ -6342,6 +6375,7 @@ msgstr "ends at {ends}, nearest the visit at {visit}"
 msgid "ends at {ends}, the only plate that fits"
 msgstr "ends at {ends}, the only plate that fits"
 
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Ends beyond the presence that is known"
 msgstr "Ends beyond the presence that is known"
@@ -6676,6 +6710,7 @@ msgid "Fetching the file from {printerName}…"
 msgstr "Fetching the file from {printerName}…"
 
 #: src/features/queues/PlateActions.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Fewer"
@@ -6956,6 +6991,14 @@ msgstr "First group"
 #: src/features/farm/display.ts
 msgid "First one open"
 msgstr "First one open"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "first, on the printers you tick"
+msgstr "first, on the printers you tick"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "first, the first free printer takes it"
+msgstr "first, the first free printer takes it"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Fits the spool on {printerName}"
@@ -7996,10 +8039,18 @@ msgstr "How many to make"
 msgid "How many units of start cost may heat at once. Most printers take 1."
 msgstr "How many units of start cost may heat at once. Most printers take 1."
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "How many, all together: {partName}"
+msgstr "How many, all together: {partName}"
+
 #. placeholder {0}: catalog.partName(partId)
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "How many: {0}"
 msgstr "How many: {0}"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "How many: {partName}"
+msgstr "How many: {partName}"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "How much is left is not known. The scheduler assumes there is enough."
@@ -8228,6 +8279,7 @@ msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Interrupted"
 
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlateActions.tsx
 msgid "Into a queue"
 msgstr "Into a queue"
@@ -9664,6 +9716,10 @@ msgstr "Manual"
 msgid "Manual queue of {0}"
 msgstr "Manual queue of {0}"
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Manual queues of printers"
+msgstr "Manual queues of printers"
+
 #. placeholder {0}: time(new Date(manualBy.since))
 #. placeholder {1}: manualByText(manualBy)
 #: src/features/printer/ModeSwitch.tsx
@@ -9956,6 +10012,7 @@ msgstr "Moonraker WLED strip"
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/queues/PlateActions.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "More"
@@ -11348,6 +11405,10 @@ msgstr "Not on this screen"
 #: src/features/files/OneOffFiles.tsx
 msgid "Not printed yet"
 msgstr "Not printed yet"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Not put into the Manual queue of {name}. {reason}"
+msgstr "Not put into the Manual queue of {name}. {reason}"
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Not quiet now."
@@ -12923,6 +12984,7 @@ msgstr "Plate: {name} ×{count}"
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 #: src/features/queues/PlateActions.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
@@ -13384,6 +13446,7 @@ msgstr "Printer’s value"
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 msgid "Printers"
 msgstr "Printers"
 
@@ -13460,6 +13523,7 @@ msgstr "Printers use this profile. Give them another profile first."
 msgid "Printers would stand outside the new size. Move them first."
 msgstr "Printers would stand outside the new size. Move them first."
 
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Printers’ own queues"
 msgstr "Printers’ own queues"
@@ -13563,6 +13627,7 @@ msgid "Prints that stopped with an error or were cancelled, the printer’s own 
 msgstr "Prints that stopped with an error or were cancelled, the printer’s own history included"
 
 #: src/features/queues/PlateActions.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Priority"
@@ -13678,6 +13743,7 @@ msgid "Put into a queue"
 msgstr "Put into a queue"
 
 #: src/features/production/OrderDetail.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Put into queue"
 msgstr "Put into queue"
@@ -13712,6 +13778,7 @@ msgid "Quality in the period"
 msgstr "Quality in the period"
 
 #: src/features/production/OrderDetail.tsx
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Queue"
@@ -14403,6 +14470,7 @@ msgstr "roles and permissions"
 msgid "Roles and permissions"
 msgstr "Roles and permissions"
 
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Rough forecast"
 msgstr "Rough forecast"
@@ -14434,6 +14502,7 @@ msgstr "Rows"
 msgid "Rows of {0}"
 msgstr "Rows of {0}"
 
+#: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Rows of one group have equal priority: a printer takes whichever fits better."
 msgstr "Rows of one group have equal priority: a printer takes whichever fits better."
@@ -15746,6 +15815,10 @@ msgstr "Start from"
 msgid "Start mesh time (minutes)"
 msgstr "Start mesh time (minutes)"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start now"
+msgstr "Start now"
+
 #: src/features/printing/StartOverrides.tsx
 msgid "Start now, over the limit"
 msgstr "Start now, over the limit"
@@ -15848,6 +15921,10 @@ msgstr "Starting…"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Starts after what the queue already holds, ≈ {0}"
 msgstr "Starts after what the queue already holds, ≈ {0}"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Starts after what the queue already holds, ≈ {start}"
+msgstr "Starts after what the queue already holds, ≈ {start}"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -17388,6 +17465,10 @@ msgstr "The print waits for these numbers. Saving keeps them on the print."
 msgid "The print was not added."
 msgstr "The print was not added."
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "The print was not put into the queue. {reason}"
+msgstr "The print was not put into the queue. {reason}"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -17637,6 +17718,10 @@ msgstr "The printer stopped answering, twice"
 #: src/features/printing/runText.ts
 msgid "the printer stopped printing"
 msgstr "the printer stopped printing"
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "The printer takes the plate only with a matching spool loaded."
+msgstr "The printer takes the plate only with a matching spool loaded."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/warningText.ts
@@ -18218,6 +18303,10 @@ msgstr "The server no longer has this file. Upload it again."
 msgid "The server refused a connection from another site."
 msgstr "The server refused a connection from another site."
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "The server refused it."
+msgstr "The server refused it."
+
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "The server restarted"
@@ -18403,6 +18492,10 @@ msgstr "The test failed."
 #: src/features/printer/BedMeshPicture.tsx
 msgid "The thick edge is the front. Heights are stretched to show the shape. Drag or use the arrow keys to turn it."
 msgstr "The thick edge is the front. Heights are stretched to show the shape. Drag or use the arrow keys to turn it."
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "The ticked plates become variants of one row. On equal terms the one that gives more goes first."
+msgstr "The ticked plates become variants of one row. On equal terms the one that gives more goes first."
 
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
@@ -19038,9 +19131,17 @@ msgstr "Thumbnail sizes and formats"
 msgid "Thumbnails"
 msgstr "Thumbnails"
 
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Tick at least one plate."
+msgstr "Tick at least one plate."
+
 #: src/features/printing/Recount.tsx
 msgid "Tick at least one print to count its parts."
 msgstr "Tick at least one print to count its parts."
+
+#: src/features/queues/PlatesIntoQueue.tsx
+msgid "Tick at least one printer."
+msgstr "Tick at least one printer."
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Ticked as in the farm settings; a change here is for this plate only."
@@ -20055,6 +20156,10 @@ msgstr "What the printer has: {own}"
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "What the rows do"
 msgstr "What the rows do"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "What to do"
+msgstr "What to do"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"

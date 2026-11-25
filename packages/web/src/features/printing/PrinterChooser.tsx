@@ -8,12 +8,15 @@ import { Radio, RadioGroup } from 'react-aria-components';
 import { ApiError, type PrinterView, retryQuery, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { printersQuery } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import type { Plate } from '../production/queries.ts';
+import { PlatesIntoQueue } from '../queues/PlatesIntoQueue.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
 import {
   type BedOverrun,
@@ -337,6 +340,10 @@ function PlatesChooser({
   const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(null);
   const [running, setRunning] = useState(false);
   const [byHand, setByHand] = useState<{ printerId: string; versionId: string } | null>(null);
+  const me = useMe().data;
+  // Whoever may add a row to some queue: a location's with `queues.rows`, a printer's own with either.
+  const canQueue = me != null && (can(me, 'queues.rows') || can(me, 'prints.start'));
+  const [mode, setMode] = useState<'start' | 'queue'>('start');
 
   const groups: Array<{ profileId: string; plates: PlateChoice[] }> = [];
   for (const entry of plates) {
@@ -425,56 +432,85 @@ function PlatesChooser({
     <Modal title={title} isOpen wide onOpenChange={(open) => !open && onClose()}>
       <div className="flex min-w-0 flex-col gap-4">
         {notice}
-        {groups.map((group) => {
-          const plate = plateOf(group);
-          return (
-            <ProfileSection
-              key={group.profileId}
-              name={profiles.find((entry) => entry.id === group.profileId)?.name ?? '…'}
-              plates={group.plates}
-              plate={plate}
-              plateFixed={plateFixed}
-              onPlate={(plateId) => {
-                setChosen((was) => ({ ...was, [group.profileId]: plateId }));
-                setTicked((was) => new Map([...was].filter(([, id]) => id !== group.profileId)));
-              }}
-              ticked={tickedIds}
-              canTick={!started}
-              onTick={(ids, on) => tick(group.profileId, ids, on)}
-              outcomes={outcomes ?? {}}
-              onByHand={(printerId) => setByHand({ printerId, versionId: plate.versionId })}
+        {canQueue && plates.length > 0 && (
+          <div className="self-start">
+            <SegmentedControl
+              label={t`What to do`}
+              labelHidden
+              layout="stacked"
+              options={[
+                { id: 'start', label: t`Start now` },
+                { id: 'queue', label: t`Into a queue` },
+              ]}
+              value={mode}
+              onChange={setMode}
+              isDisabled={running || started}
             />
-          );
-        })}
-        <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-rule border-t bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] desk:-mx-6 desk:-mb-6 desk:px-6 desk:pb-6">
-          {started && !running ? (
-            <Button variant="brass" className="grow desk:grow-0" onPress={onClose}>
-              <Trans>Done</Trans>
-            </Button>
-          ) : (
-            <>
-              <Button variant="quiet" isDisabled={running} onPress={onClose}>
-                <Trans>Cancel</Trans>
-              </Button>
-              <Button
-                variant="brass"
-                className="grow desk:grow-0"
-                isDisabled={count === 0}
-                isPending={running}
-                onPress={() => void start()}
-              >
-                {count === 0
-                  ? t`Start`
-                  : t({
-                      message: plural(count, {
-                        one: 'Start on # printer',
-                        other: 'Start on # printers',
-                      }),
-                    })}
-              </Button>
-            </>
-          )}
-        </div>
+          </div>
+        )}
+        {mode === 'queue' ? (
+          <PlatesIntoQueue
+            plates={plates}
+            firstTicked={groups.map((group) => plateOf(group).plateId)}
+            plateFixed={plateFixed}
+            onClose={onClose}
+          />
+        ) : (
+          <>
+            {groups.map((group) => {
+              const plate = plateOf(group);
+              return (
+                <ProfileSection
+                  key={group.profileId}
+                  name={profiles.find((entry) => entry.id === group.profileId)?.name ?? '…'}
+                  plates={group.plates}
+                  plate={plate}
+                  plateFixed={plateFixed}
+                  onPlate={(plateId) => {
+                    setChosen((was) => ({ ...was, [group.profileId]: plateId }));
+                    setTicked(
+                      (was) => new Map([...was].filter(([, id]) => id !== group.profileId)),
+                    );
+                  }}
+                  ticked={tickedIds}
+                  canTick={!started}
+                  onTick={(ids, on) => tick(group.profileId, ids, on)}
+                  outcomes={outcomes ?? {}}
+                  onByHand={(printerId) => setByHand({ printerId, versionId: plate.versionId })}
+                />
+              );
+            })}
+            <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-rule border-t bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] desk:-mx-6 desk:-mb-6 desk:px-6 desk:pb-6">
+              {started && !running ? (
+                <Button variant="brass" className="grow desk:grow-0" onPress={onClose}>
+                  <Trans>Done</Trans>
+                </Button>
+              ) : (
+                <>
+                  <Button variant="quiet" isDisabled={running} onPress={onClose}>
+                    <Trans>Cancel</Trans>
+                  </Button>
+                  <Button
+                    variant="brass"
+                    className="grow desk:grow-0"
+                    isDisabled={count === 0}
+                    isPending={running}
+                    onPress={() => void start()}
+                  >
+                    {count === 0
+                      ? t`Start`
+                      : t({
+                          message: plural(count, {
+                            one: 'Start on # printer',
+                            other: 'Start on # printers',
+                          }),
+                        })}
+                  </Button>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </Modal>
   );

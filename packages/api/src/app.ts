@@ -180,6 +180,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
 import { roleRoutes } from './routes/roles.ts';
@@ -1085,6 +1086,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hooks: deps.hooks,
     onHookError,
   });
+  queueForecastRoutes(app, { queues: deps.queues, outlook: queueOutlook });
   orderRoutes(app, {
     orders: deps.orders,
     queues: deps.queues,

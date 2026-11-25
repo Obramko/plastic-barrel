@@ -1,4 +1,4 @@
-import { Add, ArrowDown, ArrowUp, Close, Edit } from '@carbon/icons-react';
+import { Add, ArrowDown, ArrowUp, Close } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -11,18 +11,11 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
-import {
-  BASE_MATERIALS,
-  ColourRuleEditor,
-  type RuleDraft,
-  ruleBody,
-  ruleProblem,
-} from '../production/ColourRuleEditor.tsx';
-import { namedColoursQuery } from '../production/queries.ts';
 import type { QueueCatalog } from './catalog.ts';
 import { type GroupChoice, groupsOf, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
 import { useQueueName } from './queueText.ts';
-import { rowTitle, useRuleLine } from './RowLine.tsx';
+import { RowColour, type RuleDrafts, rulesIncomplete, storedRules } from './RowColour.tsx';
+import { rowTitle } from './RowLine.tsx';
 import { splitByProfile } from './split.ts';
 
 /** The choices of the priority list: existing groups and new groups between them (owner, 24 Nov). */
@@ -58,12 +51,6 @@ export function usePriorityOptions(): (
     });
     return options;
   };
-}
-
-/** A rule as a row stores it: the editor's body with its materials always named. */
-function stored(rule: RuleDraft) {
-  const body = ruleBody(rule);
-  return { ...body, materials: body.materials ?? null };
 }
 
 /** The parts the plate makes, by its printable version's yields. */
@@ -105,9 +92,7 @@ export function RowDialog({
   const dates = useDates();
   const duration = useDuration();
   const queueName = useQueueName();
-  const ruleLine = useRuleLine();
   const priority = usePriorityOptions();
-  const named = useQuery(namedColoursQuery(api));
   const [plateIds, setPlateIds] = useState<string[]>(
     row?.plateIds ?? (firstPlateId === undefined ? [] : [firstPlateId]),
   );
@@ -121,8 +106,7 @@ export function RowDialog({
         ]),
       ),
   );
-  const [rules, setRules] = useState<Record<string, RuleDraft[]>>(row?.rules ?? {});
-  const [editingColour, setEditingColour] = useState(false);
+  const [rules, setRules] = useState<RuleDrafts>(row?.rules ?? {});
   const [queueId, setQueueId] = useState(queue.id);
   const target = queues.find((candidate) => candidate.id === queueId) ?? queue;
   const options = priority(target, catalog, row?.id);
@@ -165,38 +149,16 @@ export function RowDialog({
     setPlateIds([...plateIds, plateId]);
   }
 
-  function rolesOf(partId: string) {
-    return catalog.parts.find((part) => part.id === partId)?.roles ?? [];
-  }
-
-  function draftOf(partId: string, roleId: string): RuleDraft {
-    return (
-      rules[partId]?.find((rule) => rule.roleId === roleId) ?? {
-        roleId,
-        materials: null,
-        mode: 'any',
-        values: [],
-        mixing: false,
-      }
-    );
-  }
-
   async function save() {
     setTriedSave(true);
-    const drafts = Object.values(rules).flat();
-    if (drafts.some((rule) => ruleProblem(rule) !== null)) return;
+    if (rulesIncomplete(rules)) return;
     setPending(true);
     setError(null);
     try {
       const body = {
         plateIds,
         targets: Object.fromEntries(parts.map((partId) => [partId, targets[partId] ?? 1])),
-        rules: Object.fromEntries(
-          Object.entries(rules).map(([partId, list]) => [
-            partId,
-            list.filter((rule) => rule.mode !== 'any' || rule.materials !== null).map(stored),
-          ]),
-        ),
+        rules: storedRules(rules, Object.keys(rules)),
       };
       const group = options.find((option) => option.id === groupKey)?.choice ?? { newAt: 1 };
       if (row === null) {
@@ -421,65 +383,21 @@ export function RowDialog({
               </div>
             )}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="font-medium text-label">
-              <Trans>Colour</Trans>
-            </span>
-            {!editingColour ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  {ruleLine(
-                    {
-                      rules: Object.fromEntries(
-                        Object.entries(rules).map(([partId, list]) => [partId, list.map(stored)]),
-                      ),
-                    },
-                    catalog,
-                  )}
-                  {order !== undefined && (
-                    <span className="block text-meta text-muted">
-                      <Trans>
-                        Copied from the order; a later change of the order does not change it.
-                      </Trans>
-                    </span>
-                  )}
-                </span>
-                <Button onPress={() => setEditingColour(true)}>
-                  <Edit size={16} aria-hidden="true" />
-                  <Trans>Change</Trans>
-                </Button>
-              </div>
-            ) : (
-              parts.flatMap((partId) =>
-                rolesOf(partId).map((role) => (
-                  <ColourRuleEditor
-                    key={`${partId}-${role.id}`}
-                    title={
-                      role.name === ''
-                        ? catalog.partName(partId)
-                        : `${catalog.partName(partId)}, ${role.name}`
-                    }
-                    rule={draftOf(partId, role.id)}
-                    onChange={(rule) =>
-                      setRules({
-                        ...rules,
-                        [partId]: [
-                          ...(rules[partId] ?? []).filter((other) => other.roleId !== role.id),
-                          rule,
-                        ],
-                      })
-                    }
-                    materials={BASE_MATERIALS}
-                    named={named.data ?? []}
-                    distance={{ value: 5, farm: 5, touched: false, onChange: () => {} }}
-                    orderId={row?.orderId ?? undefined}
-                    showProblem={triedSave}
-                    plain
-                  />
-                )),
+          <RowColour
+            parts={parts}
+            rules={rules}
+            onChange={setRules}
+            catalog={catalog}
+            note={
+              order === undefined ? undefined : (
+                <Trans>
+                  Copied from the order; a later change of the order does not change it.
+                </Trans>
               )
-            )}
-          </div>
+            }
+            orderId={row?.orderId ?? undefined}
+            showProblem={triedSave}
+          />
         </div>
       )}
       <div className="grid gap-4 border-rule border-t pt-4 desk:grid-cols-2">
