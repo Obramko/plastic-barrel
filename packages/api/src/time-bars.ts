@@ -18,7 +18,8 @@ import type {
   PrintRunRepository,
   QueueRepository,
 } from '@plastic-barrel/db';
-import { locationPlay } from './player-forecast.ts';
+import type { ForecastRunner } from './forecast-runner.ts';
+import { playLocation } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 
@@ -27,6 +28,8 @@ export const TIME_BARS_DAYS = 31;
 
 export interface TimeBarsDeps {
   clock: Clock;
+  /** Runs the forecast in slices and reuses one with the same inputs. */
+  forecasts: ForecastRunner;
   snapshot(): Promise<PlayerSnapshot>;
   /** Who is at a location between two moments, person by person. */
   presenceAt(locationId: string, from: Date, until: Date): Promise<Presence[]>;
@@ -115,7 +118,7 @@ export async function timeBars(
   const versionNames = new Map(
     plates.flatMap((plate) => plate.versions.map((version) => [version.id, plate.name] as const)),
   );
-  const played = locationPlay(snapshot, locationId, {
+  const played = await playLocation(deps.forecasts, snapshot, locationId, {
     until,
     presence,
     ...(options.toleranceS === undefined ? {} : { toleranceS: options.toleranceS }),

@@ -1,5 +1,6 @@
 import { FakeClock, type PrinterView, type PrintRun } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
+import { ForecastRunner } from './forecast-runner.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 import { timeBars } from './time-bars.ts';
 
@@ -57,6 +58,7 @@ function bars(runs: PrintRun[], busy: Map<string, Date>) {
   return timeBars(
     {
       clock: new FakeClock(at('09:00')),
+      forecasts: new ForecastRunner(),
       snapshot: async () => snapshot,
       presenceAt: async () => [
         { locationId: CAT_ROOM, userId: null, from: at('08:00'), to: at('18:00') },

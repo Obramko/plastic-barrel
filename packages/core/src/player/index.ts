@@ -3,7 +3,9 @@ export { chooseOne, lands, visitDistance } from './choose.ts';
 export { clockTime, nothingSentence, passedOverText, queueName, startSentence } from './explain.ts';
 export {
   FORECAST_STEP_S,
+  type Forecast,
   type ForecastInput,
+  forecastSteps,
   type PlannedStart,
   type PlayedVisit,
   playForward,

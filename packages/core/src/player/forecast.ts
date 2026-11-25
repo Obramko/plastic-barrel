@@ -102,11 +102,26 @@ function needsAnything(queue: Queue): boolean {
  * change, so a plate started later can still join a visit. In each step the player sees the
  * visits planned then, as the running player does.
  */
-export function playForward(input: ForecastInput): {
+export function playForward(input: ForecastInput): Forecast {
+  const steps = forecastSteps(input);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/** What playing the player forward gives. */
+export interface Forecast {
   starts: PlannedStart[];
   queueEnds: Map<string, QueueEnd>;
   visits: PlayedVisit[];
-} {
+}
+
+/**
+ * `playForward` one step at a time: it yields after every step of the forecast and returns the
+ * forecast at the end, so a caller can let other work run between steps.
+ */
+export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, void> {
   const waiting = new Map(input.waiting);
   const freeAt = new Map<string, Date>();
   const lastVisit = new Map(input.lastVisitAt ?? []);
@@ -247,6 +262,7 @@ export function playForward(input: ForecastInput): {
     const next = Math.min(...events.filter((at) => at > time));
     if (!Number.isFinite(next)) break;
     now = new Date(next);
+    yield;
   }
   // Plates still waiting when the forecast stops are cleared by the visits planned then.
   for (const locationId of input.locations.keys()) {

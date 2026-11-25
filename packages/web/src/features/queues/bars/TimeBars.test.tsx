@@ -124,6 +124,9 @@ const BARS = {
   queues: QUEUES,
 };
 
+/** The tolerances the time bars were asked to preview, in the order they were asked. */
+const previews: string[] = [];
+
 function serve(permissions: string[]) {
   let tolerance = 45;
   return fakeFetch((method, path, body, query) => {
@@ -135,6 +138,7 @@ function serve(permissions: string[]) {
     }
     // A preview with another tolerance plays one visit at 09:00 instead.
     if (path === `/api/locations/${CAT_ROOM}/time-bars` && query.has('toleranceMin')) {
+      previews.push(query.get('toleranceMin') ?? '');
       return {
         status: 200,
         body: { ...BARS, visits: [{ at: '2026-10-27T09:00:00.000Z', printerIds: ['whiskers'] }] },
@@ -176,6 +180,7 @@ function serve(permissions: string[]) {
 const ROWS = ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'];
 
 afterEach(() => {
+  previews.length = 0;
   localStorage.clear();
   vi.restoreAllMocks();
 });
@@ -238,6 +243,21 @@ describe('the time bars of the Queues page', () => {
     expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
       '44',
     );
+  });
+
+  it('stepping the tolerance five minutes down asks for one preview, once the person stops', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const user = userEvent.setup();
+    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    for (let step = 0; step < 5; step++) {
+      await user.click(within(bars).getByRole('button', { name: 'A minute less' }));
+    }
+    expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
+      '40',
+    );
+    expect(await within(bars).findByTitle('Visit 09:00')).toBeInTheDocument();
+    expect(previews).toEqual(['40']);
   });
 
   it('a person who cannot change settings previews a tolerance and goes back, with no Save', async () => {

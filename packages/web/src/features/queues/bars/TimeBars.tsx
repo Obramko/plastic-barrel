@@ -63,6 +63,9 @@ function rootRem(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 }
 
+/** How long the tolerance field waits after the last change before the bars play it. */
+const PREVIEW_DELAY_MS = 600;
+
 /**
  * The time bars of a location (scheduler rethink spec 14.2, owner 24 November): one strip from the
  * start of today to the end of the forecast, a band per printer with the plates printed, printing
@@ -90,6 +93,16 @@ export function TimeBars({
   const farmTolerance = useSettings().data?.farm.visitToleranceMin;
   // A tolerance the bars play instead of the farm's, until it is saved or put back; null for none.
   const [previewMin, setPreviewMin] = useState<number | null>(null);
+  // What the field holds while the person is still changing it; the bars play it once they stop.
+  const [typedMin, setTypedMin] = useState<number | null>(null);
+  useEffect(() => {
+    if (typedMin === null) return;
+    const timer = setTimeout(
+      () => setPreviewMin(typedMin === farmTolerance ? null : typedMin),
+      PREVIEW_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [typedMin, farmTolerance]);
   const bars = useQuery(timeBarsQuery(api, locationId, previewMin));
   const box = useRef<HTMLDivElement | null>(null);
   const [boxElement, setBoxElement] = useState<HTMLDivElement | null>(null);
@@ -543,10 +556,7 @@ export function TimeBars({
       </div>
       {farmTolerance !== undefined && (
         <div className="flex max-w-md flex-col gap-2">
-          <ToleranceField
-            value={previewMin ?? farmTolerance}
-            onChange={(minutes) => setPreviewMin(minutes === farmTolerance ? null : minutes)}
-          />
+          <ToleranceField value={typedMin ?? previewMin ?? farmTolerance} onChange={setTypedMin} />
         </div>
       )}
       {previewMin !== null && farmTolerance !== undefined && (
@@ -555,10 +565,14 @@ export function TimeBars({
           farm={farmTolerance}
           mayManage={me != null && can(me, 'settings.manage')}
           onSaved={() => {
+            setTypedMin(null);
             setPreviewMin(null);
             void queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
           }}
-          onBack={() => setPreviewMin(null)}
+          onBack={() => {
+            setTypedMin(null);
+            setPreviewMin(null);
+          }}
         />
       )}
       {done !== null && (

@@ -7,17 +7,23 @@
  * forty rows of cat toy plates, presence from 08:00 to 18:00 every day. Printers of the same profile
  * and colour are alike (spec 7.6a).
  */
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import {
   type DecideInput,
   type DecidePlate,
   type DecidePrinter,
   decide,
+  type ForecastInput,
+  forecastSteps,
   playForward,
   presenceEndOf,
   type Queue,
   type QueueRow,
   visitsFor,
 } from '@plastic-barrel/core';
+import { ForecastRunner } from '../../packages/api/src/forecast-runner.ts';
 
 const RUNS = Number(process.argv[2] ?? 20);
 const START = Date.parse('2026-11-24T08:00:00Z');
@@ -177,13 +183,13 @@ const VISIT_VALUES = {
   spoolChangeMaxS: 300,
 };
 
-/** The forecast played over `days`, with the number of starts it gave out. */
-function forecast(
+/** What the forecast over `days` plays. */
+function forecastInput(
   input: DecideInput,
   windows: Array<{ from: Date; to: Date }>,
   days: number,
-): number {
-  return playForward({
+): ForecastInput {
+  return {
     ...input,
     waiting: new Map(),
     until: new Date(input.now.getTime() + days * 24 * H),
@@ -202,7 +208,16 @@ function forecast(
         at,
         new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1)),
       ),
-  }).starts.length;
+  };
+}
+
+/** The forecast played over `days`, with the number of starts it gave out. */
+function forecast(
+  input: DecideInput,
+  windows: Array<{ from: Date; to: Date }>,
+  days: number,
+): number {
+  return playForward(forecastInput(input, windows, days)).starts.length;
 }
 
 console.log(`median of ${RUNS} runs, in ms`);
@@ -237,4 +252,61 @@ for (const count of [10, 50, 100]) {
     cells.push(ms.toFixed(0), String(starts));
   }
   console.log(`${String(count).padStart(8)} | ${cells.join(' | ')}`);
+}
+
+// A request while the server plays a month's forecast for 100 printers: a small HTTP server on the
+// same thread, and another process that sends it a request every 10 ms and times the answers.
+// Played in one go, as before, a request waits for the whole forecast; played in slices on the
+// forecast runner, it waits for a slice at most.
+console.log('\nrequests during a month forecast, 100 printers: how long a request waits, in ms');
+console.log('forecast | forecast ms | requests | median wait | 95th | longest');
+{
+  const { input, windows } = farm(100, 30);
+  const server = createServer((_request, response) => response.end('ok'));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  for (const [name, play] of [
+    ['in one go', async () => playForward(forecastInput(input, windows, 30))],
+    [
+      'in slices',
+      async () =>
+        new ForecastRunner({ keep: 0 }).run('bench', () =>
+          forecastSteps(forecastInput(input, windows, 30)),
+        ),
+    ],
+  ] as const) {
+    // The client sends a request every 10 ms until stdin closes, then prints each wait.
+    const client = spawn(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `const waits = []; let open = true; process.stdin.on('end', () => { open = false; }); process.stdin.resume();
+         console.log('ready');
+         while (open) { const from = performance.now(); await (await fetch('http://127.0.0.1:${port}/')).text(); waits.push(performance.now() - from); await new Promise((r) => setTimeout(r, 10)); }
+         console.log(JSON.stringify(waits));`,
+      ],
+      { stdio: ['pipe', 'pipe', 'inherit'] },
+    );
+    let out = '';
+    client.stdout.on('data', (chunk) => {
+      out += chunk;
+    });
+    while (!out.includes('ready')) await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const from = performance.now();
+    await play();
+    const forecastMs = performance.now() - from;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    client.stdin.end();
+    await new Promise((resolve) => client.on('close', resolve));
+    const waits: number[] = JSON.parse(out.split('\n').filter(Boolean).at(-1) ?? '[]');
+    const sorted = [...waits].sort((a, b) => a - b);
+    const at = (share: number) =>
+      sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? 0;
+    console.log(
+      `${name.padStart(9)} | ${forecastMs.toFixed(0).padStart(11)} | ${String(waits.length).padStart(8)} | ${at(0.5).toFixed(1).padStart(11)} | ${at(0.95).toFixed(1).padStart(4)} | ${(sorted.at(-1) ?? 0).toFixed(0)}`,
+    );
+  }
+  server.close();
 }

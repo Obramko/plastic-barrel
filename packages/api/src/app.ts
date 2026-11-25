@@ -98,6 +98,7 @@ import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
+import { ForecastRunner } from './forecast-runner.ts';
 import { readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { HistoryImport } from './history-import.ts';
@@ -854,8 +855,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ? []
       : presenceStretches({ ...deps, settings }, location, from, until);
   };
+  // One runner for every forecast on a request path, so they share its kept results (rethink 11.2).
+  const forecasts = new ForecastRunner();
   const queueOutlook = new QueueOutlook({
     ...deps,
+    forecasts,
     presenceAt,
     snapshot: () => playerInputs.snapshot(),
     suggest: (printerId) => player().suggest(printerId),
@@ -1077,6 +1081,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         {
           ...deps,
           blocks,
+          forecasts,
           snapshot: () => playerInputs.snapshot(),
           farmZone: async () => effectiveSettings(await settings.farm(), {}).timeZone,
           presenceAt,

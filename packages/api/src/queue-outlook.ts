@@ -11,6 +11,7 @@ import {
   walkOrder,
 } from '@plastic-barrel/core';
 import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
+import type { ForecastRunner } from './forecast-runner.ts';
 import { FORECAST_AHEAD_MS, queueEnds } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 
@@ -19,6 +20,8 @@ export interface QueueOutlookDeps {
   plates: Pick<PlateRepository, 'list'>;
   farm: { view(id: string): PrinterView | null };
   clock: Clock;
+  /** Runs the queue ends' forecast in slices and reuses one with the same inputs. */
+  forecasts: ForecastRunner;
   /** The scheduler's snapshot of the farm, for the queue ends played forward (spec 11.2). */
   snapshot(): Promise<PlayerSnapshot>;
   /**
@@ -200,7 +203,7 @@ export class QueueOutlook {
       this.#deps.snapshot(),
       this.#deps.presenceAt?.(locationId, now, new Date(now.getTime() + FORECAST_AHEAD_MS)),
     ]);
-    const ends = queueEnds(snapshot, locationId, queueList, presence);
+    const ends = await queueEnds(this.#deps.forecasts, snapshot, locationId, queueList, presence);
     return new Map(
       queueList.map((queue) => [
         queue.id,
