@@ -4,11 +4,12 @@ import {
   localDate,
   localToInstant,
   type PlannedStart,
+  type Presence,
   type PrinterMode,
   type PrinterView,
   type PrintRun,
   type Queue,
-  type Span,
+  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import type {
@@ -27,8 +28,8 @@ export const TIME_BARS_DAYS = 31;
 export interface TimeBarsDeps {
   clock: Clock;
   snapshot(): Promise<PlayerSnapshot>;
-  /** The presence windows at a location between two moments, merged across people. */
-  presenceAt(locationId: string, from: Date, until: Date): Promise<Span[]>;
+  /** Who is at a location between two moments, person by person. */
+  presenceAt(locationId: string, from: Date, until: Date): Promise<Presence[]>;
   /** The farm's time zone, for a location without its own. */
   farmZone(): Promise<string>;
   locations: Pick<LocationRepository, 'get'>;
@@ -65,6 +66,8 @@ export interface TimeBars {
   zone: string;
   printers: Array<{ id: string; name: string; mode: PrinterMode }>;
   starts: Array<PlannedStart & { plateName: string }>;
+  /** The visits the forecast plays: those that clear the plates on the printers now and its own. */
+  visits: Array<{ at: Date; printerIds: string[] }>;
   runs: TimeBarsRun[];
   presence: Array<{ from: Date; to: Date }>;
   blocks: Array<{ printerId: string; from: Date; to: Date | null }>;
@@ -81,7 +84,14 @@ function endOf(run: PrintRun): Date | null {
  * print blocks, and the queues the forecast walks there with their rows. Null for a location the
  * farm does not know.
  */
-export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<TimeBars | null> {
+export async function timeBars(
+  deps: TimeBarsDeps,
+  locationId: string,
+  options: {
+    /** Plays the visits with this tolerance instead of the one in force (a preview). */
+    toleranceS?: number;
+  } = {},
+): Promise<TimeBars | null> {
   const location = await deps.locations.get(locationId);
   if (location === null) return null;
   const now = deps.clock.now();
@@ -105,7 +115,11 @@ export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<
   const versionNames = new Map(
     plates.flatMap((plate) => plate.versions.map((version) => [version.id, plate.name] as const)),
   );
-  const played = locationPlay(snapshot, locationId, { until, presence });
+  const played = locationPlay(snapshot, locationId, {
+    until,
+    presence,
+    ...(options.toleranceS === undefined ? {} : { toleranceS: options.toleranceS }),
+  });
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
   const startOf = (run: PrintRun) => run.reachedAt.printing ?? run.createdAt;
@@ -126,6 +140,7 @@ export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<
       ...start,
       plateName: plateNames.get(start.plateId) ?? '',
     })),
+    visits: played.visits.map((visit) => ({ at: visit.at, printerIds: visit.printerIds })),
     runs: runs.flatMap((run): TimeBarsRun[] => {
       if (run.printerId === null) return [];
       const ended = endOf(run);
@@ -149,7 +164,7 @@ export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<
         },
       ];
     }),
-    presence: presence.map((window) => ({ from: window.from, to: window.to })),
+    presence: windowsOf(presence).map((window) => ({ from: window.from, to: window.to })),
     blocks:
       deps.blocks === undefined || !blocksOn
         ? []

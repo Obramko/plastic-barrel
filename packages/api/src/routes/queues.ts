@@ -192,6 +192,10 @@ const TimeBarsSchema = Type.Object({
     }),
     { description: 'The plates the forecast starts, in the order it starts them.' },
   ),
+  visits: Type.Array(Type.Object({ at: Instant, printerIds: Type.Array(Id) }), {
+    description:
+      'The visits the forecast plays, in time order: those that clear the plates on the printers now and those of its own starts, grouped within the visit tolerance as the farm plans them.',
+  }),
   runs: Type.Array(
     Type.Object({
       printerId: Id,
@@ -267,7 +271,7 @@ export function queueRoutes(
     queues: QueueRepository;
     outlook: Pick<QueueOutlook, 'ends' | 'nextRow'>;
     /** The time bars of a location (spec 14.2); null for a location the farm does not know. */
-    timeBars: (locationId: string) => Promise<TimeBars | null>;
+    timeBars: (locationId: string, options: { toleranceS?: number }) => Promise<TimeBars | null>;
     hooks: FarmHooks;
     onHookError: (error: unknown, tap: string) => void;
   },
@@ -340,13 +344,27 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'The time bars of a location (scheduler rethink spec 14.2): its printers, the player played forward from now to a month after the start of today, the runs since the start of today, the presence windows, the print blocks and the queues the printers there walk. The forecast plays printers in manual too, since people there take the next row; out-of-service printers get nothing. 404 `location_not_found`.',
+          'The time bars of a location (scheduler rethink spec 14.2): its printers, the player played forward from now to a month after the start of today with the visits that clear its plates, the runs since the start of today, the presence windows, the print blocks and the queues the printers there walk. The forecast plays printers in manual too, since people there take the next row; out-of-service printers get nothing. 404 `location_not_found`.',
         params: IdParams,
+        querystring: Type.Object({
+          toleranceMin: Type.Optional(
+            Type.Integer({
+              minimum: 0,
+              maximum: 240,
+              description:
+                'Plays the visits with this tolerance in minutes instead of the one in force, to preview a change; nothing is stored.',
+            }),
+          ),
+        }),
         response: { 200: TimeBarsSchema, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const bars = await deps.timeBars(request.params.id);
+      const { toleranceMin } = request.query;
+      const bars = await deps.timeBars(
+        request.params.id,
+        toleranceMin === undefined ? {} : { toleranceS: toleranceMin * 60 },
+      );
       if (bars === null) {
         return reply.code(404).send(fail('location_not_found', 'No such location'));
       }
@@ -369,6 +387,7 @@ export function queueRoutes(
           readyAt: at(start.readyAt),
           clearedAt: maybe(start.clearedAt),
         })),
+        visits: bars.visits.map((visit) => ({ at: at(visit.at), printerIds: visit.printerIds })),
         runs: bars.runs.map((run) => ({
           ...run,
           startedAt: at(run.startedAt),

@@ -1,4 +1,6 @@
 import type { Queue, QueueRow } from '../queues.ts';
+import type { ReadyEntry } from '../visit.ts';
+import type { SchedulerVisit } from '../visits/model.ts';
 import type { DecideInput, DecideLocation, DecidePrinter, PlannedVisitTime } from './model.ts';
 import { decide } from './player.ts';
 
@@ -8,16 +10,38 @@ import { decide } from './player.ts';
  */
 export const FORECAST_STEP_S = 600;
 
-/** What the forecast plays: the snapshot, with every printer in auto and when the busy ones are free. */
+/** What the forecast plays: the snapshot, with every printer in auto and the plates on the printers. */
 export interface ForecastInput extends DecideInput {
-  /** When each busy printer is cleared and ready again; a printer not here is ready now. */
-  busy: ReadonlyMap<string, Date>;
+  /**
+   * The printers whose plate a visit has not cleared yet, printing or done: when each plate is
+   * ready for a person. A printer not here is ready now.
+   */
+  waiting: ReadonlyMap<string, Date>;
+  /** When the last visit was at each location; a location not here has none known. */
+  lastVisitAt?: ReadonlyMap<string, Date>;
   /** The forecast stops starting plates after this moment. */
   until: Date;
-  /** When a visit takes a plate ready at `readyAt` at a location; null when no visit is known. */
-  clearedAt(locationId: string, readyAt: Date): Date | null;
+  /**
+   * The visits a location plans at `now` for the plates waiting there, as the farm plans them
+   * (scheduler spec 4.3 to 4.8): grouped within the visit tolerance, the interval between them
+   * kept, each printer cleared in the walk. Null when the location plans none because no presence
+   * is known there; its plates are then cleared when they are ready.
+   */
+  visits(
+    locationId: string,
+    ready: ReadyEntry[],
+    now: Date,
+    lastVisitAt: Date | null,
+  ): SchedulerVisit[] | null;
   /** When today's presence ends at a location, seen from `at` (spec 6.3a). */
   presenceEndAt(locationId: string, at: Date): Date | null;
+}
+
+/** A visit the forecast plays: when the person is called and the printers it clears. */
+export interface PlayedVisit {
+  locationId: string;
+  at: Date;
+  printerIds: string[];
 }
 
 /** A start the forecast expects. */
@@ -70,46 +94,106 @@ function needsAnything(queue: Queue): boolean {
 }
 
 /**
- * Plays the player forward (spec 11.2): from event to event (a printer cleared, or ten minutes for
- * printers that got nothing), it asks `decide` for the printers ready then, counts the plates it
- * gives out as printing in their rows, and keeps each printer busy until a visit clears its plate.
- * Planned visits in each step are the clear times of the printers still busy.
+ * Plays the player forward (spec 11.2): from event to event (a visit, a printer done in a visit's
+ * walk, or ten minutes for printers that got nothing), it asks `decide` for the printers ready then,
+ * counts the plates it gives out as printing in their rows, and keeps each printer busy until a
+ * visit clears its plate. The visits are the location's own plan for the plates waiting there
+ * (spec 11.2a): a visit is played when its time comes, and the plan is made again after every
+ * change, so a plate started later can still join a visit. In each step the player sees the
+ * visits planned then, as the running player does.
  */
 export function playForward(input: ForecastInput): {
   starts: PlannedStart[];
   queueEnds: Map<string, QueueEnd>;
+  visits: PlayedVisit[];
 } {
-  const busy = new Map(input.busy);
+  const waiting = new Map(input.waiting);
+  const freeAt = new Map<string, Date>();
+  const lastVisit = new Map(input.lastVisitAt ?? []);
+  const locationOf = new Map(input.printers.map((printer) => [printer.id, printer.locationId]));
+  const lastStart = new Map<string, PlannedStart>();
   const taken = new Map<string, Record<string, number>>();
   const starts: PlannedStart[] = [];
+  const played: PlayedVisit[] = [];
   let queues = input.queues;
   let now = input.now;
   let first = true;
+
+  // A location's plan changes only when a plate starts or is cleared there, or a visit is played:
+  // it is made again only then. Between those, a later look sees the same visits (none is due
+  // before it, or it would have been played).
+  const planned = new Map<string, SchedulerVisit[] | null>();
+  const changed = (locationId: string | undefined) => {
+    if (locationId !== undefined) planned.delete(locationId);
+  };
+  const plan = (locationId: string, at: Date): SchedulerVisit[] | null => {
+    const known = planned.get(locationId);
+    if (known !== undefined) return known;
+    const made = makePlan(locationId, at);
+    planned.set(locationId, made);
+    return made;
+  };
+  const makePlan = (locationId: string, at: Date): SchedulerVisit[] | null => {
+    const ready: ReadyEntry[] = [];
+    for (const [printerId, readyAt] of waiting) {
+      if (locationOf.get(printerId) === locationId)
+        ready.push({ id: printerId, action: 'clear', readyAt });
+    }
+    return input.visits(locationId, ready, at, lastVisit.get(locationId) ?? null);
+  };
+  const clear = (printerId: string, doneAt: Date) => {
+    freeAt.set(printerId, doneAt);
+    waiting.delete(printerId);
+    changed(locationOf.get(printerId));
+    const start = lastStart.get(printerId);
+    if (start !== undefined && start.clearedAt === null) start.clearedAt = doneAt;
+  };
+  /** Plays the visits due by `at` and returns each location's plan after them. */
+  const visitsDue = (at: Date): Map<string, SchedulerVisit[] | null> => {
+    const plans = new Map<string, SchedulerVisit[] | null>();
+    for (const locationId of input.locations.keys()) {
+      let visits = plan(locationId, at);
+      if (visits === null) {
+        for (const [printerId, readyAt] of [...waiting]) {
+          if (locationOf.get(printerId) === locationId && readyAt <= at) clear(printerId, readyAt);
+        }
+      } else {
+        for (let due = visits[0]; due !== undefined && due.at <= at; due = visits[0]) {
+          for (const printer of due.printers) clear(printer.printerId, printer.doneAt);
+          played.push({
+            locationId,
+            at: due.at,
+            printerIds: due.printers.map((printer) => printer.printerId),
+          });
+          lastVisit.set(locationId, due.at);
+          changed(locationId);
+          visits = plan(locationId, at) ?? [];
+        }
+      }
+      plans.set(locationId, visits);
+    }
+    return plans;
+  };
+
   while (now <= input.until && [...queues.values()].some(needsAnything)) {
     const time = now.getTime();
+    const plans = visitsDue(now);
     const ready = input.printers
-      .filter((printer) => (busy.get(printer.id)?.getTime() ?? 0) <= time)
+      .filter(
+        (printer) => !waiting.has(printer.id) && (freeAt.get(printer.id)?.getTime() ?? 0) <= time,
+      )
       .map(
         (printer): DecidePrinter =>
           first ? printer : { ...printer, block: null, measurement: null },
       );
     const locations = new Map<string, DecideLocation>();
     for (const [id, location] of input.locations) {
-      const visits: PlannedVisitTime[] = input.printers
-        .filter((printer) => printer.locationId === id)
-        .flatMap((printer) => {
-          const clear = busy.get(printer.id);
-          if (clear === undefined || clear.getTime() <= time) return [];
-          return [
-            {
-              at: clear,
-              opensAt: clear,
-              latestAt: new Date(clear.getTime() + location.toleranceS * 1000),
-              printerIds: [printer.id],
-            },
-          ];
-        })
-        .sort((a, b) => a.at.getTime() - b.at.getTime());
+      const visits: PlannedVisitTime[] = (plans.get(id) ?? []).map((visit) => ({
+        at: visit.at,
+        opensAt: visit.opensAt,
+        latestAt: visit.latestAt,
+        printerIds: visit.printers.map((printer) => printer.printerId),
+      }));
       locations.set(id, {
         ...location,
         presenceEnd: first ? location.presenceEnd : input.presenceEndAt(id, now),
@@ -123,16 +207,14 @@ export function playForward(input: ForecastInput): {
         idle = true;
         continue;
       }
-      const printer = input.printers.find((candidate) => candidate.id === decision.printerId);
-      const clear =
-        printer === undefined ? null : input.clearedAt(printer.locationId, decision.readyAt);
-      busy.set(decision.printerId, clear ?? new Date(Number.POSITIVE_INFINITY));
+      waiting.set(decision.printerId, decision.readyAt);
+      changed(locationOf.get(decision.printerId));
       const yields = input.plates.get(decision.plateId)?.yields ?? {};
       const row = { ...(taken.get(decision.rowId) ?? {}) };
       for (const [partId, count] of Object.entries(yields))
         row[partId] = (row[partId] ?? 0) + count;
       taken.set(decision.rowId, row);
-      starts.push({
+      const start: PlannedStart = {
         printerId: decision.printerId,
         queueId: decision.queueId,
         rowId: decision.rowId,
@@ -140,22 +222,42 @@ export function playForward(input: ForecastInput): {
         printAt: decision.printAt,
         endsAt: decision.endsAt,
         readyAt: decision.readyAt,
-        clearedAt: clear,
-      });
+        clearedAt: null,
+      };
+      starts.push(start);
+      lastStart.set(decision.printerId, start);
     }
     // A printer left out of the decisions (a block's lead not begun) also waits for the next look.
     if (decisions.length < ready.length) idle = true;
     queues = new Map([...input.queues].map(([id, queue]) => [id, withTaken(queue, taken)]));
     first = false;
-    const nextClear = Math.min(
-      ...[...busy.values()].map((at) => at.getTime()).filter((at) => at > time),
-    );
-    const next = Math.min(
-      nextClear,
-      idle ? time + FORECAST_STEP_S * 1000 : Number.POSITIVE_INFINITY,
-    );
+    // The next event: the first visit planned now that the new plates wait too, a printer done in
+    // a visit's walk, a plate ready where no visits are planned, or the next look.
+    const events: number[] = [];
+    for (const locationId of input.locations.keys()) {
+      const visits = plan(locationId, now);
+      if (visits === null) {
+        for (const [printerId, readyAt] of waiting) {
+          if (locationOf.get(printerId) === locationId) events.push(readyAt.getTime());
+        }
+      } else if (visits[0] !== undefined) events.push(visits[0].at.getTime());
+    }
+    for (const at of freeAt.values()) events.push(at.getTime());
+    if (idle) events.push(time + FORECAST_STEP_S * 1000);
+    const next = Math.min(...events.filter((at) => at > time));
     if (!Number.isFinite(next)) break;
     now = new Date(next);
+  }
+  // Plates still waiting when the forecast stops are cleared by the visits planned then.
+  for (const locationId of input.locations.keys()) {
+    for (const visit of plan(locationId, now) ?? []) {
+      for (const printer of visit.printers) clear(printer.printerId, printer.doneAt);
+      played.push({
+        locationId,
+        at: visit.at,
+        printerIds: visit.printers.map((printer) => printer.printerId),
+      });
+    }
   }
   const queueEnds = new Map<string, QueueEnd>();
   for (const [id, queue] of queues) {
@@ -171,5 +273,5 @@ export function playForward(input: ForecastInput): {
       ),
     });
   }
-  return { starts, queueEnds };
+  return { starts, queueEnds, visits: played };
 }

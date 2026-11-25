@@ -2241,6 +2241,7 @@ msgstr "A millimetre wider"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2252,6 +2253,7 @@ msgstr "A minute less"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2371,6 +2373,10 @@ msgstr "A percent less"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent more"
 msgstr "A percent more"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "A person who manages the settings can save it."
+msgstr "A person who manages the settings can save it."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
@@ -3596,6 +3602,10 @@ msgstr "Back right"
 msgid "Back to {farm}"
 msgstr "Back to {farm}"
 
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Back to {farm} min"
+msgstr "Back to {farm} min"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Back to {name}"
 msgstr "Back to {name}"
@@ -4194,6 +4204,10 @@ msgstr "Change exception"
 #: src/features/printer/SpoolCard.tsx
 msgid "Change filament"
 msgstr "Change filament"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
+msgstr "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Change password"
@@ -5437,6 +5451,14 @@ msgstr "Could not remove the link."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
 msgstr "Could not replace the key."
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Could not save the tolerance: {error}"
+msgstr "Could not save the tolerance: {error}"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Could not save the tolerance."
+msgstr "Could not save the tolerance."
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Could not send the file."
@@ -14596,6 +14618,10 @@ msgstr "Same as Monday on every day"
 msgid "Save"
 msgstr "Save"
 
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Save {preview} min for the farm"
+msgstr "Save {preview} min for the farm"
+
 #: src/features/control/ControlTab.tsx
 msgid "Save and restart"
 msgstr "Save and restart"
@@ -16480,6 +16506,10 @@ msgstr "The archive is damaged or incomplete. Download it again."
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive’s secrets need the encryption key of the farm it came from."
 msgstr "The archive’s secrets need the encryption key of the farm it came from."
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
+msgstr "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 
 #: src/features/farm/states.tsx
 msgid "The bed did not heat in time"

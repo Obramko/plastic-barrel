@@ -57,6 +57,10 @@ export interface PlayerSnapshot {
   auto: DecidePrinter[];
   /** When each printer that prints or waits for a person is cleared, from the visit forecast. */
   busy: Map<string, Date>;
+  /** When the plate of each printer the visit forecast clears is ready for a person. */
+  waiting: Map<string, Date>;
+  /** What the farm plans its visits with (scheduler spec 4.6), for the forecast's own visits. */
+  visitValues: Pick<SchedulerInput, 'farmValues' | 'people' | 'lastVisitAt'>;
 }
 
 /** What `snapshot` decides for. */
@@ -115,6 +119,7 @@ export class PlayerInputs {
       blockedPrintsCall: effectiveSettings(farmSettings, {}).blockedPrintsCall === 'on',
     });
     const busy = new Map<string, Date>();
+    const waiting = new Map<string, Date>();
     const visits = new Map<string, PlannedVisitTime[]>();
     for (const { locationId, visits: planned } of forecast.locations) {
       visits.set(
@@ -127,7 +132,10 @@ export class PlayerInputs {
         })),
       );
       for (const visit of planned) {
-        for (const printer of visit.printers) busy.set(printer.printerId, printer.doneAt);
+        for (const printer of visit.printers) {
+          busy.set(printer.printerId, printer.doneAt);
+          if (printer.action === 'clear') waiting.set(printer.printerId, printer.readyAt);
+        }
       }
     }
     const asked = options.asIfReady === undefined ? null : new Set(options.asIfReady);
@@ -167,6 +175,12 @@ export class PlayerInputs {
       },
       auto,
       busy,
+      waiting,
+      visitValues: {
+        farmValues: whole.farmValues,
+        people: whole.people,
+        lastVisitAt: whole.lastVisitAt,
+      },
     };
   }
 

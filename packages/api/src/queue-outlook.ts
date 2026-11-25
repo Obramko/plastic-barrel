@@ -2,11 +2,11 @@ import {
   type Clock,
   type DecideInput,
   type Decision,
+  type Presence,
   type PrinterView,
   printableVersion,
   type Queue,
   type QueueEnd,
-  type Span,
   versionPrintS,
   walkOrder,
 } from '@plastic-barrel/core';
@@ -22,10 +22,10 @@ export interface QueueOutlookDeps {
   /** The scheduler's snapshot of the farm, for the queue ends played forward (spec 11.2). */
   snapshot(): Promise<PlayerSnapshot>;
   /**
-   * The presence windows at a location between two moments, for the 28 days the ends are played;
-   * left out, the snapshot's two days.
+   * Who is at a location between two moments, for the 28 days the ends are played; left out, the
+   * snapshot's two days.
    */
-  presenceAt?(locationId: string, from: Date, until: Date): Promise<Span[]>;
+  presenceAt?(locationId: string, from: Date, until: Date): Promise<Presence[]>;
   /** What the scheduler would start on a printer now, as if it were ready (spec 10.2). */
   suggest(printerId: string): Promise<{ decision: Decision | null; input: DecideInput }>;
 }

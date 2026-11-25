@@ -16,6 +16,7 @@ import {
   presenceEndOf,
   type Queue,
   type QueueRow,
+  visitsFor,
 } from '@plastic-barrel/core';
 
 const RUNS = Number(process.argv[2] ?? 20);
@@ -166,6 +167,16 @@ function time(runs: number, work: () => unknown): number {
   return median(times);
 }
 
+/** The farm's visit values the forecast plans its visits with: 20 min tolerance, 30 min apart. */
+const VISIT_VALUES = {
+  toleranceS: 20 * 60,
+  intervalS: 30 * 60,
+  idleAllowance: 0,
+  clearMinS: 15,
+  clearMaxS: 90,
+  spoolChangeMaxS: 300,
+};
+
 /** The forecast played over `days`, with the number of starts it gave out. */
 function forecast(
   input: DecideInput,
@@ -174,13 +185,17 @@ function forecast(
 ): number {
   return playForward({
     ...input,
-    busy: new Map(),
+    waiting: new Map(),
     until: new Date(input.now.getTime() + days * 24 * H),
-    clearedAt: (_id, readyAt) => {
-      const window = windows.find((one) => one.to >= readyAt);
-      if (window === undefined) return null;
-      return new Date(Math.max(window.from.getTime(), readyAt.getTime()));
-    },
+    visits: (locationId, ready, now, lastVisitAt) =>
+      visitsFor({
+        presence: windows.map((window) => ({ locationId, userId: null, ...window })),
+        farmValues: VISIT_VALUES,
+        people: {},
+        ready,
+        lastVisitAt,
+        now,
+      }),
     presenceEndAt: (_id, at) =>
       presenceEndOf(
         windows,

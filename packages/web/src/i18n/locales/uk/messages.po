@@ -2241,6 +2241,7 @@ msgstr "На міліметр ширше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2252,6 +2253,7 @@ msgstr "На хвилину менше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2371,6 +2373,10 @@ msgstr "На відсоток менше"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent more"
 msgstr "На відсоток більше"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "A person who manages the settings can save it."
+msgstr "Зберегти може той, хто керує налаштуваннями."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
@@ -3596,6 +3602,10 @@ msgstr "Задній правий"
 msgid "Back to {farm}"
 msgstr "Повернути {farm}"
 
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Back to {farm} min"
+msgstr "Повернути {farm} хв"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Back to {name}"
 msgstr "Назад до {name}"
@@ -4194,6 +4204,10 @@ msgstr "Змінити виняток"
 #: src/features/printer/SpoolCard.tsx
 msgid "Change filament"
 msgstr "Змінити філамент"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
+msgstr "Змініть, щоб побачити обходи й плити з іншим допуском. Ферма працює зі своїм, доки ви не збережете."
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Change password"
@@ -5437,6 +5451,14 @@ msgstr "Не вдалося прибрати зв’язок."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
 msgstr "Не вдалося замінити ключ."
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Could not save the tolerance: {error}"
+msgstr "Не вдалося зберегти допуск: {error}"
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Could not save the tolerance."
+msgstr "Не вдалося зберегти допуск."
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Could not send the file."
@@ -14596,6 +14618,10 @@ msgstr "Як у понеділок на всі дні"
 msgid "Save"
 msgstr "Зберегти"
 
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "Save {preview} min for the farm"
+msgstr "Зберегти {preview} хв для ферми"
+
 #: src/features/control/ControlTab.tsx
 msgid "Save and restart"
 msgstr "Зберегти й перезапустити"
@@ -16480,6 +16506,10 @@ msgstr "Архів пошкоджений або неповний. Завант�
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive’s secrets need the encryption key of the farm it came from."
 msgstr "Для секретів з архіву потрібен ключ шифрування ферми, з якої він."
+
+#: src/features/queues/bars/TolerancePreview.tsx
+msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
+msgstr "Смуги показують обходи з допуском {preview} хв. Ферма планує з {farm} хв."
 
 #: src/features/farm/states.tsx
 msgid "The bed did not heat in time"

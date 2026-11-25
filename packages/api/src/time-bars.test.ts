@@ -58,7 +58,9 @@ function bars(runs: PrintRun[], busy: Map<string, Date>) {
     {
       clock: new FakeClock(at('09:00')),
       snapshot: async () => snapshot,
-      presenceAt: async () => [{ from: at('08:00'), to: at('18:00') }],
+      presenceAt: async () => [
+        { locationId: CAT_ROOM, userId: null, from: at('08:00'), to: at('18:00') },
+      ],
       farmZone: async () => 'UTC',
       locations: { get: async () => ({ id: CAT_ROOM, timeZone: null }) as never },
       farm: { views: () => views },

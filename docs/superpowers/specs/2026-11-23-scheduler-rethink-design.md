@@ -330,6 +330,16 @@ the candidates. The builder settles the exact types.
 question: one printer, or the farm played forward on predicted ends. A scheduler that cannot forecast
 shows no time bars. **[my call]**
 
+{11.2a} The forecast clears plates by the visits the farm would plan for them, not the moment each is
+ready. At every step it plans the visits for the plates waiting at the location, as the visit plan does:
+a visit takes the plates ready within the visit tolerance, the interval between visits holds, and the
+walk clears the printers one after another. A visit is played when its time comes, and the plan is made
+again after every start, so a plate started later can still join a visit. The player in the forecast
+sees those planned visits, as the running player sees the visit plan. A printer stands idle from its
+plate being ready to its visit, and the time bars draw the visits the forecast plays. **[owner, 25
+November: "it has to group, otherwise there is no point"]** At a location with no presence known, a
+plate is cleared when it is ready.
+
 {11.3} The server checks every decision before it acts: the fits of {6.5}, the row still needing parts,
 and the safety rules of the start. A decision that fails the check is logged with the reason and
 dropped. This holds for the built-in player and for any later scheduler.

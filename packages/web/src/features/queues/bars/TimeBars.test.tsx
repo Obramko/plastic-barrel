@@ -63,7 +63,7 @@ const start = (
   printAt,
   endsAt,
   readyAt: endsAt,
-  clearedAt: '2026-10-27T08:00:00.000Z',
+  clearedAt: '2026-10-27T08:01:30.000Z',
 });
 
 const BARS = {
@@ -102,6 +102,10 @@ const BARS = {
       '2026-10-27T09:45:00.000Z',
     ),
   ],
+  visits: [
+    { at: '2026-10-27T08:00:00.000Z', printerIds: ['whiskers'] },
+    { at: '2026-10-27T10:20:00.000Z', printerIds: ['whiskers', 'tom'] },
+  ],
   runs: [
     {
       printerId: 'whiskers',
@@ -121,11 +125,20 @@ const BARS = {
 };
 
 function serve(permissions: string[]) {
-  return fakeFetch((method, path) => {
+  let tolerance = 45;
+  return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
-    if (path === '/api/settings') {
-      const values = { language: 'en', timeZone: 'UTC' };
+    if (path === '/api/settings' || (path === '/api/settings/farm' && method === 'PUT')) {
+      if (method === 'PUT') tolerance = (body as { visitToleranceMin: number }).visitToleranceMin;
+      const values = { language: 'en', timeZone: 'UTC', visitToleranceMin: tolerance };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
+    }
+    // A preview with another tolerance plays one visit at 09:00 instead.
+    if (path === `/api/locations/${CAT_ROOM}/time-bars` && query.has('toleranceMin')) {
+      return {
+        status: 200,
+        body: { ...BARS, visits: [{ at: '2026-10-27T09:00:00.000Z', printerIds: ['whiskers'] }] },
+      };
     }
     if (path === '/api/locations') {
       return {
@@ -186,14 +199,62 @@ describe('the time bars of the Queues page', () => {
     expect(await screen.findByRole('region', { name: 'Night' })).toBeInTheDocument();
   });
 
-  it('the visits above the bars take the prints going on now as well as the forecast’s', async () => {
+  it('the visits above the bars are the visits the forecast plays', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
-    // Whiskers's wand handles end overnight and the 08:20 visit clears them; the forecast's
-    // plates are cleared at 08:00.
-    expect(within(bars).getByTitle('Visit 08:20')).toBeInTheDocument();
+    // The 08:00 visit clears Whiskers's wand handles from the night; at 10:20 one visit clears
+    // Whiskers and Tom. A printer's own clear time in the walk is not a visit of its own.
     expect(within(bars).getByTitle('Visit 08:00')).toBeInTheDocument();
+    expect(within(bars).getByTitle('Visit 10:20')).toBeInTheDocument();
+    expect(within(bars).queryByTitle('Visit 08:01')).toBeNull();
+  });
+
+  it('a tolerance changed on the bars plays the visits with it, and Save keeps it for the farm', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const user = userEvent.setup();
+    const fetch = serve([...ROWS, 'settings.manage']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
+      '45',
+    );
+    await user.click(within(bars).getByRole('button', { name: 'A minute less' }));
+    expect(await within(bars).findByTitle('Visit 09:00')).toBeInTheDocument();
+    expect(
+      within(bars).getByText(
+        'The bars show visits with a 44 min tolerance. The farm plans with 45 min.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(bars).getByRole('button', { name: 'Save 44 min for the farm' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { visitToleranceMin: 44 },
+      }),
+    );
+    await waitFor(() => expect(within(bars).queryByText(/The bars show visits with/)).toBeNull());
+    expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
+      '44',
+    );
+  });
+
+  it('a person who cannot change settings previews a tolerance and goes back, with no Save', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    const user = userEvent.setup();
+    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    await user.click(within(bars).getByRole('button', { name: 'A minute more' }));
+    expect(
+      await within(bars).findByText('A person who manages the settings can save it.'),
+    ).toBeInTheDocument();
+    expect(within(bars).queryByRole('button', { name: /^Save/ })).toBeNull();
+    await user.click(within(bars).getByRole('button', { name: 'Back to 45 min' }));
+    expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
+      '45',
+    );
+    expect(within(bars).getByTitle('Visit 10:20')).toBeInTheDocument();
   });
 
   it('Raise priority in a plate’s sheet moves Wand handle in front of Scratching post base, and Undo puts it back', async () => {
@@ -203,7 +264,7 @@ describe('the time bars of the Queues page', () => {
     renderInApp(<QueuesView />, { clock, fetch });
     await user.click(await screen.findByRole('button', { name: /^Wand handles x24, Night/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
-    expect(within(sheet).getByText(/Whiskers · .* cleared at 08:00/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Whiskers · .* cleared at 08:01/)).toBeInTheDocument();
     expect(
       within(sheet).getByText(
         'Raise priority: the row goes in front of «Scratching post base» in Night.',

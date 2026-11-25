@@ -301,6 +301,18 @@ describe('queue routes', () => {
     expect(bars.queues.map((queue: { id: string }) => queue.id)).toContain(manual);
     expect(bars.runs).toEqual([]);
     expect(bars.presence).toEqual([]);
+    // No presence known: the forecast clears every plate when it is ready, by no planned visit.
+    expect(bars.visits).toEqual([]);
+    const preview = await send(
+      'GET',
+      `/api/locations/${catRoom}/time-bars?toleranceMin=15`,
+      viewer,
+    );
+    expect(preview.statusCode).toBe(200);
+    expect(
+      (await send('GET', `/api/locations/${catRoom}/time-bars?toleranceMin=999`, viewer))
+        .statusCode,
+    ).toBe(400);
 
     expect((await send('GET', `/api/locations/${catRoom}/time-bars`, starter)).statusCode).toBe(
       403,
@@ -327,6 +339,17 @@ describe('queue routes', () => {
     });
     const bars = (await send('GET', `/api/locations/${catRoom}/time-bars`, viewer)).json();
     expect(bars.presence.length).toBeGreaterThanOrEqual(28);
+    // Its plates are cleared by visits the forecast plans, each inside presence.
+    expect(bars.visits.length).toBeGreaterThan(0);
+    for (const visit of bars.visits as Array<{ at: string }>) {
+      const at = Date.parse(visit.at);
+      expect(
+        bars.presence.some(
+          (window: { from: string; to: string }) =>
+            Date.parse(window.from) <= at && at <= Date.parse(window.to),
+        ),
+      ).toBe(true);
+    }
     const now = Date.parse(bars.now);
     const late = bars.starts.filter(
       (start: { printAt: string }) => Date.parse(start.printAt) > now + 7 * 86_400_000,

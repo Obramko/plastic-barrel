@@ -16023,10 +16023,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The time bars of a location (scheduler rethink spec 14.2): its printers, the player played forward from now to a month after the start of today, the runs since the start of today, the presence windows, the print blocks and the queues the printers there walk. The forecast plays printers in manual too, since people there take the next row; out-of-service printers get nothing. 404 `location_not_found`. */
+        /** @description The time bars of a location (scheduler rethink spec 14.2): its printers, the player played forward from now to a month after the start of today with the visits that clear its plates, the runs since the start of today, the presence windows, the print blocks and the queues the printers there walk. The forecast plays printers in manual too, since people there take the next row; out-of-service printers get nothing. 404 `location_not_found`. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Plays the visits with this tolerance in minutes instead of the one in force, to preview a change; nothing is stored. */
+                    toleranceMin?: number;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -16085,6 +16088,12 @@ export interface paths {
                                 readyAt: string;
                                 /** @description When a visit clears it and the printer is free again; null when none is known. */
                                 clearedAt: string | null;
+                            }[];
+                            /** @description The visits the forecast plays, in time order: those that clear the plates on the printers now and those of its own starts, grouped within the visit tolerance as the farm plans them. */
+                            visits: {
+                                /** Format: date-time */
+                                at: string;
+                                printerIds: string[];
                             }[];
                             /** @description Runs that ended since the start of today or have not ended. */
                             runs: {

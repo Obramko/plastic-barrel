@@ -14,6 +14,7 @@ import { Dialog, Popover } from 'react-aria-components';
 import { useApi } from '../../../app/api.ts';
 import { useDevice } from '../../../app/device.ts';
 import { can, useMe } from '../../../app/session.ts';
+import { useSettings } from '../../../app/settings.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { Modal } from '../../../ui/Modal.tsx';
 import { useQueueCatalog } from '../catalog.ts';
@@ -26,6 +27,7 @@ import { dropMove, earlierMove, laterMove, type Move, undoMove } from './moves.t
 import { type OpenedPlate, PlateSheet } from './PlateSheet.tsx';
 import { type PlannedStart, type TimeBarsData, timeBarsQuery } from './queries.ts';
 import { activePreset, type Preset, presetPx, stepHours, zoomPx } from './scale.ts';
+import { ToleranceField, TolerancePreview } from './TolerancePreview.tsx';
 
 /** A queue's colour on the bars: its stripe and the legend's. */
 const queueColour = (queue: Pick<Queue, 'colour'> | undefined) => ({
@@ -85,7 +87,10 @@ export function TimeBars({
   const device = useDevice();
   const catalog = useQueueCatalog();
   const queueName = useQueueName();
-  const bars = useQuery(timeBarsQuery(api, locationId));
+  const farmTolerance = useSettings().data?.farm.visitToleranceMin;
+  // A tolerance the bars play instead of the farm's, until it is saved or put back; null for none.
+  const [previewMin, setPreviewMin] = useState<number | null>(null);
+  const bars = useQuery(timeBarsQuery(api, locationId, previewMin));
   const box = useRef<HTMLDivElement | null>(null);
   const [boxElement, setBoxElement] = useState<HTMLDivElement | null>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -399,11 +404,11 @@ export function TimeBars({
       ? `${dayOf(rangeFrom)}, ${time(rangeFrom)} – ${lastDay}, ${time(rangeTo)}`
       : `${dayOf(rangeFrom)} – ${lastDay}`;
 
-  // The visits the forecast expects: those that clear the prints going on now and its own plates.
+  // The visits the forecast plays: those that clear the plates on the printers now and its own.
   const visits = [
     ...new Set(
-      [...data.runs, ...starts]
-        .flatMap((one) => (one.clearedAt === null ? [] : [one.clearedAt]))
+      data.visits
+        .map((visit) => visit.at)
         .filter((at) => data.presence.some((window) => window.from <= at && at <= window.to))
         .map((at) => Math.round(Date.parse(at) / 60_000) * 60_000),
     ),
@@ -536,6 +541,26 @@ export function TimeBars({
         </span>
         <span className="min-w-0 font-medium">{width === 0 ? null : range}</span>
       </div>
+      {farmTolerance !== undefined && (
+        <div className="flex max-w-md flex-col gap-2">
+          <ToleranceField
+            value={previewMin ?? farmTolerance}
+            onChange={(minutes) => setPreviewMin(minutes === farmTolerance ? null : minutes)}
+          />
+        </div>
+      )}
+      {previewMin !== null && farmTolerance !== undefined && (
+        <TolerancePreview
+          preview={previewMin}
+          farm={farmTolerance}
+          mayManage={me != null && can(me, 'settings.manage')}
+          onSaved={() => {
+            setPreviewMin(null);
+            void queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
+          }}
+          onBack={() => setPreviewMin(null)}
+        />
+      )}
       {done !== null && (
         <p role="status" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
           <span>{done.text}</span>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { presenceEndOf } from '../queue-walk.ts';
+import type { ReadyEntry, Span } from '../visit.ts';
+import type { EngineValues } from '../visits/model.ts';
+import { visitsFor } from '../visits/visits.ts';
 import {
   at,
   BASE,
@@ -25,23 +28,42 @@ const plates = [
   plate('Laser mouse x4', 7, { [MOUSE]: 4 }),
 ];
 
-/** A visit takes a plate when it is ready inside presence, else at the next window's start. */
+const VALUES: EngineValues = {
+  toleranceS: 30 * 60,
+  intervalS: 0,
+  idleAllowance: 0,
+  clearMinS: 0,
+  clearMaxS: 0,
+  spoolChangeMaxS: 0,
+};
+
+/** The farm's own visit plan over the cat room's presence, with `values`. */
+function farmVisits(presence: Span[], values: Partial<EngineValues> = {}): ForecastInput['visits'] {
+  return (locationId, ready, now, lastVisitAt) =>
+    visitsFor({
+      presence: presence.map((w) => ({ locationId, userId: null, from: w.from, to: w.to })),
+      farmValues: { ...VALUES, ...values },
+      people: {},
+      ready,
+      lastVisitAt,
+      now,
+    });
+}
+
 function forecast(
   now: Date,
   printers: ReturnType<typeof printer>[],
   queues: ReturnType<typeof queue>[],
   until: Date,
+  values: Partial<EngineValues> = {},
 ): ForecastInput {
-  const where = location();
+  const where = location(values.toleranceS === undefined ? {} : { toleranceS: values.toleranceS });
   return {
     ...input(now, printers, queues, { plates }),
-    busy: new Map(),
+    locations: new Map([[where.id, where]]),
+    waiting: new Map(),
     until,
-    clearedAt: (_locationId, readyAt) => {
-      const window = where.presence.find((w) => w.to >= readyAt);
-      if (window === undefined) return null;
-      return new Date(Math.max(readyAt.getTime(), window.from.getTime()));
-    },
+    visits: farmVisits(where.presence, values),
     presenceEndAt: (_locationId, moment) =>
       presenceEndOf(
         where.presence,
@@ -185,22 +207,100 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     });
     const result = playForward({
       ...snapshot,
-      busy: new Map(
+      waiting: new Map(
         cats.map(([name], index) => [
           name.toLowerCase(),
           new Date(at('08:46').getTime() + index * 90_000),
         ]),
       ),
       until: at('19:00'),
-      clearedAt: (_locationId, readyAt) => {
-        const window = presence.find((w) => w.to >= readyAt);
-        if (window === undefined) return null;
-        return new Date(Math.max(readyAt.getTime(), window.from.getTime()));
-      },
+      // Each plate cleared when it is ready, by a visit of its own: the choice alone is tested.
+      visits: (locationId, ready: ReadyEntry[], now) =>
+        ready
+          .map((entry) => new Date(Math.max(entry.readyAt.getTime(), now.getTime())))
+          .map((when, index) => ({
+            locationId,
+            opensAt: when,
+            at: when,
+            windowEndsAt: null,
+            latestAt: new Date(when.getTime() + 45 * 60_000),
+            userIds: [],
+            printers: [
+              {
+                printerId: ready[index]?.id ?? '',
+                action: 'clear' as const,
+                readyAt: when,
+                doneAt: when,
+              },
+            ],
+          }))
+          .sort((a, b) => a.at.getTime() - b.at.getTime()),
       presenceEndAt: (_locationId, moment) =>
         presenceEndOf(presence, moment, at('22:00', moment.getUTCDate() - 24)),
     });
     const posts = result.starts.filter((start) => start.rowId === day.rows[0]?.id);
     expect(posts.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('plates ready 20 minutes apart are cleared together, in one visit when the second is ready', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const cats = [
+      printer('Whiskers', { queueIds: ['Day'] }),
+      printer('Mittens', { queueIds: ['Day'] }),
+    ];
+    const result = playForward({
+      ...forecast(at('08:30'), cats, [day], at('12:00')),
+      waiting: new Map([
+        ['whiskers', at('09:00')],
+        ['mittens', at('09:20')],
+      ]),
+    });
+    expect(result.visits[0]).toEqual({
+      locationId: 'cat-room',
+      at: at('09:20'),
+      printerIds: ['whiskers', 'mittens'],
+    });
+    expect(result.starts.slice(0, 2).map((start) => [start.printerId, start.printAt])).toEqual(
+      expect.arrayContaining([
+        ['whiskers', at('09:20')],
+        ['mittens', at('09:20')],
+      ]),
+    );
+  });
+
+  it('the interval between visits holds a plate back, and its printer waits', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const cats = [
+      printer('Whiskers', { queueIds: ['Day'] }),
+      printer('Mittens', { queueIds: ['Day'] }),
+    ];
+    const result = playForward({
+      ...forecast(at('08:30'), cats, [day], at('12:00'), {
+        toleranceS: 10 * 60,
+        intervalS: 60 * 60,
+      }),
+      waiting: new Map([
+        ['whiskers', at('09:00')],
+        ['mittens', at('09:30')],
+      ]),
+    });
+    expect(result.visits.slice(0, 2).map((visit) => [visit.at, visit.printerIds])).toEqual([
+      [at('09:00'), ['whiskers']],
+      [at('10:00'), ['mittens']],
+    ]);
+    const mittens = result.starts.find((start) => start.printerId === 'mittens');
+    expect(mittens?.printAt).toEqual(at('10:00'));
+  });
+
+  it('each start says when its visit clears it', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const result = playForward(
+      forecast(at('08:00'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('13:00')),
+    );
+    expect(result.starts.map((start) => [start.printAt, start.clearedAt])).toEqual([
+      [at('08:00'), at('10:00')],
+      [at('10:00'), at('12:00')],
+      [at('12:00'), at('14:00')],
+    ]);
   });
 });

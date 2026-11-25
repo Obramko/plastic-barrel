@@ -12,6 +12,23 @@ import type { CheckResult } from './player-check.ts';
 import { PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
 import type { StartRequest } from './print-start.ts';
 
+/** A snapshot's visit part with nothing waiting. */
+const NO_VISITS = {
+  waiting: new Map<string, Date>(),
+  visitValues: {
+    farmValues: {
+      toleranceS: 0,
+      intervalS: 0,
+      idleAllowance: 0,
+      clearMinS: 0,
+      clearMaxS: 0,
+      spoolChangeMaxS: 0,
+    },
+    people: {},
+    lastVisitAt: {},
+  },
+};
+
 const NOW = new Date('2026-11-24T10:00:00Z');
 
 function start(change: Partial<StartDecision> = {}): StartDecision {
@@ -72,7 +89,9 @@ function farm(options: {
         return options.decisions?.() ?? [start()];
       },
     },
-    inputs: { snapshot: async () => ({ input: EMPTY_INPUT, auto: [], busy: new Map() }) },
+    inputs: {
+      snapshot: async () => ({ input: EMPTY_INPUT, auto: [], busy: new Map(), ...NO_VISITS }),
+    },
     check: async (decision) =>
       options.check?.(decision) ?? {
         ok: true,
@@ -227,7 +246,9 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
           return [start({ printerId: input.printers[0]?.id ?? '' })];
         },
       },
-      inputs: { snapshot: async () => ({ input: twoPrinters, auto: [], busy: new Map() }) },
+      inputs: {
+        snapshot: async () => ({ input: twoPrinters, auto: [], busy: new Map(), ...NO_VISITS }),
+      },
       check: async () => ({ ok: false, reason: 'unused' }),
       starts: { start: async () => 'never' },
       log: { add: async () => '', prune: async () => 0 },

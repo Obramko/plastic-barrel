@@ -112,7 +112,7 @@ import { confirmDetails, playerCheck } from './player-check.ts';
 import { PlayerInputs } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
-import { announcePresence, presenceWindows } from './presence.ts';
+import { announcePresence, presenceStretches } from './presence.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
@@ -852,7 +852,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const location = deps.farm.locations().find((one) => one.id === locationId);
     return location === undefined
       ? []
-      : presenceWindows({ ...deps, settings }, location, from, until);
+      : presenceStretches({ ...deps, settings }, location, from, until);
   };
   const queueOutlook = new QueueOutlook({
     ...deps,
@@ -1072,7 +1072,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
-    timeBars: (locationId) =>
+    timeBars: (locationId, options) =>
       timeBars(
         {
           ...deps,
@@ -1082,6 +1082,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           presenceAt,
         },
         locationId,
+        options,
       ),
     hooks: deps.hooks,
     onHookError,

@@ -5,6 +5,7 @@ export {
   FORECAST_STEP_S,
   type ForecastInput,
   type PlannedStart,
+  type PlayedVisit,
   playForward,
   type QueueEnd,
 } from './forecast.ts';

@@ -3,11 +3,14 @@ import {
   localDate,
   localToInstant,
   type PlannedStart,
+  type PlayedVisit,
+  type Presence,
   playForward,
   presenceEndOf,
   type Queue,
   type QueueEnd,
-  type Span,
+  visitsFor,
+  windowsOf,
 } from '@plastic-barrel/core';
 import type { PlayerSnapshot } from './player-input.ts';
 
@@ -17,9 +20,9 @@ export const FORECAST_AHEAD_MS = 28 * 86_400_000;
 /**
  * The player played forward on the farm as it is now (scheduler rethink spec 11.2), for the
  * printers of one location, until `until`. `queues` replaces the snapshot's queues of the same ids,
- * so a preview can play rows that are not stored yet. A plate is cleared when it is ready while
- * someone is there, else at the start of the next presence window; at a location with no presence
- * known, when it is ready.
+ * so a preview can play rows that are not stored yet. Plates are cleared by the visits the farm
+ * plans for them (spec 11.2a): grouped within the visit tolerance, the interval between visits
+ * kept. At a location with no presence known, a plate is cleared when it is ready.
  */
 export function locationPlay(
   snapshot: PlayerSnapshot,
@@ -28,13 +31,15 @@ export function locationPlay(
     queues?: readonly Queue[];
     until: Date;
     /**
-     * The presence windows at the location over the whole forecast; the snapshot's reach only two
-     * days ahead, which would leave every plate after them uncleared.
+     * Who is at the location over the whole forecast; the snapshot's presence reaches only two
+     * days ahead, which would leave every plate after it uncleared.
      */
-    presence?: readonly Span[];
+    presence?: readonly Presence[];
+    /** Plays the visits with this tolerance instead of the farm's and people's own (a preview). */
+    toleranceS?: number;
   },
-): { starts: PlannedStart[]; queueEnds: Map<string, QueueEnd> } {
-  const { input, auto, busy } = snapshot;
+): { starts: PlannedStart[]; queueEnds: Map<string, QueueEnd>; visits: PlayedVisit[] } {
+  const { input, auto, waiting, visitValues } = snapshot;
   const queues = options.queues ?? [];
   const location = input.locations.get(locationId);
   const printers = auto.filter((printer) => printer.locationId === locationId);
@@ -44,31 +49,55 @@ export function locationPlay(
     return {
       starts: [],
       queueEnds: new Map(queues.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }])),
+      visits: [],
     };
   }
-  const windows = options.presence === undefined ? location.presence : [...options.presence];
+  const stretches: Presence[] =
+    options.presence === undefined
+      ? location.presence.map((window) => ({ locationId, userId: null, ...window }))
+      : [...options.presence];
+  const windows = windowsOf(stretches);
+  const tolerance = options.toleranceS;
+  const farmValues =
+    tolerance === undefined
+      ? visitValues.farmValues
+      : { ...visitValues.farmValues, toleranceS: tolerance };
+  const people =
+    tolerance === undefined
+      ? visitValues.people
+      : Object.fromEntries(
+          Object.entries(visitValues.people).map(([id, values]) => [
+            id,
+            { ...values, toleranceS: tolerance },
+          ]),
+        );
   const locations = new Map(input.locations);
-  locations.set(locationId, { ...location, presence: windows });
+  locations.set(locationId, {
+    ...location,
+    presence: windows,
+    ...(tolerance === undefined ? {} : { toleranceS: tolerance }),
+  });
+  const lastVisitAt = visitValues.lastVisitAt[locationId];
   return playForward({
     ...input,
     locations,
     printers,
     queues: merged,
-    busy: new Map(
+    waiting: new Map(
       printers.flatMap((printer) => {
-        const at = busy.get(printer.id);
+        const at = waiting.get(printer.id);
         return at === undefined ? [] : [[printer.id, at] as const];
       }),
     ),
+    lastVisitAt: new Map(
+      lastVisitAt === null || lastVisitAt === undefined ? [] : [[locationId, lastVisitAt]],
+    ),
     until: options.until,
-    clearedAt: (_id, readyAt) => {
+    visits: (_id, ready, now, last) =>
       // A location with no presence known is planned as if someone were always there.
-      if (windows.length === 0) return readyAt;
-      const time = readyAt.getTime();
-      const window = windows.find((one) => one.to.getTime() >= time);
-      if (window === undefined) return null;
-      return window.from.getTime() > time ? window.from : readyAt;
-    },
+      windows.length === 0
+        ? null
+        : visitsFor({ presence: stretches, farmValues, people, ready, lastVisitAt: last, now }),
     presenceEndAt: (_id, at) => {
       const dayEnd = localToInstant(
         addDays(localDate(at, location.zone), 1),
@@ -85,7 +114,7 @@ export function queueEnds(
   snapshot: PlayerSnapshot,
   locationId: string,
   queues: readonly Queue[] = [],
-  presence?: readonly Span[],
+  presence?: readonly Presence[],
 ): Map<string, QueueEnd> {
   const until = new Date(snapshot.input.now.getTime() + FORECAST_AHEAD_MS);
   return locationPlay(snapshot, locationId, {
