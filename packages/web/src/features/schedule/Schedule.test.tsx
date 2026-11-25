@@ -386,6 +386,7 @@ describe('the calendar’s People view', () => {
 describe('the question until when (shift-end spec 8.1)', () => {
   const QUESTION = {
     id: '00000000-0000-4000-8000-0000000000c1',
+    kind: 'shift_end',
     location: { id: CAT_ROOM.id, name: 'Cat room' },
     severalLocations: false,
     timeZone: 'UTC',
@@ -406,10 +407,10 @@ describe('the question until when (shift-end spec 8.1)', () => {
     outcome: null,
   };
 
-  function asking() {
+  function asking(question: object = QUESTION) {
     return serve(TABBY, (method, path) => {
       if (method === 'GET' && path === '/api/presence/shift-end') {
-        return { status: 200, body: { questions: [QUESTION] } };
+        return { status: 200, body: { questions: [question] } };
       }
       if (method === 'POST' && path === '/api/presence/shift-end/answer') return { status: 204 };
       return null;
@@ -468,6 +469,28 @@ describe('the question until when (shift-end spec 8.1)', () => {
         method: 'POST',
         path: '/api/presence/shift-end/answer',
         body: { locationId: CAT_ROOM.id, answer: 'time', until: '2026-10-27T01:15:00.000Z' },
+      }),
+    );
+  });
+
+  it('asks a person off their presence whether they are at the farm', async () => {
+    const user = userEvent.setup();
+    const fetch = asking({
+      ...QUESTION,
+      kind: 'off_shift',
+      choices: [{ until: '2026-10-27T00:40:00.000Z', printers: [] }],
+      waitsUntil: null,
+      waiting: [],
+    });
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    expect(await screen.findByText('Are you at the farm? Until when?')).toBeInTheDocument();
+    expect(screen.queryByText('Until when are you staying today?')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Don’t ask today' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/shift-end/answer',
+        body: { locationId: CAT_ROOM.id, answer: 'stop_today' },
       }),
     );
   });

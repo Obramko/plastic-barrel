@@ -1,6 +1,8 @@
 import {
   type EndForecastOptions,
+  type FarmAction,
   type FarmHooks,
+  offShiftView,
   type Scheduler,
   type SchedulerInput,
   shiftEndViews,
@@ -12,12 +14,15 @@ const TAP = 'shift-end-feed';
 export const SHIFT_END_FEED_PERIOD_MS = 5 * 60_000;
 
 export interface ShiftEndFeedDeps {
-  hooks: Pick<FarmHooks, 'presenceChanged' | 'runChanged' | 'plateCleared' | 'blockChanged'>;
+  hooks: Pick<
+    FarmHooks,
+    'presenceChanged' | 'runChanged' | 'plateCleared' | 'blockChanged' | 'actionRecorded'
+  >;
   /** The farm as the visit forecast reads it: presence, people, printers and time zones. */
   input: () => Promise<SchedulerInput>;
   /** The print blocks in force and how they call, as the visit forecast takes them. */
   visitOptions: () => Promise<EndForecastOptions>;
-  questions: Pick<ShiftEndQuestions, 'closed' | 'update'>;
+  questions: Pick<ShiftEndQuestions, 'closed' | 'update' | 'offShift'>;
   timers: Scheduler;
   /** A refresh that failed; the next change or tick tries again. */
   onError: (error: unknown) => void;
@@ -45,6 +50,29 @@ export class ShiftEndFeed {
     deps.hooks.runChanged.tapPromise(TAP, changed);
     deps.hooks.plateCleared.tapPromise(TAP, changed);
     deps.hooks.blockChanged.tapPromise(TAP, changed);
+    deps.hooks.actionRecorded.tapPromise(TAP, async (action) => {
+      if (this.#stopped) return;
+      try {
+        await this.#acted(action);
+      } catch (error) {
+        this.#deps.onError(error);
+      }
+    });
+  }
+
+  /**
+   * A plate cleared or a check confirmed by a person outside their presence asks them "Are you at
+   * the farm? Until when?" (shift-end spec 9, notifications design 6). A clear from the printer's
+   * screen names nobody, so nobody is asked.
+   */
+  async #acted(action: FarmAction): Promise<void> {
+    const { userId, locationId } = action;
+    if (userId === null || action.kind === 'spool_replaced') return;
+    const { input: read, visitOptions, questions } = this.#deps;
+    const [input, options] = await Promise.all([read(), visitOptions()]);
+    if (questions.closed(userId, locationId, input.now)) return;
+    const view = offShiftView(input, { userId, locationId }, options);
+    if (view !== null) await questions.offShift(view);
   }
 
   /**

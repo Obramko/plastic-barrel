@@ -246,7 +246,9 @@ stopped: this one has no button. Check the printer in the app or on the kiosk; s
 [Check a printer](checks.md).
 
 **Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know
-yet** and **Don't ask today**. See [Tell the farm when you are there](presence.md).
+yet** and **Don't ask today**. **Are you at the farm? Until when?**, after you cleared a plate while the
+farm did not expect you, has **Leaving now** in place of **Don't ask today**. See
+[Tell the farm when you are there](presence.md).
 
 After someone presses a button, the buttons go from every copy of the message and it says who did what,
 such as "✓ cleared by socks".

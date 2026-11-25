@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { exampleTime, workedExample } from '../scheduler/fixtures/worked-example.ts';
 import type { SchedulerInput, SchedulerPrinterState } from '../scheduler/model.ts';
 import type { Presence } from './model.ts';
-import { endChoices, openEnds, type ShiftEndGate, shiftEndViews, withEnd } from './shift-end.ts';
+import {
+  endChoices,
+  offShiftView,
+  openEnds,
+  type ShiftEndGate,
+  shiftEndViews,
+  withEnd,
+} from './shift-end.ts';
 
 const MIN = 60;
 const t = (hhmm: string, days = 0) => exampleTime(hhmm, days);
@@ -157,5 +164,67 @@ describe('shiftEndViews (spec 3, 6, without a scheduler)', () => {
   it('leaves out a person whose question of the day is closed', () => {
     const input = farm(t('15:00'), [ann, TOMORROW], { mittens: busy(t('18:30')) });
     expect(shiftEndViews(input, { closed: (userId) => userId === 'ann' })).toEqual([]);
+  });
+});
+
+describe('offShiftView (shift-end spec 9, notifications design 6)', () => {
+  /** Every printer prints until tomorrow morning, so no visit falls this evening. */
+  const quiet = (now: Date, presence: Presence[] = [], states = {}) => {
+    const input = farm(now, presence);
+    const all = Object.fromEntries(input.printers.map((p) => [p.id, busy(t('10:00', 1))]));
+    return farm(now, presence, { ...all, ...states });
+  };
+  const bob = { userId: 'bob', locationId: 'farm' };
+
+  it('Bob, with no schedule, clearing at 20:00 is offered the visit that clears Mittens at 20:45', () => {
+    const view = offShiftView(quiet(t('20:00'), [], { mittens: busy(t('20:45')) }), bob);
+    expect(view).toMatchObject({
+      kind: 'off_shift',
+      userId: 'bob',
+      locationId: 'farm',
+      earliestEnd: t('20:00'),
+      latestEnd: t('00:00', 1),
+      dependent: ['mittens'],
+    });
+    expect(view?.choices.map((c) => [hhmm(c.until), c.printerIds])).toEqual([
+      ['20:45', ['mittens']],
+    ]);
+  });
+
+  it('with no visit before midnight a clear at 19:40 offers 1 hour, 2 hours and 22:00', () => {
+    const view = offShiftView(quiet(t('19:40')), bob);
+    expect(view?.choices.map((c) => [hhmm(c.until), c.printerIds])).toEqual([
+      ['20:40', []],
+      ['21:40', []],
+      ['22:00', []],
+    ]);
+    expect(view?.dependent).toEqual([]);
+  });
+
+  it('a clear inside his own presence asks nothing here', () => {
+    const shift = stretch('bob', t('18:00'), t('22:00'));
+    expect(offShiftView(quiet(t('20:00'), [shift]), bob)).toBeNull();
+  });
+
+  it('a clear in the hour before his shift starts is the start of the shift, not a question', () => {
+    const shift = stretch('bob', t('20:30'), t('23:00'));
+    expect(offShiftView(quiet(t('20:00'), [shift]), bob)).toBeNull();
+  });
+
+  it('his next presence at 21:00 is the latest he is offered', () => {
+    const shift = stretch('bob', t('21:00'), t('23:00'));
+    const view = offShiftView(quiet(t('19:40'), [shift]), bob);
+    expect(view?.latestEnd).toEqual(t('21:00'));
+    expect(view?.choices.map((c) => hhmm(c.until))).toEqual(['20:40']);
+  });
+
+  it('a clear at 23:30 has nothing left to offer before midnight', () => {
+    expect(offShiftView(quiet(t('23:30')), bob)).toBeNull();
+  });
+
+  it('Ann on shift with a flexible end has the question of her shift instead', () => {
+    expect(
+      offShiftView(quiet(t('15:00'), [ANN]), { userId: 'ann', locationId: 'farm' }),
+    ).toBeNull();
   });
 });

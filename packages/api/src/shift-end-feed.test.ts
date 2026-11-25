@@ -2,6 +2,7 @@ import {
   createFarmHooks,
   FakeClock,
   FakeScheduler,
+  type FarmAction,
   type SchedulerInput,
   type SchedulerPrinterState,
 } from '@plastic-barrel/core';
@@ -40,7 +41,7 @@ function farmAt(now: Date): SchedulerInput {
       },
       { locationId: 'farm', userId: 'ann', from: t('09:00', 1), to: t('18:00', 1) },
     ],
-    people: { ann: { name: 'Ann' } },
+    people: { ann: { name: 'Ann' }, bob: { name: 'Bob' } },
     printers: input.printers.map((p) =>
       p.id === 'mittens' ? { ...p, state: busy(t('18:30')) } : p,
     ),
@@ -52,12 +53,15 @@ function setup() {
   const timers = new FakeScheduler(clock);
   const hooks = createFarmHooks();
   const repo = new MemoryQuestions();
+  const stays: Array<{ userId: string; until: Date }> = [];
   const questions = new ShiftEndQuestions({
     questions: repo,
     clock,
     timers,
     settings: { effective: async () => ({ shiftEndAskLeadMin: 180 }) as never },
-    stayUntil: async () => {},
+    stayUntil: async (userId, _locationId, until) => {
+      stays.push({ userId, until });
+    },
   });
   const reads = vi.fn(async () => farmAt(clock.now()));
   const feed = new ShiftEndFeed({
@@ -70,7 +74,23 @@ function setup() {
       throw error;
     },
   });
-  return { clock, timers, hooks, repo, questions, reads, feed };
+  return { clock, timers, hooks, repo, questions, reads, feed, stays };
+}
+
+/** A clear or a confirmed check on Mittens at `at`, by `userId` through `via`. */
+function action(at: Date, userId: string | null, overrides: Partial<FarmAction> = {}): FarmAction {
+  return {
+    id: `action-${at.getTime()}`,
+    kind: 'plate_cleared',
+    printerId: 'mittens',
+    printerName: 'Mittens',
+    locationId: 'farm',
+    runId: null,
+    userId,
+    via: userId === null ? 'printer' : 'bot',
+    at,
+    ...overrides,
+  };
 }
 
 describe('ShiftEndFeed', () => {
@@ -140,5 +160,94 @@ describe('ShiftEndFeed', () => {
     await hooks.runChanged.promise({ runId: 'run-1', printerId: 'mittens' });
     await timers.advance(10 * MIN);
     expect(reads).toHaveBeenCalledTimes(before);
+  });
+});
+
+describe('ShiftEndFeed: "Are you at the farm?" (notifications design 6, plan 3.6)', () => {
+  /** Bob has no schedule; the clock stands at `hhmm` when he acts. */
+  async function act(
+    ctx: ReturnType<typeof setup>,
+    at: Date,
+    userId: string | null = 'bob',
+    overrides: Partial<FarmAction> = {},
+  ) {
+    ctx.clock.set(at);
+    await ctx.hooks.actionRecorded.promise(action(at, userId, overrides));
+    await ctx.feed.idle();
+  }
+  const bobAsked = (ctx: ReturnType<typeof setup>) =>
+    ctx.questions
+      .asked()
+      .filter((q) => q.row.userId === 'bob')
+      .map((q) => [q.row.asks, q.view?.kind]);
+
+  it('Bob, with no schedule, clearing at 20:00 is asked once, and his clear at 20:05 asks nothing', async () => {
+    const ctx = setup();
+    await act(ctx, t('20:00'));
+    expect(bobAsked(ctx)).toEqual([[1, 'off_shift']]);
+    expect(ctx.questions.open('bob')[0]?.view?.choices.map((c) => c.until)).toEqual([
+      t('21:00'),
+      t('22:00'),
+    ]);
+    await act(ctx, t('20:05'));
+    expect(bobAsked(ctx)).toEqual([[1, 'off_shift']]);
+  });
+
+  it('Until 22:00 says he stays and closes the question for the day', async () => {
+    const ctx = setup();
+    await act(ctx, t('20:00'));
+    expect(
+      await ctx.questions.answer('bob', 'farm', { kind: 'time', until: t('22:00') }, 'bot'),
+    ).toBe(true);
+    expect(ctx.stays).toEqual([{ userId: 'bob', until: t('22:00') }]);
+    await act(ctx, t('22:30'));
+    expect(bobAsked(ctx)).toEqual([[1, 'off_shift']]);
+  });
+
+  it('Leaving now closes it for the day; silence lets a clear an hour later ask again', async () => {
+    const leaving = setup();
+    await act(leaving, t('19:00'));
+    await leaving.questions.answer('bob', 'farm', { kind: 'stop_today' }, 'bot');
+    await act(leaving, t('21:00'));
+    expect(bobAsked(leaving)).toEqual([[1, 'off_shift']]);
+    expect(leaving.stays).toEqual([]);
+
+    const silent = setup();
+    await act(silent, t('19:00'));
+    await act(silent, t('19:50'));
+    expect(bobAsked(silent)).toEqual([[1, 'off_shift']]);
+    await act(silent, t('20:10'));
+    expect(bobAsked(silent)).toEqual([[2, 'off_shift']]);
+  });
+
+  it('a confirmed check asks too, and a clear the next day asks again', async () => {
+    const ctx = setup();
+    await act(ctx, t('20:00'), 'bob', { kind: 'check_confirmed' });
+    await ctx.questions.answer('bob', 'farm', { kind: 'time', until: t('21:00') }, 'bot');
+    await act(ctx, t('20:00', 1));
+    expect(bobAsked(ctx)).toEqual([[1, 'off_shift']]);
+    expect(ctx.repo.rows.filter((row) => row.userId === 'bob').map((row) => row.day)).toHaveLength(
+      2,
+    );
+  });
+
+  it('a clear inside the shift, from the printer, or a spool replaced asks nobody', async () => {
+    const ctx = setup();
+    await act(ctx, t('13:00'), 'ann');
+    await act(ctx, t('20:00'), null);
+    await act(ctx, t('20:00'), 'bob', { kind: 'spool_replaced' });
+    expect(ctx.questions.asked()).toEqual([]);
+  });
+
+  it('the question shows in the app until its latest end, beside the feed of open ends', async () => {
+    const ctx = setup();
+    ctx.feed.start();
+    await act(ctx, t('20:00'));
+    await ctx.timers.advance(5 * MIN);
+    await ctx.feed.idle();
+    expect(ctx.questions.open('bob').map((q) => q.view?.kind)).toEqual(['off_shift']);
+    ctx.clock.set(t('00:01', 1));
+    expect(ctx.questions.open('bob')).toEqual([]);
+    await ctx.feed.stop();
   });
 });

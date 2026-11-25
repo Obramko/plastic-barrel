@@ -69,6 +69,11 @@ export class ShiftEndQuestions implements ShiftEndGate {
   readonly #deps: ShiftEndQuestionsDeps;
   readonly #rows = new Map<string, ShiftEndQuestion>();
   #views: readonly ShiftEndView[] = [];
+  /**
+   * "Are you at the farm?" for people who acted outside their presence (spec 9), by person and
+   * location; each lasts until its latest end.
+   */
+  readonly #offShift = new Map<string, ShiftEndView>();
   /** The time zone of each location, from the last update; UTC before one. */
   #zones: Record<string, string> = {};
   /** Updates run one after another, in the order they came. */
@@ -111,6 +116,61 @@ export class ShiftEndQuestions implements ShiftEndGate {
     this.#closed = true;
     this.#cancelTimer?.();
     this.#cancelTimer = null;
+  }
+
+  /**
+   * Asks "Are you at the farm? Until when?" of a person who cleared a plate or confirmed a check
+   * outside their presence (spec 9, notifications design 6), at once: unless the question of the
+   * day is closed, it was asked three times, or a chat asked or heard "Don't know yet" less than
+   * an hour ago. The question then shows in the app until its latest end.
+   */
+  offShift(view: ShiftEndView): Promise<void> {
+    return this.#enqueue(async () => {
+      const now = this.#deps.clock.now();
+      const key = {
+        userId: view.userId,
+        locationId: view.locationId,
+        day: this.#dayOf(view.locationId, now),
+      };
+      let row = this.#today(view.userId, view.locationId, now);
+      if (row === undefined) {
+        row = await this.#deps.questions.shown(key, now);
+        this.#rows.set(row.id, row);
+      }
+      if (closedBy(row)) return;
+      this.#offShift.set(`${view.userId}|${view.locationId}`, view);
+      if (row.asks >= MAX_ASKS || now.getTime() - this.#lastContact(row) < ASK_AGAIN_MS) return;
+      await this.#deps.questions.asked(row.id, now, null);
+      this.#rows.set(row.id, {
+        ...row,
+        askedAt: now,
+        asks: row.asks + 1,
+        waitsUntil: null,
+        outcome: null,
+      });
+    });
+  }
+
+  /**
+   * The open ends of the last update with the questions of people off their presence; a person
+   * with an open end of their own has that one. `running` leaves out those past their latest end,
+   * which a chat still needs to edit the message it sent.
+   */
+  #allViews(now: Date, running: boolean): ShiftEndView[] {
+    const views = [...this.#views];
+    for (const [key, view] of this.#offShift) {
+      // A question of another day is gone; one past its latest end only stops showing in the app.
+      if (this.#dayOf(view.locationId, view.earliestEnd) !== this.#dayOf(view.locationId, now)) {
+        this.#offShift.delete(key);
+        continue;
+      }
+      if (running && view.latestEnd <= now) continue;
+      const own = views.some(
+        (other) => other.userId === view.userId && other.locationId === view.locationId,
+      );
+      if (!own) views.push(view);
+    }
+    return views;
   }
 
   /** Takes in the open ends of the farm now, and the input they were worked out from. */
@@ -242,7 +302,7 @@ export class ShiftEndQuestions implements ShiftEndGate {
   /** The person's open questions now, with their choices, for the app (spec 8.1). */
   open(userId: string): ShiftEndEntry[] {
     const now = this.#deps.clock.now();
-    return this.#views.flatMap((view) => {
+    return this.#allViews(now, true).flatMap((view) => {
       if (view.userId !== userId || view.choices.length === 0) return [];
       const row = this.#today(userId, view.locationId, now);
       if (row === undefined || closedBy(row)) return [];
@@ -253,14 +313,14 @@ export class ShiftEndQuestions implements ShiftEndGate {
   /** Today's questions a chat asked, in any state, for the channels (spec 8.2, 8.3). */
   asked(): ShiftEndEntry[] {
     const now = this.#deps.clock.now();
+    const views = this.#allViews(now, false);
     return [...this.#rows.values()]
       .filter((row) => row.askedAt !== null && row.day === this.#dayOf(row.locationId, now))
       .map((row) => ({
         row,
         view:
-          this.#views.find(
-            (view) => view.userId === row.userId && view.locationId === row.locationId,
-          ) ?? null,
+          views.find((view) => view.userId === row.userId && view.locationId === row.locationId) ??
+          null,
       }));
   }
 }

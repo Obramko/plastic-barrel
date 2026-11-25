@@ -18,6 +18,7 @@ const hours = (n: number) => new Date(t.clock.now().getTime() + n * 3_600_000);
  */
 function runFor(userId: string, endIn = 5) {
   const view: ShiftEndView = {
+    kind: 'shift_end',
     userId,
     locationId: farmId,
     earliestEnd: hours(endIn),

@@ -59,14 +59,20 @@ export function viewOf(
   const zone = question.timeZone;
   const asked = question.askedAt ?? new Date(0).toISOString();
   const time = (at: string) => endTime(language, zone, at, asked);
-  const head = texts.question(question.severalLocations ? question.location.name : null);
+  // A person off their presence is asked whether they are at the farm (shift-end spec 9), and
+  // "Don't ask today" is their "Leaving now".
+  const offShift = question.kind === 'off_shift';
+  const place = question.severalLocations ? question.location.name : null;
+  const head = offShift ? texts.atFarm(place) : texts.question(place);
   const answeredSince =
     question.answeredAt !== null && question.answeredAt >= asked ? question.answer : null;
   if (answeredSince === 'time' && question.answeredUntil !== null) {
     return { text: `${head}\n${texts.noted(time(question.answeredUntil))}`, buttons: [] };
   }
   if (answeredSince === 'unknown') return { text: `${head}\n${texts.notedUnknown}`, buttons: [] };
-  if (answeredSince === 'stop_today') return { text: `${head}\n${texts.notedStop}`, buttons: [] };
+  if (answeredSince === 'stop_today') {
+    return { text: `${head}\n${offShift ? texts.notedLeaving : texts.notedStop}`, buttons: [] };
+  }
   const { outcome } = question;
   if (outcome !== null) {
     const lines = outcome.printers.map((printer) =>
@@ -99,7 +105,10 @@ export function viewOf(
       [{ text: texts.otherButton, data: shiftEndButtonData(location, 'o') }],
       [
         { text: texts.unknownButton, data: shiftEndButtonData(location, 'u') },
-        { text: texts.stopButton, data: shiftEndButtonData(location, 's') },
+        {
+          text: offShift ? texts.leavingButton : texts.stopButton,
+          data: shiftEndButtonData(location, 's'),
+        },
       ],
     ].filter((row) => row.length > 0),
   };

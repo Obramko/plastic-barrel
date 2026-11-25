@@ -49391,6 +49391,8 @@ export interface paths {
                             questions: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @description `shift_end`: until when a person on shift stays. `off_shift`: "Are you at the farm? Until when?" for a person who cleared a plate or confirmed a check outside their presence (shift-end spec 9); its choices leave out `E`, which is when they acted, and "Don’t ask today" reads as "Leaving now". */
+                                kind: "shift_end" | "off_shift";
                                 location: {
                                     /** Format: uuid */
                                     id: string;
@@ -49403,7 +49405,7 @@ export interface paths {
                                 /** @description When the location would be left if the person left at their own end (`E`); null once the end is no longer open. */
                                 earliestEnd: string | null;
                                 latestEnd: string | null;
-                                /** @description The times offered, in order; the first is `E` (shift-end spec 6). */
+                                /** @description The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6). */
                                 choices: {
                                     /** Format: date-time */
                                     until: string;
@@ -49567,6 +49569,8 @@ export interface paths {
                             question: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @description `shift_end`: until when a person on shift stays. `off_shift`: "Are you at the farm? Until when?" for a person who cleared a plate or confirmed a check outside their presence (shift-end spec 9); its choices leave out `E`, which is when they acted, and "Don’t ask today" reads as "Leaving now". */
+                                kind: "shift_end" | "off_shift";
                                 location: {
                                     /** Format: uuid */
                                     id: string;
@@ -49579,7 +49583,7 @@ export interface paths {
                                 /** @description When the location would be left if the person left at their own end (`E`); null once the end is no longer open. */
                                 earliestEnd: string | null;
                                 latestEnd: string | null;
-                                /** @description The times offered, in order; the first is `E` (shift-end spec 6). */
+                                /** @description The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6). */
                                 choices: {
                                     /** Format: date-time */
                                     until: string;

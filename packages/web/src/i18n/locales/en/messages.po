@@ -3417,6 +3417,10 @@ msgstr "Archived printer"
 msgid "Archived printers"
 msgstr "Archived printers"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Are you at the farm? Until when?"
+msgstr "Are you at the farm? Until when?"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "As in version {version}."

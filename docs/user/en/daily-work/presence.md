@@ -77,6 +77,20 @@ until…** does, so the visits and their calls follow it. **Don't know yet** ask
 today** stops the questions until tomorrow. Nothing waits for your answer: you can leave it unanswered.
 The bot asks the same question in your private chat.
 
+### Are you at the farm?
+
+When you clear a plate or confirm a check while the farm does not expect you, the bot asks at once in
+your private chat: **Are you at the farm? Until when?** The card in the app asks the same. Say Bob has
+no hours today and clears Mittens at 19:40: he is offered the end of each visit before midnight that
+would clear a printer, or, with no visit coming, 20:40, 21:40 and 22:00. A time changes his presence the
+way **Staying until…** does, so the next visit calls him. **Leaving now** in the chat, like **Don't ask
+today** in the app, stops the question until tomorrow. After **Don't know yet** or no answer, a later
+clear asks again, at most three times a day and an hour apart.
+
+The latest time offered is midnight, or the start of your next hours at the farm if that comes first.
+A clear in the hour before your own hours begin asks nothing: that is the start of your day. A clear
+from the printer's own screen names nobody, so nobody is asked.
+
 ## The Calendar
 
 Open **More**, then **Calendar**, to see who is at the farm and which visits are planned.

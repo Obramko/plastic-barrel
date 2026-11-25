@@ -19,6 +19,7 @@ const at = (hhmm: string) => `2026-11-06T${hhmm}:00.000Z`;
 function question(extra: object = {}) {
   return {
     id: '44444444-4444-4444-8444-444444444444',
+    kind: 'shift_end',
     location: { id: FARM, name: 'Cat house' },
     severalLocations: false,
     timeZone: 'UTC',
@@ -91,6 +92,40 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
       ['Ще не знаю', 'Не питати сьогодні'],
     ]);
     expect(view.buttons[0]?.[2]?.data).toBe(shiftEndButtonData(FARM, 't', new Date(at('19:20'))));
+  });
+
+  it('asks a person off their presence whether they are at the farm, with Leaving now', () => {
+    const offShift = (language: 'en' | 'uk', extra: object = {}) =>
+      viewOf(
+        question({
+          kind: 'off_shift',
+          earliestEnd: at('19:40'),
+          latestEnd: at('00:00'),
+          choices: ['20:40', '21:40', '22:00'].map((hhmm) => ({ until: at(hhmm), printers: [] })),
+          waitsUntil: null,
+          waiting: [],
+          askedAt: at('19:40'),
+          ...extra,
+        }) as never,
+        language,
+      );
+    expect(offShift('en').text).toBe('Are you at the farm? Until when?');
+    expect(labels(offShift('en').buttons)).toEqual([
+      ['20:40', '21:40', '22:00'],
+      ['Other time'],
+      ['Don’t know yet', 'Leaving now'],
+    ]);
+    expect(offShift('uk').text).toBe('Ви на фермі? До котрої?');
+    expect(labels(offShift('uk').buttons).at(-1)).toEqual(['Ще не знаю', 'Йду з ферми']);
+    expect(offShift('uk', { severalLocations: true }).text).toBe(
+      'Ви на фермі (Cat house)? До котрої?',
+    );
+    const left = { answer: 'stop_today', answeredAt: at('19:42') };
+    expect(offShift('en', left)).toEqual({
+      text: 'Are you at the farm? Until when?\nNoted: you are leaving.',
+      buttons: [],
+    });
+    expect(offShift('uk', left).text).toBe('Ви на фермі? До котрої?\nЗаписано: ви йдете.');
   });
 
   it('says it is noted once answered, and what was planned once nobody answered', () => {

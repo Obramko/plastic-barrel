@@ -3417,6 +3417,10 @@ msgstr "Принтер в архіві"
 msgid "Archived printers"
 msgstr "Принтери в архіві"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Are you at the farm? Until when?"
+msgstr "Ви на фермі? До котрої?"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "Як у версії {version}."

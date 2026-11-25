@@ -10,6 +10,7 @@ const at = (hhmm: string) => new Date(`2026-11-06T${hhmm}:00+01:00`);
 /** Ann at the farm, maybe until 23:00; the visit at 19:20 clears Mittens when `dependent`. */
 function view(dependent = ['mittens']): ShiftEndView {
   return {
+    kind: 'shift_end',
     userId: 'ann',
     locationId: 'farm',
     earliestEnd: at('18:00'),

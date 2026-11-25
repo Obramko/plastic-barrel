@@ -365,6 +365,10 @@ const SHIFT_END = {
   en: {
     question: (location: string | null) =>
       `Until when are you staying today${location === null ? '' : ` at ${location}`}?`,
+    atFarm: (location: string | null) =>
+      `Are you at ${location === null ? 'the farm' : location}? Until when?`,
+    leavingButton: 'Leaving now',
+    notedLeaving: 'Noted: you are leaving.',
     waiting: (printers: string[], until: string) =>
       `Waiting for your answer until ${until}: ${printers.join(', ')}.`,
     otherButton: 'Other time',
@@ -386,6 +390,10 @@ const SHIFT_END = {
   uk: {
     question: (location: string | null) =>
       `До котрої ви сьогодні залишаєтеся${location === null ? '' : ` (${location})`}?`,
+    atFarm: (location: string | null) =>
+      `Ви на фермі${location === null ? '' : ` (${location})`}? До котрої?`,
+    leavingButton: 'Йду з ферми',
+    notedLeaving: 'Записано: ви йдете.',
     waiting: (printers: string[], until: string) =>
       `На вашу відповідь до ${until} чекають: ${printers.join(', ')}.`,
     otherButton: 'Інший час',

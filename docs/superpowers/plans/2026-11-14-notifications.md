@@ -866,6 +866,24 @@ outside presence" is new; the record, the feed, the message, the answers and the
 without a schedule gets an open end with `E` now and the latest end at midnight or the next presence at
 the location, whichever is earlier.
 
+Built on 2026-11-25, after a check against the scheduler rethink: the question until when runs from its
+own feed and the visit forecast since rethink stage 2, and nothing this task needs went. As built:
+
+- `offShiftView` in `core/src/presence/shift-end.ts` works the question out; `ShiftEndFeed` asks it on
+  `actionRecorded` (a `plate_cleared` or `check_confirmed` with a person), and
+  `ShiftEndQuestions.offShift` asks at once within the limits of R12 as amended. No new route: the feed
+  `GET /api/channel-links/shift-end-questions` and `GET /api/presence/shift-end` carry it with
+  `kind: 'off_shift'`, so `presence-questions` of the interface above does not exist.
+- A clear in the hour before the person's own presence starts asks nothing: that is the start of a
+  scheduled shift (notifications design 6). Decided while building.
+- The fallback times are rounded up to 5 minutes and dropped after the latest end; with none left, as
+  late in the evening, nothing is asked.
+- "Leaving now" is the chat's label of "Don't ask today" for this question (`stop_today`): it closes the
+  question for the day and changes no presence. The app keeps "Don't ask today", since its quick change
+  "Leaving now" sits beside the card.
+- After silence or "Don't know yet" a later clear asks again, an hour apart and at most three times a
+  day; the question does not ask again by itself on a timer, as the person may have left.
+
 ### Task 3.7: The visit settings on screen
 
 **Files:**

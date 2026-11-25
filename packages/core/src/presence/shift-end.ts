@@ -1,3 +1,4 @@
+import { addDays, localDate, localToInstant } from '../local-time.ts';
 import type { SchedulerInput } from '../scheduler/model.ts';
 import { visitForecast } from '../visits/forecast.ts';
 import { windowsOf } from '../visits/visits.ts';
@@ -136,6 +137,12 @@ export interface ShiftEndGate {
 
 /** An open end with the times its question offers (shift-end spec 3, 6). */
 export interface ShiftEndView extends OpenEnd {
+  /**
+   * `shift_end`: until when a person on shift stays. `off_shift`: "Are you at the farm? Until
+   * when?" for a person who acted outside their presence (spec 9); `earliestEnd` is then when they
+   * acted, and the choices leave it out.
+   */
+  kind: 'shift_end' | 'off_shift';
   /** The printers of the visits the choices stand for: those the answer keeps someone for. */
   dependent: string[];
   /** The times the question offers; empty when there is nothing to offer (spec 6.5). */
@@ -158,9 +165,69 @@ export function shiftEndViews(
       const choices = endChoices(input, end, options);
       return {
         ...end,
+        kind: 'shift_end' as const,
         dependent: [...new Set(choices.flatMap((choice) => choice.printerIds))],
         choices,
       };
     },
   );
+}
+
+const HOUR_MS = 3_600_000;
+/** A clear this close before the person's own presence starts is the start of it (notifications 6). */
+const SHIFT_START_MS = HOUR_MS;
+
+const roundUpTo = (at: number, stepMs: number) => Math.ceil(at / stepMs) * stepMs;
+
+/**
+ * The question "Are you at the farm? Until when?" for a person who cleared a plate or confirmed a
+ * check outside their presence at a location (shift-end spec 9, notifications design 6). `E` is
+ * now and the latest end is midnight at the location or the start of their next presence there,
+ * whichever is earlier. The choices are the ends of the visits the forecast plays with them staying
+ * until then; with none, "1 hour", "2 hours" and the next whole hour plus two (notifications plan
+ * R12), rounded up to 5 minutes. Null when the person is on site there now, when their own
+ * presence starts within the hour, or when nothing is left to offer before the latest end.
+ */
+export function offShiftView(
+  input: SchedulerInput,
+  person: { userId: string; locationId: string },
+  options: EndForecastOptions = {},
+): ShiftEndView | null {
+  const { userId, locationId } = person;
+  const now = input.now;
+  const own = input.presence.filter((p) => p.userId === userId && p.locationId === locationId);
+  if (own.some((p) => p.from <= now && now < p.to)) return null;
+  const next = own
+    .filter((p) => p.from > now)
+    .reduce<Date | null>((min, p) => (min === null || p.from < min ? p.from : min), null);
+  if (next !== null && next.getTime() - now.getTime() <= SHIFT_START_MS) return null;
+  const zone = input.zones[locationId] ?? 'UTC';
+  const midnight = localToInstant(addDays(localDate(now, zone), 1), '00:00', zone);
+  const latestEnd = next !== null && next < midnight ? next : midnight;
+  const end: OpenEnd = { userId, locationId, earliestEnd: now, latestEnd };
+  const staying: SchedulerInput = {
+    ...input,
+    presence: [...input.presence, { userId, locationId, from: now, to: latestEnd }],
+  };
+  // The first choice is `E`, which is now: "Leaving now" stands for it.
+  let choices = endChoices(staying, end, options).slice(1);
+  if (choices.length === 0) {
+    const at = now.getTime();
+    const times = [
+      roundUpTo(at + HOUR_MS, ROUND_MS),
+      roundUpTo(at + 2 * HOUR_MS, ROUND_MS),
+      roundUpTo(at, HOUR_MS) + 2 * HOUR_MS,
+    ];
+    choices = [...new Set(times)]
+      .filter((until) => until <= latestEnd.getTime())
+      .sort((a, b) => a - b)
+      .map((until) => ({ until: new Date(until), printerIds: [] }));
+  }
+  if (choices.length === 0) return null;
+  return {
+    ...end,
+    kind: 'off_shift',
+    dependent: [...new Set(choices.flatMap((choice) => choice.printerIds))],
+    choices,
+  };
 }

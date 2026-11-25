@@ -35,7 +35,9 @@ export interface ShiftEndQuestionProps {
  * The question until when you stay today (shift-end spec 8.1): shown without a sound while your
  * shift has a flexible end the farm does not know yet, with the times worth staying until, another
  * time, "Don't know yet" and "Don't ask today". While printers wait for the answer it says which
- * and until when. An answer here closes the question in the chat too.
+ * and until when. An answer here closes the question in the chat too. After you cleared a plate
+ * outside your presence it asks "Are you at the farm? Until when?" instead (shift-end spec 9); the
+ * quick change "Leaving now" beside it already says you leave, so the card keeps "Don't ask today".
  */
 export function ShiftEndQuestion({ locationId, onOtherTime }: ShiftEndQuestionProps) {
   const { t } = useLingui();
@@ -81,12 +83,17 @@ export function ShiftEndQuestion({ locationId, onOtherTime }: ShiftEndQuestionPr
     }
   }
 
+  const offShift = question.kind === 'off_shift';
   const waiting = question.waiting.map((printer) => printer.name).join(', ');
   const waitsUntil = question.waitsUntil === null ? '' : clock(question.waitsUntil, zone);
   return (
     <div className="flex flex-col gap-2 border-rule border-y py-3">
       <p className="m-0 font-medium">
-        <Trans>Until when are you staying today?</Trans>
+        {offShift ? (
+          <Trans>Are you at the farm? Until when?</Trans>
+        ) : (
+          <Trans>Until when are you staying today?</Trans>
+        )}
       </p>
       {question.waitsUntil !== null && question.waiting.length > 0 && (
         <p className="m-0 inline-flex items-center gap-1.5 text-meta text-muted">

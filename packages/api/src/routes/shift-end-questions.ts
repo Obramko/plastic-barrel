@@ -15,6 +15,13 @@ const Printer = Type.Object({ id: Type.String(), name: Type.String() });
 
 const QuestionSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
+  kind: Type.Union([Type.Literal('shift_end'), Type.Literal('off_shift')], {
+    description:
+      '`shift_end`: until when a person on shift stays. `off_shift`: "Are you at the farm? Until ' +
+      'when?" for a person who cleared a plate or confirmed a check outside their presence ' +
+      '(shift-end spec 9); its choices leave out `E`, which is when they acted, and "Don’t ask ' +
+      'today" reads as "Leaving now".',
+  }),
   location: Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
   severalLocations: Type.Boolean({ description: 'The farm has more than one location.' }),
   timeZone: Type.String({ description: 'The location’s time zone, for showing the times.' }),
@@ -31,7 +38,10 @@ const QuestionSchema = Type.Object({
         description: 'The printers of the visit that ends then; empty for `E`.',
       }),
     }),
-    { description: 'The times offered, in order; the first is `E` (shift-end spec 6).' },
+    {
+      description:
+        'The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6).',
+    },
   ),
   waitsUntil: Type.Union([DateTime, Type.Null()], {
     description:
@@ -133,6 +143,7 @@ export function shiftEndQuestionRoutes(
     const { row, view } = entry;
     return {
       id: row.id,
+      kind: view?.kind ?? 'shift_end',
       location: { id: row.locationId, name: location?.name ?? '' },
       severalLocations: locations.length > 1,
       timeZone: location === undefined ? farmZone : zoneOf(location, farmZone),

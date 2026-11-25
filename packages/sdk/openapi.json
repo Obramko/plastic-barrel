@@ -343600,6 +343600,7 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "kind",
                           "location",
                           "severalLocations",
                           "timeZone",
@@ -343620,6 +343621,23 @@
                           "id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "shift_end"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "off_shift"
+                                ]
+                              }
+                            ],
+                            "description": "`shift_end`: until when a person on shift stays. `off_shift`: \"Are you at the farm? Until when?\" for a person who cleared a plate or confirmed a check outside their presence (shift-end spec 9); its choices leave out `E`, which is when they acted, and \"Don’t ask today\" reads as \"Leaving now\"."
                           },
                           "location": {
                             "type": "object",
@@ -343702,7 +343720,7 @@
                                 }
                               }
                             },
-                            "description": "The times offered, in order; the first is `E` (shift-end spec 6)."
+                            "description": "The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6)."
                           },
                           "waitsUntil": {
                             "anyOf": [
@@ -344625,6 +344643,7 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "kind",
                           "location",
                           "severalLocations",
                           "timeZone",
@@ -344645,6 +344664,23 @@
                           "id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "shift_end"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "off_shift"
+                                ]
+                              }
+                            ],
+                            "description": "`shift_end`: until when a person on shift stays. `off_shift`: \"Are you at the farm? Until when?\" for a person who cleared a plate or confirmed a check outside their presence (shift-end spec 9); its choices leave out `E`, which is when they acted, and \"Don’t ask today\" reads as \"Leaving now\"."
                           },
                           "location": {
                             "type": "object",
@@ -344727,7 +344763,7 @@
                                 }
                               }
                             },
-                            "description": "The times offered, in order; the first is `E` (shift-end spec 6)."
+                            "description": "The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6)."
                           },
                           "waitsUntil": {
                             "anyOf": [
