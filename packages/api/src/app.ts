@@ -129,7 +129,7 @@ import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
 import { holdAudience, notificationAudiences, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
-import { Repeats } from './repeat.ts';
+import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -390,6 +390,8 @@ export interface AppDeps {
   onPrinterControl?: (control: PrinterControl) => void;
   /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
   onClearing?: (clearing: PlateClearing) => void;
+  /** Called with the repeats once they exist, for tests that ask what a repeat would meet. */
+  onRepeats?: (repeats: Repeats) => void;
   /** Called with the service files once they run, for tests that bring a printer up to date directly. */
   onServiceFiles?: (serviceFiles: ServiceFiles) => void;
   /** Hands out the reconciler, for tests that reconcile a printer at a chosen moment. */
@@ -519,6 +521,8 @@ async function startVisitCalls(
     quiet: QuietHoursService;
     /** The nozzle temperature a visit's preparation heats a printer to, once it runs. */
     heating: (printerId: string) => number | null;
+    /** What a repeat of a printer's last print would meet, once the repeats exist. */
+    repeatOutlook: (printerId: string) => Promise<RepeatOutlook | null>;
   },
 ): Promise<void> {
   const onSite = shiftResolver({ presenceInputs: deps.presenceInputs, settings: deps.settings });
@@ -1178,6 +1182,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.
   let preparation: VisitPreparation | null = null;
+  // The repeats come further down too, with the starts; until then a visit says nothing of them.
+  let lateRepeats: Repeats | null = null;
   await startVisitCalls(app, {
     ...deps,
     settings,
@@ -1185,6 +1191,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     presenceInputs,
     quiet,
     heating: (printerId) => preparation?.heating(printerId) ?? null,
+    repeatOutlook: async (printerId) => (await lateRepeats?.outlook(printerId)) ?? null,
   });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
@@ -1294,6 +1301,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, writesAllowed, spoolman });
   deps.onOneOffStarts?.(oneOffStarts);
   lateOneOffStarts = oneOffStarts;
+  const runoutsOfStart: RepeatsDeps['startRunouts'] = (start) =>
+    startRunouts(
+      {
+        runouts: spoolRunouts,
+        input: async () => (await schedulerInputs.snapshot()).input,
+        visitOptions: async () => ({
+          blocks: blocks.inForce(),
+          blockedPrintsCall:
+            effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
+        }),
+        clock: deps.clock,
+      },
+      start,
+    );
   const repeats = new Repeats({
     ...deps,
     printStarts,
@@ -1301,7 +1322,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     writesAllowed,
     spoolman,
+    startRunouts: runoutsOfStart,
   });
+  lateRepeats = repeats;
+  deps.onRepeats?.(repeats);
   const clearing = new PlateClearing({ ...deps, repeats, onHookError });
   deps.onClearing?.(clearing);
   const serviceActions = new ServiceActions({
@@ -1341,20 +1365,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     writesAllowed,
     spoolman,
     forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
-    startRunouts: (start) =>
-      startRunouts(
-        {
-          runouts: spoolRunouts,
-          input: async () => (await schedulerInputs.snapshot()).input,
-          visitOptions: async () => ({
-            blocks: blocks.inForce(),
-            blockedPrintsCall:
-              effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
-          }),
-          clock: deps.clock,
-        },
-        start,
-      ),
+    startRunouts: runoutsOfStart,
   });
   const printerControl = new PrinterControl({
     ...deps,

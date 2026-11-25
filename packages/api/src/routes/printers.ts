@@ -629,7 +629,8 @@ export function printerRoutes(
           '(a start refusal, `needs_check`, `not_cleared`, `print_blocked`, ' +
           '`spool_unknown` when no spool is known on the printer, `several_tools` for a plate that ' +
           'needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, ' +
-          '`may_run_short`); a repeat never overrides a block or a warning, and with no free power ' +
+          '`may_run_short`, which stops a repeat only when the runout advice is to change the spool ' +
+          'first); a repeat never overrides a block or a warning, and with no free power ' +
           'it starts and waits for power like any start. A ' +
           'plate whose waiting run has no plate version is cleared all the same and its repeat ' +
           'answers `no_version`; an unexpected error answers `start_failed`. Either way the other ' +

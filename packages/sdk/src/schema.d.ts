@@ -28013,7 +28013,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -28635,7 +28635,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -29124,7 +29124,7 @@ export interface paths {
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         repeatStopsOnShortSpool?: "on" | "off" | null;
@@ -29558,7 +29558,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -30180,7 +30180,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -30812,7 +30812,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -31434,7 +31434,7 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 repeatStopsOnShortSpool: "on" | "off";
@@ -32502,7 +32502,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the printer.
@@ -33000,7 +33000,7 @@ export interface paths {
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         repeatStopsOnShortSpool?: "on" | "off" | null;
@@ -33667,7 +33667,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the printer.
@@ -34579,7 +34579,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies.
@@ -34997,7 +34997,7 @@ export interface paths {
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         repeatStopsOnShortSpool?: "on" | "off" | null;
@@ -35579,7 +35579,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies.
@@ -36453,7 +36453,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the profile.
@@ -36911,7 +36911,7 @@ export interface paths {
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         repeatStopsOnShortSpool?: "on" | "off" | null;
@@ -37535,7 +37535,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
                             repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the profile.
@@ -38784,6 +38784,28 @@ export interface paths {
                                 /** @description The filament in words that need no translation: the material and the farm’s name for the colour (`PETG, black`), or the material alone when the colour has no name; never a colour code. */
                                 filament: string;
                                 spools: number;
+                            }[];
+                            /** @description Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a person can act on before going (notifications design 5.6): `spool_unknown` (no spool known on the printer), `colour_refused` (the order refuses the colour), `no_version` (the print has no plate version) and `several_tools` (a person picks the spools). Passing reasons such as heating, a print block or power are left out. */
+                            repeatObstacles: {
+                                printer: {
+                                    id: string;
+                                    name: string;
+                                };
+                                reasons: ("spool_unknown" | "colour_refused" | "no_version" | "several_tools")[];
+                            }[];
+                            /** @description Printers whose plate waits and whose spool may run short in a repeat, with the runout advice (main design 4.5.14, notifications design 5.6): `change_now` says to change the spool before the repeat, or the print stops in the period from `from` to `to` and waits until `waitsUntil`; `leave_it` says the repeat uses the spool up and it runs out in that period. The spool’s filament is in `take` either way. */
+                            runoutAdvice: {
+                                printer: {
+                                    id: string;
+                                    name: string;
+                                };
+                                advice: "change_now" | "leave_it";
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description When the visit that would change the spool is done; null when no visit comes within the forecast. */
+                                waitsUntil: string | null;
                             }[];
                             doneAt: string | null;
                             /** @description The greeting of the first visit message of the person’s stretch of presence at the location (notifications design 5.8): the part of the day by local time when the stretch began, and what happened while nobody was there. Null otherwise, in a group chat, and in a stretch after a break. */
@@ -42540,7 +42562,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
         post: {
             parameters: {
                 query?: never;

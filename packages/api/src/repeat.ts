@@ -19,6 +19,7 @@ import type {
 import type { OneOffStarts } from './one-off-start.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
+import type { RunoutSpool, StartRunout } from './spool-runout.ts';
 import { severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
 
 /** Who asked for a repeat: the web opens the start dialog when it cannot start, the others are told. */
@@ -74,16 +75,51 @@ export interface RepeatsDeps {
   blocks: PrintBlocks;
   clock: Clock;
   writesAllowed: (printerId: string) => Promise<boolean>;
+  /** When each spool of a start runs out and whether to use it up or change it first (4.5.14). */
+  startRunouts: (start: {
+    view: PrinterView;
+    version: PlateVersion;
+    spools: ReadonlyMap<number, RunoutSpool>;
+    orderId: string | null;
+  }) => Promise<StartRunout[]>;
 }
+
+/**
+ * The reasons a repeat stops for that a person can act on before going to the farm (notifications
+ * plan R20): no spool known on the printer, a colour the order refuses, a run with no plate
+ * version, a plate for several tools. Passing reasons such as heating or a print block are not
+ * among them.
+ */
+export const REPEAT_OBSTACLES = [
+  'spool_unknown',
+  'colour_refused',
+  'no_version',
+  'several_tools',
+] as const;
+export type RepeatObstacle = (typeof REPEAT_OBSTACLES)[number];
+
+/** What a repeat of a printer's last print would meet now, without starting anything. */
+export interface RepeatOutlook {
+  obstacles: RepeatObstacle[];
+  /**
+   * The runouts of a spool that may run short, each with its advice; empty when every spool
+   * lasts. Such a spool stops a repeat only when the advice is to change it first.
+   */
+  runouts: StartRunout[];
+}
+
+const isObstacle = (reason: string): reason is RepeatObstacle =>
+  (REPEAT_OBSTACLES as readonly string[]).includes(reason);
 
 /**
  * Prints the plate that just printed again (M2c spec 6): an ordinary start of the run's version,
  * with the allocation a manual start would propose now. A repeat starts a real print, so it starts
  * only when nothing stands in the way, and never with an override: a refusal of the start, a
  * warning about the spool, a print block or a check the printer waits for each stop it, and the
- * reasons come back instead. The one exception is a spool that may run short, which does not stop a
- * repeat where `repeatStopsOnShortSpool` is off. A power source with no free unit now does not: the repeat waits for
- * power like any start.
+ * reasons come back instead. The one exception is a spool that may run short: it stops a repeat
+ * only when the runout advice is to change it first (notifications design 5.7), and never where
+ * `repeatStopsOnShortSpool` is off. A power source with no free unit now does not stop it: the
+ * repeat waits for power like any start.
  */
 export class Repeats {
   readonly #deps: RepeatsDeps;
@@ -122,11 +158,9 @@ export class Repeats {
     source: RepeatSource,
     refuseNoVersion: boolean,
   ): Promise<RepeatResult> {
-    const { farm, runs } = this.#deps;
-    const view = farm.view(printerId);
+    const view = this.#deps.farm.view(printerId);
     if (view === null) throw new RepeatError('printer_not_found', 404, 'No such printer');
-    const recent = await runs.list({ printerId, limit: 20 });
-    const last = recent.find((run) => run.reachedAt.printing !== undefined);
+    const last = await this.#lastPrint(printerId);
     const versionId = last?.versionId ?? null;
     if (versionId === null && last?.uploadId !== undefined) {
       return this.#repeatOneOff(printerId, last.uploadId, by, source, refuseNoVersion);
@@ -196,8 +230,43 @@ export class Repeats {
     return this.notStarted(printerId, null, reasons, by, source, uploadId);
   }
 
-  /** What would start now and what stands in the way, read in the order a person reads the dialog. */
-  async #plan(view: PrinterView, version: PlateVersion) {
+  /** The printer's newest run that reached printing: the print a repeat prints again. */
+  async #lastPrint(printerId: string) {
+    const recent = await this.#deps.runs.list({ printerId, limit: 20 });
+    return recent.find((run) => run.reachedAt.printing !== undefined);
+  }
+
+  /**
+   * What a repeat of the printer's last print would meet now, without starting anything: the
+   * obstacles a person can act on before going (R20) and the advice for a spool that may run short.
+   * Read while the plate still waits, so a plate not yet cleared is no obstacle. A one-off file
+   * says nothing; a printer that does not exist meets nothing.
+   */
+  async outlook(printerId: string): Promise<RepeatOutlook> {
+    const view = this.#deps.farm.view(printerId);
+    const none: RepeatOutlook = { obstacles: [], runouts: [] };
+    if (view === null) return none;
+    const last = await this.#lastPrint(printerId);
+    if (last === undefined) return none;
+    if (last.versionId === null) {
+      return last.uploadId === undefined ? { obstacles: ['no_version'], runouts: [] } : none;
+    }
+    const version = await this.#deps.plates.version(last.versionId);
+    if (version === null) return none;
+    const planned = await this.#plan(view, version, { runoutsAlways: true });
+    return { obstacles: planned.reasons.filter(isObstacle), runouts: planned.runouts };
+  }
+
+  /**
+   * What would start now and what stands in the way, read in the order a person reads the dialog.
+   * With `runoutsAlways` the advice for a spool that may run short is worked out even where the
+   * spool switch is off, for a person to read.
+   */
+  async #plan(
+    view: PrinterView,
+    version: PlateVersion,
+    options: { runoutsAlways?: boolean } = {},
+  ): Promise<{ reasons: string[]; runouts: StartRunout[] }> {
     const { colours, blocks, clock } = this.#deps;
     const printerId = view.id;
     const reasons: string[] = [...startHurdles(view)];
@@ -208,7 +277,7 @@ export class Repeats {
     // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
     // never repeats in one tap; and a spool the manager does not know cannot be checked.
     if (severalTools(version)) {
-      return { reasons: [...new Set([...reasons, 'several_tools'])] };
+      return { reasons: [...new Set([...reasons, 'several_tools'])], runouts: [] };
     }
     if (view.spool === null) reasons.push('spool_unknown');
     const spools = spoolsBySlot(view, version, []);
@@ -220,13 +289,20 @@ export class Repeats {
       spools,
       profiles: profiles.filter((profile) => profile !== null),
     });
+    for (const { kind } of warnings) if (kind !== 'may_run_short') reasons.push(kind);
     // A person who watches the spools may let a repeat go ahead on a spool that may run short.
     const stopsOnShort =
       this.#deps.farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
-    for (const { kind } of warnings) {
-      if (kind !== 'may_run_short' || stopsOnShort) reasons.push(kind);
+    const short = warnings.some(({ kind }) => kind === 'may_run_short');
+    let runouts: StartRunout[] = [];
+    if (short && (stopsOnShort || options.runoutsAlways === true)) {
+      runouts = await this.#deps.startRunouts({ view, version, spools, orderId: null });
     }
-    return { reasons: [...new Set(reasons)] };
+    // The spool is used up when the advice says so for every runout; a runout the farm cannot
+    // place keeps the old rule and stops the repeat (notifications design 5.7).
+    const usedUp = runouts.length > 0 && runouts.every(({ advice }) => advice === 'leave_it');
+    if (short && stopsOnShort && !usedUp) reasons.push('may_run_short');
+    return { reasons: [...new Set(reasons)], runouts };
   }
 
   /** The answer of a repeat that did not start; raises `repeat_not_started` unless the web asked. */

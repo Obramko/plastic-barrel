@@ -577,6 +577,51 @@ describe('repeating a plate', () => {
   });
 });
 
+describe('what a repeat would meet', () => {
+  it('a plate that waits on a printer with no known spool names it', async () => {
+    await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, { filament: null });
+    expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({
+      obstacles: ['spool_unknown'],
+      runouts: [],
+    });
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
+    await reset(whiskers);
+  });
+
+  it('a spool that lasts and a print block say nothing', async () => {
+    await printed(whiskers);
+    const block = await send('POST', '/api/print-blocks', admin, {
+      scope: { kind: 'printer', id: whiskers.id },
+      note: 'cat nap',
+      timing: { kind: 'once', until: null },
+    });
+    expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({ obstacles: [], runouts: [] });
+    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
+    await reset(whiskers);
+  });
+
+  it('a spool entered by hand that may run short is no obstacle and has no advice', async () => {
+    await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    // A runout is placed only on a Spoolman spool (repeat-advice.e2e.test.ts).
+    expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({ obstacles: [], runouts: [] });
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
+    await reset(whiskers);
+  });
+
+  it('a printer whose last print has no version says so', async () => {
+    await cubePrinted(whiskers);
+    expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({
+      obstacles: ['no_version'],
+      runouts: [],
+    });
+    await reset(whiskers);
+  });
+});
+
 describe('repeating a one-off file', () => {
   let tiger: Cat;
 

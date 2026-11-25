@@ -97,6 +97,19 @@ const TEXTS = {
     heating: (name: string, targetC: number) => `${name} (nozzle heating to ${targetC} °C)`,
     take: (filament: string, spools: number) =>
       `Take: ${filament}, ${spools} ${spools === 1 ? 'spool' : 'spools'}`,
+    noRepeat: (list: string) => `“Cleared, repeat” will not work: ${list}`,
+    obstacle: {
+      spool_unknown: 'no spool known',
+      colour_refused: 'the order refuses the colour',
+      no_version: 'no plate version',
+      several_tools: 'spools to pick by hand',
+    },
+    changeFirst: (name: string, stops: string, until: string | null) =>
+      until === null
+        ? `${name}: change the spool before the repeat, or it stops at ${stops} and waits for a person`
+        : `${name}: change the spool before the repeat, or it stops at ${stops} and waits until ${until}`,
+    usesUp: (name: string, from: string, to: string) =>
+      `${name}: the repeat uses the spool up; it runs out between ${from} and ${to}`,
     more: (count: number) => `and ${count} more`,
     going: 'I’m going',
     notGoing: 'Not going',
@@ -132,6 +145,19 @@ const TEXTS = {
     next: (at: string, list: string) => `Наступний обхід о ${at}: ${list}`,
     heating: (name: string, targetC: number) => `${name} (сопло гріється до ${targetC} °C)`,
     take: (filament: string, spools: number) => `Взяти: ${filament}, котушок: ${spools}`,
+    noRepeat: (list: string) => `«Знято, повторити» не спрацює: ${list}`,
+    obstacle: {
+      spool_unknown: 'котушка невідома',
+      colour_refused: 'замовлення не бере цей колір',
+      no_version: 'немає версії плити',
+      several_tools: 'котушки обирають вручну',
+    },
+    changeFirst: (name: string, stops: string, until: string | null) =>
+      until === null
+        ? `${name}: замініть котушку перед повтором, інакше друк зупиниться о ${stops} і чекатиме на людину`
+        : `${name}: замініть котушку перед повтором, інакше друк зупиниться о ${stops} і чекатиме до ${until}`,
+    usesUp: (name: string, from: string, to: string) =>
+      `${name}: повтор використає котушку до кінця; вона закінчиться між ${from} і ${to}`,
     more: (count: number) => `і ще ${count}`,
     going: 'Я йду',
     notGoing: 'Не йду',
@@ -250,6 +276,23 @@ export function visitMessageText(item: VisitMessageItem): string {
           item.next.printers.map((p) => p.name),
         ),
       ),
+    );
+  }
+  // Where "Cleared, repeat" will not work, and the advice for a spool that may run short (5.6).
+  const obstacles = item.repeatObstacles.map(
+    ({ printer, reasons }) =>
+      `${printer.name} (${reasons.map((reason) => texts.obstacle[reason]).join(', ')})`,
+  );
+  if (obstacles.length > 0) lines.push(texts.noRepeat(obstacles.join(', ')));
+  for (const line of item.runoutAdvice) {
+    lines.push(
+      line.advice === 'change_now'
+        ? texts.changeFirst(
+            line.printer.name,
+            time(line.from),
+            line.waitsUntil === null ? null : time(line.waitsUntil),
+          )
+        : texts.usesUp(line.printer.name, time(line.from), time(line.to)),
     );
   }
   for (const take of item.take) lines.push(texts.take(take.filament, take.spools));

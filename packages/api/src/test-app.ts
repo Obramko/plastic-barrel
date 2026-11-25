@@ -91,6 +91,7 @@ import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
 import type { Reconciler } from './reconciler.ts';
+import type { Repeats } from './repeat.ts';
 import type { ServiceFiles } from './service-files.ts';
 import type { ShiftEndQuestions } from './shift-end-questions.ts';
 import { createFarmStore } from './store.ts';
@@ -163,6 +164,8 @@ export interface TestApp {
   readonly oneOffStarts: OneOffStarts;
   /** The running plate clearing, to clear as a printer or a bot does, without a route. */
   readonly clearing: PlateClearing;
+  /** The repeats of the last print, to ask what a repeat would meet. */
+  readonly repeats: Repeats;
   /** The running service files, to bring a printer's files up to date as a reconnect does. */
   readonly serviceFiles: ServiceFiles;
   readonly reconciler: Reconciler;
@@ -299,6 +302,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let printStarts: PrinterStarts | null = null;
   let player: PlayerRuntime | null = null;
   let clearing: PlateClearing | null = null;
+  let repeats: Repeats | null = null;
   let oneOffStarts: OneOffStarts | null = null;
   let serviceFiles: ServiceFiles | null = null;
   let reconciler: Reconciler | null = null;
@@ -397,6 +401,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     },
     onClearing: (service) => {
       clearing = service;
+    },
+    onRepeats: (service) => {
+      repeats = service;
     },
     onOneOffStarts: (service) => {
       oneOffStarts = service;
@@ -508,6 +515,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get printerFileService(): PrinterFileService {
       if (running === null) throw new Error('The distributions have not started');
       return running.files;
+    },
+    get repeats(): Repeats {
+      if (repeats === null) throw new Error('The repeats have not started');
+      return repeats;
     },
     get clearing(): PlateClearing {
       if (clearing === null) throw new Error('The plate clearing has not started');

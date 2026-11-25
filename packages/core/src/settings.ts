@@ -486,8 +486,9 @@ export interface Settings {
   serviceFileRepeat: OnOff;
   /**
    * Whether a repeat stops when the spool may run short, that is when what is left on it is less
-   * than the plate needs (M2c spec 6.2). `off` lets a repeat go ahead on that warning, for a person
-   * who watches the spools; every other reason still stops a repeat.
+   * than the plate needs (M2c spec 6.2). `on` stops it only when the runout advice is to change the
+   * spool first (notifications design 5.7). `off` lets a repeat go ahead on that warning, for a
+   * person who watches the spools; every other reason still stops a repeat.
    */
   repeatStopsOnShortSpool: OnOff;
   /** Whether a printer gets the service file that tells the manager a spool was replaced (M2c). */

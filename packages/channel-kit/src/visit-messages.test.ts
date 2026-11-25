@@ -41,6 +41,8 @@ function item(overrides: Partial<VisitMessageItem> = {}): VisitMessageItem {
     onMyWay: null,
     buttons: ['going', 'decline'],
     take: [],
+    repeatObstacles: [],
+    runoutAdvice: [],
     doneAt: null,
     greeting: null,
     cleared: 0,
@@ -330,6 +332,79 @@ describe('VisitMessages (notifications design 5.1)', () => {
       ),
     ).toBe(
       'Time to go: Mittens, Tiger (2 printers)\nChange the spool: Tiger\nTake: PLA black, 1 spool',
+    );
+  });
+
+  it('says where Cleared, repeat will not work and what to do about a spool that may run short', () => {
+    const repeat = (language: 'en' | 'uk') =>
+      visitMessageText(
+        item({
+          language,
+          printers: ['Mittens', 'Socks', 'Tiger', 'Luna'].map((name) => ({
+            id: name,
+            name,
+            action: 'clear' as const,
+            runId: null,
+            nozzleC: null,
+          })),
+          repeatObstacles: [
+            { printer: { id: 'Tiger', name: 'Tiger' }, reasons: ['spool_unknown'] },
+            {
+              printer: { id: 'Socks', name: 'Socks' },
+              reasons: ['colour_refused', 'no_version'],
+            },
+          ],
+          runoutAdvice: [
+            {
+              printer: { id: 'Luna', name: 'Luna' },
+              advice: 'change_now',
+              from: '2026-11-17T20:50:00.000Z',
+              to: '2026-11-17T21:20:00.000Z',
+              waitsUntil: '2026-11-18T08:00:00.000Z',
+            },
+            {
+              printer: { id: 'Mittens', name: 'Mittens' },
+              advice: 'leave_it',
+              from: '2026-11-17T15:10:00.000Z',
+              to: '2026-11-17T15:40:00.000Z',
+              waitsUntil: '2026-11-17T15:45:00.000Z',
+            },
+          ],
+          take: [{ filament: 'PLA black', spools: 2 }],
+        }),
+      );
+    expect(repeat('en')).toBe(
+      'Time to go: Mittens, Socks, Tiger, Luna (4 printers)\n' +
+        '“Cleared, repeat” will not work: Tiger (no spool known), Socks (the order refuses the colour, no plate version)\n' +
+        'Luna: change the spool before the repeat, or it stops at 20:50 and waits until 08:00\n' +
+        'Mittens: the repeat uses the spool up; it runs out between 15:10 and 15:40\n' +
+        'Take: PLA black, 2 spools',
+    );
+    expect(repeat('uk')).toBe(
+      'Пора йти: Mittens, Socks, Tiger, Luna (4 принтери)\n' +
+        '«Знято, повторити» не спрацює: Tiger (котушка невідома), Socks (замовлення не бере цей колір, немає версії плити)\n' +
+        'Luna: замініть котушку перед повтором, інакше друк зупиниться о 20:50 і чекатиме до 08:00\n' +
+        'Mittens: повтор використає котушку до кінця; вона закінчиться між 15:10 і 15:40\n' +
+        'Взяти: PLA black, котушок: 2',
+    );
+  });
+
+  it('says a spool that runs out with no visit to change it waits for a person', () => {
+    const text = visitMessageText(
+      item({
+        runoutAdvice: [
+          {
+            printer: { id: 'Luna', name: 'Luna' },
+            advice: 'change_now',
+            from: '2026-11-17T20:50:00.000Z',
+            to: '2026-11-17T21:20:00.000Z',
+            waitsUntil: null,
+          },
+        ],
+      }),
+    );
+    expect(text).toContain(
+      'Luna: change the spool before the repeat, or it stops at 20:50 and waits for a person',
     );
   });
 

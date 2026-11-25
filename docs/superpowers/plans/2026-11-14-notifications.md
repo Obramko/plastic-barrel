@@ -661,6 +661,20 @@ off shift). Choices made while building:
   shift, not only the wave being called.
 - "Not going" is recorded as a press (`decline`); a decline from the app does not exist yet.
 
+Built on 2026-11-25, after a check against the scheduler rethink (its spec of 2026-11-23): the rest of
+Task 3.3 and Task 3.4 in one pull request. The rethink left `Repeats`, `startRunouts` and the runout
+advice as they were, so neither task changed. Choices made while building:
+
+- `Repeats.outlook(printerId)` answers both halves of what a repeat would meet: the obstacles of R20 and
+  the runouts of a spool that may run short with their advice. The feed groups the obstacles by printer
+  (`repeatObstacles: [{ printer, reasons }]`) and gives one runout line per printer (`runoutAdvice`): its
+  earliest runout, to be changed first when any of its runouts says so.
+- A runout is placed only on a Spoolman spool. A spool entered by hand that may run short has no advice,
+  shows no runout line, and still stops a repeat, as before.
+- The rule of Task 3.4 holds for every repeat, the app's included, not only for channels and service
+  files: one rule for "Cleared, repeat" wherever it is pressed.
+- A one-off file says nothing in the message; its repeat keeps the rules of plain printing 5.4.
+
 ### Task 3.1: The call and the turn as rules
 
 **Files:**

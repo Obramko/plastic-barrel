@@ -143,6 +143,22 @@ When the farm heats a paused nozzle for the person on the way, the printer says 
 Tiger (nozzle heating to 220 °C)". A printer the farm does not heat gets no words about its nozzle. See
 [The farm gets ready for you](your-day.md#the-farm-gets-ready-for-you).
 
+The message also says where **Cleared, repeat** will not work, for reasons you can fix before you go:
+no spool known on the printer, an order that refuses the colour, a print with no plate version, or a
+plate whose spools are picked by hand. A spool that may run short gets a line of its own, and its
+filament is in the Take line:
+
+```
+“Cleared, repeat” will not work: Tiger (no spool known)
+Luna: change the spool before the repeat, or it stops at 20:50 and waits until 08:00
+Mittens: the repeat uses the spool up; it runs out between 15:10 and 15:40
+Take: PLA, black, 2 spools
+```
+
+The first kind of line comes when nobody would change the spool soon after it runs out: the repeat
+does not start unless you change it. The second comes when someone would: the repeat starts and pauses
+at the runout. See [Clear a plate](clear-plates.md#rejects-and-a-repeat).
+
 When no printer of the visit waits any more, the message says what the visit did, such as "Visit done
 at 11:06: 2 printers cleared, 1 spool replaced". It counts only what the farm recorded: plates
 cleared, spools replaced and checks confirmed. A print that went on after a runout with nobody pressing

@@ -359,7 +359,7 @@ function RepeatSpoolField({ level, values, inherited, onChange }: ServiceFilesSe
   const inheritedLabel = useInheritedLabel();
   const helpId = useId();
   const title = t`Stop a repeat when the spool may run short`;
-  const help = t`For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat.`;
+  const help = t`For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat.`;
 
   if (level === 'farm') {
     return (

@@ -743,7 +743,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('repeatStopsOnShortSpool'),
     description:
-      'Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.',
+      'Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileSpoolReplaced: {
     type: 'string',

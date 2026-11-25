@@ -208151,7 +208151,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -209826,7 +209826,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -211223,7 +211223,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -212449,7 +212449,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -214124,7 +214124,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -216150,7 +216150,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -217825,7 +217825,7 @@
                         },
                         "repeatStopsOnShortSpool": {
                           "type": "string",
-                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -223910,7 +223910,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -226510,7 +226510,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -230779,7 +230779,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -235587,7 +235587,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -237411,7 +237411,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -239988,7 +239988,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -244855,7 +244855,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -247067,7 +247067,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -250479,7 +250479,7 @@
                           ]
                         }
                       },
-                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `on` it stops only when the runout advice is to change the spool first; when someone comes to change it soon after it runs out, the repeat uses it up. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -259164,6 +259164,8 @@
                       "onMyWay",
                       "buttons",
                       "take",
+                      "repeatObstacles",
+                      "runoutAdvice",
                       "doneAt",
                       "greeting",
                       "cleared",
@@ -259577,6 +259579,113 @@
                           }
                         },
                         "description": "What to bring: the filament of each printer waiting for a spool, with a count."
+                      },
+                      "repeatObstacles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "printer",
+                            "reasons"
+                          ],
+                          "properties": {
+                            "printer": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "spool_unknown",
+                                  "colour_refused",
+                                  "no_version",
+                                  "several_tools"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "description": "Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a person can act on before going (notifications design 5.6): `spool_unknown` (no spool known on the printer), `colour_refused` (the order refuses the colour), `no_version` (the print has no plate version) and `several_tools` (a person picks the spools). Passing reasons such as heating, a print block or power are left out."
+                      },
+                      "runoutAdvice": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "printer",
+                            "advice",
+                            "from",
+                            "to",
+                            "waitsUntil"
+                          ],
+                          "properties": {
+                            "printer": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "advice": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "change_now"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "leave_it"
+                                  ]
+                                }
+                              ]
+                            },
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "waitsUntil": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When the visit that would change the spool is done; null when no visit comes within the forecast."
+                            }
+                          }
+                        },
+                        "description": "Printers whose plate waits and whose spool may run short in a repeat, with the runout advice (main design 4.5.14, notifications design 5.6): `change_now` says to change the spool before the repeat, or the print stops in the period from `from` to `to` and waits until `waitsUntil`; `leave_it` says the repeat uses the spool up and it runs out in that period. The spool’s filament is in `take` either way."
                       },
                       "doneAt": {
                         "anyOf": [
@@ -286499,7 +286608,7 @@
         "tags": [
           "printers"
         ],
-        "description": "Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing.",
+        "description": "Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing.",
         "requestBody": {
           "required": true,
           "content": {

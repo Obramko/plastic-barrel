@@ -40,6 +40,14 @@ The arrow beside **Cleared** opens more ways to clear.
 - **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
   outside the queues.
 
+A repeat starts only when nothing stands in the way. When something does, such as no known spool on
+the printer, a colour the order refuses or a print block, the plate is cleared and the print does not
+start. A spool that may run short stops a repeat only when nobody comes to change it soon after it runs
+out. Say Tiger's spool holds 40 g for a plate of 55 g: while someone is on shift and the next visit
+comes soon after the runout, Tiger repeats and pauses at the runout until the spool is changed. With
+nobody coming until morning, the repeat does not start. **Stop a repeat when the spool may run short**
+under **Farm settings → Files** turns this check off.
+
 Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
 with the permission enters the numbers later. The menu shows only for a print the manager started and
 that ended well. A print started on the printer itself has a plain **Cleared**.

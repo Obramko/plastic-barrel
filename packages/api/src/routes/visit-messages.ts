@@ -45,6 +45,7 @@ import {
 } from '../greetings.ts';
 import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
+import { REPEAT_OBSTACLES, type RepeatObstacle, type RepeatOutlook } from '../repeat.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCall, VisitCalls } from '../visit-calls.ts';
@@ -159,6 +160,43 @@ const VisitMessageSchema = Type.Object({
       description: 'What to bring: the filament of each printer waiting for a spool, with a count.',
     },
   ),
+  repeatObstacles: Type.Array(
+    Type.Object({
+      printer: Type.Object({ id: Type.String(), name: Type.String() }),
+      reasons: Type.Array(
+        Type.Unsafe<RepeatObstacle>({ type: 'string', enum: [...REPEAT_OBSTACLES] }),
+      ),
+    }),
+    {
+      description:
+        'Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a ' +
+        'person can act on before going (notifications design 5.6): `spool_unknown` (no spool ' +
+        'known on the printer), `colour_refused` (the order refuses the colour), `no_version` ' +
+        '(the print has no plate version) and `several_tools` (a person picks the spools). ' +
+        'Passing reasons such as heating, a print block or power are left out.',
+    },
+  ),
+  runoutAdvice: Type.Array(
+    Type.Object({
+      printer: Type.Object({ id: Type.String(), name: Type.String() }),
+      advice: Type.Union([Type.Literal('change_now'), Type.Literal('leave_it')]),
+      from: DateTime,
+      to: DateTime,
+      waitsUntil: Type.Union([DateTime, Type.Null()], {
+        description:
+          'When the visit that would change the spool is done; null when no visit comes within ' +
+          'the forecast.',
+      }),
+    }),
+    {
+      description:
+        'Printers whose plate waits and whose spool may run short in a repeat, with the runout ' +
+        'advice (main design 4.5.14, notifications design 5.6): `change_now` says to change the ' +
+        'spool before the repeat, or the print stops in the period from `from` to `to` and waits ' +
+        'until `waitsUntil`; `leave_it` says the repeat uses the spool up and it runs out in that ' +
+        'period. The spool’s filament is in `take` either way.',
+    },
+  ),
   doneAt: Type.Union([DateTime, Type.Null()]),
   greeting: Type.Union(
     [
@@ -234,6 +272,8 @@ export interface VisitMessagesDeps {
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
   /** The temperature the farm heats a printer's nozzle to for a visit; null when it heats none. */
   heating?: (printerId: string) => number | null;
+  /** What a repeat of the printer's last print would meet now; null while repeats cannot tell. */
+  repeatOutlook?: (printerId: string) => Promise<RepeatOutlook | null>;
 }
 
 /** A location's plan with the values in force there (plan R9), as the call and the feed use it. */
@@ -271,6 +311,7 @@ interface LocationContent {
   next: { at: Date; printers: Array<{ id: string; name: string }> } | null;
   postponable: boolean;
   take: Array<{ filament: string; spools: number }>;
+  repeat: RepeatLines;
 }
 
 async function contentOf(
@@ -312,8 +353,21 @@ async function contentOf(
       postponable = mayPostpone(oldest, now, settings.visitIntervalMin * 60);
     }
   }
+  const repeatOutlook = deps.repeatOutlook;
+  const outlooks = new Map<string, RepeatOutlook | null>(
+    repeatOutlook === undefined
+      ? []
+      : await Promise.all(
+          printers
+            .filter((printer) => printer.action === 'clear')
+            .map(async (printer) => [printer.id, await repeatOutlook(printer.id)] as const),
+        ),
+  );
+  const repeat = repeatLinesOf(printers, outlooks);
+  // A spool that may run short is brought either way (5.6), beside the spools to change.
+  const short = new Set(repeat.runoutAdvice.map((line) => line.printer.id));
   const spools = printers.flatMap((printer) => {
-    if (printer.action !== 'spool_change') return [];
+    if (printer.action !== 'spool_change' && !short.has(printer.id)) return [];
     const spool = views.find((view) => view.id === printer.id)?.spool ?? null;
     return spool === null ? [] : [spool];
   });
@@ -326,7 +380,50 @@ async function contentOf(
     next,
     postponable,
     take,
+    repeat,
   };
+}
+
+/** What a visit message says about "Cleared, repeat" (notifications design 5.6, plan R20). */
+export interface RepeatLines {
+  repeatObstacles: Array<{ printer: { id: string; name: string }; reasons: RepeatObstacle[] }>;
+  runoutAdvice: Array<{
+    printer: { id: string; name: string };
+    advice: 'change_now' | 'leave_it';
+    from: Date;
+    to: Date;
+    waitsUntil: Date | null;
+  }>;
+}
+
+/**
+ * The repeat lines of a visit's printers, from what a repeat of each would meet. Only a printer
+ * whose plate waits to be cleared can repeat. A printer stops at its earliest runout, and it is to
+ * change the spool first when any of its runouts says so.
+ */
+export function repeatLinesOf(
+  printers: ReadonlyArray<{ id: string; name: string; action: ReadyAction }>,
+  outlooks: ReadonlyMap<string, RepeatOutlook | null>,
+): RepeatLines {
+  const lines: RepeatLines = { repeatObstacles: [], runoutAdvice: [] };
+  for (const { id, name, action } of printers) {
+    const outlook = outlooks.get(id) ?? null;
+    if (action !== 'clear' || outlook === null) continue;
+    if (outlook.obstacles.length > 0) {
+      lines.repeatObstacles.push({ printer: { id, name }, reasons: outlook.obstacles });
+    }
+    const advised = outlook.runouts.filter((runout) => runout.advice !== 'none');
+    const first = advised.toSorted((a, b) => a.from.getTime() - b.from.getTime())[0];
+    if (first === undefined) continue;
+    lines.runoutAdvice.push({
+      printer: { id, name },
+      advice: advised.some((runout) => runout.advice === 'change_now') ? 'change_now' : 'leave_it',
+      from: first.from,
+      to: first.to,
+      waitsUntil: first.swapAt,
+    });
+  }
+  return lines;
 }
 
 /** What to bring for the spools that run out: each filament in words, with how many spools. */
@@ -412,6 +509,7 @@ export async function visitMessages(
         onMyWay: onMyWayOut(way),
         you,
         take: content.take,
+        ...content.repeat,
         printers: [] as VisitMessageOut['printers'],
         next: null as VisitMessageOut['next'],
         doneAt: null as Date | null,
