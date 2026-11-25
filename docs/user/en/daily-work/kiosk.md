@@ -17,7 +17,8 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
 
 - **Overview** shows the **Next visit**, the counts **On the farm now** (printing, heating, needing
   you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the
-  **Farm** page. While a printer's start has begun but its bed does not heat yet, the counts add
+  **Farm** page, **Confirm start** included. While the scheduler runs, a line says **Scheduler: Simple
+  player**. While a printer's start has begun but its bed does not heat yet, the counts add
   **Waiting to start**.
 - **Printers** shows the places and their printers. Tap a printer to open its page.
 - **Notifications** lists the farm's notifications.
@@ -38,6 +39,7 @@ Anyone at the kiosk can:
 - confirm a check: **Checked, ready to run**, **Mark as checked**, **Mark all 2 as checked**;
 - clear a plate: **Cleared** and **All 2 cleared**, and **Some rejected** when someone counts the
   rejects later in the app;
+- confirm a start the scheduler waits on: **Confirm start**;
 - answer **No** to "Spool replaced?";
 - switch the printer's **Mode**;
 - **Turn the heaters off** on a printer with no print;

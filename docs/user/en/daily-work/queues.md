@@ -1,0 +1,157 @@
+---
+title: Lay out the queues
+description: Queues on a location and on a printer, rows with plate variants, targets in parts and colour rules, conditions, and putting an order or a plate into a queue.
+---
+
+# Lay out the queues
+
+A queue is the list of what the farm should print. At the end of this page you can put work into a
+queue, set what each queue is for, and see how far each row has got. The printers take their plates from
+the queues: a person picks one on the printer's **Print** tab, or the scheduler starts it (see
+[Let the farm start prints](scheduler.md)).
+
+## Where the queues are
+
+Open **Queues** under **Production**. A farm with several locations has a tab for each location.
+
+![The Queues page: Manual, empty; Day with the rows Handle and Feather clip A, Feather clip B; Night with Laser mouse](../../screenshots/en/queues-list.png)
+
+A new location comes with four queues, in this order:
+
+| Queue | What it is for | Conditions |
+|---|---|---|
+| **Manual** | a plate a person wants printed next | none; it always comes first |
+| **Day** | plates someone clears the same day | **Ends while someone is here** |
+| **Night** | long plates for the night and the days off | **Ends without people**, **spool lasts until people come** |
+| **The rest** | whatever is left | none |
+
+A printer looks at the queues from the top down and takes from the first queue that has a plate for it.
+So the order matters. With Day before Night, Luna takes a two-hour plate of wand handles at 10:00, and a
+night plate of laser mice only late in the afternoon, when no day plate would end before people leave.
+With Night first, Luna would take the laser mice at 10:00, finish them in the early afternoon and wait
+for the next visit with nothing to do.
+
+Under each queue's name are its conditions and a rough end, such as "Ends ≈ Tue, Oct 27, in 1 day · 1 day
+4 hr of printing". The end counts what the queues above it hold too.
+
+## A printer's own queues
+
+A printer's page has a **Queues** tab. It lists every queue the printer looks at, in its order:
+
+1. the printer's own **Manual** queue;
+2. the location's **Manual** queue;
+3. the printer's other queues, if you added any;
+4. the location's other queues.
+
+Each line says **Looks here first**, **Looks here second** and so on. The location's queues take one
+line each and link to the **Queues** page. A new printer has only its own **Manual** queue. Add more with
+**New queue** when one printer prints something the others do not, for example a big scratching post
+base that fits only Ginger's bed.
+
+Switch on **Only its own queues** to keep the printer away from the location's queues. The location's
+lines then say **Skipped: only its own queues**.
+
+## Conditions
+
+A condition says which plates of a queue may start now. It looks at when the print would end, not at who
+is here now: someone is almost always at a printer when it starts, because they have just cleared it.
+
+| Condition | A plate passes when |
+|---|---|
+| **While someone is here** | it ends before today's presence ends, so someone clears it today |
+| **Without people** | it ends after today's presence, at night or on a day off |
+| **Spool lasts until people come** | no spool runs out while nobody is there; a spool of unknown weight passes |
+
+A lunch break does not end the day: a print that ends over lunch still ends while someone is here. The
+presence comes from people's weeks and the question about when they leave (see
+[Tell the farm when you are there](presence.md)).
+
+To change a queue's conditions, open the menu beside it and choose **Name, colour and conditions**.
+**When the print ends** offers **Any time**, **While someone is here** and **Without people**;
+**Spool lasts until people come** is a tick of its own. The same dialog renames the queue and gives it a
+colour for the time bars. The **Manual** queue has no conditions and cannot be renamed, moved or
+deleted.
+
+Changing the queues themselves (adding, naming, moving, deleting) needs `queues.manage`, which only
+admins have. On a printer's own queues, anyone who may start prints on it can do the same.
+
+## Rows
+
+A row is one thing to print. It holds:
+
+- one or more **variants**, each a plate that makes the same parts, such as "Wand handles x4" and a
+  "Wand handles x10" sliced for a bigger bed. The order of the variants breaks a tie between them;
+- a target in parts: how many handles, not how many plates;
+- a colour rule, by default **any colour of the plate's material**;
+- a group number, its priority in the queue.
+
+Rows that share a number form a group with equal priority. A printer takes whichever row of the group
+fits it better. A lower group gets its turn only when no row of the higher one has a plate for the
+printer.
+
+The row shows its progress: how many parts are left of the target, how many are made and how many are
+printing now. The counts come from the prints. A failed or cancelled print returns its parts to the row,
+and so does a reject you count when you clear the plate. When the target is met and nothing prints, the
+row moves to the **Done** list at the end of the queue.
+
+### Add a row
+
+You need `queues.rows`; operators and admins have it.
+
+1. Press **Add print** on the queue.
+2. **Print in the queue** opens. Choose a plate. Press **Add a variant** for another plate that makes the
+   same parts.
+3. Under **How many to make**, type the number of parts. Below the field the dialog shows how that splits
+   into plates, such as "Cat Tower 0.4: 10 × Wand handles x4 = 40".
+4. The colour line shows the rule; **Change** opens the colour rule editor.
+5. Under **Priority**, pick a group, or a new group: **New group, first**, **New group between 1 and 2**
+   or **New group, last**.
+6. Press **Add print**.
+
+The menu beside a row has **Change**, **Move up**, **Move down** and **Remove from the queue**. Removing a row takes
+nothing away from what it made.
+
+## Put an order into a queue
+
+An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates
+that make them. Tick the plates to use: plates that make the same parts become variants of one row. Pick
+the location or printer and the queue, by default the location's **Day**, and one priority for all the
+order's rows. Each row copies the order's colour rule; a later change of the order does not change rows
+already in a queue.
+
+**Rough forecast** shows how many plates that is, how many hours of printing, and when the rows would
+start and end behind what the queue already holds, next to the order's deadline.
+
+The order's **Parts** table then shows, for each part, what is **Needed**, **Made**, **Printing** and
+**Left**, and the **Queue** its row stands in. If the count is off, for example after parts got lost on a
+shelf, press **Correct the parts made**.
+
+## Print, Next, Into a queue
+
+The **Print** tab of a printer lists the plates the printer can print. Each plate row has its actions on
+the right:
+
+- a free printer shows **Print** and **Into a queue**;
+- a printer that prints or waits to be cleared shows **Next** and **Into a queue**.
+
+**Next** puts the plate into the printer's own **Manual** queue, so the printer prints it as soon as it
+is free. **Into a queue** offers the location's **Manual** queue (the first free printer there takes it),
+the printer's own queues and the location's queues. Each asks first, with the count in plates and the
+parts and time under it. **Print** opens the usual start window.
+
+## The next row in the start window
+
+The **Print** tab opens with **Next from the queues**: the plate the scheduler would take for this
+printer now, its row and what is left, its queue, and one sentence on why. Queues passed over are named
+under it with their reason. **Print** starts it; **Another row** picks another one.
+
+![Ginger's Print tab with Next from the queues: the plate, its row, its queue and why](../../screenshots/en/print-tab-next.png)
+
+This works while the scheduler is off too: it suggests and starts nothing.
+
+A plate you pick from the list that is a variant of an active row counts for that row. The start window
+then has **Count it for the row «Handle»** ticked. Untick it to print the plate for no row.
+
+## Next
+
+[Let the farm start prints](scheduler.md).

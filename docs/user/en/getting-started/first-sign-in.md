@@ -70,15 +70,16 @@ started a print.
    change the password on the **Password** tab of **Your account**.
 3. Tick one or more **Roles**, then press **Add user**.
 
-![The Add user dialog with the username, the password and the four built-in roles](../../screenshots/en/access-add-user.png)
+![The Add user dialog with the username, the password and the five built-in roles](../../screenshots/en/access-add-user.png)
 
-The manager comes with four roles:
+The manager comes with five roles:
 
 | Role | Who it is for | What it may do |
 |---|---|---|
 | **Admin** | the owner, and anyone who runs the setup | everything, including people, roles and farm settings |
-| **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; adjust stock |
-| **Viewer** | someone who only watches | see printers, orders, queues and stock; change nothing |
+| **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; put rows into queues; switch the scheduler |
+| **Dispatcher** | the person who starts prints and hears of failures at any hour | what an operator may do, apart from putting rows into queues |
+| **Viewer** | someone who only watches | see printers, orders and queues; change nothing |
 | **Kiosk** | a shared screen by the printers, not a person | see printers, confirm checks and clear plates |
 
 The **Roles and permissions** table on the same page shows every permission of every role. You can change

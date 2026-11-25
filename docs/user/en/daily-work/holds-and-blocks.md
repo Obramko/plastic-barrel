@@ -51,7 +51,9 @@ During a block:
 - No new print starts where the block applies; only an admin can start one by hand through it.
 - You can clear plates and confirm checks as usual. A finished print on a blocked printer calls nobody,
   and the **Next visit** card lists it as **Blocked**.
-- Nothing starts by itself after the block: a person starts the next print.
+- After the block, the scheduler starts the next print by itself, or waits for a person to confirm it,
+  as the block says (see [Confirm a start](confirm-starts.md)). With the scheduler off, a person starts
+  it.
 
 To see every block, open **More**, then **Print blocks** under **Scheduler**. **In force now** lists
 the blocks that hold now, **Weekly** the ones that repeat, and **Coming up** the ones ahead. Each says what happens around it, such as **prints must end before it** or

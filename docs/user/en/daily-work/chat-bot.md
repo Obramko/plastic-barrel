@@ -35,7 +35,7 @@ the same as those commands.
 | `/coming tomorrow 10:00-20:00` | you come at those hours |
 | `/dropby 20:00-20:45` | you drop by for a short while; a visit is planned for it |
 | `/skip tomorrow morning` | you are away for that part of a day |
-| `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start; today no start waits (see [Confirm a start](confirm-starts.md)) |
+| `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
@@ -220,7 +220,8 @@ model, a profile or one printer.
 heated a paused nozzle for someone on the way and was setting it back just as the print went on. It
 heats the nozzle to the print's temperature again at once; look at the print.
 
-**tiger switched the scheduler off**: someone switched the scheduler off.
+**tiger switched the scheduler off** or **tiger switched the scheduler to the simple player**: someone
+switched the scheduler (see [Let the farm start prints](scheduler.md)).
 It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
 It has no buttons; switching happens in the app.
 

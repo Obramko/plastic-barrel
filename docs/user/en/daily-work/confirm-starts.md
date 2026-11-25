@@ -1,24 +1,41 @@
 ---
 title: Confirm a start
-description: Why no start waits for a person today, what the confirmation places show, and what a start you made shows before the bed heats.
+description: Which starts of the scheduler wait for a person, where to confirm them, and what a start shows before the bed heats.
 ---
 
 # Confirm a start
 
-A start can need a person first: after a print block, for a plate with a filament change at a pause,
-when the spool has to be changed first, or when the plate's filament profile is linked to no filament
-yet. Today no start waits for a confirmation, because nothing starts by itself: a person starts every
-print with **Print** (see [What the manager does](../getting-started/overview.md)).
+When the scheduler is on (see [Let the farm start prints](scheduler.md)), most starts need nobody. A few
+need a person at the printer first, so the scheduler picks the plate and waits:
 
-The places that would list a waiting start stay empty:
+- **after a print block** that asks for a person when it ends;
+- **filament change at a pause**: the plate changes filament during the print, so someone has to be
+  there;
+- **spool to confirm**: the plate's filament profile is linked to no filament yet, so the manager cannot
+  tell whether the loaded spool is right.
 
-- the **Confirm start** group under **Needs you** does not show, on the **Farm** page or on the kiosk;
-- `/confirm` in the chat bot answers "No start waits for a confirmation.";
-- the Klipper macro `PB_START_CONFIRM` does nothing.
+A start you make by hand never waits: you are the person.
+
+![The Farm page with Ginger under Confirm start: Wand handles x4, spool to confirm](../../screenshots/en/farm-next.png)
+
+## Where to confirm
+
+You need `printers.operate`; operators, dispatchers and admins have it, and so does a kiosk.
+
+- On the **Farm** page and on the kiosk, under **Needs you**, in the **Confirm start** group. **Confirm
+  start** opens **Confirm the start on** and the printer's name, with the plate, its queue, why the
+  scheduler took it and the loaded spool. The bed heats as soon as you confirm, if the scheduler still
+  picks this plate.
+- In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
+  to confirm, the bot offers **This time only** and **Save this compatibility**.
+- At the printer, with the Klipper macro `PB_START_CONFIRM`, for example from the printer's own screen.
+
+The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
+the start as **Waits for a person** with the reason.
 
 ## Before the bed heats
 
-A start you made does not always heat at once. Once it begins, the printer shows its steps, such as
+A start does not always heat at once. Once it begins, the printer shows its steps, such as
 **Sending the file**, **Waiting for power** while another printer on the same power source heats its
 bed, and **Heating the bed**. From that moment its tile, its row in the table and its slide in the
 walk-through show the new plate's picture and name, although the printer itself reports the file it

@@ -69,4 +69,4 @@ busy](printer-control.md#when-klipper-is-busy).
 
 ## Next
 
-[Confirm a start](confirm-starts.md).
+[Lay out the queues](queues.md).

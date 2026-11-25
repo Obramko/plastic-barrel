@@ -1,12 +1,13 @@
 ---
 title: Printing from the manager
-description: How to take a sliced file to a print on a printer, and the parts to their batch when you clear the plate.
+description: How to take a sliced file to a print on a printer, and the parts to their row and order when you clear the plate.
 ---
 
 # Printing from the manager
 
-This page takes a sliced file from your slicer to a print on a printer, and to the parts that land in
-their batch when you clear the plate.
+This page takes a sliced file from your slicer to a print on a printer, and to the parts that count for
+their row and order when you clear the plate. To let the farm start prints by itself, put the plate into
+a queue (see [Lay out the queues](../daily-work/queues.md)); this page is about starting one by hand.
 
 ## Get a file in
 
@@ -29,12 +30,13 @@ and **New version right away** is ticked, as it is by default.
 
 You need the `prints.start` permission (operators and admins have it).
 
-1. Open the printer's page and press **Print**, the brass printer icon under its name. The picker lists
-   the plates this printer can print now.
-2. Pick a plate. If the printer needs a check or its plate is not cleared, the check window opens first:
-   look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
-3. In the start dialog, check **Where the parts go**. Each part goes to the batch the manager proposes;
-   you can give it to another open batch, or to free stock with **No order: to free stock**.
+1. Open the printer's page and its **Print** tab. At the top, **Next from the queues** shows the plate the
+   queues would give this printer now. Below it are the plates this printer can print.
+2. Press **Print** on the plate. If the printer needs a check or its plate is not cleared, the check
+   window opens first: look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
+3. In the start dialog, a plate that belongs to a row in a queue has **Count it for the row** ticked, with
+   the row's name. Its parts then count for that row and its order. Untick it to print the plate for no
+   row.
 4. Press **Start printing**.
 
 The printer's **Overview** tab shows four steps while the start runs: **File**, **Power**, **Bed** and
@@ -119,15 +121,8 @@ file, the service plate box included. Confirm, and the file becomes a plate vers
 
 All earlier prints of the file then belong to that version. The history names the plate and the version,
 and the version's real print time counts the complete prints. No parts land for those prints, because
-nobody counted them when they were made. If the keychains are on a shelf, count them, open **Stock**, find
-the part by its name and press **Set count** beside it. Type how many free ones you have into the first field
-and save; a note is optional. Parts that batches hold stay as they are. Under that field each batch that holds
-the part has a line for its box, such as **Batch 4 box, Cat wand toys**; change it only if you counted the parts
-in that box too. If an open batch still needs the part, it takes free ones as soon as you save; the dialog says
-before that which batch takes how many, so you can put them in its box, and how many stay free. The dialog
-adds everything up under **In all**. A part on hand in several colours gets the same lines per colour, the free ones first. The
-part's history shows each count as **Counted**, with what was counted (the free parts or the batch's) and the
-old and new numbers.
+nobody counted them when they were made. If the keychains count for an order, open the order and press
+**Correct the parts made** to add them.
 
 ## Service plates
 
@@ -143,8 +138,8 @@ no parts**. The parts and products leave the dialog, and the button says **Creat
 for OrcaSlicer has the same box under **New plate**. A plate is a service plate, or not, from the moment
 it is made. You cannot change that later.
 
-A service plate has the mark **Service** in the plates list and on its page. In the plate picker of a
-printer page, service plates come last, in a group **Service**, after the plates the orders need now.
+A service plate has the mark **Service** in the plates list and on its page. In the plate list of a
+printer's **Print** tab, service plates come last, in a group **Service**.
 Order, part and product pages never offer them.
 
 A person starts a service plate, like every print. Its print delivers nothing. Clear the plate with
@@ -170,8 +165,6 @@ No spool warning stops a start.
 
 - **Not linked to the file's profile.** The spool's filament is not linked to the slot's filament profile.
   Choose **This time only**, or **Save the link** if you have `filaments.map`.
-- **Will not count for this batch.** The batch's colour rule does not take this filament. The parts land
-  in stock instead of the batch, unless you pick another batch or **No order: to free stock**.
 - **A spool change during the print.** Spoolman says less is left than the plate needs. Spoolman tends to
   count high, and the filament sensor pauses the printer if the filament runs out.
 
@@ -237,24 +230,24 @@ nothing starts on it before that.
 
 ## When the print is done
 
-The parts count as running for their batch from the moment the run is created. When a complete print's
-plate is cleared, every part lands as good in its batch. A cancelled or failed print delivers nothing,
-and so does a print started with **Print once**, of a one-off file or of a service plate.
+The parts count as printing for their row from the moment the print starts. When a complete print's
+plate is cleared, every part counts as made, less the rejects you count. A cancelled or failed print
+makes nothing, and its parts go back to the row to be printed again. A print started with **Print once**,
+of a one-off file or of a service plate, counts for no row.
 
 Each printer's page lists its last runs under **Prints from the manager**.
 
 ## Start confirmation
 
-Today no start waits for a confirmation, because a person starts every print; see
-[Confirm a start](../daily-work/confirm-starts.md). The ways to confirm stay, and each finds nothing
-to confirm:
+A start you make by hand never waits for a confirmation. A start the scheduler picks can wait for a
+person, for example after a print block; see [Confirm a start](../daily-work/confirm-starts.md). It
+can be confirmed in three ways:
 
-- In the Telegram bot, `/confirm` answers "No start waits for a confirmation."
-- At the printer, the Klipper macro `PB_START_CONFIRM` does nothing. It only writes a line to the
-  console, which the manager reads; it holds no secret and changes nothing on the printer.
-  **Farm settings → Files → Service files** offers it under **Macros** with the other macros.
-- Through the API, `POST /api/printers/{id}/start-confirmation` answers that no start waits on the
-  printer.
+- on the **Farm** page or the kiosk, with **Confirm start**;
+- in the Telegram bot, with `/confirm`;
+- at the printer, with the Klipper macro `PB_START_CONFIRM`. It only writes a line to the console, which
+  the manager reads; it holds no secret and changes nothing on the printer. **Farm settings → Files →
+  Service files** offers it under **Macros** with the other macros.
 
 ## Next
 

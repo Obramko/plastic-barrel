@@ -1,0 +1,132 @@
+---
+title: Let the farm start prints
+description: The scheduler switch, how the simple player picks a plate, what each printer takes next, the decision log and the time bars.
+---
+
+# Let the farm start prints
+
+The scheduler starts prints by itself: when a printer in **Auto** is cleared, it takes a plate from the
+queues and starts it. At the end of this page you can switch it on, read why a printer took a plate, and
+see on the time bars what the farm will print over the next days. The queues themselves are on
+[Lay out the queues](queues.md).
+
+## Switch it on
+
+The **Farm** page has the **Scheduler** switch at the top: **Off** and **Simple player**. Switching
+needs `scheduler.mode`; operators, dispatchers and admins have it.
+
+- **Off**: nothing starts by itself. People start every print, and the start window still suggests the
+  next row.
+- **Simple player**: printers in **Auto** take plates from their queues by themselves, as they are
+  cleared.
+
+Pressing **Simple player** asks first, and **Switch on** confirms it. **Switch on the simple player?** lists what starts at once, such
+as "Ginger: Wand handles x4 from Day", and the printers in **Manual** it leaves alone. **Off** takes
+effect at once. Under the switch is who switched it and when. The group chats hear about every switch.
+
+![Switch on the simple player? with These start right away: Ginger: Wand handles x4 from Day, and the Switch on button](../../screenshots/en/scheduler-switch.png)
+
+Someone who may not switch, and a kiosk, see a line **Scheduler: Simple player** while it runs.
+
+The player never touches a printer in **Manual** or **Out of service**, and never starts a one-off file.
+
+## How the player picks a plate
+
+When a printer in **Auto** is free and cleared:
+
+1. It looks at the printer's queues in their order (see [A printer's own queues](queues.md#a-printers-own-queues))
+   and takes the first queue with a plate that passes its conditions.
+2. In that queue it takes the highest group with a row that still needs parts and a plate that fits the
+   printer. A plate fits when it is for the printer's profile, has the tags the plate asks for, and the
+   loaded spool meets the row's colour rule. The player never plans a spool change.
+3. Among the plates of that group it prefers the one that ends in a visit already planned, so one trip
+   clears several printers. Without such a visit, it takes the plate that ends nearest to one. A plate
+   that ends while someone is here, with no visit planned after it, counts as near as the nearest. On a
+   tie, the order of the rows in the group decides, then the order of the variants in the row.
+
+For example, Mittens is cleared at 14:00 and Day holds one group with wand handles (two hours) and
+feather clips (one hour). Luna finishes at 16:10, so a visit is planned then. Mittens takes the wand
+handles, which end at 16:00 and are cleared in the same visit as Luna.
+
+Two printers do not both print the last handles a row needs. When one plate covers what is left, the
+other printer looks further.
+
+A printer that finds nothing stays idle and says why, such as "Nothing in its queues fits its white PLA".
+
+The player also runs once a minute, because time alone moves plates in and out of the conditions, and
+whenever the queues, the presence or a print block change.
+
+### Starts that wait for a person
+
+A few starts need someone at the printer first: after a print block that asks for a person, a plate with
+a filament change at a pause, and a spool whose filament is linked to no filament profile yet. The player
+picks the plate and waits: the printer's **Next print** panel says **Waits for a start confirmation**,
+and the **Farm** page lists it under **Confirm start**. See
+[Confirm a start](confirm-starts.md).
+
+## What a printer takes next
+
+While the player runs, the tile of a printer in **Auto** on the **Farm** page says what it takes next and
+from which queue, such as **Next: Feather clips · Day**. A printer that would start nothing says why in a
+few words, such as **Nothing for its white PLA**.
+
+![The Farm page with the Scheduler switch on Simple player, Ginger under Confirm start, and the tiles of Ginger, Luna and Tom saying Next: Wand handles x4 · Day](../../screenshots/en/farm-next.png)
+
+The printer's page shows the **Next print** panel on the **Overview** tab:
+
+- **Why this plate** and the time: why the plate on the bed is there, from the decision log, with a link
+  to **All decisions of this printer**;
+- what the printer takes next and why, with the queues passed over.
+
+![Ginger's page with the Next print panel: Waits for a start confirmation, Wand handles x4 from Day, the Manual queues passed over and Details](../../screenshots/en/printer-next-print.png)
+
+A free printer is decided as if it were ready now. A printer that prints, or waits to be cleared, is free
+only when a visit clears it. Its next plate is the first start the forecast plans for it after that
+visit, and the panel says when it prints and when the printer is cleared.
+
+## The decision log
+
+**Decision log** is under **Scheduler** in the menu. It lists every start of the player, the starts that
+wait for a person, the starts that were dropped, and the changes in why a printer stood idle, newest
+first, by day. It keeps 30 days. Filter by printer at the top. **Why** folds out the queues passed over
+and the plates that lost, with the reason for each.
+
+![The decision log on a phone: at 09:30 Ginger took Wand handles x4 from Day and waits for a person, with Why folded](../../screenshots/en/decision-log.png)
+
+## The time bars
+
+The **Queues** page shows the forecast as time bars: **List**, **Day**, **Week** and **Month** at the
+top. The choice is kept on the device. Each printer has a band, and the plates the player would start
+stand on it, from today 00:00 to the end of the forecast.
+
+![The time bars for a day: the legend, Today, the visit tolerance, and a band for each of Ginger, Luna, Smudge and Tom with wand handles and feather clips from Day and laser mice from Night](../../screenshots/en/queues-time-bars.png)
+
+- A plate of the forecast has a dashed edge. A plate that prints now fills with colour as it goes. A
+  plate printed earlier is grey.
+- A coloured stripe on the left of a plate names its queue, in the queue's colour.
+- A dotted line after a plate is the time it waits to be cleared.
+- Short brass marks above the bands are the planned visits; the lighter background is the time someone
+  is at the farm.
+- A printer in **Manual** keeps its band, marked **by hand**. A print block is hatched.
+
+**←**, **Today** and **→** move along the strip; **Today** puts now a quarter of the way across. Zoom
+with the buttons under the bars, with Ctrl and the mouse wheel on a computer, or with a pinch on a phone.
+
+The bars only show the forecast; the list is what the player follows. To change the order from the bars:
+
+- On a computer, drag a plate onto another plate of the same queue. Its row goes in front of the other
+  plate's row, as a group of its own. Plates of other queues dim while you drag.
+- Click a plate, or tap it on a phone, for its printer, when it prints and is cleared, and its row. **Raise
+  priority** and **Lower priority** move the row one place in the queue; **Open the row** opens it.
+
+**Undo** stays in the line above the bars until your next action.
+
+### Try another visit tolerance
+
+The visit tolerance is how far apart two prints may end and still be cleared in one visit. Above the bars,
+change **Visit tolerance (minutes)** to see the visits and plates with another value. Nothing changes for
+the farm until you press **Save … min for the farm**; that needs `settings.manage`.
+
+## Next
+
+[Confirm a start](confirm-starts.md).

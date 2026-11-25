@@ -26,11 +26,9 @@ Adding and editing printers needs the `printers.manage` permission; admins have 
    not ask for one.
 3. **Tags** are optional words to match against plates, such as `big-bed` or `0.6-nozzle`.
 4. Under **Place**, pick a place and a free cell, or leave **No place**.
-5. Under **Queues**, a new printer joins the top queue. Untick it to keep the printer out of the
-   queue.
-6. Press **Add printer**.
+5. Press **Add printer**.
 
-![The Add printer dialog with the name, the Moonraker address, the API key, tags, place and queues](../../screenshots/en/add-printer.png)
+![The Add printer dialog with the name, the Moonraker address, the API key, tags and place](../../screenshots/en/add-printer.png)
 
 The manager connects at once. The printer's tile shows its state within a few seconds. If it stays
 offline, open the printer's settings: the **Connection** section says what went wrong, such as an address
@@ -56,9 +54,9 @@ the printer's **Move** button. A printer keeps printing while you move it here.
 
 The **Mode** switch on the printer's page says what the printer is open to:
 
-- **Auto**: the printer is open to a scheduler. Today nothing starts prints by itself, so you start
-  every print here too.
-- **Manual**: the printer works as usual, and a scheduler leaves it alone.
+- **Auto**: the scheduler may start prints on it from its queues, when the scheduler is on (see
+  [Let the farm start prints](../daily-work/scheduler.md)). You can still start prints by hand.
+- **Manual**: the printer works as usual, and the scheduler leaves it alone.
 - **Out of service**: broken or being repaired. Nothing starts on it.
 
 Changing the mode needs `printers.operate`; operators and admins have it.

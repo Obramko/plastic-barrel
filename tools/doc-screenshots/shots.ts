@@ -56,6 +56,57 @@ async function operatorWeek(farm: DocsFarm): Promise<void> {
   });
 }
 
+/**
+ * The operator's week and rows in the location's queues: wand handles and feather clips in Day, laser
+ * mice in Night. Ginger has a black PLA spool, so the player has a plate for it. With `player`, the
+ * scheduler switch is on Simple player and waits until Ginger takes its plate.
+ */
+async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Promise<void> {
+  await operatorWeek(farm);
+  farm.sims.Ginger.setActiveSpool(11);
+  await until('Ginger to have spool 11', () => {
+    return farm.t.farm.view(farm.printerIds.Ginger)?.spool?.id === '11';
+  });
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ id: string; preset: string | null }>;
+  const queue = (preset: string) => {
+    const found = queues.find((one) => one.preset === preset);
+    if (found === undefined) throw new Error(`The docs farm has no ${preset} queue`);
+    return found.id;
+  };
+  const { parts, plates } = farm.catalog;
+  const rows: Array<[string, string, Record<string, number>]> = [
+    ['day', plates.handles, { [parts.handle]: 40 }],
+    ['day', plates.clips, { [parts.clipA]: 48, [parts.clipB]: 48 }],
+    ['night', plates.mice, { [parts.mouse]: 24 }],
+  ];
+  const groups = new Map<string, number>();
+  for (const [preset, plateId, targets] of rows) {
+    const next = (groups.get(preset) ?? 0) + 1;
+    groups.set(preset, next);
+    await farm.send('admin', 'POST', `/api/queues/${queue(preset)}/rows`, {
+      plateIds: [plateId],
+      targets,
+      rules: {},
+      group: { newAt: next },
+    });
+  }
+  if (options.player === true) {
+    await farm.send('admin', 'PUT', '/api/scheduler/mode', { mode: 'player' });
+    await until('Ginger to take a plate', async () => {
+      const { entries } = (await farm.send(
+        'admin',
+        'GET',
+        `/api/scheduler/decision-log?printerId=${farm.printerIds.Ginger}`,
+      )) as { entries: unknown[] };
+      return entries.length > 0;
+    });
+  }
+}
+
 /** Ends a print on a simulated printer and waits until the farm asks for the plate to be cleared. */
 async function finish(farm: DocsFarm, name: 'Luna' | 'Tom'): Promise<void> {
   farm.sims[name].finishPrint('complete');
@@ -812,6 +863,60 @@ export const shots: readonly Shot[] = [
     },
   },
   { name: 'printer-condition', route: '/condition', viewport: 'phone', as: 'operator' },
+
+  // Queues and the scheduler.
+  { name: 'queues-list', route: '/queues', viewport: 'desktop', setUp: catQueues },
+  {
+    name: 'queues-time-bars',
+    route: '/queues',
+    viewport: 'desktop',
+    setUp: catQueues,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="day"])').click();
+      await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
+    },
+  },
+  {
+    name: 'print-tab-next',
+    route: '/printers/{Ginger}?tab=print',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: catQueues,
+  },
+  {
+    name: 'scheduler-switch',
+    route: '/',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    setUp: catQueues,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="player"])').click();
+      await page
+        .getByRole('dialog')
+        .getByText(/^Ginger/)
+        .waitFor();
+    },
+  },
+  {
+    name: 'farm-next',
+    route: '/',
+    viewport: 'desktop',
+    setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    name: 'printer-next-print',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    name: 'decision-log',
+    route: '/decision-log',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: (farm) => catQueues(farm, { player: true }),
+  },
 
   // Plates and files from the OrcaSlicer plugin.
   {

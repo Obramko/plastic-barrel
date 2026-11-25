@@ -6,7 +6,9 @@ description: Your week, breaks and days off under Your account, quick changes fr
 # Tell the farm when you are there
 
 The manager plans visits around the people who can come, and it reminds you only while you are on
-shift. At the end of this page your week is in the manager, and you know how to change a single day
+shift. The scheduler uses the same hours: a queue such as **Day** prints only plates that end while
+someone is here, and **Night** the ones that end after everyone has left (see
+[Lay out the queues](queues.md#conditions)). At the end of this page your week is in the manager, and you know how to change a single day
 or the next hour.
 
 Changing your own presence needs the `printers.operate` permission; operators and admins have it.

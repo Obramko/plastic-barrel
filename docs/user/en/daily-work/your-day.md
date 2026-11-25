@@ -22,11 +22,16 @@ leads to **Farm**, **Notifications**, **More** and **Account**. Other pages, suc
 
 From top to bottom the page shows:
 
-1. **Next visit**: when to go and what to do there. The next section explains it.
-2. **Needs you**: every printer that waits for a person now, in groups.
-3. **Places**: all printers, in the racks and tables they stand in. On a phone the places start closed;
-   tap one to open it. The button beside **Places** chooses how printers look on your phone, from
-   **Cards** to **One table**. The choice is yours alone, and your computer keeps its own.
+1. The **Scheduler** switch, **Off** or **Simple player**, with who switched it and when. See
+   [Let the farm start prints](scheduler.md).
+2. **Next visit**: when to go and what to do there. The next section explains it.
+3. **Needs you**: every printer that waits for a person now, in groups, such as **Check**, **Clear the
+   plate** and **Confirm start**.
+4. **Places**: all printers, in the racks and tables they stand in. While the scheduler runs, the tile of
+   a printer in **Auto** says what it takes next, such as **Next: Wand handles x4 · Day**. On a phone the
+   places start closed; tap one to open it. The button beside **Places** chooses how printers look on
+   your phone, from **Cards** to **One table**. The choice is yours alone, and your computer keeps its
+   own.
 
 ## Next visit
 

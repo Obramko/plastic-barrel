@@ -22,8 +22,9 @@ Take the parts off the bed, then press **Cleared** in any of these places:
 - on the kiosk by the printers;
 - in the Telegram bot, under "print finished".
 
-A plain **Cleared** says every part is good. The parts land in the batch they were printed for, and the
-printer is ready for its next print.
+A plain **Cleared** says every part is good. The parts count as made for the row they were printed for,
+and the printer is ready for its next print. With the scheduler on, a printer in **Auto** takes its next
+plate from the queues as soon as you clear it.
 
 If the plate is still cooling, the printer shows **Cooling, ready to clear at** and a time. You can
 clear it earlier if the parts come off.
@@ -34,10 +35,10 @@ The arrow beside **Cleared** opens more ways to clear.
 
 ![Ginger's page with Plate to clear and the menu under Cleared: All rejected, Some rejected… and Cleared, repeat](../../screenshots/en/clear-plate-menu.png)
 
-- **All rejected**: no part goes on. The order still needs them, so they are printed again later.
+- **All rejected**: no part goes on. The row still needs them, so they are printed again later.
 - **Some rejected…**: you count them now (see below).
 - **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
-  outside the queue.
+  outside the queues.
 
 Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
 with the permission enters the numbers later. The menu shows only for a print the manager started and
@@ -48,11 +49,11 @@ that ended well. A print started on the printer itself has a plain **Cleared**.
 **Some rejected…** opens **Rejects on** and the printer's name. For each part, set how many went to
 **Rejected**; the rest go on.
 
-![The Rejects on Ginger dialog: Handle, printed 4 for batch 1 of Cat wands for the shop, Rejected 0 of 4, and the Enter later, Cancel and Cleared buttons](../../screenshots/en/rejects-dialog.png)
+![The Rejects on Ginger dialog: Handle, printed 4, for Cat wands for the shop, Rejected 0 of 4, and the Enter later, Cancel and Cleared buttons](../../screenshots/en/rejects-dialog.png)
 
 Press **Cleared** (it reads "Cleared, 1 rejected" once you count one) to finish. **Enter later** clears
 the plate now and puts the print on the **Needs details** page, where someone enters the numbers. Until
-then its parts neither count toward the batch nor get printed again.
+then its parts neither count as made nor get printed again.
 
 If the printer skipped objects during the print, they count as rejects already, and the number cannot
 go below them.

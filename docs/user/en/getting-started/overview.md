@@ -26,14 +26,17 @@ of a cat wand toy.
    set up the Telegram bot, it tells you too.
 3. You come, take the parts off Luna's and Tom's beds and mark both plates as cleared, on the printer's
    page, on a kiosk screen by the printers, or from the bot.
-4. The manager counts the handles and clips the plates made toward their order. You start Luna's next
-   plate with **Print** on its page.
+4. The manager counts the handles and clips the plates made toward their row in the queue and their
+   order. With the scheduler on, Luna and Tom take their next plates from the queues by themselves;
+   with it off, you start Luna's next plate with **Print** on its page.
 5. Ginger's power went out for a minute while nobody was there. When the manager sees Ginger again, it
    does not know what happened to the bed, so Ginger shows **Needs a check**. Nothing starts on Ginger
    until a person looks at it and presses **Checked**.
 
-The manager starts no print by itself: a person starts every print. A new scheduler, which plays the
-queues that people lay out, comes later, and these pages will describe it then.
+People lay out what to print in queues. The scheduler, when you switch it on, plays those queues: each
+printer in **Auto** takes its next plate from them as it is cleared, and picks plates that end in the
+same visit as the others. See [Lay out the queues](../daily-work/queues.md) and
+[Let the farm start prints](../daily-work/scheduler.md).
 
 ## The words
 
@@ -50,9 +53,9 @@ when people are there.
 A profile is one way your farm sets that model up, usually one nozzle size: "Cat Tower 0.4". Files are
 sliced for a profile.
 
-**Mode.** What a printer is open to. **Auto** keeps it open to a scheduler; today nothing starts prints
-by itself, so you start them in **Auto** as well. **Manual** keeps a scheduler away from it, such as
-while someone works on it by hand. **Out of service** means broken or being repaired.
+**Mode.** What a printer is open to. **Auto** lets the scheduler start prints on it; you can still
+start prints by hand. **Manual** keeps the scheduler away from it, such as while someone works on it by
+hand. **Out of service** means broken or being repaired.
 
 **Needs a check.** A printer the manager could not watch, or one whose print failed. Someone may have
 left something on the bed, so it waits for a person to look and press **Checked**.
@@ -63,12 +66,13 @@ product is a kit of parts: one cat wand toy is one handle and two feather clips.
 **Plate.** One sliced file for a printer profile and the parts it makes, for example "one handle and two
 clips" or "six clips". A re-sliced file of the same plate becomes its next **version**.
 
-**Order** and **batch.** An order asks for a number of products, such as 200 cat wand toys. The manager
-splits it into batches, such as boxes of 50, and fills one batch after another.
+**Order.** Asks for a number of products or parts, such as 200 cat wand toys. You put it into a queue,
+and its progress counts the parts its rows made.
 
-**Stock.** Good parts that no batch has used yet.
-
-**Queue.** A list of orders in priority order. Printers serve one or more queues.
+**Queue** and **row.** A queue is a list of what to print, on a location or on a printer, such as
+**Day** or **Night**. A row in it is one thing to print: one or more plates that make the same parts,
+how many parts to make, and a colour rule. A queue's **conditions** say which plates may start now, such
+as plates that end while someone is here.
 
 **Visit.** A trip to the printers to clear the ones that are ready. The **Next visit** card shows the next
 one.
@@ -84,9 +88,9 @@ one runs out.
 **Kiosk.** A screen by the printers, such as a tablet on the wall. You connect it to the farm once, and
 then anyone can clear plates and confirm checks on it without signing in.
 
-**Scheduler.** **Farm settings → Scheduler → Mode** offers one choice, **Off**: the scheduler decides
-nothing and people start every print. Under it is the history of switches, where older rows may still
-name **Shadow** or **Auto**, modes the manager no longer has.
+**Scheduler.** The part that starts prints on printers in **Auto**. The switch at the top of the **Farm**
+page has two positions: **Off**, where people start every print, and **Simple player**, which plays the
+queues.
 
 ## Next
 
