@@ -83,6 +83,23 @@ level and a light that stays on go to the dispatchers without a sound; the last 
 lasted five minutes. Telegram sends these silently; Google Chat cannot send a direct message without a
 sound, so there they ring like any other message.
 
+**Free printers.** When a plate was cleared and nothing has started on that printer five minutes later,
+the dispatchers get one silent message for the printers cleared in one visit, whatever their shift:
+
+```
+Free and waiting for a print: Mittens, Tiger. Cleared by bob at 21:38
+Mittens: in Manual
+Tiger: nothing in its queues takes its white PLA
+Started since: Socks
+```
+
+It names only the printers the scheduler will not start: every one while the scheduler is off, and
+otherwise a printer in Manual and a printer in auto whose queues give it nothing, with the reason. A
+printer the scheduler starts, or whose start waits for someone to confirm it, is left out, and so is a
+printer out of service, waiting for a check or under a print block. The message changes as printers
+start, and says "All started" once they have. The owner sets the five minutes under **Farm settings**:
+**Tell dispatchers of free printers after**; 0 turns these messages off.
+
 **Only in the app**: checks after the manager restarted, files waiting to be linked, a printer database
 limit and a printer that uses another Spoolman. A printer that comes back online no longer sends a
 message of its own; the "went offline" message is edited instead.

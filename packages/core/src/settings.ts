@@ -202,6 +202,11 @@ export interface Settings {
   /** How long the first people called have to answer before everyone else on site is called (5.4). */
   visitCallTurnMin: number;
   /**
+   * How long after its plate was cleared a printer that waits for a print is named to the
+   * dispatchers (notifications design 8, plan R18), in minutes; 0 names none. The farm's only.
+   */
+  freePrintersNoticeMin: number;
+  /**
    * Whether "print finished" still reaches the person's chats on its own (notifications design 5.9);
    * `off` leaves it to the visit message. A person's own, with no farm value.
    */
@@ -827,6 +832,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   visitCallTurnMin: {
     type: { kind: 'integer', minimum: 1, maximum: 120 },
     default: 10,
+    scopes: ['farm'],
+  },
+  freePrintersNoticeMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 5,
     scopes: ['farm'],
   },
   printFinishedInChat: {

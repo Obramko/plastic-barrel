@@ -309,6 +309,13 @@ const FARM_FIELDS = {
     description:
       "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only.",
   },
+  freePrintersNoticeMin: {
+    type: 'integer',
+    ...bounds('freePrintersNoticeMin'),
+    description:
+      "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only.",
+  },
+
   onMyWayTimeoutMin: {
     type: 'integer',
     ...bounds('onMyWayTimeoutMin'),
@@ -979,6 +986,7 @@ const AllSettings = Type.Object({
   visitCallGatherMin: field('visitCallGatherMin'),
   visitNextNearMin: field('visitNextNearMin'),
   visitCallTurnMin: field('visitCallTurnMin'),
+  freePrintersNoticeMin: field('freePrintersNoticeMin'),
   printFinishedInChat: field('printFinishedInChat'),
   visitLights: field('visitLights'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
@@ -1109,6 +1117,7 @@ const FARM_ONLY = [
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
   'visitCallTurnMin',
+  'freePrintersNoticeMin',
   'deliveryLogDays',
   'configBackupIntervalH',
   'configBackupKeepVersions',
@@ -1246,6 +1255,7 @@ const AllChanges = Type.Object({
   visitCallGatherMin: nullable('visitCallGatherMin'),
   visitNextNearMin: nullable('visitNextNearMin'),
   visitCallTurnMin: nullable('visitCallTurnMin'),
+  freePrintersNoticeMin: nullable('freePrintersNoticeMin'),
   printFinishedInChat: nullable('printFinishedInChat'),
   visitLights: nullable('visitLights'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),

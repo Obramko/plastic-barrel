@@ -27736,6 +27736,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -28316,6 +28318,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
                                  * @enum {string}
@@ -28852,6 +28856,8 @@ export interface paths {
                         visitNextNearMin?: number | null;
                         /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                         visitCallTurnMin?: number | null;
+                        /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                        freePrintersNoticeMin?: number | null;
                         /**
                          * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                          * @enum {string|null}
@@ -29281,6 +29287,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -29861,6 +29869,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
                                  * @enum {string}
@@ -30535,6 +30545,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -31115,6 +31127,8 @@ export interface paths {
                                 visitNextNearMin: number;
                                 /** @description How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only. */
                                 visitCallTurnMin: number;
+                                /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
+                                freePrintersNoticeMin: number;
                                 /**
                                  * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
                                  * @enum {string}
@@ -44383,6 +44397,87 @@ export interface paths {
                                 at: string;
                             }[];
                         };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/dispatcher-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The messages about free printers each dispatcher’s private chat should show now (notifications design 8): one per group of printers cleared within one visit, for the people with `prints.dispatch` and `printers.view` whose chat has notifications on, whatever their shift. A printer is free `freePrintersNoticeMin` after its plate was cleared while nothing has begun on it and the scheduler will not start it: every such printer while the scheduler is off, else a printer in Manual and a printer in auto the scheduler gives nothing, with its reason. A channel sends a group without a sound once it has a free printer, edits it as printers start, and edits it once more when it is `done`. Clears of the last 24 hours count; `freePrintersNoticeMin` 0 lists nothing. Group chats get nothing. */
+        get: {
+            parameters: {
+                query: {
+                    channel: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: string;
+                            address: string;
+                            /** @enum {string} */
+                            language: "en" | "uk";
+                            timeZone: string;
+                            /** @description The group, stable while it lasts: one message per chat and key. */
+                            key: string;
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            severalLocations: boolean;
+                            /** Format: date-time */
+                            clearedAt: string;
+                            /** @description Who cleared the group’s plates, by username; a clear from a printer names nobody. */
+                            clearedBy: string[];
+                            /** @description The scheduler is off: no printer starts by itself. */
+                            schedulerOff: boolean;
+                            printers: {
+                                id: string;
+                                name: string;
+                                /** @description `free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, or a start the scheduler made or that waits for a person). */
+                                state: "free" | "pending" | "started" | "other";
+                                reason: {
+                                    /** @enum {string} */
+                                    kind: "manual";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "nothing";
+                                    /**
+                                     * @description Why the scheduler gives the printer nothing (scheduler rethink 7.5): `no_queues` it walks no queue, `empty` its queues hold nothing to print, `no_fit` nothing fits it, `conditions` nothing passes the queues’ conditions now, `colour` nothing takes its loaded spool, `taken` printers decided before it took what was left.
+                                     * @enum {string}
+                                     */
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken";
+                                    spool: {
+                                        material: string;
+                                        colour: string | null;
+                                    } | null;
+                                } | null;
+                            }[];
+                            /** @description No printer of the group waits any more: a chat that told of it says so. */
+                            done: boolean;
+                        }[];
                     };
                 };
             };

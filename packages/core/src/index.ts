@@ -19,6 +19,7 @@ export * from './control.ts';
 export * from './eta.ts';
 export * from './farm.ts';
 export * from './farm-action.ts';
+export * from './free-printers.ts';
 export * from './health.ts';
 export * from './hold.ts';
 export * from './hooks.ts';

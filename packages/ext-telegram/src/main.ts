@@ -1,6 +1,7 @@
 import {
   Apologies,
   announceBot,
+  DispatcherMessages,
   EventsClient,
   Farewells,
   Notifier,
@@ -137,6 +138,15 @@ const farewells = new Farewells({
   clock: systemClock,
   onError: (error) => log('could not say goodbye', error),
 });
+// Free printers for the people who start prints, one silent message per visit (notifications 8).
+const dispatcherMessages = new DispatcherMessages({
+  client,
+  channel: 'telegram',
+  ...visitOutbox(bot.api),
+  pollMs: REMINDERS_POLL_MS,
+  record,
+  onError: (error) => log('could not tell the dispatchers of free printers', error),
+});
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
   channel: 'telegram',
@@ -183,6 +193,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['visit messages', () => visits.stop()],
     ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
+    ['dispatcher messages', () => dispatcherMessages.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
   ] as const) {
@@ -235,3 +246,4 @@ links
 await visits.start();
 await farewells.start();
 await shiftEndQuestions.start();
+await dispatcherMessages.start();

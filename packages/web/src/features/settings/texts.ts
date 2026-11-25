@@ -85,6 +85,8 @@ export function useSettingTexts() {
     nearHelp: t`When another printer becomes ready this soon after a call, the message names it and offers to go then instead. 0 never offers it.`,
     turnLabel: t`Call everyone else after (minutes)`,
     turnHelp: t`A call goes first to the person who cleared plates last today. When nobody answers this long, everyone else on site is called.`,
+    freeLabel: t`Tell dispatchers of free printers after (minutes)`,
+    freeHelp: t`A printer whose plate was cleared and that nothing starts is named to the people who start prints this long after, in one silent message per visit. 0 turns it off.`,
     printFinishedLabel: t`Also send each finished print on its own`,
     printFinishedHelp: t`The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before.`,
     deliveryLogLabel: t`Keep the record of sent messages (days)`,

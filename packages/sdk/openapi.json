@@ -207330,6 +207330,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -207559,6 +207560,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "visitLights": {
                           "type": "string",
@@ -208870,6 +208877,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "printFinishedInChat",
                         "visitLights",
                         "shiftEndAskLeadMin",
@@ -209108,6 +209116,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "printFinishedInChat": {
                           "type": "string",
@@ -210352,6 +210366,15 @@
                     "minimum": 1,
                     "maximum": 120,
                     "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                  },
+                  "freePrintersNoticeMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 120,
+                    "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                   },
                   "visitLights": {
                     "type": [
@@ -211628,6 +211651,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -211857,6 +211881,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "visitLights": {
                           "type": "string",
@@ -213168,6 +213198,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "printFinishedInChat",
                         "visitLights",
                         "shiftEndAskLeadMin",
@@ -213406,6 +213437,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "printFinishedInChat": {
                           "type": "string",
@@ -215329,6 +215366,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -215558,6 +215596,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "visitLights": {
                           "type": "string",
@@ -216869,6 +216913,7 @@
                         "visitCallGatherMin",
                         "visitNextNearMin",
                         "visitCallTurnMin",
+                        "freePrintersNoticeMin",
                         "printFinishedInChat",
                         "visitLights",
                         "shiftEndAskLeadMin",
@@ -217107,6 +217152,12 @@
                           "minimum": 1,
                           "maximum": 120,
                           "description": "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only."
+                        },
+                        "freePrintersNoticeMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
                         "printFinishedInChat": {
                           "type": "string",
@@ -300251,6 +300302,239 @@
                             "format": "date-time"
                           }
                         }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/channel-links/dispatcher-messages": {
+      "get": {
+        "tags": [
+          "channels"
+        ],
+        "description": "The messages about free printers each dispatcher’s private chat should show now (notifications design 8): one per group of printers cleared within one visit, for the people with `prints.dispatch` and `printers.view` whose chat has notifications on, whatever their shift. A printer is free `freePrintersNoticeMin` after its plate was cleared while nothing has begun on it and the scheduler will not start it: every such printer while the scheduler is off, else a printer in Manual and a printer in auto the scheduler gives nothing, with its reason. A channel sends a group without a sound once it has a free printer, edits it as printers start, and edits it once more when it is `done`. Clears of the last 24 hours count; `freePrintersNoticeMin` 0 lists nothing. Group chats get nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "address",
+                      "language",
+                      "timeZone",
+                      "key",
+                      "location",
+                      "severalLocations",
+                      "clearedAt",
+                      "clearedBy",
+                      "schedulerOff",
+                      "printers",
+                      "done"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "uk"
+                        ]
+                      },
+                      "timeZone": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string",
+                        "description": "The group, stable while it lasts: one message per chat and key."
+                      },
+                      "location": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "severalLocations": {
+                        "type": "boolean"
+                      },
+                      "clearedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "clearedBy": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Who cleared the group’s plates, by username; a clear from a printer names nobody."
+                      },
+                      "schedulerOff": {
+                        "type": "boolean",
+                        "description": "The scheduler is off: no printer starts by itself."
+                      },
+                      "printers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "state",
+                            "reason"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "free"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "started"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "other"
+                                  ]
+                                }
+                              ],
+                              "description": "`free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, or a start the scheduler made or that waits for a person)."
+                            },
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "manual"
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "kind",
+                                    "why",
+                                    "spool"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "nothing"
+                                      ]
+                                    },
+                                    "why": {
+                                      "type": "string",
+                                      "enum": [
+                                        "no_queues",
+                                        "empty",
+                                        "no_fit",
+                                        "conditions",
+                                        "colour",
+                                        "taken"
+                                      ],
+                                      "description": "Why the scheduler gives the printer nothing (scheduler rethink 7.5): `no_queues` it walks no queue, `empty` its queues hold nothing to print, `no_fit` nothing fits it, `conditions` nothing passes the queues’ conditions now, `colour` nothing takes its loaded spool, `taken` printers decided before it took what was left."
+                                    },
+                                    "spool": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "material",
+                                            "colour"
+                                          ],
+                                          "properties": {
+                                            "material": {
+                                              "type": "string"
+                                            },
+                                            "colour": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "done": {
+                        "type": "boolean",
+                        "description": "No printer of the group waits any more: a chat that told of it says so."
                       }
                     }
                   }

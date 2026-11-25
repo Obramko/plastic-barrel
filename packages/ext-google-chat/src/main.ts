@@ -5,6 +5,7 @@
 import {
   Apologies,
   ChannelRecord,
+  DispatcherMessages,
   EventsClient,
   Farewells,
   inQuietStretch,
@@ -176,6 +177,16 @@ const farewells = new Farewells<string>({
   clock: systemClock,
   onError: failed('could not say goodbye'),
 });
+// Free printers for the people who start prints (notifications design 8). A Google Chat direct
+// message cannot be silent, so it rings like the other dispatcher messages.
+const dispatcherMessages = new DispatcherMessages<string>({
+  client,
+  channel: CHANNEL,
+  ...visitOutbox(outbox, chat),
+  pollMs: POLL_MS,
+  record,
+  onError: failed('could not tell the dispatchers of free printers'),
+});
 const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
   client,
   channel: CHANNEL,
@@ -297,6 +308,7 @@ async function shutdown(reason: string): Promise<void> {
     ['visit messages', () => visits.stop()],
     ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
+    ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
     ['quiet hours', () => quietDigest.stop()],
     ['notifications', () => notifier.stop()],
@@ -329,5 +341,6 @@ log(`following events from ${config.apiUrl}`);
 await visits.start();
 await farewells.start();
 await shiftEndQuestions.start();
+await dispatcherMessages.start();
 await dayThreads.start();
 await quietDigest.start();

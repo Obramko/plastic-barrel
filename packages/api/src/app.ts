@@ -146,6 +146,7 @@ import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
+import { dispatcherMessageRoutes } from './routes/dispatcher-messages.ts';
 import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
@@ -1353,6 +1354,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
   channelRecordRoutes(app, deps);
+  dispatcherMessageRoutes(app, {
+    ...deps,
+    actions: (locationId, since) => deps.farmActions.since(locationId, since),
+    farmSettings: async () => effectiveSettings(await settings.farm(), {}),
+    userSettings: (userId) => settings.effective(userId),
+    blocked: (printerId, now) => blocks.schedule.at(printerId, now).blocking.length > 0,
+    player: () => playerRuntime?.last() ?? null,
+  });
   await startDeliveryLog(app, deps, settings);
   startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }));
   printStartRoutes(app, {

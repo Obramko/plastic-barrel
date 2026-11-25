@@ -6,6 +6,7 @@
  */
 export * from './config.ts';
 export * from './controls.ts';
+export * from './dispatcher-messages.ts';
 export * from './events-client.ts';
 export * from './farewells.ts';
 export * from './links.ts';

@@ -157,6 +157,7 @@ describe('settings registry', () => {
       visitCallGatherMin: 5,
       visitNextNearMin: 15,
       visitCallTurnMin: 10,
+      freePrintersNoticeMin: 5,
       printFinishedInChat: 'off',
       visitLights: 'on',
       configBackupIntervalH: 24,

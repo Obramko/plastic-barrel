@@ -308,6 +308,16 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.turnHelp}
       />
       <NumberField
+        label={texts.freeLabel}
+        value={draft.freePrintersNoticeMin}
+        onChange={(value) => set('freePrintersNoticeMin', value)}
+        {...bounds('freePrintersNoticeMin')}
+        labelAside={<SettingLevels setting="freePrintersNoticeMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.freeHelp}
+      />
+      <NumberField
         label={texts.hostLimitLabel}
         value={draft.hostTemperatureLimitC}
         onChange={(value) => set('hostTemperatureLimitC', value)}

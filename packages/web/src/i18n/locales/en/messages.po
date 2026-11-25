@@ -2569,6 +2569,10 @@ msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "A printer warns once when the computer it runs on gets this hot."
 
 #: src/features/settings/texts.ts
+msgid "A printer whose plate was cleared and that nothing starts is named to the people who start prints this long after, in one silent message per visit. 0 turns it off."
+msgstr "A printer whose plate was cleared and that nothing starts is named to the people who start prints this long after, in one silent message per visit. 0 turns it off."
+
+#: src/features/settings/texts.ts
 msgid "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
 msgstr "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
 
@@ -16250,6 +16254,10 @@ msgstr "Telegram chat {address}"
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell"
 msgstr "Tell"
+
+#: src/features/settings/texts.ts
+msgid "Tell dispatchers of free printers after (minutes)"
+msgstr "Tell dispatchers of free printers after (minutes)"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Tell people"

@@ -53,6 +53,7 @@ const FARM = {
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
   visitCallTurnMin: 10,
+  freePrintersNoticeMin: 5,
   visitLights: 'on',
   visitNozzleHeat: 'off',
   ...BED_DEFAULTS,
@@ -274,6 +275,29 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { visitNoticeDelayMin: 0 },
+      }),
+    );
+  }, 15_000);
+
+  it('sets for the farm when dispatchers hear of free printers, and 0 turns it off', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const after = within(form).getByRole('textbox', {
+      name: 'Tell dispatchers of free printers after (minutes)',
+    });
+    await waitFor(() => expect(after).toHaveValue('5'));
+    expect(after).toHaveAccessibleDescription(/0 turns it off\./);
+    await user.clear(after);
+    await user.type(after, '0');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { freePrintersNoticeMin: 0 },
       }),
     );
   }, 15_000);

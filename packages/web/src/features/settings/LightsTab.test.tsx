@@ -51,6 +51,7 @@ const FARM = {
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
   visitCallTurnMin: 10,
+  freePrintersNoticeMin: 5,
   visitLights: 'on',
   visitNozzleHeat: 'off',
   ...BED_DEFAULTS,

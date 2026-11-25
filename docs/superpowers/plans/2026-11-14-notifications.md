@@ -900,6 +900,36 @@ own feed and the visit forecast since rethink stage 2, and nothing this task nee
 
 ## Phase 4: Dispatcher messages
 
+**Checked against the scheduler rethink and ruled by the owner on 2026-11-25.** The old scheduler is
+gone; a printer in auto starts its next plate by itself once cleared, so "free" matters only for the
+printers the player will not start, and "about to be started by the scheduler" (R18) comes from the
+player's last run. The owner's answers:
+
+1. While the scheduler switch is Off, every free printer is named.
+2. With it on, a printer in Manual is named, and so is a printer in auto that the player gives nothing,
+   with the player's reason ("nothing in its queues takes its white PLA").
+3. That includes a printer the player holds back because no plate passes its queues' conditions now
+   ("Night: no plate ends after people leave at 18:00"): it idles, and a dispatcher can put a plate in.
+4. A printer the player starts, or whose start waits for a person to confirm it, is not named: the
+   confirmation has its own message.
+
+Built on 2026-11-25 in one pull request. As built:
+
+- `freePrinters` (core) groups the clears of the last 24 hours by visit and says where each printer
+  stands: `free`, `pending` (not `freePrintersNoticeMin` yet), `started`, or `other` (out of service, a
+  check, a block, offline, or a start on its way). A later clear of the same printer means it printed.
+- `GET /api/channel-links/dispatcher-messages` gives each dispatcher's private chat (notifications on,
+  `prints.dispatch` and `printers.view`, any shift) one item per group, with the reason of each free
+  printer (`manual`, or the player's `nothing` reason and the loaded spool) and `schedulerOff`. A group
+  that no longer waits comes once more as `done`.
+- `DispatcherMessages` (channel kit) sends a group once it has a free printer, without a sound, edits it
+  as printers start, edits it once more when it is done and then forgets it; after a restart it edits
+  what the record kept, matched by chat and printers. Telegram and Google Chat both run it; a Google
+  Chat direct message rings, as every dispatcher message there does.
+- The player's reasons are words of the message, not its English sentence, so a Ukrainian chat reads
+  them in Ukrainian; the queue that held a printer back by its conditions is not named.
+- Failed starts and repeats already reached the dispatcher through the routes of Phase 2.
+
 ### Task 4.1: Free printers as a rule
 
 **Files:**
