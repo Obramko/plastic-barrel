@@ -49,6 +49,8 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
       expect.objectContaining({
         printerId: whiskers.id,
         start: expect.objectContaining({ rowId: row.id }),
+        // A free printer is decided as if ready now, not from the forecast.
+        clearedAt: null,
       }),
     ]);
 

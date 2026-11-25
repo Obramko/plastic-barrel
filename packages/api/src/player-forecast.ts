@@ -38,6 +38,7 @@ const EMPTY = (queues: readonly Queue[]): Forecast => ({
   starts: [],
   queueEnds: new Map(queues.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }])),
   visits: [],
+  next: new Map(),
 });
 
 /**

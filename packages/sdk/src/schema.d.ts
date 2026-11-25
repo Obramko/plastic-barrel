@@ -49858,7 +49858,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the scheduler would start next on each printer in auto (rethink spec 14.4, the tiles’ “Next”): each printer decided as if it alone were ready now, whatever it does and whatever the switch says. Nothing starts; `outcome` is `suggested`. A printer that prints may get another plate when it is cleared, as the queues and the farm change. */
+        /** @description What the scheduler would start next on each printer in auto (rethink spec 14.4, the tiles’ “Next”), whatever the switch says. A free printer is decided as if it alone were ready now. A printer that prints or waits to be cleared gets its first planned start in its location’s forecast, the one the time bars draw, from when a visit clears it (`clearedAt`); when the forecast starts nothing on it, why. Nothing starts; `outcome` is `suggested`. The answer changes as the queues and the farm change. */
         get: {
             parameters: {
                 query?: never;
@@ -49989,6 +49989,8 @@ export interface paths {
                                         colour: string | null;
                                     } | null;
                                 } | null;
+                                /** @description For a printer that prints or waits to be cleared: when the forecast’s visit clears it; the decision is then its first planned start in that forecast, or why the forecast starts nothing on it. Null for a free printer, decided as if it alone were ready now. */
+                                clearedAt: string | null;
                             }[];
                         };
                     };

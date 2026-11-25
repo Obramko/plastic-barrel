@@ -13632,6 +13632,11 @@ msgstr "Друкується на приклад замовлення"
 msgid "Prints from"
 msgstr "Друкує з"
 
+#. placeholder {0}: time.clock(new Date(start.printAt), now)
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Prints from {0}, once it is cleared at {cleared}."
+msgstr "Друкуватиме з {0}, коли його звільнять о {cleared}."
+
 #: src/features/printing/RunHistory.tsx
 msgid "Prints from the manager"
 msgstr "Друки з менеджера"
@@ -16311,6 +16316,10 @@ msgstr "Тобто файл, який поклала людина, файл, п�
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is if it were free now; it decides again when it is cleared."
 msgstr "Це якби він був вільний зараз; вирішить ще раз, коли його звільнять."
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "That is once it is cleared at {cleared}."
+msgstr "Це після того, як його звільнять о {cleared}."
 
 #: src/app/api.ts
 msgid "That light no longer exists. Reload the page."

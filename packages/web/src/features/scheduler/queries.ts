@@ -121,6 +121,13 @@ export function decisionOf(
   return (answer.decisions ?? []).find((decision) => decision.printerId === printerId);
 }
 
+/**
+ * What a printer takes next (`GET /api/scheduler/next`): for one that prints, from the forecast,
+ * with when it is cleared.
+ */
+export type NextDecision =
+  paths['/api/scheduler/next']['get']['responses'][200]['content']['application/json']['decisions'][number];
+
 export const SCHEDULER_NEXT_KEY = ['scheduler', 'next'] as const;
 
 /** How often the tiles' "Next" is read again: time alone moves plates in and out of conditions. */

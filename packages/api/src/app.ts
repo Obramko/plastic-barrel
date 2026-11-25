@@ -215,6 +215,7 @@ import { RunTracker } from './run-tracker.ts';
 import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { SchedulerModeSwitch } from './scheduler-mode.ts';
+import { schedulerNext } from './scheduler-next.ts';
 import { compileOnFirstUse } from './schema-compilers.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
@@ -229,7 +230,7 @@ import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directo
 import { oneOffReading } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
 import { farmNotificationOf } from './store.ts';
-import { timeBars } from './time-bars.ts';
+import { locationForecast, timeBars } from './time-bars.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
@@ -1450,11 +1451,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.hooks.startConfirmedAtPrinter.tapPromise('scheduler', async ({ printerId }) => {
     app.log.info({ printerId }, 'A printer confirmed a start; nothing waited there');
   });
+  const farmZone = async () => effectiveSettings(await settings.farm(), {}).timeZone;
   schedulerRoutes(app, {
     ...deps,
     mode: () => schedulerMode.mode(),
     decisionLog: deps.playerDecisions,
     player,
+    next: (printerIds) =>
+      schedulerNext(
+        {
+          snapshot: () => playerInputs.snapshot(),
+          suggestEach: (ids) => player().suggestEach(ids),
+          // The time bars' own forecast, so one the bars just played is reused.
+          forecast: (snapshot, locationId) =>
+            locationForecast({ ...deps, forecasts, presenceAt, farmZone }, snapshot, locationId),
+        },
+        printerIds,
+      ),
   });
   const events = await registerEvents(app, {
     ...deps,

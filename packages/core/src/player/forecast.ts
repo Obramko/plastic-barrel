@@ -1,7 +1,13 @@
 import type { Queue, QueueRow } from '../queues.ts';
 import type { ReadyEntry } from '../visit.ts';
 import type { SchedulerVisit } from '../visits/model.ts';
-import type { DecideInput, DecideLocation, DecidePrinter, PlannedVisitTime } from './model.ts';
+import type {
+  DecideInput,
+  DecideLocation,
+  DecidePrinter,
+  Decision,
+  PlannedVisitTime,
+} from './model.ts';
 import { decide } from './player.ts';
 
 /**
@@ -115,6 +121,12 @@ export interface Forecast {
   starts: PlannedStart[];
   queueEnds: Map<string, QueueEnd>;
   visits: PlayedVisit[];
+  /**
+   * What each printer takes next, as the player decided it in the forecast (spec 14.4): its first
+   * planned start with the reasons; for a printer it starts nothing on, its first decision of
+   * nothing. A printer the forecast never decided for is not here.
+   */
+  next: Map<string, Decision>;
 }
 
 /**
@@ -129,6 +141,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
   const lastStart = new Map<string, PlannedStart>();
   const taken = new Map<string, Record<string, number>>();
   const starts: PlannedStart[] = [];
+  const firstDecisions = new Map<string, Decision>();
   const played: PlayedVisit[] = [];
   let queues = input.queues;
   let now = input.now;
@@ -218,6 +231,9 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     const decisions = decide({ ...input, now, printers: ready, queues, locations });
     let idle = false;
     for (const decision of decisions) {
+      if (firstDecisions.get(decision.printerId)?.kind !== 'start') {
+        firstDecisions.set(decision.printerId, decision);
+      }
       if (decision.kind !== 'start') {
         idle = true;
         continue;
@@ -289,5 +305,5 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       ),
     });
   }
-  return { starts, queueEnds, visits: played };
+  return { starts, queueEnds, visits: played, next: firstDecisions };
 }

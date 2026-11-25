@@ -195,7 +195,7 @@ export class PlayerRuntime {
 
   /**
    * What the scheduler would start on each of these printers now, each as if it alone were ready
-   * (spec 14.4, the tile's "Next"): one snapshot, one decision per printer, nothing started.
+   * (spec 14.4, "Next" of a free printer): one snapshot, one decision per printer, nothing started.
    */
   async suggestEach(
     printerIds: readonly string[],

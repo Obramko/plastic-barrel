@@ -13632,6 +13632,11 @@ msgstr "Prints for the example order"
 msgid "Prints from"
 msgstr "Prints from"
 
+#. placeholder {0}: time.clock(new Date(start.printAt), now)
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Prints from {0}, once it is cleared at {cleared}."
+msgstr "Prints from {0}, once it is cleared at {cleared}."
+
 #: src/features/printing/RunHistory.tsx
 msgid "Prints from the manager"
 msgstr "Prints from the manager"
@@ -16311,6 +16316,10 @@ msgstr "That is a person’s file, one taken over from the printer and one that 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is if it were free now; it decides again when it is cleared."
 msgstr "That is if it were free now; it decides again when it is cleared."
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "That is once it is cleared at {cleared}."
+msgstr "That is once it is cleared at {cleared}."
 
 #: src/app/api.ts
 msgid "That light no longer exists. Reload the page."

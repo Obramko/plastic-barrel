@@ -8,6 +8,7 @@ import { useDates } from '../../app/dates.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useTimeText } from '../farm/time.ts';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { useNothingWhy, usePassedOverText, usePlateName, useStartWhy } from './decisionText.tsx';
@@ -72,9 +73,14 @@ export function NextPrintPanel({
   const nothingWhy = useNothingWhy();
   const passedOver = usePassedOverText();
   const dates = useDates();
-  // A printer that prints gets no decision at a run; "next" is what it would take if free now.
+  const time = useTimeText();
+  // A printer that prints gets no decision at a run; "next" is its first start in the forecast,
+  // after a visit clears it, or for a printer that is not ready what it would take if free now.
   const next = useSchedulerNext().data?.find((one) => one.printerId === printer.id);
   const decision = decided ?? (printer.mode === 'auto' ? next : undefined);
+  const clearedAt =
+    decided === undefined && next?.clearedAt != null ? new Date(next.clearedAt) : null;
+  const cleared = clearedAt === null ? '' : time.clock(clearedAt, now);
   const why = useWhyThisPlate(printer, !failed);
   const whyStart = why?.decision?.start ?? null;
 
@@ -133,13 +139,22 @@ export function NextPrintPanel({
           />
         )}
         {start === null ? (
-          <p className="m-0">{nothingWhy(decision)}</p>
+          <p className="m-0">
+            {nothingWhy(decision)}
+            {clearedAt !== null && ` ${t`That is once it is cleared at ${cleared}.`}`}
+          </p>
         ) : (
           <>
             <span className="font-semibold">{plateName(start.plateName)}</span>
+            {clearedAt !== null && (
+              <p className="m-0">
+                {t`Prints from ${time.clock(new Date(start.printAt), now)}, once it is cleared at ${cleared}.`}
+              </p>
+            )}
             <p className="m-0 text-muted">
               {t`From ${queueName(start.queue)}: it ${startWhy(start, now)}.`}
               {decided === undefined &&
+                clearedAt === null &&
                 ` ${t`That is if it were free now; it decides again when it is cleared.`}`}
             </p>
           </>

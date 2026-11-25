@@ -12,7 +12,8 @@ import Type from 'typebox';
 import { fail } from '../errors.ts';
 import type { PlayerRuntime } from '../player-runtime.ts';
 import { type DecisionOut, DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { ErrorBody, IdParams } from '../schemas.ts';
+import type { NextDecision } from '../scheduler-next.ts';
+import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
 const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('player')], {
@@ -54,6 +55,16 @@ const CONFIRM_REFUSALS =
   '404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 ' +
   '`missing_permission` for `saveCompatibility` without `filaments.map`.';
 
+const NextSchema = Type.Object({
+  ...DecisionSchema.properties,
+  clearedAt: Type.Union([DateTime, Type.Null()], {
+    description:
+      'For a printer that prints or waits to be cleared: when the forecast’s visit clears it; the ' +
+      'decision is then its first planned start in that forecast, or why the forecast starts ' +
+      'nothing on it. Null for a free printer, decided as if it alone were ready now.',
+  }),
+});
+
 const LogEntrySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   at: Type.String({ format: 'date-time' }),
@@ -91,7 +102,9 @@ export interface SchedulerRouteDeps {
   colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
   decisionLog: Pick<PlayerDecisionRepository, 'list'>;
   /** The scheduler at work; set once the server built it. */
-  player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'waiting' | 'suggestEach'>;
+  player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'waiting'>;
+  /** What each of these printers takes next (spec 14.4). */
+  next(printerIds: readonly string[]): Promise<NextDecision[]>;
 }
 
 /**
@@ -183,10 +196,12 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         tags,
         description:
           'What the scheduler would start next on each printer in auto (rethink spec 14.4, the ' +
-          'tiles’ “Next”): each printer decided as if it alone were ready now, whatever it does and ' +
-          'whatever the switch says. Nothing starts; `outcome` is `suggested`. A printer that ' +
-          'prints may get another plate when it is cleared, as the queues and the farm change.',
-        response: { 200: Type.Object({ decisions: Type.Array(DecisionSchema) }) },
+          'tiles’ “Next”), whatever the switch says. A free printer is decided as if it alone ' +
+          'were ready now. A printer that prints or waits to be cleared gets its first planned ' +
+          'start in its location’s forecast, the one the time bars draw, from when a visit clears ' +
+          'it (`clearedAt`); when the forecast starts nothing on it, why. Nothing starts; ' +
+          '`outcome` is `suggested`. The answer changes as the queues and the farm change.',
+        response: { 200: Type.Object({ decisions: Type.Array(NextSchema) }) },
       },
     },
     async () => {
@@ -195,8 +210,13 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         .filter((view) => view.mode === 'auto')
         .map((view) => view.id);
       if (ids.length === 0) return { decisions: [] };
-      const { decisions, input } = await deps.player().suggestEach(ids);
-      return { decisions: decisions.map((one) => decisionOut(one, input)) };
+      const answers = await deps.next(ids);
+      return {
+        decisions: answers.map(({ decision, clearedAt, input }) => ({
+          ...decisionOut(decision, input),
+          clearedAt,
+        })),
+      };
     },
   );
 

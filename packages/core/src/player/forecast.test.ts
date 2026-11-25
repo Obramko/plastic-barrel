@@ -10,6 +10,7 @@ import {
   H,
   HANDLE,
   input,
+  LOCATION,
   location,
   MOUSE,
   plate,
@@ -302,5 +303,88 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
       [at('10:00'), at('12:00')],
       [at('12:00'), at('14:00')],
     ]);
+  });
+});
+
+describe('each printer’s next decision in the forecast (rethink spec 14.4)', () => {
+  // Whiskers prints until 20:42; people leave at 21:00. A one-hour wand caps row and an eleven-hour
+  // wand handles row share one group. Decided now, as if free, the caps end at 19:55 in the visit
+  // that clears Whiskers; played forward, Whiskers is free only after that visit, when caps would
+  // wait all night and the long plate ends nearest the morning visit.
+  const night = [
+    { from: at('08:00'), to: at('21:00') },
+    { from: at('08:00', 1), to: at('18:00', 1) },
+  ];
+  const caps = plate('Wand caps x6', 1, { [HANDLE]: 6 });
+  const long = plate('Wand handles x66', 11, { [HANDLE]: 66 });
+  const day = queue(
+    'Day',
+    [row('Day', ['Wand caps x6'], 600), row('Day', ['Wand handles x66'], 600)],
+    { ends: 'any' },
+  );
+  const whiskers = printer('Whiskers', { queueIds: ['Day'] });
+
+  function evening(waiting: Map<string, Date>): ForecastInput {
+    return {
+      ...input(at('18:55'), [whiskers], [day], {
+        plates: [caps, long],
+        location: { presence: night, presenceEnd: at('21:00') },
+      }),
+      waiting,
+      until: at('18:00', 1),
+      visits: farmVisits(night),
+      presenceEndAt: (_locationId, moment) =>
+        presenceEndOf(night, moment, at('00:00', moment.getUTCDate() - 24 + 1)),
+    };
+  }
+
+  it('a printer that prints: its first planned start, with the reasons, after the visit clears it', () => {
+    const result = playForward(evening(new Map([['whiskers', at('20:42')]])));
+    const first = result.starts.find((start) => start.printerId === 'whiskers');
+    const next = result.next.get('whiskers');
+    expect(next?.kind).toBe('start');
+    if (next?.kind !== 'start') return;
+    expect([next.plateId, next.printAt]).toEqual([first?.plateId, first?.printAt]);
+    expect(next.plateId).toBe('Wand handles x66');
+    expect(next.printAt.getTime()).toBeGreaterThanOrEqual(at('20:42').getTime());
+    expect(next.sentence).toMatch(/^Whiskers takes Wand handles x66 from Day: /);
+    // Decided now as if free, with the visit that clears it planned, the short caps win instead.
+    const visit = { at: at('20:42'), opensAt: at('20:42'), latestAt: at('21:12') };
+    const [asIfFree] = decide({
+      ...evening(new Map()),
+      locations: new Map([
+        [
+          LOCATION,
+          location({
+            presence: night,
+            presenceEnd: at('21:00'),
+            visits: [{ ...visit, printerIds: ['whiskers'] }],
+          }),
+        ],
+      ]),
+    });
+    expect(asIfFree?.kind === 'start' && asIfFree.plateId).toBe('Wand caps x6');
+  });
+
+  it('a free printer: the same decision as decide now', () => {
+    const snapshot = evening(new Map());
+    const [now] = decide(snapshot);
+    expect(playForward(snapshot).next.get('whiskers')).toEqual(now);
+  });
+
+  it('a printer the forecast starts nothing on: its first decision of nothing', () => {
+    const empty = queue('Day', [], { ends: 'any' });
+    const result = playForward({
+      ...evening(new Map([['whiskers', at('20:42')]])),
+      queues: new Map([['Day', empty]]),
+    });
+    expect(result.next.get('whiskers')).toBeUndefined();
+    const rest = queue('Day', [row('Day', ['Wand caps x6'], 600)], { ends: 'here' });
+    const late = playForward({
+      ...evening(new Map([['whiskers', at('20:42')]])),
+      queues: new Map([['Day', rest]]),
+      until: at('23:00'),
+    });
+    expect(late.next.get('whiskers')).toMatchObject({ kind: 'nothing', why: 'conditions' });
   });
 });

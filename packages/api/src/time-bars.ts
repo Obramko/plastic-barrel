@@ -1,6 +1,7 @@
 import {
   addDays,
   type Clock,
+  type Forecast,
   localDate,
   localToInstant,
   type PlannedStart,
@@ -77,6 +78,31 @@ export interface TimeBars {
   queues: Queue[];
 }
 
+/** When the time bars of a location in `zone` begin and end, seen at `now`. */
+function reach(now: Date, zone: string): { from: Date; until: Date } {
+  return {
+    from: localToInstant(localDate(now, zone), '00:00', zone),
+    until: localToInstant(addDays(localDate(now, zone), TIME_BARS_DAYS), '00:00', zone),
+  };
+}
+
+/**
+ * The forecast the time bars of a location play, for `snapshot`: the same inputs, so a forecast
+ * the bars just played is reused from the runner. Null for a location the farm does not know.
+ */
+export async function locationForecast(
+  deps: Pick<TimeBarsDeps, 'clock' | 'forecasts' | 'presenceAt' | 'farmZone' | 'locations'>,
+  snapshot: PlayerSnapshot,
+  locationId: string,
+): Promise<Forecast | null> {
+  const location = await deps.locations.get(locationId);
+  if (location === null) return null;
+  const now = deps.clock.now();
+  const { until } = reach(now, zoneOf(location, await deps.farmZone()));
+  const presence = await deps.presenceAt(locationId, now, until);
+  return playLocation(deps.forecasts, snapshot, locationId, { until, presence });
+}
+
 function endOf(run: PrintRun): Date | null {
   return run.state === 'ended' ? (run.reachedAt.ended ?? null) : null;
 }
@@ -99,8 +125,7 @@ export async function timeBars(
   if (location === null) return null;
   const now = deps.clock.now();
   const zone = zoneOf(location, await deps.farmZone());
-  const from = localToInstant(localDate(now, zone), '00:00', zone);
-  const until = localToInstant(addDays(localDate(now, zone), TIME_BARS_DAYS), '00:00', zone);
+  const { from, until } = reach(now, zone);
   const views = deps.farm
     .views()
     .filter((view) => view.location.id === locationId)

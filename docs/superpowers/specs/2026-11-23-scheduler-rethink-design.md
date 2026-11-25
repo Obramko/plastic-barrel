@@ -444,6 +444,15 @@ queue the order's row stands in, as a link. **[owner, 24 November]**
 {14.4} The farm page: the switch of {11.4}; a printer tile in auto says what it will take next and from
 which queue; the decision panel on the printer page shows the sentence and the queues passed over.
 
+{14.4a} What a printer takes next depends on when it is free. A free printer is decided as if it alone
+were ready now. A printer that prints or waits to be cleared is free only when a visit clears it, so
+its "Next" is its first planned start in its location's forecast, the one the time bars draw ({11.2},
+{14.2}), with the player's reasons; the panel says when the plate prints and when the printer is
+cleared. When the forecast starts nothing on it, the panel says why, as for a free printer that gets
+nothing. Decided as if free now, a printer that prints until 20:42 would take a one-hour plate that
+lands in the visit clearing it, though the forecast rightly gives it a long night plate after that
+visit. **[owner, 25 November]**
+
 ## 15. Inventory: what goes, what stays, what changes
 
 {15.1} Goes, with its tests and fixtures:

@@ -22,7 +22,7 @@ import {
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import type { PrintRun } from '../printing/queries.ts';
-import type { Decision } from '../scheduler/queries.ts';
+import type { Decision, NextDecision } from '../scheduler/queries.ts';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -67,7 +67,7 @@ function serve(
       decisions: Decision[];
     };
     /** The answer of `GET /api/scheduler/next`. */
-    next?: Decision[];
+    next?: NextDecision[];
     /** The answer of `GET /api/scheduler/decision-log`. */
     log?: unknown[];
   } = {},
@@ -519,7 +519,13 @@ describe('printer page', () => {
           decisions: { mode: 'player', decisions: [] },
           openRuns: [run],
           log,
-          next: [schedulerDecision({ printerId: luna.id, outcome: 'suggested' })],
+          // Luna prints: "next" is its first start in the forecast, after the visit clears it.
+          next: [
+            {
+              ...schedulerDecision({ printerId: luna.id, outcome: 'suggested' }),
+              clearedAt: '2026-10-26T23:30:00.000Z',
+            },
+          ],
         }),
       );
       const next = await screen.findByRole('region', { name: 'Next print' });
@@ -530,9 +536,60 @@ describe('printer page', () => {
       ).toBeInTheDocument();
       expect(next).toHaveTextContent('Why this plate · 20:27');
       expect(next).toHaveTextContent('Laser mouse shells');
-      expect(next).toHaveTextContent(
-        'That is if it were free now; it decides again when it is cleared.',
+      expect(next).toHaveTextContent('Prints from 23:50, once it is cleared at 23:30.');
+      expect(next).not.toHaveTextContent('if it were free now');
+    });
+
+    it('says what a printer that prints would start nothing on once it is cleared', async () => {
+      const busy = printing({ id: luna.id, name: luna.name, place: luna.place, mode: 'auto' });
+      renderPrinter(
+        serve(operator, busy, [], {
+          decisions: { mode: 'player', decisions: [] },
+          next: [
+            {
+              ...schedulerDecision({
+                printerId: luna.id,
+                kind: 'nothing',
+                outcome: 'suggested',
+                start: null,
+                nothing: { why: 'empty', spool: null },
+              }),
+              clearedAt: '2026-10-26T23:30:00.000Z',
+            },
+          ],
+        }),
       );
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      expect(
+        await within(next).findByText(
+          'Its queues hold nothing to print. That is once it is cleared at 23:30.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('an answer decided as if the printer were free now says so', async () => {
+      const asIfFree = printing({
+        id: luna.id,
+        name: luna.name,
+        place: luna.place,
+        mode: 'auto',
+      });
+      renderPrinter(
+        serve(operator, asIfFree, [], {
+          decisions: { mode: 'player', decisions: [] },
+          next: [
+            {
+              ...schedulerDecision({ printerId: luna.id, outcome: 'suggested' }),
+              clearedAt: null,
+            },
+          ],
+        }),
+      );
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      expect(
+        await within(next).findByText(/That is if it were free now; it decides again/),
+      ).toBeInTheDocument();
+      expect(next).not.toHaveTextContent('Prints from');
     });
 
     it('says the scheduler decides once the printer is free while it has no decision', async () => {
