@@ -399,10 +399,11 @@ export function TimeBars({
       ? `${dayOf(rangeFrom)}, ${time(rangeFrom)} – ${lastDay}, ${time(rangeTo)}`
       : `${dayOf(rangeFrom)} – ${lastDay}`;
 
+  // The visits the forecast expects: those that clear the prints going on now and its own plates.
   const visits = [
     ...new Set(
-      starts
-        .flatMap((start) => (start.clearedAt === null ? [] : [start.clearedAt]))
+      [...data.runs, ...starts]
+        .flatMap((one) => (one.clearedAt === null ? [] : [one.clearedAt]))
         .filter((at) => data.presence.some((window) => window.from <= at && at <= window.to))
         .map((at) => Math.round(Date.parse(at) / 60_000) * 60_000),
     ),
@@ -578,14 +579,17 @@ export function TimeBars({
             <span className="sticky left-0 z-10 bg-ground" />
             <div className="relative h-5">
               {background}
-              {visits.map((at) => (
-                <span
-                  key={at}
-                  title={time(new Date(at))}
-                  className="absolute top-1 bottom-0 w-0.5 bg-brass-hi"
-                  style={{ left: x(new Date(at)) }}
-                />
-              ))}
+              {visits.map((at) => {
+                const visitTime = time(new Date(at));
+                return (
+                  <span
+                    key={at}
+                    title={t`Visit ${visitTime}`}
+                    className="absolute top-1 bottom-0 w-0.5 bg-brass-hi"
+                    style={{ left: x(new Date(at)) }}
+                  />
+                );
+              })}
               <span
                 className="absolute -top-0.5 z-[3] -translate-x-1/2 rounded-full bg-text px-1.5 mono text-meta text-ground"
                 style={{ left: nowHour * width }}

@@ -112,6 +112,7 @@ const BARS = {
       endsAt: '2026-10-26T23:50:00.000Z',
       ended: false,
       settledAt: null,
+      clearedAt: '2026-10-27T08:20:00.000Z',
     },
   ],
   presence: [{ from: '2026-10-27T08:00:00.000Z', to: '2026-10-27T18:00:00.000Z' }],
@@ -183,6 +184,16 @@ describe('the time bars of the Queues page', () => {
     expect(within(bars).getByRole('button', { name: 'Earlier' })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: 'List' }));
     expect(await screen.findByRole('region', { name: 'Night' })).toBeInTheDocument();
+  });
+
+  it('the visits above the bars take the prints going on now as well as the forecast’s', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    // Whiskers's wand handles end overnight and the 08:20 visit clears them; the forecast's
+    // plates are cleared at 08:00.
+    expect(within(bars).getByTitle('Visit 08:20')).toBeInTheDocument();
+    expect(within(bars).getByTitle('Visit 08:00')).toBeInTheDocument();
   });
 
   it('Raise priority in a plate’s sheet moves Wand handle in front of Scratching post base, and Undo puts it back', async () => {

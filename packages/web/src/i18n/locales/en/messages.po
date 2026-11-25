@@ -19943,6 +19943,10 @@ msgstr "violet"
 msgid "visit {at}"
 msgstr "visit {at}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Visit {visitTime}"
+msgstr "Visit {visitTime}"
+
 #: src/features/settings/MySettings.tsx
 msgid "Visit settings"
 msgstr "Visit settings"

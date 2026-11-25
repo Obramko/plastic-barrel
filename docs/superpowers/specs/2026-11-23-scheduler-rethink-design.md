@@ -192,6 +192,14 @@ the same moment: the switch was just turned on, a print block ended, or the play
 There, each printer that has a candidate landing in a planned visit takes it first, and the rest are
 assigned together. **[my call, from the owner's words above]**
 
+{7.3b} A candidate that ends while someone is there, with no planned visit after its end, counts in
+rule 3 as near as the nearest of the other candidates, so rule 4 decides between them. Nothing that is
+planned says such a candidate is farther away. A candidate that is farther from a planned visit than
+the nearest one still loses. **[owner, 25 November]** Before this, the player counted such a candidate
+as the farthest: the longest plate of a group ends after every printer still busy is cleared, so it
+lost to any short plate, and a forecast with a long and two short rows in one group gave the long row
+no plate all day.
+
 {7.4} Targets bind across printers: two printers ready together do not both take the last parts a row
 needs when one plate covers them. When the plate given to one printer meets a row's target, a printer
 that counted on that row walks its queues again from {7.2}.

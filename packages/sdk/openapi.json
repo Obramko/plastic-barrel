@@ -122346,7 +122346,8 @@
                           "startedAt",
                           "endsAt",
                           "ended",
-                          "settledAt"
+                          "settledAt",
+                          "clearedAt"
                         ],
                         "properties": {
                           "printerId": {
@@ -122400,6 +122401,18 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "clearedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise."
                           }
                         }
                       },

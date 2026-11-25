@@ -112,4 +112,66 @@ describe('choosing among a printer’s candidates (rethink spec 7.3 rules 1, 3, 
       expect.objectContaining({ rowId: second.id, why: 'later_in_order' }),
     ]);
   });
+
+  describe('a candidate with no planned visit after it, inside presence (owner, 25 November)', () => {
+    // Whiskers is ready at 11:00. Mittens's plate is cleared at 13:05; its visit takes ready times up
+    // to 13:15. Wand handles x6 (2.5 h) is ready at 13:30, after it, with nothing planned later;
+    // feather clips (1.75 h) are ready at 12:45, 20 minutes before it, and do not land (tolerance 10
+    // minutes).
+    const mittens: PlannedVisitTime = {
+      at: at('13:05'),
+      opensAt: at('13:05'),
+      latestAt: at('13:15'),
+      printerIds: ['mittens'],
+    };
+    const where = location({ visits: [mittens], toleranceS: 10 * MIN });
+
+    function rows(...plateIds: string[]) {
+      const whiskers = printer('Whiskers', { queueIds: ['Day'] });
+      const day = queue(
+        'Day',
+        plateIds.map((plateId, index) => row('Day', [plateId], 30, { position: index + 1 })),
+      );
+      const set = candidatesOf(whiskers, input(at('11:00'), [whiskers], [day]), new Map());
+      return set.candidates;
+    }
+
+    it('is as near as the nearest candidate, so the order of rows decides: the long row first wins', () => {
+      const choice = chooseOne(rows('Wand handles x6', 'Feather clips x24'), where);
+      expect(choice.chosen.plateId).toBe('Wand handles x6');
+      expect(choice.rule).toBe('order');
+      expect(choice.visitAt).toBeNull();
+      expect(choice.others).toEqual([
+        expect.objectContaining({ plateId: 'Feather clips x24', why: 'later_in_order' }),
+      ]);
+    });
+
+    it('the short row first wins by the same order', () => {
+      const choice = chooseOne(rows('Feather clips x24', 'Wand handles x6'), where);
+      expect(choice.chosen.plateId).toBe('Feather clips x24');
+      expect(choice.rule).toBe('order');
+      expect(choice.visitAt).toEqual(at('13:05'));
+      expect(choice.others).toEqual([
+        expect.objectContaining({ plateId: 'Wand handles x6', why: 'later_in_order' }),
+      ]);
+    });
+
+    it('a candidate farther from the visit than the nearest still loses', () => {
+      // Laser mouse x2 (4 h) is ready at 15:00, an hour before Tom's visit at 16:00; the clips are
+      // 20 minutes from Mittens's visit at 13:05.
+      const later: PlannedVisitTime = {
+        at: at('16:00'),
+        opensAt: at('16:00'),
+        latestAt: at('16:10'),
+        printerIds: ['tom'],
+      };
+      const both = location({ visits: [mittens, later], toleranceS: 10 * MIN });
+      const choice = chooseOne(rows('Laser mouse x2', 'Feather clips x24'), both);
+      expect(choice.chosen.plateId).toBe('Feather clips x24');
+      expect(choice.rule).toBe('nearest_visit');
+      expect(choice.others).toEqual([
+        expect.objectContaining({ plateId: 'Laser mouse x2', why: 'farther_from_visit' }),
+      ]);
+    });
+  });
 });

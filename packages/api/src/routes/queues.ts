@@ -204,6 +204,10 @@ const TimeBarsSchema = Type.Object({
       }),
       ended: Type.Boolean(),
       settledAt: MaybeInstant,
+      clearedAt: Type.Union([Instant, Type.Null()], {
+        description:
+          'For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise.',
+      }),
     }),
     { description: 'Runs that ended since the start of today or have not ended.' },
   ),
@@ -370,6 +374,7 @@ export function queueRoutes(
           startedAt: at(run.startedAt),
           endsAt: maybe(run.endsAt),
           settledAt: maybe(run.settledAt),
+          clearedAt: maybe(run.clearedAt),
         })),
         presence: bars.presence.map((window) => ({ from: at(window.from), to: at(window.to) })),
         blocks: bars.blocks.map((block) => ({

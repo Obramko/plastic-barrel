@@ -50,6 +50,11 @@ export interface TimeBarsRun {
   ended: boolean;
   /** When a person cleared it; null while it waits or prints. */
   settledAt: Date | null;
+  /**
+   * When the visit forecast expects a person to clear it, as the forecast plays it: for the
+   * printer's last run while it prints or waits; null for any other run or when no visit is known.
+   */
+  clearedAt: Date | null;
 }
 
 /** What the time bars of a location draw (scheduler rethink spec 14.2). */
@@ -102,6 +107,14 @@ export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<
   );
   const played = locationPlay(snapshot, locationId, { until, presence });
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
+  // The run a printer's next clear takes: its last one, while nobody has cleared it.
+  const startOf = (run: PrintRun) => run.reachedAt.printing ?? run.createdAt;
+  const last = new Map<string, PrintRun>();
+  for (const run of runs) {
+    if (run.printerId === null) continue;
+    const known = last.get(run.printerId);
+    if (known === undefined || startOf(run) >= startOf(known)) last.set(run.printerId, run);
+  }
   const blocksOn = deps.blocks?.featureOn() ?? false;
   return {
     now,
@@ -125,10 +138,14 @@ export async function timeBars(deps: TimeBarsDeps, locationId: string): Promise<
             run.path?.split('/').at(-1) ??
             '',
           rowId: run.rowId ?? null,
-          startedAt: run.reachedAt.printing ?? run.createdAt,
+          startedAt: startOf(run),
           endsAt: ended ?? endsAt.get(run.printerId) ?? null,
           ended: ended !== null,
           settledAt: run.settledAt,
+          clearedAt:
+            run.settledAt === null && last.get(run.printerId) === run
+              ? (snapshot.busy.get(run.printerId) ?? null)
+              : null,
         },
       ];
     }),

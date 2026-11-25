@@ -16100,6 +16100,8 @@ export interface paths {
                                 endsAt: string | null;
                                 ended: boolean;
                                 settledAt: string | null;
+                                /** @description For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise. */
+                                clearedAt: string | null;
                             }[];
                             /** @description When someone is at the location, as the forecast plays it. */
                             presence: {

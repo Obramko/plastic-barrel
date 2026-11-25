@@ -19943,6 +19943,10 @@ msgstr "фіолетовий"
 msgid "visit {at}"
 msgstr "обхід {at}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Visit {visitTime}"
+msgstr "Обхід {visitTime}"
+
 #: src/features/settings/MySettings.tsx
 msgid "Visit settings"
 msgstr "Налаштування обходів"

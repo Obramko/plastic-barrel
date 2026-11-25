@@ -22,17 +22,15 @@ export function lands(readyAt: Date, location: DecideLocation): PlannedVisitTime
  * How far a plate ready at `readyAt` is from the planned visit that would clear it (spec 7.3 rule
  * 3): the first one at or after its ready time. For a plate ready while nobody is there, that is
  * the first visit of the next presence window, or that window's start when none is planned there
- * yet. Null inside presence with no planned visit after it, and after the last known window.
+ * yet. Null inside presence with no planned visit after it, and after the last known window; the
+ * choice counts the first case as near as its nearest rival (see `distances`).
  */
 export function visitDistance(
   readyAt: Date,
   location: DecideLocation,
 ): { visitAt: Date; distanceS: number } | null {
   const time = readyAt.getTime();
-  const inside = location.presence.some(
-    (window) => window.from.getTime() <= time && time <= window.to.getTime(),
-  );
-  if (!inside) {
+  if (!insidePresence(readyAt, location)) {
     const next = location.presence.find((window) => window.from.getTime() > time);
     if (next === undefined) return null;
     const from = next.from.getTime();
@@ -70,29 +68,62 @@ function lost(candidate: Candidate, why: LostCandidate['why']): LostCandidate {
   };
 }
 
+function insidePresence(at: Date, location: DecideLocation): boolean {
+  const time = at.getTime();
+  return location.presence.some(
+    (window) => window.from.getTime() <= time && time <= window.to.getTime(),
+  );
+}
+
+/**
+ * How far each candidate of `pool` is from a planned visit, for rule 3. A candidate ready inside
+ * presence with no planned visit after it is as near as the nearest candidate: nothing planned says
+ * it is farther, so the order of rows decides between them (rule 4; the owner, 25 November). Null
+ * when nothing in the pool can be measured.
+ */
+function distances(pool: Candidate[], location: DecideLocation): Map<Candidate, number | null> {
+  const measured = pool.map(
+    (candidate) => [candidate, visitDistance(candidate.readyAt, location)] as const,
+  );
+  const known = measured.flatMap(([, distance]) => (distance === null ? [] : [distance.distanceS]));
+  const nearestS = known.length === 0 ? null : Math.min(...known);
+  return new Map(
+    measured.map(([candidate, distance]) => [
+      candidate,
+      distance?.distanceS ?? (insidePresence(candidate.readyAt, location) ? nearestS : null),
+    ]),
+  );
+}
+
 /** The nearest of `pool` to a planned visit (rule 3), the order breaking a tie (rule 4). */
 function nearest(
   pool: Candidate[],
   location: DecideLocation,
-): { chosen: Candidate; visitAt: Date | null; distanceS: number | null; tie: boolean } {
-  const measured = [...pool]
-    .sort(byOrder)
-    .map((candidate) => ({ candidate, distance: visitDistance(candidate.readyAt, location) }));
-  const known = measured.filter((entry) => entry.distance !== null);
+): {
+  chosen: Candidate;
+  visitAt: Date | null;
+  distanceS: number | null;
+  tie: boolean;
+  distanceOf: Map<Candidate, number | null>;
+} {
+  const distanceOf = distances(pool, location);
+  const ordered = [...pool].sort(byOrder);
+  const known = ordered.filter((candidate) => distanceOf.get(candidate) != null);
   if (known.length === 0) {
-    const [first] = measured;
+    const [first] = ordered;
     if (first === undefined) throw new Error('No candidate to choose from');
-    return { chosen: first.candidate, visitAt: null, distanceS: null, tie: measured.length > 1 };
+    return { chosen: first, visitAt: null, distanceS: null, tie: ordered.length > 1, distanceOf };
   }
-  const minS = Math.min(...known.map((entry) => entry.distance?.distanceS ?? Infinity));
-  const best = known.filter((entry) => entry.distance?.distanceS === minS);
+  const minS = Math.min(...known.map((candidate) => distanceOf.get(candidate) ?? Infinity));
+  const best = known.filter((candidate) => distanceOf.get(candidate) === minS);
   const [first] = best;
   if (first === undefined) throw new Error('No candidate to choose from');
   return {
-    chosen: first.candidate,
-    visitAt: first.distance?.visitAt ?? null,
+    chosen: first,
+    visitAt: visitDistance(first.readyAt, location)?.visitAt ?? null,
     distanceS: minS,
     tie: best.length > 1,
+    distanceOf,
   };
 }
 
@@ -130,8 +161,7 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
     .map((candidate) =>
       lost(
         candidate,
-        pick.distanceS !== null &&
-          visitDistance(candidate.readyAt, location)?.distanceS !== pick.distanceS
+        pick.distanceS !== null && pick.distanceOf.get(candidate) !== pick.distanceS
           ? 'farther_from_visit'
           : 'later_in_order',
       ),
