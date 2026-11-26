@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readClockTime } from './clockTime.ts';
+import { readClockTime } from './clock-time.ts';
 
 describe('readClockTime', () => {
   it('reads the time as hours and minutes', () => {

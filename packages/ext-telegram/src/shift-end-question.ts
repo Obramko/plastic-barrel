@@ -13,6 +13,7 @@ import {
 import type { Clock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
+import type { LinkCache } from './links.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -36,6 +37,8 @@ export function rowsOutbox(api: Bot['api']): Pick<ShiftEndQuestionsOptions, 'sen
 export interface ShiftEndAnswersDeps {
   client: Client;
   clock: Clock;
+  /** The linked chats, whose language the answers are in. */
+  links: Pick<LinkCache, 'get'>;
   /** Called after an answer went through, so the question's message is edited at once. */
   onAnswered?: () => Promise<void> | void;
 }
@@ -55,11 +58,15 @@ export function addShiftEndAnswers(bot: Bot, deps: ShiftEndAnswersDeps): void {
     return true;
   }
 
-  const textsOf = (ctx: Context) => shiftEndText(languageOf(ctx.from?.language_code));
+  // A linked chat reads its link's language (spec 4.8.4a); any other chat its app's.
+  const textsOf = async (ctx: Context) => {
+    const link = await deps.links.get(String(ctx.chat?.id ?? '')).catch(() => null);
+    return shiftEndText(link?.language ?? languageOf(ctx.from?.language_code));
+  };
 
   bot.callbackQuery(SHIFT_END_DATA, async (ctx) => {
     const address = String(ctx.chat?.id ?? '');
-    const texts = textsOf(ctx);
+    const texts = await textsOf(ctx);
     const [, locationId = '', kind, minute] = ctx.match;
     if (ctx.chat?.type !== 'private') {
       await ctx.answerCallbackQuery({ text: texts.closed, show_alert: true });
@@ -91,7 +98,7 @@ export function addShiftEndAnswers(bot: Bot, deps: ShiftEndAnswersDeps): void {
       typing.delete(address);
       return next();
     }
-    const texts = textsOf(ctx);
+    const texts = await textsOf(ctx);
     const until = typedShiftEnd(ctx.message.text, waiting.zone, now);
     if (until === null) return ctx.reply(texts.notATime);
     typing.delete(address);

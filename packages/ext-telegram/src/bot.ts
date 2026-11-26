@@ -84,10 +84,11 @@ export function createBot(deps: BotDeps): Bot {
   const menuFailed = (error: unknown) => deps.onError?.(error);
 
   // A linked chat reads its link's language (spec 4.8.4a); any other chat its app's.
-  const help = async (ctx: Context) => {
+  const textsOf = async (ctx: Context) => {
     const chat = await linkOf(ctx);
-    return ctx.reply((chat === null ? t(ctx) : text(chat.language)).help);
+    return chat === null ? t(ctx) : text(chat.language);
   };
+  const help = async (ctx: Context) => ctx.reply((await textsOf(ctx)).help);
 
   const link = async (ctx: Context, code: string) => {
     const { data, response } = await deps.client.POST('/api/channel-links/redeem', {
@@ -109,7 +110,8 @@ export function createBot(deps: BotDeps): Bot {
       if (chat !== null) setChatMenu(bot.api, chat).catch(menuFailed);
       return ctx.reply((chat === null ? t(ctx) : text(chat.language)).linked(data.username));
     }
-    return ctx.reply(response.status === 400 ? t(ctx).badCode : t(ctx).apiDown);
+    const texts = await textsOf(ctx);
+    return ctx.reply(response.status === 400 ? texts.badCode : texts.apiDown);
   };
 
   // A deep link `https://t.me/<bot>?start=CODE` arrives as `/start CODE` (spec 4.8.4b), so a code
@@ -122,11 +124,11 @@ export function createBot(deps: BotDeps): Bot {
 
   // /link without a code asks for it; the next message in the chat is the code.
   const awaitingCode = new Map<string, number>();
-  bot.command('link', (ctx) => {
+  bot.command('link', async (ctx) => {
     const code = ctx.match.trim();
     if (code !== '') return link(ctx, code);
     awaitingCode.set(address(ctx), (deps.clock ?? systemClock).now().getTime() + 10 * 60_000);
-    return ctx.reply(t(ctx).linkPrompt);
+    return ctx.reply((await textsOf(ctx)).linkPrompt);
   });
 
   bot.command('unlink', async (ctx) => {
@@ -216,6 +218,7 @@ export function createBot(deps: BotDeps): Bot {
 
   addShiftEndAnswers(bot, {
     client: deps.client,
+    links: deps.links,
     clock: deps.clock ?? systemClock,
     ...(deps.onShiftEndAnswer === undefined ? {} : { onAnswered: deps.onShiftEndAnswer }),
   });

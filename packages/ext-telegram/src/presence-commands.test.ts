@@ -149,6 +149,14 @@ describe('presence commands with one location', () => {
     expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T22:00') });
   });
 
+  it('/staying takes a time typed without a colon, such as 2300 or 23', async () => {
+    for (const typed of ['/staying 2300', '/staying 23']) {
+      const { answer, change } = await say(SOCKS, typed);
+      expect(answer).toBe('Noted: you stay until 23:00.');
+      expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T22:00') });
+    }
+  });
+
   it('/break 14:00 says you are on a break, away from now until then', async () => {
     const { answer, change } = await say(SOCKS, '/break 14:00');
     expect(answer).toBe('Noted: you are on a break until 14:00.');

@@ -1,7 +1,7 @@
 import { Add, Close, Copy, Time } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import { Fragment, useState } from 'react';
-import { readClockTime } from '../../app/clockTime.ts';
 import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import { useState } from 'react';
-import { readClockTime } from '../../app/clockTime.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';

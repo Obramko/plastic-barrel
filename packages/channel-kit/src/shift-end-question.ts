@@ -1,4 +1,4 @@
-import { addDays, localDate, localToInstant } from '@plastic-barrel/core';
+import { addDays, localDate, localToInstant, readClockTime } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { endTime, type Language, languageOf, shiftEndText } from './messages.ts';
 import type { ChannelRecord, MessageRef } from './record.ts';
@@ -278,13 +278,13 @@ export async function shiftEndZone(
 }
 
 /**
- * A typed time of day ("23:00", "7.30") as the next such moment in `zone`: a time that has passed
- * today means that time tomorrow, as with /staying. Null for anything that is not a time.
+ * A typed time of day ("23:00", "7.30", "23", see `readClockTime`) as the next such moment in
+ * `zone`: a time that has passed today means that time tomorrow, as with /staying. Null for anything
+ * that is not a time.
  */
 export function typedShiftEnd(typed: string, zone: string, now: Date): string | null {
-  const match = /^\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*$/.exec(typed);
-  if (match === null) return null;
-  const hhmm = `${(match[1] ?? '').padStart(2, '0')}:${match[2]}`;
+  const hhmm = readClockTime(typed);
+  if (hhmm === null) return null;
   const today = localDate(now, zone);
   const instant = localToInstant(today, hhmm, zone);
   return (instant < now ? localToInstant(addDays(today, 1), hhmm, zone) : instant).toISOString();

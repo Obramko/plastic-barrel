@@ -1,12 +1,12 @@
 import { Add, Close } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Form, ToggleButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { BLOCK_WARNINGS_KEY, BLOCKS_KEY, type PrintBlockView } from '../../app/blocks.ts';
 import { useNow } from '../../app/clock.ts';
-import { readClockTime } from '../../app/clockTime.ts';
 import { useDates, zonedInstant } from '../../app/dates.ts';
 import { locationsQuery } from '../../app/locations.ts';
 import { placesQuery, printersQuery } from '../../app/printers.ts';

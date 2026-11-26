@@ -11,13 +11,13 @@ import {
   UserFollow,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Form, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
-import { readClockTime } from '../../app/clockTime.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { useDevice } from '../../app/device.ts';
 import { VISIT_KEY } from '../../app/printers.ts';

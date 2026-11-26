@@ -42,9 +42,11 @@ the same as those commands.
 | `/help` | what the bot does and how to link a chat |
 
 A command sent without its time asks for it with buttons, such as **Now**, **In 30 minutes** and **Other
-time…**. A time already past today means tomorrow. Besides `today`, `tomorrow`, `morning`, `afternoon`
-and `now`, the bot takes the Ukrainian words «сьогодні», «завтра», «зранку», «вдень», «після обіду» and
-«зараз». On a farm with several locations, add the location's name as the last word.
+time…**. A time can be typed the way a phone keyboard allows: `18`, `18:30`, `18.30`, `18 30`, `18-30` or
+`1830`, and hours as `10-20` or `10:00-20:00`. A time already past today means tomorrow. Besides `today`,
+`tomorrow`, `morning`, `afternoon` and `now`, the bot takes the Ukrainian words «сьогодні», «завтра»,
+«зранку», «вдень», «після обіду» and «зараз». On a farm with several locations, add the location's name
+as the last word.
 
 The bot answers each change with **Noted:** and what it understood.
 

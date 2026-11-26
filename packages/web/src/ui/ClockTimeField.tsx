@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { readClockTime } from '../app/clockTime.ts';
+import { readClockTime } from '@plastic-barrel/core';
 import { TextField, type TextFieldProps } from './TextField.tsx';
 
 export interface ClockTimeFieldProps

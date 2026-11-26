@@ -14,6 +14,7 @@ export * from './builtin-roles.ts';
 export * from './camera.ts';
 export * from './catalog.ts';
 export * from './clock.ts';
+export * from './clock-time.ts';
 export * from './config-backups.ts';
 export * from './control.ts';
 export * from './eta.ts';

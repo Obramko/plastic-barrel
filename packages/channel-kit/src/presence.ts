@@ -1,4 +1,10 @@
-import { addDays, type Clock, localDate, localToInstant } from '@plastic-barrel/core';
+import {
+  addDays,
+  type Clock,
+  localDate,
+  localToInstant,
+  readClockTime,
+} from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { ButtonRow } from './controls.ts';
 import type { ChannelLink } from './links.ts';
@@ -30,18 +36,27 @@ export type ParsedPresence =
   | { kind: 'skip'; day: Day; part: 'all' | 'morning' | 'afternoon' }
   | { kind: 'coming' | 'dropby'; day: Day; from: string; to: string };
 
-/** "9:30" and "09:30" as "09:30"; null for anything that is not a time of day. */
-function timeOf(word: string | undefined): string | null {
-  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(word ?? '');
-  return match === null ? null : `${(match[1] ?? '').padStart(2, '0')}:${match[2]}`;
+/**
+ * One time of day in one or two words, as the web app reads it: "18", "18:30", "18.30", "18 30"
+ * (see `readClockTime`). Null for anything else.
+ */
+function timeOf(words: string[]): string | null {
+  return words.length === 0 || words.length > 2 ? null : readClockTime(words.join(' '));
 }
 
-/** "10:00-20:00" or "10:00 20:00" as two times. */
+/**
+ * Two times of day, such as "10:00-20:00", "10-20", "10:00 20:00" or "10 30 20 00": the words are
+ * split at the one place that leaves a time on each side. Null when no place or more than one does,
+ * as with "10 20 21", which reads as 10:00-20:21 and as 10:20-21:00.
+ */
 function rangeOf(words: string[]): { from: string; to: string } | null {
-  const [first, second] = words.length === 1 ? (words[0] ?? '').split('-') : words;
-  const from = timeOf(first);
-  const to = timeOf(second);
-  return from === null || to === null || words.length > 2 ? null : { from, to };
+  const pieces = words.flatMap((word) => word.split('-')).filter(Boolean);
+  const ranges = pieces.slice(1).flatMap((_, index) => {
+    const from = timeOf(pieces.slice(0, index + 1));
+    const to = timeOf(pieces.slice(index + 1));
+    return from === null || to === null ? [] : [{ from, to }];
+  });
+  return ranges.length === 1 ? (ranges[0] ?? null) : null;
 }
 
 /**
@@ -61,13 +76,13 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
     case 'leaving': {
       if (rest.length === 0 || (rest.length === 1 && rest[0] === 'now'))
         return { kind: 'leaving', time: null };
-      const time = timeOf(rest[0]);
-      return rest.length === 1 && time !== null ? { kind: 'leaving', time } : null;
+      const time = timeOf(rest);
+      return time === null ? null : { kind: 'leaving', time };
     }
     case 'staying':
     case 'break': {
-      const time = timeOf(rest[0]);
-      return rest.length === 1 && time !== null ? { kind: command, time } : null;
+      const time = timeOf(rest);
+      return time === null ? null : { kind: command, time };
     }
     case 'skip': {
       const skipped = day();

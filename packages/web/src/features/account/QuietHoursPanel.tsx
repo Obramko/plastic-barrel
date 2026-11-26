@@ -1,11 +1,11 @@
 import { NotificationOff } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { type Api, errorMessage, useApi } from '../../app/api.ts';
 import { useClock, useNow } from '../../app/clock.ts';
-import { readClockTime } from '../../app/clockTime.ts';
 import { dayAfter, useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';

@@ -1,11 +1,11 @@
 import { Add, Edit, TrashCan, UserFollow } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { readClockTime } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
-import { readClockTime } from '../../app/clockTime.ts';
 import { EXCEPTIONS_KEY, exceptionsQuery, type ScheduleException } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';

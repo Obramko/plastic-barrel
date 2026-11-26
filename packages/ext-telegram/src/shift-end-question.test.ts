@@ -13,6 +13,9 @@ import { LinkCache } from './links.ts';
 
 const FARM = '33333333-3333-4333-8333-333333333333';
 const ANN = 911;
+/** A private chat linked in Ukrainian, and a group of the farm, whose Telegram apps are in English. */
+const PURR = 912;
+const CATIO = -913;
 /** Friday 6 November 2026, in UTC as the farm's zone. */
 const at = (hhmm: string) => `2026-11-06T${hhmm}:00.000Z`;
 
@@ -55,10 +58,32 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** A linked chat as the core lists it, in Ukrainian. */
+function linked(address: number, chatKind: 'private' | 'group') {
+  return {
+    address: String(address),
+    userId: '55555555-5555-4555-8555-555555555555',
+    username: 'purr',
+    permissions: ['presence.edit'],
+    locale: 'en',
+    chatKind,
+    notify: true,
+    actor: chatKind === 'private' ? String(address) : null,
+    title: null,
+    language: 'uk',
+    timeZone: 'UTC',
+    groupS: 0,
+    closedMessages: 'leave',
+  };
+}
+
 async function fakeApi(input: Request | string | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : new Request(input, init);
   const { pathname } = new URL(request.url);
-  if (pathname === '/api/channel-links') return json([]);
+  if (pathname === '/api/channel-links') {
+    return json([linked(PURR, 'private'), linked(CATIO, 'group')]);
+  }
+  if (pathname === '/api/settings') return json({ farm: { notificationGroupS: 0 } });
   if (pathname === '/api/channel-links/shift-end-questions') return json(farm.feed);
   const answer = /^\/api\/channel-links\/telegram\/([^/]+)\/shift-end$/.exec(pathname);
   if (answer !== null && request.method === 'POST') {
@@ -322,5 +347,39 @@ describe('answers from the chat', () => {
     expect(farm.answers).toEqual([
       { address: String(ANN), body: { locationId: FARM, answer: 'time', until: at('20:15') } },
     ]);
+  });
+
+  it('answers in the language of the chat’s link, not of the Telegram app', async () => {
+    const id = telegram.press(PURR, 1, shiftEndButtonData(FARM, 'o'), { text: 'x' });
+    await waitFor(() => telegram.handled(id), 'the press');
+    const said = (text: string) => telegram.sent.some((m) => m.chatId === PURR && m.text === text);
+    await waitFor(() => said('Надішліть час, наприклад 20:15.'), 'the prompt in Ukrainian');
+    telegram.say(PURR, 'soon', 'en');
+    await waitFor(() => said('Це не час. Надішліть його як 20:15.'), 'the refusal in Ukrainian');
+
+    const inGroup = telegram.press(CATIO, 1, shiftEndButtonData(FARM, 'u'), {
+      chatType: 'group',
+      fromId: PURR,
+      text: 'x',
+    });
+    await waitFor(() => telegram.handled(inGroup), 'the press in the group');
+    expect(telegram.answers.find((answer) => answer.id === inGroup)).toEqual({
+      id: inGroup,
+      text: 'Це питання вже закрите.',
+      alert: true,
+    });
+  });
+
+  it('Other time takes an hour alone, 18, and four digits, 1800, as 18:00', async () => {
+    for (const typed of ['18', '1800']) {
+      farm.answers = [];
+      const id = telegram.press(ANN, 1, shiftEndButtonData(FARM, 'o'), { text: 'x' });
+      await waitFor(() => telegram.handled(id), 'the press');
+      telegram.say(ANN, typed, 'en');
+      await waitFor(() => farm.answers.length > 0, `the answer ${typed}`);
+      expect(farm.answers).toEqual([
+        { address: String(ANN), body: { locationId: FARM, answer: 'time', until: at('18:00') } },
+      ]);
+    }
   });
 });
