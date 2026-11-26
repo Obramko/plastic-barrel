@@ -82,6 +82,12 @@ export interface LightView {
   mode: LightMode;
   /** The level a manual mode set; null in auto. */
   level: LightLevel | null;
+  /**
+   * The level the light burns at as far as the manager knows, or is being switched on at; null
+   * when it is off, not known, or its kind has no level. A manual "on" without a level burns at
+   * the settings' level, which this shows.
+   */
+  actualLevel: LightLevel | null;
   /** Whether it is on as far as the manager knows; null when it does not know. */
   on: boolean | null;
   health: LightHealth;
@@ -525,6 +531,7 @@ export class LightService {
       cameras: [...light.cameras],
       mode: mode.mode,
       level: mode.level,
+      actualLevel: this.runner.level(light.id),
       on: this.runner.isOn(light.id),
       health: this.runner.health(light.id),
       reason: this.runner.reason(light.id),

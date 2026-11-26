@@ -293,6 +293,14 @@ describe('the Klipper and Moonraker light driver', () => {
     expect(await driver?.read()).toEqual({ on: true, level: { brightnessPct: 70, colour: null } });
   });
 
+  it('a white-only LED the printer set to 10 % reads as 10 %, not as full', async () => {
+    const { adapter, sim } = await ready(TABBY);
+    sim.setLed('chamber', [0, 0, 0, 0.1]);
+    const driver = adapter.lightDriver?.(light('klipper_led', { led: 'chamber' }));
+    expect(await driver?.read()).toEqual({ on: true, level: { brightnessPct: 10, colour: null } });
+    expect(sim.sentScripts).toEqual([]);
+  });
+
   it('a white-only LED reads off while only its missing colour channels hold a value', async () => {
     const { adapter, sim } = await ready(TABBY);
     sim.setLed('chamber', [0.1, 0.1, 0.1, 0]);

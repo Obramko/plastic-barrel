@@ -150536,6 +150536,7 @@
                       "cameras",
                       "mode",
                       "level",
+                      "actualLevel",
                       "on",
                       "health",
                       "reason",
@@ -150665,7 +150666,42 @@
                           {
                             "type": "null"
                           }
-                        ]
+                        ],
+                        "description": "The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level."
+                      },
+                      "actualLevel": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "brightnessPct",
+                              "colour"
+                            ],
+                            "properties": {
+                              "brightnessPct": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              "colour": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "How bright, from 1 to 100, and in which colour (`#rrggbb`, or null for white)."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own."
                       },
                       "on": {
                         "anyOf": [
@@ -150809,6 +150845,7 @@
                       "cameras",
                       "mode",
                       "level",
+                      "actualLevel",
                       "on",
                       "health",
                       "reason",
@@ -150938,7 +150975,42 @@
                           {
                             "type": "null"
                           }
-                        ]
+                        ],
+                        "description": "The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level."
+                      },
+                      "actualLevel": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "brightnessPct",
+                              "colour"
+                            ],
+                            "properties": {
+                              "brightnessPct": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              "colour": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "How bright, from 1 to 100, and in which colour (`#rrggbb`, or null for white)."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own."
                       },
                       "on": {
                         "anyOf": [
@@ -151460,6 +151532,7 @@
                     "cameras",
                     "mode",
                     "level",
+                    "actualLevel",
                     "on",
                     "health",
                     "reason",
@@ -151589,7 +151662,42 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level."
+                    },
+                    "actualLevel": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "brightnessPct",
+                            "colour"
+                          ],
+                          "properties": {
+                            "brightnessPct": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "How bright, from 1 to 100, and in which colour (`#rrggbb`, or null for white)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own."
                     },
                     "on": {
                       "anyOf": [

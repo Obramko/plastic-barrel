@@ -19931,7 +19931,13 @@ export interface paths {
                             cameras: string[];
                             /** @description `auto`: looking at a camera switches the light; `on` and `off`: set by hand, leases do not touch it. */
                             mode: "auto" | "on" | "off";
+                            /** @description The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level. */
                             level: {
+                                brightnessPct: number;
+                                colour: string | null;
+                            } | null;
+                            /** @description The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own. */
+                            actualLevel: {
                                 brightnessPct: number;
                                 colour: string | null;
                             } | null;
@@ -19995,7 +20001,13 @@ export interface paths {
                             cameras: string[];
                             /** @description `auto`: looking at a camera switches the light; `on` and `off`: set by hand, leases do not touch it. */
                             mode: "auto" | "on" | "off";
+                            /** @description The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level. */
                             level: {
+                                brightnessPct: number;
+                                colour: string | null;
+                            } | null;
+                            /** @description The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own. */
+                            actualLevel: {
                                 brightnessPct: number;
                                 colour: string | null;
                             } | null;
@@ -20088,7 +20100,13 @@ export interface paths {
                             cameras: string[];
                             /** @description `auto`: looking at a camera switches the light; `on` and `off`: set by hand, leases do not touch it. */
                             mode: "auto" | "on" | "off";
+                            /** @description The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level. */
                             level: {
+                                brightnessPct: number;
+                                colour: string | null;
+                            } | null;
+                            /** @description The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own. */
+                            actualLevel: {
                                 brightnessPct: number;
                                 colour: string | null;
                             } | null;

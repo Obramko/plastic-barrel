@@ -634,6 +634,54 @@ describe('the light runner', () => {
     expect(light.sets.at(-1)).toEqual({ on: true, level: { brightnessPct: 50, colour: null } });
   });
 
+  describe('the level a light burns at', () => {
+    const DIM = { brightnessPct: 10, colour: null };
+    const dim = (control: LightControl = 'manager') => ({ ...tuning(control), level: DIM });
+
+    it('a light turned on by hand without a level burns at the settings level, and says so', async () => {
+      const { scheduler, engine, light, runner } = setup();
+      runner.attach(head, light, dim(), { via: 'mittens', reachable: false });
+      engine.setMode(head.id, 'on');
+      await scheduler.advance(0);
+      expect(light.sets).toEqual([{ on: true, level: DIM }]);
+      expect(runner.level(head.id)).toEqual(DIM);
+    });
+
+    it('while the "on" is on its way, the level is the one it is switched on at', async () => {
+      const { scheduler, engine, light, runner } = setup();
+      runner.attach(head, light, dim(), { via: 'mittens', reachable: false });
+      let open = () => {};
+      light.held = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      engine.setMode(head.id, 'on');
+      await scheduler.advance(0);
+      expect(runner.isOn(head.id)).not.toBe(true);
+      expect(runner.level(head.id)).toEqual(DIM);
+      open();
+      await scheduler.advance(0);
+      expect(runner.level(head.id)).toEqual(DIM);
+    });
+
+    it('together: a light the printer had on at 10 % reads as 10 %, whatever the settings say', async () => {
+      const { scheduler, light, lease, runner } = setup('together');
+      light.state = { on: true, level: DIM };
+      lease();
+      await scheduler.advance(0);
+      expect(light.sets).toEqual([]);
+      expect(runner.level(head.id)).toEqual(DIM);
+    });
+
+    it('a light that is off, or not known, has no level', async () => {
+      const { scheduler, engine, runner } = setup();
+      expect(runner.level(head.id)).toBeNull();
+      engine.setMode(head.id, 'off');
+      await scheduler.advance(0);
+      expect(runner.level(head.id)).toBeNull();
+      expect(runner.level('nobody:Nothing')).toBeNull();
+    });
+  });
+
   it('detach switches off a light the manager turned on, through its old driver', async () => {
     const { scheduler, light, lease, runner } = setup();
     lease();

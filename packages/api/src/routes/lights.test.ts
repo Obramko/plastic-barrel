@@ -184,6 +184,7 @@ describe('light modes', () => {
       name: 'Frame strip',
       mode: 'on',
       level: { brightnessPct: 60, colour: null },
+      actualLevel: { brightnessPct: 60, colour: null },
     });
     await until('the frame pin on', () => sim.light('frame_light') === 1);
     await setMode(operator, FRAME(), { mode: 'auto' });
@@ -226,6 +227,7 @@ describe('reading lights', () => {
       cameras: [],
       mode: 'auto',
       level: null,
+      actualLevel: null,
       on: expect.toSatisfy((on) => on === null || typeof on === 'boolean'),
       health: 'ok',
       reason: null,

@@ -374,6 +374,25 @@ describe('the light service', () => {
     second.service.stop();
   });
 
+  it('a light turned on without a level shows the level the settings switch it on at', async () => {
+    const { service, scheduler, pin } = setup({
+      settings: { farm: { farm: { lightAuto: 'on', lightBrightnessPct: 10 } } },
+    });
+    await service.start();
+    const dim = { brightnessPct: 10, colour: null };
+    expect(service.light('mittens:Head')).toMatchObject({ level: null, actualLevel: null });
+    // The answer to "turn on" comes before the printer has answered the command.
+    expect(await service.setMode('mittens:Head', 'on', null, 'ann')).toMatchObject({
+      mode: 'on',
+      level: null,
+      actualLevel: dim,
+    });
+    await scheduler.advance(0);
+    expect(pin('mittens').state).toEqual({ on: true, level: dim });
+    expect(service.light('mittens:Head')).toMatchObject({ level: null, actualLevel: dim });
+    service.stop();
+  });
+
   it("changing the model's pin switches the old pin off and uses the new", async () => {
     const { service, store, pin, scheduler } = setup();
     await service.start();

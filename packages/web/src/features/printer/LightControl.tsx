@@ -201,7 +201,12 @@ function LightSection({
   const api = useApi();
   const printers = useQuery(printersQuery(api)).data;
   const mode = pending?.light.id === light.id ? pending.mode : light.mode;
-  const level = (pending?.light.id === light.id ? pending.level : undefined) ?? light.level;
+  // What is being sent, else the level set by hand, else the level the light burns at: an "on"
+  // without a level burns at the settings' level, which only the last one knows.
+  const level =
+    (pending?.light.id === light.id ? pending.level : undefined) ??
+    light.level ??
+    light.actualLevel;
 
   // A shared light says who else it shines for; names the page does not know are left out.
   const others = light.printerIds.filter((id) => id !== printerId);
@@ -325,6 +330,7 @@ export function LightControl({ printerId, camera }: LightControlProps) {
   const me = useMe().data;
   const lights = useQuery(lightsQuery(api, printerId)).data;
   const [error, setError] = useState<string | null>(null);
+  /** The number of the latest change; an answer to an older one is not shown. */
   const latest = useRef(0);
 
   const mutation = useMutation({
@@ -341,17 +347,37 @@ export function LightControl({ printerId, camera }: LightControlProps) {
       }
       return data;
     },
-    onMutate: () => {
+    onMutate: async (change) => {
       latest.current += 1;
+      const number = latest.current;
       setError(null);
+      // A list asked for before this change would bring the old level back once it lands.
+      await Promise.all(
+        printersOf(change).map((id) => queryClient.cancelQueries({ queryKey: lightsKey(id) })),
+      );
+      return { number };
+    },
+    onSuccess: (answer, change, context) => {
+      if (context?.number !== latest.current) return;
+      // The answer goes into the lists at once, so the old level does not show between the
+      // answer and the next read of the lists.
+      for (const id of printersOf(change)) {
+        queryClient.setQueryData<LightView[]>(lightsKey(id), (list) =>
+          list?.map((entry) => (entry.id === answer.id ? answer : entry)),
+        );
+      }
     },
     onError: (failure) => setError(failure.message),
     onSettled: (_data, _failure, change) => {
-      for (const id of new Set([printerId, ...change.light.printerIds])) {
+      for (const id of printersOf(change)) {
         void queryClient.invalidateQueries({ queryKey: lightsKey(id) });
       }
     },
   });
+
+  function printersOf(change: Change): string[] {
+    return [...new Set([printerId, ...change.light.printerIds])];
+  }
 
   const own = lights === undefined ? [] : lightsOfCamera(lights, camera);
   if (me == null || !can(me, 'lights.control') || own.length === 0) return null;

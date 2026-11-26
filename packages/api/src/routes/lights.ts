@@ -169,7 +169,14 @@ const LightViewSchema = Type.Object({
     description:
       '`auto`: looking at a camera switches the light; `on` and `off`: set by hand, leases do not touch it.',
   }),
-  level: Nullable(Level),
+  level: Type.Union([Level, Type.Null()], {
+    description:
+      "The level a manual `on` was given; null in `auto`, in `off`, and for an `on` without a level, which takes the settings' level.",
+  }),
+  actualLevel: Type.Union([Level, Type.Null()], {
+    description:
+      'The level the light burns at as far as the manager knows: what it last sent or read, or, while it is being switched on, the level it is switched on at. Null when it is off, not known, or its kind has no level. A client shows this for a light that is on and has no `level` of its own.',
+  }),
   on: Nullable(Type.Boolean()),
   health: Type.Union(
     [Type.Literal('ok'), Type.Literal('not_responding'), Type.Literal('stuck_on')],

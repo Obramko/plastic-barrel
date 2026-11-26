@@ -50,6 +50,7 @@ function light(overrides: Partial<LightView> = {}): LightView {
     cameras: [],
     mode: 'auto',
     level: null,
+    actualLevel: null,
     on: false,
     health: 'ok',
     reason: null,

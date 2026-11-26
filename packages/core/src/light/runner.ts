@@ -141,6 +141,12 @@ export interface LightRunner {
   reason(lightId: string): LightReason | null;
   /** Whether the light is on as far as the manager knows; null when it does not know. */
   isOn(lightId: string): boolean | null;
+  /**
+   * The level the light burns at as far as the manager knows: what it last sent or read. While a
+   * light wanted on is not known to be on yet, the level it is being switched on at. Null when it
+   * is off, unknown, failing, or its kind has no level.
+   */
+  level(lightId: string): LightLevel | null;
   /** Whether a running light takes a colour, as its driver tells; null when it does not tell. */
   takesColour(lightId: string): boolean | null;
   /** The turn-on delay a light runs with, in seconds; 0 for a light that does not run. */
@@ -826,6 +832,15 @@ export function createLightRunner(options: {
 
     isOn(lightId) {
       return tracks.get(lightId)?.known?.on ?? null;
+    },
+
+    level(lightId) {
+      const track = tracks.get(lightId);
+      if (track === undefined) return null;
+      if (track.known?.on === true) return track.known.level;
+      if (track.failure !== null || track.leftAlone) return null;
+      const wanted = engine.wanted(lightId, track.tuning);
+      return wanted.on ? (wanted.level ?? track.tuning.level) : null;
     },
 
     takesColour(lightId) {

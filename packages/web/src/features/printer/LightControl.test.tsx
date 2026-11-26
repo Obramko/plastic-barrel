@@ -40,6 +40,7 @@ function light(overrides: Partial<LightView> = {}): LightView {
     cameras: [],
     mode: 'auto',
     level: null,
+    actualLevel: null,
     on: false,
     health: 'ok',
     reason: null,
@@ -55,10 +56,20 @@ const OPERATOR = ['lights.control', 'lights.use', 'printers.view'];
 /** Mittens with a Frame camera, her lights as given, and a server that follows mode changes. */
 function show(
   lights: LightView[],
-  options: { permissions?: string[]; cameras?: string[]; failMode?: boolean } = {},
+  options: {
+    permissions?: string[];
+    cameras?: string[];
+    failMode?: boolean;
+    /** The level the server's settings switch a light on at when no level is sent. */
+    settingsLevel?: LightView['level'];
+  } = {},
 ) {
   const current = [...lights];
-  const fetch = fakeFetch((method, path, body) => {
+  /** While set, the lights list is answered only when this settles: a slow refetch. */
+  let held: Promise<void> | null = null;
+  /** How often the lights list was asked for, answered or not. */
+  let asked = 0;
+  const fake = fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') {
       return { status: 200, body: me({ permissions: options.permissions ?? OPERATOR }) };
     }
@@ -74,11 +85,18 @@ function show(
       const sent = body as { mode: 'auto' | 'on' | 'off'; level?: LightView['level'] };
       const before = current[index];
       if (before === undefined) return { status: 404 };
+      const level = sent.mode === 'on' ? (sent.level ?? before.level) : before.level;
       const next: LightView = {
         ...before,
         mode: sent.mode,
         on: sent.mode === 'on' ? true : sent.mode === 'off' ? false : before.on,
-        level: sent.mode === 'on' ? (sent.level ?? before.level) : before.level,
+        level,
+        actualLevel:
+          sent.mode === 'on'
+            ? (level ?? options.settingsLevel ?? before.actualLevel)
+            : sent.mode === 'off'
+              ? null
+              : before.actualLevel,
       };
       current[index] = next;
       return { status: 200, body: next };
@@ -93,6 +111,34 @@ function show(
     }
     return { status: 404 };
   });
+  const fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+      if (path === `/api/printers/${MITTENS.id}/lights`) {
+        asked += 1;
+        if (held !== null) await held;
+      }
+      return fake(input, init);
+    },
+    { calls: fake.calls },
+  );
+  /** Holds every answer to the lights list until the returned function is called. */
+  const hold = () => {
+    let open = () => {};
+    held = new Promise<void>((resolve) => {
+      open = () => {
+        held = null;
+        resolve();
+      };
+    });
+    return open;
+  };
+  /** Changes the lights the server lists, as another person or the printer would. */
+  const change = (id: string, overrides: Partial<LightView>) => {
+    const index = current.findIndex((entry) => entry.id === id);
+    const before = current[index];
+    if (before !== undefined) current[index] = { ...before, ...overrides };
+  };
   const names = options.cameras ?? ['Frame camera'];
   const view = renderInApp(<Cameras printer={{ ...MITTENS, cameras: names.map(camera) }} />, {
     clock,
@@ -106,7 +152,8 @@ function show(
       ),
     );
   const modeCalls = () => fetch.calls.filter((call) => call.path.endsWith('/mode'));
-  return { ...view, fetch, loaded, modeCalls };
+  const lightReads = () => asked;
+  return { ...view, fetch, loaded, modeCalls, lightReads, hold, change };
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>, name = 'Light: Frame camera') {
@@ -338,6 +385,94 @@ describe('the light control by a camera', () => {
     expect(modeCalls().at(-1)?.body).toEqual({
       mode: 'on',
       level: { brightnessPct: 78, colour: '#ffc98a' },
+    });
+  });
+
+  it('shows the level a light burns at when it was switched on without one', async () => {
+    const user = userEvent.setup();
+    show([
+      light({
+        supportsColour: false,
+        mode: 'on',
+        on: true,
+        level: null,
+        actualLevel: { brightnessPct: 10, colour: null },
+      }),
+    ]);
+    const dialog = await openMenu(user);
+    expect(within(dialog).getByRole('slider', { name: 'Brightness' })).toHaveValue('10');
+  });
+
+  it('after "On" the slider shows the level the settings switched the light on at', async () => {
+    const user = userEvent.setup();
+    const { modeCalls } = show([light({ supportsColour: false })], {
+      settingsLevel: { brightnessPct: 10, colour: null },
+    });
+    const dialog = await openMenu(user);
+    await user.click(within(dialog).getByRole('menuitemradio', { name: /^On/ }));
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    expect(modeCalls()[0]?.body).toEqual({ mode: 'on' });
+    const slider = await within(dialog).findByRole('slider', { name: 'Brightness' });
+    await waitFor(() => expect(slider).toHaveValue('10'));
+  });
+
+  it('keeps the new brightness after the change, while the list of lights is still on its way', async () => {
+    const user = userEvent.setup();
+    const { modeCalls, lightReads, hold } = show([
+      light({
+        supportsColour: false,
+        mode: 'on',
+        on: true,
+        level: { brightnessPct: 80, colour: null },
+      }),
+    ]);
+    const dialog = await openMenu(user);
+    const slider = within(dialog).getByRole('slider', { name: 'Brightness' });
+    const reads = lightReads();
+    const open = hold();
+    slider.focus();
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    // The change has its answer and the list is asked again, but has not come back yet.
+    await waitFor(() => expect(lightReads()).toBeGreaterThan(reads));
+    expect(slider).toHaveValue('79');
+    open();
+    await waitFor(() => expect(slider).toHaveValue('79'));
+  });
+
+  it('a refetch while the thumb is dragged does not move it, and the drag sends once', async () => {
+    const user = userEvent.setup();
+    const { modeCalls, change, queryClient } = show([
+      light({
+        supportsColour: false,
+        mode: 'on',
+        on: true,
+        level: { brightnessPct: 80, colour: null },
+      }),
+    ]);
+    const dialog = await openMenu(user);
+    const slider = within(dialog).getByRole('slider', { name: 'Brightness' });
+    // The input sits hidden inside the thumb, and the thumb inside the track.
+    const thumb = slider.parentElement?.parentElement as HTMLElement;
+    const track = thumb.parentElement as HTMLElement;
+    // jsdom lays nothing out: a track 100 px wide makes one pixel one per cent.
+    track.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 44 });
+    await user.pointer({ keys: '[MouseLeft>]', target: thumb, coords: { pageX: 80, clientX: 80 } });
+    await user.pointer({ target: thumb, coords: { pageX: 50, clientX: 50 } });
+    expect(slider).toHaveValue('50');
+    // Someone else sets 90 %, and the page hears of it mid-drag.
+    change(`${MITTENS.id}:Frame light`, {
+      level: { brightnessPct: 90, colour: null },
+      actualLevel: { brightnessPct: 90, colour: null },
+    });
+    await queryClient.invalidateQueries();
+    expect(slider).toHaveValue('50');
+    expect(modeCalls()).toHaveLength(0);
+    await user.pointer({ keys: '[/MouseLeft]', target: thumb, coords: { pageX: 50, clientX: 50 } });
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    expect(modeCalls()[0]?.body).toEqual({
+      mode: 'on',
+      level: { brightnessPct: 50, colour: null },
     });
   });
 
