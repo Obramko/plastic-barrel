@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { boundaryOf, MjpegSplitter } from './mjpeg.ts';
+import { usePageWake } from './usePageWake.ts';
 
 /** The largest frame the page takes, as the server's camera proxy (spec 4.9.6). */
 const MAX_FRAME_BYTES = 8 * 1024 * 1024;
@@ -15,12 +16,15 @@ export interface StreamTimings {
   retryMs: number;
   /** How long a stream may go without a frame before it counts as ended. */
   stallMs: number;
+  /** How long a stream may go without a frame once the page is back from a time away. */
+  wakeMs: number;
 }
 
 export const STREAM_TIMINGS: StreamTimings = {
   reconnectMs: 1000,
   retryMs: 15_000,
   stallMs: 20_000,
+  wakeMs: 4000,
 };
 
 /**
@@ -42,6 +46,12 @@ export interface MjpegStream {
  * A camera's MJPEG stream through the server's camera proxy, read frame by frame. A browser that
  * shows such a stream in an image element gives no sign when the stream ends or goes quiet: the
  * picture just stops. Reading it here, the page sees that and opens the stream again by itself.
+ *
+ * A stream open while the computer slept or the tab was hidden may be dead without a word, and a
+ * stopped timer does not count that time as quiet. So when the page comes back, a stream that sends
+ * no frame within `wakeMs` is opened again, and one that is waiting to be asked again is asked at
+ * once. The last frame stays shown, also while the stream is off (`enabled` false), until a new one
+ * comes or the camera changes.
  */
 export function useMjpegStream(
   printerId: string,
@@ -53,17 +63,50 @@ export function useMjpegStream(
   const [frame, setFrame] = useState<string | null>(null);
   const [state, setState] = useState<StreamState>('connecting');
   const made = useRef<string[]>([]);
-  const { reconnectMs, retryMs, stallMs } = timings;
+  const nudge = useRef<(() => void) | null>(null);
+  const { reconnectMs, retryMs, stallMs, wakeMs } = timings;
+
+  usePageWake(() => nudge.current?.());
+
+  // The frames belong to one camera: they go when it changes or the picture goes away.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again for another camera
+  useEffect(
+    () => () => {
+      for (const url of made.current) URL.revokeObjectURL(url);
+      made.current = [];
+      setFrame(null);
+      setState('connecting');
+    },
+    [printerId, camera],
+  );
 
   useEffect(() => {
     if (!enabled) return;
     let stopped = false;
     let controller = new AbortController();
+    let quiet: ReturnType<typeof setTimeout> | undefined;
     let pause: ReturnType<typeof setTimeout> | undefined;
+    let endPause: (() => void) | null = null;
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
+        endPause = resolve;
         pause = setTimeout(resolve, ms);
       });
+    /** The stream counts as ended when no frame comes within `ms`. */
+    const listen = (ms: number) => {
+      clearTimeout(quiet);
+      const current = controller;
+      quiet = setTimeout(() => current.abort(), ms);
+    };
+
+    nudge.current = () => {
+      if (endPause === null) {
+        listen(wakeMs);
+      } else {
+        clearTimeout(pause);
+        endPause();
+      }
+    };
 
     function show(bytes: Uint8Array<ArrayBuffer>) {
       const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
@@ -79,7 +122,7 @@ export function useMjpegStream(
     async function read(): Promise<boolean> {
       controller = new AbortController();
       const current = controller;
-      let quiet = setTimeout(() => current.abort(), stallMs);
+      listen(stallMs);
       let framed = false;
       try {
         const { data, response } = await api.GET('/api/printers/{id}/cameras/{name}/stream', {
@@ -96,8 +139,7 @@ export function useMjpegStream(
           if (done || stopped) break;
           for (const part of splitter.push(value)) {
             framed = true;
-            clearTimeout(quiet);
-            quiet = setTimeout(() => current.abort(), stallMs);
+            listen(stallMs);
             show(part);
           }
         }
@@ -110,25 +152,28 @@ export function useMjpegStream(
       return framed;
     }
 
+    setState(made.current.length > 0 ? 'reconnecting' : 'connecting');
     void (async () => {
       while (!stopped) {
         const framed = await read();
         if (stopped) return;
         setState(framed ? 'reconnecting' : 'unreachable');
         await sleep(framed ? reconnectMs : retryMs);
+        endPause = null;
       }
     })();
 
     return () => {
       stopped = true;
+      nudge.current = null;
       controller.abort();
+      clearTimeout(quiet);
       clearTimeout(pause);
-      for (const url of made.current) URL.revokeObjectURL(url);
-      made.current = [];
-      setFrame(null);
-      setState('connecting');
+      // The last frame stays shown until the stream opens again.
+      for (const url of made.current.slice(0, -1)) URL.revokeObjectURL(url);
+      made.current = made.current.slice(-1);
     };
-  }, [api, printerId, camera, enabled, reconnectMs, retryMs, stallMs]);
+  }, [api, printerId, camera, enabled, reconnectMs, retryMs, stallMs, wakeMs]);
 
   const shown = useCallback((url: string) => {
     const at = made.current.indexOf(url);

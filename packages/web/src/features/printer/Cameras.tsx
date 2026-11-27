@@ -16,6 +16,7 @@ import { Section } from '../../ui/Section.tsx';
 import { LightControl, LightNote } from './LightControl.tsx';
 import { type CameraLight, useCameraLight } from './useCameraLight.ts';
 import { type StreamTimings, useMjpegStream } from './useMjpegStream.ts';
+import { usePageWake } from './usePageWake.ts';
 
 type Camera = PrinterView['cameras'][number];
 type CameraAccess = PrinterView['cameraAccess'];
@@ -261,6 +262,7 @@ function Picture({
   throughServer,
   failed,
   reconnecting = false,
+  connecting = false,
   onFailed,
   onLoaded,
 }: {
@@ -274,6 +276,8 @@ function Picture({
   failed: boolean;
   /** Whether the stream ended and a new one is on its way; the last frame stays meanwhile. */
   reconnecting?: boolean;
+  /** Whether the first frame is on its way. */
+  connecting?: boolean;
   onFailed: () => void;
   onLoaded: (src: string) => void;
 }) {
@@ -300,6 +304,15 @@ function Picture({
         >
           <Renew size={16} aria-hidden="true" />
           <Trans>The stream stopped. Connecting again…</Trans>
+        </p>
+      )}
+      {connecting && src === null && address !== null && !failed && (
+        <p
+          role="status"
+          className="absolute inset-0 m-0 flex items-center justify-center gap-2 p-4 text-center text-muted"
+        >
+          <Renew size={16} aria-hidden="true" />
+          <Trans>Connecting to the camera…</Trans>
         </p>
       )}
       {(address === null || failed) && (
@@ -379,12 +392,12 @@ export function CameraView({
     report.current?.({ state: lightState, note: lightNote, reason: lightReason });
   }, [lightState, lightNote, lightReason]);
 
-  // Back from a hidden tab the picture loads afresh, so the stream does not resume a stale frame.
-  const wasShown = useRef(tabShown);
-  useEffect(() => {
-    if (layout === 'slide' && tabShown && !wasShown.current) setCount((n) => n + 1);
-    wasShown.current = tabShown;
-  }, [layout, tabShown]);
+  // Back from a time away (a hidden tab, sleep, the network gone) an image loads its picture
+  // afresh: a stream it plays may have died without an event, leaving the picture black.
+  const reloads = url !== null && !read;
+  usePageWake((kind) => {
+    if (reloads && kind === 'returned') setCount((n) => n + 1);
+  });
 
   // A snapshot is loaded again every few seconds; a stream the image plays only after it failed.
   const ticking = url !== null && !read && (!live || failed);
@@ -405,6 +418,7 @@ export function CameraView({
       throughServer
       failed={stream.state === 'unreachable'}
       reconnecting={stream.state === 'reconnecting'}
+      connecting={stream.state === 'connecting'}
       onFailed={() => {}}
       onLoaded={stream.shown}
     />

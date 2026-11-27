@@ -4849,6 +4849,10 @@ msgstr "connecting"
 msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
 msgstr "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
 
+#: src/features/printer/Cameras.tsx
+msgid "Connecting to the camera…"
+msgstr "Connecting to the camera…"
+
 #: src/app/ConnectionBanner.tsx
 msgid "Connecting to the farm…"
 msgstr "Connecting to the farm…"

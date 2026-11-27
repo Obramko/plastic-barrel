@@ -4849,6 +4849,10 @@ msgstr "під’єднується"
 msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
 msgstr "Підключення до Moonraker, обірвані з’єднання й пауза до наступної спроби, невдалі запити, неготовий Klipper."
 
+#: src/features/printer/Cameras.tsx
+msgid "Connecting to the camera…"
+msgstr "Підключаємося до камери…"
+
 #: src/app/ConnectionBanner.tsx
 msgid "Connecting to the farm…"
 msgstr "Підключення до ферми…"

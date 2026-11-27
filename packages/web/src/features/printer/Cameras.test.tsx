@@ -44,9 +44,15 @@ function show(
   );
 }
 
+function setVisibility(state: 'hidden' | 'visible') {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+  act(() => void document.dispatchEvent(new Event('visibilitychange')));
+}
+
 afterEach(() => {
   activateLocale('en');
   vi.restoreAllMocks();
+  Reflect.deleteProperty(document, 'visibilityState');
   Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
   Reflect.deleteProperty(document, 'exitFullscreen');
   Reflect.deleteProperty(document, 'fullscreenElement');
@@ -203,7 +209,7 @@ describe('cameras', () => {
       };
     }
 
-    const quick = { reconnectMs: 10, retryMs: 30, stallMs: 5000 };
+    const quick = { reconnectMs: 10, retryMs: 30, stallMs: 5000, wakeMs: 5000 };
 
     function watch(fetch: typeof globalThis.fetch, timings = quick) {
       return renderInApp(
@@ -260,6 +266,81 @@ describe('cameras', () => {
       await waitFor(async () =>
         expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('pounce'),
       );
+    });
+
+    it('says it is connecting before the first frame, instead of a black box', async () => {
+      framesShown();
+      const server = cameraServer(['stream']);
+      watch(server.fetch);
+      await server.feed(1);
+      expect(screen.getByText('Connecting to the camera…')).toHaveAttribute('role', 'status');
+    });
+
+    it('connects again when the page comes back and the stream stays quiet, keeping the last frame', async () => {
+      const frames = framesShown();
+      const server = cameraServer(['stream', 'stream']);
+      watch(server.fetch, { ...quick, stallMs: 60_000, wakeMs: 50 });
+      (await server.feed(1)).send('kitten');
+      const image = await screen.findByRole('img', { name: 'Whisker cam' });
+      await waitFor(async () => expect(await frames.of(image)).toBe('kitten'));
+      setVisibility('hidden');
+      setVisibility('visible');
+      const second = await server.feed(2);
+      expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('kitten');
+      expect(screen.getByText('The stream stopped. Connecting again…')).toBeInTheDocument();
+      second.send('pounce');
+      await waitFor(async () =>
+        expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('pounce'),
+      );
+    });
+
+    it('keeps a stream that goes on after the page comes back', async () => {
+      framesShown();
+      const server = cameraServer(['stream', 'stream']);
+      watch(server.fetch, { ...quick, stallMs: 60_000, wakeMs: 100 });
+      const first = await server.feed(1);
+      first.send('kitten');
+      await screen.findByRole('img', { name: 'Whisker cam' });
+      act(() => void window.dispatchEvent(new Event('focus')));
+      first.send('pounce');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(server.streams).toHaveLength(1);
+    });
+
+    it('asks again at once when the network comes back after the server could not reach the camera', async () => {
+      const frames = framesShown();
+      const server = cameraServer([502, 'stream']);
+      watch(server.fetch, { ...quick, retryMs: 60_000 });
+      expect(await screen.findByText('The server cannot reach this camera.')).toBeInTheDocument();
+      act(() => void window.dispatchEvent(new Event('online')));
+      (await server.feed(1)).send('kitten');
+      await waitFor(async () =>
+        expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('kitten'),
+      );
+    });
+
+    it('keeps the last frame on a slide while the stream opens again after a hidden tab', async () => {
+      const frames = framesShown();
+      const server = cameraServer(['stream', 'stream']);
+      renderInApp(
+        <CameraView
+          camera={camera()}
+          printerId="00000000-0000-4000-8000-000000000001"
+          access="server"
+          layout="slide"
+          streamTimings={quick}
+        />,
+        { clock, fetch: server.fetch },
+      );
+      (await server.feed(1)).send('kitten');
+      const image = await screen.findByRole('img', { name: 'Whisker cam' });
+      await waitFor(async () => expect(await frames.of(image)).toBe('kitten'));
+      setVisibility('hidden');
+      expect(screen.queryByRole('img', { name: 'Whisker cam' })).toBeNull();
+      setVisibility('visible');
+      await server.feed(2);
+      expect(await frames.of(screen.getByRole('img', { name: 'Whisker cam' }))).toBe('kitten');
+      expect(screen.getByText('The stream stopped. Connecting again…')).toBeInTheDocument();
     });
 
     it('says the server cannot reach a camera, and shows it once it can', async () => {
@@ -321,6 +402,24 @@ describe('cameras', () => {
       fireEvent.error(await screen.findByRole('img', { name: 'Whisker cam' }));
       expect(screen.getByText('The server cannot reach this camera.')).toBeInTheDocument();
     });
+  });
+
+  it('loads a stream straight from the printer again when the page comes back', async () => {
+    show([camera()]);
+    const first = (await screen.findByRole('img', { name: 'Whisker cam' })).getAttribute('src');
+    setVisibility('hidden');
+    setVisibility('visible');
+    const again = screen.getByRole('img', { name: 'Whisker cam' }).getAttribute('src');
+    expect(again).not.toBe(first);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(screen.getByRole('img', { name: 'Whisker cam' }).getAttribute('src')).not.toBe(again);
+  });
+
+  it('leaves a stream straight from the printer alone when the window only gets focus', async () => {
+    show([camera()]);
+    const first = (await screen.findByRole('img', { name: 'Whisker cam' })).getAttribute('src');
+    act(() => void window.dispatchEvent(new Event('focus')));
+    expect(screen.getByRole('img', { name: 'Whisker cam' }).getAttribute('src')).toBe(first);
   });
 
   it('says the browser cannot reach a camera instead of showing a broken picture', async () => {
@@ -493,15 +592,6 @@ describe('a camera on a slide', () => {
       { clock, ...(fetch === undefined ? {} : { fetch }) },
     );
   }
-
-  function setVisibility(state: 'hidden' | 'visible') {
-    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-    act(() => void document.dispatchEvent(new Event('visibilitychange')));
-  }
-
-  afterEach(() => {
-    Reflect.deleteProperty(document, 'visibilityState');
-  });
 
   it('shows the picture without the light control or its own full-screen button', async () => {
     slide();
