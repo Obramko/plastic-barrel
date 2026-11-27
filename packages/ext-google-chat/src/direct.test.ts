@@ -568,7 +568,8 @@ describe('commands in a direct message', () => {
     ).toBeNull();
     const answers = messagesOf(GINGER.space).slice(before);
     expect(answers).toHaveLength(3);
-    for (const answer of answers) expect(answer.text).toMatch(/^Printers: offline \d+/);
+    for (const answer of answers)
+      expect(answer.text).toMatch(/^Auto starts: off\nPrinters: offline \d+/);
   });
 
   it('answers /confirm with no start waiting', async () => {

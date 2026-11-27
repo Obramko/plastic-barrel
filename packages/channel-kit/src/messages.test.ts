@@ -369,7 +369,7 @@ describe('statusText', () => {
     coolingUntil,
   });
 
-  it('opens with automatic starts, and leaves them out while they are off (scheduler switch spec 8.1)', () => {
+  it('opens with automatic starts, on or off, and without a line when the mode is unknown', () => {
     const printers = [printer('printing')];
     expect(statusText('en', 'UTC', printers, now, 'on')).toBe(
       'Auto starts: on\nPrinters: printing 1',
@@ -377,8 +377,24 @@ describe('statusText', () => {
     expect(statusText('uk', 'UTC', printers, now, 'on')).toBe(
       'Автозапуск: увімкнено\nПринтери: друкують 1',
     );
-    expect(statusText('en', 'UTC', printers, now, 'off')).toBe('Printers: printing 1');
+    expect(statusText('en', 'UTC', printers, now, 'off')).toBe(
+      'Auto starts: off\nPrinters: printing 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now, 'off')).toBe(
+      'Автозапуск: вимкнено\nПринтери: друкують 1',
+    );
     expect(statusText('en', 'UTC', printers, now)).toBe('Printers: printing 1');
+  });
+
+  it('counts a printer out of service apart, whatever its plate or state', () => {
+    const printers = [
+      printer('printing'),
+      { ...printer('awaiting_clear'), mode: 'out_of_service' },
+      { ...printer('awaiting_clear', '2026-10-27T21:55:00.000Z'), mode: 'out_of_service' },
+      { ...printer('error'), needsCheck: { reason: 'klipper_error' }, mode: 'out_of_service' },
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe('Printers: printing 1, out of service 3');
+    expect(statusText('uk', 'UTC', printers, now)).toBe('Принтери: друкують 1, не працюють 3');
   });
 
   it('counts a free printer waiting for its start apart from idle ones', () => {

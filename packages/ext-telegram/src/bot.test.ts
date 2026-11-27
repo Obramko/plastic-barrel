@@ -139,7 +139,7 @@ describe('bot commands', () => {
 
   it('answers status for a linked chat, the next visits included', async () => {
     const answer = await reply(502, '/status');
-    expect(answer).toMatch(/^Printers: /);
+    expect(answer).toMatch(/^Auto starts: off\nPrinters: /);
     expect(answer).toMatch(/\nNext visits: none today or tomorrow$/);
   });
 
@@ -179,7 +179,7 @@ describe('bot commands', () => {
     });
     const code = await codeFor(cookie);
     await reply(508, `/link ${code}`, 'en');
-    expect(await reply(508, '/status', 'en')).toMatch(/^Принтери: /);
+    expect(await reply(508, '/status', 'en')).toMatch(/^Автозапуск: вимкнено\nПринтери: /);
     expect(await reply(508, '/link CATNIP', 'en')).toMatch(/^Код невідомий/);
     expect(await reply(508, '/link', 'en')).toBe("Надішліть код прив'язки з plastic-barrel.");
   });

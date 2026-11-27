@@ -19,6 +19,7 @@ const STATES: Record<Language, Record<string, string>> = {
     idle: 'idle',
     error: 'error',
     offline: 'offline',
+    out_of_service: 'out of service',
   },
   uk: {
     printing: 'друкують',
@@ -30,6 +31,7 @@ const STATES: Record<Language, Record<string, string>> = {
     idle: 'вільні',
     error: 'помилка',
     offline: 'офлайн',
+    out_of_service: 'не працюють',
   },
 };
 
@@ -712,6 +714,7 @@ const STATE_ORDER = [
   'idle',
   'error',
   'offline',
+  'out_of_service',
 ];
 
 /** What `statusText` needs of a printer from `GET /api/printers`. */
@@ -723,12 +726,18 @@ export interface PrinterStatus {
   strayHeat?: boolean;
   /** A free printer whose start is reserved or under way (`waitingToStart`), apart from `idle`. */
   waitsToStart?: boolean;
+  /**
+   * The printer's mode. A printer `out_of_service` is counted apart, whatever its state: it is being
+   * repaired on purpose, so its plate does not wait to be cleared and a check it holds calls nobody.
+   */
+  mode?: string;
 }
 
 /**
- * The answer to /status: printers counted by state, plates still cooling counted apart from those
- * waiting to be cleared with the earliest end of cooling in `timeZone`, then the printers that need
- * a check. `now` is an ISO time.
+ * The answer to /status: the mode of automatic starts when it is known, then printers counted by
+ * state, plates still cooling counted apart from those waiting to be cleared with the earliest end
+ * of cooling in `timeZone`, printers out of service last, then the printers that need a check.
+ * `now` is an ISO time.
  */
 export function statusText(
   language: Language,
@@ -738,7 +747,8 @@ export function statusText(
   schedulerMode: string | null = null,
 ): string {
   const nowMs = Date.parse(now);
-  const cooling = printers
+  const inService = printers.filter((printer) => printer.mode !== 'out_of_service');
+  const cooling = inService
     .filter((printer) => printer.state === 'awaiting_clear')
     .map((printer) => printer.coolingUntil)
     .filter((until): until is string => until !== null && Date.parse(until) > nowMs)
@@ -746,11 +756,13 @@ export function statusText(
   const counts = new Map<string, number>();
   for (const printer of printers) {
     const state =
-      printer.state === 'heating' && printer.strayHeat === true
-        ? 'stray_heat'
-        : printer.state === 'idle' && printer.waitsToStart === true
-          ? 'waiting_to_start'
-          : printer.state;
+      printer.mode === 'out_of_service'
+        ? 'out_of_service'
+        : printer.state === 'heating' && printer.strayHeat === true
+          ? 'stray_heat'
+          : printer.state === 'idle' && printer.waitsToStart === true
+            ? 'waiting_to_start'
+            : printer.state;
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;
@@ -764,7 +776,7 @@ export function statusText(
       parts.push(COOLING[language](cooling.length, endTime(language, timeZone, cooling[0], now)));
     }
   }
-  const needsCheck = printers.filter((printer) => printer.needsCheck !== null).length;
+  const needsCheck = inService.filter((printer) => printer.needsCheck !== null).length;
   if (needsCheck > 0) parts.push(TEXT[language].needsCheck(needsCheck));
   const mode = schedulerMode === null ? undefined : SCHEDULER_MODE[language][schedulerMode];
   const status = TEXT[language].status(parts);
@@ -837,10 +849,10 @@ export function nextVisitsText(
   return [texts.head, ...lines].join('\n');
 }
 
-/** The first line of /status: automatic starts, none while they are off (scheduler switch spec 8.1). */
+/** The first line of /status: whether automatic starts are on (scheduler switch spec 8.1). */
 const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
-  en: { on: 'Auto starts: on' },
-  uk: { on: 'Автозапуск: увімкнено' },
+  en: { on: 'Auto starts: on', off: 'Auto starts: off' },
+  uk: { on: 'Автозапуск: увімкнено', off: 'Автозапуск: вимкнено' },
 };
 
 /**

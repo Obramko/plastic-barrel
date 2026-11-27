@@ -199,7 +199,10 @@ function whoWillBeThere(snapshot: DaySnapshot): CardWidget[] {
   return [{ textParagraph: { text: lines.length === 0 ? texts.nobody : lines.join('<br>') } }];
 }
 
-/** "Farm now": the printers by state, as `/status` counts them, and the ones in trouble by name. */
+/**
+ * "Farm now": the printers by state, as `/status` counts them, and the ones in trouble by name. A
+ * printer out of service is being repaired on purpose, so its error names no problem.
+ */
 function farmNow(snapshot: DaySnapshot, now: Date): CardWidget[] {
   const followed = new Set(snapshot.locations.map((location) => location.id));
   const printers = snapshot.printers.filter((printer) => followed.has(printer.location.id));
@@ -207,7 +210,7 @@ function farmNow(snapshot: DaySnapshot, now: Date): CardWidget[] {
     statusText(snapshot.language, snapshot.timeZone, printers, now.toISOString()),
   );
   const trouble = printers
-    .filter((printer) => printer.state === 'error')
+    .filter((printer) => printer.state === 'error' && printer.mode !== 'out_of_service')
     .map((printer) => escapeHtml(printer.name));
   const problems =
     trouble.length === 0

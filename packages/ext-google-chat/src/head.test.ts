@@ -179,6 +179,21 @@ describe('the head message of the day thread', () => {
     expect(sections(message)[1]?.text[0]).toBe('Printers: printing 1');
   });
 
+  it('counts a printer out of service apart and names no problem on it', () => {
+    const message = headMessage(
+      snapshot({
+        parts: ['farm_now'],
+        printers: [
+          printer('mittens', 'Mittens', 'printing'),
+          { ...printer('luna', 'Luna', 'awaiting_clear'), mode: 'out_of_service' },
+          { ...printer('tiger', 'Tiger', 'error'), mode: 'out_of_service' },
+        ],
+      }),
+      NOW,
+    );
+    expect(sections(message)[0]?.text[0]).toBe('Printers: printing 1, out of service 2');
+  });
+
   it('writes Ukrainian in a Ukrainian farm', () => {
     const message = headMessage(snapshot({ language: 'uk' }), NOW);
     expect(message.text).toBe('Понеділок, 16 листопада');
