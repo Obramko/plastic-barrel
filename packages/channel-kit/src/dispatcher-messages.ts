@@ -28,6 +28,7 @@ const TEXTS = {
       conditions: 'nothing in its queues passes their conditions now',
       colour: 'nothing in its queues takes its spool',
       taken: 'printers decided before it took what its queues still needed',
+      paused: 'what its queues hold for it is paused',
     } satisfies Record<Why, string>,
     colour: (spool: string) => `nothing in its queues takes its ${spool}`,
     spool: (material: string, colour: string | null) =>
@@ -49,6 +50,7 @@ const TEXTS = {
       conditions: 'жодна плита в його чергах зараз не проходить умов',
       colour: 'у його чергах немає нічого під його котушку',
       taken: 'принтери, вирішені раніше, забрали те, що лишалося в його чергах',
+      paused: 'те, що в його чергах для нього є, на паузі',
     } satisfies Record<Why, string>,
     colour: (spool: string) => `у його чергах немає нічого під ${spool}`,
     spool: (material: string, colour: string | null) =>

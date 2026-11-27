@@ -4,7 +4,15 @@ import type { FastifyInstance } from 'fastify';
 import { type DispatcherMessagesDeps, dispatcherMessages } from '../free-printers.ts';
 import { DateTime } from '../schemas.ts';
 
-const NOTHING_WHY = ['no_queues', 'empty', 'no_fit', 'conditions', 'colour', 'taken'] as const;
+const NOTHING_WHY = [
+  'no_queues',
+  'empty',
+  'no_fit',
+  'conditions',
+  'colour',
+  'taken',
+  'paused',
+] as const;
 
 const Reason = Type.Union([
   Type.Object({ kind: Type.Literal('manual') }),

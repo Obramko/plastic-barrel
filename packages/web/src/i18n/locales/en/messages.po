@@ -1314,6 +1314,10 @@ msgstr "{name}: nothing to print"
 msgid "{name}: other printers took what it needed"
 msgstr "{name}: other printers took what it needed"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: paused"
+msgstr "{name}: paused"
+
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{name}: starts ≈ {start}, ends ≈ {end}"
 msgstr "{name}: starts ≈ {start}, ends ≈ {end}"
@@ -1376,6 +1380,10 @@ msgstr "{others, plural, one {Also bind the other run of {name} on {printerName}
 #: src/features/schedule/ExceptionsList.tsx
 msgid "{ownerName}’s week does not count that day."
 msgstr "{ownerName}’s week does not count that day."
+
+#: src/features/queues/RowLine.tsx
+msgid "{part} paused across the farm"
+msgstr "{part} paused across the farm"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{part}: {count} rejected"
@@ -1885,6 +1893,14 @@ msgstr "{waiting, plural, one {# needs you} other {# need you}}"
 #: src/features/printing/NeedsDetails.tsx
 msgid "{waiting, plural, one {# waits for numbers} other {# wait for numbers}}"
 msgstr "{waiting, plural, one {# waits for numbers} other {# wait for numbers}}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{what} · {by}"
+msgstr "{what} · {by}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{what} until {when} · {by}"
+msgstr "{what} until {when} · {by}"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{when}, {who}"
@@ -3497,6 +3513,10 @@ msgstr "As you call it, such as “Shelf inverter”."
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Ask someone who manages the farm settings to replace or remove it."
 
+#: src/features/queues/PauseDialog.tsx
+msgid "At a set time"
+msgstr "At a set time"
+
 #: src/features/farm/HoldDialog.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "At a time"
@@ -4069,12 +4089,14 @@ msgstr "Can go"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/PauseDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/queues/SplitDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -5700,6 +5722,10 @@ msgstr "Database"
 msgid "Date"
 msgstr "Date"
 
+#: src/features/queues/PauseDialog.tsx
+msgid "Day"
+msgstr "Day"
+
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
 msgid "Day"
@@ -6623,6 +6649,14 @@ msgstr "Every printer with this profile has these lights, besides those of the m
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Every request to the server with its time and answer. Fills the log fast."
 msgstr "Every request to the server with its time and answer. Fills the log fast."
+
+#: src/features/queues/QueueSection.tsx
+msgid "Every row of an order for {product} stops, in every queue. Rows added by hand go on."
+msgstr "Every row of an order for {product} stops, in every queue. Rows added by hand go on."
+
+#: src/features/queues/QueueSection.tsx
+msgid "Every row that makes {part} stops, in every queue of the farm."
+msgstr "Every row that makes {part} stops, in every queue of the farm."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
@@ -8117,6 +8151,10 @@ msgstr "How many printers may stand idle before anyone is called. Anyone can sti
 msgid "How many to make"
 msgstr "How many to make"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "How many to take out"
+msgstr "How many to take out"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "How many units of start cost may heat at once. Most printers take 1."
 msgstr "How many units of start cost may heat at once. Most printers take 1."
@@ -8370,6 +8408,10 @@ msgstr "Interrupted"
 msgid "Into a queue"
 msgstr "Into a queue"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "Into the queue"
+msgstr "Into the queue"
+
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
 msgid "Is going"
@@ -8407,9 +8449,17 @@ msgstr "It follows the profile’s list."
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 
+#: src/app/api.ts
+msgid "It is not paused any more. Reload the page."
+msgstr "It is not paused any more. Reload the page."
+
 #: src/features/printing/RunStatus.tsx
 msgid "It is printing"
 msgstr "It is printing"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "It lifts by itself then."
+msgstr "It lifts by itself then."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
@@ -8434,6 +8484,14 @@ msgstr "It runs out around {at}; the printer waits about {idle} for the next vis
 #: src/features/printer/SpoolCard.tsx
 msgid "It runs out around {at}."
 msgstr "It runs out around {at}."
+
+#: src/features/queues/PauseDialog.tsx
+msgid "It was not paused."
+msgstr "It was not paused."
+
+#: src/features/queues/QueueSection.tsx
+msgid "It was not resumed."
+msgstr "It was not resumed."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
@@ -11001,6 +11059,10 @@ msgstr "No plate makes what the order still needs. Add one to the catalog first.
 msgid "No plate of this order prints on {printerName}."
 msgstr "No plate of this order prints on {printerName}."
 
+#: src/features/queues/QueueSection.tsx
+msgid "No plate of this queue starts; its printers walk on to their next queue."
+msgstr "No plate of this queue starts; its printers walk on to their next queue."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
@@ -11649,6 +11711,10 @@ msgstr "nothing starts by itself"
 msgid "Nothing starts right away."
 msgstr "Nothing starts right away."
 
+#: src/features/queues/PauseDialog.tsx
+msgid "Nothing starts until then."
+msgstr "Nothing starts until then."
+
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Nothing to collect"
@@ -12108,6 +12174,7 @@ msgstr "One lamp or strip that several printers use. Looking at a camera of any 
 
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/SplitDialog.tsx
 msgid "One less"
 msgstr "One less"
 
@@ -12133,6 +12200,7 @@ msgstr "One minute more"
 #: src/features/files/ProductCards.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/SplitDialog.tsx
 msgid "One more"
 msgstr "One more"
 
@@ -12708,6 +12776,7 @@ msgid "Paths on printers"
 msgstr "Paths on printers"
 
 #: src/features/production/OrderDetail.tsx
+#: src/features/queues/PauseDialog.tsx
 msgid "Pause"
 msgstr "Pause"
 
@@ -12715,6 +12784,27 @@ msgstr "Pause"
 msgctxt "slideshow"
 msgid "Pause"
 msgstr "Pause"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause «{title}»"
+msgstr "Pause «{title}»"
+
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {0}"
+msgstr "Pause {0}"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {part}"
+msgstr "Pause {part}"
+
+#: src/features/queues/RowLine.tsx
+msgid "Pause {part} across the farm…"
+msgstr "Pause {part} across the farm…"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {product}"
+msgstr "Pause {product}"
 
 #: src/features/access/permissions.ts
 msgid "pause a print and resume it from any pause"
@@ -12728,9 +12818,26 @@ msgstr "Pause and resume prints"
 msgid "Pause the print"
 msgstr "Pause the print"
 
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Pause the product {0} across the farm…"
+msgstr "Pause the product {0} across the farm…"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause the queue…"
+msgstr "Pause the queue…"
+
+#: src/features/queues/RowLine.tsx
+msgid "Pause the row…"
+msgstr "Pause the row…"
+
 #: src/features/walk/WalkScreen.tsx
 msgid "Pause the slideshow"
 msgstr "Pause the slideshow"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "paused"
+msgstr "paused"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
@@ -13744,6 +13851,11 @@ msgstr "Priority"
 msgid "Product"
 msgstr "Product"
 
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Product {0} paused across the farm"
+msgstr "Product {0} paused across the farm"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "product and kit"
 msgstr "product and kit"
@@ -13895,6 +14007,10 @@ msgstr "Queue {0}"
 #: src/features/queues/QueueSection.tsx
 msgid "Queue actions"
 msgstr "Queue actions"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Queue paused"
+msgstr "Queue paused"
 
 #: src/app/api.ts
 msgid "Queue rows print this plate. Say what they do, then archive it."
@@ -14531,6 +14647,10 @@ msgstr "Result"
 msgid "Resume"
 msgstr "Resume"
 
+#: src/features/queues/RowLine.tsx
+msgid "Resume {part} across the farm"
+msgstr "Resume {part} across the farm"
+
 #: src/features/control/PrintActions.tsx
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print"
@@ -14539,6 +14659,19 @@ msgstr "Resume the print"
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print on {name}?"
 msgstr "Resume the print on {name}?"
+
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Resume the product {0}"
+msgstr "Resume the product {0}"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Resume the queue"
+msgstr "Resume the queue"
+
+#: src/features/queues/RowLine.tsx
+msgid "Resume the row"
+msgstr "Resume the row"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
@@ -14594,6 +14727,10 @@ msgstr "Row «{title}» · {left} left of {target} · {name}, {place} of {places
 #: src/features/queues/RowLine.tsx
 msgid "Row actions"
 msgstr "Row actions"
+
+#: src/features/queues/RowLine.tsx
+msgid "Row paused"
+msgstr "Row paused"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -15714,6 +15851,18 @@ msgstr "Spare parts against rejects"
 msgid "Speed of {name}, %"
 msgstr "Speed of {name}, %"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "Split"
+msgstr "Split"
+
+#: src/features/queues/SplitDialog.tsx
+msgid "Split «{title}»"
+msgstr "Split «{title}»"
+
+#: src/features/queues/RowLine.tsx
+msgid "Split…"
+msgstr "Split…"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "spool"
@@ -16409,6 +16558,10 @@ msgstr "That is a person’s file, one taken over from the printer and one that 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is if it were free now; it decides again when it is cleared."
 msgstr "That is if it were free now; it decides again when it is cleared."
+
+#: src/app/api.ts
+msgid "That is more than the row has left to make."
+msgstr "That is more than the row has left to make."
 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is once it is cleared at {cleared}."
@@ -17445,9 +17598,21 @@ msgstr "The part is printed in one colour. Plates and orders treat it as a singl
 msgid "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 msgstr "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 
+#: src/features/queues/SplitDialog.tsx
+msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
+msgstr "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
+
+#: src/features/queues/PauseDialog.tsx
+msgid "The pause ends"
+msgstr "The pause ends"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "The pause has to end later than now."
+msgstr "The pause has to end later than now."
 
 #: src/features/control/PrintActions.tsx
 msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
@@ -18021,6 +18186,10 @@ msgstr "the row no longer prints this plate"
 #: src/features/queues/QueueSection.tsx
 msgid "The row was not removed."
 msgstr "The row was not removed."
+
+#: src/features/queues/SplitDialog.tsx
+msgid "The row was not split."
+msgstr "The row was not split."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row was removed"
@@ -19161,6 +19330,11 @@ msgstr "This printer’s profile has no plates to bind to."
 msgid "This removes:"
 msgstr "This removes:"
 
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "This row stops in {0}. The other rows go on."
+msgstr "This row stops in {0}. The other rows go on."
+
 #: src/features/production/RulePreview.tsx
 msgid "This rule accepts"
 msgstr "This rule accepts"
@@ -19293,6 +19467,7 @@ msgid "Ticked as in the farm settings; a change here is for this plate only."
 msgstr "Ticked as in the farm settings; a change here is for this plate only."
 
 #: src/features/production/PlateDetail.tsx
+#: src/features/queues/PauseDialog.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Time"
 msgstr "Time"
@@ -19674,6 +19849,10 @@ msgstr "Up for"
 #: src/app/models.ts
 msgid "up to {height} mm high"
 msgstr "up to {height} mm high"
+
+#: src/features/queues/SplitDialog.tsx
+msgid "Up to {most} of the {left} still to make."
+msgstr "Up to {most} of the {left} still to make."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Up to date"
@@ -20306,6 +20485,10 @@ msgstr "What it can do"
 msgid "What it printed still counts for its order."
 msgstr "What it printed still counts for its order."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "What its queues hold for it is paused."
+msgstr "What its queues hold for it is paused."
+
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "What made the printer wait for a check"
@@ -20378,6 +20561,10 @@ msgstr "When it is back online"
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
 msgstr "When someone ends it"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "When someone resumes it"
+msgstr "When someone resumes it"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When someone says “I’ll drop by” and not for how long."

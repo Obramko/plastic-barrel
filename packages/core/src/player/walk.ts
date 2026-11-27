@@ -1,6 +1,13 @@
 import { type Queue, type QueueRow, rowNeedsPlate } from '../queues.ts';
 import { type Candidate, leftOf, passes, printStart, type RowLeft } from './candidates.ts';
-import type { DecideInput, DecidePlate, DecidePrinter, NothingWhy, PassedQueue } from './model.ts';
+import {
+  type DecideInput,
+  type DecidePlate,
+  type DecidePrinter,
+  type NothingWhy,
+  type PassedQueue,
+  pausedAt,
+} from './model.ts';
 
 /** The printers a scheduler decides for now: ready, or under a block whose pre-heat lead began (7.7). */
 export function eligible(input: DecideInput): DecidePrinter[] {
@@ -21,6 +28,21 @@ function needsPlate(row: QueueRow, left: RowLeft): boolean {
 function rowOpen(row: QueueRow, input: DecideInput): boolean {
   if (row.done) return false;
   return row.orderId === null || input.orders.get(row.orderId) === 'active';
+}
+
+/** Whether the row, a part it makes or its order's product is paused now (spec 11.7a). */
+export function rowPaused(row: QueueRow, input: DecideInput): boolean {
+  const paused = input.paused;
+  if (paused === undefined) return false;
+  const now = input.now;
+  if (pausedAt(paused.rows, row.id, now)) return true;
+  if (Object.keys(row.targets).some((partId) => pausedAt(paused.parts, partId, now))) return true;
+  return row.productId != null && pausedAt(paused.products, row.productId, now);
+}
+
+/** Whether the queue is paused now (spec 11.7a). */
+export function queuePaused(queue: Pick<Queue, 'id'>, input: DecideInput): boolean {
+  return input.paused !== undefined && pausedAt(input.paused.queues, queue.id, input.now);
 }
 
 function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): plate is DecidePlate {
@@ -48,10 +70,14 @@ function judge(
   left: RowLeft,
   everyGroup = false,
 ): QueueVerdict {
-  const open = queue.rows.filter((row) => rowOpen(row, input));
+  if (queuePaused(queue, input)) return { kind: 'paused' };
+  const unpaused = queue.rows.filter((row) => rowOpen(row, input));
+  const open = unpaused.filter((row) => !rowPaused(row, input));
   const needing = open.filter((row) => needsPlate(row, left));
   if (needing.length === 0) {
-    return { kind: open.some((row) => rowNeedsPlate(row.progress)) ? 'taken' : 'empty' };
+    if (open.some((row) => rowNeedsPlate(row.progress))) return { kind: 'taken' };
+    const held = unpaused.some((row) => rowPaused(row, input) && needsPlate(row, left));
+    return { kind: held ? 'paused' : 'empty' };
   }
   const location = input.locations.get(printer.locationId);
   const printAt = printStart(printer, input.now);
@@ -106,7 +132,7 @@ function judge(
 /** The reason a printer gets nothing, from the queues it passed over: the most telling one. */
 export function nothingWhy(passedOver: PassedQueue[]): NothingWhy {
   if (passedOver.length === 0) return 'no_queues';
-  for (const why of ['conditions', 'colour', 'no_fit', 'taken', 'declined'] as const) {
+  for (const why of ['conditions', 'colour', 'no_fit', 'taken', 'paused', 'declined'] as const) {
     if (passedOver.some((queue) => queue.why === why)) return why === 'declined' ? 'empty' : why;
   }
   return 'empty';
@@ -169,6 +195,7 @@ export function queueCandidates(
 export type PlateRefusal =
   | 'row_done'
   | 'row_closed'
+  | 'paused'
   | 'no_fit'
   | 'colour'
   | 'print_blocked'
@@ -190,6 +217,7 @@ export function plateRefusal(
 ): PlateRefusal | null {
   if (row.done || !needsPlate(row, left)) return 'row_done';
   if (!rowOpen(row, input)) return 'row_closed';
+  if (queuePaused(queue, input) || rowPaused(row, input)) return 'paused';
   const plate = input.plates.get(plateId);
   if (!fitsPrinter(plate, printer)) return 'no_fit';
   if (!printer.takes(row)) return 'colour';

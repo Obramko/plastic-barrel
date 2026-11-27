@@ -226,6 +226,8 @@ export const ERROR_CODES = [
   'unknown_scheduler',
   'scheduler_not_registered',
   'batch_not_found',
+  'too_many',
+  'pause_not_found',
   // Queues (M2c spec 3.4)
   'queue_not_found',
   'last_queue',

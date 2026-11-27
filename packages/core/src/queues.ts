@@ -85,6 +85,11 @@ export interface QueueRow {
   targets: Record<string, number>;
   /** The colour rules by part id, the kind an order has. */
   rules: Record<string, ColourRule[]>;
+  /**
+   * The product its order asks kits of (spec 11.7a); null for a row by hand or of an order for a
+   * single part. Left out where nothing reads it.
+   */
+  productId?: string | null;
   progress: Record<string, PartProgress>;
   /** The target is met and nothing prints (spec 5.6). */
   done: boolean;
@@ -126,7 +131,8 @@ export class QueueRuleError extends Error {
     | 'no_target'
     | 'no_name'
     | 'bad_colour'
-    | 'plate_archived';
+    | 'plate_archived'
+    | 'too_many';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

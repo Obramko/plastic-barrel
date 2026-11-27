@@ -522,6 +522,40 @@ shows its reason there as a player's does.
 end-to-end test against the simulator, and developer documentation for writing one under
 `docs/schedulers/`.
 
+{11.7} Pauses and split rows. **[owner, 27 November]**
+
+{11.7a} A person pauses four things: a queue, a row of a queue, a part, and a product. Nothing paused
+starts or is suggested, and the forecast leaves it out while the pause lasts. The server refuses a start
+of anything paused with the reason `paused`, for every scheduler, as it refuses one that breaks a
+queue's conditions ({11.6g}).
+
+- A queue's pause stops the whole queue: the walk passes it over as `paused`, and the printer walks on.
+- A row's pause stops that row in its queue.
+- A part's pause stops every row of the farm whose targets name that part, in every queue.
+- A product's pause stops every row of an order for that product, in every queue. Rows added by hand
+  and rows of orders for a single part are not a product's, so only a part's pause stops them.
+  **[my call: a product is reached through its orders, so a part shared with another product is not
+  stopped]**
+
+An order's pause already exists on the order's page and stops its rows ({9.4}); the queue shows such a
+row as stopped by its order.
+
+{11.7b} A pause ends when a person resumes it, or by itself at a moment set when it was made, such as
+tomorrow 10:00 for parts the stock does not need yet. **[owner: by hand or until a time]** Each pause
+shows who made it and when, and until when.
+
+{11.7c} Who pauses: `queues.manage` pauses a location's queue, `prints.start` a printer's own queue;
+`queues.rows` pauses a row and a part or a product. **[my call]** Pauses are set from the queue: the
+queue's menu, and a row's menu, which offers to pause the row, its part, and its order's product.
+
+{11.7d} A row of an order can be split (owner's example: an order of 100 bodies, 20 needed now into
+Manual, 30 whenever into The rest). "Split" takes a number of parts out of what the row still has to
+make and puts them into a new row of the same order, plates and colour rules, in another queue or the
+same one, as a group of its own at the end. The row keeps what it made and what prints; it cannot give
+away more than it has left. Every piece stays the order's, and the order counts them together.
+**[owner; my call: what was made stays with the first row]** A row of several parts splits each part
+by the same share, rounded up. **[my call]**
+
 ## 12. Explanations and the decision log
 
 {12.1} Every decision carries one sentence, for example "Whiskers takes Wand handles x10 from Day: it
@@ -782,3 +816,8 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
     scheduler ({11.6b}).
 38. The forecast asks in rounds until nothing new comes up or ten seconds pass, with no fixed number of
     rounds ({11.6i}).
+39. A product's pause reaches the rows of orders for it, not hand rows sharing its parts ({11.7a}).
+40. Queue pauses follow the queue's own permission; row, part and product pauses take `queues.rows`
+    ({11.7c}).
+41. A split row takes from what the row has left; a row of several parts splits each by the same share,
+    rounded up ({11.7d}).

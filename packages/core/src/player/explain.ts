@@ -95,6 +95,8 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
       return `${name}'s queues hold nothing to print.`;
     case 'taken':
       return `Printers decided before ${name} took what its queues still needed.`;
+    case 'paused':
+      return `What ${name}'s queues hold for it is paused.`;
     case 'no_fit':
       return `Nothing in ${name}'s queues fits it.`;
     case 'conditions':
@@ -128,6 +130,8 @@ export function passedOverText(
       return `${name}: no row takes the loaded spool.`;
     case 'declined':
       return `${name}: its scheduler gave the printer nothing.`;
+    case 'paused':
+      return `${name}: paused.`;
     case 'conditions': {
       const end = location.presenceEnd;
       if (queue?.ends === 'here') {

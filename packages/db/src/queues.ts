@@ -126,7 +126,10 @@ function activeFirst(rows: QueueRow[]): QueueRow[] {
 async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Promise<QueueRow[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
-  const [variants, targets, rules, runs] = await Promise.all([
+  const orderIds = [
+    ...new Set(rows.flatMap((row) => (row.order_id === null ? [] : [row.order_id]))),
+  ];
+  const [variants, targets, rules, runs, orders] = await Promise.all([
     db
       .selectFrom('queue_row_variants')
       .selectAll()
@@ -142,7 +145,11 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
       .orderBy('part_roles.position')
       .execute(),
     runPartCounts(db, { rowIds: ids }),
+    orderIds.length === 0
+      ? Promise.resolve([])
+      : db.selectFrom('orders').select(['id', 'product_id']).where('id', 'in', orderIds).execute(),
   ]);
+  const productOf = new Map(orders.map((order) => [order.id, order.product_id]));
   return rows.map((row) => {
     const own = runs.filter((run) => run.key === row.id);
     const { made, printing } = runCounts(own as CountedRun[]);
@@ -171,6 +178,7 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
       plateIds: variants.filter((v) => v.row_id === row.id).map((v) => v.plate_id),
       targets: rowTargets,
       rules: rowRules,
+      productId: row.order_id === null ? null : (productOf.get(row.order_id) ?? null),
       progress,
       done: rowDone(progress),
     };
@@ -580,6 +588,54 @@ export class QueueRepository {
       }),
     );
     return this.row(id);
+  }
+
+  /**
+   * Splits a row (spec 11.7d): `take` parts by part id leave what the row still has to make for a new
+   * row of the same order, plates and colour rules, last in `queueId` as a group of its own. The row
+   * keeps what it made and what prints. `too_many` when a part takes more than the row has left or
+   * the row would keep nothing; `no_target` when nothing is taken.
+   */
+  async splitRow(
+    id: string,
+    take: Record<string, number>,
+    queueId: string,
+  ): Promise<{ row: QueueRow; split: QueueRow }> {
+    const current = await this.row(id);
+    const taken = Object.entries(take).filter(([, count]) => count > 0);
+    if (taken.length === 0) throw new QueueRuleError('no_target', 'Nothing to split off');
+    const kept: Record<string, number> = { ...current.targets };
+    for (const [partId, count] of taken) {
+      const part = current.progress[partId];
+      const target = current.targets[partId];
+      if (part === undefined || target === undefined || count > part.left || count >= target) {
+        throw new QueueRuleError('too_many', 'A split takes only what the row has left');
+      }
+      kept[partId] = target - count;
+    }
+    const groups = (await this.get(queueId)).rows.map((row) => row.group);
+    const split = await this.addRow(
+      queueId,
+      {
+        orderId: current.orderId,
+        plateIds: current.plateIds,
+        targets: Object.fromEntries(taken),
+        rules: current.rules,
+      },
+      { newAt: Math.max(0, ...groups) + 1 },
+    );
+    try {
+      return { row: await this.updateRow(id, { targets: kept }), split };
+    } catch (error) {
+      await this.removeRow(split.id);
+      throw error;
+    }
+  }
+
+  /** The id of every queue of the farm, for telling them all about a farm-wide change. */
+  async allIds(): Promise<string[]> {
+    const rows = await this.#db.selectFrom('queues').select('id').execute();
+    return rows.map((row) => row.id);
   }
 
   /** Moves a row to a group, a place in it, or another queue (spec 5.4). */

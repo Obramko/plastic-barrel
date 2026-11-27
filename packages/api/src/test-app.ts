@@ -40,6 +40,7 @@ import {
   OrderRepository,
   OutsideSchedulerRepository,
   PartRepository,
+  PauseRepository,
   PlaceRepository,
   PlateFileRepository,
   PlateRepository,
@@ -180,6 +181,7 @@ export interface TestApp {
   schedulerModeChanges: SchedulerModeChangeRepository;
   playerDecisions: PlayerDecisionRepository;
   outsideSchedulers: OutsideSchedulerRepository;
+  pauses: PauseRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -318,6 +320,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const schedulerModeChanges = new SchedulerModeChangeRepository(database.db);
   const playerDecisions = new PlayerDecisionRepository(database.db);
   const outsideSchedulers = new OutsideSchedulerRepository(database.db);
+  const pauses = new PauseRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const heaterActions = new HeaterActionRepository(database.db);
@@ -430,6 +433,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     schedulerModeChanges,
     playerDecisions,
     outsideSchedulers,
+    pauses,
     channelRecord,
     schedules,
     models,
@@ -561,6 +565,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     schedulerModeChanges,
     playerDecisions,
     outsideSchedulers,
+    pauses,
     schedules,
     models,
     files: storage.files,

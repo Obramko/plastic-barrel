@@ -97,6 +97,24 @@ export interface DecidePrinter {
   kind: string;
 }
 
+/**
+ * What is paused, by id, with when each pause ends; null for one a person resumes (spec 11.7). A
+ * queue's and a row's pause hold in their queue, a part's and a product's across the farm.
+ */
+export interface Paused {
+  queues: ReadonlyMap<string, Date | null>;
+  rows: ReadonlyMap<string, Date | null>;
+  parts: ReadonlyMap<string, Date | null>;
+  products: ReadonlyMap<string, Date | null>;
+}
+
+/** Whether `id` is paused in `pauses` at `at`. */
+export function pausedAt(pauses: ReadonlyMap<string, Date | null>, id: string, at: Date): boolean {
+  if (!pauses.has(id)) return false;
+  const until = pauses.get(id) ?? null;
+  return until === null || until.getTime() > at.getTime();
+}
+
 /** Everything one decision run reads, as a snapshot taken at `now` (spec 11.1). */
 export interface DecideInput {
   now: Date;
@@ -110,6 +128,8 @@ export interface DecideInput {
   locations: ReadonlyMap<string, DecideLocation>;
   /** The name of every printer of the farm, by id, for the sentences ("with Mittens"). */
   printerNames: ReadonlyMap<string, string>;
+  /** What is paused (spec 11.7); nothing when left out. */
+  paused?: Paused;
 }
 
 /** A queue a printer passed over, and why (spec 12.1). */
@@ -118,9 +138,10 @@ export interface PassedQueue {
   /**
    * As the walk says, or `colour` when only the loaded spool kept the printer from a row, or `taken`
    * when printers decided earlier in the same run took what the rows still needed (spec 7.4), or
-   * `declined` when the queue's scheduler gave the printer nothing (spec 11.6b).
+   * `declined` when the queue's scheduler gave the printer nothing (spec 11.6b), or `paused` when
+   * the queue or every row that could print is paused (11.7).
    */
-  why: PassedOverWhy | 'colour' | 'taken' | 'declined';
+  why: PassedOverWhy | 'colour' | 'taken' | 'declined' | 'paused';
 }
 
 /** Which rule of spec 7.3 chose the variant. */
@@ -184,7 +205,9 @@ export type NothingWhy =
   /** No row takes its loaded spool. */
   | 'colour'
   /** Printers decided before it in this run took what was left. */
-  | 'taken';
+  | 'taken'
+  /** Its queues, or what they hold for it, are paused (spec 11.7). */
+  | 'paused';
 
 /** A ready printer that starts nothing. */
 export interface NothingDecision {

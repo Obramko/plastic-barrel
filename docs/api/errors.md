@@ -225,6 +225,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_scheduler` | 400 | A queue was given a scheduler that is neither the simple player nor a registered outside scheduler. |
 | `scheduler_not_registered` | 409 | An API token with `scheduler.decide` read or answered requests before it registered a scheduler (`PUT /api/schedulers/{id}`). |
 | `batch_not_found` | 404 | A batch of imagined situations that has ended, or that belongs to another scheduler. |
+| `too_many` | 409 | A split takes more parts than the row has left to make, or all of its target; move the row instead. |
+| `pause_not_found` | 404 | Nothing of that kind and id is paused. |
 | `no_space` | 409 | A named printer has less free space than the file needs. |
 | `distribution_not_found` | 404 | No distribution has that id. |
 | `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `one_off_pause_change` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. `one_off_pause_change`: a one-off file needs filament changes at a pause, which only a plate version plans. |

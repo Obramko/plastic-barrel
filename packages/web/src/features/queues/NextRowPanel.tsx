@@ -79,7 +79,7 @@ export function NextRowPanel({
       }),
   );
   const reasons: Record<
-    'empty' | 'no_fit' | 'conditions' | 'colour' | 'taken' | 'declined',
+    'empty' | 'no_fit' | 'conditions' | 'colour' | 'taken' | 'declined' | 'paused',
     string
   > = {
     empty: t`nothing to print`,
@@ -88,6 +88,7 @@ export function NextRowPanel({
     colour: t`no row takes the loaded spool`,
     taken: t`other printers took what it needed`,
     declined: t`its scheduler gave ${printer.name} nothing`,
+    paused: t`paused`,
   };
   const passed = (decision?.passedOver ?? [])
     .map((entry) => {

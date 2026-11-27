@@ -1314,6 +1314,10 @@ msgstr "{name}: нічого друкувати"
 msgid "{name}: other printers took what it needed"
 msgstr "{name}: інші принтери вже взяли те, що було потрібно"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: paused"
+msgstr "{name}: на паузі"
+
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{name}: starts ≈ {start}, ends ≈ {end}"
 msgstr "{name}: почне ≈ {start}, закінчить ≈ {end}"
@@ -1376,6 +1380,10 @@ msgstr "{others, plural, one {Прив’язати також інший дру
 #: src/features/schedule/ExceptionsList.tsx
 msgid "{ownerName}’s week does not count that day."
 msgstr "Тиждень {ownerName} у цей день не враховується."
+
+#: src/features/queues/RowLine.tsx
+msgid "{part} paused across the farm"
+msgstr "{part} на паузі на всій фермі"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{part}: {count} rejected"
@@ -1885,6 +1893,14 @@ msgstr "{waiting, plural, one {# потребує вас} few {# потребу�
 #: src/features/printing/NeedsDetails.tsx
 msgid "{waiting, plural, one {# waits for numbers} other {# wait for numbers}}"
 msgstr "{waiting, plural, one {# чекає чисел} few {# чекають чисел} many {# чекають чисел} other {# чекає чисел}}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{what} · {by}"
+msgstr "{what} · {by}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{what} until {when} · {by}"
+msgstr "{what} до {when} · {by}"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{when}, {who}"
@@ -3497,6 +3513,10 @@ msgstr "Як ви його називаєте, наприклад «Інверт
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Попросіть того, хто керує налаштуваннями ферми, замінити або видалити його."
 
+#: src/features/queues/PauseDialog.tsx
+msgid "At a set time"
+msgstr "У заданий час"
+
 #: src/features/farm/HoldDialog.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "At a time"
@@ -4069,12 +4089,14 @@ msgstr "Можна йти"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/PauseDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/queues/SplitDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -5700,6 +5722,10 @@ msgstr "База даних"
 msgid "Date"
 msgstr "Дата"
 
+#: src/features/queues/PauseDialog.tsx
+msgid "Day"
+msgstr "День"
+
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
 msgid "Day"
@@ -6623,6 +6649,14 @@ msgstr "Кожен принтер із цим профілем має це св�
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Every request to the server with its time and answer. Fills the log fast."
 msgstr "Кожен запит до сервера з часом і відповіддю. Швидко заповнює журнал."
+
+#: src/features/queues/QueueSection.tsx
+msgid "Every row of an order for {product} stops, in every queue. Rows added by hand go on."
+msgstr "Зупиняється кожен рядок замовлення на {product}, у кожній черзі. Рядки, додані вручну, друкуються далі."
+
+#: src/features/queues/QueueSection.tsx
+msgid "Every row that makes {part} stops, in every queue of the farm."
+msgstr "Зупиняється кожен рядок, що робить {part}, у кожній черзі ферми."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
@@ -8117,6 +8151,10 @@ msgstr "Скільки принтерів може простоювати, пе�
 msgid "How many to make"
 msgstr "Скільки зробити"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "How many to take out"
+msgstr "Скільки відділити"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "How many units of start cost may heat at once. Most printers take 1."
 msgstr "Скільки одиниць вартості запуску можуть грітися одночасно. Більшість принтерів займає 1."
@@ -8370,6 +8408,10 @@ msgstr "Перервано"
 msgid "Into a queue"
 msgstr "У чергу"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "Into the queue"
+msgstr "У чергу"
+
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
 msgid "Is going"
@@ -8407,9 +8449,17 @@ msgstr "Він бере список профілю."
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "Вона йде на кожен робочий принтер профілю плити, ніби хтось натиснув «Розіслати на принтери»."
 
+#: src/app/api.ts
+msgid "It is not paused any more. Reload the page."
+msgstr "Це вже не на паузі. Оновіть сторінку."
+
 #: src/features/printing/RunStatus.tsx
 msgid "It is printing"
 msgstr "Друк іде"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "It lifts by itself then."
+msgstr "Тоді пауза зніметься сама."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
@@ -8434,6 +8484,14 @@ msgstr "Вона закінчиться близько {at}; до наступн
 #: src/features/printer/SpoolCard.tsx
 msgid "It runs out around {at}."
 msgstr "Вона закінчиться близько {at}."
+
+#: src/features/queues/PauseDialog.tsx
+msgid "It was not paused."
+msgstr "Паузу не поставлено."
+
+#: src/features/queues/QueueSection.tsx
+msgid "It was not resumed."
+msgstr "Паузу не знято."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
@@ -11001,6 +11059,10 @@ msgstr "Жодна плита не робить того, що ще треба �
 msgid "No plate of this order prints on {printerName}."
 msgstr "Жодна плита цього замовлення не друкується на {printerName}."
 
+#: src/features/queues/QueueSection.tsx
+msgid "No plate of this queue starts; its printers walk on to their next queue."
+msgstr "Жодна плита з цієї черги не стартує; принтери переходять до наступної черги."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "Плити з такою назвою ще немає."
@@ -11649,6 +11711,10 @@ msgstr "нічого не запускається само"
 msgid "Nothing starts right away."
 msgstr "Одразу нічого не стартує."
 
+#: src/features/queues/PauseDialog.tsx
+msgid "Nothing starts until then."
+msgstr "Доти нічого не стартує."
+
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Nothing to collect"
@@ -12108,6 +12174,7 @@ msgstr "Одна лампа чи стрічка, яку використовує
 
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/SplitDialog.tsx
 msgid "One less"
 msgstr "На один менше"
 
@@ -12133,6 +12200,7 @@ msgstr "На хвилину більше"
 #: src/features/files/ProductCards.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/SplitDialog.tsx
 msgid "One more"
 msgstr "На один більше"
 
@@ -12708,6 +12776,7 @@ msgid "Paths on printers"
 msgstr "Шляхи на принтерах"
 
 #: src/features/production/OrderDetail.tsx
+#: src/features/queues/PauseDialog.tsx
 msgid "Pause"
 msgstr "Призупинити"
 
@@ -12715,6 +12784,27 @@ msgstr "Призупинити"
 msgctxt "slideshow"
 msgid "Pause"
 msgstr "Пауза"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause «{title}»"
+msgstr "Пауза «{title}»"
+
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {0}"
+msgstr "Пауза: {0}"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {part}"
+msgstr "Пауза: {part}"
+
+#: src/features/queues/RowLine.tsx
+msgid "Pause {part} across the farm…"
+msgstr "Поставити {part} на паузу на всій фермі…"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause {product}"
+msgstr "Пауза: {product}"
 
 #: src/features/access/permissions.ts
 msgid "pause a print and resume it from any pause"
@@ -12728,9 +12818,26 @@ msgstr "Ставити друк на паузу й продовжувати"
 msgid "Pause the print"
 msgstr "Призупинити друк"
 
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Pause the product {0} across the farm…"
+msgstr "Поставити виріб {0} на паузу на всій фермі…"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Pause the queue…"
+msgstr "Поставити чергу на паузу…"
+
+#: src/features/queues/RowLine.tsx
+msgid "Pause the row…"
+msgstr "Поставити рядок на паузу…"
+
 #: src/features/walk/WalkScreen.tsx
 msgid "Pause the slideshow"
 msgstr "Призупинити автопоказ"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "paused"
+msgstr "на паузі"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
@@ -13744,6 +13851,11 @@ msgstr "Пріоритет"
 msgid "Product"
 msgstr "Виріб"
 
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Product {0} paused across the farm"
+msgstr "Виріб {0} на паузі на всій фермі"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "product and kit"
 msgstr "виріб і комплект"
@@ -13895,6 +14007,10 @@ msgstr "Черга «{0}»"
 #: src/features/queues/QueueSection.tsx
 msgid "Queue actions"
 msgstr "Дії з чергою"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Queue paused"
+msgstr "Черга на паузі"
 
 #: src/app/api.ts
 msgid "Queue rows print this plate. Say what they do, then archive it."
@@ -14531,6 +14647,10 @@ msgstr "Результат"
 msgid "Resume"
 msgstr "Продовжити"
 
+#: src/features/queues/RowLine.tsx
+msgid "Resume {part} across the farm"
+msgstr "Зняти паузу з {part} на всій фермі"
+
 #: src/features/control/PrintActions.tsx
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print"
@@ -14539,6 +14659,19 @@ msgstr "Продовжити друк"
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print on {name}?"
 msgstr "Продовжити друк на {name}?"
+
+#. placeholder {0}: catalog.productName(row.productId)
+#: src/features/queues/RowLine.tsx
+msgid "Resume the product {0}"
+msgstr "Зняти паузу з виробу {0}"
+
+#: src/features/queues/QueueSection.tsx
+msgid "Resume the queue"
+msgstr "Зняти паузу з черги"
+
+#: src/features/queues/RowLine.tsx
+msgid "Resume the row"
+msgstr "Зняти паузу з рядка"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
@@ -14594,6 +14727,10 @@ msgstr "Рядок «{title}» · ще {left} з {target} · {name}, {place} з 
 #: src/features/queues/RowLine.tsx
 msgid "Row actions"
 msgstr "Дії з рядком"
+
+#: src/features/queues/RowLine.tsx
+msgid "Row paused"
+msgstr "Рядок на паузі"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -15714,6 +15851,18 @@ msgstr "Запас на брак"
 msgid "Speed of {name}, %"
 msgstr "Швидкість: {name}, %"
 
+#: src/features/queues/SplitDialog.tsx
+msgid "Split"
+msgstr "Розділити"
+
+#: src/features/queues/SplitDialog.tsx
+msgid "Split «{title}»"
+msgstr "Розділити «{title}»"
+
+#: src/features/queues/RowLine.tsx
+msgid "Split…"
+msgstr "Розділити…"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "spool"
@@ -16409,6 +16558,10 @@ msgstr "Тобто файл, який поклала людина, файл, п�
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is if it were free now; it decides again when it is cleared."
 msgstr "Це якби він був вільний зараз; вирішить ще раз, коли його звільнять."
+
+#: src/app/api.ts
+msgid "That is more than the row has left to make."
+msgstr "Це більше, ніж рядку лишилося зробити."
 
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "That is once it is cleared at {cleared}."
@@ -17445,9 +17598,21 @@ msgstr "Деталь друкується одним кольором. Плит�
 msgid "The part loses the colour “{removedName}”. A colour that an order or a plate version uses cannot be removed."
 msgstr "Деталь втратить колір «{removedName}». Колір, який використовує замовлення або версія плити, вилучити не можна."
 
+#: src/features/queues/SplitDialog.tsx
+msgid "The parts go into a new row of the same order, last in the queue you choose. This row keeps what it has made."
+msgstr "Деталі підуть у новий рядок того самого замовлення, останнім у вибраній черзі. Надруковане лишається в цьому рядку."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
 msgstr "Пароль передається відкритим текстом: адреса починається з http:// і веде за межі вашої мережі. Використовуйте https://, якщо Spoolman його підтримує."
+
+#: src/features/queues/PauseDialog.tsx
+msgid "The pause ends"
+msgstr "Пауза закінчується"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "The pause has to end later than now."
+msgstr "Пауза має закінчитися пізніше, ніж зараз."
 
 #: src/features/control/PrintActions.tsx
 msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
@@ -18021,6 +18186,10 @@ msgstr "рядок більше не друкує цю плиту"
 #: src/features/queues/QueueSection.tsx
 msgid "The row was not removed."
 msgstr "Рядок не прибрано."
+
+#: src/features/queues/SplitDialog.tsx
+msgid "The row was not split."
+msgstr "Рядок не розділено."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row was removed"
@@ -19161,6 +19330,11 @@ msgstr "У профілі цього принтера немає плит, до 
 msgid "This removes:"
 msgstr "Буде видалено:"
 
+#. placeholder {0}: name(queue)
+#: src/features/queues/QueueSection.tsx
+msgid "This row stops in {0}. The other rows go on."
+msgstr "Цей рядок зупиняється в черзі {0}. Інші рядки друкуються далі."
+
 #: src/features/production/RulePreview.tsx
 msgid "This rule accepts"
 msgstr "Це правило приймає"
@@ -19293,6 +19467,7 @@ msgid "Ticked as in the farm settings; a change here is for this plate only."
 msgstr "Позначено як у налаштуваннях ферми; зміна тут лише для цієї плити."
 
 #: src/features/production/PlateDetail.tsx
+#: src/features/queues/PauseDialog.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Time"
 msgstr "Час"
@@ -19674,6 +19849,10 @@ msgstr "Без перезапуску"
 #: src/app/models.ts
 msgid "up to {height} mm high"
 msgstr "висота до {height} мм"
+
+#: src/features/queues/SplitDialog.tsx
+msgid "Up to {most} of the {left} still to make."
+msgstr "До {most} з {left}, що ще лишилося зробити."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Up to date"
@@ -20306,6 +20485,10 @@ msgstr "Що він уміє"
 msgid "What it printed still counts for its order."
 msgstr "Те, що він надрукував, і далі зараховується його замовленню."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "What its queues hold for it is paused."
+msgstr "Те, що в його чергах для нього є, на паузі."
+
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
@@ -20378,6 +20561,10 @@ msgstr "Коли знову буде на зв’язку"
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
 msgstr "Коли хтось її завершить"
+
+#: src/features/queues/PauseDialog.tsx
+msgid "When someone resumes it"
+msgstr "Коли хтось зніме паузу"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When someone says “I’ll drop by” and not for how long."

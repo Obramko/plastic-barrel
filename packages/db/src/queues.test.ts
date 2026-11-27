@@ -252,6 +252,24 @@ describe('rows', () => {
     expect(await layout(night.id)).toEqual(['1:handles']);
   });
 
+  it('splits 20 of 100 handles into Manual and 30 into The rest; each piece keeps the order (11.7d)', async () => {
+    const queueId = await day();
+    const all = await queues.list({ kind: 'location', id: await catRoom() });
+    const manual = all.find((queue) => queue.preset === 'manual');
+    const rest = all.find((queue) => queue.preset === 'rest');
+    if (manual === undefined || rest === undefined) throw new Error('no queues');
+    const row = await queues.addRow(queueId, handles(100), { newAt: 1 });
+    const handle = seeded.parts.handle;
+    const now = await queues.splitRow(row.id, { [handle]: 20 }, manual.id);
+    expect(now.row.targets).toEqual({ [handle]: 80 });
+    expect(now.split).toMatchObject({ queueId: manual.id, targets: { [handle]: 20 } });
+    const later = await queues.splitRow(row.id, { [handle]: 30 }, rest.id);
+    expect(later.row.targets).toEqual({ [handle]: 50 });
+    expect(later.split.plateIds).toEqual(row.plateIds);
+    expect(await codeOf(queues.splitRow(row.id, { [handle]: 50 }, rest.id))).toBe('too_many');
+    expect(await codeOf(queues.splitRow(row.id, { [handle]: 0 }, rest.id))).toBe('no_target');
+  });
+
   it('refuses a row without plates, without a target or with plates of other parts', async () => {
     const queueId = await day();
     expect(await codeOf(queues.addRow(queueId, { ...handles(), plateIds: [] }, { newAt: 1 }))).toBe(

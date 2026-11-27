@@ -48,13 +48,14 @@ export const PassedOverSchema = Type.Object(
         Type.Literal('colour'),
         Type.Literal('taken'),
         Type.Literal('declined'),
+        Type.Literal('paused'),
       ],
       {
         description:
           '`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or ' +
           'blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row ' +
           'takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. ' +
-          '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b).',
+          '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7).',
       },
     ),
   },
@@ -202,6 +203,7 @@ export const DecisionSchema = Type.Object({
           Type.Literal('conditions'),
           Type.Literal('colour'),
           Type.Literal('taken'),
+          Type.Literal('paused'),
         ]),
         spool: Type.Union([
           Type.Object({

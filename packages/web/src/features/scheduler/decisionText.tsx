@@ -60,6 +60,8 @@ export function useNothingWhy(): (decision: Decision) => string {
         return t`It looks in no queue.`;
       case 'taken':
         return t`Printers decided before it took what its queues still needed.`;
+      case 'paused':
+        return t`What its queues hold for it is paused.`;
       case 'no_fit':
         return t`Nothing in its queues fits it.`;
       case 'conditions':
@@ -94,6 +96,8 @@ export function usePassedOverText(): (passed: PassedOver) => string {
         return t`${name}: other printers took what it needed`;
       case 'declined':
         return t`${name}: its scheduler gave the printer nothing`;
+      case 'paused':
+        return t`${name}: paused`;
     }
   };
 }

@@ -753,6 +753,16 @@ export interface SchedulerModeChangesTable {
   seq: Generated<string>;
 }
 
+export interface PausesTable {
+  id: Generated<string>;
+  target_kind: 'queue' | 'row' | 'part' | 'product';
+  target_id: string;
+  until: Date | null;
+  paused_by_id: string | null;
+  paused_by_name: string;
+  paused_at: Date;
+}
+
 export interface OutsideSchedulersTable {
   id: string;
   name: string;
@@ -1114,6 +1124,7 @@ export interface Database {
   clearing_holds: ClearingHoldsTable;
   player_decisions: PlayerDecisionsTable;
   outside_schedulers: OutsideSchedulersTable;
+  pauses: PausesTable;
   scheduler_mode_changes: SchedulerModeChangesTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;

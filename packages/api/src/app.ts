@@ -47,6 +47,7 @@ import {
   type OrderRepository,
   type OutsideSchedulerRepository,
   type PartRepository,
+  type PauseRepository,
   type PlaceRepository,
   type PlateFileRepository,
   type PlateRepository,
@@ -167,6 +168,7 @@ import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { partRoutes } from './routes/parts.ts';
+import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
 import { plateFileRoutes } from './routes/plate-files.ts';
@@ -307,6 +309,8 @@ export interface AppDeps {
   playerDecisions: PlayerDecisionRepository;
   /** The registrations of outside schedulers (scheduler rethink spec 11.6h). */
   outsideSchedulers: OutsideSchedulerRepository;
+  /** Pauses of queues, rows, parts and products (scheduler rethink spec 11.7). */
+  pauses: PauseRepository;
   schedules: ScheduleRepository;
   /** The questions until when a person on site stays (shift-end spec 11.2). */
   shiftEndQuestions: ShiftEndQuestionRepository;
@@ -857,7 +861,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
   });
   const presenceInputs = schedulerInputs.presence;
-  const playerInputs = new PlayerInputs({ ...deps, schedulerInputs, settings, spoolman, blocks });
+  const playerInputs = new PlayerInputs({
+    ...deps,
+    schedulerInputs,
+    settings,
+    spoolman,
+    blocks,
+    pauses: deps.pauses,
+  });
   // The scheduler at work comes after the start sequence; routes registered before ask for it late.
   let playerRuntime: PlayerRuntime | null = null;
   const outsideRequests = new OutsideRequests((error) =>
@@ -1133,6 +1144,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     autoStarts,
     schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
   });
+  pauseRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
     queues: deps.queues,

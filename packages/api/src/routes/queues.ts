@@ -59,6 +59,12 @@ export const QueueRowSchema = Type.Object({
   orderId: Type.Union([Id, Type.Null()], {
     description: 'The order the row prints for; null for a row by hand.',
   }),
+  productId: Type.Optional(
+    Type.Union([Id, Type.Null()], {
+      description:
+        'The product its order asks kits of, which a product’s pause reaches (rethink spec 11.7a); null for a row by hand or of an order for one part.',
+    }),
+  ),
   group: Type.Integer({
     description: 'Rows with the same number have equal priority; 1 to n with no gaps, 1 first.',
   }),
@@ -248,6 +254,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   no_name: 400,
   bad_colour: 400,
   plate_archived: 400,
+  too_many: 409,
 };
 
 export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
@@ -729,6 +736,49 @@ export function queueRoutes(
       if (!('id' in row)) return row;
       await announce([queue.id]);
       return row;
+    },
+  );
+
+  api.post(
+    '/api/queue-rows/:id/split',
+    {
+      config: { permission: ROWS },
+      schema: {
+        tags,
+        description:
+          'Splits a row (rethink spec 11.7d): `parts` by part id leave what the row still has to make ' +
+          'for a new row of the same order, plates and colour rules, last in `queueId` as a group of ' +
+          'its own; the same queue when left out. The row keeps what it made and what prints. 409 ' +
+          '`too_many` for more than the row has left or all of its target; 400 `no_target` for nothing.',
+        params: IdParams,
+        body: Type.Object({
+          queueId: Type.Optional(Id),
+          parts: Type.Record(Type.String(), Type.Integer({ minimum: 0 }), { maxProperties: 50 }),
+        }),
+        response: {
+          200: Type.Object({ row: QueueRowSchema, split: QueueRowSchema }),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const queue = await rowQueue(reply, request.params.id);
+      if (queue === null) return reply;
+      const target =
+        request.body.queueId === undefined ? queue : await queueOf(request.body.queueId);
+      if (target === null) return reply.code(404).send(fail('queue_not_found', 'No such queue'));
+      if (!may(request, queue.owner, 'rows') || !may(request, target.owner, 'rows')) {
+        return forbidden(reply);
+      }
+      const split = await guarded(reply, () =>
+        deps.queues.splitRow(request.params.id, request.body.parts, target.id),
+      );
+      if (!('row' in split)) return split;
+      await announce([queue.id, target.id]);
+      return split;
     },
   );
 

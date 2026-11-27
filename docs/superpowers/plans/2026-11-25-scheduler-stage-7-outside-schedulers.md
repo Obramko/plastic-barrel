@@ -324,3 +324,18 @@ Departures from the tasks above, each for the reason given:
   outside scheduler, which the shot set-up does not have.
 - `tools/player-day` on main and on this branch: the same plates, printers, rules and visits; three
   starts on three occasions came a minute earlier on the branch (Tom idle 2 minutes instead of 4).
+
+## PR 3: pauses and split rows (27 November)
+
+Designed with the owner on 27 November; spec section 11.7. Built on the stage 7 branch:
+
+- Migration 0130 `pauses` (queue, row, part, product; `until` or none); `PauseRepository`.
+- Core: `DecideInput.paused`; the walk passes a paused queue over (`paused`) and skips paused rows, rows
+  of a paused part and rows of orders for a paused product; `plateRefusal` answers `paused`, so the
+  check refuses it for every scheduler; a pause with an end lifts at that end in the forecast too.
+- API: `GET /api/pauses`, `PUT`/`DELETE /api/pauses/{kind}/{id}`, `POST /api/queue-rows/{id}/split`;
+  rows carry `productId`.
+- Web: the queue's and the row's menus, the pause dialog (until resumed or a day and time), the split
+  dialog, the pause lines on rows and queues.
+- Docs: `docs/user` queues page, en and uk.
+

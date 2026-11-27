@@ -14,7 +14,8 @@ Node 24. Read it beside this page.
 - The server checks every answer on the farm as it is at that moment, as it checks the player's: the
   printer still waits, the row lies in a queue the printer was handed and still needs parts, the plate
   fits the printer's profile and tags, its loaded spool meets the row's colour rule, no print block
-  covers the print, and the plate passes the queue's conditions. A start that fails is dropped and
+  covers the print, the plate passes the queue's conditions, and nothing of it is paused: the queue,
+  the row, a part it makes, or its order's product. A start that fails is dropped and
   logged with the reason. You cannot start anything the farm would refuse.
 - Groups and the order of rows are a person's advice. The player follows them; your scheduler may not.
 - A printer waits for your answer for as long as it takes. Nothing falls back to the player. The
@@ -98,7 +99,7 @@ The answer tells you what happened to each decision:
 | `started` | The farm started it. |
 | `waiting` | It waits for a person to confirm (a filament change at a pause, an unlinked filament, a block that asks for one). You are asked about the printer again; answer the same plate and the confirmed start goes ahead. |
 | `walked_on` | You said nothing; the printer walks on. |
-| `dropped` | Refused, with `reason`: `off`, `not_waiting`, `wrong_queue`, `row_gone`, `row_mismatch`, `row_done`, `row_closed`, `no_fit`, `colour`, `print_blocked`, `conditions` or a start check's code. |
+| `dropped` | Refused, with `reason`: `off`, `not_waiting`, `wrong_queue`, `row_gone`, `row_mismatch`, `row_done`, `row_closed`, `no_fit`, `colour`, `print_blocked`, `conditions`, `paused` or a start check's code. |
 
 ## 4. Imagined situations and the forecast
 

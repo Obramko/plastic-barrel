@@ -14,6 +14,7 @@ import {
   localToInstant,
   type OrderState,
   orderAccepts,
+  type Paused,
   type PlannedVisitTime,
   presenceEndOf,
   type Queue,
@@ -26,7 +27,13 @@ import {
   walkOrder,
   windowsOf,
 } from '@plastic-barrel/core';
-import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
+import type {
+  ColourRepository,
+  OrderRepository,
+  Pause,
+  PauseRepository,
+  QueueRepository,
+} from '@plastic-barrel/db';
 import { colourNamesOf } from './colour-names.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
@@ -48,6 +55,8 @@ export interface PlayerInputsDeps {
   settings: Pick<SettingsService, 'farm'>;
   farm: Pick<FarmRuntime, 'view'>;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+  /** The pauses in force (spec 11.7); none when left out. */
+  pauses?: Pick<PauseRepository, 'list'>;
 }
 
 /** What a printer's functions read, as data, for a scheduler outside the server (spec 11.6e). */
@@ -129,13 +138,16 @@ export class PlayerInputs {
 
   async snapshot(options: SnapshotOptions = {}): Promise<PlayerSnapshot> {
     const { schedulerInputs, orders, spoolman, blocks, settings } = this.#deps;
-    const [{ input: whole }, shelf, filaments, farmSettings, colourNames] = await Promise.all([
-      schedulerInputs.snapshot(),
-      orders.shelf(),
-      spoolman.filaments(),
-      settings.farm(),
-      colourNamesOf(this.#deps.colours),
-    ]);
+    const [{ input: whole }, shelf, filaments, farmSettings, colourNames, pauses] =
+      await Promise.all([
+        schedulerInputs.snapshot(),
+        orders.shelf(),
+        spoolman.filaments(),
+        settings.farm(),
+        colourNamesOf(this.#deps.colours),
+        // Every pause: the scheduler reads each one's end against the moment it decides for.
+        this.#deps.pauses?.list() ?? Promise.resolve([]),
+      ]);
     const now = whole.now;
     const forecast = visitForecast(whole, {
       blocks: blocks.inForce(),
@@ -196,6 +208,7 @@ export class PlayerInputs {
         orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),
         locations,
         printerNames,
+        paused: pausedOf(pauses),
       },
       auto,
       busy,
@@ -335,4 +348,11 @@ export class PlayerInputs {
       ]),
     };
   }
+}
+
+/** The pauses in force as the scheduler reads them (spec 11.7). */
+export function pausedOf(pauses: readonly Pause[]): Paused {
+  const of = (kind: Pause['kind']) =>
+    new Map(pauses.filter((one) => one.kind === kind).map((one) => [one.targetId, one.until]));
+  return { queues: of('queue'), rows: of('row'), parts: of('part'), products: of('product') };
 }

@@ -126,6 +126,37 @@ The order's **Parts** table then shows, for each part, what is **Needed**, **Mad
 **Left**, and the **Queue** its row stands in. If the count is off, for example after parts got lost on a
 shelf, press **Correct the parts made**.
 
+## Pause a queue, a row, a part or a product
+
+Something has to wait: a printer is under repair, the yellow PLA ran out, the stock has enough feather
+clips for a week. Pause what has to wait, and nothing of it starts or is suggested until the pause
+ends. The time bars leave it out too.
+
+- **The queue**: its menu, **Pause the queue…**. No plate of it starts; its printers go on to their next
+  queue. Manual can be paused too.
+- **A row**: its menu, **Pause the row…**. Only that row stops, in its queue.
+- **A part**: a row's menu, **Pause Wand handle across the farm…**. Every row that makes the part stops,
+  in every queue.
+- **A product**: a row of an order for a product, **Pause the product … across the farm…**. Every row of
+  an order for that product stops, in every queue. Rows added by hand go on.
+
+The pause ends **When someone resumes it**, or **At a set time** you give as a day and a time; then it
+lifts by itself. A paused row or queue says so, with until when and who paused it, such as
+**Row paused until 10:00 · tiger**. **Resume …** in the same menu ends it at once. To stop a part only at
+night, pause its row in Night rather than the part.
+
+Pausing a location's queue needs `queues.manage`; a printer's own queue, `prints.start`. Rows, parts and
+products need `queues.rows`. An order is paused on its own page, and its rows say **Order paused: the
+row is skipped**.
+
+## Split a row
+
+An order of 100 bodies sits in one row, and 20 are needed now. In the row's menu, **Split…** takes a
+number out of what the row still has to make and puts it into a new row of the same order, last in the
+queue you choose, such as Manual. Split again to send 30 more to The rest. Each piece stays the order's,
+and the order counts them together. The row keeps what it has made; you can take out up to what it still
+has to make, less one.
+
 ## Print, Next, Into a queue
 
 The **Print** tab of a printer lists the plates the printer can print. Each plate row has its actions on

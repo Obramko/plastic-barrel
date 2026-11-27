@@ -383,4 +383,67 @@ describe('queue routes', () => {
     expect(Math.abs(plates - inEnd.length)).toBeLessThanOrEqual(1);
     await send('PUT', `/api/locations/${catRoom}/hours`, admin, { weekly: [], breaks: [] });
   });
+
+  it('pauses a queue, a row, a part and a product, until a time or until resumed (rethink spec 11.7)', async () => {
+    const day = await queueOf('day');
+    const row = (await send('POST', `/api/queues/${day}/rows`, operator, handles())).json() as {
+      id: string;
+    };
+    // An operator lays out rows, so pauses rows and parts, but not a location's queue.
+    expect(
+      (await send('PUT', `/api/pauses/queue/${day}`, operator, { until: null })).statusCode,
+    ).toBe(403);
+    expect((await send('PUT', `/api/pauses/queue/${day}`, admin, { until: null })).statusCode).toBe(
+      200,
+    );
+    const until = new Date(t.clock.now().getTime() + 3_600_000).toISOString();
+    const paused = await send('PUT', `/api/pauses/row/${row.id}`, operator, { until });
+    expect(paused.json()).toMatchObject({ kind: 'row', targetId: row.id, until, by: 'tiger' });
+    expect(
+      (await send('PUT', `/api/pauses/part/${seeded.parts.handle}`, operator, { until: null }))
+        .statusCode,
+    ).toBe(200);
+    const listed = (await send('GET', '/api/pauses', viewer)).json().pauses;
+    expect(listed.map((one: { kind: string }) => one.kind)).toEqual(['queue', 'row', 'part']);
+    expect((await send('DELETE', `/api/pauses/queue/${day}`, admin)).statusCode).toBe(204);
+    expect((await send('DELETE', `/api/pauses/queue/${day}`, admin)).statusCode).toBe(404);
+    expect(
+      (
+        await send('PUT', `/api/pauses/row/${row.id}`, operator, {
+          until: t.clock.now().toISOString(),
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await send('PUT', '/api/pauses/row/00000000-0000-4000-8000-00000000dead', operator, {
+          until: null,
+        })
+      ).statusCode,
+    ).toBe(404);
+    await send('DELETE', `/api/pauses/row/${row.id}`, operator);
+    await send('DELETE', `/api/pauses/part/${seeded.parts.handle}`, operator);
+  });
+
+  it('splits 20 of a row into Manual, the rest stays (rethink spec 11.7d)', async () => {
+    const day = await queueOf('day');
+    const manual = await queueOf('manual');
+    const row = (await send('POST', `/api/queues/${day}/rows`, operator, handles())).json() as {
+      id: string;
+    };
+    const split = await send('POST', `/api/queue-rows/${row.id}/split`, operator, {
+      queueId: manual,
+      parts: { [seeded.parts.handle]: 20 },
+    });
+    expect(split.statusCode).toBe(200);
+    expect(split.json().row.targets).toEqual({ [seeded.parts.handle]: 46 });
+    expect(split.json().split).toMatchObject({
+      queueId: manual,
+      targets: { [seeded.parts.handle]: 20 },
+    });
+    const tooMany = await send('POST', `/api/queue-rows/${row.id}/split`, operator, {
+      parts: { [seeded.parts.handle]: 46 },
+    });
+    expect(tooMany.json().code).toBe('too_many');
+  });
 });

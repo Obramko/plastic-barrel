@@ -160,6 +160,7 @@ export {
   OutsideSchedulerTaken,
 } from './outside-schedulers.ts';
 export { type PartListOptions, PartRepository } from './parts.ts';
+export { PAUSE_KINDS, type Pause, type PauseKind, PauseRepository } from './pauses.ts';
 export {
   type NewPlace,
   PLACE_KINDS,

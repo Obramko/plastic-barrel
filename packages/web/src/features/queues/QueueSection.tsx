@@ -1,4 +1,11 @@
-import { Add, ChevronDown, ChevronRight, OverflowMenuVertical, Time } from '@carbon/icons-react';
+import {
+  Add,
+  ChevronDown,
+  ChevronRight,
+  OverflowMenuVertical,
+  PauseOutline,
+  Time,
+} from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
@@ -7,12 +14,16 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useSchedulerName, useSchedulers } from '../scheduler/queries.ts';
 import type { QueueCatalog } from './catalog.ts';
+import { PauseDialog } from './PauseDialog.tsx';
+import { type PauseKind, usePauses } from './pauses.ts';
 import { QueueSchedulerDialog } from './QueueSchedulerDialog.tsx';
 import { type GroupChoice, groupsOf, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
 import { useConditionsLine, useEndLine, useQueueName } from './queueText.ts';
-import { type RowAction, RowLine, rowTitle } from './RowLine.tsx';
+import { type RowAction, RowLine, rowTitle, usePauseText } from './RowLine.tsx';
+import { SplitDialog } from './SplitDialog.tsx';
 
 const MENU_ITEM =
   'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[disabled]:opacity-60 desk:min-h-9';
@@ -94,6 +105,16 @@ export function QueueSection({
   const [removing, setRemoving] = useState<QueueRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [pausing, setPausing] = useState<{
+    kind: PauseKind;
+    id: string;
+    title: string;
+    what: string;
+  } | null>(null);
+  const [splitting, setSplitting] = useState<QueueRow | null>(null);
+  const pauseOf = usePauses();
+  const pauseText = usePauseText();
+  const queuePause = pauseOf('queue', queue.id);
   const schedulers = useSchedulers().data ?? [];
   const schedulerName = useSchedulerName();
   // A queue names its scheduler once an outside scheduler has registered (rethink spec 11.6b).
@@ -108,9 +129,54 @@ export function QueueSection({
     ? t`No conditions. Looked at first.`
     : (conditions(queue) ?? t`No conditions`);
 
+  async function resume(kind: PauseKind, id: string): Promise<void> {
+    setError(null);
+    const { error: failure } = await api.DELETE('/api/pauses/{kind}/{id}', {
+      params: { path: { kind, id } },
+    });
+    if (failure !== undefined) setError(errorMessage(failure) ?? t`It was not resumed.`);
+    await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
+  }
+
   async function rowAction(row: QueueRow, action: RowAction) {
     if (action === 'edit') return onEditRow(row);
     if (action === 'remove') return setRemoving(row);
+    if (action === 'split') return setSplitting(row);
+    const title = rowTitle(row, catalog);
+    if (action === 'pause-row') {
+      return setPausing({
+        kind: 'row',
+        id: row.id,
+        title: t`Pause «${title}»`,
+        what: t`This row stops in ${name(queue)}. The other rows go on.`,
+      });
+    }
+    if (action === 'resume-row') return resume('row', row.id);
+    if (action === 'pause-product' && row.productId != null) {
+      const product = catalog.productName(row.productId);
+      return setPausing({
+        kind: 'product',
+        id: row.productId,
+        title: t`Pause ${product}`,
+        what: t`Every row of an order for ${product} stops, in every queue. Rows added by hand go on.`,
+      });
+    }
+    if (action === 'resume-product' && row.productId != null) {
+      return resume('product', row.productId);
+    }
+    if (action.startsWith('pause-part:')) {
+      const partId = action.slice('pause-part:'.length);
+      const part = catalog.partName(partId);
+      return setPausing({
+        kind: 'part',
+        id: partId,
+        title: t`Pause ${part}`,
+        what: t`Every row that makes ${part} stops, in every queue of the farm.`,
+      });
+    }
+    if (action.startsWith('resume-part:'))
+      return resume('part', action.slice('resume-part:'.length));
+    if (action !== 'up' && action !== 'down') return;
     const target = moveTarget(queue, row, action);
     if (target === null) return;
     setError(null);
@@ -145,6 +211,14 @@ export function QueueSection({
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="m-0 font-semibold text-heading">{name(queue)}</h2>
           <span className="text-muted">{condition}</span>
+          {queuePause !== undefined && (
+            <StatusMark
+              icon={PauseOutline}
+              tone="text-pause"
+              truncate={false}
+              label={pauseText(t`Queue paused`, queuePause)}
+            />
+          )}
           {choice && (
             <span className="text-muted">{t`Picked by ${schedulerName(queue.schedulerId)}`}</span>
           )}
@@ -162,7 +236,7 @@ export function QueueSection({
               <Trans>Add print</Trans>
             </Button>
           )}
-          {canStructure && (!manual || choice) && (
+          {canStructure && (
             <MenuTrigger>
               <Button variant="quiet" size="icon" aria-label={t`Queue actions`}>
                 <OverflowMenuVertical size={16} aria-hidden="true" />
@@ -174,6 +248,14 @@ export function QueueSection({
                   onAction={(key) => {
                     if (key === 'change') onChangeQueue();
                     else if (key === 'scheduler') setChoosing(true);
+                    else if (key === 'pause') {
+                      setPausing({
+                        kind: 'queue',
+                        id: queue.id,
+                        title: t`Pause ${name(queue)}`,
+                        what: t`No plate of this queue starts; its printers walk on to their next queue.`,
+                      });
+                    } else if (key === 'resume') void resume('queue', queue.id);
                     else if (key === 'delete') setDeleting(true);
                     else onMoveQueue(key === 'up' ? 'up' : 'down');
                   }}
@@ -181,6 +263,15 @@ export function QueueSection({
                   {!manual && (
                     <MenuItem id="change" className={MENU_ITEM}>
                       <Trans>Name, colour and conditions</Trans>
+                    </MenuItem>
+                  )}
+                  {queuePause === undefined ? (
+                    <MenuItem id="pause" className={MENU_ITEM}>
+                      <Trans>Pause the queue…</Trans>
+                    </MenuItem>
+                  ) : (
+                    <MenuItem id="resume" className={MENU_ITEM}>
+                      <Trans>Resume the queue</Trans>
                     </MenuItem>
                   )}
                   {choice && (
@@ -211,6 +302,23 @@ export function QueueSection({
       </div>
       {error !== null && <Alert tone="error">{error}</Alert>}
       {choosing && <QueueSchedulerDialog queue={queue} onClose={() => setChoosing(false)} />}
+      {pausing !== null && (
+        <PauseDialog
+          kind={pausing.kind}
+          targetId={pausing.id}
+          title={pausing.title}
+          what={pausing.what}
+          onClose={() => setPausing(null)}
+        />
+      )}
+      {splitting !== null && (
+        <SplitDialog
+          row={splitting}
+          queue={queue}
+          catalog={catalog}
+          onClose={() => setSplitting(null)}
+        />
+      )}
       {groups.length === 0 ? (
         <p className="m-0 py-2 text-muted">
           {manual

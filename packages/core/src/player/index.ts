@@ -37,16 +37,20 @@ export type {
   NothingDecision,
   NothingWhy,
   PassedQueue,
+  Paused,
   PlannedVisitTime,
   Scheduler as FarmScheduler,
   StartDecision,
 } from './model.ts';
+export { pausedAt } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';
 export {
   eligible,
   type PlateRefusal,
   plateRefusal,
   queueCandidates,
+  queuePaused,
+  rowPaused,
   type Walk,
   walkFrom,
 } from './walk.ts';

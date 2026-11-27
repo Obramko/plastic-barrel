@@ -10,9 +10,22 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { Chip } from '../production/bits.tsx';
 import type { QueueCatalog } from './catalog.ts';
+import { type Pause, usePauses } from './pauses.ts';
 import type { QueueRow } from './queries.ts';
 
-export type RowAction = 'edit' | 'up' | 'down' | 'remove';
+/** What a row's menu does; `pause-part:<id>` pauses one of its parts across the farm. */
+export type RowAction =
+  | 'edit'
+  | 'up'
+  | 'down'
+  | 'remove'
+  | 'split'
+  | 'pause-row'
+  | 'resume-row'
+  | 'pause-product'
+  | 'resume-product'
+  | `pause-part:${string}`
+  | `resume-part:${string}`;
 
 const MENU_ITEM =
   'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
@@ -168,6 +181,14 @@ export function RowLine({
 }) {
   const { t } = useLingui();
   const dates = useDates();
+  const pauseOf = usePauses();
+  const pauseText = usePauseText();
+  const rowPause = pauseOf('row', row.id);
+  const productPause = pauseOf('product', row.productId);
+  const partPauses = Object.keys(row.targets).flatMap((partId) => {
+    const pause = pauseOf('part', partId);
+    return pause === undefined ? [] : [{ partId, pause }];
+  });
   const ruleLine = useRuleLine();
   const order = catalog.order(row.orderId);
   const parts = Object.keys(row.progress);
@@ -190,6 +211,40 @@ export function RowLine({
                 {order.deadline !== null &&
                   ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
               </span>
+            )}
+            {rowPause !== undefined && (
+              <StatusMark
+                icon={PauseOutline}
+                tone="text-pause"
+                truncate={false}
+                label={pauseText(t`Row paused`, rowPause)}
+                className="text-meta"
+              />
+            )}
+            {partPauses.map(({ partId, pause }) => {
+              const part = catalog.partName(partId);
+              return (
+                <StatusMark
+                  key={partId}
+                  icon={PauseOutline}
+                  tone="text-pause"
+                  truncate={false}
+                  label={pauseText(t`${part} paused across the farm`, pause)}
+                  className="text-meta"
+                />
+              );
+            })}
+            {productPause !== undefined && row.productId != null && (
+              <StatusMark
+                icon={PauseOutline}
+                tone="text-pause"
+                truncate={false}
+                label={pauseText(
+                  t`Product ${catalog.productName(row.productId)} paused across the farm`,
+                  productPause,
+                )}
+                className="text-meta"
+              />
             )}
             {order?.state === 'paused' && (
               <StatusMark
@@ -240,6 +295,41 @@ export function RowLine({
               <MenuItem id="down" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
                 <Trans>Move down</Trans>
               </MenuItem>
+              <MenuItem id="split" className={MENU_ITEM}>
+                <Trans>Split…</Trans>
+              </MenuItem>
+              {rowPause === undefined ? (
+                <MenuItem id="pause-row" className={MENU_ITEM}>
+                  <Trans>Pause the row…</Trans>
+                </MenuItem>
+              ) : (
+                <MenuItem id="resume-row" className={MENU_ITEM}>
+                  <Trans>Resume the row</Trans>
+                </MenuItem>
+              )}
+              {Object.keys(row.targets).map((partId) => {
+                const part = catalog.partName(partId);
+                const paused = pauseOf('part', partId) !== undefined;
+                return (
+                  <MenuItem
+                    key={partId}
+                    id={`${paused ? 'resume' : 'pause'}-part:${partId}`}
+                    className={MENU_ITEM}
+                  >
+                    {paused ? t`Resume ${part} across the farm` : t`Pause ${part} across the farm…`}
+                  </MenuItem>
+                );
+              })}
+              {row.productId != null && (
+                <MenuItem
+                  id={productPause === undefined ? 'pause-product' : 'resume-product'}
+                  className={MENU_ITEM}
+                >
+                  {productPause === undefined
+                    ? t`Pause the product ${catalog.productName(row.productId)} across the farm…`
+                    : t`Resume the product ${catalog.productName(row.productId)}`}
+                </MenuItem>
+              )}
               <MenuItem id="remove" className={`${MENU_ITEM} text-err`}>
                 <Trans>Remove from the queue</Trans>
               </MenuItem>
@@ -249,4 +339,26 @@ export function RowLine({
       )}
     </div>
   );
+}
+
+/** "Row paused until 10:00 · tiger", or with no end until someone resumes it. */
+export function usePauseText(): (what: string, pause: Pause) => string {
+  const { t } = useLingui();
+  const dates = useDates();
+  return (what, pause) => {
+    const by = pause.by;
+    if (pause.until === null) return t`${what} · ${by}`;
+    const until = new Date(pause.until);
+    const when =
+      dates.day(until) === dates.day(new Date(pause.at))
+        ? dates.time(until)
+        : dates.format(until, {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+          });
+    return t`${what} until ${when} · ${by}`;
+  };
 }

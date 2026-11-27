@@ -119,10 +119,11 @@ const LONGEST = {
 };
 const PLAYER = { ...LONGEST, id: 'player', name: 'Simple player', builtIn: true, lastSeenAt: null };
 
-function serve(permissions: string[], schedulers: object[] = [PLAYER]) {
+function serve(permissions: string[], schedulers: object[] = [PLAYER], pauses: object[] = []) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
     if (path === '/api/schedulers') return { status: 200, body: { schedulers } };
+    if (path === '/api/pauses' && method === 'GET') return { status: 200, body: { pauses } };
     if (path === '/api/settings') {
       const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
@@ -187,7 +188,10 @@ describe('the scheduler of a queue (rethink spec 11.6b)', () => {
     expect(await within(night).findByText('Picked by Simple player')).toBeInTheDocument();
     const manual = screen.getByRole('region', { name: 'Manual' });
     await user.click(within(manual).getByRole('button', { name: 'Queue actions' }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Scheduler']);
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Pause the queue…',
+      'Scheduler',
+    ]);
     await user.keyboard('{Escape}');
     await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Scheduler' }));
@@ -201,6 +205,57 @@ describe('the scheduler of a queue (rethink spec 11.6b)', () => {
           (call) => call.method === 'PUT' && call.path === '/api/queues/night/scheduler',
         )?.body,
       ).toEqual({ schedulerId: 'longest-plate-first' }),
+    );
+  });
+});
+
+describe('pauses and splits (rethink spec 11.7)', () => {
+  const rows = ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'];
+
+  it('pauses a row until a time from its menu', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(rows);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Pause the row…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Pause «/ });
+    await user.click(within(dialog).getByRole('radio', { name: /At a set time/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pause' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.find((call) => call.method === 'PUT' && call.path === '/api/pauses/row/handles')
+          ?.body,
+      ).toEqual({ until: expect.stringMatching(/T08:00:00/) }),
+    );
+  });
+
+  it('shows a paused part on its rows, and splits a row into another queue', async () => {
+    const user = userEvent.setup();
+    const pause = {
+      kind: 'part',
+      targetId: HANDLE,
+      until: null,
+      by: 'tiger',
+      at: TEST_NOW.toISOString(),
+    };
+    const fetch = serve(rows, [PLAYER], [pause]);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    expect(
+      await within(day).findByText('Wand handle paused across the farm · tiger'),
+    ).toBeVisible();
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Split…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Split «/ });
+    await user.click(within(dialog).getByRole('button', { name: 'Split' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.find(
+          (call) => call.method === 'POST' && call.path === '/api/queue-rows/handles/split',
+        )?.body,
+      ).toMatchObject({ queueId: 'day', parts: { [HANDLE]: expect.any(Number) } }),
     );
   });
 });

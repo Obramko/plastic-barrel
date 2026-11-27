@@ -8,6 +8,7 @@ import {
   type Plate,
   partsQuery,
   platesQuery,
+  productsQuery,
 } from '../production/queries.ts';
 
 /** A plate as a queue shows it: its name, profile, print time and what one print gives. */
@@ -40,6 +41,7 @@ export function useQueueCatalog() {
   const plates = useQuery(platesQuery(api));
   const parts = useQuery(partsQuery(api));
   const orders = useQuery(ordersQuery(api));
+  const products = useQuery(productsQuery(api));
   const profiles = useQuery(profilesQuery(api));
   const named = useQuery(namedColoursQuery(api));
   const namedName = new Map((named.data ?? []).map((colour) => [colour.id, colour.name]));
@@ -71,6 +73,8 @@ export function useQueueCatalog() {
     plates: plates.data ?? [],
     parts: parts.data ?? [],
     partName: (id: string) => partName.get(id) ?? '',
+    productName: (id: string) =>
+      (products.data ?? []).find((product) => product.id === id)?.name ?? '',
     roleName: (partId: string, roleId: string) =>
       (parts.data ?? [])
         .find((part) => part.id === partId)
