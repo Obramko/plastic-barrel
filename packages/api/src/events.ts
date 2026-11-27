@@ -13,9 +13,11 @@ import type { WebSocket } from 'ws';
 import type { AccountChanges } from './account-changes.ts';
 import { type Principal, routesNotifications } from './auth/plugin.ts';
 import { fail } from './errors.ts';
+import type { Imagined } from './imagined.ts';
 import { narrowFarm, type ShownPrinter, shownBy, showsPrinter } from './kiosk-shows.ts';
 import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 import type { NotificationChanges } from './notification-changes.ts';
+import type { OutsideRequests } from './outside-requests.ts';
 import type { PlayerRuntime } from './player-runtime.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
@@ -79,6 +81,8 @@ type Message =
   | { type: 'external_print_adopted'; runId: string; printerId: string }
   | { type: 'scheduler'; printerId: string; decision: DecisionOut | null }
   | { type: 'scheduler_mode'; state: SchedulerModeOut }
+  | { type: 'scheduler_request'; schedulerId: string; requestId: string; printerIds: string[] }
+  | { type: 'scheduler_imagine'; schedulerId: string; batchId: string; count: number }
   | { type: 'file_repack_changed'; status: RepackStatus };
 
 /**
@@ -245,6 +249,10 @@ export async function registerEvents(
     schedulerMode?: Pick<SchedulerModeSwitch, 'onChange'>;
     /** The scheduler at work, whose changed decisions go out as `scheduler` (rethink spec 11.5). */
     player?: Pick<PlayerRuntime, 'onRun'>;
+    /** The open requests of outside schedulers, each new one sent as `scheduler_request`. */
+    outside?: Pick<OutsideRequests, 'onOpen'>;
+    /** Imagined situations, each batch sent as `scheduler_imagine`. */
+    imagined?: Pick<Imagined, 'onBatch'>;
     /** Where streams opening and closing go when the `notifications` category is on. */
     debug?: DebugLog;
   },
@@ -343,6 +351,32 @@ export async function registerEvents(
     const message = { type: 'scheduler_mode' as const, state: schedulerModeOut(state) };
     for (const client of clients) {
       if (client.principal.permissions.has('printers.view')) send(client, message);
+    }
+  });
+
+  // An outside scheduler is asked: its token hears it at once (rethink spec 11.6d).
+  const stopWatchingRequests = deps.outside?.onOpen((request) => {
+    const message = {
+      type: 'scheduler_request' as const,
+      schedulerId: request.schedulerId,
+      requestId: request.id,
+      printerIds: request.printers.map((printer) => printer.printerId),
+    };
+    for (const client of clients) {
+      if (client.principal.permissions.has('scheduler.decide')) send(client, message);
+    }
+  });
+
+  // An outside scheduler is asked about the forecast: its token hears it at once (11.6i).
+  const stopWatchingImagined = deps.imagined?.onBatch((batch) => {
+    const message = {
+      type: 'scheduler_imagine' as const,
+      schedulerId: batch.schedulerId,
+      batchId: batch.id,
+      count: batch.situations.length,
+    };
+    for (const client of clients) {
+      if (client.principal.permissions.has('scheduler.decide')) send(client, message);
     }
   });
 
@@ -605,6 +639,8 @@ export async function registerEvents(
     stopWatchingAccounts();
     stopWatchingMode?.();
     stopWatchingPlayer?.();
+    stopWatchingRequests?.();
+    stopWatchingImagined?.();
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
     for (const client of clients) {

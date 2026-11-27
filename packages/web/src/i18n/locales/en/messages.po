@@ -443,16 +443,16 @@ msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # more coun
 msgstr "{by, plural, one {{name}: {now} rejected instead of {was}, so # more counts as good.} other {{name}: {now} rejected instead of {was}, so # more count as good.}}"
 
 #: src/features/notifications/kinds.tsx
-msgid "{by} switched the scheduler off."
-msgstr "{by} switched the scheduler off."
-
-#: src/features/notifications/kinds.tsx
-msgid "{by} switched the scheduler to Auto: the farm starts prints by itself."
-msgstr "{by} switched the scheduler to Auto: the farm starts prints by itself."
-
-#: src/features/notifications/kinds.tsx
 msgid "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
 msgstr "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} turned auto starts off."
+msgstr "{by} turned auto starts off."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
+msgstr "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
@@ -1061,6 +1061,10 @@ msgstr "{name} has heaters on and no print: {heaters}."
 msgid "{name} has no known filament"
 msgstr "{name} has no known filament"
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
+msgstr "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} homed the printer"
@@ -1258,6 +1262,10 @@ msgstr "{name}, {place}: {full}"
 msgid "{name}, {queueLabel}, {from}–{to}"
 msgstr "{name}, {queueLabel}, {from}–{to}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{name}, {queueLabel}, {from}–{to}, in list order"
+msgstr "{name}, {queueLabel}, {from}–{to}, in list order"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, colour of the part: {colours}"
@@ -1281,6 +1289,10 @@ msgstr "{name}: could not reach the server."
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{name}: ends beyond the presence that is known"
 msgstr "{name}: ends beyond the presence that is known"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: its scheduler gave the printer nothing"
+msgstr "{name}: its scheduler gave the printer nothing"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no plate fits the printer"
@@ -3253,6 +3265,14 @@ msgstr "an order"
 msgid "An order or a plate version uses this colour, so it stays."
 msgstr "An order or a plate version uses this colour, so it stays."
 
+#: src/app/api.ts
+msgid "An outside scheduler registers with an API token, not from a signed-in page."
+msgstr "An outside scheduler registers with an API token, not from a signed-in page."
+
+#: src/features/access/permissions.ts
+msgid "an outside scheduler: register, read its requests and answer them"
+msgstr "an outside scheduler: register, read its requests and answer them"
+
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "An unknown slicer"
@@ -3273,6 +3293,10 @@ msgstr "Another action is under way on this printer. The controls wait until it 
 #: src/app/api.ts
 msgid "Another action is under way on this printer. Try again when it is done."
 msgstr "Another action is under way on this printer. Try again when it is done."
+
+#: src/app/api.ts
+msgid "Another API token already answers for this scheduler."
+msgstr "Another API token already answers for this scheduler."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
@@ -3523,7 +3547,6 @@ msgstr "Attach this project anyway?"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "Auto"
 msgstr "Auto"
 
@@ -3531,6 +3554,26 @@ msgstr "Auto"
 #: src/features/settings/MySettings.tsx
 msgid "Auto light"
 msgstr "Auto light"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts"
+msgstr "Auto starts"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "Auto starts are off, so no scheduler suggests a row."
+msgstr "Auto starts are off, so no scheduler suggests a row."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Auto starts are off, so the bars show no forecast."
+msgstr "Auto starts are off, so the bars show no forecast."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts were not switched."
+msgstr "Auto starts were not switched."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts: on"
+msgstr "Auto starts: on"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -4030,6 +4073,7 @@ msgstr "Can go"
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -5721,6 +5765,10 @@ msgstr "Debug logs"
 #: src/features/access/permissions.ts
 msgid "debug logs and their export"
 msgstr "debug logs and their export"
+
+#: src/features/access/permissions.ts
+msgid "Decide as an outside scheduler"
+msgstr "Decide as an outside scheduler"
 
 #: src/app/navItems.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
@@ -8213,9 +8261,13 @@ msgstr "In force now"
 msgid "In line"
 msgstr "In line"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "in list order: its scheduler gave no forecast"
+msgstr "in list order: its scheduler gave no forecast"
+
 #: src/features/farm/SchedulerSwitch.tsx
-msgid "In manual, the player leaves them alone: {names}."
-msgstr "In manual, the player leaves them alone: {names}."
+msgid "In manual, nothing starts by itself: {names}."
+msgstr "In manual, nothing starts by itself: {names}."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
@@ -8407,6 +8459,11 @@ msgstr "Its queues hold nothing to print."
 #: src/features/queues/QueueSection.tsx
 msgid "Its rows go with it. What they printed still counts for their orders."
 msgstr "Its rows go with it. What they printed still counts for their orders."
+
+#. placeholder {0}: printer.name
+#: src/features/queues/NextRowPanel.tsx
+msgid "its scheduler gave {0} nothing"
+msgstr "its scheduler gave {0} nothing"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Its screens are signed out at once and show the connect screen."
@@ -11907,6 +11964,7 @@ msgstr "Older versions"
 msgid "on"
 msgstr "on"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
@@ -11916,6 +11974,7 @@ msgstr "on"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "On"
@@ -12868,6 +12927,11 @@ msgstr "Pick the spool that is on the printer now. Spoolman tracks it from here.
 msgid "Pick the spool you put on. Unused spools of the same filament come first."
 msgstr "Pick the spool you put on. Unused spools of the same filament come first."
 
+#. placeholder {0}: schedulerName(queue.schedulerId)
+#: src/features/queues/QueueSection.tsx
+msgid "Picked by {0}"
+msgstr "Picked by {0}"
+
 #: src/features/printer/SpoolHistory.tsx
 msgid "Picked in the manager"
 msgstr "Picked in the manager"
@@ -13513,8 +13577,8 @@ msgid "printers in auto take plates from their queues"
 msgstr "printers in auto take plates from their queues"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Printers in auto take plates from their queues by themselves, as they are cleared."
-msgstr "Printers in auto take plates from their queues by themselves, as they are cleared."
+msgid "Printers in auto take plates from their queues by themselves as they are cleared, each by the scheduler of its queue."
+msgstr "Printers in auto take plates from their queues by themselves as they are cleared, each by the scheduler of its queue."
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Printers in auto will start plates from their queues by themselves, as they are cleared."
@@ -14566,6 +14630,22 @@ msgstr "Running since"
 msgid "Runout advice for idle printers up to, min"
 msgstr "Runout advice for idle printers up to, min"
 
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs in the farm. Follows the groups, the row order and the visits."
+msgstr "Runs in the farm. Follows the groups, the row order and the visits."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Has not answered since {since}."
+msgstr "Runs outside the farm. Has not answered since {since}."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Last seen at {seen}."
+msgstr "Runs outside the farm. Last seen at {seen}."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Not seen yet."
+msgstr "Runs outside the farm. Not seen yet."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Runs that did not finish"
 msgstr "Runs that did not finish"
@@ -14621,6 +14701,7 @@ msgstr "Same as Monday on every day"
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -14821,9 +14902,9 @@ msgid "Schedule"
 msgstr "Schedule"
 
 #: src/app/navItems.tsx
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/queues/QueueSection.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Scheduler"
@@ -14833,13 +14914,14 @@ msgstr "Scheduler"
 msgid "Scheduler mode"
 msgstr "Scheduler mode"
 
+#. placeholder {0}: queueName(queue)
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Scheduler of {0}"
+msgstr "Scheduler of {0}"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler settings"
 msgstr "Scheduler settings"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Scheduler: {name}"
-msgstr "Scheduler: {name}"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
@@ -15354,8 +15436,8 @@ msgstr "Signing in…"
 msgid "Signs in as {username}"
 msgstr "Signs in as {username}"
 
-#: src/features/farm/SchedulerSwitch.tsx
-#: src/features/settings/SchedulerSettings.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
+#: src/features/scheduler/queries.ts
 msgid "Simple player"
 msgstr "Simple player"
 
@@ -16107,6 +16189,10 @@ msgstr "Such as http://mittens.local:7125."
 msgid "supported"
 msgstr "supported"
 
+#: src/features/access/permissions.ts
+msgid "Switch auto starts"
+msgstr "Switch auto starts"
+
 #: src/features/control/ControlTab.tsx
 msgid "Switch heaters off"
 msgstr "Switch heaters off"
@@ -16123,7 +16209,6 @@ msgstr "Switch off"
 msgid "Switch off {name}"
 msgstr "Switch off {name}"
 
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/models/LightsBlock.tsx
 msgid "Switch on"
 msgstr "Switch on"
@@ -16131,18 +16216,6 @@ msgstr "Switch on"
 #: src/features/models/LightsBlock.tsx
 msgid "Switch on {name}"
 msgstr "Switch on {name}"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Switch on the simple player?"
-msgstr "Switch on the simple player?"
-
-#: src/features/access/permissions.ts
-msgid "Switch the scheduler"
-msgstr "Switch the scheduler"
-
-#: src/features/access/permissions.ts
-msgid "switch the scheduler between Auto and Shadow on the farm page"
-msgstr "switch the scheduler between Auto and Shadow on the farm page"
 
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
@@ -16325,6 +16398,10 @@ msgstr "That filament profile no longer exists. Reload the page."
 msgid "That file is too big for a service account key. Choose the JSON key file."
 msgstr "That file is too big for a service account key. Choose the JSON key file."
 
+#: src/app/api.ts
+msgid "That forecast question has ended."
+msgstr "That forecast question has ended."
+
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
 msgstr "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
@@ -16479,6 +16556,14 @@ msgstr "That row no longer exists. Reload the page."
 #: src/app/api.ts
 msgid "That schedule exception no longer exists."
 msgstr "That schedule exception no longer exists."
+
+#: src/app/api.ts
+msgid "That scheduler is no longer registered. Reload the page."
+msgstr "That scheduler is no longer registered. Reload the page."
+
+#: src/app/api.ts
+msgid "That scheduler is not registered. Reload the page."
+msgstr "That scheduler is not registered. Reload the page."
 
 #: src/app/api.ts
 msgid "That service no longer exists. Reload the page."
@@ -17990,9 +18075,10 @@ msgstr "The scheduler never reads it."
 msgid "The scheduler then assumes there is enough."
 msgstr "The scheduler then assumes there is enough."
 
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "The scheduler was not switched."
-msgstr "The scheduler was not switched."
+#: src/features/queues/QueueSchedulerDialog.tsx
+#: src/features/scheduler/queries.ts
+msgid "The scheduler was not changed."
+msgstr "The scheduler was not changed."
 
 #: src/features/notifications/kinds.tsx
 msgid "The scheduler was switched"
@@ -18687,6 +18773,10 @@ msgstr "These were not imported:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
+
+#: src/app/api.ts
+msgid "This API token has registered no scheduler yet."
+msgstr "This API token has registered no scheduler yet."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This archive comes from a newer version of the manager. Update this one first."
@@ -19404,6 +19494,14 @@ msgstr "Try again"
 msgid "Try again later."
 msgstr "Try again later."
 
+#: src/features/access/permissions.ts
+msgid "turn auto starts on and off on the farm page, and remove an outside scheduler"
+msgstr "turn auto starts on and off on the farm page, and remove an outside scheduler"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Turn auto starts on?"
+msgstr "Turn auto starts on?"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn off"
 msgstr "Turn off"
@@ -19416,6 +19514,10 @@ msgstr "Turn off the heaters of {name}?"
 #: src/features/settings/texts.ts
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Turn on"
+msgstr "Turn on"
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn the heaters off"
@@ -20402,6 +20504,10 @@ msgstr "Who controls"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Who controls the light"
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Who picks the plates"
+msgstr "Who picks the plates"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Who said they come or leave, without mentions"

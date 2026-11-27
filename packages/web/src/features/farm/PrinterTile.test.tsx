@@ -84,7 +84,7 @@ describe('PrinterTile', () => {
   });
 
   describe('a printer in auto while the simple player runs (owner, 24 November)', () => {
-    const serve = (view: PrinterView, mode: 'off' | 'player') =>
+    const serve = (view: PrinterView, mode: 'off' | 'on') =>
       fakeFetch((_method, path, _body, query) => {
         if (path === '/api/auth/me') return { status: 200, body: me() };
         if (path === '/api/print-runs' && query.get('open') === 'true') {
@@ -120,7 +120,7 @@ describe('PrinterTile', () => {
       const view = printing({ mode: 'auto' });
       renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, {
         clock,
-        fetch: serve(view, 'player'),
+        fetch: serve(view, 'on'),
       });
       const link = await screen.findByRole('link', { name: view.name });
       expect(await within(link).findByText('Next: Laser mouse shells · Day')).toBeVisible();

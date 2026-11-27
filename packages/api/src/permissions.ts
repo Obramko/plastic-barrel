@@ -54,6 +54,7 @@ export const PERMISSIONS = [
   'queues.view',
   'rejects.view',
   'roles.manage',
+  'scheduler.decide',
   'scheduler.mode',
   'settings.manage',
   'system.view',
@@ -124,6 +125,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'roles.manage': false,
   // A screen at the farm shows the scheduler's mode and never changes it (scheduler switch spec 4.2).
   'scheduler.mode': false,
+  // A screen never decides for the farm (rethink spec 11.6h).
+  'scheduler.decide': false,
   'settings.manage': false,
   'system.view': false,
   'tokens.own': false,

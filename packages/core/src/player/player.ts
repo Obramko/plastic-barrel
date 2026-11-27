@@ -19,23 +19,12 @@ import type {
   Scheduler,
   StartDecision,
 } from './model.ts';
+import { eligible } from './walk.ts';
 
 /** Options of a decision run; tests turn the shortcut of spec 7.6a off to compare. */
 export interface DecideOptions {
   /** Work out the candidates once for printers that are alike (7.6a); on by default. */
   alike?: boolean;
-}
-
-/** The printers the player decides for now: ready, or under a block whose pre-heat lead began (7.7). */
-function eligible(input: DecideInput): DecidePrinter[] {
-  const now = input.now.getTime();
-  return input.printers
-    .filter(
-      (printer) =>
-        printer.block === null ||
-        now >= printer.block.endsAt.getTime() - printer.block.preheatS * 1000,
-    )
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
 /** The candidate sets of one run, worked out once per kind of printer while the rows stay put (7.6a). */
@@ -76,7 +65,7 @@ class Candidates {
   }
 }
 
-interface Assignment {
+export interface Assignment {
   printer: DecidePrinter;
   set: CandidateSet;
   choice: Choice;
@@ -235,7 +224,8 @@ function withMeasurement(
   return { candidate: after, measurement: { endsAt, forced: need.forced } };
 }
 
-function startOf(
+/** A start of the chosen candidate, with its bed measurement, confirmations and sentence. */
+export function startOf(
   assignment: Assignment,
   input: DecideInput,
   location: DecideLocation,

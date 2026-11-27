@@ -43,19 +43,12 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
     );
 
     await farm.t.farm.setMode(whiskers.id, 'auto');
-    // The tiles' "Next" asks the same decide for every printer in auto.
-    const next = (await get('/api/scheduler/next')).json();
-    expect(next.decisions).toEqual([
-      expect.objectContaining({
-        printerId: whiskers.id,
-        start: expect.objectContaining({ rowId: row.id }),
-        // A free printer is decided as if ready now, not from the forecast.
-        clearedAt: null,
-      }),
-    ]);
-
-    // With the switch off the dialog still asks the player; the farm starts nothing.
-    const suggested = (await get(`/api/printers/${whiskers.id}/next-row`)).json();
+    // Auto starts off: no scheduler runs, so nothing suggests (rethink spec 11.6c).
+    expect((await get('/api/scheduler/next')).json().decisions).toEqual([]);
+    const off = (await get(`/api/printers/${whiskers.id}/next-row`)).json();
+    expect(off).toMatchObject({ decision: null, off: true });
+    // The dialog that turns auto starts on asks what would start at once; nothing starts.
+    const suggested = (await get(`/api/printers/${whiskers.id}/next-row?asIfOn=true`)).json();
     expect(suggested.decision).toMatchObject({
       kind: 'start',
       outcome: 'suggested',
@@ -65,7 +58,7 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
     expect(await farm.t.runs.open(whiskers.id)).toBeNull();
 
     // The switch on: the player starts it with the row.
-    expect((await put('/api/scheduler/mode', { mode: 'player' })).statusCode).toBe(200);
+    expect((await put('/api/scheduler/mode', { mode: 'on' })).statusCode).toBe(200);
     // The plate's filament profile is linked to no filament, so the start waits for a person.
     await until(
       'the start to wait',
@@ -101,7 +94,7 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
       decision: { start: { plateName: 'Wand handles x4', queue: { preset: 'manual' } } },
     });
     const decisions = (await get('/api/scheduler/decisions')).json();
-    expect(decisions.mode).toBe('player');
+    expect(decisions.mode).toBe('on');
     // Whiskers prints now, so a later run has nothing to decide for it.
     expect(
       decisions.decisions.some((one: { printerId: string }) => one.printerId === whiskers.id),
@@ -118,7 +111,7 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
   it('leaves a printer in manual alone', async () => {
     const mittens = await farm.addPrinter('Mittens');
     await farm.t.farm.setMode(mittens.id, 'manual');
-    expect((await put('/api/scheduler/mode', { mode: 'player' })).statusCode).toBe(200);
+    expect((await put('/api/scheduler/mode', { mode: 'on' })).statusCode).toBe(200);
     await until(
       'a decision run',
       async () => (await get('/api/scheduler/decisions')).json().at !== null,

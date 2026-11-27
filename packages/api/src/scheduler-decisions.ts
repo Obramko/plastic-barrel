@@ -47,12 +47,14 @@ export const PassedOverSchema = Type.Object(
         Type.Literal('conditions'),
         Type.Literal('colour'),
         Type.Literal('taken'),
+        Type.Literal('declined'),
       ],
       {
         description:
           '`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or ' +
           'blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row ' +
-          'takes the loaded spool. `taken`: printers decided earlier in the same run took what was left.',
+          'takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. ' +
+          '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b).',
       },
     ),
   },

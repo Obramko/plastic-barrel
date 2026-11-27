@@ -82,6 +82,7 @@ const app = await buildApp({
   shiftEndQuestions: { from: async () => [] } as never,
   schedulerModeChanges: { latest: async () => null, list: async () => [] } as never,
   playerDecisions: { list: async () => [], add: async () => '', prune: async () => 0 } as never,
+  outsideSchedulers: { list: async () => [], get: async () => null } as never,
   // The daily prune of the record runs once at start; nothing is recorded here.
   channelRecord: { pruneBefore: async () => ({ messages: 0, presses: 0 }) } as never,
   schedules: unused,

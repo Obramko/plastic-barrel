@@ -36,7 +36,7 @@ const USERS = {
 function deps(overrides: Partial<DispatcherMessagesDeps> = {}): DispatcherMessagesDeps {
   const run: PlayerRun = {
     at: at('21:42'),
-    mode: 'player',
+    mode: 'on',
     input: {
       printers: [{ id: 'Tiger', spool: { material: 'PLA', colour: 'white' } }],
     } as never,
@@ -59,7 +59,7 @@ function deps(overrides: Partial<DispatcherMessagesDeps> = {}): DispatcherMessag
     farmSettings: async () => ({
       freePrintersNoticeMin: 5,
       visitToleranceMin: 15,
-      schedulerMode: 'player',
+      schedulerMode: 'on',
     }),
     userSettings: async () => ({ language: 'en', timeZone: 'UTC' }),
     blocked: () => false,
@@ -149,7 +149,7 @@ describe('the dispatcher feed of free printers (notifications design 8, plan 4.2
         farmSettings: async () => ({
           freePrintersNoticeMin: 0,
           visitToleranceMin: 15,
-          schedulerMode: 'player',
+          schedulerMode: 'on',
         }),
       }),
       'telegram',

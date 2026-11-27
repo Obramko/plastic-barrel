@@ -33,7 +33,7 @@ of a cat wand toy.
    does not know what happened to the bed, so Ginger shows **Needs a check**. Nothing starts on Ginger
    until a person looks at it and presses **Checked**.
 
-People lay out what to print in queues. The scheduler, when you switch it on, plays those queues: each
+People lay out what to print in queues. With auto starts on, the simple player plays those queues: each
 printer in **Auto** takes its next plate from them as it is cleared, and picks plates that end in the
 same visit as the others. See [Lay out the queues](../daily-work/queues.md) and
 [Let the farm start prints](../daily-work/scheduler.md).
@@ -88,9 +88,10 @@ one runs out.
 **Kiosk.** A screen by the printers, such as a tablet on the wall. You connect it to the farm once, and
 then anyone can clear plates and confirm checks on it without signing in.
 
-**Scheduler.** The part that starts prints on printers in **Auto**. The switch at the top of the **Farm**
-page has two positions: **Off**, where people start every print, and **Simple player**, which plays the
-queues.
+**Scheduler.** The part that picks what a printer in **Auto** prints from a queue. Every queue has one:
+the simple player, or a scheduler that runs outside the farm. The **Auto starts** switch at the top of
+the **Farm** page has two positions: **Off**, where people start every print, and **On**, where the
+queues' schedulers start them.
 
 ## Next
 

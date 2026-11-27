@@ -10,16 +10,17 @@ import { DateTime } from '../schemas.ts';
 const ModeSetting = Type.Unsafe<(typeof SCHEDULER_MODES)[number]>({
   type: 'string',
   enum: [...SCHEDULER_MODES],
-  description: 'The scheduler mode: `off` alone until a scheduler returns.',
+  description:
+    'Whether automatic starts are on: `on`, every queue’s scheduler starts printers in auto; `off`, nothing starts by itself (rethink spec 11.6c).',
 });
 
-/** A mode in the history, which keeps the old engine's `shadow` and `on`. */
+/** A mode in the history, which keeps the old engine's `shadow`. */
 const RecordedMode = Type.Unsafe<(typeof RECORDED_SCHEDULER_MODES)[number]>({
   type: 'string',
   enum: [...RECORDED_SCHEDULER_MODES],
   description:
-    'A mode a change recorded: `off`, or the old engine’s `shadow` (decided without acting) and ' +
-    '`on` (started prints), which only changes made before it went hold.',
+    'A mode a change recorded: `off`, `on` (automatic starts; the old engine’s starts before 23 ' +
+    'November 2026 read the same), or the old engine’s `shadow` (decided without acting).',
 });
 
 /** The scheduler's mode and who set it (scheduler switch spec 10.2). */

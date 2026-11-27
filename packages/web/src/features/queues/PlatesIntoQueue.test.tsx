@@ -71,6 +71,7 @@ function queue(id: string, preset: Queue['preset'], owner: Queue['owner'], posit
     ends: preset === 'day' ? 'here' : preset === 'night' ? 'away' : 'any',
     spoolLasts: false,
     colour: 'series-1',
+    schedulerId: 'player',
     rows: [],
     end: null,
   };

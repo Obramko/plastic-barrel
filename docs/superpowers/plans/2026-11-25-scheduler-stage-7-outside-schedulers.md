@@ -293,3 +293,34 @@ TanStack Query and Lingui.
 
 - `tools/player-day` with every queue on the player gives the same starts as on `main` (`node tools/player-day/day.ts 27` on both, compare the start lists).
 - Rebase onto `origin/main`, take the next free migration number, rerun the touched tests and shots.
+
+## As built (27 November)
+
+Departures from the tasks above, each for the reason given:
+
+- Task 3, 4: `farmDecide` hands a scheduler the queue a printer reached and the queues right after it
+  on the same scheduler, not that one queue. With one queue, the player decided printers that walk on
+  after a row ran out in another order than before; with the run of its own queues it walks them as it
+  always did. Checked on 200 generated cat farms: the same plates, rows, rules and ends as `decide`.
+  Printers handed the same scheduler in the first round are asked together; after that a printer that
+  walks on is decided alone, by name.
+- Task 5: `answerOf` in core turns an outside answer into a decision and refuses it with the reason;
+  the runtime, the forecast and the suggestions share it. `wrong_queue`, `conditions`, `no_fit`,
+  `colour`, `print_blocked`, `row_done` and `row_closed` come from it, `tags_missing` is part of
+  `no_fit`.
+- Task 7: a queue's scheduler is set at `PUT /api/queues/{id}/scheduler`, since the queue update refuses
+  every change of Manual and Manual takes a scheduler too.
+- Task 8: the runtime keeps its name `PlayerRuntime` to keep the diff small. A dropped answer asks the
+  scheduler again at once rather than at the next minute.
+- Task 9: no fixed number of rounds; they go on until nothing new comes up or ten seconds pass (spec
+  11.6i explains why four rounds were too few). `playRounds` is `playLocation` with an `imagine`
+  argument.
+- Task 10: the time bars answer `off: true` with no starts; the next row answers `off` too.
+- Task 11: the scheduler of a queue is a dialog of its own under the queue's menu (**Scheduler**),
+  shown once an outside scheduler has registered; the queue's line says who picks its plates.
+- Task 12: the example lives in `examples/` as a workspace package without dependencies; the
+  end-to-end test also checks that a request reaches it through the stream alone.
+- Task 13: the new shot `queue-scheduler` was not taken; the dialog appears only with a registered
+  outside scheduler, which the shot set-up does not have.
+- `tools/player-day` on main and on this branch: the same plates, printers, rules and visits; three
+  starts on three occasions came a minute earlier on the branch (Tom idle 2 minutes instead of 4).

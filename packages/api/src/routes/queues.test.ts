@@ -42,6 +42,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   heard.length = 0;
+  await send('PUT', '/api/settings/farm', admin, { schedulerMode: 'off' });
   await t.database.db.deleteFrom('queue_rows').execute();
   await t.database.db.deleteFrom('queues').where('preset', 'is', null).execute();
 });
@@ -249,7 +250,9 @@ describe('queue routes', () => {
     const printer = (tabby.json() as { id: string }).id;
     const day = await queueOf('day');
     await send('POST', `/api/queues/${day}/rows`, operator, handles());
-    const nobody = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
+    const nobody = (
+      await send('GET', `/api/printers/${printer}/next-row?asIfOn=true`, viewer)
+    ).json();
     expect(nobody.decision).toMatchObject({ kind: 'nothing', outcome: 'suggested' });
     expect(nobody.decision.passedOver).toContainEqual({
       queue: { id: day, name: null, preset: 'day' },
@@ -260,17 +263,22 @@ describe('queue routes', () => {
     const caps = (
       await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }))
     ).json() as { id: string };
-    const next = (await send('GET', `/api/printers/${printer}/next-row`, viewer)).json();
+    const next = (
+      await send('GET', `/api/printers/${printer}/next-row?asIfOn=true`, viewer)
+    ).json();
     expect(next.decision.start).toMatchObject({
       queue: { id: manual },
       rowId: caps.id,
       plateId: seeded.plates.handles,
     });
 
-    const list = (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
-      id: string;
-      end: { plates: number } | null;
-    }>;
+    type Listed = Array<{ id: string; end: { plates: number } | null }>;
+    const queuesUrl = `/api/locations/${catRoom}/queues`;
+    // Auto starts off: no queue has an end (rethink spec 11.6c).
+    const offList = (await send('GET', queuesUrl, viewer)).json() as Listed;
+    expect(offList.every((queue) => queue.end === null)).toBe(true);
+    await send('PUT', '/api/settings/farm', admin, { schedulerMode: 'on' });
+    const list = (await send('GET', queuesUrl, viewer)).json() as Listed;
     expect(list.find((queue) => queue.id === manual)?.end).toMatchObject({ plates: 17 });
     const rest = await queueOf('rest');
     expect(list.find((queue) => queue.id === rest)?.end ?? null).toBeNull();
@@ -283,9 +291,14 @@ describe('queue routes', () => {
       await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }))
     ).json() as { id: string };
 
+    const offBars = (await send('GET', `/api/locations/${catRoom}/time-bars`, viewer)).json();
+    // Auto starts off: no scheduler runs, so the bars hold no forecast (rethink spec 11.6c).
+    expect(offBars).toMatchObject({ off: true, starts: [] });
+    await send('PUT', '/api/settings/farm', admin, { schedulerMode: 'on' });
     const response = await send('GET', `/api/locations/${catRoom}/time-bars`, viewer);
     expect(response.statusCode).toBe(200);
     const bars = response.json();
+    expect(bars.off).toBe(false);
     expect(bars.printers).toContainEqual(expect.objectContaining({ id: printer, name: 'Tabby' }));
     const own = bars.starts.filter((start: { printerId: string }) => start.printerId === printer);
     expect(own.length).toBeGreaterThan(1);
@@ -327,6 +340,7 @@ describe('queue routes', () => {
 
   it('the time bars know presence for the whole month, so Day plates go on past two days', async () => {
     await tabby();
+    await send('PUT', '/api/settings/farm', admin, { schedulerMode: 'on' });
     const weekly = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, from: '08:00', to: '18:00' }));
     expect(
       (await send('PUT', `/api/locations/${catRoom}/hours`, admin, { weekly, breaks: [] }))

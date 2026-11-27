@@ -12,7 +12,7 @@ import {
 } from '@plastic-barrel/core';
 import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
 import type { ForecastRunner } from './forecast-runner.ts';
-import { FORECAST_AHEAD_MS, queueEnds } from './player-forecast.ts';
+import { FORECAST_AHEAD_MS, type ImagineDeps, queueEnds } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 
 export interface QueueOutlookDeps {
@@ -31,6 +31,10 @@ export interface QueueOutlookDeps {
   presenceAt?(locationId: string, from: Date, until: Date): Promise<Presence[]>;
   /** What the scheduler would start on a printer now, as if it were ready (spec 10.2). */
   suggest(printerId: string): Promise<{ decision: Decision | null; input: DecideInput }>;
+  /** Outside schedulers asked about imagined situations for the queue ends (spec 11.6i). */
+  imagine?: ImagineDeps;
+  /** Whether auto starts are on; while off, no queue has an end (spec 11.6c). On when left out. */
+  autoStarts?: () => Promise<boolean>;
 }
 
 /** What the scheduler would take next on a printer, with what a screen needs to name it. */
@@ -103,6 +107,11 @@ export class QueueOutlook {
    * What the scheduler would start on a printer now (spec 10.2): the same `decide` the player runs,
    * asked for this printer as if it were ready, whatever the switch says.
    */
+  /** Whether the farm knows the printer. */
+  async knows(printerId: string): Promise<boolean> {
+    return this.#deps.farm.view(printerId) !== null;
+  }
+
   async nextRow(printerId: string): Promise<NextRowAnswer | null> {
     const view = this.#deps.farm.view(printerId);
     if (view === null) return null;
@@ -199,11 +208,22 @@ export class QueueOutlook {
    */
   async ends(queueList: Queue[], locationId: string): Promise<Map<string, QueueEnd>> {
     const now = this.#deps.clock.now();
+    // While auto starts are off no scheduler runs, and no queue has an end (spec 11.6c).
+    if (!((await this.#deps.autoStarts?.()) ?? true)) {
+      return new Map(queueList.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }]));
+    }
     const [snapshot, presence] = await Promise.all([
       this.#deps.snapshot(),
       this.#deps.presenceAt?.(locationId, now, new Date(now.getTime() + FORECAST_AHEAD_MS)),
     ]);
-    const ends = await queueEnds(this.#deps.forecasts, snapshot, locationId, queueList, presence);
+    const ends = await queueEnds(
+      this.#deps.forecasts,
+      snapshot,
+      locationId,
+      queueList,
+      presence,
+      this.#deps.imagine,
+    );
     return new Map(
       queueList.map((queue) => [
         queue.id,

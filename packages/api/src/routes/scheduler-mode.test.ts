@@ -54,8 +54,8 @@ describe('scheduler mode routes', () => {
     expect((await inject(viewer, 'GET', '/api/scheduler/mode-changes')).json().changes).toEqual([]);
   });
 
-  it('refuses the old engine’s modes, from the switch and the settings (rethink spec 16.4)', async () => {
-    for (const mode of ['on', 'shadow']) {
+  it('refuses the old modes, from the switch and the settings (rethink spec 11.6c, 16.4)', async () => {
+    for (const mode of ['player', 'shadow']) {
       expect((await switchTo(operator, mode)).statusCode).toBe(400);
       expect((await setFarm(mode)).statusCode).toBe(400);
     }
@@ -95,5 +95,13 @@ describe('scheduler mode routes', () => {
       changedAt: '2026-11-19T11:00:00.000Z',
       changedBy: 'whiskers',
     });
+  });
+  it('turns auto starts on and off, and records both (rethink spec 11.6c)', async () => {
+    const on = await switchTo(operator, 'on');
+    expect(on.statusCode).toBe(200);
+    expect(on.json().mode).toBe('on');
+    expect((await switchTo(operator, 'off')).json().mode).toBe('off');
+    const changes = (await inject(viewer, 'GET', '/api/scheduler/mode-changes')).json().changes;
+    expect(changes.slice(0, 2).map((change: { to: string }) => change.to)).toEqual(['off', 'on']);
   });
 });

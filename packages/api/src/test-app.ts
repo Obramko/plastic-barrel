@@ -38,6 +38,7 @@ import {
   NotificationRepository,
   OnMyWayRepository,
   OrderRepository,
+  OutsideSchedulerRepository,
   PartRepository,
   PlaceRepository,
   PlateFileRepository,
@@ -178,6 +179,7 @@ export interface TestApp {
   shiftEndQuestions: ShiftEndQuestionRepository;
   schedulerModeChanges: SchedulerModeChangeRepository;
   playerDecisions: PlayerDecisionRepository;
+  outsideSchedulers: OutsideSchedulerRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -315,6 +317,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const holds = new HoldRepository(database.db);
   const schedulerModeChanges = new SchedulerModeChangeRepository(database.db);
   const playerDecisions = new PlayerDecisionRepository(database.db);
+  const outsideSchedulers = new OutsideSchedulerRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const heaterActions = new HeaterActionRepository(database.db);
@@ -426,6 +429,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     shiftEndQuestions,
     schedulerModeChanges,
     playerDecisions,
+    outsideSchedulers,
     channelRecord,
     schedules,
     models,
@@ -556,6 +560,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     shiftEndQuestions,
     schedulerModeChanges,
     playerDecisions,
+    outsideSchedulers,
     schedules,
     models,
     files: storage.files,

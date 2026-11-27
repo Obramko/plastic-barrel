@@ -93,6 +93,7 @@ export function queue(
     ends: 'any',
     spoolLasts: false,
     colour: 'series-2',
+    schedulerId: 'player',
     rows: rows.map((r) => ({ ...r, queueId: id })),
     ...change,
   };

@@ -97,6 +97,10 @@ export const QueueSchema = Type.Object({
   ends: Ends,
   spoolLasts: Type.Boolean(),
   colour: Colour,
+  schedulerId: Type.String({
+    description:
+      'The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b).',
+  }),
   rows: Type.Array(QueueRowSchema, { description: 'Active rows by group, then done rows.' }),
   end: Type.Optional(
     Type.Union(
@@ -163,6 +167,10 @@ const TimeBarsSchema = Type.Object({
   from: Type.String({ format: 'date-time', description: 'The start of today at the location.' }),
   until: Type.String({ format: 'date-time', description: 'The end of the forecast.' }),
   zone: Type.String({ description: 'The location’s time zone.' }),
+  off: Type.Boolean({
+    description:
+      'True while auto starts are off: no scheduler runs, so the bars hold no forecast (rethink spec 11.6c).',
+  }),
   printers: Type.Array(
     Type.Object({
       id: Id,
@@ -188,6 +196,10 @@ const TimeBarsSchema = Type.Object({
       clearedAt: Type.Union([Instant, Type.Null()], {
         description:
           'When a visit clears it and the printer is free again; null when none is known.',
+      }),
+      listOrder: Type.Boolean({
+        description:
+          'True when the queue’s outside scheduler gave no answer for this moment, so the forecast took the first fitting plate in list order (rethink spec 11.6i).',
       }),
     }),
     { description: 'The plates the forecast starts, in the order it starts them.' },
@@ -269,11 +281,15 @@ export function queueRoutes(
   app: FastifyInstance,
   deps: {
     queues: QueueRepository;
-    outlook: Pick<QueueOutlook, 'ends' | 'nextRow'>;
+    outlook: Pick<QueueOutlook, 'ends' | 'nextRow' | 'knows'>;
     /** The time bars of a location (spec 14.2); null for a location the farm does not know. */
     timeBars: (locationId: string, options: { toleranceS?: number }) => Promise<TimeBars | null>;
     hooks: FarmHooks;
     onHookError: (error: unknown, tap: string) => void;
+    /** Whether a scheduler id names the player or a registered outside scheduler. */
+    schedulerKnown?: (schedulerId: string) => Promise<boolean>;
+    /** Whether auto starts are on; while off, nothing suggests (spec 11.6c). On when left out. */
+    autoStarts?: () => Promise<boolean>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -375,6 +391,7 @@ export function queueRoutes(
         from: at(bars.from),
         until: at(bars.until),
         zone: bars.zone,
+        off: bars.off,
         printers: bars.printers,
         starts: bars.starts.map((start) => ({
           printerId: start.printerId,
@@ -386,6 +403,7 @@ export function queueRoutes(
           endsAt: at(start.endsAt),
           readyAt: at(start.readyAt),
           clearedAt: maybe(start.clearedAt),
+          listOrder: start.listOrder,
         })),
         visits: bars.visits.map((visit) => ({ at: at(visit.at), printerIds: visit.printerIds })),
         runs: bars.runs.map((run) => ({
@@ -450,8 +468,9 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'What the scheduler would start on the printer now (scheduler rethink spec 10.2, 11.2): the same decision the player makes for a ready printer, asked for this one as if it were ready, whatever the switch says. Its `start` names the queue, row, plate and version, when it ends and why; `nothing` says why nothing fits. `outcome` is `suggested`. 404 `printer_not_found`.',
+          'What the schedulers would start on the printer now (scheduler rethink spec 10.2, 11.6i): the farm walks its queues as if it were ready, and the scheduler of the queue it reaches picks, an outside one asked about it as imagined. Its `start` names the queue, row, plate and version, when it ends and why; `nothing` says why nothing fits. `outcome` is `suggested`. While auto starts are off nothing suggests: `decision` is null and `off` true, unless `asIfOn` asks what would start once they are on, as the dialog that turns them on does (11.6c). 404 `printer_not_found`.',
         params: IdParams,
+        querystring: Type.Object({ asIfOn: Type.Optional(Type.Boolean()) }),
         response: {
           200: Type.Object({
             decision: Type.Union([DecisionSchema, Type.Null()], {
@@ -460,18 +479,27 @@ export function queueRoutes(
             presenceEnd: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
               description: 'When today’s presence at the printer’s location ends; null for none.',
             }),
+            off: Type.Boolean({ description: 'True while auto starts are off: nothing suggests.' }),
           }),
           404: ErrorBody,
         },
       },
     },
     async (request, reply) => {
+      const off = !((await deps.autoStarts?.()) ?? true);
+      if (off && request.query.asIfOn !== true) {
+        if (!(await deps.outlook.knows(request.params.id))) {
+          return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+        }
+        return { decision: null, presenceEnd: null, off: true };
+      }
       const answer = await deps.outlook.nextRow(request.params.id);
       if (answer === null)
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       return {
         decision: answer.decision === null ? null : decisionOut(answer.decision, answer.input),
         presenceEnd: answer.presenceEnd?.toISOString() ?? null,
+        off,
       };
     },
   );
@@ -560,6 +588,36 @@ export function queueRoutes(
       if (!may(request, queue.owner, 'structure')) return forbidden(reply);
       const changed = await guarded(reply, () => deps.queues.update(queue.id, request.body));
       if (!('id' in changed)) return changed;
+      await announce([queue.id]);
+      return changed;
+    },
+  );
+
+  api.put(
+    '/api/queues/:id/scheduler',
+    {
+      config: { permission: STRUCTURE },
+      schema: {
+        tags,
+        description:
+          'Names the scheduler that picks the queue’s plates (rethink spec 11.6b): `player` or a ' +
+          'registered outside scheduler, Manual included. 400 `unknown_scheduler` for any other id.',
+        params: IdParams,
+        body: Type.Object({ schedulerId: Type.String({ minLength: 1, maxLength: 63 }) }),
+        response: { 200: QueueSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const queue = await queueOf(request.params.id);
+      if (queue === null) return reply.code(404).send(fail('queue_not_found', 'No such queue'));
+      if (!may(request, queue.owner, 'structure')) return forbidden(reply);
+      const { schedulerId } = request.body;
+      const known =
+        schedulerId === 'player' || ((await deps.schedulerKnown?.(schedulerId)) ?? false);
+      if (!known) {
+        return reply.code(400).send(fail('unknown_scheduler', 'No such scheduler'));
+      }
+      const changed = await deps.queues.setScheduler(queue.id, schedulerId);
       await announce([queue.id]);
       return changed;
     },

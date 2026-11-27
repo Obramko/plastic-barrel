@@ -526,7 +526,12 @@ export function TimeBars({
 
   return (
     <section className="flex flex-col gap-4" aria-label={t`Time bars`}>
-      <Legend queues={queues} />
+      {data.off && (
+        <p className="m-0 text-muted">
+          <Trans>Auto starts are off, so the bars show no forecast.</Trans>
+        </p>
+      )}
+      <Legend queues={queues} listOrder={starts.some((start) => start.listOrder)} />
       <div className="flex items-center gap-4">
         <span className="flex shrink-0 items-center gap-2">
           <Button
@@ -897,11 +902,15 @@ function PlateBar({
       <button
         type="button"
         data-start={index}
-        aria-label={t`${name}, ${queueLabel}, ${from}–${to}`}
+        aria-label={
+          start.listOrder
+            ? t`${name}, ${queueLabel}, ${from}–${to}, in list order`
+            : t`${name}, ${queueLabel}, ${from}–${to}`
+        }
         title={`${name} · ${queueLabel} · ${from}–${to}`}
         onPointerDown={onPointerDown}
         onClick={(event) => onOpen(event.currentTarget)}
-        className={`absolute inset-y-2 z-[2] flex min-w-1.5 cursor-pointer touch-pan-x items-center gap-1 overflow-hidden rounded-sm border border-control-edge border-dashed bg-ground p-0 pr-1 text-left text-meta text-text outline-brass-hi focus-visible:outline-2 ${dim || held ? 'opacity-40' : ''}`}
+        className={`absolute inset-y-2 z-[2] flex min-w-1.5 cursor-pointer touch-pan-x items-center gap-1 overflow-hidden rounded-sm border border-control-edge bg-ground p-0 pr-1 text-left text-meta text-text outline-brass-hi focus-visible:outline-2 ${start.listOrder ? 'border-dotted' : 'border-dashed'} ${dim || held ? 'opacity-40' : ''}`}
         style={{ left, width: Math.max(0, right - left) }}
       >
         <span aria-hidden="true" className="h-full w-1 shrink-0" style={queueColour(queue)} />
@@ -912,7 +921,7 @@ function PlateBar({
 }
 
 /** What the marks of the bars mean. */
-function Legend({ queues }: { queues: Queue[] }) {
+function Legend({ queues, listOrder }: { queues: Queue[]; listOrder: boolean }) {
   const queueName = useQueueName();
   const seen = new Map<string, Queue>();
   for (const queue of queues) {
@@ -947,6 +956,15 @@ function Legend({ queues }: { queues: Queue[] }) {
         />
         <Trans>forecast</Trans>
       </span>
+      {listOrder && (
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-block h-3 w-5 rounded-sm border border-control-edge border-dotted"
+          />
+          <Trans>in list order: its scheduler gave no forecast</Trans>
+        </span>
+      )}
       <span className="inline-flex items-center gap-1.5">
         <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-rule" />
         <Trans>printed</Trans>

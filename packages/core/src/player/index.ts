@@ -1,6 +1,15 @@
+export { type AnswerRefusal, answerOf, type OutsideAnswer } from './answer.ts';
 export { type Candidate, type CandidateSet, candidatesOf, type RowLeft } from './candidates.ts';
 export { chooseOne, lands, visitDistance } from './choose.ts';
 export { clockTime, nothingSentence, passedOverText, queueName, startSentence } from './explain.ts';
+export {
+  type FarmDecision,
+  farmDecide,
+  type PendingPrinter,
+  type Pick,
+  type PickAnswer,
+  take as takeFromRow,
+} from './farm-decide.ts';
 export {
   FORECAST_STEP_S,
   type Forecast,
@@ -10,7 +19,11 @@ export {
   type PlayedVisit,
   playForward,
   type QueueEnd,
+  type Situation,
+  situationKey,
+  startKey,
 } from './forecast.ts';
+export { listOrder, listOrderFor } from './list-order.ts';
 export type {
   ChoiceRule,
   ConfirmReason,
@@ -29,3 +42,11 @@ export type {
   StartDecision,
 } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';
+export {
+  eligible,
+  type PlateRefusal,
+  plateRefusal,
+  queueCandidates,
+  type Walk,
+  walkFrom,
+} from './walk.ts';

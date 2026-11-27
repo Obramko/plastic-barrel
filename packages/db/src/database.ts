@@ -449,6 +449,7 @@ export interface QueuesTable {
   ends: Generated<'any' | 'here' | 'away'>;
   spool_lasts: Generated<boolean>;
   colour: string;
+  scheduler_id: Generated<string>;
   created_at: Generated<Date>;
 }
 
@@ -750,6 +751,15 @@ export interface SchedulerModeChangesTable {
   changed_by_name: string;
   at: Date;
   seq: Generated<string>;
+}
+
+export interface OutsideSchedulersTable {
+  id: string;
+  name: string;
+  token_id: string | null;
+  imagines: boolean;
+  registered_at: Date;
+  last_seen_at: Date | null;
 }
 
 export interface PlayerDecisionsTable {
@@ -1103,6 +1113,7 @@ export interface Database {
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
   player_decisions: PlayerDecisionsTable;
+  outside_schedulers: OutsideSchedulersTable;
   scheduler_mode_changes: SchedulerModeChangesTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;

@@ -85,6 +85,7 @@ function queue(
     ends,
     spoolLasts: preset === 'night',
     colour: 'series-2',
+    schedulerId: 'player',
     rows,
     end: null,
   };
@@ -107,9 +108,21 @@ const QUEUES: Queue[] = [
   queue('rest', 'rest', 'any', [], 3),
 ];
 
-function serve(permissions: string[]) {
+const LONGEST = {
+  id: 'longest-plate-first',
+  name: 'Longest plate first',
+  builtIn: false,
+  imagines: true,
+  lastSeenAt: '2026-11-24T08:55:00.000Z',
+  waitingSince: null,
+  waitingPrinterIds: [],
+};
+const PLAYER = { ...LONGEST, id: 'player', name: 'Simple player', builtIn: true, lastSeenAt: null };
+
+function serve(permissions: string[], schedulers: object[] = [PLAYER]) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
+    if (path === '/api/schedulers') return { status: 200, body: { schedulers } };
     if (path === '/api/settings') {
       const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
@@ -155,6 +168,42 @@ function serve(permissions: string[]) {
     return { status: 201, body: {} };
   });
 }
+
+describe('the scheduler of a queue (rethink spec 11.6b)', () => {
+  it('without an outside scheduler a queue names none', async () => {
+    renderInApp(<QueuesView />, {
+      clock,
+      fetch: serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage']),
+    });
+    await screen.findByRole('region', { name: 'Day' });
+    expect(screen.queryByText(/Picked by/)).toBeNull();
+  });
+
+  it('with one, each queue says who picks its plates, Manual too, and an admin gives Night to it', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage'], [PLAYER, LONGEST]);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const night = await screen.findByRole('region', { name: 'Night' });
+    expect(await within(night).findByText('Picked by Simple player')).toBeInTheDocument();
+    const manual = screen.getByRole('region', { name: 'Manual' });
+    await user.click(within(manual).getByRole('button', { name: 'Queue actions' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Scheduler']);
+    await user.keyboard('{Escape}');
+    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Scheduler' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Scheduler of Night' });
+    expect(within(dialog).getByText(/Last seen at 08:55/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: /Longest plate first/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.find(
+          (call) => call.method === 'PUT' && call.path === '/api/queues/night/scheduler',
+        )?.body,
+      ).toEqual({ schedulerId: 'longest-plate-first' }),
+    );
+  });
+});
 
 describe('the queues of a location', () => {
   it('shows the four queues, a group as one block and the done rows folded', async () => {

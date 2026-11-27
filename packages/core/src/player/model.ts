@@ -72,6 +72,11 @@ export interface DecidePrinter {
   startS: number;
   /** The queues it walks, in the order of spec 4.5. */
   queueIds: string[];
+  /**
+   * The queues the farm walked before the ones in `queueIds`, when it hands the printer to the
+   * scheduler of the queue it reached (spec 11.6b); none when left out.
+   */
+  walked?: PassedQueue[];
   /** Whether its loaded spools take a row's colour rules; the player never swaps a spool. */
   takes(row: Pick<QueueRow, 'rules' | 'orderId'>): boolean;
   /** Whether none of its spools runs out while nobody is there, for a print ending at `endsAt`. */
@@ -112,9 +117,10 @@ export interface PassedQueue {
   queueId: string;
   /**
    * As the walk says, or `colour` when only the loaded spool kept the printer from a row, or `taken`
-   * when printers decided earlier in the same run took what the rows still needed (spec 7.4).
+   * when printers decided earlier in the same run took what the rows still needed (spec 7.4), or
+   * `declined` when the queue's scheduler gave the printer nothing (spec 11.6b).
    */
-  why: PassedOverWhy | 'colour' | 'taken';
+  why: PassedOverWhy | 'colour' | 'taken' | 'declined';
 }
 
 /** Which rule of spec 7.3 chose the variant. */

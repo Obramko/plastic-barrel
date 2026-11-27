@@ -72,7 +72,7 @@ describe('the text of a message about free printers (notifications design 8)', (
   it('says the scheduler is off, and a clear from the printer names nobody', () => {
     expect(dispatcherMessageText(item({ schedulerOff: true, clearedBy: [] }))).toBe(
       'Free and waiting for a print: Mittens, Socks, Tiger. Cleared at 20:00\n' +
-        'The scheduler is off.',
+        'Auto starts are off.',
     );
   });
 

@@ -1,6 +1,10 @@
 import type { Queue, QueueRow } from '../queues.ts';
 import type { ReadyEntry } from '../visit.ts';
 import type { SchedulerVisit } from '../visits/model.ts';
+import { answerOf, type OutsideAnswer } from './answer.ts';
+import { leftOf, type RowLeft } from './candidates.ts';
+import { farmDecide, type Pick as SchedulerPick, take } from './farm-decide.ts';
+import { listOrderFor } from './list-order.ts';
 import type {
   DecideInput,
   DecideLocation,
@@ -41,6 +45,41 @@ export interface ForecastInput extends DecideInput {
   ): SchedulerVisit[] | null;
   /** When today's presence ends at a location, seen from `at` (spec 6.3a). */
   presenceEndAt(locationId: string, at: Date): Date | null;
+  /**
+   * What outside schedulers answered for imagined situations, by situation key (spec 11.6i). A
+   * queue on an outside scheduler takes its answer for a situation, and the list order without.
+   */
+  answers?: ReadonlyMap<string, OutsideAnswer>;
+  /** Situations of outside schedulers are noted until this moment; none when left out. */
+  imagineUntil?: Date;
+}
+
+/**
+ * A moment of the forecast where a printer reached a queue of an outside scheduler (spec 11.6i):
+ * what that scheduler would pick, asked as if it were real. `input` holds the printer alone, with
+ * the queues it was handed as the forecast has played them so far.
+ */
+export interface Situation {
+  /** Names the printer, the moment, the queues and what their rows still need. */
+  key: string;
+  schedulerId: string;
+  at: Date;
+  printerId: string;
+  queueIds: string[];
+  input: DecideInput;
+}
+
+/** The key of a situation: an earlier answer that changed what the rows need changes the key. */
+export function situationKey(printer: DecidePrinter, input: DecideInput, left: RowLeft): string {
+  const rows = printer.queueIds.flatMap((queueId) =>
+    (input.queues.get(queueId)?.rows ?? []).map((row) => [row.id, leftOf(row, left)]),
+  );
+  return JSON.stringify([printer.id, input.now.toISOString(), printer.queueIds, rows]);
+}
+
+/** The key of a planned start, for the starts taken in list order. */
+export function startKey(start: Pick<PlannedStart, 'printerId' | 'printAt'>): string {
+  return `${start.printerId}@${start.printAt.toISOString()}`;
 }
 
 /** A visit the forecast plays: when the person is called and the printers it clears. */
@@ -127,6 +166,10 @@ export interface Forecast {
    * nothing. A printer the forecast never decided for is not here.
    */
   next: Map<string, Decision>;
+  /** The situations the forecast noted for outside schedulers, in time order (spec 11.6i). */
+  situations: Situation[];
+  /** The starts taken in list order for an outside scheduler that gave no answer, by `startKey`. */
+  listOrdered: Set<string>;
 }
 
 /**
@@ -146,6 +189,46 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
   let queues = input.queues;
   let now = input.now;
   let first = true;
+  const situations: Situation[] = [];
+  const listOrdered = new Set<string>();
+  /**
+   * The player decides at once; an outside scheduler's queue takes the answer to its situation, or
+   * the list order, one printer after another with what the one before took.
+   */
+  const pick: SchedulerPick = (schedulerId, narrowed) => {
+    if (schedulerId === 'player') return { kind: 'now', decisions: decide(narrowed) };
+    const left: RowLeft = new Map();
+    const decisions: Decision[] = [];
+    for (const printer of narrowed.printers) {
+      const key = situationKey(printer, narrowed, left);
+      const answer = input.answers?.get(key);
+      const answered = answer === undefined ? null : answerOf(narrowed, printer, answer, left);
+      let decision: Decision;
+      if (answered?.ok === true) {
+        decision = answered.decision;
+      } else {
+        if (
+          answer === undefined &&
+          input.imagineUntil !== undefined &&
+          narrowed.now < input.imagineUntil
+        ) {
+          situations.push({
+            key,
+            schedulerId,
+            at: narrowed.now,
+            printerId: printer.id,
+            queueIds: printer.queueIds,
+            input: { ...narrowed, printers: [printer] },
+          });
+        }
+        decision = listOrderFor(printer, narrowed, left);
+        if (decision.kind === 'start') listOrdered.add(startKey(decision));
+      }
+      if (decision.kind === 'start') take(left, decision, narrowed);
+      decisions.push(decision);
+    }
+    return { kind: 'now', decisions };
+  };
 
   // A location's plan changes only when a plate starts or is cleared there, or a visit is played:
   // it is made again only then. Between those, a later look sees the same visits (none is due
@@ -228,7 +311,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
         visits: first ? location.visits : visits,
       });
     }
-    const decisions = decide({ ...input, now, printers: ready, queues, locations });
+    const { decisions } = farmDecide({ ...input, now, printers: ready, queues, locations }, pick);
     let idle = false;
     for (const decision of decisions) {
       if (firstDecisions.get(decision.printerId)?.kind !== 'start') {
@@ -305,5 +388,5 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       ),
     });
   }
-  return { starts, queueEnds, visits: played, next: firstDecisions };
+  return { starts, queueEnds, visits: played, next: firstDecisions, situations, listOrdered };
 }

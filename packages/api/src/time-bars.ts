@@ -10,6 +10,7 @@ import {
   type PrinterView,
   type PrintRun,
   type Queue,
+  startKey,
   windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
@@ -20,7 +21,7 @@ import type {
   QueueRepository,
 } from '@plastic-barrel/db';
 import type { ForecastRunner } from './forecast-runner.ts';
-import { playLocation } from './player-forecast.ts';
+import { type ImagineDeps, playLocation } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 
@@ -42,6 +43,8 @@ export interface TimeBarsDeps {
   plates: Pick<PlateRepository, 'list'>;
   queues: Pick<QueueRepository, 'list'>;
   blocks?: Pick<PrintBlocks, 'featureOn' | 'schedule'>;
+  /** Outside schedulers asked about imagined situations (spec 11.6i). */
+  imagine?: ImagineDeps;
 }
 
 export interface TimeBarsRun {
@@ -69,7 +72,10 @@ export interface TimeBars {
   until: Date;
   zone: string;
   printers: Array<{ id: string; name: string; mode: PrinterMode }>;
-  starts: Array<PlannedStart & { plateName: string }>;
+  /** `listOrder`: taken in list order for an outside scheduler that gave no answer (11.6i). */
+  starts: Array<PlannedStart & { plateName: string; listOrder: boolean }>;
+  /** True while auto starts are off: no scheduler runs, so the bars hold no forecast (11.6c). */
+  off: boolean;
   /** The visits the forecast plays: those that clear the plates on the printers now and its own. */
   visits: Array<{ at: Date; printerIds: string[] }>;
   runs: TimeBarsRun[];
@@ -91,7 +97,10 @@ function reach(now: Date, zone: string): { from: Date; until: Date } {
  * the bars just played is reused from the runner. Null for a location the farm does not know.
  */
 export async function locationForecast(
-  deps: Pick<TimeBarsDeps, 'clock' | 'forecasts' | 'presenceAt' | 'farmZone' | 'locations'>,
+  deps: Pick<
+    TimeBarsDeps,
+    'clock' | 'forecasts' | 'presenceAt' | 'farmZone' | 'locations' | 'imagine'
+  >,
   snapshot: PlayerSnapshot,
   locationId: string,
 ): Promise<Forecast | null> {
@@ -100,7 +109,7 @@ export async function locationForecast(
   const now = deps.clock.now();
   const { until } = reach(now, zoneOf(location, await deps.farmZone()));
   const presence = await deps.presenceAt(locationId, now, until);
-  return playLocation(deps.forecasts, snapshot, locationId, { until, presence });
+  return playLocation(deps.forecasts, snapshot, locationId, { until, presence }, deps.imagine);
 }
 
 function endOf(run: PrintRun): Date | null {
@@ -119,6 +128,8 @@ export async function timeBars(
   options: {
     /** Plays the visits with this tolerance instead of the one in force (a preview). */
     toleranceS?: number;
+    /** Auto starts are off: no forecast is played (spec 11.6c). */
+    off?: boolean;
   } = {},
 ): Promise<TimeBars | null> {
   const location = await deps.locations.get(locationId);
@@ -143,11 +154,20 @@ export async function timeBars(
   const versionNames = new Map(
     plates.flatMap((plate) => plate.versions.map((version) => [version.id, plate.name] as const)),
   );
-  const played = await playLocation(deps.forecasts, snapshot, locationId, {
-    until,
-    presence,
-    ...(options.toleranceS === undefined ? {} : { toleranceS: options.toleranceS }),
-  });
+  const played =
+    options.off === true
+      ? { starts: [], visits: [], listOrdered: new Set<string>() }
+      : await playLocation(
+          deps.forecasts,
+          snapshot,
+          locationId,
+          {
+            until,
+            presence,
+            ...(options.toleranceS === undefined ? {} : { toleranceS: options.toleranceS }),
+          },
+          deps.imagine,
+        );
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
   const startOf = (run: PrintRun) => run.reachedAt.printing ?? run.createdAt;
@@ -164,9 +184,11 @@ export async function timeBars(
     until,
     zone,
     printers: views.map((view) => ({ id: view.id, name: view.name, mode: view.mode })),
+    off: options.off === true,
     starts: played.starts.map((start) => ({
       ...start,
       plateName: plateNames.get(start.plateId) ?? '',
+      listOrder: played.listOrdered.has(startKey(start)),
     })),
     visits: played.visits.map((visit) => ({ at: visit.at, printerIds: visit.printerIds })),
     runs: runs.flatMap((run): TimeBarsRun[] => {

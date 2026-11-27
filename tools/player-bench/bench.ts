@@ -99,6 +99,7 @@ function farm(
       id: name,
       owner: { kind: 'location', id: 'cat-room' },
       preset: null,
+      schedulerId: 'player',
       name,
       position: QUEUES.indexOf(name),
       ends: ENDS[name],

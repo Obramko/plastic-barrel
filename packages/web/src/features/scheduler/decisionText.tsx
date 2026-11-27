@@ -92,6 +92,8 @@ export function usePassedOverText(): (passed: PassedOver) => string {
         return t`${name}: no row takes the loaded spool`;
       case 'taken':
         return t`${name}: other printers took what it needed`;
+      case 'declined':
+        return t`${name}: its scheduler gave the printer nothing`;
     }
   };
 }

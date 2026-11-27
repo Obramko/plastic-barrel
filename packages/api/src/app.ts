@@ -45,6 +45,7 @@ import {
   type LocationRepository,
   type NotificationRepository,
   type OrderRepository,
+  type OutsideSchedulerRepository,
   type PartRepository,
   type PlaceRepository,
   type PlateFileRepository,
@@ -102,14 +103,17 @@ import { ForecastRunner } from './forecast-runner.ts';
 import { readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { HistoryImport } from './history-import.ts';
+import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
+import { OutsideRequests } from './outside-requests.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { confirmDetails, playerCheck } from './player-check.ts';
+import type { ImagineDeps } from './player-forecast.ts';
 import { PlayerInputs } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
@@ -189,7 +193,10 @@ import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { schedulerRoutes } from './routes/scheduler.ts';
+import { schedulerImagineRoutes } from './routes/scheduler-imagine.ts';
 import { schedulerModeRoutes } from './routes/scheduler-mode.ts';
+import { schedulerRequestRoutes } from './routes/scheduler-requests.ts';
+import { outsideSchedulerRoutes } from './routes/schedulers.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
@@ -228,7 +235,7 @@ import { SpoolHistoryFill } from './spool-history-fill.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
-import { oneOffReading } from './start-checks.ts';
+import { oneOffReading, startChecks } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
 import { farmNotificationOf } from './store.ts';
 import { locationForecast, timeBars } from './time-bars.ts';
@@ -298,6 +305,8 @@ export interface AppDeps {
   schedulerModeChanges: SchedulerModeChangeRepository;
   /** The scheduler's decision log (scheduler rethink spec 12.2). */
   playerDecisions: PlayerDecisionRepository;
+  /** The registrations of outside schedulers (scheduler rethink spec 11.6h). */
+  outsideSchedulers: OutsideSchedulerRepository;
   schedules: ScheduleRepository;
   /** The questions until when a person on site stays (shift-end spec 11.2). */
   shiftEndQuestions: ShiftEndQuestionRepository;
@@ -851,6 +860,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const playerInputs = new PlayerInputs({ ...deps, schedulerInputs, settings, spoolman, blocks });
   // The scheduler at work comes after the start sequence; routes registered before ask for it late.
   let playerRuntime: PlayerRuntime | null = null;
+  const outsideRequests = new OutsideRequests((error) =>
+    app.log.error({ err: error }, 'A decision request failed to tell'),
+  );
   const player = (): PlayerRuntime => {
     if (playerRuntime === null) throw new Error('The scheduler is not built yet');
     return playerRuntime;
@@ -863,10 +875,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   // One runner for every forecast on a request path, so they share its kept results (rethink 11.2).
   const forecasts = new ForecastRunner();
+  /** Whether auto starts are on; while off no scheduler runs and none suggests (spec 11.6c). */
+  const autoStarts = async () =>
+    effectiveSettings(await settings.farm(), {}).schedulerMode === 'on';
+  const imagined = new Imagined({
+    timers: deps.lightSchedule ?? timerScheduler,
+    onError: (error) => app.log.error({ err: error }, 'An imagined situation failed to tell'),
+  });
+  const imagine: ImagineDeps = {
+    ask: (schedulerId, situations, snapshot, timeoutMs) =>
+      imagined.ask(schedulerId, situations, snapshot, timeoutMs),
+    imagining: async () =>
+      new Set(
+        (await deps.outsideSchedulers.list())
+          .filter((one) => one.imagines && one.tokenId !== null)
+          .map((one) => one.id),
+      ),
+    clock: deps.clock,
+  };
   const queueOutlook = new QueueOutlook({
     ...deps,
     forecasts,
     presenceAt,
+    imagine,
+    autoStarts,
     snapshot: () => playerInputs.snapshot(),
     suggest: (printerId) => player().suggest(printerId),
   });
@@ -1082,21 +1114,32 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
-    timeBars: (locationId, options) =>
+    timeBars: async (locationId, options) =>
       timeBars(
         {
           ...deps,
           blocks,
           forecasts,
+          imagine,
           snapshot: () => playerInputs.snapshot(),
           farmZone: async () => effectiveSettings(await settings.farm(), {}).timeZone,
           presenceAt,
         },
         locationId,
-        options,
+        { ...options, off: !(await autoStarts()) },
       ),
     hooks: deps.hooks,
     onHookError,
+    autoStarts,
+    schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
+  });
+  outsideSchedulerRoutes(app, {
+    outsideSchedulers: deps.outsideSchedulers,
+    queues: deps.queues,
+    hooks: deps.hooks,
+    clock: deps.clock,
+    waiting: (schedulerId) => outsideRequests.waiting(schedulerId),
+    onError: onHookError,
   });
   queueForecastRoutes(app, { queues: deps.queues, outlook: queueOutlook });
   orderRoutes(app, {
@@ -1274,9 +1317,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
+  const seen = (schedulerId: string) => {
+    deps.outsideSchedulers
+      .seen(schedulerId, deps.clock.now())
+      .catch((error: unknown) => app.log.warn({ err: error }, 'Could not note a scheduler seen'));
+  };
   playerRuntime = new PlayerRuntime({
     mode: () => schedulerMode.mode(),
     scheduler: simplePlayer,
+    outside: outsideRequests,
+    seen,
+    imagine,
     inputs: playerInputs,
     check: playerCheck({
       ...deps,
@@ -1293,6 +1344,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onError: (error) => app.log.error({ err: error }, 'The scheduler failed'),
   });
   followPlayerTriggers(playerRuntime, { ...deps, schedulerInputs, blocks, schedulerMode });
+  schedulerImagineRoutes(app, { outsideSchedulers: deps.outsideSchedulers, imagined, seen });
+  const versionChecks = startChecks({ ...deps, spoolman, writesAllowed });
+  schedulerRequestRoutes(app, {
+    outsideSchedulers: deps.outsideSchedulers,
+    outside: outsideRequests,
+    player,
+    seen,
+    checks: {
+      startRefusal: async (printerId, versionId) => {
+        const view = deps.farm.view(printerId);
+        if (view === null) return 'printer_gone';
+        return (await versionChecks.versionRefusals(view, versionId)).refusals[0] ?? null;
+      },
+    },
+  });
   deps.onPlayer?.(playerRuntime);
   app.addHook('onReady', async () => player().start());
   app.addHook('onClose', async () => {
@@ -1484,7 +1550,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           suggestEach: (ids) => player().suggestEach(ids),
           // The time bars' own forecast, so one the bars just played is reused.
           forecast: (snapshot, locationId) =>
-            locationForecast({ ...deps, forecasts, presenceAt, farmZone }, snapshot, locationId),
+            locationForecast(
+              { ...deps, forecasts, presenceAt, farmZone, imagine },
+              snapshot,
+              locationId,
+            ),
         },
         printerIds,
       ),
@@ -1499,6 +1569,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     schedulerMode,
     player: player(),
+    outside: outsideRequests,
+    imagined,
     debug: logBook,
   });
   systemRoutes(app, {

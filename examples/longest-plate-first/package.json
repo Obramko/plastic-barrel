@@ -1,0 +1,14 @@
+{
+  "name": "@plastic-barrel/example-longest-plate-first",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An outside scheduler that takes the longest plate a printer may start now.",
+  "type": "module",
+  "exports": {
+    ".": "./src/scheduler.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

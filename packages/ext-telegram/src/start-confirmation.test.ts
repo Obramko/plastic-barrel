@@ -88,7 +88,7 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
     ]);
   }
   if (pathname === '/api/scheduler/decisions') {
-    return json({ mode: 'player', at: null, decisions: farm.decisions });
+    return json({ mode: 'on', at: null, decisions: farm.decisions });
   }
   const confirm =
     /^\/api\/channel-links\/telegram\/([^/]+)\/printers\/([^/]+)\/start-confirmation$/;

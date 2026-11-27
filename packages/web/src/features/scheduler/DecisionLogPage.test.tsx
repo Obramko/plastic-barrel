@@ -82,4 +82,41 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(items[0]).toHaveTextContent('Manual: nothing to print');
     expect(items[0]).toHaveTextContent('Lost: Laser mouse x2, ends farther from a visit');
   });
+
+  it('shows an outside scheduler’s own sentence and its name (rethink spec 11.6j)', async () => {
+    const sentence = 'Luna takes Laser mouse x4: at 7 h, the longest plate it may start now.';
+    const entries = [entry({ scheduler: 'longest-plate-first', sentence })];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me')
+        return { status: 200, body: me({ permissions: ['printers.view', 'queues.view'] }) };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/schedulers') {
+        return {
+          status: 200,
+          body: {
+            schedulers: [
+              {
+                id: 'longest-plate-first',
+                name: 'Longest plate first',
+                builtIn: false,
+                imagines: true,
+                lastSeenAt: null,
+                waitingSince: null,
+                waitingPrinterIds: [],
+              },
+            ],
+          },
+        };
+      }
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    const [item] = await screen.findAllByRole('listitem');
+    expect(item).toHaveTextContent(sentence);
+    await waitFor(() => expect(item).toHaveTextContent('Longest plate first'));
+  });
 });

@@ -6,8 +6,10 @@ import {
   type SchedulerModeSetting,
   type StartDecision,
 } from '@plastic-barrel/core';
+import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import type { PlayerDecisionEntry } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
+import { OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import { PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
 import type { StartRequest } from './print-start.ts';
@@ -59,22 +61,22 @@ function start(change: Partial<StartDecision> = {}): StartDecision {
   };
 }
 
-const EMPTY_INPUT: DecideInput = {
-  now: NOW,
-  printers: [],
-  queues: new Map(),
-  plates: new Map(),
-  orders: new Map(),
-  locations: new Map(),
-  printerNames: new Map([['whiskers', 'Whiskers']]),
-};
+/** Whiskers ready in the cat room, with wand handles on the Day queue, which the farm walks. */
+const READY_INPUT: DecideInput = cats.input(
+  NOW,
+  [cats.printer('whiskers', { queueIds: ['day'] })],
+  [cats.queue('day', [cats.row('day', ['Wand handles x10'], 10)])],
+);
 
 function farm(options: {
   mode?: SchedulerModeSetting;
   decisions?: () => Decision[];
   check?: (decision: StartDecision) => CheckResult;
+  input?: DecideInput;
+  outside?: OutsideRequests;
+  imagine?: ConstructorParameters<typeof PlayerRuntime>[0]['imagine'];
 }) {
-  let mode: SchedulerModeSetting = options.mode ?? 'player';
+  let mode: SchedulerModeSetting = options.mode ?? 'on';
   const starts: StartRequest[] = [];
   const logged: Array<Omit<PlayerDecisionEntry, 'id'>> = [];
   let decides = 0;
@@ -90,8 +92,15 @@ function farm(options: {
       },
     },
     inputs: {
-      snapshot: async () => ({ input: EMPTY_INPUT, auto: [], busy: new Map(), ...NO_VISITS }),
+      snapshot: async () => ({
+        input: options.input ?? READY_INPUT,
+        auto: [],
+        busy: new Map(),
+        ...NO_VISITS,
+      }),
     },
+    ...(options.outside === undefined ? {} : { outside: options.outside }),
+    ...(options.imagine === undefined ? {} : { imagine: options.imagine }),
     check: async (decision) =>
       options.check?.(decision) ?? {
         ok: true,
@@ -230,13 +239,11 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
     const f = farm({
       decisions: () => [start(), start({ printerId: 'tom' })],
     });
-    const twoPrinters = {
-      ...EMPTY_INPUT,
-      printers: [
-        { id: 'whiskers' } as DecideInput['printers'][number],
-        { id: 'tom' } as DecideInput['printers'][number],
-      ],
-    };
+    const twoPrinters = cats.input(
+      NOW,
+      ['whiskers', 'tom'].map((name) => cats.printer(name, { queueIds: ['day'] })),
+      [cats.queue('day', [cats.row('day', ['Wand handles x10'], 10)])],
+    );
     const runtime = new PlayerRuntime({
       mode: async () => 'off',
       scheduler: {
@@ -269,5 +276,170 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
     const f = farm({ decisions: () => [start({ blockEndsAt })] });
     await f.runtime.run();
     expect(f.starts[0]?.printAt).toEqual(blockEndsAt);
+  });
+});
+
+describe('an outside scheduler at work (rethink spec 11.6d, 11.6f, 11.6g)', () => {
+  const posts = cats.row('night', ['Post base'], 1);
+  const mice = cats.row('night', ['Laser mouse x4'], 8);
+  const night = cats.queue('night', [posts, mice], {
+    ends: 'here',
+    schedulerId: 'longest-plate-first',
+  });
+  const rest = cats.queue('rest', [cats.row('rest', ['Feather clips x24'], 24)]);
+  const whiskers = cats.printer('whiskers', { queueIds: ['night', 'rest'] });
+  const outsideFarm = () => {
+    const outside = new OutsideRequests();
+    const f = farm({
+      input: cats.input(NOW, [whiskers], [night, rest]),
+      outside,
+      decisions: () => [start({ queueId: 'rest', rowId: rest.rows[0]?.id ?? '' })],
+    });
+    return { ...f, outside };
+  };
+  const sentence = 'Whiskers takes the longest plate that ends while someone is here.';
+
+  it('Whiskers reaching Night waits for its scheduler: one request, nothing started', async () => {
+    const f = outsideFarm();
+    await f.runtime.run();
+    expect(f.starts).toEqual([]);
+    expect(f.decides()).toBe(0);
+    expect(f.outside.current('longest-plate-first')?.printers).toEqual([
+      { printerId: 'whiskers', queueIds: ['night'], walked: [] },
+    ]);
+    // A run on the same farm keeps the request, so a slow scheduler is not asked anew.
+    const request = f.outside.current('longest-plate-first');
+    await f.runtime.run();
+    expect(f.outside.current('longest-plate-first')).toBe(request);
+    expect(f.outside.waiting('longest-plate-first')).toEqual({
+      since: NOW,
+      printerIds: ['whiskers'],
+    });
+  });
+
+  it('an answer starts its plate and the log names the scheduler', async () => {
+    const f = outsideFarm();
+    await f.runtime.run();
+    const outcomes = await f.runtime.answer('longest-plate-first', [
+      { printerId: 'whiskers', kind: 'start', rowId: mice.id, plateId: 'Laser mouse x4', sentence },
+    ]);
+    expect(outcomes).toEqual([{ printerId: 'whiskers', outcome: 'started', reason: null }]);
+    expect(f.starts).toEqual([
+      expect.objectContaining({ printerId: 'whiskers', row: { rowId: mice.id, orderId: null } }),
+    ]);
+    expect(f.logged).toEqual([
+      expect.objectContaining({ scheduler: 'longest-plate-first', outcome: 'started', sentence }),
+    ]);
+  });
+
+  it('drops a plate that breaks Night’s conditions, a row of another queue and a printer it was not asked about', async () => {
+    const f = outsideFarm();
+    await f.runtime.run();
+    const [conditions] = await f.runtime.answer('longest-plate-first', [
+      { printerId: 'whiskers', kind: 'start', rowId: posts.id, plateId: 'Post base', sentence },
+    ]);
+    expect(conditions).toEqual({ printerId: 'whiskers', outcome: 'dropped', reason: 'conditions' });
+    await f.runtime.run();
+    const [wrong] = await f.runtime.answer('longest-plate-first', [
+      {
+        printerId: 'whiskers',
+        kind: 'start',
+        rowId: rest.rows[0]?.id ?? '',
+        plateId: 'Feather clips x24',
+        sentence,
+      },
+    ]);
+    expect(wrong?.reason).toBe('wrong_queue');
+    const [late] = await f.runtime.answer('longest-plate-first', [
+      { printerId: 'mittens', kind: 'nothing', sentence: 'Mittens waits.' },
+    ]);
+    expect(late).toEqual({ printerId: 'mittens', outcome: 'dropped', reason: 'not_waiting' });
+    expect(f.starts).toEqual([]);
+    expect(f.logged.map((entry) => entry.outcomeReason)).toEqual([
+      'conditions',
+      'wrong_queue',
+      'not_waiting',
+    ]);
+  });
+
+  it('nothing from Night sends Whiskers on to the rest, where the player starts it', async () => {
+    const f = outsideFarm();
+    await f.runtime.run();
+    await f.runtime.answer('longest-plate-first', [
+      { printerId: 'whiskers', kind: 'nothing', sentence: 'Whiskers waits for the night.' },
+    ]);
+    await f.runtime.idle();
+    expect(f.decides()).toBe(1);
+    expect(f.starts).toEqual([expect.objectContaining({ printerId: 'whiskers' })]);
+    expect(f.logged.map((entry) => [entry.scheduler, entry.outcome])).toEqual([
+      ['longest-plate-first', 'none'],
+      ['player', 'started'],
+    ]);
+  });
+
+  it('switching off closes the request, and a late answer is dropped as off', async () => {
+    const f = outsideFarm();
+    await f.runtime.run();
+    f.setMode('off');
+    await f.runtime.run();
+    expect(f.outside.current('longest-plate-first')).toBeNull();
+    const [late] = await f.runtime.answer('longest-plate-first', [
+      { printerId: 'whiskers', kind: 'start', rowId: mice.id, plateId: 'Laser mouse x4', sentence },
+    ]);
+    expect(late).toEqual({ printerId: 'whiskers', outcome: 'dropped', reason: 'off' });
+    expect(f.starts).toEqual([]);
+  });
+
+  it('two printers of one answer take the last base: the second is dropped as row_done', async () => {
+    const outside = new OutsideRequests();
+    const mittens = cats.printer('mittens', { queueIds: ['night'] });
+    const late = cats.queue('night', [posts], { schedulerId: 'longest-plate-first' });
+    const f = farm({
+      input: cats.input(cats.at('20:00'), [whiskers, mittens], [late, rest]),
+      outside,
+    });
+    await f.runtime.run();
+    const outcomes = await f.runtime.answer(
+      'longest-plate-first',
+      ['whiskers', 'mittens'].map((printerId) => ({
+        printerId,
+        kind: 'start' as const,
+        rowId: posts.id,
+        plateId: 'Post base',
+        sentence,
+      })),
+    );
+    expect(outcomes.map((one) => [one.printerId, one.outcome, one.reason])).toEqual([
+      ['whiskers', 'started', null],
+      ['mittens', 'dropped', 'row_done'],
+    ]);
+  });
+
+  it('the print dialog asks Night’s scheduler as imagined, and takes the list order without an answer', async () => {
+    const input = cats.input(NOW, [whiskers], [night, rest]);
+    const answered = farm({
+      input,
+      imagine: {
+        imagining: async () => new Set(['longest-plate-first']),
+        ask: async (_id, situations) =>
+          new Map(
+            situations.map((one) => [
+              one.key,
+              { kind: 'start' as const, rowId: mice.id, plateId: 'Laser mouse x4', sentence },
+            ]),
+          ),
+      },
+    });
+    const suggested = await answered.runtime.suggest('whiskers');
+    expect(suggested.decision).toMatchObject({ kind: 'start', rowId: mice.id, sentence });
+    expect(answered.starts).toEqual([]);
+    const silent = farm({ input });
+    const listed = await silent.runtime.suggest('whiskers');
+    // The base breaks Night's conditions, so the list order takes the mice.
+    expect(listed.decision).toMatchObject({
+      kind: 'start',
+      rowId: mice.id,
+      sentence: 'whiskers takes Laser mouse x4 from night in list order.',
+    });
   });
 });

@@ -59,7 +59,7 @@ async function operatorWeek(farm: DocsFarm): Promise<void> {
 /**
  * The operator's week and rows in the location's queues: wand handles and feather clips in Day, laser
  * mice in Night. Ginger has a black PLA spool, so the player has a plate for it. With `player`, the
- * scheduler switch is on Simple player and waits until Ginger takes its plate.
+ * auto starts switch is on and waits until Ginger takes its plate.
  */
 async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Promise<void> {
   await operatorWeek(farm);
@@ -95,7 +95,7 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
     });
   }
   if (options.player === true) {
-    await farm.send('admin', 'PUT', '/api/scheduler/mode', { mode: 'player' });
+    await farm.send('admin', 'PUT', '/api/scheduler/mode', { mode: 'on' });
     await until('Ginger to take a plate', async () => {
       const { entries } = (await farm.send(
         'admin',
@@ -865,12 +865,18 @@ export const shots: readonly Shot[] = [
   { name: 'printer-condition', route: '/condition', viewport: 'phone', as: 'operator' },
 
   // Queues and the scheduler.
-  { name: 'queues-list', route: '/queues', viewport: 'desktop', setUp: catQueues },
+  {
+    name: 'queues-list',
+    route: '/queues',
+    viewport: 'desktop',
+    // Queue ends come from the forecast, which runs only while auto starts are on.
+    setUp: (farm) => catQueues(farm, { player: true }),
+  },
   {
     name: 'queues-time-bars',
     route: '/queues',
     viewport: 'desktop',
-    setUp: catQueues,
+    setUp: (farm) => catQueues(farm, { player: true }),
     prepare: async (_farm, page) => {
       await page.locator('label:has(input[type="radio"][value="day"])').click();
       await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
@@ -881,7 +887,7 @@ export const shots: readonly Shot[] = [
     route: '/printers/{Ginger}?tab=print',
     viewport: 'phone',
     as: 'operator',
-    setUp: catQueues,
+    setUp: (farm) => catQueues(farm, { player: true }),
   },
   {
     name: 'scheduler-switch',
@@ -890,7 +896,7 @@ export const shots: readonly Shot[] = [
     crop: '[role="dialog"]',
     setUp: catQueues,
     prepare: async (_farm, page) => {
-      await page.locator('label:has(input[type="radio"][value="player"])').click();
+      await page.locator('label:has(input[type="radio"][value="on"])').click();
       await page
         .getByRole('dialog')
         .getByText(/^Ginger/)

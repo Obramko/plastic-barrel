@@ -18,7 +18,7 @@ import {
   usePlateName,
   useStartWhy,
 } from './decisionText.tsx';
-import { type DecisionLogEntry, SCHEDULER_DECISIONS_KEY } from './queries.ts';
+import { type DecisionLogEntry, SCHEDULER_DECISIONS_KEY, useSchedulerName } from './queries.ts';
 
 const PAGE = 100;
 const ALL = 'all';
@@ -103,8 +103,12 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
   const at = new Date(entry.at);
   const decision = entry.decision;
   const start = decision?.start ?? null;
+  const outside = entry.scheduler !== 'player';
+  const schedulerName = useSchedulerName()(entry.scheduler);
   let text = entry.sentence;
-  if (decision != null) {
+  // An outside scheduler's sentence is shown as it came (rethink spec 11.6f); the player's is
+  // built from its reasons in the reader's language.
+  if (decision != null && !outside) {
     text =
       start === null
         ? nothingWhy(decision)
@@ -131,7 +135,10 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
           <span className="mono w-12 shrink-0 text-muted">{dates.time(at)}</span>
           <span className="truncate font-semibold">{entry.printerName}</span>
         </span>
-        <span className="min-w-0 flex-1">{text}</span>
+        <span className="min-w-0 flex-1">
+          {text}
+          {outside && <span className="text-muted"> · {schedulerName}</span>}
+        </span>
         <Outcome entry={entry} />
       </div>
       {details.length > 0 && (

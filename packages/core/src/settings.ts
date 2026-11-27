@@ -133,10 +133,10 @@ export const ATTENTION_GROUPS = ['check', 'clear', 'load_filament', 'paused', 'o
 export type AttentionGroup = (typeof ATTENTION_GROUPS)[number];
 
 /**
- * Which scheduler runs the farm (scheduler rethink spec 11.4): `off`, or the id of a scheduler, at
- * first only the simple player. The old engine's `shadow` and `on` went with it (16.4).
+ * Whether the queues' schedulers start printers in auto (scheduler rethink spec 11.6c): `on` or
+ * `off`. Each queue names its scheduler; the old engine's `shadow` went with it (16.4).
  */
-export const SCHEDULER_MODES = ['off', 'player'] as const;
+export const SCHEDULER_MODES = ['off', 'on'] as const;
 export type SchedulerModeSetting = (typeof SCHEDULER_MODES)[number];
 
 /** Everything configured in the UI rather than the environment (spec 9.4, 9.4a, ADR 0011). */

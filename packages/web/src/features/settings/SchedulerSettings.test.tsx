@@ -173,7 +173,7 @@ describe('the scheduler tab', () => {
     );
   }, 15_000);
 
-  it('opens on the mode, which offers Off and the simple player (rethink spec 11.4)', async () => {
+  it('opens on the mode, which turns auto starts off and on (rethink spec 11.6c)', async () => {
     renderTab(saving());
     const modes = await screen.findByRole('radiogroup', { name: 'Scheduler mode' });
     expect(
@@ -182,7 +182,7 @@ describe('the scheduler tab', () => {
         .map((radio) => radio.closest('label')?.textContent),
     ).toEqual([
       expect.stringMatching(/^Off.*People start every print\.$/),
-      expect.stringMatching(/^Simple player.*as they are cleared\.$/),
+      expect.stringMatching(/^On.*each by the scheduler of its queue\.$/),
     ]);
     expect(within(modes).getByRole('radio', { name: /^Off/ })).toBeChecked();
   });
@@ -208,7 +208,7 @@ describe('the scheduler tab', () => {
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Oct 26, 19:30 · tiger · Auto → Shadow', 'Oct 24, 08:05 · whiskers · Off → Auto']);
+    ).toEqual(['Oct 26, 19:30 · tiger · On → Shadow', 'Oct 24, 08:05 · whiskers · Off → On']);
   });
 
   it('says when no change of the mode is recorded', async () => {

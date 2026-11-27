@@ -78,12 +78,16 @@ export function NextRowPanel({
           : [{ row, queue, plate, versionId }];
       }),
   );
-  const reasons: Record<'empty' | 'no_fit' | 'conditions' | 'colour' | 'taken', string> = {
+  const reasons: Record<
+    'empty' | 'no_fit' | 'conditions' | 'colour' | 'taken' | 'declined',
+    string
+  > = {
     empty: t`nothing to print`,
     no_fit: t`nothing fits ${printer.name}`,
     conditions: t`nothing passes its conditions now`,
     colour: t`no row takes the loaded spool`,
     taken: t`other printers took what it needed`,
+    declined: t`its scheduler gave ${printer.name} nothing`,
   };
   const passed = (decision?.passedOver ?? [])
     .map((entry) => {
@@ -92,6 +96,15 @@ export function NextRowPanel({
     })
     .filter((line) => line !== null);
 
+  if (next.data.off) {
+    return (
+      <Section title={t`Next from the queues`} divider={false}>
+        <p className="m-0 max-w-prose text-muted">
+          <Trans>Auto starts are off, so no scheduler suggests a row.</Trans>
+        </p>
+      </Section>
+    );
+  }
   if (found === null) {
     return (
       <Section title={t`Next from the queues`} divider={false}>

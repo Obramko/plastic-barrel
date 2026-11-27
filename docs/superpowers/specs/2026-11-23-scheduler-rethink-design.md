@@ -395,8 +395,10 @@ printer's own queues ({11.4a}). **[my call]**
 
 The walk belongs to the farm. A ready printer walks its queues in the order of {4.5}; the first queue
 with a plate that passes the hard fits of {6.5} and the queue's conditions ({6}) is open, and the farm
-asks that queue's scheduler which plate the printer takes from it. The scheduler picks inside its
-queue: the row, the variant, and nothing more. Groups and the order of rows are the person's advice to
+asks that queue's scheduler which plate the printer takes from it. It hands the scheduler that queue
+and the queues right after it on the same scheduler, so with every queue on one scheduler that scheduler
+walks them all itself, as the player did. The scheduler picks inside those queues: the row, the variant,
+and nothing more. Groups and the order of rows are the person's advice to
 the scheduler, which the player follows and the check does not enforce; the conditions are enforced
 ({11.6g}). When the scheduler answers "nothing", the printer walks on to the next open queue. When it
 does not answer, the printer waits ({11.6d}). **[owner: the farm walks, the queue's scheduler picks;
@@ -497,9 +499,12 @@ two days ahead]**
 3. It plays the forecast again with the answers. Where an answer took the plate the list order took,
    nothing after it changes; where it did not, it sends the situations after it that changed as the
    next batch.
-4. It stops after four rounds or ten seconds. A situation still unanswered, and every situation after
-   the first two days, keeps the list order, and the time bars mark those plates: "Night: in list order;
-   Longest plate first gave no forecast here."
+4. It stops when no new situation comes up or ten seconds have passed. A printer's forecast is a
+   chain: the moment of its next situation is known only once the one before is answered, so each
+   round settles one more plate per printer, and four rounds, as first planned, would cover hours, not
+   two days. A situation still unanswered, and every situation after the first two days, keeps the list
+   order, and the time bars mark those plates. **[my call while building, 27 November: no fixed number
+   of rounds]**
 
 A scheduler that does not answer imagined situations gets the list order in all of its forecast.
 Real starts never use the list order: a printer waits for its answer.
@@ -773,3 +778,7 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
     ({11.6i}).
 35. Groups and row order are advice the check does not enforce; conditions are enforced ({11.6b}).
 36. The setting keeps the name `schedulerMode`, with the values `on` and `off` ({11.6c}).
+37. The farm hands a scheduler the queue a printer reached and the queues right after it on the same
+    scheduler ({11.6b}).
+38. The forecast asks in rounds until nothing new comes up or ten seconds pass, with no fixed number of
+    rounds ({11.6i}).

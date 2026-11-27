@@ -19,7 +19,7 @@ const TEXTS = {
     noneWaits: (list: string) => `No printer waits any more: ${list}`,
     clearedBy: (by: string, at: string) => `Cleared by ${by} at ${at}`,
     clearedAt: (at: string) => `Cleared at ${at}`,
-    off: 'The scheduler is off.',
+    off: 'Auto starts are off.',
     manual: 'in Manual',
     why: {
       no_queues: 'it looks in no queue',
@@ -40,7 +40,7 @@ const TEXTS = {
     noneWaits: (list: string) => `Жоден принтер уже не чекає: ${list}`,
     clearedBy: (by: string, at: string) => `Знято о ${at} (${by})`,
     clearedAt: (at: string) => `Знято о ${at}`,
-    off: 'Планувальник вимкнено.',
+    off: 'Автозапуск вимкнено.',
     manual: 'режим «Вручну»',
     why: {
       no_queues: 'він не дивиться в жодну чергу',

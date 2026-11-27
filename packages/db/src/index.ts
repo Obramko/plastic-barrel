@@ -154,6 +154,11 @@ export {
   type OrderWithNeeds,
   readOrders,
 } from './orders.ts';
+export {
+  type OutsideScheduler,
+  OutsideSchedulerRepository,
+  OutsideSchedulerTaken,
+} from './outside-schedulers.ts';
 export { type PartListOptions, PartRepository } from './parts.ts';
 export {
   type NewPlace,

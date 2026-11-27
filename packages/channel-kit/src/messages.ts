@@ -837,10 +837,10 @@ export function nextVisitsText(
   return [texts.head, ...lines].join('\n');
 }
 
-/** The first line of /status: the scheduler's mode, none while it is off (scheduler switch spec 8.1). */
+/** The first line of /status: automatic starts, none while they are off (scheduler switch spec 8.1). */
 const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
-  en: { player: 'Scheduler: Simple player' },
-  uk: { player: 'Планувальник: Простий програвач' },
+  en: { on: 'Auto starts: on' },
+  uk: { on: 'Автозапуск: увімкнено' },
 };
 
 /**
@@ -849,14 +849,13 @@ const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
  */
 const MODE_SWITCHED: Record<Language, Record<string, (by: string) => string>> = {
   en: {
-    player: (by) =>
-      `${by} switched the scheduler to the simple player: printers in auto take plates from their queues by themselves.`,
-    off: (by) => `${by} switched the scheduler off.`,
+    on: (by) =>
+      `${by} turned auto starts on: printers in auto take plates from their queues by themselves.`,
+    off: (by) => `${by} turned auto starts off.`,
   },
   uk: {
-    player: (by) =>
-      `Планувальник перемкнуто на «Простий програвач» (${by}): принтери в авто самі беруть плити зі своїх черг.`,
-    off: (by) => `Планувальник вимкнено (${by}).`,
+    on: (by) => `Автозапуск увімкнено (${by}): принтери в авто самі беруть плити зі своїх черг.`,
+    off: (by) => `Автозапуск вимкнено (${by}).`,
   },
 };
 

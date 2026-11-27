@@ -129,6 +129,24 @@ describe('queues', () => {
     expect(await codeOf(queues.create(owner, { name: 'Odd', colour: '#FFF' }))).toBe('bad_colour');
   });
 
+  it('every queue starts on the player and a person moves it to another scheduler', async () => {
+    const owner = { kind: 'location' as const, id: await catRoom() };
+    const [manual, , night] = await queues.list(owner);
+    if (manual === undefined || night === undefined) throw new Error('no queues');
+    expect(manual.schedulerId).toBe('player');
+    expect((await queues.setScheduler(night.id, 'longest-plate-first')).schedulerId).toBe(
+      'longest-plate-first',
+    );
+    // Manual takes no other change, but its scheduler is a person's choice like any queue's.
+    expect((await queues.setScheduler(manual.id, 'longest-plate-first')).schedulerId).toBe(
+      'longest-plate-first',
+    );
+    expect((await queues.moveScheduler('longest-plate-first', 'player')).sort()).toEqual(
+      [manual.id, night.id].sort(),
+    );
+    expect((await queues.get(night.id)).schedulerId).toBe('player');
+  });
+
   it('Manual cannot be renamed, given conditions, moved or deleted', async () => {
     const [manual, ...others] = await queues.list({ kind: 'location', id: await catRoom() });
     if (manual === undefined) throw new Error('no Manual');

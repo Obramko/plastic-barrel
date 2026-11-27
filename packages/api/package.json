@@ -33,6 +33,7 @@
     "typebox": "1.4.3"
   },
   "devDependencies": {
+    "@plastic-barrel/example-longest-plate-first": "workspace:*",
     "@plastic-barrel/moonraker-sim": "workspace:*",
     "@types/ws": "8.18.2",
     "kysely": "0.29.7",

@@ -443,16 +443,16 @@ msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # more coun
 msgstr "{by, plural, one {{name}: у брак {now} замість {was}, тож придатних на # більше.} few {{name}: у брак {now} замість {was}, тож придатних на # більше.} many {{name}: у брак {now} замість {was}, тож придатних на # більше.} other {{name}: у брак {now} замість {was}, тож придатних на # більше.}}"
 
 #: src/features/notifications/kinds.tsx
-msgid "{by} switched the scheduler off."
-msgstr "Планувальник вимкнено ({by})."
-
-#: src/features/notifications/kinds.tsx
-msgid "{by} switched the scheduler to Auto: the farm starts prints by itself."
-msgstr "Планувальник перемкнуто в «Авто» ({by}): ферма сама стартує друк."
-
-#: src/features/notifications/kinds.tsx
 msgid "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
 msgstr "Планувальник перемкнуто в «Тіньовий» ({by}): ферма підказує плити, але сама не стартує."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} turned auto starts off."
+msgstr "Автозапуск вимкнено ({by})."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
+msgstr "Автозапуск увімкнено ({by}): принтери в авто самі беруть плити зі своїх черг."
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
@@ -1061,6 +1061,10 @@ msgstr "На {name} увімкнені нагрівачі, але друку н�
 msgid "{name} has no known filament"
 msgstr "Для {name} невідомий філамент"
 
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
+msgstr "{name} не відповідає для {names} з {since}. Вони чекають, доки він відповість або їхні черги отримають інший планувальник."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} — додому всі осі"
@@ -1258,6 +1262,10 @@ msgstr "{name}, {place}: {full}"
 msgid "{name}, {queueLabel}, {from}–{to}"
 msgstr "{name}, {queueLabel}, {from}–{to}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{name}, {queueLabel}, {from}–{to}, in list order"
+msgstr "{name}, {queueLabel}, {from}–{to}, у порядку списку"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, колір деталі: {colours}"
@@ -1281,6 +1289,10 @@ msgstr "{name}: не вдалося зв’язатися із сервером.
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{name}: ends beyond the presence that is known"
 msgstr "{name}: закінчиться пізніше, ніж відома присутність"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: its scheduler gave the printer nothing"
+msgstr "{name}: її планувальник нічого не дав принтеру"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no plate fits the printer"
@@ -3253,6 +3265,14 @@ msgstr "замовлення"
 msgid "An order or a plate version uses this colour, so it stays."
 msgstr "Цей колір використовує замовлення або версія плити, тож він лишається."
 
+#: src/app/api.ts
+msgid "An outside scheduler registers with an API token, not from a signed-in page."
+msgstr "Зовнішній планувальник реєструється з API-токеном, а не зі сторінки, де ви увійшли."
+
+#: src/features/access/permissions.ts
+msgid "an outside scheduler: register, read its requests and answer them"
+msgstr "зовнішній планувальник: реєструватися, читати свої запити й відповідати на них"
+
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "Невідомий слайсер"
@@ -3273,6 +3293,10 @@ msgstr "На цьому принтері ще виконується інша д
 #: src/app/api.ts
 msgid "Another action is under way on this printer. Try again when it is done."
 msgstr "На цьому принтері ще виконується інша дія. Спробуйте, коли вона завершиться."
+
+#: src/app/api.ts
+msgid "Another API token already answers for this scheduler."
+msgstr "За цей планувальник уже відповідає інший API-токен."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Another download of the farm is still running. Wait for it to end."
@@ -3523,7 +3547,6 @@ msgstr "Усе одно додати цей проєкт?"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
-#: src/features/settings/SchedulerSettings.tsx
 msgid "Auto"
 msgstr "Авто"
 
@@ -3531,6 +3554,26 @@ msgstr "Авто"
 #: src/features/settings/MySettings.tsx
 msgid "Auto light"
 msgstr "Автосвітло"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts"
+msgstr "Автозапуск"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "Auto starts are off, so no scheduler suggests a row."
+msgstr "Автозапуск вимкнено, тому жоден планувальник не пропонує рядок."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Auto starts are off, so the bars show no forecast."
+msgstr "Автозапуск вимкнено, тому смуги не показують прогнозу."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts were not switched."
+msgstr "Автозапуск не перемкнуто."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Auto starts: on"
+msgstr "Автозапуск: увімкнено"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -4030,6 +4073,7 @@ msgstr "Можна йти"
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -5721,6 +5765,10 @@ msgstr "Журнали налагодження"
 #: src/features/access/permissions.ts
 msgid "debug logs and their export"
 msgstr "журнали налагодження та їх експорт"
+
+#: src/features/access/permissions.ts
+msgid "Decide as an outside scheduler"
+msgstr "Вирішувати як зовнішній планувальник"
 
 #: src/app/navItems.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
@@ -8213,9 +8261,13 @@ msgstr "Діють зараз"
 msgid "In line"
 msgstr "У черзі"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "in list order: its scheduler gave no forecast"
+msgstr "у порядку списку: її планувальник не дав прогнозу"
+
 #: src/features/farm/SchedulerSwitch.tsx
-msgid "In manual, the player leaves them alone: {names}."
-msgstr "У ручному режимі, програвач їх не чіпає: {names}."
+msgid "In manual, nothing starts by itself: {names}."
+msgstr "У режимі «Вручну» нічого не запуститься само: {names}."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer."
@@ -8407,6 +8459,11 @@ msgstr "У його чергах нічого друкувати."
 #: src/features/queues/QueueSection.tsx
 msgid "Its rows go with it. What they printed still counts for their orders."
 msgstr "Її рядки зникнуть разом із нею. Те, що вони надрукували, і далі зараховується замовленням."
+
+#. placeholder {0}: printer.name
+#: src/features/queues/NextRowPanel.tsx
+msgid "its scheduler gave {0} nothing"
+msgstr "її планувальник нічого не дав {0}"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Its screens are signed out at once and show the connect screen."
@@ -11907,6 +11964,7 @@ msgstr "Старші версії"
 msgid "on"
 msgstr "увімкнено"
 
+#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
@@ -11916,6 +11974,7 @@ msgstr "увімкнено"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "On"
@@ -12868,6 +12927,11 @@ msgstr "Оберіть котушку, що стоїть на принтері �
 msgid "Pick the spool you put on. Unused spools of the same filament come first."
 msgstr "Оберіть котушку, яку ви поставили. Спершу — невикористані котушки того самого філаменту."
 
+#. placeholder {0}: schedulerName(queue.schedulerId)
+#: src/features/queues/QueueSection.tsx
+msgid "Picked by {0}"
+msgstr "Плити вибирає: {0}"
+
 #: src/features/printer/SpoolHistory.tsx
 msgid "Picked in the manager"
 msgstr "Вибрано в менеджері"
@@ -13513,8 +13577,8 @@ msgid "printers in auto take plates from their queues"
 msgstr "принтери в авто беруть плити зі своїх черг"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Printers in auto take plates from their queues by themselves, as they are cleared."
-msgstr "Принтери в авто самі беруть плити зі своїх черг, щойно їх звільнять."
+msgid "Printers in auto take plates from their queues by themselves as they are cleared, each by the scheduler of its queue."
+msgstr "Принтери в авто самі беруть плити зі своїх черг, щойно їх звільнять; плиту вибирає планувальник черги."
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Printers in auto will start plates from their queues by themselves, as they are cleared."
@@ -14566,6 +14630,22 @@ msgstr "Працює з"
 msgid "Runout advice for idle printers up to, min"
 msgstr "Порада про закінчення філаменту для принтерів у простої до, хв"
 
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs in the farm. Follows the groups, the row order and the visits."
+msgstr "Працює у фермі. Дотримується груп, порядку рядків та обходів."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Has not answered since {since}."
+msgstr "Працює поза фермою. Не відповідає з {since}."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Last seen at {seen}."
+msgstr "Працює поза фермою. Востаннє був на зв’язку о {seen}."
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Runs outside the farm. Not seen yet."
+msgstr "Працює поза фермою. Ще не виходив на зв’язок."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Runs that did not finish"
 msgstr "Запуски, що не завершилися"
@@ -14621,6 +14701,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -14821,9 +14902,9 @@ msgid "Schedule"
 msgstr "Розклад"
 
 #: src/app/navItems.tsx
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/queues/QueueSection.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Scheduler"
@@ -14833,13 +14914,14 @@ msgstr "Планувальник"
 msgid "Scheduler mode"
 msgstr "Режим планувальника"
 
+#. placeholder {0}: queueName(queue)
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Scheduler of {0}"
+msgstr "Планувальник черги «{0}»"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler settings"
 msgstr "Налаштування планувальника"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Scheduler: {name}"
-msgstr "Планувальник: {name}"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
@@ -15354,8 +15436,8 @@ msgstr "Вхід…"
 msgid "Signs in as {username}"
 msgstr "Входить як {username}"
 
-#: src/features/farm/SchedulerSwitch.tsx
-#: src/features/settings/SchedulerSettings.tsx
+#: src/features/queues/QueueSchedulerDialog.tsx
+#: src/features/scheduler/queries.ts
 msgid "Simple player"
 msgstr "Простий програвач"
 
@@ -16107,6 +16189,10 @@ msgstr "Наприклад, http://mittens.local:7125."
 msgid "supported"
 msgstr "підтримується"
 
+#: src/features/access/permissions.ts
+msgid "Switch auto starts"
+msgstr "Перемикати автозапуск"
+
 #: src/features/control/ControlTab.tsx
 msgid "Switch heaters off"
 msgstr "Вимкнути нагрівачі"
@@ -16123,7 +16209,6 @@ msgstr "Вимкнути"
 msgid "Switch off {name}"
 msgstr "Вимкнути {name}"
 
-#: src/features/farm/SchedulerSwitch.tsx
 #: src/features/models/LightsBlock.tsx
 msgid "Switch on"
 msgstr "Увімкнути"
@@ -16131,18 +16216,6 @@ msgstr "Увімкнути"
 #: src/features/models/LightsBlock.tsx
 msgid "Switch on {name}"
 msgstr "Увімкнути {name}"
-
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "Switch on the simple player?"
-msgstr "Увімкнути простий програвач?"
-
-#: src/features/access/permissions.ts
-msgid "Switch the scheduler"
-msgstr "Перемикати планувальник"
-
-#: src/features/access/permissions.ts
-msgid "switch the scheduler between Auto and Shadow on the farm page"
-msgstr "перемикання планувальника між «Авто» і «Тіньовим» на сторінці ферми"
 
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
@@ -16325,6 +16398,10 @@ msgstr "Цього профілю філаменту вже немає. Пере
 msgid "That file is too big for a service account key. Choose the JSON key file."
 msgstr "Цей файл завеликий для ключа сервісного акаунта. Виберіть JSON-файл ключа."
 
+#: src/app/api.ts
+msgid "That forecast question has ended."
+msgstr "Це питання прогнозу вже закрите."
+
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
 msgstr "Тобто файл, який поклала людина, файл, перейнятий із принтера, і файл, що змінився після того, як менеджер його надіслав. Інакше видаляються лише файли, надіслані менеджером."
@@ -16479,6 +16556,14 @@ msgstr "Цього рядка вже немає. Оновіть сторінку
 #: src/app/api.ts
 msgid "That schedule exception no longer exists."
 msgstr "Цього винятку з графіка вже немає."
+
+#: src/app/api.ts
+msgid "That scheduler is no longer registered. Reload the page."
+msgstr "Цей планувальник уже не зареєстрований. Оновіть сторінку."
+
+#: src/app/api.ts
+msgid "That scheduler is not registered. Reload the page."
+msgstr "Цей планувальник не зареєстрований. Оновіть сторінку."
 
 #: src/app/api.ts
 msgid "That service no longer exists. Reload the page."
@@ -17990,9 +18075,10 @@ msgstr "Планувальник її не читає."
 msgid "The scheduler then assumes there is enough."
 msgstr "Тоді планувальник вважає, що вистачить."
 
-#: src/features/farm/SchedulerSwitch.tsx
-msgid "The scheduler was not switched."
-msgstr "Планувальник не перемкнуто."
+#: src/features/queues/QueueSchedulerDialog.tsx
+#: src/features/scheduler/queries.ts
+msgid "The scheduler was not changed."
+msgstr "Планувальник не змінено."
 
 #: src/features/notifications/kinds.tsx
 msgid "The scheduler was switched"
@@ -18687,6 +18773,10 @@ msgstr "Ці не імпортовано:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
+
+#: src/app/api.ts
+msgid "This API token has registered no scheduler yet."
+msgstr "Цей API-токен ще не зареєстрував жодного планувальника."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This archive comes from a newer version of the manager. Update this one first."
@@ -19404,6 +19494,14 @@ msgstr "Спробувати ще раз"
 msgid "Try again later."
 msgstr "Спробуйте пізніше."
 
+#: src/features/access/permissions.ts
+msgid "turn auto starts on and off on the farm page, and remove an outside scheduler"
+msgstr "вмикати й вимикати автозапуск на сторінці ферми та видаляти зовнішній планувальник"
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Turn auto starts on?"
+msgstr "Увімкнути автозапуск?"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn off"
 msgstr "Вимкнути"
@@ -19416,6 +19514,10 @@ msgstr "Вимкнути нагрівачі на {name}?"
 #: src/features/settings/texts.ts
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
+
+#: src/features/farm/SchedulerSwitch.tsx
+msgid "Turn on"
+msgstr "Увімкнути"
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn the heaters off"
@@ -20402,6 +20504,10 @@ msgstr "Хто керує"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Хто керує світлом"
+
+#: src/features/queues/QueueSchedulerDialog.tsx
+msgid "Who picks the plates"
+msgstr "Хто вибирає плити"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Who said they come or leave, without mentions"

@@ -16,9 +16,9 @@ import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 
-const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('player')], {
+const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('on')], {
   description:
-    'The scheduler mode in force (`schedulerMode`): `off`, or `player`, the simple player.',
+    'Whether automatic starts are on (`schedulerMode`): `on`, every queue’s scheduler starts printers in auto; `off`, nothing starts by itself.',
 });
 
 const DecisionAnswer = Type.Object({
@@ -68,7 +68,10 @@ const NextSchema = Type.Object({
 const LogEntrySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   at: Type.String({ format: 'date-time' }),
-  scheduler: Type.String({ description: 'The scheduler that decided: `player`.' }),
+  scheduler: Type.String({
+    description:
+      'The scheduler that decided: `player`, or an outside scheduler’s id (rethink spec 11.6j).',
+  }),
   printerId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
   printerName: Type.String({ description: 'The printer’s name at the time.' }),
   kind: Type.Union([Type.Literal('start'), Type.Literal('nothing')]),
@@ -195,8 +198,8 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
       schema: {
         tags,
         description:
-          'What the scheduler would start next on each printer in auto (rethink spec 14.4, the ' +
-          'tiles’ “Next”), whatever the switch says. A free printer is decided as if it alone ' +
+          'What the schedulers would start next on each printer in auto (rethink spec 14.4, the ' +
+          'tiles’ “Next”); none while auto starts are off. A free printer is decided as if it alone ' +
           'were ready now. A printer that prints or waits to be cleared gets its first planned ' +
           'start in its location’s forecast, the one the time bars draw, from when a visit clears ' +
           'it (`clearedAt`); when the forecast starts nothing on it, why. Nothing starts; ' +
@@ -205,6 +208,8 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
       },
     },
     async () => {
+      // While auto starts are off no scheduler runs, so none suggests (spec 11.6c).
+      if ((await deps.mode()) === 'off') return { decisions: [] };
       const ids = deps.farm
         .views()
         .filter((view) => view.mode === 'auto')
@@ -249,7 +254,11 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         entries: entries.map(({ versionId: _, acted: __, at, reasons, ...entry }) => ({
           ...entry,
           at: at.toISOString(),
-          decision: (reasons ?? null) as DecisionOut | null,
+          // An outside scheduler's answer dropped before it became a decision keeps no reasons.
+          decision:
+            reasons !== null && typeof reasons === 'object' && 'printerId' in reasons
+              ? (reasons as DecisionOut)
+              : null,
         })),
       };
     },

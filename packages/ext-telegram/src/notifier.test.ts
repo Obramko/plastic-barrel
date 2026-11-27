@@ -396,16 +396,16 @@ describe('Notifier', () => {
         kind: 'scheduler_mode_changed',
         printerId: null,
         printerName: '',
-        reason: 'player',
+        reason: 'on',
         hold: { by: 'tiger', note: '', endsAt: null },
         createdAt: '2026-10-26T04:00:00.000Z',
       });
       await settle();
       expect(sentTo(chatId).map((m) => m.text)).toEqual([
-        'Планувальник перемкнуто на «Простий програвач» (tiger): принтери в авто самі беруть плити зі своїх черг.',
+        'Автозапуск увімкнено (tiger): принтери в авто самі беруть плити зі своїх черг.',
       ]);
       expect(sentTo(group).map((m) => m.text)).toEqual([
-        'tiger switched the scheduler to the simple player: printers in auto take plates from their queues by themselves.',
+        'tiger turned auto starts on: printers in auto take plates from their queues by themselves.',
       ]);
       await n.stop();
     });

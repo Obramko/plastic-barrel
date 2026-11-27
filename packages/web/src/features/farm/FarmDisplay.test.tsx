@@ -157,7 +157,7 @@ function serve(
       return { status: 200, body: query.get('open') === 'true' ? (options.runs ?? []) : [] };
     }
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      return { status: 200, body: { mode: 'player', at: null, decisions: options.decisions } };
+      return { status: 200, body: { mode: 'on', at: null, decisions: options.decisions } };
     }
     if (path === '/api/printers') return { status: 200, body: options.printers ?? all };
     if (path === '/api/places') return { status: 200, body: options.places ?? [tower, shelf] };

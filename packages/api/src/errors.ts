@@ -219,6 +219,13 @@ export const ERROR_CODES = [
   'wrong_profile',
   'no_space',
   'distribution_not_found',
+  // Outside schedulers (scheduler rethink spec 11.6)
+  'token_needed',
+  'scheduler_taken',
+  'scheduler_not_found',
+  'unknown_scheduler',
+  'scheduler_not_registered',
+  'batch_not_found',
   // Queues (M2c spec 3.4)
   'queue_not_found',
   'last_queue',

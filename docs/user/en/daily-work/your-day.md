@@ -22,7 +22,7 @@ leads to **Farm**, **Notifications**, **More** and **Account**. Other pages, suc
 
 From top to bottom the page shows:
 
-1. The **Scheduler** switch, **Off** or **Simple player**, with who switched it and when. See
+1. The **Auto starts** switch, **Off** or **On**, with who switched it and when. See
    [Let the farm start prints](scheduler.md).
 2. **Next visit**: when to go and what to do there. The next section explains it.
 3. **Needs you**: every printer that waits for a person now, in groups, such as **Check**, **Clear the

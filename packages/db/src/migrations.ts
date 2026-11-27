@@ -131,6 +131,7 @@ import * as m0125 from './migrations/0125-remove-stock.ts';
 import * as m0126 from './migrations/0126-queues-and-rows.ts';
 import * as m0127 from './migrations/0127-player.ts';
 import * as m0128 from './migrations/0128-queue-colours.ts';
+import * as m0129 from './migrations/0129-queue-schedulers.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -310,6 +311,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0126-queues-and-rows': m0126,
   '0127-player': m0127,
   '0128-queue-colours': m0128,
+  '0129-queue-schedulers': m0129,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

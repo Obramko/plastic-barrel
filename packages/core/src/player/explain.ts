@@ -126,6 +126,8 @@ export function passedOverText(
       return `${name}: no plate fits the printer.`;
     case 'colour':
       return `${name}: no row takes the loaded spool.`;
+    case 'declined':
+      return `${name}: its scheduler gave the printer nothing.`;
     case 'conditions': {
       const end = location.presenceEnd;
       if (queue?.ends === 'here') {

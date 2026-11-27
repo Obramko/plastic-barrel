@@ -1,0 +1,203 @@
+import { type Queue, type QueueRow, rowNeedsPlate } from '../queues.ts';
+import { type Candidate, leftOf, passes, printStart, type RowLeft } from './candidates.ts';
+import type { DecideInput, DecidePlate, DecidePrinter, NothingWhy, PassedQueue } from './model.ts';
+
+/** The printers a scheduler decides for now: ready, or under a block whose pre-heat lead began (7.7). */
+export function eligible(input: DecideInput): DecidePrinter[] {
+  const now = input.now.getTime();
+  return input.printers
+    .filter(
+      (printer) =>
+        printer.block === null ||
+        now >= printer.block.endsAt.getTime() - printer.block.preheatS * 1000,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+function needsPlate(row: QueueRow, left: RowLeft): boolean {
+  return Object.values(leftOf(row, left)).some((count) => count > 0);
+}
+
+function rowOpen(row: QueueRow, input: DecideInput): boolean {
+  if (row.done) return false;
+  return row.orderId === null || input.orders.get(row.orderId) === 'active';
+}
+
+function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): plate is DecidePlate {
+  return (
+    plate !== undefined &&
+    plate.versionId !== null &&
+    plate.printS !== null &&
+    plate.profileId === printer.profileId &&
+    plate.requiredTags.every((tag) => printer.tags.includes(tag))
+  );
+}
+
+type QueueVerdict =
+  | { kind: 'found'; group: number; candidates: Candidate[] }
+  | { kind: Exclude<PassedQueue['why'], 'declined'> };
+
+/**
+ * What a queue holds for a printer now: the candidates of its first group with any, or why it has
+ * none. With `everyGroup`, the candidates of every group, the group of the first one named.
+ */
+function judge(
+  queue: Queue,
+  printer: DecidePrinter,
+  input: DecideInput,
+  left: RowLeft,
+  everyGroup = false,
+): QueueVerdict {
+  const open = queue.rows.filter((row) => rowOpen(row, input));
+  const needing = open.filter((row) => needsPlate(row, left));
+  if (needing.length === 0) {
+    return { kind: open.some((row) => rowNeedsPlate(row.progress)) ? 'taken' : 'empty' };
+  }
+  const location = input.locations.get(printer.locationId);
+  const printAt = printStart(printer, input.now);
+  let fitted = false;
+  let colour = false;
+  const all: Candidate[] = [];
+  const groups = [...new Set(needing.map((row) => row.group))].sort((a, b) => a - b);
+  for (const group of groups) {
+    const rows = needing
+      .filter((row) => row.group === group)
+      .sort((a, b) => a.position - b.position);
+    const candidates: Candidate[] = [];
+    rows.forEach((row, rowIndex) => {
+      const takes = printer.takes(row);
+      row.plateIds.forEach((plateId, variantIndex) => {
+        const plate = input.plates.get(plateId);
+        if (!fitsPrinter(plate, printer)) return;
+        if (!takes) {
+          colour = true;
+          return;
+        }
+        const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
+        if (!printer.fits(printAt, endsAt)) return;
+        fitted = true;
+        const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
+        if (!passes(queue, plateId, endsAt, readyAt, location, printer)) return;
+        candidates.push({
+          row,
+          rowId: row.id,
+          queueId: queue.id,
+          group,
+          plateId,
+          versionId: plate.versionId ?? '',
+          printAt,
+          endsAt,
+          readyAt,
+          rowIndex,
+          variantIndex,
+        });
+      });
+    });
+    if (candidates.length > 0 && !everyGroup) return { kind: 'found', group, candidates };
+    all.push(...candidates);
+  }
+  const first = all[0];
+  if (first !== undefined) return { kind: 'found', group: first.group, candidates: all };
+  if (fitted) return { kind: 'conditions' };
+  if (colour) return { kind: 'colour' };
+  return { kind: 'no_fit' };
+}
+
+/** The reason a printer gets nothing, from the queues it passed over: the most telling one. */
+export function nothingWhy(passedOver: PassedQueue[]): NothingWhy {
+  if (passedOver.length === 0) return 'no_queues';
+  for (const why of ['conditions', 'colour', 'no_fit', 'taken', 'declined'] as const) {
+    if (passedOver.some((queue) => queue.why === why)) return why === 'declined' ? 'empty' : why;
+  }
+  return 'empty';
+}
+
+/** Where a printer's walk ends: an open queue with its first group's candidates, or nothing. */
+export type Walk =
+  | {
+      queueId: string;
+      group: number;
+      candidates: Candidate[];
+      passedOver: PassedQueue[];
+    }
+  | { queueId: null; passedOver: PassedQueue[]; why: NothingWhy };
+
+/**
+ * The farm's walk of a printer's queues (rethink spec 7.2, 11.6b): in the order of its `queueIds`,
+ * the first queue with a row that still needs parts and a plate that fits the printer (6.5) and
+ * passes the queue's conditions (6.1) is open. The queues in `declined`, whose scheduler gave the
+ * printer nothing, are passed over as `declined`.
+ */
+export function walkFrom(
+  printer: DecidePrinter,
+  input: DecideInput,
+  left: RowLeft,
+  declined: ReadonlySet<string> = new Set(),
+): Walk {
+  const passedOver: PassedQueue[] = [];
+  for (const queueId of printer.queueIds) {
+    const queue = input.queues.get(queueId);
+    if (queue === undefined) continue;
+    if (declined.has(queueId)) {
+      passedOver.push({ queueId, why: 'declined' });
+      continue;
+    }
+    const verdict = judge(queue, printer, input, left);
+    if (verdict.kind === 'found') {
+      return { queueId, group: verdict.group, candidates: verdict.candidates, passedOver };
+    }
+    passedOver.push({ queueId, why: verdict.kind });
+  }
+  return { queueId: null, passedOver, why: nothingWhy(passedOver) };
+}
+
+/**
+ * Every plate of a queue the printer could start now, in every group, by group, row and variant:
+ * what an outside scheduler chooses from (spec 11.6e).
+ */
+export function queueCandidates(
+  queue: Queue,
+  printer: DecidePrinter,
+  input: DecideInput,
+  left: RowLeft,
+): Candidate[] {
+  const verdict = judge(queue, printer, input, left, true);
+  return verdict.kind === 'found' ? verdict.candidates : [];
+}
+
+/** Why a printer cannot start a plate of a row now (spec 6.5, 11.6g); null when it can. */
+export type PlateRefusal =
+  | 'row_done'
+  | 'row_closed'
+  | 'no_fit'
+  | 'colour'
+  | 'print_blocked'
+  | 'conditions';
+
+/**
+ * Why the printer may not start `plateId` of `row` in `queue` now, read in the order the walk
+ * reads it: the row still needs parts and its order is active, the plate fits the printer's
+ * profile and tags, its spools meet the row's colour rule, no print block covers the print, and the
+ * plate passes the queue's conditions. Null when it may.
+ */
+export function plateRefusal(
+  queue: Queue,
+  row: QueueRow,
+  plateId: string,
+  printer: DecidePrinter,
+  input: DecideInput,
+  left: RowLeft = new Map(),
+): PlateRefusal | null {
+  if (row.done || !needsPlate(row, left)) return 'row_done';
+  if (!rowOpen(row, input)) return 'row_closed';
+  const plate = input.plates.get(plateId);
+  if (!fitsPrinter(plate, printer)) return 'no_fit';
+  if (!printer.takes(row)) return 'colour';
+  const printAt = printStart(printer, input.now);
+  const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
+  if (!printer.fits(printAt, endsAt)) return 'print_blocked';
+  const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
+  const location = input.locations.get(printer.locationId);
+  if (!passes(queue, plateId, endsAt, readyAt, location, printer)) return 'conditions';
+  return null;
+}

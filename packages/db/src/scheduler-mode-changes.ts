@@ -2,10 +2,11 @@ import type { Kysely, Selectable } from 'kysely';
 import type { Database, SchedulerModeChangesTable } from './database.ts';
 
 /**
- * A mode a change of the scheduler mode recorded: the setting's values now, and the `shadow` and
- * `on` of the old engine that the history keeps (scheduler rethink spec 11.4).
+ * A mode a change of the scheduler mode recorded: the setting's values now, `off` and `on`
+ * (automatic starts, scheduler rethink spec 11.6c), and the old engine's `shadow` that the history
+ * keeps.
  */
-export const RECORDED_SCHEDULER_MODES = ['off', 'player', 'shadow', 'on'] as const;
+export const RECORDED_SCHEDULER_MODES = ['off', 'on', 'shadow'] as const;
 export type RecordedSchedulerMode = (typeof RECORDED_SCHEDULER_MODES)[number];
 
 /** One change of the scheduler mode (scheduler switch spec 7.1). */

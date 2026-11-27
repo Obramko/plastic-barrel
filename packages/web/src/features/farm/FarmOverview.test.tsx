@@ -183,10 +183,15 @@ function serve(
     mode?: SchedulerModeState;
     /** What the scheduler would start on each printer, by printer id. */
     nextRows?: Record<string, Decision>;
+    /** The answer of `GET /api/schedulers`; 404 without it. */
+    schedulers?: unknown[];
   } = {},
 ) {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/schedulers' && options.schedulers !== undefined) {
+      return { status: 200, body: { schedulers: options.schedulers } };
+    }
     if (path === '/api/settings' && options.settings !== undefined) {
       const effective = { ...DEFAULT_SETTINGS, ...options.settings };
       return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: {}, effective } };
@@ -195,11 +200,11 @@ function serve(
     if (path === '/api/presence') return { status: 200, body: options.presence ?? [] };
     if (path === '/api/presence/breaks') return { status: 200, body: options.breaks ?? [] };
     if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
-      return { status: 200, body: { mode: 'player', at: null, decisions: options.decisions } };
+      return { status: 200, body: { mode: 'on', at: null, decisions: options.decisions } };
     }
     if (path === '/api/scheduler/mode' && options.mode !== undefined) {
       if (method === 'PUT') {
-        const mode = (body as { mode: 'off' | 'player' }).mode;
+        const mode = (body as { mode: 'off' | 'on' }).mode;
         return {
           status: 200,
           body: { mode, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' },
@@ -280,14 +285,42 @@ describe('farm page: the scheduler switch (scheduler switch spec 5.1, 5.5)', () 
     expect(screen.queryByText(/Scheduler/)).not.toBeInTheDocument();
   });
 
-  it('shows someone without scheduler.mode the simple player as a line', async () => {
-    const on = { mode: 'player' as const, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' };
+  it('shows someone without scheduler.mode that auto starts are on, as a line', async () => {
+    const on = { mode: 'on' as const, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' };
     openFarm(serve(viewer, [], { mode: on }));
-    expect(await screen.findByText('Scheduler: Simple player')).toBeInTheDocument();
+    expect(await screen.findByText('Auto starts: on')).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
-  it('asks before the simple player and names what starts at once (owner, 24 November)', async () => {
+  it('says which printers wait for an outside scheduler that does not answer (rethink spec 11.6d)', async () => {
+    const tom = printer({ id: '00000000-0000-4000-8000-0000000000a1', name: 'Tom', mode: 'auto' });
+    const on = { mode: 'on' as const, changedAt: TEST_NOW.toISOString(), changedBy: 'tabby' };
+    const switcher = me({
+      permissions: [...operator.permissions, 'scheduler.mode', 'queues.view'],
+    });
+    openFarm(
+      serve(switcher, [tom], {
+        mode: on,
+        schedulers: [
+          {
+            id: 'longest-plate-first',
+            name: 'Longest plate first',
+            builtIn: false,
+            imagines: true,
+            lastSeenAt: null,
+            waitingSince: TEST_NOW.toISOString(),
+            waitingPrinterIds: [tom.id],
+          },
+        ],
+      }),
+    );
+    const waiting = await screen.findByText(/Longest plate first has not answered for Tom since/);
+    expect(waiting).toHaveTextContent(
+      'They wait until it answers or their queues get another scheduler.',
+    );
+  });
+
+  it('asks before turning auto starts on and names what starts at once (owner, 24 November)', async () => {
     const tom = printer({ id: '00000000-0000-4000-8000-0000000000a1', name: 'Tom', mode: 'auto' });
     const mittens = printer({
       id: '00000000-0000-4000-8000-0000000000a2',
@@ -303,13 +336,13 @@ describe('farm page: the scheduler switch (scheduler switch spec 5.1, 5.5)', () 
     });
     openFarm(fetch);
     const user = userEvent.setup();
-    const modes = await screen.findByRole('radiogroup', { name: 'Scheduler' });
+    const modes = await screen.findByRole('radiogroup', { name: 'Auto starts' });
     expect(within(modes).getByRole('radio', { name: 'Off' })).toBeChecked();
-    await user.click(within(modes).getByRole('radio', { name: 'Simple player' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Switch on the simple player?' });
+    await user.click(within(modes).getByRole('radio', { name: 'On' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Turn auto starts on?' });
     expect(await within(dialog).findByText('Tom: Laser mouse shells from Day')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('In manual, the player leaves them alone: Mittens.');
-    await user.click(within(dialog).getByRole('button', { name: 'Switch on' }));
+    expect(dialog).toHaveTextContent('In manual, nothing starts by itself: Mittens.');
+    await user.click(within(dialog).getByRole('button', { name: 'Turn on' }));
     await waitFor(() =>
       expect(
         fetch.calls.some((call) => call.method === 'PUT' && call.path === '/api/scheduler/mode'),

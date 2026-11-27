@@ -114,6 +114,7 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     ends: queue.ends,
     spoolLasts: queue.spool_lasts,
     colour: queue.colour,
+    schedulerId: queue.scheduler_id,
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
   }));
 }
@@ -437,6 +438,31 @@ export class QueueRepository {
         .execute();
     });
     return this.get(id);
+  }
+
+  /**
+   * Names the scheduler that picks the queue's plates (scheduler rethink spec 11.6b): `player` or a
+   * registered outside scheduler, which the caller checks. Manual takes it like any queue.
+   */
+  async setScheduler(id: string, schedulerId: string): Promise<Queue> {
+    const done = await this.#db
+      .updateTable('queues')
+      .set({ scheduler_id: schedulerId })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (done.numUpdatedRows === 0n) throw new QueueRuleError('not_found', 'No such queue');
+    return this.get(id);
+  }
+
+  /** Moves every queue of one scheduler to another, as when a scheduler is removed; their ids. */
+  async moveScheduler(from: string, to: string): Promise<string[]> {
+    const rows = await this.#db
+      .updateTable('queues')
+      .set({ scheduler_id: to })
+      .where('scheduler_id', '=', from)
+      .returning('id')
+      .execute();
+    return rows.map((row) => row.id);
   }
 
   /**

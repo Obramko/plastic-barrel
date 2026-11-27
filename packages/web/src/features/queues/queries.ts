@@ -51,13 +51,19 @@ export function printerQueuesQuery(api: Api, printerId: string) {
   });
 }
 
-export function nextRowQuery(api: Api, printerId: string) {
+/**
+ * What the schedulers would start on a printer now; nothing while auto starts are off, unless
+ * `asIfOn` asks what would start once they are on (rethink spec 11.6c).
+ */
+export function nextRowQuery(api: Api, printerId: string, asIfOn = false) {
   return queryOptions({
-    queryKey: [...QUEUES_KEY, 'next', printerId],
+    queryKey: [...QUEUES_KEY, 'next', printerId, asIfOn],
     queryFn: () =>
       read(
         'GET /api/printers/{id}/next-row',
-        api.GET('/api/printers/{id}/next-row', { params: { path: { id: printerId } } }),
+        api.GET('/api/printers/{id}/next-row', {
+          params: { path: { id: printerId }, ...(asIfOn ? { query: { asIfOn: true } } : {}) },
+        }),
       ),
   });
 }

@@ -63,7 +63,7 @@ function serve(
     history?: PrintRun[];
     /** The answer of `GET /api/scheduler/decisions`; 404 without it. */
     decisions?: {
-      mode: 'off' | 'player';
+      mode: 'off' | 'on';
       decisions: Decision[];
     };
     /** The answer of `GET /api/scheduler/next`. */
@@ -438,7 +438,7 @@ describe('printer page', () => {
 
   describe('the next print on the overview', () => {
     const decided = (decision: Partial<Decision>) => ({
-      mode: 'player' as const,
+      mode: 'on' as const,
       decisions: [schedulerDecision({ printerId: luna.id, ...decision })],
     });
 
@@ -516,7 +516,7 @@ describe('printer page', () => {
       ];
       renderPrinter(
         serve(operator, busy, [], {
-          decisions: { mode: 'player', decisions: [] },
+          decisions: { mode: 'on', decisions: [] },
           openRuns: [run],
           log,
           // Luna prints: "next" is its first start in the forecast, after the visit clears it.
@@ -544,7 +544,7 @@ describe('printer page', () => {
       const busy = printing({ id: luna.id, name: luna.name, place: luna.place, mode: 'auto' });
       renderPrinter(
         serve(operator, busy, [], {
-          decisions: { mode: 'player', decisions: [] },
+          decisions: { mode: 'on', decisions: [] },
           next: [
             {
               ...schedulerDecision({
@@ -576,7 +576,7 @@ describe('printer page', () => {
       });
       renderPrinter(
         serve(operator, asIfFree, [], {
-          decisions: { mode: 'player', decisions: [] },
+          decisions: { mode: 'on', decisions: [] },
           next: [
             {
               ...schedulerDecision({ printerId: luna.id, outcome: 'suggested' }),
@@ -593,7 +593,7 @@ describe('printer page', () => {
     });
 
     it('says the scheduler decides once the printer is free while it has no decision', async () => {
-      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'player', decisions: [] } }));
+      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions: [] } }));
       const next = await screen.findByRole('region', { name: 'Next print' });
       expect(next).toHaveTextContent('The scheduler decides once the printer is free.');
       expect(within(next).queryByRole('button', { name: 'Details' })).toBeNull();

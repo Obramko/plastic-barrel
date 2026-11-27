@@ -1,21 +1,48 @@
 import { createHash } from 'node:crypto';
 import {
   addDays,
+  type Clock,
   type Forecast,
   type ForecastInput,
   forecastSteps,
   localDate,
   localToInstant,
+  type OutsideAnswer,
   type Presence,
   playForward,
   presenceEndOf,
   type Queue,
   type QueueEnd,
+  type Situation,
   visitsFor,
   windowsOf,
 } from '@plastic-barrel/core';
 import type { ForecastRunner } from './forecast-runner.ts';
 import type { PlayerSnapshot } from './player-input.ts';
+
+/** How far ahead outside schedulers are asked about imagined situations (spec 11.6i). */
+export const IMAGINE_AHEAD_MS = 2 * 86_400_000;
+/**
+ * How many rounds of imagined situations one forecast asks at most (spec 11.6i). A printer's
+ * forecast is a chain: the moment of its next situation is known only once the one before is
+ * answered, so each round settles one more plate per printer. Ten seconds end the rounds first.
+ */
+export const IMAGINE_ROUNDS = 50;
+/** How long one forecast waits for imagined situations in all (spec 11.6i). */
+export const IMAGINE_MS = 10_000;
+
+/** What a forecast asks outside schedulers through (spec 11.6i). */
+export interface ImagineDeps {
+  ask(
+    schedulerId: string,
+    situations: Situation[],
+    snapshot: PlayerSnapshot,
+    timeoutMs: number,
+  ): Promise<Map<string, OutsideAnswer>>;
+  /** The outside schedulers that answer imagined situations. */
+  imagining(): Promise<ReadonlySet<string>>;
+  clock: Clock;
+}
 
 /** How far ahead the queue ends are played (as the rough end of stage 4 looked). */
 export const FORECAST_AHEAD_MS = 28 * 86_400_000;
@@ -39,6 +66,8 @@ const EMPTY = (queues: readonly Queue[]): Forecast => ({
   queueEnds: new Map(queues.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }])),
   visits: [],
   next: new Map(),
+  situations: [],
+  listOrdered: new Set(),
 });
 
 /**
@@ -59,17 +88,55 @@ export function locationPlay(
 
 /**
  * `locationPlay` without holding up the server: the forecast runs on `runner` in slices, and one
- * with the same inputs, computing or finished, is reused.
+ * with the same inputs, computing or finished, is reused. With `imagine`, a queue on an outside
+ * scheduler that answers imagined situations is played in rounds (spec 11.6i): the list order
+ * first, then the scheduler's answers to the situations of the first two days, asked in one batch
+ * per scheduler and played again, until no new situation comes up or ten seconds have passed.
  */
-export function playLocation(
+export async function playLocation(
   runner: ForecastRunner,
   snapshot: PlayerSnapshot,
   locationId: string,
   options: LocationPlayOptions,
+  imagine?: ImagineDeps,
 ): Promise<Forecast> {
   const played = locationInput(snapshot, locationId, options);
-  if (played === null) return Promise.resolve(EMPTY(options.queues ?? []));
-  return runner.run(played.key, () => forecastSteps(played.input));
+  if (played === null) return EMPTY(options.queues ?? []);
+  const outside = [...played.input.queues.values()].some((queue) => queue.schedulerId !== 'player');
+  if (imagine === undefined || !outside) {
+    return runner.run(played.key, () => forecastSteps(played.input));
+  }
+  const started = imagine.clock.now().getTime();
+  const askers = await imagine.imagining();
+  const answers = new Map<string, OutsideAnswer>();
+  const imagineUntil = new Date(played.input.now.getTime() + IMAGINE_AHEAD_MS);
+  for (let round = 0; ; round += 1) {
+    const input = { ...played.input, answers: new Map(answers), imagineUntil };
+    const key = `${played.key}|${fingerprint([...answers.keys()].sort())}`;
+    const forecast = await runner.run(key, () => forecastSteps(input));
+    const left = IMAGINE_MS - (imagine.clock.now().getTime() - started);
+    const asks = forecast.situations.filter(
+      (one) => askers.has(one.schedulerId) && !answers.has(one.key),
+    );
+    if (round >= IMAGINE_ROUNDS || left <= 0 || asks.length === 0) return forecast;
+    const bySchedulers = new Map<string, Situation[]>();
+    for (const one of asks) {
+      bySchedulers.set(one.schedulerId, [...(bySchedulers.get(one.schedulerId) ?? []), one]);
+    }
+    const got = await Promise.all(
+      [...bySchedulers].map(([schedulerId, situations]) =>
+        imagine.ask(schedulerId, situations, snapshot, left),
+      ),
+    );
+    let added = 0;
+    for (const map of got) {
+      for (const [key, answer] of map) {
+        if (!answers.has(key)) added += 1;
+        answers.set(key, answer);
+      }
+    }
+    if (added === 0) return forecast;
+  }
 }
 
 /**
@@ -181,12 +248,15 @@ export async function queueEnds(
   locationId: string,
   queues: readonly Queue[] = [],
   presence?: readonly Presence[],
+  imagine?: ImagineDeps,
 ): Promise<Map<string, QueueEnd>> {
   const until = new Date(snapshot.input.now.getTime() + FORECAST_AHEAD_MS);
-  const played = await playLocation(runner, snapshot, locationId, {
-    queues,
-    until,
-    ...(presence === undefined ? {} : { presence }),
-  });
+  const played = await playLocation(
+    runner,
+    snapshot,
+    locationId,
+    { queues, until, ...(presence === undefined ? {} : { presence }) },
+    imagine,
+  );
   return played.queueEnds;
 }

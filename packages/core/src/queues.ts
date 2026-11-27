@@ -103,6 +103,8 @@ export interface Queue {
   spoolLasts: boolean;
   /** Its colour on the time bars: a palette name such as `series-2`, or `#rrggbb`. */
   colour: string;
+  /** The scheduler that picks its plates: `player`, or an outside scheduler's id (spec 11.6b). */
+  schedulerId: string;
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }

@@ -272,8 +272,8 @@ model, a profile or one printer.
 heated a paused nozzle for someone on the way and was setting it back just as the print went on. It
 heats the nozzle to the print's temperature again at once; look at the print.
 
-**tiger switched the scheduler off** or **tiger switched the scheduler to the simple player**: someone
-switched the scheduler (see [Let the farm start prints](scheduler.md)).
+**tiger turned auto starts off** or **tiger turned auto starts on**: someone switched auto starts (see
+[Let the farm start prints](scheduler.md)).
 It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
 It has no buttons; switching happens in the app.
 

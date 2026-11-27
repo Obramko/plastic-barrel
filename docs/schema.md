@@ -384,6 +384,14 @@ erDiagram
     timestamptz created_at
     uuid created_by FK
   }
+  outside_schedulers {
+    text id PK
+    text name
+    uuid token_id FK
+    boolean imagines
+    timestamptz registered_at
+    timestamptz last_seen_at
+  }
   part_roles {
     uuid id PK
     uuid part_id FK
@@ -788,6 +796,7 @@ erDiagram
     boolean spool_lasts
     timestamptz created_at
     text colour
+    text scheduler_id
   }
   quiet_hours {
     uuid user_id PK,FK
@@ -997,6 +1006,7 @@ erDiagram
   customers |o--o{ orders : "customer_id"
   parts |o--o{ orders : "part_id"
   products |o--o{ orders : "product_id"
+  api_tokens |o--o{ outside_schedulers : "token_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
   users |o--o{ person_schedules : "changed_by_id"
@@ -1108,6 +1118,7 @@ Bearer tokens for extensions and scripts.
 - Primary key: `id`
 - Unique: `token_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Referenced by: [`outside_schedulers`](#outside_schedulers)`.token_id`
 
 ## bed_measurements
 
@@ -1874,6 +1885,23 @@ An order for a number of kits of a product or of one part (M2a spec 2.6, schedul
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
 - Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`queue_rows`](#queue_rows)`.order_id`
+
+## outside_schedulers
+
+Schedulers that run outside the server and registered through the API (scheduler rethink spec 11.6h). Queues name one by its id.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `text` | no |  | The id the scheduler chose, such as longest-plate-first; player is reserved. |
+| `name` | `text` | no |  | The name people see, such as Longest plate first. |
+| `token_id` | `uuid` | yes |  | The API token that registered it and alone answers for it; null once that token is revoked, when another token may take the id over. |
+| `imagines` | `boolean` | no |  | Whether it answers imagined situations, which the forecast, the print dialog and the tiles ask. |
+| `registered_at` | `timestamp with time zone` | no |  | When it registered last. |
+| `last_seen_at` | `timestamp with time zone` | yes |  | When it last read a request or answered; null before the first time. |
+
+- Primary key: `id`
+- `token_id` → [`api_tokens`](#api_tokens)`.id` (on delete set null)
+- Check: `CHECK (((id ~ '^[a-z0-9][a-z0-9-]{1,62}$'::text) AND (id <> 'player'::text)))`
 
 ## part_roles
 
@@ -2671,6 +2699,7 @@ An ordered list of rows to print on a location or a printer, with conditions (sc
 | `spool_lasts` | `boolean` | no | `false` | Whether a plate passes only when none of its spools runs out while nobody is at the location; a spool of unknown weight passes. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
 | `colour` | `text` | no |  | The queue’s colour on the time bars: a palette name, series-1 to series-8, which follows the web app’s tokens, or any colour as #rrggbb in lower case. |
+| `scheduler_id` | `text` | no | `'player'::text` | The scheduler that picks the queue’s plates: player, or the id of a registered outside scheduler. No reference: the player is not a row. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -2746,8 +2775,8 @@ Every change of the scheduler mode, from the switch on the farm page or the farm
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `from_mode` | `text` | no |  | The mode before the change: off or player; shadow and on are the old engine's, kept in the history. |
-| `to_mode` | `text` | no |  | The mode after the change: off or player; shadow and on are the old engine's, kept in the history. |
+| `from_mode` | `text` | no |  | The mode before the change: off or on (automatic starts); shadow is the old engine's, kept in the history. |
+| `to_mode` | `text` | no |  | The mode after the change: off or on (automatic starts); shadow is the old engine's, kept in the history. |
 | `changed_by_id` | `uuid` | yes |  | Who changed it; null for a change nobody made by hand and once the account is deleted. |
 | `changed_by_name` | `text` | no |  | Their username at the time, kept for when the account is gone. |
 | `at` | `timestamp with time zone` | no |  | When the mode changed. |
@@ -2755,8 +2784,8 @@ Every change of the scheduler mode, from the switch on the farm page or the farm
 
 - Primary key: `id`
 - `changed_by_id` → [`users`](#users)`.id` (on delete set null)
-- Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text, 'player'::text])))`
-- Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text, 'player'::text])))`
+- Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
+- Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
 
 ## sessions
 

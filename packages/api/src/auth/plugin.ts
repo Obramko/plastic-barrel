@@ -39,6 +39,8 @@ export interface Principal {
   via: 'session' | 'token';
   /** The API token's name when the request came with a token, else null. */
   tokenName: string | null;
+  /** The API token's id when the request came with a token, else null. */
+  tokenId: string | null;
   sessionHash: string | null;
   /**
    * Set when the session is a kiosk screen. Its permissions are cut to what a kiosk may hold, and it
@@ -125,6 +127,7 @@ async function resolvePrincipal(
       ),
       via: 'token',
       tokenName: token.name,
+      tokenId: token.id,
       sessionHash: null,
       kiosk: null,
     };
@@ -148,6 +151,7 @@ async function resolvePrincipal(
       permissions: new Set(user.permissions),
       via: 'session',
       tokenName: null,
+      tokenId: null,
       sessionHash,
       kiosk: null,
     };
@@ -164,6 +168,7 @@ async function resolvePrincipal(
     permissions: new Set(kioskPermissions(screen.kiosk.kind, user.permissions)),
     via: 'session',
     tokenName: null,
+    tokenId: null,
     sessionHash,
     kiosk: {
       ...screen.kiosk,

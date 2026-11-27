@@ -14,6 +14,7 @@ function queue(id: string, rows: Array<[string, number]>): Queue {
     ends: 'any',
     spoolLasts: false,
     colour: 'series-2',
+    schedulerId: 'player',
     rows: rows.map(([rowId, group]) => {
       const position = seen.get(group) ?? 0;
       seen.set(group, position + 1);

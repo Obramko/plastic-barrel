@@ -388,3 +388,63 @@ describe('each printer’s next decision in the forecast (rethink spec 14.4)', (
     expect(late.next.get('whiskers')).toMatchObject({ kind: 'nothing', why: 'conditions' });
   });
 });
+
+describe('the forecast asks each queue’s scheduler (rethink spec 11.6i)', () => {
+  const night = () =>
+    queue(
+      'Night',
+      [row('Night', ['Two hours', 'Laser mouse x4'], 40, { targets: { [HANDLE]: 40 } })],
+      { schedulerId: 'longest-plate-first' },
+    );
+
+  it('takes an outside queue in list order and notes the situations before the end of asking', () => {
+    const whiskers = printer('Whiskers', { queueIds: ['Night'] });
+    const played = playForward({
+      ...forecast(at('08:00'), [whiskers], [night()], at('18:00')),
+      imagineUntil: at('12:00'),
+    });
+    expect(played.starts.map((start) => [start.plateId, start.printAt])).toEqual([
+      ['Two hours', at('08:00')],
+      ['Two hours', at('10:00')],
+      ['Two hours', at('12:00')],
+      ['Two hours', at('14:00')],
+    ]);
+    expect(played.situations.map((one) => one.at)).toEqual([at('08:00'), at('10:00')]);
+    expect(played.situations[0]).toMatchObject({
+      schedulerId: 'longest-plate-first',
+      printerId: 'whiskers',
+      queueIds: ['Night'],
+    });
+    expect([...played.listOrdered]).toHaveLength(4);
+  });
+
+  it('plays an answer, and the situations after it change their keys', () => {
+    const whiskers = printer('Whiskers', { queueIds: ['Night'] });
+    const base = {
+      ...forecast(at('08:00'), [whiskers], [night()], at('18:00')),
+      imagineUntil: at('12:00'),
+    };
+    const first = playForward(base);
+    const situation = first.situations[0];
+    if (situation === undefined) throw new Error('no situation');
+    const rowId = situation.input.queues.get('Night')?.rows[0]?.id ?? '';
+    const answered = playForward({
+      ...base,
+      answers: new Map([
+        [
+          situation.key,
+          {
+            kind: 'start',
+            rowId,
+            plateId: 'Laser mouse x4',
+            sentence: 'Whiskers takes the longest plate.',
+          },
+        ],
+      ]),
+    });
+    expect(answered.starts[0]).toMatchObject({ plateId: 'Laser mouse x4', endsAt: at('15:00') });
+    expect(answered.listOrdered.has(`whiskers@${at('08:00').toISOString()}`)).toBe(false);
+    const keys = new Set(first.situations.map((one) => one.key));
+    expect(answered.situations.some((one) => keys.has(one.key))).toBe(false);
+  });
+});

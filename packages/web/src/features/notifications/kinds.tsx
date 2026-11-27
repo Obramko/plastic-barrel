@@ -220,9 +220,9 @@ function useModeText(): (
       case 'shadow':
         return t`${by} switched the scheduler to Shadow: the farm suggests plates and starts none.`;
       case 'on':
-        return t`${by} switched the scheduler to Auto: the farm starts prints by itself.`;
+        return t`${by} turned auto starts on: printers in auto take plates from their queues by themselves.`;
       case 'off':
-        return t`${by} switched the scheduler off.`;
+        return t`${by} turned auto starts off.`;
       default:
         return null;
     }

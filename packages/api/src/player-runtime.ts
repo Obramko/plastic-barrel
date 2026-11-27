@@ -1,14 +1,22 @@
-import type {
-  Clock,
-  ConfirmReason,
-  DecideInput,
-  Decision,
-  FarmHooks,
-  FarmScheduler,
-  SchedulerModeSetting,
-  StartDecision,
+import {
+  answerOf,
+  type Clock,
+  type ConfirmReason,
+  type DecideInput,
+  type Decision,
+  type FarmHooks,
+  type FarmScheduler,
+  farmDecide,
+  listOrderFor,
+  type OutsideAnswer,
+  type SchedulerModeSetting,
+  type Situation,
+  type StartDecision,
+  situationKey,
+  takeFromRow,
 } from '@plastic-barrel/core';
 import type { PlayerDecisionOutcome, PlayerDecisionRepository } from '@plastic-barrel/db';
+import type { AskedPrinter, OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
 import type { PrintBlocks } from './print-blocks.ts';
@@ -67,6 +75,37 @@ export interface PlayerRuntimeDeps {
   clock: Clock;
   timers: { after(ms: number, fn: () => void): () => void };
   onError(error: unknown): void;
+  /**
+   * The open requests of outside schedulers (spec 11.6d). Without them, a printer that reaches a
+   * queue of an outside scheduler waits with nobody asked.
+   */
+  outside?: OutsideRequests;
+  /** Notes that an outside scheduler read a request or answered. */
+  seen?(schedulerId: string): void;
+  /**
+   * Asks outside schedulers what they would pick for a printer as if it were ready (spec 11.6i);
+   * without it, their queues are taken in list order.
+   */
+  imagine?: {
+    ask(
+      schedulerId: string,
+      situations: Situation[],
+      snapshot: PlayerSnapshot,
+      timeoutMs: number,
+    ): Promise<Map<string, OutsideAnswer>>;
+    imagining(): Promise<ReadonlySet<string>>;
+  };
+}
+
+/** How long a suggestion waits for an outside scheduler's answer (spec 11.6i). */
+export const SUGGEST_WAIT_MS = 10_000;
+
+/** What the farm did with one answer of an outside scheduler (spec 11.6f). */
+export interface AnswerOutcome {
+  printerId: string;
+  /** `walked_on`: it answered nothing, and the printer walks on to its next queue. */
+  outcome: 'started' | 'waiting' | 'dropped' | 'walked_on';
+  reason: string | null;
 }
 
 /** A start that waits for a person (spec 10.4), until the next run picks something else. */
@@ -96,6 +135,8 @@ export class PlayerRuntime {
   #stopTimer: (() => void) | null = null;
   #prunedAt = 0;
   #stopped = false;
+  /** The queues an outside scheduler gave a printer nothing for, and when, until the next tick. */
+  readonly #declined = new Map<string, Map<string, number>>();
 
   constructor(deps: PlayerRuntimeDeps) {
     this.#deps = deps;
@@ -180,33 +221,92 @@ export class PlayerRuntime {
   }
 
   /**
-   * What the scheduler would start on one printer now, as if it were ready (spec 10.2): it asks
-   * the same `decide` and starts nothing, whatever the switch says.
+   * What the schedulers would start on one printer now, as if it were ready (spec 10.2): the farm
+   * walks its queues, the player answers at once, an outside scheduler is asked about the imagined
+   * situation and waited for up to ten seconds, and its queue is taken in list order without an
+   * answer (11.6i). Nothing starts, whatever the switch says.
    */
   async suggest(printerId: string): Promise<{ decision: Decision | null; input: DecideInput }> {
-    const { input } = await this.#deps.inputs.snapshot({ asIfReady: [printerId] });
-    const now = {
-      ...input,
-      printers: input.printers.map((printer) => ({ ...printer, block: null })),
-    };
-    const decision = this.#deps.scheduler.decide(now).find((one) => one.printerId === printerId);
-    return { decision: decision ?? null, input };
+    const snapshot = await this.#deps.inputs.snapshot({ asIfReady: [printerId] });
+    const input = snapshot.input;
+    const printer = input.printers.find((one) => one.id === printerId);
+    if (printer === undefined) return { decision: null, input };
+    const decisions = await this.#suggested(
+      { ...input, printers: [{ ...printer, block: null }] },
+      snapshot,
+    );
+    return { decision: decisions.find((one) => one.printerId === printerId) ?? null, input };
   }
 
   /**
-   * What the scheduler would start on each of these printers now, each as if it alone were ready
+   * What the schedulers would start on each of these printers now, each as if it alone were ready
    * (spec 14.4, "Next" of a free printer): one snapshot, one decision per printer, nothing started.
    */
   async suggestEach(
     printerIds: readonly string[],
   ): Promise<{ decisions: Decision[]; input: DecideInput }> {
-    const { input } = await this.#deps.inputs.snapshot({ asIfReady: printerIds });
-    const decisions = input.printers.flatMap((printer) =>
-      this.#deps.scheduler
-        .decide({ ...input, printers: [{ ...printer, block: null }] })
-        .filter((one) => one.printerId === printer.id),
+    const snapshot = await this.#deps.inputs.snapshot({ asIfReady: printerIds });
+    const { input } = snapshot;
+    const each = await Promise.all(
+      input.printers.map(async (printer) =>
+        (
+          await this.#suggested({ ...input, printers: [{ ...printer, block: null }] }, snapshot)
+        ).filter((one) => one.printerId === printer.id),
+      ),
     );
-    return { decisions, input };
+    return { decisions: each.flat(), input };
+  }
+
+  /** The farm's decision on `input` with outside schedulers asked about it as imagined (11.6i). */
+  async #suggested(input: DecideInput, snapshot: PlayerSnapshot): Promise<Decision[]> {
+    const player = this.#deps.scheduler;
+    const askers = (await this.#deps.imagine?.imagining()) ?? new Set<string>();
+    const answers = new Map<string, OutsideAnswer>();
+    for (let round = 0; ; round += 1) {
+      const asks: Situation[] = [];
+      const { decisions } = farmDecide(input, (schedulerId, narrowed) => {
+        if (schedulerId === player.id) return { kind: 'now', decisions: player.decide(narrowed) };
+        const left = new Map<string, Record<string, number>>();
+        const out: Decision[] = [];
+        for (const printer of narrowed.printers) {
+          const key = situationKey(printer, narrowed, left);
+          const answer = answers.get(key);
+          const result = answer === undefined ? null : answerOf(narrowed, printer, answer, left);
+          let decision: Decision;
+          if (result?.ok === true) {
+            decision = result.decision;
+          } else if (answer === undefined && round === 0 && askers.has(schedulerId)) {
+            asks.push({
+              key,
+              schedulerId,
+              at: narrowed.now,
+              printerId: printer.id,
+              queueIds: printer.queueIds,
+              input: { ...narrowed, printers: [printer] },
+            });
+            continue;
+          } else {
+            decision = listOrderFor(printer, narrowed, left);
+          }
+          if (decision.kind === 'start') takeFromRow(left, decision, narrowed);
+          out.push(decision);
+        }
+        return asks.length > 0 ? { kind: 'later' } : { kind: 'now', decisions: out };
+      });
+      if (asks.length === 0 || this.#deps.imagine === undefined) return decisions;
+      const bySchedulers = new Map<string, Situation[]>();
+      for (const one of asks) {
+        bySchedulers.set(one.schedulerId, [...(bySchedulers.get(one.schedulerId) ?? []), one]);
+      }
+      const imagine = this.#deps.imagine;
+      for (const map of await Promise.all(
+        [...bySchedulers].map(([id, situations]) =>
+          imagine.ask(id, situations, snapshot, SUGGEST_WAIT_MS),
+        ),
+      )) {
+        for (const [key, answer] of map) answers.set(key, answer);
+      }
+    }
   }
 
   #schedule(): void {
@@ -217,6 +317,19 @@ export class PlayerRuntime {
     });
   }
 
+  /** The queues each printer's outside schedulers gave it nothing for within the last tick. */
+  #declinedAt(at: Date): Map<string, Set<string>> {
+    const fresh = new Map<string, Set<string>>();
+    for (const [printerId, queues] of this.#declined) {
+      for (const [queueId, when] of queues) {
+        if (at.getTime() - when >= PLAYER_TICK_MS) queues.delete(queueId);
+      }
+      if (queues.size === 0) this.#declined.delete(printerId);
+      else fresh.set(printerId, new Set(queues.keys()));
+    }
+    return fresh;
+  }
+
   async #once(): Promise<void> {
     const { clock, log } = this.#deps;
     const mode = await this.#deps.mode();
@@ -224,18 +337,56 @@ export class PlayerRuntime {
     if (mode === 'off') {
       this.#waits.clear();
       this.#idle.clear();
+      this.#deps.outside?.closeAll();
       this.#last = { at, mode, decisions: [], input: null };
       this.#told(this.#last);
       return;
     }
     const snapshot = await this.#deps.inputs.snapshot();
-    const decisions = this.#deps.scheduler.decide(snapshot.input);
+    const player = this.#deps.scheduler;
+    // Printers handed to outside schedulers, by scheduler, with the input they were handed.
+    const handed = new Map<string, { printers: AskedPrinter[]; input: DecideInput }>();
+    const { decisions } = farmDecide(
+      snapshot.input,
+      (schedulerId, narrowed) => {
+        if (schedulerId === player.id) return { kind: 'now', decisions: player.decide(narrowed) };
+        const known = handed.get(schedulerId);
+        const asked = narrowed.printers.map((printer) => ({
+          printerId: printer.id,
+          queueIds: printer.queueIds,
+          walked: printer.walked ?? [],
+        }));
+        handed.set(schedulerId, {
+          printers: [...(known?.printers ?? []), ...asked],
+          input: {
+            ...narrowed,
+            printers: [...(known?.input.printers ?? []), ...narrowed.printers],
+          },
+        });
+        return { kind: 'later' };
+      },
+      this.#declinedAt(at),
+    );
+    const outside = this.#deps.outside;
+    if (outside !== undefined) {
+      for (const schedulerId of outside.schedulers()) {
+        if (!handed.has(schedulerId)) outside.close(schedulerId);
+      }
+      for (const [schedulerId, { printers, input }] of handed) {
+        outside.open(schedulerId, printers, input, snapshot, requestKey(printers, input), at);
+      }
+    }
     const acted: ActedDecision[] = [];
     for (const decision of decisions) {
-      acted.push(await this.#act(decision, snapshot.input, at));
+      acted.push(await this.#act(decision, snapshot.input, at, player.id));
     }
-    // A wait the run no longer picks is dropped (Readings: confirmation).
+    // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
+    // is asked about again stays until it answers.
+    const asked = new Set(
+      [...handed.values()].flatMap(({ printers }) => printers.map((p) => p.printerId)),
+    );
     for (const printerId of [...this.#waits.keys()]) {
+      if (asked.has(printerId)) continue;
       if (!acted.some((one) => one.printerId === printerId && one.outcome === 'waiting')) {
         this.#waits.delete(printerId);
       }
@@ -248,7 +399,115 @@ export class PlayerRuntime {
     }
   }
 
-  async #act(decision: Decision, input: DecideInput, at: Date): Promise<ActedDecision> {
+  /**
+   * An outside scheduler answers for printers it was asked about (spec 11.6f): each answer is
+   * turned into a decision on the farm as it is now and checked, logged and acted on as a player's
+   * decision is. An answer for a printer that waits for it no more is dropped as `not_waiting`, and
+   * every answer while auto starts are off as `off`. Nothing sends the printer on to its next
+   * queue.
+   */
+  async answer(
+    schedulerId: string,
+    answers: Array<{ printerId: string } & OutsideAnswer>,
+  ): Promise<AnswerOutcome[]> {
+    const at = this.#deps.clock.now();
+    this.#deps.seen?.(schedulerId);
+    const mode = await this.#deps.mode();
+    const outcomes: AnswerOutcome[] = [];
+    const snapshot = mode === 'off' ? null : await this.#deps.inputs.snapshot();
+    let walkOn = false;
+    // What the answers before took, so two printers cannot both take a row's last plate (7.4).
+    const left = new Map<string, Record<string, number>>();
+    for (const answer of answers) {
+      const asked = this.#deps.outside?.asked(schedulerId, answer.printerId) ?? null;
+      const printer = snapshot?.input.printers.find((one) => one.id === answer.printerId);
+      if (snapshot === null || asked === null || printer === undefined) {
+        const reason = snapshot === null ? 'off' : 'not_waiting';
+        await this.#writeAnswer(schedulerId, answer, reason, snapshot?.input ?? null, at);
+        outcomes.push({ printerId: answer.printerId, outcome: 'dropped', reason });
+        continue;
+      }
+      this.#deps.outside?.answered(schedulerId, printer.id);
+      const handed = { ...printer, queueIds: asked.queueIds, walked: asked.walked };
+      const result = answerOf(snapshot.input, handed, answer, left);
+      if (!result.ok) {
+        await this.#writeAnswer(schedulerId, answer, result.reason, snapshot.input, at);
+        outcomes.push({ printerId: printer.id, outcome: 'dropped', reason: result.reason });
+        // The printer still waits: the scheduler is asked again at once, not in a minute.
+        walkOn = true;
+        continue;
+      }
+      const decision = result.decision;
+      if (decision.kind === 'nothing') {
+        const queues = this.#declined.get(printer.id) ?? new Map<string, number>();
+        for (const queueId of asked.queueIds) queues.set(queueId, at.getTime());
+        this.#declined.set(printer.id, queues);
+        await this.#write(
+          { ...decision, outcome: 'none', outcomeReason: null, confirmation: null, details: null },
+          snapshot.input,
+          at,
+          schedulerId,
+        );
+        outcomes.push({ printerId: printer.id, outcome: 'walked_on', reason: null });
+        walkOn = true;
+        continue;
+      }
+      takeFromRow(left, decision, snapshot.input);
+      const acted = await this.#act(decision, snapshot.input, at, schedulerId);
+      if (this.#last !== null) {
+        this.#last = {
+          ...this.#last,
+          decisions: [...this.#last.decisions.filter((one) => one.printerId !== printer.id), acted],
+        };
+        this.#told(this.#last);
+      }
+      outcomes.push({
+        printerId: printer.id,
+        outcome: acted.outcome === 'none' ? 'dropped' : acted.outcome,
+        reason: acted.outcomeReason,
+      });
+    }
+    if (walkOn) void this.run();
+    return outcomes;
+  }
+
+  /** Logs an answer the farm dropped before it became a decision. */
+  async #writeAnswer(
+    schedulerId: string,
+    answer: { printerId: string } & OutsideAnswer,
+    reason: string,
+    input: DecideInput | null,
+    at: Date,
+  ): Promise<void> {
+    try {
+      await this.#deps.log.add({
+        at,
+        scheduler: schedulerId,
+        acted: true,
+        printerId: input?.printerNames.has(answer.printerId) === true ? answer.printerId : null,
+        printerName: input?.printerNames.get(answer.printerId) ?? answer.printerId,
+        kind: answer.kind,
+        queueId: null,
+        rowId: answer.kind === 'start' ? answer.rowId : null,
+        plateId: answer.kind === 'start' ? answer.plateId : null,
+        versionId: null,
+        sentence: answer.sentence,
+        reasons: { answer },
+        input: { now: input?.now ?? at },
+        outcome: 'dropped',
+        outcomeReason: reason,
+      });
+    } catch (error) {
+      this.#deps.onError(error);
+    }
+  }
+
+  async #act(
+    decision: Decision,
+    input: DecideInput,
+    at: Date,
+    schedulerId: string,
+  ): Promise<ActedDecision> {
     if (decision.kind === 'nothing') {
       const acted: ActedDecision = {
         ...decision,
@@ -259,7 +518,7 @@ export class PlayerRuntime {
       };
       if (this.#idle.get(decision.printerId) !== decision.sentence) {
         this.#idle.set(decision.printerId, decision.sentence);
-        await this.#write(acted, input, at);
+        await this.#write(acted, input, at, schedulerId);
       }
       return acted;
     }
@@ -286,7 +545,7 @@ export class PlayerRuntime {
           confirmation: null,
           details: this.#waits.get(decision.printerId)?.details ?? null,
         };
-        if (!same) await this.#write(acted, input, at);
+        if (!same) await this.#write(acted, input, at, schedulerId);
         return acted;
       }
       confirmation = wait.confirmation;
@@ -300,7 +559,7 @@ export class PlayerRuntime {
         confirmation,
         details: null,
       };
-      await this.#write(acted, input, at);
+      await this.#write(acted, input, at, schedulerId);
       return acted;
     }
     try {
@@ -326,7 +585,7 @@ export class PlayerRuntime {
         confirmation,
         details: null,
       };
-      await this.#write(acted, input, at);
+      await this.#write(acted, input, at, schedulerId);
       return acted;
     }
     this.#waits.delete(decision.printerId);
@@ -337,11 +596,16 @@ export class PlayerRuntime {
       confirmation,
       details: null,
     };
-    await this.#write(acted, input, at);
+    await this.#write(acted, input, at, schedulerId);
     return acted;
   }
 
-  async #write(decision: ActedDecision, input: DecideInput, at: Date): Promise<void> {
+  async #write(
+    decision: ActedDecision,
+    input: DecideInput,
+    at: Date,
+    schedulerId: string,
+  ): Promise<void> {
     const printer = input.printers.find((one) => one.id === decision.printerId);
     const location = printer === undefined ? undefined : input.locations.get(printer.locationId);
     const { sentence, outcome, outcomeReason } = decision;
@@ -351,7 +615,7 @@ export class PlayerRuntime {
     try {
       await this.#deps.log.add({
         at,
-        scheduler: this.#deps.scheduler.id,
+        scheduler: schedulerId,
         acted: true,
         printerId: decision.printerId,
         printerName: printer?.name ?? decision.printerId,
@@ -421,4 +685,18 @@ export function followPlayerTriggers(
   deps.schedulerInputs.onChange(() => void runtime.run());
   deps.blocks.schedule.onChange(() => void runtime.run());
   deps.schedulerMode.onChange(() => void runtime.run());
+}
+
+/**
+ * What a request hands a scheduler, for keeping the open request while nothing it asks changed:
+ * the printers with their queues, and what those queues' rows still need.
+ */
+function requestKey(printers: AskedPrinter[], input: DecideInput): string {
+  const queueIds = [...new Set(printers.flatMap((printer) => printer.queueIds))];
+  return JSON.stringify([
+    printers,
+    queueIds.map((id) =>
+      (input.queues.get(id)?.rows ?? []).map((row) => [row.id, row.done, row.progress]),
+    ),
+  ]);
 }

@@ -1,34 +1,36 @@
 ---
 title: Let the farm start prints
-description: The scheduler switch, how the simple player picks a plate, what each printer takes next, the decision log and the time bars.
+description: The auto starts switch, how the simple player picks a plate, a queue's scheduler, what each printer takes next, the decision log and the time bars.
 ---
 
 # Let the farm start prints
 
-The scheduler starts prints by itself: when a printer in **Auto** is cleared, it takes a plate from the
-queues and starts it. At the end of this page you can switch it on, read why a printer took a plate, and
-see on the time bars what the farm will print over the next days. The queues themselves are on
+With auto starts on, the farm starts prints by itself: when a printer in **Auto** is cleared, the
+scheduler of its first open queue picks a plate and the farm starts it. At the end of this page you can
+switch it on, read why a printer took a plate, and see on the time bars what the farm will print over
+the next days. The queues themselves are on
 [Lay out the queues](queues.md).
 
 ## Switch it on
 
-The **Farm** page has the **Scheduler** switch at the top: **Off** and **Simple player**. Switching
-needs `scheduler.mode`; operators, dispatchers and admins have it.
+The **Farm** page has the **Auto starts** switch at the top: **Off** and **On**. Switching needs
+`scheduler.mode`; operators, dispatchers and admins have it.
 
-- **Off**: nothing starts by itself. People start every print, and the start window still suggests the
-  next row.
-- **Simple player**: printers in **Auto** take plates from their queues by themselves, as they are
-  cleared.
+- **Off**: nothing starts by itself, and nothing suggests. People start every print; the print dialog
+  shows the queues without a pick, the tiles show no **Next**, and the time bars hold no forecast.
+- **On**: printers in **Auto** take plates from their queues by themselves, as they are cleared. Each
+  queue's scheduler picks the plate; at first that is the simple player for every queue.
 
-Pressing **Simple player** asks first, and **Switch on** confirms it. **Switch on the simple player?** lists what starts at once, such
-as "Ginger: Wand handles x4 from Day", and the printers in **Manual** it leaves alone. **Off** takes
-effect at once. Under the switch is who switched it and when. The group chats hear about every switch.
+Pressing **On** asks first, and **Turn on** confirms it. **Turn auto starts on?** lists what starts at
+once, such as "Ginger: Wand handles x4 from Day", and the printers in **Manual**, where nothing starts by
+itself. **Off** takes effect at once. Under the switch is who switched it and when. The group chats hear
+about every switch.
 
-![Switch on the simple player? with These start right away: Ginger: Wand handles x4 from Day, and the Switch on button](../../screenshots/en/scheduler-switch.png)
+![Turn auto starts on? with These start right away: Ginger: Wand handles x4 from Day, and the Turn on button](../../screenshots/en/scheduler-switch.png)
 
-Someone who may not switch, and a kiosk, see a line **Scheduler: Simple player** while it runs.
+Someone who may not switch, and a kiosk, see a line **Auto starts: on** while they are on.
 
-The player never touches a printer in **Manual** or **Out of service**, and never starts a one-off file.
+No scheduler touches a printer in **Manual** or **Out of service**, or starts a one-off file.
 
 ## How the player picks a plate
 
@@ -66,11 +68,11 @@ and the **Farm** page lists it under **Confirm start**. See
 
 ## What a printer takes next
 
-While the player runs, the tile of a printer in **Auto** on the **Farm** page says what it takes next and
+While auto starts are on, the tile of a printer in **Auto** on the **Farm** page says what it takes next and
 from which queue, such as **Next: Feather clips · Day**. A printer that would start nothing says why in a
 few words, such as **Nothing for its white PLA**.
 
-![The Farm page with the Scheduler switch on Simple player, Ginger under Confirm start, and the tiles of Ginger, Luna and Tom saying Next: Wand handles x4 · Day](../../screenshots/en/farm-next.png)
+![The Farm page with Auto starts on, Ginger under Confirm start, and the tiles of Ginger, Luna and Tom saying Next: Wand handles x4 · Day](../../screenshots/en/farm-next.png)
 
 The printer's page shows the **Next print** panel on the **Overview** tab:
 
@@ -84,11 +86,28 @@ A free printer is decided as if it were ready now. A printer that prints, or wai
 only when a visit clears it. Its next plate is the first start the forecast plans for it after that
 visit, and the panel says when it prints and when the printer is cleared.
 
+## A queue's scheduler
+
+The simple player picks the plates of every queue until someone sets up a scheduler that runs outside
+the farm, a program a developer writes against the farm's API. Once one has registered, each queue on
+the **Queues** page says who picks its plates, such as **Picked by Simple player**, and its menu has
+**Scheduler**, Manual's too. Changing it needs `queues.manage`, or `prints.start` for a printer's own
+queues.
+
+The farm still walks a printer's queues in their order. The first queue with a plate the printer may
+start now goes to that queue's scheduler, which picks the row and the plate. An outside scheduler's
+picks pass the same checks as the player's, the queue's conditions included; a pick that fails is
+dropped and the decision log says why. When it picks nothing, the printer goes on to its next queue.
+
+A printer waits for its outside scheduler as long as it takes. When one does not answer, the **Farm**
+page says so above the tiles, such as "Longest plate first has not answered for Whiskers since 21:00".
+Give the queue back to the simple player under **Scheduler** if it does not come back.
+
 ## The decision log
 
-**Decision log** is under **Scheduler** in the menu. It lists every start of the player, the starts that
-wait for a person, the starts that were dropped, and the changes in why a printer stood idle, newest
-first, by day. It keeps 30 days. Filter by printer at the top. **Why** folds out the queues passed over
+**Decision log** is under **Scheduler** in the menu. It lists every start of the schedulers, the starts
+that wait for a person, the starts that were dropped, and the changes in why a printer stood idle, newest
+first, by day. An outside scheduler's entry carries its own sentence and its name. It keeps 30 days. Filter by printer at the top. **Why** folds out the queues passed over
 and the plates that lost, with the reason for each.
 
 ![The decision log on a phone: at 09:30 Ginger took Wand handles x4 from Day and waits for a person, with Why folded](../../screenshots/en/decision-log.png)
@@ -108,6 +127,11 @@ stand on it, from today 00:00 to the end of the forecast.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
   is at the farm.
 - A printer in **Manual** keeps its band, marked **by hand**. A print block is hatched.
+- A plate with a dotted edge is in list order: its queue's outside scheduler gave no forecast for that
+  moment, so the bars show the first fitting plate of the queue. An outside scheduler is asked about the
+  first two days ahead; after that its queues are always in list order.
+
+While auto starts are off the bars show the prints of today and no forecast.
 
 **←**, **Today** and **→** move along the strip; **Today** puts now a quarter of the way across. Zoom
 with the buttons under the bars, with Ctrl and the mouse wheel on a computer, or with a pinch on a phone.

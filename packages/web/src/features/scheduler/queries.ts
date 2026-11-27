@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
@@ -149,7 +150,7 @@ export function useSchedulerNext() {
       if (data === undefined) throw new ApiError('GET /api/scheduler/next', response.status);
       return data.decisions;
     },
-    enabled: canView && mode === 'player',
+    enabled: canView && mode === 'on',
     refetchInterval: NEXT_REFRESH_MS,
   });
 }
@@ -171,5 +172,61 @@ export function usePrinterDecisionLog(printerId: string, enabled: boolean) {
       return data.entries;
     },
     enabled,
+  });
+}
+
+type SchedulersAnswer =
+  paths['/api/schedulers']['get']['responses'][200]['content']['application/json'];
+/** A scheduler a queue can name: the simple player or an outside one (rethink spec 11.6b). */
+export type SchedulerEntry = SchedulersAnswer['schedulers'][number];
+
+export const SCHEDULERS_KEY = ['scheduler', 'schedulers'] as const;
+
+export function schedulersQuery(api: Api) {
+  return queryOptions({
+    queryKey: SCHEDULERS_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/schedulers');
+      if (data === undefined) throw new ApiError('GET /api/schedulers', response.status);
+      return data.schedulers;
+    },
+    // Whether an outside scheduler keeps printers waiting changes without a stream message.
+    refetchInterval: 30_000,
+  });
+}
+
+/** The schedulers, read by a person who may see the queues. */
+export function useSchedulers() {
+  const api = useApi();
+  const me = useMe().data;
+  const canView = me != null && can(me, 'queues.view');
+  return useQuery({ ...schedulersQuery(api), enabled: canView });
+}
+
+/** A scheduler's name by its id: the player's in the reader's language, an outside one's as it registered. */
+export function useSchedulerName(): (schedulerId: string) => string {
+  const { t } = useLingui();
+  const schedulers = useSchedulers().data ?? [];
+  return (schedulerId) =>
+    schedulerId === 'player'
+      ? t`Simple player`
+      : (schedulers.find((one) => one.id === schedulerId)?.name ?? schedulerId);
+}
+
+/** Names the scheduler that picks a queue's plates; resolves to a message when refused. */
+export function useSetQueueScheduler() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const { t } = useLingui();
+  return useMutation({
+    mutationFn: async ({ queueId, schedulerId }: { queueId: string; schedulerId: string }) => {
+      const { error } = await api.PUT('/api/queues/{id}/scheduler', {
+        params: { path: { id: queueId } },
+        body: { schedulerId },
+      });
+      if (error !== undefined)
+        throw new Error(errorMessage(error) ?? t`The scheduler was not changed.`);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['queues'] }),
   });
 }

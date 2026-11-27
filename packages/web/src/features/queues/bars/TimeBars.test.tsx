@@ -38,6 +38,7 @@ function queue(id: string, preset: Queue['preset'], position: number, rows: Queu
     ends: preset === 'night' ? 'away' : 'here',
     spoolLasts: false,
     colour: 'series-2',
+    schedulerId: 'player',
     rows,
   };
 }

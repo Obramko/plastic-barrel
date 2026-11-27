@@ -115,7 +115,7 @@ await call('PUT', `/api/locations/${locationId}/hours`, {
 // Start at 07:00 on Monday 26 October 2026, an hour before people come.
 await t.lightSchedule.advance(4 * 3_600_000);
 const startedAt = t.clock.now();
-await call('PUT', '/api/scheduler/mode', { mode: 'player' });
+await call('PUT', '/api/scheduler/mode', { mode: 'on' });
 
 const idleMs = new Map<string, number>(printers.map((printer) => [printer.id, 0]));
 const waitMs = new Map<string, number>(printers.map((printer) => [printer.id, 0]));

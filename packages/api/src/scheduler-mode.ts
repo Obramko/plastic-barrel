@@ -37,9 +37,9 @@ export interface SchedulerModeDeps {
 }
 
 /**
- * The scheduler switch (scheduler switch spec, rethink spec 11.4): sets the farm setting
- * `schedulerMode`, which holds `off` alone until a scheduler returns, and records and announces every
- * change of it, from the switch or the settings.
+ * The auto starts switch (scheduler switch spec, rethink spec 11.6c): sets the farm setting
+ * `schedulerMode`, `on` or `off`, and records and announces every change of it, from the switch or
+ * the settings.
  */
 export class SchedulerModeSwitch {
   readonly #deps: SchedulerModeDeps;

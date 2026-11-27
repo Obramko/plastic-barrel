@@ -436,15 +436,19 @@ describe('notifications', () => {
       'shadow',
       'tiger switched the scheduler to Shadow: the farm suggests plates and starts none.',
     ],
-    ['en', 'on', 'tiger switched the scheduler to Auto: the farm starts prints by itself.'],
-    ['en', 'off', 'tiger switched the scheduler off.'],
+    [
+      'en',
+      'on',
+      'tiger turned auto starts on: printers in auto take plates from their queues by themselves.',
+    ],
+    ['en', 'off', 'tiger turned auto starts off.'],
     [
       'uk',
       'shadow',
       'Планувальник перемкнуто в «Тіньовий» (tiger): ферма підказує плити, але сама не стартує.',
     ],
-    ['uk', 'on', 'Планувальник перемкнуто в «Авто» (tiger): ферма сама стартує друк.'],
-    ['uk', 'off', 'Планувальник вимкнено (tiger).'],
+    ['uk', 'on', 'Автозапуск увімкнено (tiger): принтери в авто самі беруть плити зі своїх черг.'],
+    ['uk', 'off', 'Автозапуск вимкнено (tiger).'],
   ] as const)(
     'says who switched the scheduler and to what, in %s (%s; scheduler switch spec 7.3)',
     async (language, mode, expected) => {

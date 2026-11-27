@@ -7,7 +7,9 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { useSchedulerName, useSchedulers } from '../scheduler/queries.ts';
 import type { QueueCatalog } from './catalog.ts';
+import { QueueSchedulerDialog } from './QueueSchedulerDialog.tsx';
 import { type GroupChoice, groupsOf, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
 import { useConditionsLine, useEndLine, useQueueName } from './queueText.ts';
 import { type RowAction, RowLine, rowTitle } from './RowLine.tsx';
@@ -91,6 +93,11 @@ export function QueueSection({
   const endLine = useEndLine(now);
   const [removing, setRemoving] = useState<QueueRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const schedulers = useSchedulers().data ?? [];
+  const schedulerName = useSchedulerName();
+  // A queue names its scheduler once an outside scheduler has registered (rethink spec 11.6b).
+  const choice = schedulers.length > 1;
   const [showDone, setShowDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const manual = queue.preset === 'manual';
@@ -138,6 +145,9 @@ export function QueueSection({
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="m-0 font-semibold text-heading">{name(queue)}</h2>
           <span className="text-muted">{condition}</span>
+          {choice && (
+            <span className="text-muted">{t`Picked by ${schedulerName(queue.schedulerId)}`}</span>
+          )}
           {end !== null && (
             <span className="flex items-center gap-1.5 text-muted">
               <Time size={16} aria-hidden="true" className="shrink-0" />
@@ -152,7 +162,7 @@ export function QueueSection({
               <Trans>Add print</Trans>
             </Button>
           )}
-          {canStructure && !manual && (
+          {canStructure && (!manual || choice) && (
             <MenuTrigger>
               <Button variant="quiet" size="icon" aria-label={t`Queue actions`}>
                 <OverflowMenuVertical size={16} aria-hidden="true" />
@@ -163,22 +173,36 @@ export function QueueSection({
                   disabledKeys={[...(first ? ['up'] : []), ...(last ? ['down'] : [])]}
                   onAction={(key) => {
                     if (key === 'change') onChangeQueue();
+                    else if (key === 'scheduler') setChoosing(true);
                     else if (key === 'delete') setDeleting(true);
                     else onMoveQueue(key === 'up' ? 'up' : 'down');
                   }}
                 >
-                  <MenuItem id="change" className={MENU_ITEM}>
-                    <Trans>Name, colour and conditions</Trans>
-                  </MenuItem>
-                  <MenuItem id="up" className={MENU_ITEM}>
-                    <Trans>Move up</Trans>
-                  </MenuItem>
-                  <MenuItem id="down" className={MENU_ITEM}>
-                    <Trans>Move down</Trans>
-                  </MenuItem>
-                  <MenuItem id="delete" className={`${MENU_ITEM} text-err`}>
-                    <Trans>Delete the queue</Trans>
-                  </MenuItem>
+                  {!manual && (
+                    <MenuItem id="change" className={MENU_ITEM}>
+                      <Trans>Name, colour and conditions</Trans>
+                    </MenuItem>
+                  )}
+                  {choice && (
+                    <MenuItem id="scheduler" className={MENU_ITEM}>
+                      <Trans>Scheduler</Trans>
+                    </MenuItem>
+                  )}
+                  {!manual && (
+                    <MenuItem id="up" className={MENU_ITEM}>
+                      <Trans>Move up</Trans>
+                    </MenuItem>
+                  )}
+                  {!manual && (
+                    <MenuItem id="down" className={MENU_ITEM}>
+                      <Trans>Move down</Trans>
+                    </MenuItem>
+                  )}
+                  {!manual && (
+                    <MenuItem id="delete" className={`${MENU_ITEM} text-err`}>
+                      <Trans>Delete the queue</Trans>
+                    </MenuItem>
+                  )}
                 </Menu>
               </Popover>
             </MenuTrigger>
@@ -186,6 +210,7 @@ export function QueueSection({
         </div>
       </div>
       {error !== null && <Alert tone="error">{error}</Alert>}
+      {choosing && <QueueSchedulerDialog queue={queue} onClose={() => setChoosing(false)} />}
       {groups.length === 0 ? (
         <p className="m-0 py-2 text-muted">
           {manual

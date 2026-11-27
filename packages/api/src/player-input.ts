@@ -50,6 +50,27 @@ export interface PlayerInputsDeps {
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
 }
 
+/** What a printer's functions read, as data, for a scheduler outside the server (spec 11.6e). */
+export interface PrinterFacts {
+  placeId: string | null;
+  /** Its print block stretches for the next eight days; `to` null for one a person lifts. */
+  blocks: Array<{ from: Date; to: Date | null }>;
+  spool: {
+    spoolId: string | null;
+    filamentId: string | null;
+    material: string;
+    colour: string | null;
+    remainingG: number | null;
+  } | null;
+}
+
+/** The facts behind a snapshot's functions (spec 11.6e). */
+export interface SnapshotFacts {
+  printers: Map<string, PrinterFacts>;
+  /** The filament each plate takes, in grams, by plate id. */
+  plateGrams: Map<string, number>;
+}
+
 /** The snapshot a scheduler decides on, with what the server needs around it. */
 export interface PlayerSnapshot {
   input: DecideInput;
@@ -61,6 +82,8 @@ export interface PlayerSnapshot {
   waiting: Map<string, Date>;
   /** What the farm plans its visits with (scheduler spec 4.6), for the forecast's own visits. */
   visitValues: Pick<SchedulerInput, 'farmValues' | 'people' | 'lastVisitAt'>;
+  /** The facts behind the printers' functions; left out by snapshots built for tests. */
+  facts?: SnapshotFacts;
 }
 
 /** What `snapshot` decides for. */
@@ -149,12 +172,13 @@ export class PlayerInputs {
     const world = (orderId: string | null) => ({ ...shelf.world(orderId ?? ''), filaments });
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
+    const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
     const auto = await Promise.all(
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
         const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
         for (const queue of ordered) queues.set(queue.id, queue);
-        return this.#printer(printer, ordered, now, { world, shelf, grams, colourNames });
+        return this.#printer(printer, ordered, now, { world, shelf, grams, colourNames, facts });
       }),
     );
     const decided = auto.filter((printer) => chosen.some((one) => one.id === printer.id));
@@ -181,6 +205,7 @@ export class PlayerInputs {
         people: whole.people,
         lastVisitAt: whole.lastVisitAt,
       },
+      facts,
     };
   }
 
@@ -229,6 +254,7 @@ export class PlayerInputs {
       shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
       grams: Map<string, number>;
       colourNames: ReadonlyMap<string, string>;
+      facts: SnapshotFacts;
     },
   ): DecidePrinter {
     const { blocks } = this.#deps;
@@ -264,6 +290,20 @@ export class PlayerInputs {
           };
     const queueIds = ordered.map((queue) => queue.id);
     const startS = printer.preheatS + printer.startMeshS;
+    context.facts.printers.set(printer.id, {
+      placeId: printer.placeId,
+      blocks: stretches.map((one) => ({ from: one.from, to: one.to })),
+      spool:
+        printer.spool === null
+          ? null
+          : {
+              spoolId: printer.spool.id ?? null,
+              filamentId,
+              material: printer.spool.material,
+              colour: printer.spool.colour ?? null,
+              remainingG,
+            },
+    });
     return {
       id: printer.id,
       name: printer.name,

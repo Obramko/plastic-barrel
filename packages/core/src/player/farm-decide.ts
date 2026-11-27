@@ -1,0 +1,217 @@
+import type { Queue, QueueRow } from '../queues.ts';
+import { leftOf, type RowLeft } from './candidates.ts';
+import { nothingSentence } from './explain.ts';
+import type {
+  DecideInput,
+  DecidePrinter,
+  Decision,
+  NothingDecision,
+  PassedQueue,
+  StartDecision,
+} from './model.ts';
+import { eligible, nothingWhy, walkFrom } from './walk.ts';
+
+/** What a scheduler says for the printers handed to it: decisions now, or later (an outside one). */
+export type PickAnswer = { kind: 'now'; decisions: Decision[] } | { kind: 'later' };
+
+/**
+ * Asks the scheduler `schedulerId` about the printers of `input`. Each printer's `queueIds` are the
+ * queue it reached and the queues right after it on the same scheduler; `walked` says what the
+ * farm passed before them.
+ */
+export type Pick = (schedulerId: string, input: DecideInput) => PickAnswer;
+
+/** A printer handed to a scheduler that answers later, with the queues it was handed. */
+export interface PendingPrinter {
+  printerId: string;
+  schedulerId: string;
+  queueIds: string[];
+  passedOver: PassedQueue[];
+}
+
+export interface FarmDecision {
+  decisions: Decision[];
+  pending: PendingPrinter[];
+}
+
+/** The queue with what its rows still need after the starts of this run (spec 7.4). */
+function withLeft(queue: Queue, left: RowLeft): Queue {
+  if (!queue.rows.some((row) => left.has(row.id))) return queue;
+  return {
+    ...queue,
+    rows: queue.rows.map((row): QueueRow => {
+      if (!left.has(row.id)) return row;
+      const now = leftOf(row, left);
+      const progress = Object.fromEntries(
+        Object.entries(row.progress).map(([partId, part]) => {
+          const remaining = now[partId] ?? part.left;
+          return [
+            partId,
+            { ...part, printing: part.printing + (part.left - remaining), left: remaining },
+          ];
+        }),
+      );
+      return { ...row, progress };
+    }),
+  };
+}
+
+/** Counts a start's plate as printing in its row (spec 7.4). */
+export function take(left: RowLeft, decision: StartDecision, input: DecideInput): void {
+  const row = input.queues.get(decision.queueId)?.rows.find((one) => one.id === decision.rowId);
+  if (row === undefined) return;
+  const plate = input.plates.get(decision.plateId);
+  const now = { ...leftOf(row, left) };
+  for (const [partId, count] of Object.entries(plate?.yields ?? {})) {
+    if (partId in now) now[partId] = Math.max(0, (now[partId] ?? 0) - count);
+  }
+  left.set(row.id, now);
+}
+
+/** Where a printer stands in its walk during a run. */
+interface Place {
+  /** The queues left to walk. */
+  queueIds: string[];
+  /** What was passed before them, the schedulers' own reasons included. */
+  passedOver: PassedQueue[];
+}
+
+/**
+ * The farm's decision run (rethink spec 11.6b): every printer a scheduler decides for walks its
+ * queues, and the scheduler of the first open queue picks the plate. The printer is handed that
+ * queue and the queues right after it on the same scheduler, so with every queue on one scheduler
+ * that scheduler walks them all itself. Printers that reach queues of the same scheduler in the
+ * first round are asked together, so the scheduler shares the rows between them (7.3a). A start
+ * counts against its row before the next printer walks (7.4). A printer its scheduler gave nothing
+ * walks on past the queues it was handed, alone, by name. A scheduler that answers later leaves its
+ * printers pending. `declined` names, per printer, the queues an outside scheduler already gave it
+ * nothing for in an earlier run.
+ */
+export function farmDecide(
+  input: DecideInput,
+  pick: Pick,
+  declined: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+): FarmDecision {
+  const left: RowLeft = new Map();
+  const decisions = new Map<string, Decision>();
+  const pending: PendingPrinter[] = [];
+  const places = new Map<string, Place>();
+  const printers = eligible(input);
+  for (const printer of printers) {
+    places.set(printer.id, { queueIds: printer.queueIds, passedOver: [] });
+  }
+  const schedulerOf = (queueId: string) => input.queues.get(queueId)?.schedulerId ?? 'player';
+
+  const finish = (
+    printer: DecidePrinter,
+    passedOver: PassedQueue[],
+    why = nothingWhy(passedOver),
+  ) => {
+    const nothing: NothingDecision = {
+      kind: 'nothing',
+      printerId: printer.id,
+      why,
+      passedOver,
+      sentence: '',
+    };
+    decisions.set(printer.id, { ...nothing, sentence: nothingSentence(nothing, printer) });
+  };
+
+  /** One round for `group`: returns the printers that walk on. */
+  const round = (group: DecidePrinter[]): DecidePrinter[] => {
+    const queues = new Map([...input.queues].map(([id, queue]) => [id, withLeft(queue, left)]));
+    const now: DecideInput = { ...input, queues };
+    const bySchedulers = new Map<string, DecidePrinter[]>();
+    for (const printer of group) {
+      const place = places.get(printer.id) as Place;
+      // The walk reads the stored rows and what this run took, so a row it ran out of reads as taken.
+      const walk = walkFrom(
+        { ...printer, queueIds: place.queueIds },
+        input,
+        left,
+        declined.get(printer.id),
+      );
+      const walked = [...place.passedOver, ...walk.passedOver];
+      if (walk.queueId === null) {
+        finish(printer, walked);
+        continue;
+      }
+      const from = place.queueIds.indexOf(walk.queueId);
+      const schedulerId = schedulerOf(walk.queueId);
+      let to = from + 1;
+      while (to < place.queueIds.length && schedulerOf(place.queueIds[to] ?? '') === schedulerId) {
+        to += 1;
+      }
+      const handed = place.queueIds.slice(from, to);
+      places.set(printer.id, { queueIds: place.queueIds.slice(to), passedOver: walked });
+      bySchedulers.set(schedulerId, [
+        ...(bySchedulers.get(schedulerId) ?? []),
+        {
+          ...printer,
+          queueIds: handed,
+          walked,
+          // Alike printers share candidates (7.6a) only when the farm walked them alike too.
+          kind: JSON.stringify([printer.kind, walked, handed]),
+        },
+      ]);
+    }
+    const again: DecidePrinter[] = [];
+    for (const [schedulerId, handed] of bySchedulers) {
+      const answer = pick(schedulerId, { ...now, printers: handed });
+      if (answer.kind === 'later') {
+        for (const printer of handed) {
+          pending.push({
+            printerId: printer.id,
+            schedulerId,
+            queueIds: printer.queueIds,
+            passedOver: printer.walked ?? [],
+          });
+        }
+        continue;
+      }
+      for (const printer of handed) {
+        const decision = answer.decisions.find((one) => one.printerId === printer.id);
+        const original = printers.find((one) => one.id === printer.id) ?? printer;
+        if (decision?.kind === 'start') {
+          take(left, decision, now);
+          decisions.set(printer.id, decision);
+          continue;
+        }
+        const place = places.get(printer.id) as Place;
+        // The scheduler's own reasons for the queues it was handed; an outside one may give none.
+        const own =
+          decision !== undefined && decision.passedOver.length > (printer.walked?.length ?? 0)
+            ? decision.passedOver
+            : [
+                ...(printer.walked ?? []),
+                ...printer.queueIds.map((queueId) => ({ queueId, why: 'declined' as const })),
+              ];
+        if (place.queueIds.length === 0) {
+          if (decision !== undefined && schedulerId === 'player')
+            decisions.set(printer.id, decision);
+          else finish(original, own);
+          continue;
+        }
+        places.set(printer.id, { queueIds: place.queueIds, passedOver: own });
+        again.push(original);
+      }
+    }
+    return again;
+  };
+
+  // Printers ready together decide together once; a printer that walks on after that decides
+  // alone, one after another by name, each with what the others took (7.3a, 7.4).
+  let again = round(printers);
+  while (again.length > 0) {
+    const [first, ...rest] = again;
+    if (first === undefined) break;
+    again = [...round([first]), ...rest];
+  }
+  return {
+    decisions: printers.flatMap((printer) => {
+      const decision = decisions.get(printer.id);
+      return decision === undefined ? [] : [decision];
+    }),
+    pending,
+  };
+}

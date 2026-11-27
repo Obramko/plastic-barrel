@@ -67,16 +67,16 @@ describe('PlayerDecisionRepository (rethink spec 12.2)', () => {
     expect((await log.list({ limit: 100 })).some((row) => row.at < at(2, '00:00'))).toBe(false);
   });
 
-  it('the history of switches takes the simple player', async () => {
+  it('the history of switches takes automatic starts on', async () => {
     const changes = new SchedulerModeChangeRepository(test.db);
     await changes.record({
       from: 'off',
-      to: 'player',
+      to: 'on',
       byId: null,
       by: 'whiskers',
       at: at(24, '09:40'),
     });
-    expect((await changes.latest())?.to).toBe('player');
+    expect((await changes.latest())?.to).toBe('on');
     const described = await sql<{ text: string | null }>`
       select obj_description('player_decisions'::regclass) as text`.execute(test.db);
     expect(described.rows[0]?.text).toContain('30 days');
