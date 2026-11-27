@@ -4,6 +4,7 @@ import {
   closedSuffix,
   connectText,
   doneNote,
+  nextVisitsText,
   notificationLine,
   notificationLink,
   statusText,
@@ -313,6 +314,49 @@ describe('on-my-way texts', () => {
     expect(text('en').cannotOperate).toBe('Your account cannot clear plates or confirm checks.');
     expect(text('uk').cannotOperate).toBe(
       'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
+    );
+  });
+});
+
+describe('nextVisitsText', () => {
+  const now = '2026-10-27T21:30:00.000Z';
+  const visit = (at: string, people: string[], printers: string[]) => ({ at, people, printers });
+
+  it('lists the next three visits of today and tomorrow, with who is expected and what they clear', () => {
+    const visits = [
+      visit('2026-10-28T09:00:00.000Z', [], ['Oscar']),
+      visit('2026-10-27T23:10:00.000Z', ['Whiskers', 'Socks'], ['Tiger']),
+      visit('2026-10-27T21:20:00.000Z', ['Whiskers'], ['Luna', 'Mittens']),
+      visit('2026-10-28T15:00:00.000Z', ['Socks'], ['Nala']),
+    ];
+    expect(nextVisitsText('en', 'UTC', visits, now)).toBe(
+      'Next visits:\nnow (Whiskers): Luna and Mittens\n23:10 (Whiskers and Socks): Tiger\ntomorrow 09:00: Oscar',
+    );
+    expect(nextVisitsText('uk', 'UTC', visits, now)).toBe(
+      'Наступні обходи:\nзараз (Whiskers): Luna і Mittens\n23:10 (Whiskers і Socks): Tiger\nзавтра 09:00: Oscar',
+    );
+  });
+
+  it('tells today from tomorrow in the chat’s time zone and leaves out later days', () => {
+    const visits = [
+      visit('2026-10-27T22:30:00.000Z', [], ['Luna']),
+      visit('2026-10-28T22:30:00.000Z', [], ['Tiger']),
+    ];
+    expect(nextVisitsText('en', 'Etc/GMT-2', visits, now)).toBe(
+      'Next visits:\ntomorrow 00:30: Luna',
+    );
+  });
+
+  it('says in one line that there are none, or that a clearing hold calls them off', () => {
+    const later = [visit('2026-10-30T09:00:00.000Z', [], ['Luna'])];
+    expect(nextVisitsText('en', 'UTC', later, now)).toBe('Next visits: none today or tomorrow');
+    expect(nextVisitsText('uk', 'UTC', [], now)).toBe('Наступні обходи: сьогодні й завтра немає');
+    const soon = [visit('2026-10-27T23:00:00.000Z', [], ['Luna'])];
+    expect(nextVisitsText('en', 'UTC', soon, now, true)).toBe(
+      'Next visits: none while clearing is on hold',
+    );
+    expect(nextVisitsText('uk', 'UTC', soon, now, true)).toBe(
+      'Наступні обходи: немає, поки діє заборона зняття',
     );
   });
 });

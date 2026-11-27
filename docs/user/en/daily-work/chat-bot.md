@@ -28,7 +28,7 @@ the same as those commands.
 
 | Command | What it does |
 |---|---|
-| `/status` | how many printers print, wait to start, wait and need a check |
+| `/status` | how many printers print, wait to start, wait and need a check, and the next visits |
 | `/leaving` or `/leaving 18:00` | you leave now, or at that time |
 | `/break 14:00` | you take a break until that time |
 | `/staying 23:00` | you stay until that time |
@@ -49,6 +49,21 @@ time…**. A time can be typed the way a phone keyboard allows: `18`, `18:30`, `
 as the last word.
 
 The bot answers each change with **Noted:** and what it understood.
+
+`/status` ends with up to three visits of today and tomorrow: when, who is expected and which printers
+they clear. A visit in the staffed hours names nobody. In a group chat that follows one location, the
+visits are that location's.
+
+```text
+Printers: printing 3, waiting to be cleared 1
+Next visits:
+now (Whiskers): Luna
+23:10 (Whiskers and Socks): Tiger and Mittens
+tomorrow 09:00: Oscar
+```
+
+With none planned the last line reads "Next visits: none today or tomorrow", and during a clearing hold
+"Next visits: none while clearing is on hold".
 
 ## Who gets which message, and when
 

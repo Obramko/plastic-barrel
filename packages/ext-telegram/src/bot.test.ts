@@ -137,8 +137,10 @@ describe('bot commands', () => {
     expect(await reply(503, '/link AAAAAAAA')).toMatch(/unknown|expired/i);
   });
 
-  it('answers status for a linked chat', async () => {
-    expect(await reply(502, '/status')).toMatch(/^Printers: /);
+  it('answers status for a linked chat, the next visits included', async () => {
+    const answer = await reply(502, '/status');
+    expect(answer).toMatch(/^Printers: /);
+    expect(answer).toMatch(/\nNext visits: none today or tomorrow$/);
   });
 
   it('speaks Ukrainian to Ukrainian clients', async () => {

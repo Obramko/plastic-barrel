@@ -771,6 +771,72 @@ export function statusText(
   return mode === undefined ? status : `${mode}\n${status}`;
 }
 
+/** A planned visit as /status lists it: when, who is expected and the printers it clears. */
+export interface NextVisit {
+  /** When a person is called, an ISO time; a time that has passed reads as now. */
+  at: string;
+  /** The people expected; none for a visit of the staffed hours. */
+  people: string[];
+  printers: string[];
+}
+
+/** /status lists at most this many visits. */
+const MAX_NEXT_VISITS = 3;
+
+const NEXT_VISITS = {
+  en: {
+    head: 'Next visits:',
+    none: 'Next visits: none today or tomorrow',
+    onHold: 'Next visits: none while clearing is on hold',
+    now: 'now',
+    tomorrow: (time: string) => `tomorrow ${time}`,
+  },
+  uk: {
+    head: 'Наступні обходи:',
+    none: 'Наступні обходи: сьогодні й завтра немає',
+    onHold: 'Наступні обходи: немає, поки діє заборона зняття',
+    now: 'зараз',
+    tomorrow: (time: string) => `завтра ${time}`,
+  },
+} as const;
+
+/**
+ * The visits part of /status: the next few visits of today and tomorrow in `timeZone`, soonest
+ * first, each as "23:10 (Whiskers): Luna and Tiger"; or one line saying there are none, or that a
+ * clearing hold calls them off. `now` is an ISO time.
+ */
+export function nextVisitsText(
+  language: Language,
+  timeZone: string,
+  visits: readonly NextVisit[],
+  now: string,
+  onHold = false,
+): string {
+  const texts = NEXT_VISITS[language];
+  if (onHold) return texts.onHold;
+  const day = (ms: number) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(ms);
+  const nowMs = Date.parse(now);
+  const today = day(nowMs);
+  // Noon a day on stays tomorrow across a change of clocks.
+  const tomorrow = day(Date.parse(`${today}T12:00:00Z`) + 86_400_000);
+  const shown = visits
+    .map((visit) => ({ ...visit, ms: Math.max(Date.parse(visit.at), nowMs) }))
+    .filter((visit) => visit.printers.length > 0 && [today, tomorrow].includes(day(visit.ms)))
+    .sort((a, b) => a.ms - b.ms)
+    .slice(0, MAX_NEXT_VISITS);
+  if (shown.length === 0) return texts.none;
+  const lines = shown.map((visit) => {
+    const at = new Date(visit.ms).toISOString();
+    const time = endTime(language, timeZone, at, at);
+    const when =
+      visit.ms === nowMs ? texts.now : day(visit.ms) === today ? time : texts.tomorrow(time);
+    const people = visit.people.length === 0 ? '' : ` (${listOf(language, visit.people)})`;
+    return `${when}${people}: ${namedPrinters(language, visit.printers)}`;
+  });
+  return [texts.head, ...lines].join('\n');
+}
+
 /** The first line of /status: the scheduler's mode, none while it is off (scheduler switch spec 8.1). */
 const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
   en: { player: 'Scheduler: Simple player' },
