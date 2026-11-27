@@ -114,11 +114,12 @@ and the plates that lost, with the reason for each.
 
 ## The time bars
 
-The **Queues** page shows the forecast as time bars: **List**, **Day**, **Week** and **Month** at the
-top. The choice is kept on the device. Each printer has a band, and the plates the player would start
+The **Print schedule** page shows the forecast as time bars. It sits under **Calendar** in the menu,
+and under **More** on a phone. **Day**, **Week** and **Month** at the top set the scale, and the device
+keeps the choice. Each printer has a band, and the plates the player would start
 stand on it, from today 00:00 to the end of the forecast.
 
-![The time bars for a day: the legend, Today, the visit tolerance, and a band for each of Ginger, Luna, Smudge and Tom with wand handles and feather clips from Day and laser mice from Night](../../screenshots/en/queues-time-bars.png)
+![The time bars for a day: the legend, Today, the visit tolerance, and a band for each of Ginger, Luna, Smudge and Tom with wand handles and feather clips from Day and laser mice from Night](../../screenshots/en/print-schedule.png)
 
 - A plate of the forecast has a dashed edge. A plate that prints now fills with colour as it goes. A
   plate printed earlier is grey.

@@ -13,9 +13,11 @@ import { LiveContext, useEvents } from './events.ts';
 import { HoldBanner } from './HoldBanner.tsx';
 import {
   type AlsoOn,
+  flatItems,
   hasProduction,
   type NavFold,
   type NavItem,
+  onPhoneBar,
   useNavItems,
 } from './navItems.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
@@ -37,7 +39,7 @@ function useIsInFold(fold: NavFold): boolean {
 function SideLink({ item }: { item: NavItem }) {
   const alsoCurrent = useIsAlsoCurrent(item);
   const Icon = item.icon;
-  return (
+  const link = (
     <Link
       to={item.to}
       activeOptions={{ exact: item.to === '/' }}
@@ -48,6 +50,23 @@ function SideLink({ item }: { item: NavItem }) {
       <span className="grow">{item.label}</span>
       {item.badge?.('side')}
     </Link>
+  );
+  if (item.sub === undefined) return link;
+  // The pages under it stay in sight under a rule, as an open fold's do.
+  return (
+    <div className="flex flex-col gap-0.5">
+      {link}
+      <ul
+        aria-label={item.label}
+        className="m-0 ml-4 flex list-none flex-col gap-0.5 border-rule border-l p-0 pl-2"
+      >
+        {item.sub.map((sub) => (
+          <li key={sub.to} className="flex flex-col">
+            <SideLink item={sub} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -117,9 +136,9 @@ export function Shell({ me }: { me: Me }) {
   useEffectiveLanguage();
   // On a phone production and setup share one entry, which opens the same tree as a list.
   const bottom: NavItem[] = [
-    // The phone's bar keeps the farm and notifications; printer condition and the calendar wait
+    // The phone's bar keeps the farm and notifications; the calendar and the pages under it wait
     // under More.
-    ...main.filter((item) => item.to !== '/condition' && item.to !== '/calendar'),
+    ...main.filter(onPhoneBar),
     {
       to: '/more',
       label: t`More`,
@@ -129,16 +148,12 @@ export function Shell({ me }: { me: Me }) {
         ? { badge: (placement: 'side' | 'corner') => <NeedsDetailsBadge placement={placement} /> }
         : {}),
       alsoOn: [
-        ...production.items.map((item) => item.to as AlsoOn),
-        ...production.catalog.items.map((item) => item.to as AlsoOn),
-        ...production.scheduler.items.map((item) => item.to as AlsoOn),
-        '/farm/edit',
-        '/condition',
-        '/calendar',
-        '/printer-models',
-        '/access',
-        '/settings',
-      ],
+        ...flatItems(main.filter((item) => !onPhoneBar(item))),
+        ...production.items,
+        ...production.catalog.items,
+        ...production.scheduler.items,
+        ...flatItems(setup),
+      ].map((item) => item.to as AlsoOn),
     },
     account,
   ];

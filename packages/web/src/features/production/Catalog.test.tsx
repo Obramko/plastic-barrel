@@ -332,9 +332,9 @@ describe('catalog screens', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([
-      // Printer condition and the calendar wait here on a phone, outside the bottom bar.
-      '/condition',
+      // The calendar and the print schedule wait here on a phone, outside the bottom bar.
       '/calendar',
+      '/print-schedule',
       '/orders',
       '/queues',
       '/needs-details',
@@ -344,6 +344,8 @@ describe('catalog screens', () => {
       '/filaments',
       '/print-blocks',
       '/decision-log',
+      // Printer condition sits under Printers and places, which this person may not open.
+      '/condition',
       '/settings',
     ]);
     const bottom = screen.getAllByRole('navigation', { name: 'Sections' }).at(-1) as HTMLElement;

@@ -142,7 +142,13 @@ describe('settings', () => {
       within(setup)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Printers and places', 'Printer models', 'Access', 'Farm settings']);
+    ).toEqual([
+      'Printers and places',
+      'Printer condition',
+      'Printer models',
+      'Access',
+      'Farm settings',
+    ]);
     expect(within(setup).getByRole('link', { name: 'Printers and places' })).toHaveAttribute(
       'href',
       '/farm/edit',
@@ -181,7 +187,13 @@ describe('settings', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save farm settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Farm settings' })).toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Setup' })).toBeNull();
+    // Of setup, a viewer has only printer condition.
+    const setup = screen.getAllByRole('navigation', { name: 'Setup' })[0] as HTMLElement;
+    expect(
+      within(setup)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Printer condition']);
   });
 
   // Typing into the time zone list is slow in jsdom when every worker is busy.
@@ -858,7 +870,7 @@ describe('settings', () => {
       within(setup)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/farm/edit', '/printer-models', '/access', '/settings']);
+    ).toEqual(['/farm/edit', '/condition', '/printer-models', '/access', '/settings']);
     const sections = screen.getAllByRole('navigation', { name: 'Sections' });
     const bottom = sections.at(-1) as HTMLElement;
     expect(within(bottom).getByRole('link', { name: 'More' })).toHaveAttribute(

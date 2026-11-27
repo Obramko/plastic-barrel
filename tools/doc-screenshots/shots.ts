@@ -873,8 +873,8 @@ export const shots: readonly Shot[] = [
     setUp: (farm) => catQueues(farm, { player: true }),
   },
   {
-    name: 'queues-time-bars',
-    route: '/queues',
+    name: 'print-schedule',
+    route: '/print-schedule',
     viewport: 'desktop',
     setUp: (farm) => catQueues(farm, { player: true }),
     prepare: async (_farm, page) => {

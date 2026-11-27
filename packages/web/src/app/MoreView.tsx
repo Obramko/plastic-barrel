@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Me } from './api.ts';
-import { hasProduction, type NavFold, type NavItem, useNavItems } from './navItems.tsx';
+import { hasProduction, type NavFold, type NavItem, onPhoneBar, useNavItems } from './navItems.tsx';
 import { PageHeader } from './PageHeader.tsx';
 import { useMe } from './session.ts';
 
@@ -25,6 +25,14 @@ function Row({ item, nested = false }: { item: NavItem; nested?: boolean }) {
         {item.badge?.('side')}
         <ChevronRight size={16} aria-hidden="true" className="text-muted" />
       </Link>
+      {item.sub !== undefined && (
+        // The pages under it, under a rule as a fold's are.
+        <ul aria-label={item.label} className="m-0 ml-3 list-none border-rule border-l p-0">
+          {item.sub.map((sub) => (
+            <Row key={sub.to} item={sub} nested />
+          ))}
+        </ul>
+      )}
     </li>
   );
 }
@@ -55,7 +63,7 @@ function Fold({ fold }: { fold: NavFold }) {
 function MoreList({ me }: { me: Me }) {
   const { t } = useLingui();
   const { main, production, setup } = useNavItems(me);
-  const upkeep = main.filter((item) => item.to === '/condition' || item.to === '/calendar');
+  const upkeep = main.filter((item) => !onPhoneBar(item));
   const productionId = useId();
   const setupId = useId();
   return (

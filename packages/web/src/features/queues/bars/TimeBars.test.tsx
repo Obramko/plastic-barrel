@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../../test/fixtures.ts';
 import { renderInApp } from '../../../test/render.tsx';
-import { QueuesView } from '../QueuesView.tsx';
 import type { Queue, QueueRow } from '../queries.ts';
+import { PrintSchedule } from './PrintSchedule.tsx';
 
 const clock = new FakeClock(TEST_NOW);
 const CAT_ROOM = '00000000-0000-4000-8000-0000000000a1';
@@ -186,11 +186,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the time bars of the Queues page', () => {
-  it('the switch shows the bars for Week and the list for List, and remembers the choice', async () => {
+describe('the print schedule', () => {
+  it('opens at Day, shows the week for Week and remembers the choice', async () => {
     const user = userEvent.setup();
-    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
-    await screen.findByRole('region', { name: 'Day' });
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Print schedule' })).toBeVisible();
+    await screen.findByRole('region', { name: 'Time bars' });
+    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'List' })).toBeNull();
     await user.click(screen.getByRole('radio', { name: 'Week' }));
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     expect(within(bars).getByText('Whiskers')).toBeInTheDocument();
@@ -201,13 +204,18 @@ describe('the time bars of the Queues page', () => {
     expect(localStorage.getItem('pb.queues.show')).toBe('week');
     // At the start of today there is nothing earlier.
     expect(within(bars).getByRole('button', { name: 'Earlier' })).toBeDisabled();
-    await user.click(screen.getByRole('radio', { name: 'List' }));
-    expect(await screen.findByRole('region', { name: 'Night' })).toBeInTheDocument();
+  });
+
+  it('a device that showed the list on the old Queues page opens at Day', async () => {
+    localStorage.setItem('pb.queues.show', 'list');
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
+    await screen.findByRole('region', { name: 'Time bars' });
+    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
   });
 
   it('the visits above the bars are the visits the forecast plays', async () => {
     localStorage.setItem('pb.queues.show', 'week');
-    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     // The 08:00 visit clears Whiskers's wand handles from the night; at 10:20 one visit clears
     // Whiskers and Tom. A printer's own clear time in the walk is not a visit of its own.
@@ -220,7 +228,7 @@ describe('the time bars of the Queues page', () => {
     localStorage.setItem('pb.queues.show', 'week');
     const user = userEvent.setup();
     const fetch = serve([...ROWS, 'settings.manage']);
-    renderInApp(<QueuesView />, { clock, fetch });
+    renderInApp(<PrintSchedule />, { clock, fetch });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     expect(within(bars).getByRole('textbox', { name: 'Visit tolerance (minutes)' })).toHaveValue(
       '45',
@@ -249,7 +257,7 @@ describe('the time bars of the Queues page', () => {
   it('stepping the tolerance five minutes down asks for one preview, once the person stops', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     const user = userEvent.setup();
-    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     for (let step = 0; step < 5; step++) {
       await user.click(within(bars).getByRole('button', { name: 'A minute less' }));
@@ -264,7 +272,7 @@ describe('the time bars of the Queues page', () => {
   it('a person who cannot change settings previews a tolerance and goes back, with no Save', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     const user = userEvent.setup();
-    renderInApp(<QueuesView />, { clock, fetch: serve(ROWS) });
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     await user.click(within(bars).getByRole('button', { name: 'A minute more' }));
     expect(
@@ -282,7 +290,7 @@ describe('the time bars of the Queues page', () => {
     localStorage.setItem('pb.queues.show', 'week');
     const user = userEvent.setup();
     const fetch = serve(ROWS);
-    renderInApp(<QueuesView />, { clock, fetch });
+    renderInApp(<PrintSchedule />, { clock, fetch });
     await user.click(await screen.findByRole('button', { name: /^Wand handles x24, Night/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
     expect(within(sheet).getByText(/Whiskers · .* cleared at 08:01/)).toBeInTheDocument();
@@ -312,7 +320,7 @@ describe('the time bars of the Queues page', () => {
   it('dragging Wand handles x24 onto Mittens’s Scratching post base moves the row in front of it', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     const fetch = serve(ROWS);
-    renderInApp(<QueuesView />, { clock, fetch });
+    renderInApp(<PrintSchedule />, { clock, fetch });
     const wand = await screen.findByRole('button', { name: /^Wand handles x24, Night/ });
     const post = screen.getByRole('button', { name: /^Scratching post base, Night/ });
     document.elementFromPoint = vi.fn(() => post);
@@ -334,7 +342,7 @@ describe('the time bars of the Queues page', () => {
   it('a plate dragged onto a Day plate says why and moves nothing', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     const fetch = serve(ROWS);
-    renderInApp(<QueuesView />, { clock, fetch });
+    renderInApp(<PrintSchedule />, { clock, fetch });
     const wand = await screen.findByRole('button', { name: /^Wand handles x24, Night/ });
     const clips = screen.getByRole('button', { name: /^Feather clips x24, Day/ });
     document.elementFromPoint = vi.fn(() => clips);
@@ -353,7 +361,7 @@ describe('the time bars of the Queues page', () => {
   it('a viewer sees the sheet without Raise priority and Lower priority', async () => {
     localStorage.setItem('pb.queues.show', 'week');
     const user = userEvent.setup();
-    renderInApp(<QueuesView />, {
+    renderInApp(<PrintSchedule />, {
       clock,
       fetch: serve(['printers.view', ...PRODUCTION_VIEWS]),
     });

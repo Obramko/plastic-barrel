@@ -171,6 +171,9 @@ usually 40 to 62.5rem.
 
 The sidebar groups navigation: the farm and notifications, then Production, then Setup. On a phone the bottom bar
 is Farm, Notifications, More and Account, and More opens a page with the same tree.
+A page that belongs to another sits under it, always open, under a rule like an open fold's: Print schedule under
+Calendar, Printer condition and Printer models under Printers and places (owner, 2026-11-26). Someone who cannot
+open the page above sees the pages under it in its place.
 
 The farm page opens with the next visit, large, at the top (spec 2.1.8). No review or redesign moves it down or
 makes it quieter.

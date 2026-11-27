@@ -1,0 +1,107 @@
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeFetch, me, PRODUCTION_VIEWS } from '../test/fixtures.ts';
+import { App } from './App.tsx';
+
+// A page that belongs to another sits under it in the menu (owner, 26 November): printer condition
+// and printer models under Printers and places, the print schedule under the calendar.
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+function renderAt(path: string, permissions: string[]) {
+  const fetch = fakeFetch((_method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
+    if (path === '/api/printers' || path === '/api/places') return { status: 200, body: [] };
+    return { status: 404, body: { error: 'Not here' } };
+  });
+  render(<App fetch={fetch} history={createMemoryHistory({ initialEntries: [path] })} />);
+}
+
+const ADMIN = [
+  'printers.view',
+  'printers.manage',
+  'presence.view',
+  'notifications.view',
+  ...PRODUCTION_VIEWS,
+];
+
+const menu = () => screen.getByRole('complementary', { name: 'Main menu' });
+const hrefs = (element: HTMLElement) =>
+  within(element)
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'));
+
+describe('pages under other pages in the menu', () => {
+  beforeEach(() => vi.stubGlobal('WebSocket', SilentSocket));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('puts the print schedule under the calendar, and condition and models under Printers and places', async () => {
+    renderAt('/', ADMIN);
+    await screen.findByRole('heading', { name: 'Farm' });
+    const sections = within(menu()).getByRole('navigation', { name: 'Sections' });
+    expect(hrefs(sections)).toEqual(['/', '/notifications', '/calendar', '/print-schedule']);
+    expect(hrefs(within(sections).getByRole('list', { name: 'Calendar' }))).toEqual([
+      '/print-schedule',
+    ]);
+    const setup = within(menu()).getByRole('navigation', { name: 'Setup' });
+    expect(hrefs(setup)).toEqual(['/farm/edit', '/condition', '/printer-models']);
+    expect(hrefs(within(setup).getByRole('list', { name: 'Printers and places' }))).toEqual([
+      '/condition',
+      '/printer-models',
+    ]);
+  });
+
+  it('marks the page under another as current, not the one above it', async () => {
+    renderAt('/condition', ADMIN);
+    await screen.findByRole('complementary', { name: 'Main menu' });
+    const condition = await within(menu()).findByRole('link', { name: 'Printer condition' });
+    expect(condition).toHaveAttribute('aria-current', 'page');
+    expect(within(menu()).getByRole('link', { name: 'Printers and places' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
+
+  it('without the page above, the pages under it stand in its place', async () => {
+    // An operator sees printer condition but may not arrange printers; a person without the
+    // calendar still sees the print schedule.
+    renderAt('/', ['printers.view', 'files.upload', ...PRODUCTION_VIEWS]);
+    await screen.findByRole('heading', { name: 'Farm' });
+    const sections = within(menu()).getByRole('navigation', { name: 'Sections' });
+    expect(hrefs(sections)).toEqual(['/', '/print-schedule']);
+    const setup = within(menu()).getByRole('navigation', { name: 'Setup' });
+    expect(hrefs(setup)).toEqual(['/condition', '/printer-models']);
+    expect(within(menu()).queryByRole('list')).toBeNull();
+  });
+
+  it('lists the same tree on the phone’s More page', async () => {
+    renderAt('/more', ADMIN);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Menu' })).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(hrefs(within(main).getByRole('list', { name: 'Calendar' }))).toEqual([
+      '/print-schedule',
+    ]);
+    const setup = within(main).getByRole('navigation', { name: 'Setup' });
+    expect(hrefs(setup)).toEqual(['/farm/edit', '/condition', '/printer-models']);
+    expect(hrefs(within(setup).getByRole('list', { name: 'Printers and places' }))).toEqual([
+      '/condition',
+      '/printer-models',
+    ]);
+  });
+
+  it('marks More on a phone while a page under another is open', async () => {
+    renderAt('/print-schedule', ADMIN);
+    const bottom = (await screen.findAllByRole('navigation', { name: 'Sections' })).at(
+      -1,
+    ) as HTMLElement;
+    expect(within(bottom).getByRole('link', { name: 'More' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});

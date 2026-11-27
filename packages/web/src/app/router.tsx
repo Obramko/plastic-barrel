@@ -68,6 +68,10 @@ const NewOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'),
 const OrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'OrderPage');
 const EditOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'EditOrderPage');
 const QueuesPage = lazyRouteComponent(() => import('../pages/QueuesPage.tsx'), 'QueuesPage');
+const PrintSchedulePage = lazyRouteComponent(
+  () => import('../pages/PrintSchedulePage.tsx'),
+  'PrintSchedulePage',
+);
 const NeedsDetailsPage = lazyRouteComponent(
   () => import('../pages/NeedsDetailsPage.tsx'),
   'NeedsDetailsPage',
@@ -210,6 +214,13 @@ const routeTree = rootRoute.addChildren([
     path: '/calendar',
     validateSearch: calendarSearch,
     component: CalendarPage,
+  }),
+  // The time bars left the Queues page for a page of their own under the calendar (owner, 26
+  // November).
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/print-schedule',
+    component: PrintSchedulePage,
   }),
   // The schedules page became the calendar's People view (presence calendar spec 2.1).
   createRoute({

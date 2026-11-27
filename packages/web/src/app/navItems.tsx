@@ -9,6 +9,7 @@ import {
   Dashboard,
   Document,
   DocumentTasks,
+  EventSchedule,
   Grid,
   List,
   ListNumbered,
@@ -40,6 +41,7 @@ type To =
   | '/condition'
   | '/notifications'
   | '/calendar'
+  | '/print-schedule'
   | '/orders'
   | '/queues'
   | '/needs-details'
@@ -73,7 +75,8 @@ export type AlsoOn =
   | '/plates'
   | '/filaments'
   | '/print-blocks'
-  | '/calendar';
+  | '/calendar'
+  | '/print-schedule';
 
 export interface NavItem {
   to: To;
@@ -83,6 +86,26 @@ export interface NavItem {
   alsoOn?: AlsoOn[];
   /** Shows a count on the link, such as unread notifications or printers that need attention. */
   badge?: (placement: 'side' | 'corner') => ReactNode;
+  /** Pages that belong to this one and sit under it in the menu, such as printer models. */
+  sub?: NavItem[];
+}
+
+/**
+ * Puts the pages under a page, or, when the person may not open that page, in its place: they keep
+ * their link either way.
+ */
+function withSub(items: NavItem[], parent: NavItem | null, sub: NavItem[]): void {
+  if (parent === null) {
+    items.push(...sub);
+    return;
+  }
+  if (sub.length > 0) parent.sub = sub;
+  items.push(parent);
+}
+
+/** Every link of a list of items, the pages under them included. */
+export function flatItems(items: NavItem[]): NavItem[] {
+  return items.flatMap((item) => [item, ...(item.sub ?? [])]);
 }
 
 /** A group of links that folds away under its name, such as the catalog pages. */
@@ -120,10 +143,6 @@ export function useNavItems(me: Me): {
   if (farm !== undefined && can(me, 'printers.view')) {
     farm.badge = (placement) => <PrintersBadge placement={placement} />;
   }
-  // Upkeep rather than the moment: on a phone it waits under More (see `Shell`).
-  if (can(me, 'printers.view')) {
-    main.push({ to: '/condition', label: t`Printer condition`, icon: Activity });
-  }
   if (can(me, 'notifications.view')) {
     main.push({
       to: '/notifications',
@@ -132,10 +151,15 @@ export function useNavItems(me: Me): {
       badge: (placement) => <UnreadBadge placement={placement} />,
     });
   }
-  // Who is at the farm and when (presence calendar spec 2.2); on a phone it waits under More.
-  if (can(me, 'presence.view')) {
-    main.push({ to: '/calendar', label: t`Calendar`, icon: Calendar });
-  }
+  // Who is at the farm and when (presence calendar spec 2.2), and under it what the printers will
+  // print and when (the time bars); on a phone both wait under More.
+  withSub(
+    main,
+    can(me, 'presence.view') ? { to: '/calendar', label: t`Calendar`, icon: Calendar } : null,
+    can(me, 'queues.view')
+      ? [{ to: '/print-schedule', label: t`Print schedule`, icon: EventSchedule }]
+      : [],
+  );
   // Each production page has a view permission of its own (spec 6.2c); a page you may not see has no
   // link, and a fold with no links is left out.
   const productionItems: NavItem[] = [];
@@ -184,18 +208,28 @@ export function useNavItems(me: Me): {
     },
   };
   const setup: NavItem[] = [];
-  if (can(me, 'printers.manage')) {
-    setup.push({ to: '/farm/edit', label: t`Printers and places`, icon: Grid });
+  // How each printer is and the models they are, under the page that arranges them.
+  const printerPages: NavItem[] = [];
+  // Upkeep rather than the moment: on a phone it waits under More (see `Shell`).
+  if (can(me, 'printers.view')) {
+    printerPages.push({ to: '/condition', label: t`Printer condition`, icon: Activity });
   }
   // People who send files set up their own slicer addresses there (personal slicer addresses).
   if (canSeePrinterModels(me)) {
-    setup.push({
+    printerPages.push({
       to: '/printer-models',
       label: t`Printer models`,
       icon: Printer,
       alsoOn: ['/printer-models/import'],
     });
   }
+  withSub(
+    setup,
+    can(me, 'printers.manage')
+      ? { to: '/farm/edit', label: t`Printers and places`, icon: Grid }
+      : null,
+    printerPages,
+  );
   if (can(me, 'users.manage') || can(me, 'roles.manage')) {
     setup.push({
       to: '/access',
@@ -223,6 +257,14 @@ export function useNavItems(me: Me): {
     setup,
     account: { to: '/account', label: t`Account`, icon: User },
   };
+}
+
+/**
+ * Whether the phone's bottom bar holds this page of the top group: the farm and notifications do;
+ * the calendar and the pages under it wait under More.
+ */
+export function onPhoneBar(item: NavItem): boolean {
+  return item.to === '/' || item.to === '/notifications';
 }
 
 /** Whether production has any link for this person, so its heading has something under it. */

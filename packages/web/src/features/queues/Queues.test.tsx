@@ -276,6 +276,8 @@ describe('the queues of a location', () => {
     expect(within(day).getByRole('button', { name: /Done/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Manual' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'The rest' })).toBeInTheDocument();
+    // The time bars have a page of their own under the calendar.
+    expect(screen.queryByRole('radiogroup', { name: 'Show' })).toBeNull();
   });
 
   it('an operator adds prints but has no queue menu', async () => {

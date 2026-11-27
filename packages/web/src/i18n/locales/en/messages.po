@@ -5219,6 +5219,7 @@ msgid "Could not load the linked chats."
 msgstr "Could not load the linked chats."
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Could not load the locations."
 msgstr "Could not load the locations."
@@ -5731,7 +5732,7 @@ msgctxt "a queue"
 msgid "Day"
 msgstr "Day"
 
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgctxt "time bars"
 msgid "Day"
 msgstr "Day"
@@ -9169,7 +9170,6 @@ msgstr "Links point to {stored}."
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "List"
 msgstr "List"
 
@@ -9372,6 +9372,7 @@ msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the locations…"
 msgstr "Loading the locations…"
@@ -9592,6 +9593,7 @@ msgid "Location"
 msgstr "Location"
 
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Locations"
@@ -10128,7 +10130,7 @@ msgid "modes, checks"
 msgstr "modes, checks"
 
 #: src/features/calendar/CalendarPage.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgid "Month"
 msgstr "Month"
 
@@ -13484,6 +13486,12 @@ msgstr "Print resumed"
 msgid "Print resumed by {subject}"
 msgstr "Print resumed by {subject}"
 
+#: src/app/navItems.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
+#: src/pages/PrintSchedulePage.tsx
+msgid "Print schedule"
+msgstr "Print schedule"
+
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Print start"
@@ -15454,7 +15462,7 @@ msgid "Shortest"
 msgstr "Shortest"
 
 #: src/features/printer/ConfigFiles.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgid "Show"
 msgstr "Show"
 
@@ -20432,7 +20440,7 @@ msgid "Webcam"
 msgstr "Webcam"
 
 #: src/features/calendar/CalendarPage.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Week"
 msgstr "Week"

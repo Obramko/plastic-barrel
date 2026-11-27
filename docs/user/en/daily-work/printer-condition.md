@@ -13,7 +13,8 @@ Everyone who can see printers can open it (`printers.view`).
 
 ## Open it
 
-On a phone, open **More**, then **Printer condition**. On a computer it is in the menu on the left.
+On a phone, open **More**, then **Printer condition**. On a computer it is in the menu on the left, under
+**Printers and places**; if you cannot open that page, it stands on its own under **Setup**.
 
 ![Printer condition on a phone: 4 printers, 1 needs attention, the All and Need attention filter, Period 30 days, Columns, Sort by Worst first, and Smudge first with Needs a check](../../screenshots/en/printer-condition.png)
 

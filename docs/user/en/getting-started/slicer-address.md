@@ -16,8 +16,8 @@ You need the `files.upload` permission (operators and admins have it) and `print
 yours alone: nobody else sees it or replaces its key, and files sent through it show your name under
 **Files that need attention** and in the plate's **Versions** table.
 
-1. Open **Printer models** and find the profile "Cat Tower 0.4". Without `printers.manage` the page is
-   read-only apart from the slicer addresses.
+1. Open **Printer models**, under **Printers and places** in the menu, and find the profile "Cat Tower
+   0.4". Without `printers.manage` the page is read-only apart from the slicer addresses.
 2. Press **Set up a slicer address**. The manager shows the address and the key once. Copy both now: the
    key is not shown again, and the manager keeps only a hash of it.
 

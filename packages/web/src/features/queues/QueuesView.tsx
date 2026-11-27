@@ -2,7 +2,7 @@ import { Add, ChevronRight } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -12,10 +12,6 @@ import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
-import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
-import type { Preset } from './bars/scale.ts';
-import { TimeBars } from './bars/TimeBars.tsx';
-import { type QueuesShow, storedShow, storeShow } from './bars/viewMemory.ts';
 import { useQueueCatalog } from './catalog.ts';
 import { QueueDialog } from './QueueDialog.tsx';
 import { QueueSection } from './QueueSection.tsx';
@@ -43,43 +39,8 @@ export async function moveQueue(
 /** A row dialog's state: adding to a queue, or changing a row of it. */
 export type Editing = { queue: Queue; row: QueueRow | null } | null;
 
-/** What the Queues page shows: the list, or the bars at a preset or a zoom between them. */
-interface Showing {
-  view: 'list' | 'bars';
-  preset: Preset | null;
-}
-
-/** The switch of the Queues page: List, Day, Week, Month (time bars, owner 24 November). */
-function ShowSwitch({ showing, onShow }: { showing: Showing; onShow: (show: QueuesShow) => void }) {
-  const { t } = useLingui();
-  return (
-    <SegmentedControl
-      label={t`Show`}
-      labelHidden
-      options={[
-        { id: 'list', label: t`List` },
-        { id: 'day', label: t({ message: 'Day', context: 'time bars' }) },
-        { id: 'week', label: t`Week` },
-        { id: 'month', label: t`Month` },
-      ]}
-      value={(showing.view === 'list' ? 'list' : (showing.preset ?? '')) as QueuesShow}
-      onChange={onShow}
-    />
-  );
-}
-
 /** The queues of one location, in order, with their dialogs (scheduler rethink spec 14.1). */
-function LocationQueues({
-  locationId,
-  showing,
-  onShow,
-  onPreset,
-}: {
-  locationId: string;
-  showing: Showing;
-  onShow: (show: QueuesShow) => void;
-  onPreset: (preset: Preset | null) => void;
-}) {
+function LocationQueues({ locationId }: { locationId: string }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -117,23 +78,8 @@ function LocationQueues({
       catalog={catalog}
     />
   );
-  if (showing.view === 'bars') {
-    return (
-      <>
-        <ShowSwitch showing={showing} onShow={onShow} />
-        <TimeBars
-          locationId={locationId}
-          preset={showing.preset}
-          onPreset={onPreset}
-          onOpenRow={(queue, row) => setEditing({ queue, row })}
-        />
-        {rowDialog}
-      </>
-    );
-  }
   return (
     <>
-      <ShowSwitch showing={showing} onShow={onShow} />
       {list.map((queue, index) => (
         <QueueSection
           key={queue.id}
@@ -206,21 +152,7 @@ export function QueuesView() {
   const locations = useQuery(locationsQuery(api));
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [showing, setShowing] = useState<Showing>(() => {
-    const stored = storedShow();
-    return stored === 'list' ? { view: 'list', preset: null } : { view: 'bars', preset: stored };
-  });
-  const onShow = useCallback((show: QueuesShow) => {
-    storeShow(show);
-    setShowing(show === 'list' ? { view: 'list', preset: null } : { view: 'bars', preset: show });
-  }, []);
-  const onPreset = useCallback(
-    (preset: Preset | null) => setShowing((current) => ({ ...current, preset })),
-    [],
-  );
-  const panel = (locationId: string) => (
-    <LocationQueues locationId={locationId} showing={showing} onShow={onShow} onPreset={onPreset} />
-  );
+  const panel = (locationId: string) => <LocationQueues locationId={locationId} />;
   const list = locations.data ?? [];
   const current = selected ?? list[0]?.id ?? null;
   return (

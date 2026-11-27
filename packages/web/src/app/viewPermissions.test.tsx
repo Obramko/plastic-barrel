@@ -71,6 +71,7 @@ describe('production view permissions in the app', () => {
   it.each([
     ['/orders', 'Orders', 'View orders'],
     ['/queues', 'Queues', 'View queues'],
+    ['/print-schedule', 'Print schedule', 'View queues'],
     ['/parts', 'Parts', 'View the catalog'],
     ['/needs-details', 'Needs details', 'View prints that need details'],
     ['/calendar', 'Calendar', 'View everyone’s schedules'],

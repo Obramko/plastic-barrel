@@ -5219,6 +5219,7 @@ msgid "Could not load the linked chats."
 msgstr "Не вдалося завантажити прив’язані чати."
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Could not load the locations."
 msgstr "Не вдалося завантажити локації."
@@ -5731,7 +5732,7 @@ msgctxt "a queue"
 msgid "Day"
 msgstr "День"
 
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgctxt "time bars"
 msgid "Day"
 msgstr "День"
@@ -9169,7 +9170,6 @@ msgstr "Посилання ведуть до {stored}."
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
-#: src/features/queues/QueuesView.tsx
 msgid "List"
 msgstr "Список"
 
@@ -9372,6 +9372,7 @@ msgid "Loading the linked chats…"
 msgstr "Завантаження прив’язаних чатів…"
 
 #: src/features/locations/LocationsPanel.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the locations…"
 msgstr "Завантажуємо локації…"
@@ -9592,6 +9593,7 @@ msgid "Location"
 msgstr "Локація"
 
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/queues/QueuesView.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Locations"
@@ -10128,7 +10130,7 @@ msgid "modes, checks"
 msgstr "режими, перевірки"
 
 #: src/features/calendar/CalendarPage.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgid "Month"
 msgstr "Місяць"
 
@@ -13484,6 +13486,12 @@ msgstr "Друк продовжено"
 msgid "Print resumed by {subject}"
 msgstr "{subject} продовжує друк"
 
+#: src/app/navItems.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
+#: src/pages/PrintSchedulePage.tsx
+msgid "Print schedule"
+msgstr "Розклад друку"
+
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Print start"
@@ -15454,7 +15462,7 @@ msgid "Shortest"
 msgstr "Найкоротша"
 
 #: src/features/printer/ConfigFiles.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 msgid "Show"
 msgstr "Показати"
 
@@ -20432,7 +20440,7 @@ msgid "Webcam"
 msgstr "Вебкамера"
 
 #: src/features/calendar/CalendarPage.tsx
-#: src/features/queues/QueuesView.tsx
+#: src/features/queues/bars/PrintSchedule.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Week"
 msgstr "Тиждень"
