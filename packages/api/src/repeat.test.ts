@@ -1,6 +1,6 @@
 import type { SchedulerPlate } from '@plastic-barrel/core';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PlateClearing } from './clearing.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -61,6 +61,12 @@ async function repeatPrinting(cat: Cat, runId: string) {
 async function reset(cat: Cat): Promise<void> {
   const open = await farm.t.runs.open(cat.id);
   if (open !== null) {
+    // A test that stopped early can leave its start heating the bed: warm it up to the print.
+    await until('the print', async () => {
+      const state = (await farm.t.runs.get(open.id))?.state;
+      if (state === 'preheating') cat.sim.tick(1000);
+      return state === 'printing' || state === 'paused' || state === 'ended';
+    });
     cat.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(open.id))?.state === 'ended');
   }
@@ -116,6 +122,8 @@ function clearAndRepeat(cat: Cat, runId: string, session = operator) {
 
 let mittens: Cat;
 let whiskers: Cat;
+/** The cats every test gets back free, whatever it left: see `afterEach`. */
+const cats: Cat[] = [];
 
 beforeAll(async () => {
   farm = await printFarm();
@@ -132,17 +140,34 @@ beforeAll(async () => {
   clearer = await farm.t.login('socks', 'mew-mew-mew');
   mittens = await farm.addPrinter('Mittens');
   whiskers = await farm.addPrinter('Whiskers');
+  cats.push(mittens, whiskers);
   // A repeat starts only on a spool the manager knows.
-  for (const cat of [mittens, whiskers]) {
+  for (const cat of cats) {
     await send('PUT', `/api/printers/${cat.id}/filament`, operator, LOADED);
   }
 });
+
+// The clean-up runs here, not at the end of a test, so a test that fails or times out halfway
+// cannot leave a print, a waiting plate, a block or a short spool to the tests after it.
+afterEach(async () => {
+  const open = (await send('GET', '/api/print-blocks', admin)).json().blocks;
+  for (const block of open as Array<{ id: string }>) {
+    await send('DELETE' as 'GET', `/api/print-blocks/${block.id}`, admin);
+  }
+  for (const cat of cats) {
+    await reset(cat);
+    await send('PUT', `/api/printers/${cat.id}/filament`, operator, LOADED);
+    await send('PUT', `/api/printers/${cat.id}/settings`, admin, {
+      repeatStopsOnShortSpool: null,
+    });
+  }
+}, 30_000);
 
 afterAll(async () => {
   await farm?.close();
 });
 
-describe('repeating a plate', () => {
+describe('repeating a plate', { timeout: 20_000 }, () => {
   it('a repeat prints the plate again with its yields for no order', async () => {
     const runId = await printed(mittens);
     const cleared = await clearAndRepeat(mittens, runId);
@@ -153,7 +178,6 @@ describe('repeating a plate', () => {
     expect(run?.allocation).toEqual([{ orderId: null, partId: farm.handle, count: 4 }]);
     expect(run?.versionId).toBe(plate.versionId);
     expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
-    await reset(mittens);
   });
 
   it('a repeat prints the version that just printed, not a newer one', async () => {
@@ -165,7 +189,6 @@ describe('repeating a plate', () => {
     const run = await repeatPrinting(mittens, repeat.runId);
     expect(run?.versionId).toBe(plate.versionId);
     expect(run?.versionId).not.toBe(newer);
-    await reset(mittens);
   });
 
   it('too little filament clears the plate and does not start', async () => {
@@ -189,7 +212,6 @@ describe('repeating a plate', () => {
     expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
     // The web opens the start dialog itself, so it is told nothing by a notification.
     expect(await repeatNotifications(mittens.id)).toEqual([]);
-    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
   });
 
   it('with the spool switch off, a repeat goes ahead on a spool that may run short', async () => {
@@ -205,11 +227,6 @@ describe('repeating a plate', () => {
     const [repeat] = cleared.json().repeats;
     expect(repeat).toMatchObject({ started: true });
     await repeatPrinting(mittens, repeat.runId);
-    await reset(mittens);
-    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
-    await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
-      repeatStopsOnShortSpool: null,
-    });
   });
 
   it('with the spool switch off, the other reasons still stop a repeat', async () => {
@@ -220,18 +237,13 @@ describe('repeating a plate', () => {
     await send('PUT', `/api/printers/${mittens.id}/filament`, operator, {
       filament: { material: 'PLA', colour: 'black', remainingG: 20 },
     });
-    const block = await send('POST', '/api/print-blocks', admin, {
+    await send('POST', '/api/print-blocks', admin, {
       scope: { kind: 'printer', id: mittens.id },
       note: 'cat nap',
       timing: { kind: 'once', until: null },
     });
     const cleared = await clearAndRepeat(mittens, runId);
     expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['print_blocked'] }]);
-    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
-    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
-    await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
-      repeatStopsOnShortSpool: null,
-    });
   });
 
   it('a repeat after a cancelled print is refused until Checked', async () => {
@@ -256,7 +268,6 @@ describe('repeating a plate', () => {
     expect(again.statusCode).toBe(200);
     expect(again.json()).toMatchObject({ started: true });
     await repeatPrinting(mittens, again.json().runId);
-    await reset(mittens);
   });
 
   it('clear and repeat from the printer raises repeat_not_started with the reason', async () => {
@@ -280,7 +291,6 @@ describe('repeating a plate', () => {
     const raised = await repeatNotifications(whiskers.id);
     expect(raised).toHaveLength(1);
     expect(raised[0]).toMatchObject({ reason: 'may_run_short', printer_name: 'Whiskers' });
-    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
   });
 
   it('a repeat from the printer repeats only a plate this request cleared', async () => {
@@ -328,13 +338,11 @@ describe('repeating a plate', () => {
     expect(last?.recipient_ids).toEqual([user?.id, boss?.id]);
     expect(last?.private_chat_ids?.sort()).toEqual([user?.id, boss?.id].sort());
     expect(last?.reason?.split(',').sort()).toEqual(['may_run_short', 'print_blocked']);
-    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
-    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
   });
 
   it('a print block stops the repeat and is never overridden', async () => {
     const runId = await printed(mittens);
-    const block = await send('POST', '/api/print-blocks', admin, {
+    await send('POST', '/api/print-blocks', admin, {
       scope: { kind: 'printer', id: mittens.id },
       note: 'cat nap',
       timing: { kind: 'once', until: null },
@@ -342,7 +350,6 @@ describe('repeating a plate', () => {
     const cleared = await clearAndRepeat(mittens, runId);
     expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['print_blocked'] }]);
     expect(await farm.t.runs.open(mittens.id)).toBeNull();
-    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
   });
 
   it('a power budget with no slot now does not stop the repeat: it waits for power like any start', async () => {
@@ -445,7 +452,6 @@ describe('repeating a plate', () => {
         versionId: plate.versionId,
       },
     ]);
-    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
   });
 
   it('a plate for several tools never repeats in one tap', async () => {
@@ -514,7 +520,6 @@ describe('repeating a plate', () => {
     const run = await repeatPrinting(mittens, again.json().runId);
     expect(run?.versionId).toBe(plate.versionId);
     expect(runId).not.toBe(run?.id);
-    await reset(mittens);
   });
 
   it('an unexpected error in one repeat does not lose the others', async () => {
@@ -573,11 +578,10 @@ describe('repeating a plate', () => {
     const answer = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({ started: false, reasons: ['not_cleared'] });
-    await reset(mittens);
   });
 });
 
-describe('what a repeat would meet', () => {
+describe('what a repeat would meet', { timeout: 20_000 }, () => {
   it('a plate that waits on a printer with no known spool names it', async () => {
     await printed(whiskers);
     await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, { filament: null });
@@ -585,20 +589,16 @@ describe('what a repeat would meet', () => {
       obstacles: ['spool_unknown'],
       runouts: [],
     });
-    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
-    await reset(whiskers);
   });
 
   it('a spool that lasts and a print block say nothing', async () => {
     await printed(whiskers);
-    const block = await send('POST', '/api/print-blocks', admin, {
+    await send('POST', '/api/print-blocks', admin, {
       scope: { kind: 'printer', id: whiskers.id },
       note: 'cat nap',
       timing: { kind: 'once', until: null },
     });
     expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({ obstacles: [], runouts: [] });
-    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
-    await reset(whiskers);
   });
 
   it('a spool entered by hand that may run short is no obstacle and has no advice', async () => {
@@ -608,8 +608,6 @@ describe('what a repeat would meet', () => {
     });
     // A runout is placed only on a Spoolman spool (repeat-advice.e2e.test.ts).
     expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({ obstacles: [], runouts: [] });
-    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
-    await reset(whiskers);
   });
 
   it('a printer whose last print has no version says so', async () => {
@@ -618,11 +616,10 @@ describe('what a repeat would meet', () => {
       obstacles: ['no_version'],
       runouts: [],
     });
-    await reset(whiskers);
   });
 });
 
-describe('repeating a one-off file', () => {
+describe('repeating a one-off file', { timeout: 20_000 }, () => {
   let tiger: Cat;
 
   /** Prints the one-off file once on the cat, to the end; the plate waits to be cleared. */
@@ -648,6 +645,7 @@ describe('repeating a one-off file', () => {
 
   beforeAll(async () => {
     tiger = await farm.addPrinter('Tiger');
+    cats.push(tiger);
     await send('PUT', `/api/printers/${tiger.id}/filament`, operator, LOADED);
   });
 
@@ -660,7 +658,6 @@ describe('repeating a one-off file', () => {
     const run = await repeatPrinting(tiger, repeat.runId);
     expect(run).toMatchObject({ uploadId, versionId: null, allocation: [] });
     expect(run?.path).toBe((await farm.t.runs.get(runId))?.path);
-    await reset(tiger);
   });
 
   it('says why a one-off file does not repeat, naming the file for the start dialog', async () => {
@@ -679,7 +676,6 @@ describe('repeating a one-off file', () => {
         uploadId,
       },
     ]);
-    await send('PUT', `/api/printers/${tiger.id}/filament`, operator, LOADED);
   });
 
   it('a discarded file is gone: the route refuses and clear and repeat says so', async () => {

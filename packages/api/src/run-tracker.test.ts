@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { longestTarget } from '@plastic-barrel/core';
+import { longestTarget, type PrinterView } from '@plastic-barrel/core';
 import { GCODE_KIND, type NewRun } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
@@ -335,30 +335,54 @@ describe('the run tracker', () => {
   });
 
   describe('the nozzle target a job held longest (notifications plan R26)', () => {
-    /** Sets Luna's nozzle target and waits until the farm has seen it and its listeners heard. */
+    // The tracker counts each snapshot at the clock's time when `printerUpdated` carries it, which
+    // is later than the farm's view shows it. A test moves the clock only after that.
+    let heard: PrinterView | null = null;
+
+    beforeAll(() => {
+      // Tapped after the app's tracker: by the time this listener runs, the tracker counted the view.
+      t.hooks.printerUpdated.tapPromise('tracker-test-heard', async (view) => {
+        if (view.id === luna) heard = view;
+      });
+    });
+
+    /**
+     * Waits until the tracker has counted a snapshot of Luna that passes `check`, one sent after
+     * `heard` was emptied for the change.
+     */
+    async function counted(what: string, check: (view: PrinterView) => boolean): Promise<void> {
+      await until(what, () => heard !== null && check(heard));
+    }
+
+    /**
+     * Waits until the tracker counts the run's time. Its count starts in the pass that moves the
+     * run to printing, after the state is stored, and the job id is read in that pass after it.
+     */
+    async function counting(id: string): Promise<void> {
+      await until('the count to start', async () => (await t.runs.get(id))?.jobId != null);
+    }
+
+    /** Sets Luna's nozzle target and waits until the tracker has counted a snapshot with it. */
     async function nozzleAt(targetC: number): Promise<void> {
+      heard = null;
       sim.setStatus({ extruder: { target: targetC } });
-      await until(
-        `the nozzle at ${targetC}`,
-        () =>
-          t.farm
-            .view(luna)
-            ?.snapshot.heaters.some((h) => h.id === 'extruder' && h.target === targetC) === true,
+      await counted(`the nozzle at ${targetC}`, (view) =>
+        view.snapshot.heaters.some((h) => h.id === 'extruder' && h.target === targetC),
       );
-      await new Promise((resolve) => setTimeout(resolve, 50));
     }
 
     async function jobState(state: 'printing' | 'paused'): Promise<void> {
+      heard = null;
       if (state === 'paused') sim.setStatus({ print_stats: { state: 'paused' } });
       else sim.resumePrint();
-      await until(`the job ${state}`, () => t.farm.view(luna)?.snapshot.job.state === state);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await counted(`the job ${state}`, (view) => view.snapshot.job.state === state);
     }
 
     const written = async (id: string) => (await t.runs.get(id))?.nozzleTargets;
 
     it('a pause writes the count, and a paused job adds nothing to it', async () => {
       const id = await runPrinting();
+      await counting(id);
       await nozzleAt(215);
       t.clock.advance(600_000);
       await nozzleAt(230);
@@ -384,7 +408,7 @@ describe('the run tracker', () => {
       await t.hooks.runChanged.promise({ runId: run.id, printerId: luna });
       sim.startPrint(PATH);
       await until('the run to print', async () => (await stateOf(run.id)) === 'printing');
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await counting(run.id);
       await nozzleAt(215);
       t.clock.advance(600_000);
       await jobState('paused');
