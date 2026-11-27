@@ -74,6 +74,21 @@ few words, such as **Nothing for its white PLA**.
 
 ![The Farm page with Auto starts on, Ginger under Confirm start, and the tiles of Ginger, Luna and Tom saying Next: Wand handles x4 · Day](../../screenshots/en/farm-next.png)
 
+While auto starts are on, each printer's name ends with a small mark of who starts its next print.
+Hover over it, or read it aloud with a screen reader, to see why.
+
+- Green: the farm starts it by itself. Its queues give it a plate now, or will once a queue's
+  conditions allow, such as Night after 22:00.
+- Orange: a person must. The printer is in **Manual**, its next start waits for a confirmation, or its
+  queues give it nothing, such as "Nothing in its queues fits its white PLA".
+
+While auto starts are off there is no mark, since a person starts every print. A printer out of service
+has none either.
+
+The printer's page says the same in words under its mode, such as **Auto: the farm starts the next
+print here by itself**, and while auto starts are off, **Auto starts are off: a person starts the prints
+here**.
+
 The printer's page shows the **Next print** panel on the **Overview** tab:
 
 - **Why this plate** and the time: why the plate on the bed is there, from the decision log, with a link

@@ -2427,6 +2427,14 @@ msgstr "На відсоток менше"
 msgid "A percent more"
 msgstr "На відсоток більше"
 
+#: src/features/farm/ModeMark.tsx
+msgid "A person confirms the next start here: {reason}"
+msgstr "Наступний старт тут підтверджує людина: {reason}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "A person starts the next print here."
+msgstr "Наступний друк тут запускає людина."
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "A person who manages the settings can save it."
 msgstr "Зберегти може той, хто керує налаштуваннями."
@@ -3648,6 +3656,10 @@ msgstr "Автозапуск вимкнено, тому жоден планув�
 msgid "Auto starts are off, so the bars show no forecast."
 msgstr "Автозапуск вимкнено, тому смуги не показують прогнозу."
 
+#: src/features/farm/ModeMark.tsx
+msgid "Auto starts are off: a person starts the prints here"
+msgstr "Автозапуск вимкнено: друки тут запускає людина"
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Auto starts were not switched."
 msgstr "Автозапуск не перемкнуто."
@@ -3655,6 +3667,14 @@ msgstr "Автозапуск не перемкнуто."
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Auto starts: on"
 msgstr "Автозапуск: увімкнено"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts the next print here by itself"
+msgstr "Авто: наступний друк тут ферма запустить сама"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts the next print here once a queue’s conditions allow"
+msgstr "Авто: наступний друк тут ферма запустить сама, щойно дозволять умови черги"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -9993,6 +10013,10 @@ msgstr "Ручні черги принтерів"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual since {0}: {1}"
 msgstr "Вручну з {0}: {1}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Manual: a person starts the prints here"
+msgstr "Вручну: друки тут запускає людина"
 
 #: src/features/production/BomEditor.tsx
 msgid "Margin"

@@ -605,6 +605,25 @@ describe('printer page', () => {
       await waitFor(() => expect(last.parentElement).not.toHaveClass('desk:grid-cols-2'));
       expect(screen.queryByRole('region', { name: 'Next print' })).toBeNull();
     });
+
+    it('says under the mode who starts the next print, auto starts off included', async () => {
+      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'off', decisions: [] } }));
+      expect(
+        await screen.findByText('Auto starts are off: a person starts the prints here'),
+      ).toBeVisible();
+    });
+
+    it('says under the mode that the farm starts the next print by itself', async () => {
+      renderPrinter(
+        serve(operator, luna, [], {
+          decisions: { mode: 'on', decisions: [] },
+          next: [{ ...schedulerDecision({ printerId: luna.id }), clearedAt: null }],
+        }),
+      );
+      expect(
+        await screen.findByText('Auto: the farm starts the next print here by itself'),
+      ).toBeVisible();
+    });
   });
 
   it('shows the heaters, the recent events and a one-line camera stub', async () => {

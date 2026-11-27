@@ -2427,6 +2427,14 @@ msgstr "A percent less"
 msgid "A percent more"
 msgstr "A percent more"
 
+#: src/features/farm/ModeMark.tsx
+msgid "A person confirms the next start here: {reason}"
+msgstr "A person confirms the next start here: {reason}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "A person starts the next print here."
+msgstr "A person starts the next print here."
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "A person who manages the settings can save it."
 msgstr "A person who manages the settings can save it."
@@ -3648,6 +3656,10 @@ msgstr "Auto starts are off, so no scheduler suggests a row."
 msgid "Auto starts are off, so the bars show no forecast."
 msgstr "Auto starts are off, so the bars show no forecast."
 
+#: src/features/farm/ModeMark.tsx
+msgid "Auto starts are off: a person starts the prints here"
+msgstr "Auto starts are off: a person starts the prints here"
+
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Auto starts were not switched."
 msgstr "Auto starts were not switched."
@@ -3655,6 +3667,14 @@ msgstr "Auto starts were not switched."
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Auto starts: on"
 msgstr "Auto starts: on"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts the next print here by itself"
+msgstr "Auto: the farm starts the next print here by itself"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Auto: the farm starts the next print here once a queue’s conditions allow"
+msgstr "Auto: the farm starts the next print here once a queue’s conditions allow"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -9993,6 +10013,10 @@ msgstr "Manual queues of printers"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual since {0}: {1}"
 msgstr "Manual since {0}: {1}"
+
+#: src/features/farm/ModeMark.tsx
+msgid "Manual: a person starts the prints here"
+msgstr "Manual: a person starts the prints here"
 
 #: src/features/production/BomEditor.tsx
 msgid "Margin"

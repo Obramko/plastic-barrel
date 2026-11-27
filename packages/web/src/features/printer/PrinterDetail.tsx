@@ -16,6 +16,7 @@ import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../..
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrintActions } from '../control/PrintActions.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
+import { NextStarterLine } from '../farm/ModeMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
@@ -274,6 +275,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
         />
         <div className="flex flex-col items-start gap-2 desk:items-end">
           <ModeSwitch printer={printer} canOperate={canOperate} fill />
+          <NextStarterLine printer={printer} />
           {(canManage || canArchive) && (
             <Link
               to="/printers/$printerId/settings"
