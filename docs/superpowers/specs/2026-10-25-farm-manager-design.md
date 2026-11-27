@@ -663,7 +663,9 @@ its PAUSE macro then turns the sensor off; the mark stays until the print resume
 loading a new spool alone does not clear it. The mark also survives a restart of the manager while the
 same pause lasts: the same file, paused at the same print time give or take a second. A pause whose
 print time moved while the manager was not watching shows as a plain pause. A printer that keeps
-printing shows nothing, whatever its sensor says.
+printing shows nothing, whatever its sensor says, except while it prints on after a runout: a printer
+can print a set length more before it pauses, and then shows the countdown (design
+`2026-11-27-farm-printer-config-design.md`).
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
@@ -765,6 +767,8 @@ runs out during a print and shows it as a period, not a minute.
   start the same is counted from u = 0 and from the moment the print begins, after the printer's
   pre-heat and start mesh.
 - The length between the filament sensor and the nozzle is left out; it is small next to the rest.
+  A printer that prints on after a runout (`runoutExtraMm`, design
+  `2026-11-27-farm-printer-config-design.md`) pauses closer to Spoolman's end; nothing here changes.
 - On a plate of one filament every tool counts. On a plate whose slots are all tools, each tool has
   its own consumption: what a run extrudes between two points belongs to the tool of the first. The
   farm tile and the printer page show the spool of the tool printing now, the only one the printer
