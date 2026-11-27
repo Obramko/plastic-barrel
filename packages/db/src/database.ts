@@ -450,6 +450,9 @@ export interface QueuesTable {
   spool_lasts: Generated<boolean>;
   colour: string;
   scheduler_id: Generated<string>;
+  days: number[] | null;
+  window_from: Date | null;
+  window_to: Date | null;
   created_at: Generated<Date>;
 }
 

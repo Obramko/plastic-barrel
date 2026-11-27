@@ -209,6 +209,33 @@ describe('the scheduler of a queue (rethink spec 11.6b)', () => {
   });
 });
 
+describe('the days of the week and the window of a queue (rethink spec 6.6)', () => {
+  it('ticks Saturday and Sunday and sets a window', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const night = await screen.findByRole('region', { name: 'Night' });
+    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Sat' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Sun' }));
+    await user.type(within(dialog).getByLabelText('From, day'), '2026-12-01');
+    await user.type(within(dialog).getByLabelText('To, day'), '2026-12-05');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.find((call) => call.method === 'PATCH' && call.path === '/api/queues/night')
+          ?.body,
+      ).toMatchObject({
+        days: [6, 7],
+        from: '2026-12-01T00:00:00.000Z',
+        to: '2026-12-06T00:00:00.000Z',
+      }),
+    );
+  });
+});
+
 describe('pauses and splits (rethink spec 11.7)', () => {
   const rows = ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'];
 
@@ -329,7 +356,15 @@ describe('the queues of a location', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PATCH',
         path: '/api/queues/night',
-        body: { name: null, ends: 'away', spoolLasts: true, colour: 'series-7' },
+        body: {
+          name: null,
+          ends: 'away',
+          spoolLasts: true,
+          days: [],
+          from: null,
+          to: null,
+          colour: 'series-7',
+        },
       }),
     );
 
@@ -349,7 +384,15 @@ describe('the queues of a location', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PATCH',
         path: '/api/queues/night',
-        body: { name: null, ends: 'away', spoolLasts: true, colour: '#1a2b3c' },
+        body: {
+          name: null,
+          ends: 'away',
+          spoolLasts: true,
+          days: [],
+          from: null,
+          to: null,
+          colour: '#1a2b3c',
+        },
       }),
     );
   });

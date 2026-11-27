@@ -217,7 +217,15 @@ function withMeasurement(
     const sameVisit = visitOf(candidate.readyAt) === visitOf(after.readyAt);
     const stillPasses =
       queue !== undefined &&
-      passes(queue, candidate.plateId, after.endsAt, after.readyAt, location, printer) &&
+      passes(
+        queue,
+        candidate.plateId,
+        after.printAt,
+        after.endsAt,
+        after.readyAt,
+        location,
+        printer,
+      ) &&
       printer.fits(after.printAt, after.endsAt);
     if (!sameVisit || !stillPasses) return { candidate, measurement: null };
   }

@@ -2499,6 +2499,14 @@ msgstr "A print may continue on any filament when a spool runs out."
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "A print passes when every day it runs on is ticked. None ticked: any day."
+msgstr "A print passes when every day it runs on is ticked. None ticked: any day."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "A print passes when it starts and ends inside the window. Leave a side empty for no limit."
+msgstr "A print passes when it starts and ends inside the window. Leave a side empty for no limit."
+
 #: src/features/settings/texts.ts
 msgid "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
 msgstr "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
@@ -5767,6 +5775,10 @@ msgstr "Days of break {number}"
 msgid "Days of stretch {number}"
 msgstr "Days of stretch {number}"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "Days of the week"
+msgstr "Days of the week"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Days without contact before the screen has to be connected again."
@@ -6386,9 +6398,17 @@ msgstr "Empty uses the profile’s value: {there}."
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
 
+#: src/features/queues/QueueDialog.tsx
+msgid "Empty: from the start of the day."
+msgstr "Empty: from the start of the day."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Empty: now."
 msgstr "Empty: now."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Empty: to the end of the day."
+msgstr "Empty: to the end of the day."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Empty: until someone lifts it."
@@ -7328,6 +7348,11 @@ msgstr "Free space to keep (MiB)"
 msgid "From"
 msgstr "From"
 
+#. placeholder {0}: when(queue.from)
+#: src/features/queues/queueText.ts
+msgid "from {0}"
+msgstr "from {0}"
+
 #. placeholder {0}: queueName(start.queue)
 #. placeholder {1}: startWhy(start, now)
 #: src/features/scheduler/NextPrintPanel.tsx
@@ -7507,7 +7532,12 @@ msgstr "From the slicer, through the {through} address, by {who}, {when}"
 msgid "From, date"
 msgstr "From, date"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "From, day"
+msgstr "From, day"
+
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/queues/QueueDialog.tsx
 msgid "From, time"
 msgstr "From, time"
 
@@ -18889,6 +18919,11 @@ msgid "The whole plate"
 msgstr "The whole plate"
 
 #: src/app/api.ts
+#: src/features/queues/QueueDialog.tsx
+msgid "The window has to end after it starts."
+msgstr "The window has to end after it starts."
+
+#: src/app/api.ts
 msgid "The Z offset of this print would go beyond 1 mm."
 msgstr "The Z offset of this print would go beyond 1 mm."
 
@@ -19563,6 +19598,14 @@ msgstr "To stop the printer now, use the emergency stop or restart its firmware.
 msgid "To the printer"
 msgstr "To the printer"
 
+#: src/features/queues/QueueDialog.tsx
+msgid "To, day"
+msgstr "To, day"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "To, time"
+msgstr "To, time"
+
 #: src/features/condition/columns.tsx
 msgid "today"
 msgstr "today"
@@ -19809,7 +19852,9 @@ msgid "Until"
 msgstr "Until"
 
 #. placeholder {0}: clock(change.at ?? '')
+#. placeholder {0}: when(queue.to)
 #: src/features/calendar/DayList.tsx
+#: src/features/queues/queueText.ts
 msgid "until {0}"
 msgstr "until {0}"
 
@@ -20750,6 +20795,10 @@ msgstr "Width x height and format, as Orca writes them. A format the manager can
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Width, mm"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Window"
+msgstr "Window"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."

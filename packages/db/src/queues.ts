@@ -46,6 +46,11 @@ export interface QueueChanges {
   ends?: QueueEnds;
   spoolLasts?: boolean;
   colour?: string;
+  /** The days of the week, 1 Monday to 7 Sunday; null or empty for any day (spec 6.6). */
+  days?: number[] | null;
+  /** The window its prints start and end inside; null for no limit on that side (spec 6.6). */
+  from?: Date | null;
+  to?: Date | null;
 }
 
 /** Where a row goes: a queue (its own when left out), a group, and a place in the group. */
@@ -115,6 +120,9 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     spoolLasts: queue.spool_lasts,
     colour: queue.colour,
     schedulerId: queue.scheduler_id,
+    days: queue.days,
+    from: queue.window_from,
+    to: queue.window_to,
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
   }));
 }
@@ -430,6 +438,11 @@ export class QueueRepository {
     await this.#db.transaction().execute(async (trx) => {
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
+      const from = changes.from === undefined ? queue.window_from : changes.from;
+      const to = changes.to === undefined ? queue.window_to : changes.to;
+      if (from !== null && to !== null && from.getTime() >= to.getTime()) {
+        throw new QueueRuleError('bad_window', 'The window ends before it starts');
+      }
       const name = changes.name === undefined ? queue.name : changes.name?.trim() || null;
       if (name === null && queue.preset === null) {
         throw new QueueRuleError('no_name', 'A queue needs a name');
@@ -441,6 +454,14 @@ export class QueueRepository {
           ends: changes.ends ?? queue.ends,
           spool_lasts: changes.spoolLasts ?? queue.spool_lasts,
           colour: changes.colour ?? queue.colour,
+          days:
+            changes.days === undefined
+              ? queue.days
+              : changes.days === null || changes.days.length === 0
+                ? null
+                : [...new Set(changes.days)].sort(),
+          window_from: changes.from === undefined ? queue.window_from : changes.from,
+          window_to: changes.to === undefined ? queue.window_to : changes.to,
         })
         .where('id', '=', id)
         .execute();

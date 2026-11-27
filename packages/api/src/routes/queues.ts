@@ -13,7 +13,7 @@ import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { ErrorBody, IdParams } from '../schemas.ts';
+import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
@@ -107,6 +107,22 @@ export const QueueSchema = Type.Object({
     description:
       'The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b).',
   }),
+  days: Type.Optional(
+    Type.Union([Type.Array(Type.Integer({ minimum: 1, maximum: 7 })), Type.Null()], {
+      description:
+        'The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location’s zone; every day a print runs on must be one of them (rethink spec 6.6). Null or left out: any day.',
+    }),
+  ),
+  from: Type.Optional(
+    Type.Union([DateTime, Type.Null()], {
+      description: 'Its prints start at this moment or later; null or left out: no limit.',
+    }),
+  ),
+  to: Type.Optional(
+    Type.Union([DateTime, Type.Null()], {
+      description: 'Its prints end at this moment or earlier; null or left out: no limit.',
+    }),
+  ),
   rows: Type.Array(QueueRowSchema, { description: 'Active rows by group, then done rows.' }),
   end: Type.Optional(
     Type.Union(
@@ -255,6 +271,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   bad_colour: 400,
   plate_archived: 400,
   too_many: 409,
+  bad_window: 400,
 };
 
 export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
@@ -572,13 +589,21 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'Renames a queue, changes its conditions or its colour. 409 `manual_fixed` for the Manual queue.',
+          'Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(Type.Union([Type.String({ maxLength: 80 }), Type.Null()])),
           ends: Type.Optional(Ends),
           spoolLasts: Type.Optional(Type.Boolean()),
           colour: Type.Optional(Colour),
+          days: Type.Optional(
+            Type.Union([
+              Type.Array(Type.Integer({ minimum: 1, maximum: 7 }), { maxItems: 7 }),
+              Type.Null(),
+            ]),
+          ),
+          from: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
+          to: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
         }),
         response: {
           200: QueueSchema,
@@ -593,7 +618,14 @@ export function queueRoutes(
       const queue = await queueOf(request.params.id);
       if (queue === null) return reply.code(404).send(fail('queue_not_found', 'No such queue'));
       if (!may(request, queue.owner, 'structure')) return forbidden(reply);
-      const changed = await guarded(reply, () => deps.queues.update(queue.id, request.body));
+      const { from, to, ...rest } = request.body;
+      const changed = await guarded(reply, () =>
+        deps.queues.update(queue.id, {
+          ...rest,
+          ...(from === undefined ? {} : { from: from === null ? null : new Date(from) }),
+          ...(to === undefined ? {} : { to: to === null ? null : new Date(to) }),
+        }),
+      );
       if (!('id' in changed)) return changed;
       await announce([queue.id]);
       return changed;

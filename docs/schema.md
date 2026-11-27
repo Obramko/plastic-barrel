@@ -806,6 +806,9 @@ erDiagram
     timestamptz created_at
     text colour
     text scheduler_id
+    smallint__ days
+    timestamptz window_from
+    timestamptz window_to
   }
   quiet_hours {
     uuid user_id PK,FK
@@ -2729,17 +2732,22 @@ An ordered list of rows to print on a location or a printer, with conditions (sc
 | `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
 | `colour` | `text` | no |  | The queue’s colour on the time bars: a palette name, series-1 to series-8, which follows the web app’s tokens, or any colour as #rrggbb in lower case. |
 | `scheduler_id` | `text` | no | `'player'::text` | The scheduler that picks the queue’s plates: player, or the id of a registered outside scheduler. No reference: the player is not a row. |
+| `days` | `smallint[]` | yes |  | The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location’s zone; a print passes when every day it runs on is one of them. Null: any day. |
+| `window_from` | `timestamp with time zone` | yes |  | Its prints start at this moment or later; null: no limit. |
+| `window_to` | `timestamp with time zone` | yes |  | Its prints end at this moment or earlier; null: no limit. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
 - Check: `CHECK ((colour ~ '^(series-[1-8]\|#[0-9a-f]{6})$'::text))`
+- Check: `CHECK (((days IS NULL) OR (days <@ ARRAY[(1)::smallint, (2)::smallint, (3)::smallint, (4)::smallint, (5)::smallint, (6)::smallint, (7)::smallint])))`
 - Check: `CHECK ((ends = ANY (ARRAY['any'::text, 'here'::text, 'away'::text])))`
 - Check: `CHECK (((location_id IS NULL) <> (printer_id IS NULL)))`
 - Check: `CHECK (("position" >= 0))`
 - Check: `CHECK ((preset = ANY (ARRAY['manual'::text, 'day'::text, 'night'::text, 'rest'::text])))`
 - Check: `CHECK (((preset IS DISTINCT FROM 'manual'::text) OR (("position" = 0) AND (ends = 'any'::text) AND (NOT spool_lasts))))`
 - Check: `CHECK (((preset IS NOT NULL) OR (name IS NOT NULL)))`
+- Check: `CHECK (((window_from IS NULL) OR (window_to IS NULL) OR (window_from < window_to)))`
 - Referenced by: [`queue_rows`](#queue_rows)`.queue_id`
 
 ## quiet_hours

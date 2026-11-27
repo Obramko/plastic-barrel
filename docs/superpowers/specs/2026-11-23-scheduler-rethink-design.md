@@ -158,6 +158,12 @@ match the printer, the loaded spools meet the row's colour rule (the player neve
 plate version can reach the printer, the printer is in auto, idle, cleared, with no latch, and no print
 block covers the start.
 
+{6.6} Two more conditions look at the whole print, its start and its end alike: the days of the week
+it may print on, every day from start to end ticked in the location's zone, and a window, a start
+and an end either of which may be open, that the print starts and ends inside. No day ticked means any
+day. **[owner, 27 November: days of the week and a date and time window, on the whole print; my call:
+the location's zone, open sides]**
+
 ## 7. How the player picks
 
 {7.1} The player runs when a printer in auto becomes ready to start, when the queues, the presence or a

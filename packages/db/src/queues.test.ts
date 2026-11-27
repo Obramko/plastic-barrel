@@ -147,6 +147,17 @@ describe('queues', () => {
     expect((await queues.get(night.id)).schedulerId).toBe('player');
   });
 
+  it('keeps the days of the week and the window of a queue (spec 6.6)', async () => {
+    const owner = { kind: 'location' as const, id: await catRoom() };
+    const weekend = await queues.create(owner, { name: 'Weekend' });
+    const from = new Date('2026-12-01T08:00:00Z');
+    const to = new Date('2026-12-05T20:00:00Z');
+    const changed = await queues.update(weekend.id, { days: [7, 6, 6], from, to });
+    expect(changed).toMatchObject({ days: [6, 7], from, to });
+    expect((await queues.update(weekend.id, { days: [] })).days).toBeNull();
+    expect(await codeOf(queues.update(weekend.id, { from: to, to: from }))).toBe('bad_window');
+  });
+
   it('Manual cannot be renamed, given conditions, moved or deleted', async () => {
     const [manual, ...others] = await queues.list({ kind: 'location', id: await catRoom() });
     if (manual === undefined) throw new Error('no Manual');

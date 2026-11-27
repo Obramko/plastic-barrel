@@ -25,8 +25,19 @@ export function useQueueName(): (queue: Pick<Queue, 'name' | 'preset'>) => strin
 }
 
 /** The conditions of a queue as one line: "Ends while someone is here · spool lasts until people come". */
-export function useConditionsLine(): (queue: Pick<Queue, 'ends' | 'spoolLasts'>) => string | null {
+export function useConditionsLine(): (
+  queue: Pick<Queue, 'ends' | 'spoolLasts' | 'days' | 'from' | 'to'>,
+) => string | null {
   const { t } = useLingui();
+  const dates = useDates();
+  const when = (at: string) =>
+    dates.format(new Date(at), {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
   const ends: Record<QueueEnds, string | null> = {
     any: null,
     here: t`Ends while someone is here`,
@@ -39,6 +50,19 @@ export function useConditionsLine(): (queue: Pick<Queue, 'ends' | 'spoolLasts'>)
         parts[0] === null ? t`Spool lasts until people come` : t`spool lasts until people come`,
       );
     }
+    if (queue.days != null && queue.days.length > 0) {
+      parts.push(
+        queue.days
+          .map((day) =>
+            dates.calendarDay(`2026-11-${String(22 + day).padStart(2, '0')}`, { weekday: 'short' }),
+          )
+          .join(', '),
+      );
+    }
+    if (queue.from != null && queue.to != null)
+      parts.push(`${when(queue.from)} – ${when(queue.to)}`);
+    else if (queue.from != null) parts.push(t`from ${when(queue.from)}`);
+    else if (queue.to != null) parts.push(t`until ${when(queue.to)}`);
     const line = parts.filter((part) => part !== null).join(' · ');
     return line === '' ? null : line;
   };

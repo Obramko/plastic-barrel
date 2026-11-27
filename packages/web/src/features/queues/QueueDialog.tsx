@@ -3,12 +3,15 @@ import { nextQueueColour } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
+import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { clockTime } from './PauseDialog.tsx';
 import { QueueColourField } from './QueueColourField.tsx';
 import {
   locationQueuesQuery,
@@ -56,8 +59,26 @@ export function QueueDialog({
     (neighbours === undefined
       ? undefined
       : nextQueueColour(neighbours.map((other) => other.colour)));
+  const dates = useDates();
+  const [days, setDays] = useState<number[]>(queue?.days ?? []);
+  const wall = (at: string | null | undefined) =>
+    at == null
+      ? { day: '', time: '' }
+      : { day: dates.day(new Date(at)), time: dates.time(new Date(at)) };
+  const [from, setFrom] = useState(wall(queue?.from));
+  const [to, setTo] = useState(wall(queue?.to));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A day without a time: from its start, or to its end.
+  const moment = (part: { day: string; time: string }, end: boolean): string | null => {
+    if (part.day === '') return null;
+    const time = clockTime(part.time);
+    if (time !== null) return dates.instant(part.day, time).toISOString();
+    const next = end ? new Date(dates.instant(part.day, '00:00').getTime() + 86_400_000) : null;
+    return (next ?? dates.instant(part.day, '00:00')).toISOString();
+  };
+  const calendar = { days, from: moment(from, false), to: moment(to, true) };
+  const badWindow = calendar.from !== null && calendar.to !== null && calendar.from >= calendar.to;
 
   async function save() {
     setPending(true);
@@ -69,23 +90,42 @@ export function QueueDialog({
         queue !== null && queue.preset !== null && trimmed === queueName({ ...queue, name: null })
           ? null
           : trimmed;
-      const { error: failure } =
-        queue === null
-          ? await api.POST('/api/queues', {
-              body: {
-                owner,
-                name: trimmed,
-                ends,
-                spoolLasts,
-                ...(colour === undefined ? {} : { colour }),
-              },
+      let failure: unknown;
+      if (queue === null) {
+        const made = await api.POST('/api/queues', {
+          body: {
+            owner,
+            name: trimmed,
+            ends,
+            spoolLasts,
+            ...(colour === undefined ? {} : { colour }),
+          },
+        });
+        failure = made.error;
+        if (made.data !== undefined) {
+          failure = (
+            await api.PATCH('/api/queues/{id}', {
+              params: { path: { id: made.data.id } },
+              body: calendar,
             })
-          : await api.PATCH('/api/queues/{id}', {
-              params: { path: { id: queue.id } },
-              body: { name: named, ends, spoolLasts, ...(colour === undefined ? {} : { colour }) },
-            });
+          ).error;
+        }
+      } else {
+        failure = (
+          await api.PATCH('/api/queues/{id}', {
+            params: { path: { id: queue.id } },
+            body: {
+              name: named,
+              ends,
+              spoolLasts,
+              ...calendar,
+              ...(colour === undefined ? {} : { colour }),
+            },
+          })
+        ).error;
+      }
       if (failure !== undefined) {
-        setError(errorMessage(failure) ?? t`The queue did not change.`);
+        setError(errorMessage(failure as never) ?? t`The queue did not change.`);
         return;
       }
       await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
@@ -132,6 +172,67 @@ export function QueueDialog({
           </Trans>
         </span>
       </div>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 font-semibold">
+          <Trans>Days of the week</Trans>
+        </legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+            <Checkbox
+              key={day}
+              isSelected={days.includes(day)}
+              onChange={(on) =>
+                setDays((now) => (on ? [...now, day].sort() : now.filter((one) => one !== day)))
+              }
+            >
+              {dates.calendarDay(`2026-11-${String(22 + day).padStart(2, '0')}`, {
+                weekday: 'short',
+              })}
+            </Checkbox>
+          ))}
+        </div>
+        <span className="text-meta text-muted">
+          <Trans>A print passes when every day it runs on is ticked. None ticked: any day.</Trans>
+        </span>
+      </fieldset>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 font-semibold">
+          <Trans>Window</Trans>
+        </legend>
+        <div className="grid gap-4 desk:grid-cols-2">
+          <TextField
+            label={t`From, day`}
+            type="date"
+            value={from.day}
+            onChange={(day) => setFrom((now) => ({ ...now, day }))}
+          />
+          <ClockTimeField
+            label={t`From, time`}
+            value={from.time}
+            onChange={(time) => setFrom((now) => ({ ...now, time }))}
+            description={t`Empty: from the start of the day.`}
+          />
+          <TextField
+            label={t`To, day`}
+            type="date"
+            value={to.day}
+            onChange={(day) => setTo((now) => ({ ...now, day }))}
+          />
+          <ClockTimeField
+            label={t`To, time`}
+            value={to.time}
+            onChange={(time) => setTo((now) => ({ ...now, time }))}
+            description={t`Empty: to the end of the day.`}
+          />
+        </div>
+        <span className="text-meta text-muted">
+          <Trans>
+            A print passes when it starts and ends inside the window. Leave a side empty for no
+            limit.
+          </Trans>
+        </span>
+      </fieldset>
+      {badWindow && <Alert tone="error">{t`The window has to end after it starts.`}</Alert>}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-col-reverse gap-2 border-rule border-t pt-4 desk:flex-row desk:justify-end">
         <Button onPress={onClose}>
@@ -140,7 +241,7 @@ export function QueueDialog({
         <Button
           variant="brass"
           isPending={pending}
-          isDisabled={name.trim() === ''}
+          isDisabled={name.trim() === '' || badWindow}
           onPress={() => void save()}
         >
           {queue === null ? <Trans>Add the queue</Trans> : <Trans>Save</Trans>}

@@ -103,7 +103,7 @@ function judge(
         if (!printer.fits(printAt, endsAt)) return;
         fitted = true;
         const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
-        if (!passes(queue, plateId, endsAt, readyAt, location, printer)) return;
+        if (!passes(queue, plateId, printAt, endsAt, readyAt, location, printer)) return;
         candidates.push({
           row,
           rowId: row.id,
@@ -226,6 +226,6 @@ export function plateRefusal(
   if (!printer.fits(printAt, endsAt)) return 'print_blocked';
   const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
   const location = input.locations.get(printer.locationId);
-  if (!passes(queue, plateId, endsAt, readyAt, location, printer)) return 'conditions';
+  if (!passes(queue, plateId, printAt, endsAt, readyAt, location, printer)) return 'conditions';
   return null;
 }

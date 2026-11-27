@@ -53,14 +53,21 @@ lines then say **Skipped: only its own queues**.
 
 ## Conditions
 
-A condition says which plates of a queue may start now. It looks at when the print would end, not at who
-is here now: someone is almost always at a printer when it starts, because they have just cleared it.
+A condition says which plates of a queue may start now. The first three look at when the print would end,
+not at who is here now: someone is almost always at a printer when it starts, because they have just cleared it.
 
 | Condition | A plate passes when |
 |---|---|
 | **While someone is here** | it ends before today's presence ends, so someone clears it today |
 | **Without people** | it ends after today's presence, at night or on a day off |
 | **Spool lasts until people come** | no spool runs out while nobody is there; a spool of unknown weight passes |
+| **Days of the week** | every day it prints on is ticked, from start to end, in the location's time zone |
+| **Window** | it starts and ends inside the window: **From** a day and time, **To** a day and time, either may be empty |
+
+The days and the window look at the whole print. A queue "Weekend" with Sat and Sun ticked starts a
+14-hour scratching post on Saturday at 08:00, since it ends on Saturday, but not on Friday at 22:00. A
+window from 1 December 08:00 to 5 December 20:00 takes only prints that start and end between those
+two moments.
 
 A lunch break does not end the day: a print that ends over lunch still ends while someone is here. The
 presence comes from people's weeks and the question about when they leave (see
@@ -68,7 +75,8 @@ presence comes from people's weeks and the question about when they leave (see
 
 To change a queue's conditions, open the menu beside it and choose **Name, colour and conditions**.
 **When the print ends** offers **Any time**, **While someone is here** and **Without people**;
-**Spool lasts until people come** is a tick of its own. The same dialog renames the queue and gives it a
+**Spool lasts until people come** is a tick of its own; **Days of the week** has a tick per day, and
+**Window** a day and a time on each side. The same dialog renames the queue and gives it a
 colour for the time bars. The **Manual** queue has no conditions and cannot be renamed, moved or
 deleted.
 

@@ -110,6 +110,15 @@ export interface Queue {
   colour: string;
   /** The scheduler that picks its plates: `player`, or an outside scheduler's id (spec 11.6b). */
   schedulerId: string;
+  /**
+   * The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location's zone: a
+   * print passes when every day it runs on is one of them (spec 6.6). Null or left out: any day.
+   */
+  days?: number[] | null;
+  /** Its prints start at this moment or later (spec 6.6); null or left out: no limit. */
+  from?: Date | null;
+  /** Its prints end at this moment or earlier (spec 6.6); null or left out: no limit. */
+  to?: Date | null;
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }
@@ -132,7 +141,8 @@ export class QueueRuleError extends Error {
     | 'no_name'
     | 'bad_colour'
     | 'plate_archived'
-    | 'too_many';
+    | 'too_many'
+    | 'bad_window';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

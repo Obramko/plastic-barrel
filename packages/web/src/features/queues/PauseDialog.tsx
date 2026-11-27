@@ -13,7 +13,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import type { PauseKind } from './pauses.ts';
 
 /** "18", "18.30" or "18:30" as "18:30"; null for anything else. */
-function clockTime(text: string): string | null {
+export function clockTime(text: string): string | null {
   const match = /^(\d{1,2})(?:[.:](\d{2}))?$/.exec(text.trim());
   if (match === null) return null;
   const hours = Number(match[1]);
