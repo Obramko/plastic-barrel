@@ -195,6 +195,32 @@ describe('GET /api/visits/forecast', () => {
     expect((await forecast()).onHold).toBe(false);
   });
 
+  it('advises on a spool that runs out in the running print', async () => {
+    // Luna prints until 04:00 and her spool runs out about half an hour from now; nobody comes
+    // before 08:00.
+    await t.farm.noteSpoolRunout(lunaId, {
+      atPrintS: 60,
+      fromS: 60 + 1800,
+      toS: 60 + 2400,
+      untilEnd: false,
+      tool: null,
+    });
+    const response = await t.app.inject({
+      method: 'GET',
+      url: '/api/visits/forecast',
+      cookies: { pb_session: tiger },
+    });
+    const { advice } = response.json() as Forecast;
+    expect(advice[lunaId]).toEqual({
+      advice: 'change_now',
+      idleS: expect.any(Number),
+      runoutAt: t.farm.view(lunaId)?.spoolRunout?.from.toISOString(),
+    });
+    // The swap waits for the 08:00 visit.
+    expect((advice[lunaId] as { idleS: number }).idleS).toBeGreaterThanOrEqual(4.5 * 3600);
+    await t.farm.noteSpoolRunout(lunaId, null);
+  });
+
   it('is for people who see printers', async () => {
     const response = await t.app.inject({
       method: 'GET',

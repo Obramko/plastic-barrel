@@ -37,6 +37,7 @@ function deps(overrides: Partial<DispatcherMessagesDeps> = {}): DispatcherMessag
   const run: PlayerRun = {
     at: at('21:42'),
     mode: 'on',
+    snapshot: null,
     input: {
       printers: [{ id: 'Tiger', spool: { material: 'PLA', colour: 'white' } }],
     } as never,

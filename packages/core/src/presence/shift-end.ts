@@ -1,6 +1,6 @@
 import { addDays, localDate, localToInstant } from '../local-time.ts';
 import type { SchedulerInput } from '../scheduler/model.ts';
-import { visitForecast } from '../visits/forecast.ts';
+import { type VisitForecast, visitForecast } from '../visits/forecast.ts';
 import { windowsOf } from '../visits/visits.ts';
 import type { Presence } from './model.ts';
 
@@ -86,8 +86,20 @@ export function withEnd(input: SchedulerInput, end: OpenEnd, until: Date): Sched
   return { ...input, presence };
 }
 
-/** What the visit forecast takes besides the input: the print blocks in force and how they call. */
-export type EndForecastOptions = NonNullable<Parameters<typeof visitForecast>[1]>;
+/**
+ * What the visit forecast takes besides the input: the print blocks in force and how they call,
+ * and what a scheduler will start.
+ */
+export type EndForecastOptions = NonNullable<Parameters<typeof visitForecast>[1]> & {
+  /**
+   * The visits of `input` with the plates a scheduler will start and the visits that clear them,
+   * given its visits without them. Without it the forecast holds only what waits now.
+   */
+  withStarts?: (
+    input: SchedulerInput,
+    locations: VisitForecast['locations'],
+  ) => VisitForecast['locations'];
+};
 
 const roundUp = (at: Date) => new Date(Math.ceil(at.getTime() / ROUND_MS) * ROUND_MS);
 
@@ -96,17 +108,21 @@ const roundUp = (at: Date) => new Date(Math.ceil(at.getTime() / ROUND_MS) * ROUN
  * in the visit forecast where the person stays until their latest end, for the visits called after
  * `E` and done by the latest end, rounded up to 5 minutes. With more than `MAX_END_CHOICES`, `E` and
  * the last stay, and between them the visits that clear the most printers, the earlier on a tie.
- * Empty when no visit lies between `E` and the latest end. No scheduler plans starts now, so the
- * forecast clears the printers that print, pause or wait for a check (rethink stage 2).
+ * Empty when no visit lies between `E` and the latest end. With `withStarts`, the visits include
+ * the plates a scheduler will start while the person stays.
  */
 export function endChoices(
   input: SchedulerInput,
   end: OpenEnd,
   options: EndForecastOptions = {},
 ): EndChoice[] {
-  const forecast = visitForecast(withEnd(input, end, end.latestEnd), options);
+  const { withStarts, ...visitOptions } = options;
+  const staying = withEnd(input, end, end.latestEnd);
+  const { locations } = visitForecast(staying, visitOptions);
   const visits =
-    forecast.locations.find((location) => location.locationId === end.locationId)?.visits ?? [];
+    (withStarts?.(staying, locations) ?? locations).find(
+      (location) => location.locationId === end.locationId,
+    )?.visits ?? [];
   const byTime = new Map<number, string[]>();
   for (const visit of visits) {
     if (visit.at <= end.earliestEnd || visit.printers.length === 0) continue;

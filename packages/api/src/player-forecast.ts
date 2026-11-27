@@ -59,6 +59,8 @@ export interface LocationPlayOptions {
   presence?: readonly Presence[];
   /** Plays the visits with this tolerance instead of the farm's and people's own (a preview). */
   toleranceS?: number;
+  /** What else waits for a person at printers the forecast does not play; see `ForecastInput`. */
+  alsoReady?: ForecastInput['alsoReady'];
 }
 
 const EMPTY = (queues: readonly Queue[]): Forecast => ({
@@ -197,6 +199,7 @@ function locationInput(
       lastVisitAt === null || lastVisitAt === undefined ? [] : [[locationId, lastVisitAt]],
     ),
     until: options.until,
+    ...(options.alsoReady === undefined ? {} : { alsoReady: options.alsoReady }),
     visits: (_id, ready, now, last) =>
       // A location with no presence known is planned as if someone were always there.
       windows.length === 0
@@ -225,6 +228,7 @@ function locationInput(
     stretches,
     farmValues,
     people,
+    alsoReady: options.alsoReady,
   });
   return { input: played, key };
 }

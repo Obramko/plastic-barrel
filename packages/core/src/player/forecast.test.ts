@@ -256,17 +256,65 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
         ['mittens', at('09:20')],
       ]),
     });
-    expect(result.visits[0]).toEqual({
-      locationId: 'cat-room',
-      at: at('09:20'),
-      printerIds: ['whiskers', 'mittens'],
-    });
+    expect(result.visits[0]).toEqual(
+      expect.objectContaining({
+        locationId: 'cat-room',
+        at: at('09:20'),
+        printerIds: ['whiskers', 'mittens'],
+      }),
+    );
     expect(result.starts.slice(0, 2).map((start) => [start.printerId, start.printAt])).toEqual(
       expect.arrayContaining([
         ['whiskers', at('09:20')],
         ['mittens', at('09:20')],
       ]),
     );
+  });
+
+  it('a played visit keeps its walk: what it does at each printer and when it is done', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const result = playForward({
+      ...forecast(at('08:30'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('12:00'), {
+        clearMinS: 120,
+        clearMaxS: 120,
+      }),
+      waiting: new Map([['whiskers', at('09:00')]]),
+    });
+    expect(result.visits[0]?.visit).toEqual(
+      expect.objectContaining({
+        at: at('09:00'),
+        printers: [
+          { printerId: 'whiskers', action: 'clear', readyAt: at('09:00'), doneAt: at('09:02') },
+        ],
+      }),
+    );
+  });
+
+  it('a spool change waiting at another printer joins the first visit, once', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const result = playForward({
+      ...forecast(at('08:30'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('14:00')),
+      waiting: new Map([['whiskers', at('09:00')]]),
+      // Socks paused for a spool at 08:30; the forecast does not start anything on her.
+      alsoReady: [
+        { id: 'socks', action: 'spool_change', readyAt: at('08:30'), locationId: 'cat-room' },
+      ],
+    });
+    const socks = result.visits.filter((visit) => visit.printerIds.includes('socks'));
+    expect(socks).toHaveLength(1);
+    expect(socks[0]?.visit.printers.find((one) => one.printerId === 'socks')?.action).toBe(
+      'spool_change',
+    );
+    expect(result.starts.some((start) => start.printerId === 'socks')).toBe(false);
+  });
+
+  it('with nothing to start, the visits are those of the plates waiting and the fixed entries', () => {
+    const result = playForward({
+      ...forecast(at('08:30'), [printer('Whiskers', { queueIds: [] })], [], at('14:00')),
+      waiting: new Map([['whiskers', at('09:00')]]),
+      alsoReady: [{ id: 'socks', action: 'check', readyAt: at('08:50'), locationId: 'cat-room' }],
+    });
+    expect(result.visits.map((visit) => visit.printerIds.sort())).toEqual([['socks', 'whiskers']]);
   });
 
   it('the interval between visits holds a plate back, and its printer waits', () => {

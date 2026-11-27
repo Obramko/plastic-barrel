@@ -22,6 +22,7 @@ import {
   type ShiftResolver,
   player as simplePlayer,
   timerScheduler,
+  visitReadyOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import {
@@ -248,6 +249,7 @@ import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
 import { VisitCalls } from './visit-calls.ts';
+import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
 
 export interface AppDeps {
@@ -890,6 +892,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   // One runner for every forecast on a request path, so they share its kept results (rethink 11.2).
   const forecasts = new ForecastRunner();
+  /** The queue player's starts in the visit forecast, from the snapshot of its last run. */
+  const visitStarts: VisitStartsDeps = {
+    snapshot: () => playerRuntime?.last()?.snapshot ?? null,
+    forecasts,
+    mode: (printerId) => deps.farm.view(printerId)?.mode ?? null,
+  };
   /** Whether auto starts are on; while off no scheduler runs and none suggests (spec 11.6c). */
   const autoStarts = async () =>
     effectiveSettings(await settings.farm(), {}).schedulerMode === 'on';
@@ -1278,7 +1286,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     heating: (printerId) => preparation?.heating(printerId) ?? null,
     repeatOutlook: async (printerId) => (await lateRepeats?.outlook(printerId)) ?? null,
   });
-  visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
+  visitForecastRoutes(app, {
+    schedulerInputs,
+    farm: deps.farm,
+    blocks,
+    settings,
+    starts: visitStarts,
+  });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
   // The service files are made further down; until then their names alone tell a job of one.
   let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();
@@ -1491,7 +1505,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     writesAllowed,
     spoolman,
-    forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
+    forecast: () =>
+      currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings, starts: visitStarts }),
     startRunouts: runoutsOfStart,
   });
   const printerControl = new PrinterControl({
@@ -1569,10 +1584,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const shiftEndFeed = new ShiftEndFeed({
     hooks: deps.hooks,
     input: () => schedulerInputs.visitInput(),
-    visitOptions: async () => ({
-      blocks: blocks.inForce(),
-      blockedPrintsCall: effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
-    }),
+    visitOptions: async () => {
+      const options = {
+        blocks: blocks.inForce(),
+        blockedPrintsCall: effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
+      };
+      return {
+        ...options,
+        withStarts: (input, locations) =>
+          withPlayerStartsNow(visitStarts, input, visitReadyOf(input, options), locations),
+      };
+    },
     questions: shiftEnds,
     timers: deps.lightSchedule ?? timerScheduler,
     onError: (error) => app.log.error({ err: error }, 'Finding the open ends of shifts failed'),
@@ -1613,6 +1635,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const events = await registerEvents(app, {
     ...deps,
+    starts: visitStarts,
     settings,
     presenceInputs,
     schedulerInputs,

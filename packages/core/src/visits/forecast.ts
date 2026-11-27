@@ -1,6 +1,6 @@
-import type { RunningPrint, SchedulerInput } from '../scheduler/model.ts';
+import type { SchedulerInput } from '../scheduler/model.ts';
 import type { RunoutAdvice } from '../spools.ts';
-import { runoutAdvice, runoutAt } from '../spools.ts';
+import { runoutAdvice } from '../spools.ts';
 import { leftOutByBlock, type ReadyEntry, type VisitOptions } from '../visit.ts';
 import type { SchedulerVisit, WalkKind } from './model.ts';
 import { clearedAt, pauseAction, visitsFor } from './visits.ts';
@@ -12,8 +12,12 @@ export interface ForecastPrinter {
   action: WalkKind;
   /** When the person finishes this action in the visit's walk. */
   doneAt: Date;
-  /** The plate the printer would take next; no scheduler plans one now, so it is always null. */
-  likelyNext: { plateId: string; orderId: string; endsAt: Date } | null;
+  /**
+   * The plate the printer takes after this visit, as the queue player's forecast starts it; null
+   * when nothing follows or no forecast of starts was played. `orderId` is null for a row of no
+   * order.
+   */
+  likelyNext: { plateId: string; orderId: string | null; endsAt: Date } | null;
 }
 
 export interface ForecastVisit extends Omit<SchedulerVisit, 'printers'> {
@@ -35,7 +39,7 @@ export interface VisitForecast {
  * or a check that waits needs a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
  * whose end is unknown, and a printer a print block leaves out, as in the next visit (spec 5.12).
  */
-function readyOf(
+export function visitReadyOf(
   input: SchedulerInput,
   options: Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
 ): Map<string, ReadyEntry[]> {
@@ -96,13 +100,14 @@ export function visitsAt(
 export function visitForecast(
   input: SchedulerInput,
   options: {
-    /** What busy printers print, with the filament they still need (from M2b), for runout advice. */
-    running?: RunningPrint[];
-    /** The longest idle time a runout may cause before the advice says to change the spool now. */
-    runoutIdleMaxS?: number;
+    /**
+     * When the spools of running prints run out, for the runout advice: the earliest moment of
+     * each printer's runout estimate. A printer left out gets no advice.
+     */
+    runouts?: ReadonlyArray<{ printerId: string; at: Date }>;
   } & Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'> = {},
 ): VisitForecast {
-  const ready = readyOf(input, options);
+  const ready = visitReadyOf(input, options);
   const locationIds = [...new Set(input.printers.map((printer) => printer.locationId))];
   const locations = locationIds.map((locationId) => ({
     locationId,
@@ -112,16 +117,10 @@ export function visitForecast(
     })),
   }));
   const advice: Record<string, RunoutAdvice> = {};
-  for (const print of options.running ?? []) {
-    const printer = input.printers.find((candidate) => candidate.id === print.printerId);
-    if (printer === undefined || print.filamentRemainingG === null) continue;
-    const leftS = Math.max(0, (print.endsAt.getTime() - input.now.getTime()) / 1000);
-    const runout = runoutAt(
-      input.now,
-      { durationS: leftS, filamentG: print.filamentRemainingG },
-      printer.spool?.remainingG ?? null,
-    );
-    const given = adviceFor(input, printer, runout, ready, options.runoutIdleMaxS ?? 0);
+  for (const runout of options.runouts ?? []) {
+    const printer = input.printers.find((candidate) => candidate.id === runout.printerId);
+    if (printer === undefined) continue;
+    const given = adviceFor(input, printer, runout.at, ready, printer.settings.runoutIdleMaxS);
     const { swapAt: _, ...rest } = given;
     advice[printer.id] = rest;
   }
@@ -183,7 +182,7 @@ export function runoutAdviceAt(
 ): (RunoutAdvice & { swapAt: Date | null }) | null {
   const printer = input.printers.find((candidate) => candidate.id === printerId);
   if (printer === undefined) return null;
-  const ready = readyOf(input, options);
+  const ready = visitReadyOf(input, options);
   return adviceFor(
     input,
     printer,

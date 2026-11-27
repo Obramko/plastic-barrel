@@ -27,6 +27,12 @@ export interface ForecastInput extends DecideInput {
    * ready for a person. A printer not here is ready now.
    */
   waiting: ReadonlyMap<string, Date>;
+  /**
+   * What else waits for a person at printers the forecast does not play: a spool to change, a
+   * print to look at, a check, the plate of a printer people start by hand. The visits take each
+   * one along with the plates, once.
+   */
+  alsoReady?: ReadonlyArray<ReadyEntry & { locationId: string }>;
   /** When the last visit was at each location; a location not here has none known. */
   lastVisitAt?: ReadonlyMap<string, Date>;
   /** The forecast stops starting plates after this moment. */
@@ -87,6 +93,8 @@ export interface PlayedVisit {
   locationId: string;
   at: Date;
   printerIds: string[];
+  /** The visit as it was planned when played, with its walk. */
+  visit: SchedulerVisit;
 }
 
 /** A start the forecast expects. */
@@ -178,6 +186,7 @@ export interface Forecast {
  */
 export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, void> {
   const waiting = new Map(input.waiting);
+  const also = new Map((input.alsoReady ?? []).map((entry) => [entry.id, entry]));
   const freeAt = new Map<string, Date>();
   const lastVisit = new Map(input.lastVisitAt ?? []);
   const locationOf = new Map(input.printers.map((printer) => [printer.id, printer.locationId]));
@@ -250,9 +259,13 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       if (locationOf.get(printerId) === locationId)
         ready.push({ id: printerId, action: 'clear', readyAt });
     }
+    for (const { locationId: where, ...entry } of also.values()) {
+      if (where === locationId) ready.push(entry);
+    }
     return input.visits(locationId, ready, at, lastVisit.get(locationId) ?? null);
   };
   const clear = (printerId: string, doneAt: Date) => {
+    if (also.delete(printerId)) return;
     freeAt.set(printerId, doneAt);
     waiting.delete(printerId);
     changed(locationOf.get(printerId));
@@ -275,6 +288,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
             locationId,
             at: due.at,
             printerIds: due.printers.map((printer) => printer.printerId),
+            visit: due,
           });
           lastVisit.set(locationId, due.at);
           changed(locationId);
@@ -371,6 +385,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
         locationId,
         at: visit.at,
         printerIds: visit.printers.map((printer) => printer.printerId),
+        visit,
       });
     }
   }

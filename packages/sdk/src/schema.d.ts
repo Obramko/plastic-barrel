@@ -40136,7 +40136,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The planned visits of every location with printers: when a person is called, who is present then, and the printers they find (the plates they clear or the spools they change) in walk order with when each is done. A visit exists only when something is ready; a ready time after the last known stretch of presence has none. Planned with the values of the people on shift, from the printers’ state and the presence of the next 48 hours; it holds no plates or orders yet. A location without presence data has an empty list. A printer a print block leaves out of `GET /api/visit` is left out here too. `onHold` says a clearing hold calls them off. The event stream sends a `visits` message when it changes. */
+        /** @description The planned visits of every location with printers: when a person is called, who is present then, and the printers they find (the plates they clear or the spools they change) in walk order with when each is done. A visit exists only when something is ready; a ready time after the last known stretch of presence has none. Planned with the values of the people on shift, from the printers’ state and the presence of the next 48 hours. While auto starts are on it also holds the plates the queue player will start on printers in auto, played forward from its last run, and the visits that clear them. A location without presence data has an empty list. A printer a print block leaves out of `GET /api/visit` is left out here too. `onHold` says a clearing hold calls them off. The event stream sends a `visits` message when it changes. */
         get: {
             parameters: {
                 query?: never;
@@ -40181,17 +40181,18 @@ export interface paths {
                                         action: "clear" | "spool_change" | "look";
                                         /** Format: date-time */
                                         doneAt: string;
-                                        /** @description The plate the printer would take next; `null` until queued work exists. */
+                                        /** @description For a plate cleared: the plate the queue player starts on the printer after this visit, as its forecast plays it; `null` when nothing follows, for other actions, and while auto starts are off. */
                                         likelyNext: {
                                             plateId: string;
-                                            orderId: string;
+                                            /** @description The order of the plate’s queue row; null for a row of no order. */
+                                            orderId: string | null;
                                             /** Format: date-time */
                                             endsAt: string;
                                         } | null;
                                     }[];
                                 }[];
                             }[];
-                            /** @description Runout advice by printer id. */
+                            /** @description Runout advice by printer id, for each running print whose spool runs out before it ends: from the earliest moment of the runout estimate and the visit that would change the spool. */
                             advice: {
                                 [key: string]: {
                                     advice: "change_now" | "leave_it" | "none";

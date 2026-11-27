@@ -38,6 +38,7 @@ import { type DecisionOut, decisionOut } from './scheduler-decisions.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
 import type { SettingsService } from './settings.ts';
+import type { VisitStartsDeps } from './visit-forecast-starts.ts';
 
 /** At most one message per printer (and one visit) and client in this window; the latest wins. */
 const THROTTLE_MS = 500;
@@ -242,6 +243,8 @@ export async function registerEvents(
     presenceInputs: Pick<PresenceInputs, 'presenceFor' | 'onChange'>;
     /** The visit input of the visit forecast. */
     schedulerInputs: Pick<SchedulerInputs, 'visitInput'>;
+    /** The queue player's starts in the visit forecast. */
+    starts?: VisitStartsDeps;
     notificationChanges: NotificationChanges;
     accountChanges: AccountChanges;
     blocks: PrintBlocks;
@@ -407,6 +410,10 @@ export async function registerEvents(
       if (!client.principal.permissions.has('printers.view')) continue;
       for (const message of messages) send(client, message);
     }
+    // Each run plays the queues forward again, which moves the visits of the plates it will start.
+    offerForecast(clients).catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not send the visits after a scheduler run'),
+    );
   });
 
   /** The window after a pass over the printer updates, and whether an update waits for its end. */

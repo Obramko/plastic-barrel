@@ -61,6 +61,8 @@ export interface PlayerRun {
   decisions: ActedDecision[];
   /** The snapshot the run decided on, for the names the answers carry; null when off. */
   input: DecideInput | null;
+  /** The whole snapshot of the run, which the visit forecast plays forward; null when off. */
+  snapshot: PlayerSnapshot | null;
 }
 
 export interface PlayerRuntimeDeps {
@@ -338,7 +340,7 @@ export class PlayerRuntime {
       this.#waits.clear();
       this.#idle.clear();
       this.#deps.outside?.closeAll();
-      this.#last = { at, mode, decisions: [], input: null };
+      this.#last = { at, mode, decisions: [], input: null, snapshot: null };
       this.#told(this.#last);
       return;
     }
@@ -391,7 +393,7 @@ export class PlayerRuntime {
         this.#waits.delete(printerId);
       }
     }
-    this.#last = { at, mode, decisions: acted, input: snapshot.input };
+    this.#last = { at, mode, decisions: acted, input: snapshot.input, snapshot };
     this.#told(this.#last);
     if (at.getTime() - this.#prunedAt >= DAY_MS) {
       this.#prunedAt = at.getTime();

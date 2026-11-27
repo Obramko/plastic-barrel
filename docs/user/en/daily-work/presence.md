@@ -70,7 +70,8 @@ The Telegram bot takes the same changes as commands, such as `/leaving 18:00` or
 If today's hours have a **maybe until**, and a print ends between your usual end and that later time,
 the card asks **Until when are you staying today?** It offers your usual end and a few later times: the
 end of each visit that would clear those printers if you stay, with the printers you would clear by
-then.
+then. While auto starts are on, those prints include the plates the queue player would start while you
+stay.
 
 Press a time, or **Other time…** to type one. Your answer changes your presence the way **Staying
 until…** does, so the visits and their calls follow it. **Don't know yet** asks again later; **Don't ask
@@ -102,7 +103,8 @@ Open **More**, then **Calendar**, to see who is at the farm and which visits are
 - **People** lists everyone and their week.
 
 A day's list shows the hours of each person, who is off, and the **Planned visits** with their times
-and printers. On your own row, **Change** sets that day only: **Day off on this day**, **Other hours on
+and printers. While auto starts are on, they include the visits that clear the plates the queue player
+will start. On your own row, **Change** sets that day only: **Day off on this day**, **Other hours on
 this day…**, or **As scheduled** to undo it. The week stays as it is. Days in the past cannot be changed.
 
 ## Next

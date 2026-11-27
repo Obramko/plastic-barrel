@@ -271,24 +271,17 @@ describe('runout advice in the visit forecast', () => {
         },
       ],
     };
-    // 100 g left over four hours on a 50 g spool: it runs out at 23:30; nobody comes before 08:00.
-    const forecast = visitForecast(farm, {
-      running: [
-        {
-          printerId: 'tiger',
-          runId: 'run-tiger',
-          plateId: 'handles',
-          versionId: 'handles-v1',
-          allocation: [],
-          yields: { handle: 4 },
-          parts: ['handle'],
-          endsAt: exampleTime('01:30', 1),
-          filamentRemainingG: 100,
-          slot: null,
-        },
-      ],
-      runoutIdleMaxS: 2 * 3600,
-    });
+    // The spool runs out at 23:30, the printer allows two hours idle, and nobody comes before 08:00.
+    const forecast = visitForecast(
+      {
+        ...farm,
+        printers: farm.printers.map((printer) => ({
+          ...printer,
+          settings: { ...printer.settings, runoutIdleMaxS: 2 * 3600 },
+        })),
+      },
+      { runouts: [{ printerId: 'tiger', at: exampleTime('23:30') }] },
+    );
     expect(forecast.advice.tiger).toEqual({
       advice: 'change_now',
       // Until the visit is done with the spool: 08:00 and the 300 s of the change.

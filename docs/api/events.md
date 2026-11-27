@@ -86,8 +86,9 @@ at most one per 500 ms per client, so "nobody tomorrow" sends one, not one per p
 
 A `visits` message carries the whole forecast of `GET /api/visits/forecast`: for every location the
 planned visits, each with the people present and the printers a person finds in walk order; a location
-without presence data has an empty list. It follows a printer update, a presence change or a settings
-change that alters what a client would see: a visit moves to another minute, a printer joins or leaves
+without presence data has an empty list. While auto starts are on it also holds the plates the queue
+player will start and the visits that clear them. It follows a printer update, a presence change, a
+settings change or a scheduler run that alters what a client would see: a visit moves to another minute, a printer joins or leaves
 one, someone joins or leaves it. A forecast that differs only by seconds, or in `computedAt`, is not
 sent, and a visit that is due, whose time follows the clock, is sent once when it comes due. Messages are throttled to at most one per 500 ms per client; the latest wins.
 

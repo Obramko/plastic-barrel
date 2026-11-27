@@ -120,6 +120,51 @@ describe('endChoices (spec 6)', () => {
     expect(choices[2]?.printerIds.sort()).toEqual(['ginger', 'nala']);
   });
 
+  it('a visit that clears a plate a scheduler will start is offered too', () => {
+    // Everything ends tomorrow morning, but the queue player starts a plate on Socks that a visit
+    // at 20:00 would clear, if Ann stays.
+    const ids = input.printers.map((p) => p.id);
+    const none = farm(
+      t('15:00'),
+      [ANN, TOMORROW],
+      Object.fromEntries(ids.map((id) => [id, busy(t('10:00', 1))])),
+    );
+    const seen: Date[] = [];
+    const choices = endChoices(none, end, {
+      withStarts: (staying, locations) => {
+        seen.push(...staying.presence.filter((p) => p.userId === 'ann').map((p) => p.to));
+        return locations.map((location) => ({
+          ...location,
+          visits: [
+            {
+              locationId: location.locationId,
+              opensAt: t('20:00'),
+              at: t('20:00'),
+              windowEndsAt: t('23:00'),
+              latestAt: t('20:00'),
+              userIds: ['ann'],
+              printers: [
+                {
+                  printerId: 'socks',
+                  action: 'clear' as const,
+                  readyAt: t('20:00'),
+                  doneAt: t('20:02'),
+                  likelyNext: null,
+                },
+              ],
+            },
+          ],
+        }));
+      },
+    });
+    // The starts are played with Ann staying until her latest end.
+    expect(seen).toContainEqual(t('23:00'));
+    expect(choices.map((c) => [hhmm(c.until), c.printerIds])).toEqual([
+      ['18:00', []],
+      ['20:05', ['socks']],
+    ]);
+  });
+
   it('no visit after E gives no choices', () => {
     // Everything ends tomorrow morning.
     const ids = input.printers.map((p) => p.id);

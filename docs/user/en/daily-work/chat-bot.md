@@ -53,7 +53,8 @@ The bot answers each change with **Noted:** and what it understood.
 `/status` opens with **Auto starts: on** or **Auto starts: off**. A printer out of service is counted
 as "out of service" whatever is on its plate: nobody is asked to clear it or to check it while it is
 being repaired. `/status` ends with up to three visits of today and tomorrow: when, who is expected and
-which printers they clear. A visit in the staffed hours names nobody. In a group chat that follows one
+which printers they clear. While auto starts are on, these include the visits for the plates the queue
+player will start. A visit in the staffed hours names nobody. In a group chat that follows one
 location, the visits are that location's.
 
 ```text
