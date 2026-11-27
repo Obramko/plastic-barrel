@@ -192,6 +192,17 @@ export interface LinkLossLimits {
 }
 
 /**
+ * What a regained sight compares the printer with: what the manager last saw of it online. A whole
+ * snapshot will do; after a restart of the manager it is the part that was kept at the clean stop.
+ */
+export interface SightBefore {
+  connection: ConnectionState;
+  klippy: KlippyState | null;
+  job: Pick<JobSnapshot, 'state' | 'filename'>;
+  health: { host: Pick<HostHealth, 'bootedAtS'> | null };
+}
+
+/**
  * What the manager knows of the time it could not see a printer, handed to the snapshot that decides
  * whether the printer needs a check (spec 4.1.4, H11).
  */
@@ -199,11 +210,12 @@ export interface LostSight {
   reason: SightRegained;
   /**
    * How long the manager could not see the printer, from the snapshot where the connection stopped
-   * being online to this one; null when nobody timed it, as after a restart of the manager.
+   * being online, or from the manager's clean stop, to this one; null when nobody timed it, as after
+   * an unclean shutdown.
    */
   lostMs: number | null;
-  /** The printer's last snapshot online before the loss; null when there is none. */
-  before: PrinterSnapshot | null;
+  /** What the manager last saw of the printer online before the loss; null when it does not know. */
+  before: SightBefore | null;
   /** How long a loss may last for this printer before it needs a check. */
   limits: LinkLossLimits;
 }
@@ -412,10 +424,11 @@ export function decidesSight(snapshot: { connection: string; klippy: string | nu
  * nothing, so a network or Moonraker drop never looks like a job transition. `lost` is set while the
  * manager has not seen the printer since it lost sight of it, and only a snapshot that `decidesSight`
  * acts on it. A printer found printing or paused after a loss of at most `limits.printingMs`,
- * after a restart of the manager, or after an unclean shutdown with the job it had before, is adopted
- * as it is, and a check kept from an earlier lost sight goes. An idle printer is let be after a loss
- * of at most `limits.idleMs` when nothing changed meanwhile. Any other printer is latched, since someone may have printed on it, cleared it or taken
- * it apart while the manager could not see it.
+ * after a restart of the manager however long, or after an unclean shutdown with the job it had
+ * before, is adopted as it is, and a check kept from an earlier lost sight goes. An idle printer is
+ * let be after a loss of at most `limits.idleMs` when nothing changed meanwhile, the time from a clean
+ * stop of the manager included. Any other printer is latched, since someone may have printed on it,
+ * cleared it or taken it apart while the manager could not see it.
  */
 export function applySnapshot(
   runtime: PrinterRuntime,
@@ -427,7 +440,11 @@ export function applySnapshot(
   if (plateInUse(snapshot)) {
     if (lost.reason === 'unclean_shutdown') {
       if (sameJob(runtime, snapshot)) return clearLostSight(next);
-    } else if (lost.lostMs === null || lost.lostMs <= lost.limits.printingMs) {
+    } else if (
+      lost.reason === 'restart' ||
+      lost.lostMs === null ||
+      lost.lostMs <= lost.limits.printingMs
+    ) {
       return clearLostSight(next);
     }
   } else if (unchangedAfterShortLoss(lost, snapshot)) {

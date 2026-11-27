@@ -111,6 +111,7 @@ import {
   type PrinterRuntime,
   type PrinterSnapshot,
   plateInUse,
+  type SightBefore,
   type SightRegained,
   setMode,
   type TechnicalState,
@@ -214,13 +215,26 @@ export interface ManualFilament {
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
 export type StoredRuntime = PrinterRuntime;
 
+/**
+ * What a clean stop of the manager keeps for the next start (spec 4.1.4): when it stopped, and what
+ * it last saw of each printer it could see then, by printer id. The next start times the loss from
+ * the stop and lets be an idle printer that nothing changed on.
+ */
+export interface ManagerStop {
+  at: Date;
+  printers: Record<string, SightBefore>;
+}
+
 export interface FarmStore {
   listPrinters(): Promise<StoredPrinter[]>;
   getSecret(id: string): Promise<string | null>;
   saveRuntime(id: string, runtime: StoredRuntime): Promise<void>;
   /** Records that the manager is running; true when the previous run never stopped cleanly. */
   markRunning(): Promise<boolean>;
-  markStopped(): Promise<void>;
+  /** Records a clean stop and keeps what it saw for the next start. */
+  markStopped(stop: ManagerStop): Promise<void>;
+  /** What the last clean stop kept, forgotten as it is taken; null when there is none. */
+  takeLastStop(): Promise<ManagerStop | null>;
   /** Keeps a printer's hand-entered filament, or forgets it with null. */
   saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void>;
   /** Keeps the Spoolman spool active on a printer, or null for none. */
@@ -530,10 +544,25 @@ function lowestSpool(spools: SpoolmanStockSpool[]): SpoolmanStockSpool | undefin
 /** A lost sight of a printer that no snapshot has decided yet. */
 interface SightLoss {
   reason: SightRegained;
-  /** When the connection stopped being online; null when unknown, as after a restart. */
+  /**
+   * When the connection stopped being online, or when the manager stopped cleanly; null when
+   * unknown, as after an unclean shutdown.
+   */
   since: Date | null;
-  /** The last snapshot online before the loss; null when unknown. */
-  before: PrinterSnapshot | null;
+  /** What the manager last saw of the printer online before the loss; null when unknown. */
+  before: SightBefore | null;
+}
+
+/** The part of a snapshot a regained sight compares with, as a clean stop keeps it. */
+function sightBefore(snapshot: PrinterSnapshot): SightBefore {
+  return {
+    connection: snapshot.connection,
+    klippy: snapshot.klippy,
+    job: { state: snapshot.job.state, filename: snapshot.job.filename },
+    health: {
+      host: snapshot.health.host === null ? null : { bootedAtS: snapshot.health.host.bootedAtS },
+    },
+  };
 }
 
 /** What the farm remembers of one printer's bed level check. */
@@ -812,6 +841,7 @@ export class FarmRuntime {
   }
 
   async start(): Promise<void> {
+    const lastStop = await this.#deps.store.takeLastStop();
     const previousRunUnclean = await this.#deps.store.markRunning();
     // Before anything publishes, so every publish settles against the notifications stored.
     for (const notification of await this.#deps.store.openNotifications()) {
@@ -833,11 +863,13 @@ export class FarmRuntime {
     }
     const startedAt = this.#deps.clock.now();
     // After an unclean shutdown only a printer still on the job it had is adopted (spec 4.7.4).
+    // After a clean one the loss is timed from the stop, against what the stop saw (spec 4.1.4).
     const reason = previousRunUnclean ? 'unclean_shutdown' : 'restart';
+    const stop = previousRunUnclean ? null : lastStop;
     for (const printer of await this.#deps.store.listPrinters()) {
       await this.#open(
         printer,
-        { reason, since: null, before: null },
+        { reason, since: stop?.at ?? null, before: stop?.printers[printer.id] ?? null },
         null,
         new WarningTracker(open.get(printer.id) ?? [], startedAt),
       );
@@ -864,6 +896,13 @@ export class FarmRuntime {
     this.#holdTimer = null;
     await this.#stateQueue;
     await this.whenIdle();
+    const seen: Record<string, SightBefore> = {};
+    for (const [id, entry] of this.#entries) {
+      if (entry.sightLost === null && decidesSight(entry.snapshot)) {
+        seen[id] = sightBefore(entry.snapshot);
+      }
+    }
+    const stoppedAt = this.#deps.clock.now();
     // A printer that will not close is reported; the stop is still clean, the farm saw it to the end.
     const closed = await Promise.allSettled(
       [...this.#entries.values()].map((entry) => this.#close(entry)),
@@ -872,7 +911,7 @@ export class FarmRuntime {
       if (result.status === 'rejected') this.#hookError(result.reason, 'farm-runtime');
     }
     this.#entries.clear();
-    await this.#deps.store.markStopped();
+    await this.#deps.store.markStopped({ at: stoppedAt, printers: seen });
   }
 
   /** Resolves when every queued snapshot has been processed. */

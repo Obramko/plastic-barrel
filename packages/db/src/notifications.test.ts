@@ -479,7 +479,7 @@ describe('SystemStateRepository', () => {
     const system = new SystemStateRepository(test.db);
     expect(await system.markRunning()).toBe(false);
     expect(await system.markRunning()).toBe(true);
-    await system.markStopped();
+    await system.markStopped({ at: new Date('2026-11-27T09:57:00Z'), printers: {} });
     expect(await system.markRunning()).toBe(false);
   });
 });

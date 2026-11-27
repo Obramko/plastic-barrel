@@ -205,7 +205,7 @@ service covers both broken and under maintenance and takes an optional reason.
 {4.1.4} A safety latch, "needs check", keeps a printer out of auto until a person explicitly returns it
 (after a lost sight alone, until a print starts on it).
 It is set by a Klipper error or shutdown, an emergency stop, a failed or cancelled print, the printer's
-first connection, leaving out of service, any restart of the manager, and any lost and regained
+first connection, leaving out of service, a restart of the manager, and a lost and regained
 connection between the manager and the printer, in each case for a printer that is not printing or
 paused at that moment; a printer found printing or paused is adopted as a known state (4.2.12). The
 rules for a regained sight, with their time limits, follow below. While
@@ -228,15 +228,25 @@ anything. Until it arrives the decision waits; a Klipper found in shutdown or er
 reason meanwhile. The manager times the loss by its own clock, from the snapshot where the connection
 stopped being online to the snapshot that decides. A printer found printing or paused is adopted as it
 is after a loss of at most `linkLossPrintingMin` (10 minutes by default), and after a restart of the
-manager, which cannot time the loss. A latch that holds only an earlier lost sight is then lifted and
+manager however long it was off. A latch that holds only an earlier lost sight is then lifted and
 its notification closes. After a longer loss a printing or paused printer is latched like an idle one.
 An idle printer is not latched after a loss of at most `linkLossIdleS` (60 seconds by default) when
 nothing changed meanwhile: it shows the same job state and file as before the loss, and its host
 reports the same boot time. A host that does not report its boot time may have rebooted, so that
-printer is latched. After a restart of the manager, a longer loss or any change, an idle printer is
-latched. Either limit at 0 latches after every loss. The owner chose these rules and the 1 and 10
-minute limits on 2 November 2026. Both limits are settings of the farm, a printer model, a profile and
+printer is latched. After a longer loss or any change, an idle printer is latched. Either limit at 0
+latches after every loss. The owner chose these rules and the 1 and 10 minute limits on 2 November
+2026. Both limits are settings of the farm, a printer model, a profile and
 a printer, so a farm on a weak wireless network can raise them for the printers that drop often.
+
+A clean stop of the manager keeps the time it stopped and, for each printer it could see then, what
+the rule above compares: the connection, Klipper's state, the job state and file and the host's boot
+time. The next start times the loss from that stop and applies the same rule, so an idle printer or
+one waiting for its plate to be cleared that stood still through a quick restart, such as an update,
+is not latched. A printer the manager could not see at the stop, a Klipper that restarted meanwhile
+(its job falls back to standby), another job or a host that booted again is latched. The start
+forgets what the stop kept, and after an unclean shutdown nothing was kept: every printer not on the
+job it had is latched (4.7.4). The owner asked for this on 17 November 2026, since every deploy
+latched every idle printer.
 
 After an unclean shutdown of the manager (4.7.4) the same first snapshot decides, by a stricter rule.
 A printer is adopted only when it prints, or holds paused, the file it was printing or holding paused

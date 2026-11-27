@@ -17,6 +17,7 @@ import {
   type FarmStore,
   type HoldChanges,
   type LatestBedMeasurements,
+  type ManagerStop,
   type ManualFilament,
   PlateInUseError,
   PrinterBusyError,
@@ -133,6 +134,8 @@ class MemoryStore implements FarmStore {
   notifications: FarmNotification[] = [];
   previousRunUnclean = false;
   stoppedCleanly = false;
+  /** What the last clean stop kept; taken, and so forgotten, by the next start. */
+  lastStop: ManagerStop | null = null;
   /** The last visit of each location, by location id. */
   visits = new Map<string, Date>();
   holds: Array<ClearingHold & { endedAt: Date | null; endedBy: string | null }> = [];
@@ -149,8 +152,14 @@ class MemoryStore implements FarmStore {
   async markRunning(): Promise<boolean> {
     return this.previousRunUnclean;
   }
-  async markStopped(): Promise<void> {
+  async markStopped(stop: ManagerStop): Promise<void> {
     this.stoppedCleanly = true;
+    this.lastStop = stop;
+  }
+  async takeLastStop(): Promise<ManagerStop | null> {
+    const stop = this.lastStop;
+    this.lastStop = null;
+    return stop;
   }
   /** The latest visit over all locations. */
   get lastVisit(): Date | null {
@@ -793,6 +802,126 @@ describe('FarmRuntime', () => {
     expect(store.saved.get('a')?.needsCheck).toEqual({ reason: 'restart' });
     expect(farm.view('b')?.needsCheck).toBeNull();
     expect(farm.view('c')?.needsCheck).toBeNull();
+  });
+
+  describe('a clean restart', () => {
+    const bootedAtS = 1_790_000_000;
+    const host = {
+      cpuTemperature: 45,
+      throttled: [],
+      throttledSinceBoot: [],
+      bootedAtS: null,
+    };
+    /** A cat wand handle finished on the plate, waiting for someone to take it off. */
+    const finished = (): PrinterSnapshot => {
+      const snapshot = online('complete');
+      return {
+        ...snapshot,
+        job: { ...snapshot.job, filename: 'cat-wand-handle.gcode' },
+        health: { ...snapshot.health, host: { ...host, bootedAtS } },
+      };
+    };
+    const seen = {
+      connection: 'online' as const,
+      klippy: 'ready' as const,
+      job: { state: 'complete' as const, filename: 'cat-wand-handle.gcode' },
+      health: { host: { bootedAtS } },
+    };
+    const waiting: Partial<StoredPrinter> = {
+      everConnected: true,
+      plateCleared: false,
+      lastJobState: 'complete',
+      lastJobFile: 'cat-wand-handle.gcode',
+      lastKlippy: 'ready',
+    };
+    /** The stop kept these printers, this many seconds before the test clock's start. */
+    const stoppedBefore = (seconds: number, ids: string[]) => (store: MemoryStore) => {
+      store.lastStop = {
+        at: new Date(new Date('2026-10-26T01:00:00Z').getTime() - seconds * 1000),
+        printers: Object.fromEntries(ids.map((id) => [id, seen])),
+      };
+    };
+
+    it('keeps what it last saw of each printer online at the stop', async () => {
+      const { store, adapters, farm, clock } = await setup([
+        printer('whiskers', waiting),
+        printer('mittens', waiting),
+        printer('socks', waiting),
+      ]);
+      adapters.get('whiskers')?.push(finished());
+      adapters.get('mittens')?.push(emptySnapshot('unreachable'));
+      adapters.get('socks')?.push({ ...finished(), klippy: 'startup' });
+      await farm.whenIdle();
+      clock.advance(5_000);
+      await farm.stop();
+      expect(store.lastStop).toEqual({
+        at: new Date('2026-10-26T01:00:05Z'),
+        printers: { whiskers: seen },
+      });
+    });
+
+    it('lets be a printer waiting to be cleared that nothing changed on', async () => {
+      const { store, adapters, farm } = await setup(
+        [printer('whiskers', waiting)],
+        stoppedBefore(20, ['whiskers']),
+      );
+      expect(store.lastStop).toBeNull();
+      adapters.get('whiskers')?.push(finished());
+      await farm.whenIdle();
+      expect(farm.view('whiskers')?.needsCheck).toBeNull();
+      expect(farm.view('whiskers')?.state).toBe('awaiting_clear');
+      expect(store.notifications.filter((n) => n.kind === 'needs_check')).toEqual([]);
+    });
+
+    it('latches a printer that changed, went unseen or waited too long', async () => {
+      const { adapters, farm } = await setup(
+        [
+          printer('whiskers', waiting),
+          printer('mittens', waiting),
+          printer('socks', waiting),
+          printer('tom', waiting),
+        ],
+        stoppedBefore(20, ['whiskers', 'mittens', 'socks']),
+      );
+      // Klipper restarted while the manager was off: its job went back to standby.
+      adapters.get('whiskers')?.push({ ...finished(), job: online().job });
+      // Another file: someone printed a laser mouse meanwhile.
+      adapters.get('mittens')?.push({
+        ...finished(),
+        job: { ...finished().job, filename: 'laser-mouse.gcode' },
+      });
+      // The host booted again.
+      adapters.get('socks')?.push({
+        ...finished(),
+        health: { ...finished().health, host: { ...host, bootedAtS: bootedAtS + 3_600 } },
+      });
+      // Offline at the stop, so the stop kept nothing of it.
+      adapters.get('tom')?.push(finished());
+      await farm.whenIdle();
+      for (const id of ['whiskers', 'mittens', 'socks', 'tom']) {
+        expect(farm.view(id)?.needsCheck).toEqual({ reason: 'restart' });
+      }
+    });
+
+    it('latches a printer when the manager was off longer than the idle limit', async () => {
+      const { adapters, farm } = await setup(
+        [printer('whiskers', waiting)],
+        stoppedBefore(61, ['whiskers']),
+      );
+      adapters.get('whiskers')?.push(finished());
+      await farm.whenIdle();
+      expect(farm.view('whiskers')?.needsCheck).toEqual({ reason: 'restart' });
+    });
+
+    it('ignores a kept stop after an unclean shutdown', async () => {
+      const { adapters, farm } = await setup([printer('whiskers', waiting)], (store) => {
+        stoppedBefore(20, ['whiskers'])(store);
+        store.previousRunUnclean = true;
+      });
+      adapters.get('whiskers')?.push(finished());
+      await farm.whenIdle();
+      expect(farm.view('whiskers')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+    });
   });
 
   it('latches a printer that comes back after a lost connection, unless it prints', async () => {

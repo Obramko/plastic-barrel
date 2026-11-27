@@ -1,7 +1,10 @@
+import type { ManagerStop, SightBefore } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
 const RUNNING = 'running';
+/** What the last clean stop saw of the printers, until the next start takes it (spec 4.1.4). */
+const LAST_STOP = 'last_stop';
 /** Prefix of the key, per printer, saying its runs' print times were read back from its history. */
 const PRINT_TIMES = 'print_times_backfilled';
 /** The debug log categories that are on (F74), as a JSON array of names. */
@@ -61,12 +64,42 @@ export class SystemStateRepository {
       .execute();
   }
 
-  async markStopped(): Promise<void> {
-    await this.#db
-      .insertInto('system_state')
-      .values({ key: RUNNING, value: JSON.stringify(false) })
-      .onConflict((oc) => oc.column('key').doUpdateSet({ value: JSON.stringify(false) }))
-      .execute();
+  /** Records a clean stop together with what it saw of the printers. */
+  async markStopped(stop: ManagerStop): Promise<void> {
+    const kept = JSON.stringify({ at: stop.at.toISOString(), printers: stop.printers });
+    await this.#db.transaction().execute(async (trx) => {
+      for (const [key, value] of [
+        [LAST_STOP, kept],
+        [RUNNING, JSON.stringify(false)],
+      ] as const) {
+        await trx
+          .insertInto('system_state')
+          .values({ key, value })
+          .onConflict((oc) => oc.column('key').doUpdateSet({ value }))
+          .execute();
+      }
+    });
+  }
+
+  /**
+   * What the last clean stop kept, deleted as it is read, so a later unclean shutdown cannot pass
+   * it off as its own. A printer whose record cannot be read back is left out, which latches it.
+   */
+  async takeLastStop(): Promise<ManagerStop | null> {
+    const row = await this.#db
+      .deleteFrom('system_state')
+      .where('key', '=', LAST_STOP)
+      .returning('value')
+      .executeTakeFirst();
+    const value: unknown = row?.value;
+    if (!isRecord(value) || typeof value.at !== 'string' || !isRecord(value.printers)) return null;
+    const at = new Date(value.at);
+    if (Number.isNaN(at.getTime())) return null;
+    const printers: Record<string, SightBefore> = {};
+    for (const [id, seen] of Object.entries(value.printers)) {
+      if (isSightBefore(seen)) printers[id] = seen;
+    }
+    return { at, printers };
   }
 
   /** The names of the debug log categories that are on; the caller checks they are known. */
@@ -104,4 +137,28 @@ export class SystemStateRepository {
       tables: tables.rows.map((row) => ({ name: row.name, bytes: Number(row.bytes) })),
     };
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+/** Whether a kept record has every field a regained sight compares; the values are compared as they are. */
+function isSightBefore(value: unknown): value is SightBefore {
+  if (!isRecord(value) || typeof value.connection !== 'string' || !isStringOrNull(value.klippy)) {
+    return false;
+  }
+  const { job, health } = value;
+  if (!isRecord(job) || typeof job.state !== 'string' || !isStringOrNull(job.filename))
+    return false;
+  if (!isRecord(health)) return false;
+  const { host } = health;
+  return (
+    host === null ||
+    (isRecord(host) && (host.bootedAtS === null || typeof host.bootedAtS === 'number'))
+  );
 }

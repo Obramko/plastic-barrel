@@ -57,7 +57,8 @@ export function createFarmStore(deps: {
       deps.spoolHistory.record(printerId, loaded, at, cause),
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),
     markRunning: () => deps.system.markRunning(),
-    markStopped: () => deps.system.markStopped(),
+    markStopped: (stop) => deps.system.markStopped(stop),
+    takeLastStop: () => deps.system.takeLastStop(),
     async lastVisits() {
       const visits = new Map<string, Date>();
       for (const location of await deps.locations.list()) {

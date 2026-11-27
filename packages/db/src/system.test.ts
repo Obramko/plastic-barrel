@@ -18,8 +18,43 @@ describe('SystemStateRepository', () => {
   it('reports an unclean previous run', async () => {
     expect(await system.markRunning()).toBe(false);
     expect(await system.markRunning()).toBe(true);
-    await system.markStopped();
+    await system.markStopped({ at: new Date('2026-11-27T09:57:00Z'), printers: {} });
     expect(await system.markRunning()).toBe(false);
+  });
+
+  it('keeps what a clean stop saw until the next start takes it', async () => {
+    const whiskers = {
+      connection: 'online' as const,
+      klippy: 'ready' as const,
+      job: { state: 'complete' as const, filename: 'cat-wand-handle.gcode' },
+      health: { host: { bootedAtS: 1_790_000_000 } },
+    };
+    const mittens = {
+      ...whiskers,
+      job: { state: 'standby' as const, filename: null },
+      health: { host: null },
+    };
+    const stop = { at: new Date('2026-11-27T09:57:00Z'), printers: { whiskers, mittens } };
+    await system.markStopped(stop);
+    expect(await system.takeLastStop()).toEqual(stop);
+    expect(await system.takeLastStop()).toBeNull();
+  });
+
+  it('drops a kept printer it cannot read back', async () => {
+    await test.db
+      .insertInto('system_state')
+      .values({
+        key: 'last_stop',
+        value: JSON.stringify({
+          at: '2026-11-27T09:57:00.000Z',
+          printers: { whiskers: { connection: 'online', klippy: 'ready' } },
+        }),
+      })
+      .execute();
+    expect(await system.takeLastStop()).toEqual({
+      at: new Date('2026-11-27T09:57:00Z'),
+      printers: {},
+    });
   });
 
   it('remembers per printer that its print times were read back from its history', async () => {

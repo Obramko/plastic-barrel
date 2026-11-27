@@ -18,6 +18,7 @@ import {
   plateInUse,
   readyForCommand,
   restartRefusal,
+  type SightBefore,
   type SightRegained,
   setMode,
   strayHeat,
@@ -153,6 +154,17 @@ describe('needs check latch', () => {
       expect(
         applySnapshot(printing, snapshot({ job: job('printing') }), unseen('restart')).needsCheck,
       ).toBeNull();
+    });
+
+    it('is adopted after a restart of the manager however long it was off', () => {
+      const seen = snapshot({ job: job('printing') });
+      const restart: LostSight = {
+        reason: 'restart',
+        lostMs: 60 * 60_000,
+        before: seen,
+        limits: DEFAULT_LIMITS,
+      };
+      expect(applySnapshot(printing, seen, restart).needsCheck).toBeNull();
     });
 
     it('loses a check kept from an earlier lost sight', () => {
@@ -327,6 +339,30 @@ describe('needs check latch', () => {
           limits: DEFAULT_LIMITS,
         }).needsCheck,
       ).toEqual({ reason: 'restart' });
+    });
+
+    it('is let be after a clean restart timed from the stop, by the same rules', () => {
+      const restart = (lostMs: number, before: SightBefore = idle): LostSight => ({
+        reason: 'restart',
+        lostMs,
+        before,
+        limits: DEFAULT_LIMITS,
+      });
+      expect(applySnapshot(finished, idle, restart(20_000)).needsCheck).toBeNull();
+      expect(applySnapshot(finished, idle, restart(60_001)).needsCheck).toEqual({
+        reason: 'restart',
+      });
+      const cleared = snapshot({ job: { ...job('standby'), filename: null }, health: idle.health });
+      expect(applySnapshot(finished, cleared, restart(20_000)).needsCheck).toEqual({
+        reason: 'restart',
+      });
+      const stored: SightBefore = {
+        connection: 'online',
+        klippy: 'ready',
+        job: { state: 'complete', filename: idle.job.filename },
+        health: { host: { bootedAtS: 1_790_000_000 } },
+      };
+      expect(applySnapshot(finished, idle, restart(20_000, stored)).needsCheck).toBeNull();
     });
   });
 
