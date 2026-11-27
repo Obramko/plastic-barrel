@@ -211,7 +211,8 @@ not greeted again. Google Chat cannot send it without a sound, so there it rings
 
 When the farm needs nothing more from you that day, the bot says goodbye. It goes by what you did,
 not by the clock: some minutes after the last work at the farm (the same delay as the planned visit),
-once the next visit is after your shift ends.
+once the next visit is after your shift ends. It waits for the end of your day: when you go to lunch or
+leave for a while and come back the same day, it says nothing then.
 
 ```
 That's all for today, thank you. While nobody is here:
@@ -221,7 +222,8 @@ Next: ann at 08:00
 ```
 
 It names the printers that wait for a person until the next one comes, the prints that go on, and who
-comes next. It comes without a sound, once a shift, and changes in place if more work changes what
+comes next. A colleague who is already at the farm and stays on after you is not "next": the farewell
+names them as "Still on site: whiskers", and then nothing waits for nobody. It comes without a sound, once a shift, and changes in place if more work changes what
 happens overnight. It does not end your shift: if the farm needs you again before you leave, you get
 the message as usual, and the first one opens with "Sorry, something came up after all. Have a look if
 you still can." Group chats get no farewell.

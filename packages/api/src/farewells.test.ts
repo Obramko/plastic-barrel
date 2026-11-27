@@ -1,6 +1,6 @@
 import type { Presence } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { farewellDue, nextArrival, overnightOf } from './farewells.ts';
+import { comesBackToday, farewellDue, nextArrival, overnightOf, stayingOn } from './farewells.ts';
 
 const at = (iso: string) => new Date(`2026-10-${iso}:00Z`);
 const farm = 'farm';
@@ -54,9 +54,56 @@ describe('the farewell (notifications design 5.8)', () => {
     expect(nextArrival([ann], farm, ann)).toBeNull();
   });
 
-  it('someone who stays on comes next at once', () => {
-    const presence = [ann, stretch('bob', '26T19:00', '26T23:00')];
+  it('someone who stays on is no arrival: they are named as staying on', () => {
+    const presence = [
+      ann,
+      stretch('bob', '26T19:00', '26T23:00'),
+      stretch('carl', '27T08:00', '27T18:00'),
+      stretch(null, '26T07:00', '26T23:30'),
+    ];
+    expect(nextArrival(presence, farm, ann)).toEqual({ userId: 'carl', at: at('27T08:00') });
+    expect(stayingOn(presence, farm, ann)).toEqual(['bob']);
+    expect(stayingOn([ann, stretch('bob', '26T19:00', '26T22:00')], farm, ann)).toEqual([]);
+  });
+
+  it('someone who arrives as she leaves comes next, and does not stay on', () => {
+    const presence = [ann, stretch('bob', '26T22:00', '26T23:00')];
     expect(nextArrival(presence, farm, ann)).toEqual({ userId: 'bob', at: at('26T22:00') });
+    expect(stayingOn(presence, farm, ann)).toEqual([]);
+  });
+
+  describe('a lunch break: Mittens works 08:00 to 17:00 with a break 12:40 to 13:40', () => {
+    const morning = stretch('mittens', '26T08:00', '26T12:40');
+    const afternoon = stretch('mittens', '26T13:40', '26T17:00');
+    const whiskers = stretch('whiskers', '26T08:30', '26T18:30');
+    const presence = [morning, afternoon, whiskers, stretch('mittens', '27T08:00', '27T12:40')];
+
+    it('she comes back after the morning, not after the afternoon', () => {
+      expect(comesBackToday(presence, morning, 'UTC')).toBe(true);
+      expect(comesBackToday(presence, afternoon, 'UTC')).toBe(false);
+    });
+
+    it('the day is her local day', () => {
+      // At UTC+2 the afternoon ends at 19:00 and a stretch at 22:00 UTC begins at midnight.
+      const late = stretch('mittens', '26T22:00', '26T23:00');
+      expect(comesBackToday([afternoon, late], afternoon, 'UTC')).toBe(true);
+      expect(comesBackToday([afternoon, late], afternoon, 'Etc/GMT-2')).toBe(false);
+    });
+
+    it('someone else coming back is not her coming back', () => {
+      expect(
+        comesBackToday([morning, stretch('whiskers', '26T13:40', '26T17:00')], morning, 'UTC'),
+      ).toBe(false);
+    });
+
+    it('Whiskers, there since 08:30, is never named as next at 12:40', () => {
+      expect(nextArrival(presence, farm, morning)?.userId).not.toBe('whiskers');
+      expect(nextArrival(presence, farm, afternoon)).toEqual({
+        userId: 'mittens',
+        at: at('27T08:00'),
+      });
+      expect(stayingOn(presence, farm, afternoon)).toEqual(['whiskers']);
+    });
   });
 
   it('names what waits until the next person and what prints on', () => {

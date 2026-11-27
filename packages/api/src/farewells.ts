@@ -1,4 +1,4 @@
-import type { Presence } from '@plastic-barrel/core';
+import { localDate, type Presence } from '@plastic-barrel/core';
 
 /** A printer that waits for a person while nobody is at the farm. */
 export interface FarewellWait {
@@ -42,9 +42,30 @@ export function farewellDue(input: {
 }
 
 /**
+ * Whether the person comes back to the location later on the same local day in `zone`, after a
+ * break or any other gap: then `leaving` is not the end of their day, and its farewell waits for
+ * their last stretch.
+ */
+export function comesBackToday(
+  presence: readonly Presence[],
+  leaving: Presence,
+  zone: string,
+): boolean {
+  const day = localDate(leaving.to, zone);
+  return presence.some(
+    (stretch) =>
+      stretch !== leaving &&
+      stretch.userId === leaving.userId &&
+      stretch.locationId === leaving.locationId &&
+      stretch.from >= leaving.to &&
+      localDate(stretch.from, zone) === day,
+  );
+}
+
+/**
  * Who comes to the location after the person leaves at the end of `leaving`: the person whose
- * stretch reaches past that end and is there soonest, someone who stays on counting as there at
- * that end. The staffed hours are nobody (H33). Null when nobody is expected.
+ * stretch begins then or later, soonest. Someone already there who stays on is no arrival (see
+ * `stayingOn`), and the staffed hours are nobody (H33). Null when nobody is expected.
  */
 export function nextArrival(
   presence: readonly Presence[],
@@ -54,11 +75,30 @@ export function nextArrival(
   let next: { userId: string; at: Date } | null = null;
   for (const stretch of presence) {
     if (stretch.userId === null || stretch.locationId !== locationId) continue;
-    if (stretch === leaving || stretch.to <= leaving.to) continue;
-    const at = new Date(Math.max(stretch.from.getTime(), leaving.to.getTime()));
-    if (next === null || at < next.at) next = { userId: stretch.userId, at };
+    if (stretch === leaving || stretch.from < leaving.to) continue;
+    if (next === null || stretch.from < next.at)
+      next = { userId: stretch.userId, at: stretch.from };
   }
   return next;
+}
+
+/**
+ * The people other than the leaving one who are at the location when `leaving` ends and stay on
+ * past it, staffed hours aside, in the order they arrived.
+ */
+export function stayingOn(
+  presence: readonly Presence[],
+  locationId: string,
+  leaving: Presence,
+): string[] {
+  const staying: Array<{ userId: string; from: Date }> = [];
+  for (const stretch of presence) {
+    const { userId } = stretch;
+    if (userId === null || userId === leaving.userId || stretch.locationId !== locationId) continue;
+    if (stretch.from >= leaving.to || stretch.to <= leaving.to) continue;
+    if (!staying.some((one) => one.userId === userId)) staying.push({ userId, from: stretch.from });
+  }
+  return staying.sort((a, b) => a.from.getTime() - b.from.getTime()).map((one) => one.userId);
 }
 
 /**

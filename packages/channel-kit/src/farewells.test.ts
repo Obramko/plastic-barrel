@@ -37,6 +37,7 @@ function item(overrides: Partial<FarewellItem> = {}): FarewellItem {
     ],
     printing: [{ printerId: 'luna', name: 'Luna', endsAt: '2026-11-18T07:40:00.000Z' }],
     next: { name: 'ann', at: '2026-11-18T08:00:00.000Z' },
+    staying: [],
     ...overrides,
   };
 }
@@ -99,6 +100,18 @@ describe('the farewell (notifications design 5.8)', () => {
     });
     expect(farewellText(alone, now)).toBe(
       'That’s all for today, thank you. While nobody is here:\nMittens ends at 01:30',
+    );
+  });
+
+  it('names who stays on, not as coming next', () => {
+    const now = new Date('2026-11-17T17:15:00.000Z');
+    const staying = item({ waits: [], printing: [], staying: ['whiskers'], next: null });
+    expect(farewellText(staying, now)).toBe(
+      'That’s all for today, thank you.\nStill on site: whiskers',
+    );
+    const both = item({ waits: [], printing: [], staying: ['whiskers', 'socks'] });
+    expect(farewellText({ ...both, language: 'uk' }, now)).toBe(
+      ['На сьогодні все, дякую.', 'Ще на місці: whiskers, socks', 'Далі: ann о 08:00'].join('\n'),
     );
   });
 

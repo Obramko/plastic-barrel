@@ -10,7 +10,7 @@ import {
 } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
-import { farewellDue, nextArrival, overnightOf } from '../farewells.ts';
+import { comesBackToday, farewellDue, nextArrival, overnightOf, stayingOn } from '../farewells.ts';
 import { stretchAt } from '../greetings.ts';
 import type { PresenceInputs } from '../presence-inputs.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
@@ -64,8 +64,17 @@ const FarewellSchema = Type.Object({
       }),
       Type.Null(),
     ],
-    { description: 'Who comes next and when; null when nobody is expected.' },
+    {
+      description:
+        'Who comes after the person leaves and when; null when nobody is expected. Someone ' +
+        'already there who stays on is in `staying`, not here.',
+    },
   ),
+  staying: Type.Array(Type.String(), {
+    description:
+      'The people already at the location who stay on after the person leaves, by name, ' +
+      'earliest arrival first. While anyone does, nothing waits for nobody.',
+  }),
 });
 export type FarewellOut = Static<typeof FarewellSchema>;
 
@@ -143,7 +152,8 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
         now,
         settings.visitToleranceMin * 60,
       );
-      if (stretch === null) continue;
+      // A break or another gap: the farewell belongs to the last stretch of the day.
+      if (stretch === null || comesBackToday(presence, stretch, settings.timeZone)) continue;
       const due = farewellDue({
         stretch,
         workAt: state.workAt,
@@ -155,9 +165,14 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
       });
       if (!due) continue;
       const next = nextArrival(presence, location.id, stretch);
+      const staying: string[] = [];
+      for (const userId of stayingOn(presence, location.id, stretch)) {
+        const stays = await deps.accounts.getUser(userId);
+        if (stays !== null) staying.push(stays.username);
+      }
       // Someone who stays on is there: nothing waits for nobody.
       const overnight =
-        next !== null && next.at <= stretch.to
+        staying.length > 0
           ? { waits: [], printing: [] }
           : overnightOf(state.ready, state.names, next?.at ?? null);
       const nextUser = next === null ? null : await deps.accounts.getUser(next.userId);
@@ -180,6 +195,7 @@ export async function farewells(deps: FarewellsDeps, channel: string): Promise<F
           next === null || nextUser === null
             ? null
             : { name: nextUser.username, at: next.at.toISOString() },
+        staying,
       });
     }
   }
@@ -198,8 +214,9 @@ export function farewellRoutes(app: FastifyInstance, deps: FarewellsDeps): void 
           'once the farm needs nothing more from the chat’s person that day. It is due ' +
           '`visitNoticeDelayMin` after the last work at the location during their stretch of ' +
           'presence, with no call live there, when the next visit falls after they leave (their ' +
-          'own tolerance counted) or none is planned. It says what waits for a person until the ' +
-          'next one comes, what prints on, and who comes next. One per person, location and ' +
+          'own tolerance counted) or none is planned, and only for the person’s last stretch of the ' +
+          'local day: none before a break. It says what waits for a person until the next one ' +
+          'comes, what prints on, who comes next and who stays on. One per person, location and ' +
           'stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. ' +
           'Group chats get none.',
         querystring: Type.Object({ channel: Type.String() }),

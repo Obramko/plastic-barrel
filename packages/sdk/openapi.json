@@ -261299,7 +261299,7 @@
         "tags": [
           "channels"
         ],
-        "description": "The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned. It says what waits for a person until the next one comes, what prints on, and who comes next. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none.",
+        "description": "The farewell each linked private chat should show now (notifications design 5.8): once the farm needs nothing more from the chat’s person that day. It is due `visitNoticeDelayMin` after the last work at the location during their stretch of presence, with no call live there, when the next visit falls after they leave (their own tolerance counted) or none is planned, and only for the person’s last stretch of the local day: none before a break. It says what waits for a person until the next one comes, what prints on, who comes next and who stays on. One per person, location and stretch (`stretchFrom`); a channel sends it once and edits it while it is listed. Group chats get none.",
         "parameters": [
           {
             "schema": {
@@ -261330,7 +261330,8 @@
                       "until",
                       "waits",
                       "printing",
-                      "next"
+                      "next",
+                      "staying"
                     ],
                     "properties": {
                       "channel": {
@@ -261462,7 +261463,14 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Who comes next and when; null when nobody is expected."
+                        "description": "Who comes after the person leaves and when; null when nobody is expected. Someone already there who stays on is in `staying`, not here."
+                      },
+                      "staying": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The people already at the location who stay on after the person leaves, by name, earliest arrival first. While anyone does, nothing waits for nobody."
                       }
                     }
                   }

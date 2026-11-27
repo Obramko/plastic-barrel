@@ -260,8 +260,11 @@ Next: Ann at 08:00
 ```
 
 - It names the printers that need a person before the next one comes, with until when they wait, the
-  prints that go on past that, and who comes next and when. When someone stays on after the person, it
-  names who comes next alone. **[default]**
+  prints that go on past that, and who comes next and when. "Next" is only someone who arrives after the
+  person leaves. Someone already there who stays on is named on a line of its own, "Still on site:
+  Whiskers", and then nothing waits for nobody. **[default, 27.11]**
+- It belongs to the person's last stretch of the local day. A stretch the person comes back after the
+  same day, past a break (scheduler design 4.1b) or any other gap, gets no farewell. **[owner, 27.11]**
 - Spools that run out are not named yet: the farm does not know when a running print's spool runs out
   (the forecast's runout advice gets no running prints). They join once it does. **[default]**
 - It comes without a sound, once per stretch. **[default]**

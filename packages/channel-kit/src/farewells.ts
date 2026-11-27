@@ -21,6 +21,7 @@ const TEXTS = {
       `${name} ends at ${at} and waits until ${until}`,
     ends: (name: string, at: string) => `${name} ends at ${at}`,
     prints: (name: string, until: string) => `${name} prints until ${until}`,
+    staying: (names: string) => `Still on site: ${names}`,
     next: (name: string, at: string) => `Next: ${name} at ${at}`,
   },
   uk: {
@@ -32,6 +33,7 @@ const TEXTS = {
       `${name} закінчить о ${at} і чекатиме до ${until}`,
     ends: (name: string, at: string) => `${name} закінчить о ${at}`,
     prints: (name: string, until: string) => `${name} друкує до ${until}`,
+    staying: (names: string) => `Ще на місці: ${names}`,
     next: (name: string, at: string) => `Далі: ${name} о ${at}`,
   },
 } as const satisfies Record<Language, unknown>;
@@ -54,8 +56,9 @@ export function farewellText(item: FarewellItem, now: Date): string {
     ...item.printing.map((print) => texts.prints(print.name, time(print.endsAt))),
   ];
   const head = lines.length === 0 ? texts.head : `${texts.head} ${texts.whileNobody}`;
+  const staying = item.staying.length === 0 ? [] : [texts.staying(item.staying.join(', '))];
   const next = item.next === null ? [] : [texts.next(item.next.name, time(item.next.at))];
-  return [`${prefix}${head}`, ...lines, ...next].join('\n');
+  return [`${prefix}${head}`, ...lines, ...staying, ...next].join('\n');
 }
 
 /**
