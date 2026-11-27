@@ -589,6 +589,15 @@ export const PrinterView = Type.Object({
       extrudeFactor: Type.Optional(
         Nullable(Type.Number({ description: 'The flow multiplier (`M221`), 1 for 100 %.' })),
       ),
+      runoutLeftMm: Type.Optional(
+        Nullable(
+          Type.Number({
+            description:
+              'While the printer prints on after its filament sensor saw the end, the millimetres ' +
+              'of filament left before the farm’s runout macro pauses it; null or missing otherwise.',
+          }),
+        ),
+      ),
       thumbnail: Type.Optional(
         Nullable(
           Type.Object(
@@ -747,6 +756,44 @@ export const PrinterView = Type.Object({
           'seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s ' +
           'estimate; null or missing when they count with the slicer’s, or there is no end.',
       }),
+    ),
+  ),
+  filamentOut: Type.Optional(
+    Type.Boolean({
+      description:
+        'The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false.',
+    }),
+  ),
+  farmConfig: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          state: Type.Union(
+            [
+              Type.Literal('not_included'),
+              Type.Literal('restart_needed'),
+              Type.Literal('up_to_date'),
+            ],
+            {
+              description:
+                '`not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; ' +
+                '`restart_needed`: Klipper has not loaded this version of the file yet; ' +
+                '`up_to_date`: Klipper runs it.',
+            },
+          ),
+          leftAlone: Type.Array(Type.String(), {
+            description:
+              'The filament switch sensors a runout length does not apply to, as they run G-code of their own.',
+          }),
+          needed: Type.Boolean({
+            description: 'The printer’s settings need the file: its runout length is above 0.',
+          }),
+        },
+        {
+          description:
+            'Where the farm’s `plastic-barrel.cfg` stands on the printer; null or missing when the farm does not manage it there.',
+        },
+      ),
     ),
   ),
   spoolRunout: Type.Optional(

@@ -385,6 +385,19 @@ describe('PrinterTile', () => {
     );
   });
 
+  it('counts down the length the printer prints on after the spool ran out', async () => {
+    const base = printing({}, 72 * 60);
+    const counting = {
+      ...base,
+      snapshot: { ...base.snapshot, job: { ...base.snapshot.job, runoutLeftMm: 312.4 } },
+    };
+    const link = await tile(counting);
+    expect(link).toHaveTextContent('spool out pause in 312 mm');
+    expect(
+      within(link).getByText('The spool ran out. The printer pauses in about 312 mm.'),
+    ).toHaveClass('sr-only');
+  });
+
   describe('a spool runout and a warning on the same print', () => {
     const runout = {
       from: '2026-10-27T00:20:00.000Z',

@@ -100,6 +100,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   decidesSight,
+  filamentLoaded,
   type JobSnapshot,
   type JobState,
   type KlippyState,
@@ -118,6 +119,7 @@ import {
   type TechnicalState,
   technicalState,
 } from './printer.ts';
+import type { FarmConfigView } from './printer-config/sync.ts';
 import { announcedVersion } from './printing/gcode-mark.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import {
@@ -189,6 +191,8 @@ export interface StoredPrinter {
   lastControlAt: Date | null;
   /** See `PrinterRuntime.restartAfterPrint`. */
   restartAfterPrint: ArmedRestart | null;
+  /** See `PrinterRuntime.filamentOut`. */
+  filamentOut: boolean;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -500,6 +504,8 @@ interface Entry {
   printTimeS: number | null;
   /** When the spool runs out, as last estimated; see `noteSpoolRunout`. */
   spoolRunout: SpoolRunoutNote | null;
+  /** Where the farm's config file stands; see `noteFarmConfig`. In memory only. */
+  farmConfig: FarmConfigView | null;
   /**
    * Why and since when the manager has not seen the printer online with Klipper ready since it last
    * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
@@ -745,7 +751,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.manualBy?.reminded === b.manualBy?.reminded &&
     a.lastControlAt?.getTime() === b.lastControlAt?.getTime() &&
     a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
-    a.restartAfterPrint?.kind === b.restartAfterPrint?.kind
+    a.restartAfterPrint?.kind === b.restartAfterPrint?.kind &&
+    a.filamentOut === b.filamentOut
   );
 }
 
@@ -985,6 +992,16 @@ export class FarmRuntime {
     if (entry === undefined) return;
     await this.#enqueue(entry, async () => {
       entry.spoolRunout = runout;
+      await this.#publish(entry);
+    });
+  }
+
+  /** Records where the farm's `plastic-barrel.cfg` stands on the printer (F213 design 3.4). */
+  async noteFarmConfig(id: string, farmConfig: FarmConfigView | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#enqueue(entry, async () => {
+      entry.farmConfig = farmConfig;
       await this.#publish(entry);
     });
   }
@@ -1353,6 +1370,12 @@ export class FarmRuntime {
    */
   async armRestart(id: string, armed: ArmedRestart): Promise<PrinterView> {
     return this.#update(id, (runtime) => ({ ...runtime, restartAfterPrint: armed }));
+  }
+
+  /** A spool change was recorded on the printer: it has filament again (F213 design 4.5). */
+  async filamentLoaded(id: string): Promise<void> {
+    if (!this.#entries.has(id)) return;
+    await this.#update(id, filamentLoaded);
   }
 
   /** Takes the armed restart back and gives it, or null when none was armed. */
@@ -2583,6 +2606,7 @@ export class FarmRuntime {
         manualBy: printer.manualBy,
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
+        filamentOut: printer.filamentOut,
       },
       capabilities: [],
       cameras: [],
@@ -2594,6 +2618,7 @@ export class FarmRuntime {
       queuedAction: null,
       printTimeS: null,
       spoolRunout: null,
+      farmConfig: null,
       sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
@@ -3251,10 +3276,12 @@ export class FarmRuntime {
         now,
         remainingS === null ? null : now + remainingS * 1000,
       ),
+      farmConfig: entry.farmConfig,
       waitingSince: entry.waitingSince,
       queuedAction: entry.queuedAction,
       manualBy: manualByOf(entry.runtime),
       restartAfterPrint: armedOf(entry.runtime),
+      filamentOut: entry.runtime.filamentOut,
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,

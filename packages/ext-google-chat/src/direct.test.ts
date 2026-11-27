@@ -280,6 +280,7 @@ async function waitingPlate(
     manualBy: null,
     lastControlAt: null,
     restartAfterPrint: null,
+    filamentOut: false,
   });
   await t.farm.reload(printer.id);
   t.clock.advance(1_000);

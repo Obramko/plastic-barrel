@@ -9,7 +9,7 @@ import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
-import { SpoolRunoutMark } from './spoolRunout.tsx';
+import { hasSpoolRunoutMark, SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
@@ -104,7 +104,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
         </span>
       )}
       <span className="mt-auto flex min-w-0 flex-col gap-0.5">
-        {printer.spoolRunout != null && <SpoolRunoutMark printer={printer} now={now} />}
+        {hasSpoolRunoutMark(printer) && <SpoolRunoutMark printer={printer} now={now} />}
         {status.filamentNote !== null && (
           <span className="inline-flex min-w-0 items-center gap-1 font-medium text-check text-meta">
             <WarningAlt size={14} aria-hidden="true" className="shrink-0" />

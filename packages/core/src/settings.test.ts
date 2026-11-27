@@ -207,6 +207,7 @@ describe('settings registry', () => {
       preheatMin: 10,
       startMeshMin: 3,
       homeWhileHeating: 'off',
+      runoutExtraMm: 0,
       startCost: 1,
       dropInMin: 20,
       spoolChangeMinS: 120,
@@ -489,6 +490,15 @@ describe('settings registry', () => {
     expect(isValidSetting('homeWhileHeating', 'yes')).toBe(false);
   });
 
+  it('printing on after a runout is 0 mm until a model, a profile or a printer sets a length', () => {
+    expect(DEFAULT_SETTINGS.runoutExtraMm).toBe(0);
+    expect(SETTINGS.runoutExtraMm.scopes).toEqual(['model', 'profile', 'printer']);
+    expect(isValidSetting('runoutExtraMm', 550)).toBe(true);
+    expect(isValidSetting('runoutExtraMm', 5000)).toBe(true);
+    expect(isValidSetting('runoutExtraMm', 5001)).toBe(false);
+    expect(isValidSetting('runoutExtraMm', -1)).toBe(false);
+  });
+
   it('archiving an empty spool is a farm setting, off by default', () => {
     expect(DEFAULT_SETTINGS.spoolAutoArchive).toBe('off');
     expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
@@ -739,6 +749,7 @@ describe('settings registry', () => {
       'preheatMin',
       'startMeshMin',
       'homeWhileHeating',
+      'runoutExtraMm',
       'startCost',
       'lightAuto',
       'lightIdleMin',

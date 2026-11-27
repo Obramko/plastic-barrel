@@ -29,7 +29,7 @@ export type StartRefusal =
   | 'print_writes_off';
 
 /** What a person settles first, in the check window of spec 5.4. */
-export type StartHurdle = 'needs_check' | 'not_cleared' | 'restart_waiting';
+export type StartHurdle = 'needs_check' | 'not_cleared' | 'restart_waiting' | 'no_filament';
 
 export type SpoolWarning =
   | { kind: 'not_linked'; slot: number; filamentId: string; profileId: string }
@@ -249,6 +249,11 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   if (view.state === 'awaiting_clear') hurdles.push('not_cleared');
   // A restart a person armed goes first; it frees the printer within a minute (F208).
   if ((view.restartAfterPrint ?? null) !== null) hurdles.push('restart_waiting');
+  // A print would start with no filament and the sensor would not stop it (F213 design 4.5).
+  const empty = view.snapshot.filamentSensors.some(
+    (sensor) => sensor.kind === 'switch' && sensor.enabled && !sensor.filamentDetected,
+  );
+  if (view.filamentOut === true || empty) hurdles.push('no_filament');
   return hurdles;
 }
 

@@ -229,6 +229,8 @@ export interface TestAppOptions {
   wledDriver?: (address: string) => LightDriver;
   /** The printer hosts that may be written to, as `PB_PRINT_WRITE_HOSTS` does; every host by default. */
   printWriteHosts?: string[];
+  /** Keeps `plastic-barrel.cfg` on the simulated printers (F213); off by default, as it writes to them. */
+  farmConfig?: boolean;
   /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
   googleIssuer?: OidcIssuer;
   /** What exchanges the Chat app's key for a token: a fake one, as no test reaches Google. */
@@ -472,6 +474,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
     printWriteHosts: options.printWriteHosts ?? null,
+    farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined
       ? {}

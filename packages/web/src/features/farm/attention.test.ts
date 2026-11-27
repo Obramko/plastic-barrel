@@ -226,6 +226,12 @@ describe('load filament', () => {
     expect(attentionList([view], TEST_NOW)[0]?.reason).toBe('runout');
   });
 
+  it('lists a printer whose print ended on a runout under load filament', () => {
+    const ended = printer({ name: 'Whiskers', filamentOut: true });
+    expect(attentionList([ended], TEST_NOW)[0]?.reason).toBe('runout');
+    expect(attentionList([printer({ name: 'Mittens' })], TEST_NOW)).toEqual([]);
+  });
+
   it('keeps any other pause a plain pause', () => {
     const list = attentionList(
       [

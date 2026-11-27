@@ -1202,6 +1202,10 @@ msgstr "{name} цього дня"
 msgid "{name} ran a macro"
 msgstr "{name} — запуск макросу"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "{name} runs G-code of its own on a runout; the length does not apply to it."
+msgstr "{name} на закінчення філаменту виконує власний G-code; довжина на нього не діє."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "{name} said for you: {text}"
 msgstr "{name} за вас: {text}"
@@ -1497,6 +1501,10 @@ msgstr "{printerName} не надіслав {name}."
 #: src/features/printing/StartDialog.tsx
 msgid "{printerName} does not say which nozzle it is for."
 msgstr "{printerName} не каже, для якого сопла цей файл."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} has no filament. Load a spool first."
+msgstr "У {printerName} немає філаменту. Спершу заправте котушку."
 
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
@@ -1874,6 +1882,7 @@ msgstr "{value} МіБ"
 
 #: src/features/condition/columns.tsx
 #: src/features/printer/BedChart.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "{value} mm"
 msgstr "{value} мм"
 
@@ -2258,10 +2267,18 @@ msgstr "На міліметр глибше"
 msgid "A millimetre higher"
 msgstr "На міліметр вище"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A millimetre less"
+msgstr "На міліметр менше"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre lower"
 msgstr "На міліметр нижче"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A millimetre more"
+msgstr "На міліметр більше"
 
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre narrower"
@@ -3045,6 +3062,10 @@ msgstr "Додайте деталі, з яких складається один
 #: src/features/queues/QueueDialog.tsx
 msgid "Add the queue"
 msgstr "Додати чергу"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
+msgstr "Додайте цей рядок один раз у самий кінець printer.cfg, перед блоком SAVE_CONFIG, і перезапустіть Klipper:"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
@@ -10928,6 +10949,7 @@ msgid "No exceptions ahead."
 msgstr "Попереду винятків немає."
 
 #: src/features/printer/FilamentSensors.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
 msgstr "Немає філаменту"
 
@@ -12926,6 +12948,11 @@ msgstr "ставити друк на паузу й продовжувати пі
 msgid "Pause and resume prints"
 msgstr "Ставити друк на паузу й продовжувати"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "pause in {mm} mm"
+msgstr "пауза через {mm} мм"
+
 #: src/features/control/PrintActions.tsx
 msgid "Pause the print"
 msgstr "Призупинити друк"
@@ -13234,6 +13261,10 @@ msgstr "Заплановані обходи"
 #: src/features/printer/SpoolCard.tsx
 msgid "Planning uses the low end of the estimate."
 msgstr "Планування бере нижню межу оцінки."
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
+msgstr "plastic-barrel.cfg змінився. Перезапустіть Klipper, щоб застосувати його: «Перезапустити після друку» в меню вгорі."
 
 #: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
@@ -13561,6 +13592,10 @@ msgstr "Друкувати на {pickedName}"
 #: src/features/printing/PrintFlow.tsx
 msgid "Print on {printerName}"
 msgstr "Друкувати на {printerName}"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Print on after the filament runs out (mm)"
+msgstr "Друкувати після закінчення філаменту (мм)"
 
 #: src/features/printing/PrintOnPrinter.tsx
 msgid "Print on which printer?"
@@ -13953,6 +13988,10 @@ msgstr "друк може тривати ще {overrun} хв після поча
 #: src/features/blocks/BlocksPage.tsx
 msgid "prints must end before it"
 msgstr "друк має закінчитися до початку"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Prints on after a runout, then pauses."
+msgstr "Після закінчення філаменту друкує далі, потім стає на паузу."
 
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
@@ -16093,6 +16132,11 @@ msgstr "Котушку №{spoolId} записано для цього коль�
 msgid "Spool not known"
 msgstr "Котушка невідома"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "spool out"
+msgstr "котушка скінчилась"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Spool replaced"
@@ -18037,9 +18081,17 @@ msgstr "Принтер не прийняв перезапуск після др�
 msgid "The printer does not have this macro."
 msgstr "На принтері немає цього макросу."
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "The printer does not print on after a runout yet."
+msgstr "Принтер ще не друкує далі після закінчення філаменту."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the printer had no filament"
+msgstr "у принтері не було філаменту"
 
 #: src/features/printer/EmergencyStop.tsx
 msgid "The printer halts at once and the print is lost. It stays stopped until someone restarts its firmware."
@@ -18052,6 +18104,14 @@ msgstr "На принтері є друк, який ще не завершивс
 #: src/features/settings/LightFields.tsx
 msgid "The printer has no cameras. The light follows every camera it gets."
 msgstr "У принтера немає камер. Світло стосуватиметься кожної камери, яку він отримає."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the printer has no filament"
+msgstr "у принтері немає філаменту"
+
+#: src/app/api.ts
+msgid "The printer has no filament. Load a spool first."
+msgstr "У принтері немає філаменту. Спершу заправте котушку."
 
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
@@ -18927,6 +18987,10 @@ msgstr "Котушка може закінчитися між {from} і {to}."
 #: src/features/notifications/repeatReasons.ts
 msgid "the spool may run short"
 msgstr "котушки може не вистачити"
+
+#: src/features/farm/spoolRunout.tsx
+msgid "The spool ran out. The printer pauses in about {mm} mm."
+msgstr "Котушка скінчилась. Принтер стане на паузу приблизно через {mm} мм."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "The spool runs out between {from} and {to}."
@@ -20797,6 +20861,10 @@ msgstr "Коли хтось каже «Я йду», сопло друку, що 
 #: src/features/settings/texts.ts
 msgid "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
 msgstr "Коли хтось каже «Я йду» або починає знімати друк, не сказавши цього, вмикається світло на принтерах, які чекають на людину. Кожне гасне за дві хвилини після того, як із принтером закінчено. Світло, яке хтось дивиться через камеру або вимкнув вручну, лишається як є."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
+msgstr "Коли датчик філаменту бачить кінець, принтер друкує ще стільки, перш ніж стати на паузу, щоб використати філамент у трубці. Вкажіть довжину від датчика до сопла мінус запас; 0 ставить паузу одразу. Принтер має підключати plastic-barrel.cfg від ферми."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"

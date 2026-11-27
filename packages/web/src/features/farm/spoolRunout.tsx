@@ -31,6 +31,19 @@ export function useSpoolRunoutText() {
         : `${from}–${to}`;
       return { spool, period };
     },
+    /** "spool out" and "pause in 312 mm" while the printer prints on after a runout (F213). */
+    countdownShort(leftMm: number): { spool: string; period: string } {
+      const mm = Math.round(leftMm);
+      return {
+        spool: t({ context: 'printer tile', message: 'spool out' }),
+        period: t({ context: 'printer tile', message: `pause in ${mm} mm` }),
+      };
+    },
+    /** "The spool ran out. The printer pauses in about 312 mm.", for the printer page. */
+    countdownLong(leftMm: number): string {
+      const mm = Math.round(leftMm);
+      return t`The spool ran out. The printer pauses in about ${mm} mm.`;
+    },
     /** "The spool may run out between 20:50 and 21:20.", for the printer page. */
     long(runout: SpoolRunout, now: Date): string {
       const from = time.clock(new Date(runout.from), now);
@@ -43,9 +56,17 @@ export function useSpoolRunoutText() {
   };
 }
 
+/** Whether a printer has something for `SpoolRunoutMark` to show. */
+export function hasSpoolRunoutMark(
+  printer: Pick<PrinterView, 'spoolRunout' | 'snapshot'>,
+): boolean {
+  return printer.spoolRunout != null || printer.snapshot.job.runoutLeftMm != null;
+}
+
 /**
  * When the spool may run out, in the warning tone, beside a print's end; nothing when the spool
- * lasts or the farm cannot tell. In a tile too narrow for it the word gives way first: the times
+ * lasts or the farm cannot tell. After a runout the printer prints on for a set length (F213), and
+ * the mark counts that length down instead. In a tile too narrow for it the word gives way first: the times
  * stay whole, and the full sentence is in the tooltip and for a screen reader.
  */
 export function SpoolRunoutMark({
@@ -53,16 +74,18 @@ export function SpoolRunoutMark({
   now,
   wide = false,
 }: {
-  printer: Pick<PrinterView, 'spoolRunout'>;
+  printer: Pick<PrinterView, 'spoolRunout' | 'snapshot'>;
   now: Date;
   /** The printer page's full sentence; a tile has room for the period only. */
   wide?: boolean;
 }) {
   const text = useSpoolRunoutText();
   const runout = printer.spoolRunout ?? null;
-  if (runout === null) return null;
-  const long = text.long(runout, now);
-  const short = text.short(runout, now);
+  const leftMm = printer.snapshot.job.runoutLeftMm ?? null;
+  if (runout === null && leftMm === null) return null;
+  const long = leftMm !== null ? text.countdownLong(leftMm) : text.long(runout as SpoolRunout, now);
+  const short =
+    leftMm !== null ? text.countdownShort(leftMm) : text.short(runout as SpoolRunout, now);
   return (
     <span
       className={`inline-flex min-w-0 items-center gap-1 text-check ${wide ? 'text-body' : 'font-medium text-body'}`}

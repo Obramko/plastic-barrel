@@ -48,6 +48,33 @@ paused, out of filament.
 2. Resume the print on the printer itself. The manager never resumes a runout pause.
 3. Press **Spool replaced** on the printer's page or under the bot's message.
 
+## Printing on after a runout
+
+On some printers the filament sensor sits far from the head, and a long tube runs from it to the
+extruder. Whiskers has 600 mm of tube: when the sensor sees the end of the spool, those 600 mm are still
+good filament. The manager can let such a printer print on for a set length and pause only then.
+
+1. Set **Print on after the filament runs out (mm)** in **Own settings** of the printer, or of its
+   model or profile. Use the length from the sensor to the nozzle less a margin: 550 for Whiskers.
+   0 pauses at once, as before.
+2. Once the printer has a length, the manager writes a file, `plastic-barrel.cfg`, into the
+   printer's config folder; a printer with 0 gets no file. Add this line once, at the very end of
+   `printer.cfg`, before the `SAVE_CONFIG` block:
+
+   ```
+   [include plastic-barrel.cfg]
+   ```
+
+3. Restart Klipper: **Restart after the print** in the menu at the top of the printer's page. The
+   **Filament sensor** panel says when the printer still needs the line or a restart.
+
+Klipper counts the length itself, so the printer pauses in time even when the manager loses the
+connection. While it prints on, the tile and the printer's page say **spool out, pause in 312 mm**;
+the pause that follows is a runout pause as above. If the print ends before the length is used, the
+printer goes to **Load filament** and starts nothing until it has a new spool: its sensor sees
+filament again, or someone presses **Spool replaced**. The manager never restarts a printer for this
+by itself.
+
 ## "Spool replaced?"
 
 If the print goes on after a runout and nobody told the manager about the spool, it asks: **The print

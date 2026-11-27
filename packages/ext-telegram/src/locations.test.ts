@@ -53,6 +53,7 @@ async function waitingPrinter(name: string, placeId: string | null): Promise<voi
     manualBy: null,
     lastControlAt: null,
     restartAfterPrint: null,
+    filamentOut: false,
   });
   await t.farm.reload(created.id);
 }

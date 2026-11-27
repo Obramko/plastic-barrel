@@ -107,6 +107,11 @@ export interface JobSnapshot {
   /** The flow multiplier (`M221`, Klipper's `gcode_move.extrude_factor`), 1 for 100 %; null or missing when unknown. */
   extrudeFactor?: number | null;
   /**
+   * While the printer prints on after its filament sensor saw the end (F213 design 4.4), the
+   * millimetres of filament left before the farm's runout macro pauses it; null or missing otherwise.
+   */
+  runoutLeftMm?: number | null;
+  /**
    * Set when the job's file carries a thumbnail the slicer drew; `modifiedS` is the file's time in
    * Unix seconds, so a new file under the same name has a new picture. Null when the file has none,
    * missing when the printer does not say.
@@ -300,6 +305,12 @@ export interface PrinterRuntime {
   lastControlAt: Date | null;
   /** The restart a person armed to run once the printer is free; null for none. */
   restartAfterPrint: ArmedRestart | null;
+  /**
+   * The filament ran out and the printer printed on after it (F213 design 4.5): set while the farm's
+   * runout macro counts, kept after the print ends, until a switched-on sensor reads filament again
+   * or a spool change is recorded. No print starts meanwhile.
+   */
+  filamentOut: boolean;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -315,6 +326,7 @@ export const initialRuntime: PrinterRuntime = {
   manualBy: null,
   lastControlAt: null,
   restartAfterPrint: null,
+  filamentOut: false,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */
@@ -524,6 +536,23 @@ function unchangedAfterShortLoss(lost: LostSight, snapshot: PrinterSnapshot): bo
   );
 }
 
+/** Sets or clears `filamentOut` from what the printer reports (F213 design 4.5). */
+function foldFilamentOut(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
+  const counting = (snapshot.job.runoutLeftMm ?? null) !== null;
+  if (counting) return runtime.filamentOut ? runtime : { ...runtime, filamentOut: true };
+  if (!runtime.filamentOut) return runtime;
+  const switches = snapshot.filamentSensors.filter(
+    (sensor) => sensor.kind === 'switch' && sensor.enabled,
+  );
+  const loaded = switches.length > 0 && switches.every((sensor) => sensor.filamentDetected);
+  return loaded ? { ...runtime, filamentOut: false } : runtime;
+}
+
+/** A spool change was recorded: the printer has filament again (F213 design 4.5). */
+export function filamentLoaded(runtime: PrinterRuntime): PrinterRuntime {
+  return runtime.filamentOut ? { ...runtime, filamentOut: false } : runtime;
+}
+
 function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
   if (snapshot.connection !== 'online') {
     return runtime;
@@ -545,6 +574,7 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
   if (snapshot.klippy !== 'ready') {
     return next;
   }
+  next = foldFilamentOut(next, snapshot);
 
   const jobState = snapshot.job.state;
   const previous = next.lastJobState;

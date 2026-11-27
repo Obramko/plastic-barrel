@@ -20,7 +20,7 @@ import {
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
-import { SpoolRunoutMark } from './spoolRunout.tsx';
+import { hasSpoolRunoutMark, SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE, useOutOfServiceLook, usePrinterLook } from './states.tsx';
 import { useTimeText } from './time.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
@@ -68,8 +68,7 @@ function useTileExtras(printer: PrinterView) {
   const plate =
     reasonable && !atChange && !noFilament && !stuck ? (next ?? run?.plate?.name ?? null) : null;
   // When the spool may run out, beside the print it runs out in (main design 4.5.14).
-  const runout =
-    reasonable && printer.state === 'printing' && (printer.spoolRunout ?? null) !== null;
+  const runout = reasonable && printer.state === 'printing' && hasSpoolRunoutMark(printer);
   const extras = atChange || noFilament || stuck || plate !== null || runout || warnings !== null;
   return { warnings, noFilament, stuck, change: atChange ? change : null, plate, runout, extras };
 }

@@ -120,7 +120,7 @@ const Refusals = Type.Array(Type.String(), {
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
-    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`, `restart_waiting` (a restart a person armed waits for the printer to be free, F208).',
+    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`, `restart_waiting` (a restart a person armed waits for the printer to be free, F208), `no_filament` (a switched-on filament sensor reads none, or the filament ran out while the printer printed on, F213).',
 });
 
 const Overrun = Nullable(

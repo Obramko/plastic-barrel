@@ -124,6 +124,7 @@ beforeAll(async () => {
     manualBy: null,
     lastControlAt: null,
     restartAfterPrint: null,
+    filamentOut: false,
   });
   await t.farm.reload(tiger.id);
   tigerId = tiger.id;

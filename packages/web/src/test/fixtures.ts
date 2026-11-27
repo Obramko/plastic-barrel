@@ -451,6 +451,7 @@ export const TIMING_DEFAULTS = {
   linkLossIdleS: 60,
   linkLossPrintingMin: 10,
   homeWhileHeating: 'off',
+  runoutExtraMm: 0,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   startCost: 1,

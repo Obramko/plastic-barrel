@@ -87,6 +87,7 @@ describe('toSnapshot', () => {
       excludedObjects: null,
       filamentUsedMm: null,
       extrudeFactor: null,
+      runoutLeftMm: null,
       thumbnail: null,
     });
   });
@@ -111,6 +112,26 @@ describe('toSnapshot', () => {
     ).job;
     expect(job.filamentUsedMm).toBe(1234.5);
     expect(job.extrudeFactor).toBe(1.05);
+  });
+
+  it('counts down the length the runout macro prints on before it pauses', () => {
+    // Whiskers ran out at 1000 mm of filament with 550 mm to print on, at a flow multiplier of 1.1.
+    const at = (used: number, state = 'printing', startMm = 1000) =>
+      toSnapshot(
+        {
+          print_stats: { state, filament_used: used },
+          gcode_move: { extrude_factor: 1.1 },
+          'gcode_macro _PB_RUNOUT': { extra_mm: 550, start_mm: startMm },
+        },
+        meta,
+      ).job.runoutLeftMm;
+    expect(at(1000 / 1.1)).toBeCloseTo(550);
+    expect(at(1300 / 1.1)).toBeCloseTo(250);
+    expect(at(1300 / 1.1, 'paused')).toBeCloseTo(250);
+    expect(at(1600 / 1.1)).toBe(0);
+    expect(at(1300 / 1.1, 'printing', -1)).toBeNull();
+    expect(at(1300 / 1.1, 'complete')).toBeNull();
+    expect(toSnapshot({ print_stats: { state: 'printing' } }, meta).job.runoutLeftMm).toBeNull();
   });
 
   it('reports the objects the printer was told to skip', () => {

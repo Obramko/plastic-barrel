@@ -418,6 +418,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     manualBy: null,
     lastControlAt: null,
     restartAfterPrint: null,
+    filamentOut: false,
     overrides: NO_OVERRIDES,
     ...overrides,
   };

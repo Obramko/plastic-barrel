@@ -29,7 +29,7 @@ import type {
   TemperatureSeries,
   ThrottleFlag,
 } from '@plastic-barrel/core';
-import { SCREW_THREADS } from '@plastic-barrel/core';
+import { RUNOUT_MACRO, SCREW_THREADS } from '@plastic-barrel/core';
 
 /** Klipper printer objects as Moonraker reports them: object name → field → value. */
 export type ObjectState = Record<string, Record<string, unknown>>;
@@ -141,6 +141,21 @@ export function ranOutSensors(
     if (reading.empty && (reading.on || earlier.get(name)?.on === true)) marks.add(name);
   }
   return marks;
+}
+
+/**
+ * The length the farm's runout macro still prints on before it pauses (F213 design 4.4), from its
+ * `start_mm` (the filament used at the runout, or below 0 when it does not count) and `extra_mm`.
+ */
+function runoutLeft(status: ObjectState, state: string): number | null {
+  if (state !== 'printing' && state !== 'paused') return null;
+  const macro = status[`gcode_macro ${RUNOUT_MACRO}`];
+  const start = num(macro?.start_mm);
+  const extra = num(macro?.extra_mm);
+  const used = num(status.print_stats?.filament_used);
+  if (start === null || start < 0 || extra === null || extra <= 0 || used === null) return null;
+  const real = used * (num(status.gcode_move?.extrude_factor) ?? 1);
+  return Math.max(0, extra - (real - start));
 }
 
 function num(value: unknown): number | null {
@@ -386,6 +401,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       excludedObjects: namesIn(status.exclude_object?.excluded_objects),
       filamentUsedMm: num(printStats.filament_used),
       extrudeFactor: num(status.gcode_move?.extrude_factor),
+      runoutLeftMm: runoutLeft(status, rawState),
       thumbnail: filename === null ? null : (meta.thumbnail ?? null),
     },
     heaters,

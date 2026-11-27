@@ -8,6 +8,7 @@ import {
   ConfigBackups,
   callSafely,
   effectiveSettings,
+  FarmConfigSync,
   type FarmHooks,
   type FarmRuntime,
   type LightDriver,
@@ -289,6 +290,8 @@ export interface AppDeps {
   runs: PrintRunRepository;
   /** The printer hosts that may receive a file or a print command; null or left out means all (R1). */
   printWriteHosts?: string[] | null;
+  /** Whether the farm keeps `plastic-barrel.cfg` on its printers (F213); true when left out. */
+  farmConfig?: boolean;
   /** The slicer endpoints of printer profiles (M2b spec 2.6). */
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
@@ -926,6 +929,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const printer = await deps.printers.get(id);
     return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
   };
+  const farmConfig = new FarmConfigSync({
+    hooks: deps.hooks,
+    printer: (id) => {
+      const adapter = deps.farm.adapter(id);
+      const { farmConfigFacts, writeFarmConfig, setFarmVariable } = adapter ?? {};
+      if (farmConfigFacts === undefined || writeFarmConfig === undefined) return null;
+      if (setFarmVariable === undefined || adapter == null) return null;
+      return {
+        farmConfigFacts: () => farmConfigFacts.call(adapter),
+        writeFarmConfig: (text) => writeFarmConfig.call(adapter, text),
+        setFarmVariable: (variable) => setFarmVariable.call(adapter, variable),
+      };
+    },
+    runoutExtraMm: (id) => deps.farm.printerSettings(id)?.runoutExtraMm.value ?? 0,
+    writesAllowed,
+    note: (id, view) => deps.farm.noteFarmConfig(id, view),
+    onError: (error, printerId) =>
+      app.log.warn({ err: error, printerId }, 'Could not keep plastic-barrel.cfg on the printer'),
+  });
+  if (deps.farmConfig !== false) farmConfig.start();
+  // A spool change says the printer has filament again (F213 design 4.5).
+  deps.hooks.spoolReplaced.tapPromise('filament-out', ({ printerId }) =>
+    deps.farm.filamentLoaded(printerId),
+  );
+  app.addHook('onClose', async () => farmConfig.whenIdle());
   const printerStorage = new PrinterStorage({
     ...deps,
     queuedVersions: (printerIds) => queueOutlook.protectedVersions(printerIds),

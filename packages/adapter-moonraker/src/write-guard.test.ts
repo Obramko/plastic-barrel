@@ -765,3 +765,45 @@ describe('a built-in command a printer overrides with a macro of the same name',
     expect(() => guard.gcode(['SET_HEATER_TEMPERATURE'], whiskers)).not.toThrow();
   });
 });
+
+describe('the farm’s config file and its macro variables', () => {
+  const whiskers: GuardedPrinter = {
+    heaters: [{ id: 'extruder', maxTempC: 300 }],
+    macros: ['_PB_CONFIG', '_PB_RUNOUT', 'PURR_CLEAN_NOZZLE'],
+    job: 'printing',
+  };
+
+  it('sets a number on a variable of the farm’s own macro, even while it prints', () => {
+    const line = stepLine({
+      kind: 'set_farm_variable',
+      macro: '_PB_RUNOUT',
+      variable: 'extra_mm',
+      value: 550,
+    });
+    expect(line).toBe('SET_GCODE_VARIABLE MACRO=_PB_RUNOUT VARIABLE=extra_mm VALUE=550');
+    expect(() => guard.gcode([line], whiskers)).not.toThrow();
+  });
+
+  it.each([
+    ['another macro', 'SET_GCODE_VARIABLE MACRO=PURR_CLEAN_NOZZLE VARIABLE=extra_mm VALUE=1'],
+    ['a macro the printer does not list', 'SET_GCODE_VARIABLE MACRO=_PB_HISS VARIABLE=x VALUE=1'],
+    [
+      'a value that is not a number',
+      'SET_GCODE_VARIABLE MACRO=_PB_RUNOUT VARIABLE=extra_mm VALUE="M112"',
+    ],
+    [
+      'something after the value',
+      'SET_GCODE_VARIABLE MACRO=_PB_RUNOUT VARIABLE=extra_mm VALUE=1 X=2',
+    ],
+    ['an expression', 'SET_GCODE_VARIABLE MACRO=_PB_RUNOUT VARIABLE=extra_mm VALUE=1+1'],
+  ])('refuses %s', (_, line) => {
+    expect(() => guard.gcode([line], whiskers)).toThrow(WriteRefusedError);
+  });
+
+  it('writes only plastic-barrel.cfg into the config folder', () => {
+    expect(() => guard.configUpload('plastic-barrel.cfg')).not.toThrow();
+    expect(() => guard.configUpload('printer.cfg')).toThrow(WriteRefusedError);
+    expect(() => guard.configUpload('../plastic-barrel.cfg')).toThrow(WriteRefusedError);
+    expect(() => guard.configUpload('macros/plastic-barrel.cfg')).toThrow(WriteRefusedError);
+  });
+});

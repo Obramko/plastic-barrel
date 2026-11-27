@@ -5,6 +5,8 @@ import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
+import type { LiveVariable } from './printer-config/file.ts';
+import type { FarmConfigFacts } from './printer-config/state.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
 import type { CheckedDeletePath } from './printing/storage-cleanup.ts';
 import type { ScrewResult, ScrewsTiltConfig } from './screws.ts';
@@ -399,6 +401,16 @@ export interface PrinterAdapter {
    * printer that is slow is not taken for one without history. Optional, like `lastJob`.
    */
   jobsSince?(since: Date): Promise<HistoryJob[] | null>;
+  /**
+   * What the printer's Klipper says about the farm's config file (F213 design 3.4): its switch
+   * sensors as configured, the file's version and live values it loaded, whether `printer.cfg`
+   * includes the file, and the file itself. Klipper only; rejects when the printer does not answer.
+   */
+  farmConfigFacts?(): Promise<FarmConfigFacts>;
+  /** Writes `plastic-barrel.cfg` into the printer's config folder; nothing else is ever written there. */
+  writeFarmConfig?(text: string): Promise<void>;
+  /** Sets a number on a variable of the farm's own macro, without a restart (design 3.5). */
+  setFarmVariable?(variable: LiveVariable): Promise<void>;
   uploadGcode?(input: {
     path: CheckedUploadPath;
     open: () => AsyncIterable<Uint8Array>;

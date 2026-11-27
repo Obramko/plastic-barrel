@@ -320,6 +320,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   needs_check: msg`The printer needs a check first.`,
   not_cleared: msg`The printer's plate is not cleared yet.`,
   restart_waiting: msg`A restart waits for this printer to be free. No print starts until it went through.`,
+  no_filament: msg`The printer has no filament. Load a spool first.`,
   print_blocked: msg`A print block is in force on this printer.`,
   override_needed: msg`Your account may not do this.`,
   not_heating: msg`No heater of this printer is on.`,

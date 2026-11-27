@@ -764,6 +764,7 @@ erDiagram
     uuid restart_after_print_by_user_id FK
     text restart_after_print_by_name
     timestamptz restart_after_print_since
+    boolean filament_out
   }
   products {
     uuid id PK
@@ -2619,6 +2620,7 @@ A printer the farm manages, reached through one adapter.
 | `restart_after_print_by_user_id` | `uuid` | yes |  | Who armed the restart; null when none waits, or once that account is deleted. |
 | `restart_after_print_by_name` | `text` | yes |  | Their name at the time; null when none waits. |
 | `restart_after_print_since` | `timestamp with time zone` | yes |  | When the restart was armed; null when none waits. |
+| `filament_out` | `boolean` | no | `false` | The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: no print starts until a switched-on sensor reads filament or a spool change is recorded. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

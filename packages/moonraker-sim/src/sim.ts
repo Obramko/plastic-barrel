@@ -627,6 +627,7 @@ export class MoonrakerSim {
     this.#wss = wss;
     this.#apiKey = apiKey;
     this.files = files;
+    files.configSink = (path, text) => this.#configFiles.set(path, text);
   }
 
   static async start(
@@ -705,6 +706,7 @@ export class MoonrakerSim {
     const startsPrint =
       patch.print_stats?.state === 'printing' && this.#objects.print_stats?.state !== 'printing';
     this.#applyStatus(patch);
+    this.#watchRunout();
     // The start macro meshes the bed while the print starts; the update follows the state change.
     if (startsPrint && this.#meshOnPrintStart !== null && this.#objects.bed_mesh !== undefined) {
       const mesh = this.#meshOnPrintStart;
@@ -846,6 +848,7 @@ export class MoonrakerSim {
       print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
       virtual_sdcard: { progress: job.printedS / job.lengthS },
     });
+    this.#watchRunout();
   }
 
   /**
@@ -870,6 +873,11 @@ export class MoonrakerSim {
     this.#restart = { firmware, elapsedS: 0 };
   }
 
+  /** Restarts Klipper as `RESTART` does; `tick` brings it back, with the config files read again. */
+  restartKlipper(): void {
+    this.#beginRestart(false);
+  }
+
   /** The times are a real printer's, which is back about seven seconds after a firmware restart. */
   #advanceRestart(seconds: number): void {
     const restart = this.#restart;
@@ -881,8 +889,76 @@ export class MoonrakerSim {
       return;
     }
     this.#restart = null;
-    if (this.#boardsShutDown && !restart.firmware) this.setKlippy('error', BOARDS_SHUT_DOWN);
-    else this.setKlippy('ready');
+    if (this.#boardsShutDown && !restart.firmware) {
+      this.setKlippy('error', BOARDS_SHUT_DOWN);
+      return;
+    }
+    this.#loadFarmConfig();
+    this.setKlippy('ready');
+  }
+
+  /**
+   * Loads the farm's `plastic-barrel.cfg` as Klipper does at a restart when `printer.cfg` includes
+   * it: its version stamp, its runout macro and, where it has one, the override that makes the runout
+   * sensor run that macro instead of pausing (F213). Without the include all of it goes again.
+   */
+  #loadFarmConfig(): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    const text = this.#configFiles.get('plastic-barrel.cfg') ?? null;
+    const included = /^\[include plastic-barrel\.cfg\]\s*$/m.test(
+      this.#configFiles.get('printer.cfg') ?? '',
+    );
+    const names = ['gcode_macro _PB_CONFIG', 'gcode_macro _PB_RUNOUT'];
+    if (!included || text === null) {
+      for (const name of names) delete this.#objects[name];
+      if (this.#objectNames !== null) {
+        this.#objectNames = this.#objectNames.filter((name) => !names.includes(name));
+      }
+      settings[FILAMENT_SENSOR] = { switch_pin: '^PG12', pause_on_runout: true };
+      return;
+    }
+    const version = /variable_version: "([0-9a-f]+)"/.exec(text)?.[1] ?? '';
+    const extra = Number(/variable_extra_mm: (\d+)/.exec(text)?.[1] ?? 0);
+    this.#objects['gcode_macro _PB_CONFIG'] = { version };
+    this.#objects['gcode_macro _PB_RUNOUT'] = { extra_mm: extra, start_mm: -1 };
+    if (this.#objectNames !== null) {
+      for (const name of names) if (!this.#objectNames.includes(name)) this.#objectNames.push(name);
+    }
+    settings[FILAMENT_SENSOR] = text.includes(`[${FILAMENT_SENSOR}]`)
+      ? { switch_pin: '^PG12', pause_on_runout: false, runout_gcode: '_PB_RUNOUT' }
+      : { switch_pin: '^PG12', pause_on_runout: true };
+  }
+
+  /** The runout sensor runs the farm's runout macro instead of pausing (F213). */
+  #runoutRunsMacro(): boolean {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    const sensor = settings[FILAMENT_SENSOR] as { runout_gcode?: string } | undefined;
+    return sensor?.runout_gcode === '_PB_RUNOUT';
+  }
+
+  /** The filament the print used so far as real filament, as the farm's runout macro counts it. */
+  #realFilamentUsed(): number {
+    const used = Number(this.#objects.print_stats?.filament_used ?? 0);
+    const factor = Number(this.#objects.gcode_move?.extrude_factor ?? 1);
+    return used * factor;
+  }
+
+  /** The farm's runout watcher: pauses once the print used the macro's length since the runout. */
+  #watchRunout(): void {
+    const macro = this.#objects['gcode_macro _PB_RUNOUT'] as
+      | { extra_mm?: number; start_mm?: number }
+      | undefined;
+    const start = macro?.start_mm ?? -1;
+    if (macro === undefined || start < 0) return;
+    const state = this.#objects.print_stats?.state;
+    if (state === 'paused') return;
+    if (state !== 'printing') {
+      this.#applyStatus({ 'gcode_macro _PB_RUNOUT': { start_mm: -1 } });
+      return;
+    }
+    if (this.#realFilamentUsed() - start < (macro.extra_mm ?? 0)) return;
+    this.#applyStatus({ 'gcode_macro _PB_RUNOUT': { start_mm: -1 } });
+    this.setStatus(this.#pausing());
   }
 
   /** Starts a job as `printer.print.start` does, or as a person at the printer's screen does. */
@@ -1304,6 +1380,14 @@ export class MoonrakerSim {
     const sensor = this.#objects[FILAMENT_SENSOR];
     const runout =
       !present && sensor?.enabled === true && this.#objects.print_stats?.state === 'printing';
+    const macro = this.#objects['gcode_macro _PB_RUNOUT'] as { extra_mm?: number } | undefined;
+    if (runout && this.#runoutRunsMacro() && (macro?.extra_mm ?? 0) > 0) {
+      this.setStatus({
+        [FILAMENT_SENSOR]: { filament_detected: present },
+        'gcode_macro _PB_RUNOUT': { start_mm: this.#realFilamentUsed() },
+      });
+      return;
+    }
     this.setStatus({
       [FILAMENT_SENSOR]: { filament_detected: present },
       ...(runout ? this.#pausing() : {}),
@@ -1990,6 +2074,16 @@ export class MoonrakerSim {
         return [key.toUpperCase(), value];
       }),
     );
+    if (command === 'SET_GCODE_VARIABLE') {
+      const name = `gcode_macro ${args.MACRO ?? ''}`;
+      if (this.#objects[name] === undefined)
+        throw new RpcError(400, `Unknown macro '${args.MACRO}'`);
+      const value = Number(args.VALUE);
+      if (!Number.isFinite(value))
+        throw new RpcError(400, `Unable to parse '${args.VALUE}' as a literal`);
+      this.#applyStatus({ [name]: { [(args.VARIABLE ?? '').toLowerCase()]: value } });
+      return;
+    }
     if (command === 'EXCLUDE_OBJECT') {
       this.#excludeObject(line.trim());
       return;

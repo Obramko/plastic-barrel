@@ -1,6 +1,8 @@
 import {
   type CheckedDeletePath,
   type CheckedUploadPath,
+  FARM_CONFIG_FILE,
+  FARM_MACRO_PREFIX,
   isBabystep,
   isMoveStep,
   type JobState,
@@ -41,6 +43,11 @@ export type GcodeStep =
   | { kind: 'set_led_white'; led: string; white: number }
   /** Runs a `gcode_macro` the printer listed, by its bare name and with no parameters. */
   | { kind: 'run_macro'; macro: string }
+  /**
+   * Sets a number on a variable of a macro of the farm's own config file (`_PB_`, F213 design 3.5),
+   * which the printer listed; nothing else of a macro is ever set.
+   */
+  | { kind: 'set_farm_variable'; macro: string; variable: string; value: number }
   /**
    * Moves the toolhead along one axis by a distance of the step list, relative to where it is, and
    * leaves the printer's G-code state (absolute or relative, the feed rate) as it found it.
@@ -101,6 +108,8 @@ export function stepLine(step: GcodeStep): string {
       return `SET_LED LED=${step.led} WHITE=${lightNumber(step.white)} SYNC=0`;
     case 'run_macro':
       return step.macro;
+    case 'set_farm_variable':
+      return `SET_GCODE_VARIABLE MACRO=${step.macro} VARIABLE=${step.variable} VALUE=${lightNumber(step.value)}`;
     case 'move':
       return [
         `SAVE_GCODE_STATE NAME=${MOVE_STATE}`,
@@ -229,6 +238,8 @@ export interface WriteGuard {
    * no `..`, `.` or empty segment and no backslash.
    */
   upload(path: string, root: string, checked: CheckedUploadPath): void;
+  /** An upload to the `config` root: only the farm's own `plastic-barrel.cfg`, at the top (F213). */
+  configUpload(name: string): void;
   /**
    * A move inside `gcodes`, from a path the manager recorded to a path `placeFile` has just checked.
    * `server.files.move` goes through here and never through `rpc`.
@@ -268,6 +279,9 @@ const LED_LINE = new RegExp(
 );
 const LED_WHITE_LINE = new RegExp(`^SET_LED LED=${NAME} WHITE=${NUMBER} SYNC=0$`);
 const MACRO_LINE = new RegExp(`^${NAME}$`);
+const FARM_VARIABLE_LINE = new RegExp(
+  `^SET_GCODE_VARIABLE MACRO=(${FARM_MACRO_PREFIX}[A-Za-z0-9_]+) VARIABLE=([a-z0-9_]+) VALUE=-?\\d+(?:\\.\\d+)?$`,
+);
 const SIGNED = '(-?\\d+(?:\\.\\d+)?)';
 const MOVE_BLOCK = new RegExp(
   `^SAVE_GCODE_STATE NAME=${MOVE_STATE}\\nG91\\nG1 ([XYZ])${SIGNED} F(\\d+)\\nRESTORE_GCODE_STATE NAME=${MOVE_STATE}$`,
@@ -392,6 +406,15 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
   return false;
 }
 
+/** Checks a line that sets a variable of the farm's own macro; false when it is no such line. */
+function checkFarmVariableLine(line: string, printer: GuardedPrinter): boolean {
+  if (!line.startsWith('SET_GCODE_VARIABLE ')) return false;
+  const [, macro = ''] = FARM_VARIABLE_LINE.exec(line) ?? [];
+  if (macro === '') refuse(`Not a variable of the farm's own macro: ${line}`);
+  if (!macroListed(printer, macro)) refuse(`The printer has no macro ${macro}`);
+  return true;
+}
+
 /**
  * Checks a line that runs a macro the printer listed; true when it is one and passes, false when
  * the line is no listed macro at all. A bare name passes; parameters pass only as `printer.binding`
@@ -472,6 +495,7 @@ export function createWriteGuard(): WriteGuard {
         if (checkControlLine(line, printer)) continue;
         if (checkLightLine(line, printer)) continue;
         if (checkMacroLine(line, printer)) continue;
+        if (checkFarmVariableLine(line, printer)) continue;
         refuse(`Not a typed step: ${line}`);
       }
     },
@@ -570,6 +594,11 @@ export function createWriteGuard(): WriteGuard {
       if (root !== 'gcodes') refuse(`Uploads go to the gcodes root, not ${root}`);
       if (path !== checked) refuse(`Nobody checked the path ${path}`);
       checkInsideGcodes(path);
+    },
+
+    configUpload(name) {
+      if (name !== FARM_CONFIG_FILE)
+        refuse(`The farm writes no config file but ${FARM_CONFIG_FILE}`);
     },
 
     move(from, to, recordedPaths) {

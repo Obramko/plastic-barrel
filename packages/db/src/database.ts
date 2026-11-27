@@ -39,6 +39,7 @@ export interface PrintersTable {
   restart_after_print_by_user_id: string | null;
   restart_after_print_by_name: string | null;
   restart_after_print_since: Date | null;
+  filament_out: Generated<boolean>;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

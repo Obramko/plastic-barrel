@@ -21,7 +21,8 @@ type NumberKey =
   | 'startMeshMin'
   | 'hostTemperatureLimitC'
   | 'mcuTemperatureLimitC'
-  | 'startCost';
+  | 'startCost'
+  | 'runoutExtraMm';
 
 const INHERITED = 'inherited';
 
@@ -70,6 +71,7 @@ function useOwnNumberField({
     const value = inherited[key].value;
     if (key === 'hostTemperatureLimitC' || key === 'mcuTemperatureLimitC') return t`${value} °C`;
     if (key === 'startCost') return String(value);
+    if (key === 'runoutExtraMm') return t`${value} mm`;
     if (key === 'linkLossIdleS') return texts.seconds(value);
     return texts.minutes(value);
   };
@@ -212,6 +214,13 @@ export function OwnSettingsFields({
         description={texts.visitHeatHelp}
         labelAside={<SettingLevels setting="visitNozzleHeat" editing={level} />}
       />
+      {field(
+        'runoutExtraMm',
+        t`Print on after the filament runs out (mm)`,
+        t`A millimetre more`,
+        t`A millimetre less`,
+        t`When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included.`,
+      )}
       {!withoutStart && <StartSettingsFields {...props} />}
       <FieldGroup
         legend={t`Temperature limits`}

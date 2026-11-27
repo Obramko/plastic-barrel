@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { FakeClock, type LightDescriptor, rectangleBed } from '@plastic-barrel/core';
+import {
+  FakeClock,
+  initialRuntime,
+  type LightDescriptor,
+  rectangleBed,
+} from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FILE_GRACE_MS } from './files/index.ts';
@@ -128,6 +133,7 @@ describe('PrinterRepository', () => {
       manualBy: null,
       lastControlAt: null,
       restartAfterPrint: null,
+      filamentOut: false,
     } as const;
     expect((await printers.get(created.id))?.pause).toBeNull();
     const at = { filename: 'cat-wand-handle.gcode', printDurationS: 5400.25 } as const;
@@ -172,6 +178,7 @@ describe('PrinterRepository', () => {
       manualBy,
       lastControlAt: new Date('2026-11-15T14:25:00Z'),
       restartAfterPrint: null,
+      filamentOut: false,
     } as const;
     await printers.updateRuntime(created.id, runtime);
     expect(await printers.get(created.id)).toMatchObject({
@@ -208,11 +215,24 @@ describe('PrinterRepository', () => {
       manualBy: null,
       lastControlAt: null,
       restartAfterPrint,
+      filamentOut: false,
     } as const;
     await printers.updateRuntime(created.id, runtime);
     expect((await printers.get(created.id))?.restartAfterPrint).toEqual(restartAfterPrint);
     await printers.updateRuntime(created.id, { ...runtime, restartAfterPrint: null });
     expect((await printers.get(created.id))?.restartAfterPrint).toBeNull();
+  });
+
+  it('keeps that the filament ran out while the printer printed on', async () => {
+    const created = await printers.create({
+      name: 'Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://whiskers.local',
+      apiKey: null,
+    });
+    const runtime = { ...initialRuntime, filamentOut: true };
+    await printers.updateRuntime(created.id, runtime);
+    expect((await printers.get(created.id))?.filamentOut).toBe(true);
   });
 
   it('refuses a pause cause, file or print time without a time', async () => {
@@ -254,6 +274,7 @@ describe('PrinterRepository', () => {
       manualBy: null,
       lastControlAt: null,
       restartAfterPrint: null,
+      filamentOut: false,
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
@@ -287,6 +308,7 @@ describe('PrinterRepository', () => {
       manualBy: null,
       lastControlAt: null,
       restartAfterPrint: null,
+      filamentOut: false,
     });
     expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
   });
@@ -749,6 +771,7 @@ describe('archiving printers', () => {
       manualBy: null,
       lastControlAt: null,
       restartAfterPrint: null,
+      filamentOut: false,
     });
     await printers.archive(cat.id, { at: archiveAt });
     const restored = await printers.restore(cat.id, {});

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   type AdapterEvent,
   type BedMeshReading,
@@ -7,6 +7,8 @@ import {
   type CheckedUploadPath,
   type ConnectionState,
   type ControlReadings,
+  FARM_CONFIG_FILE,
+  type FarmConfigFacts,
   type GcodeEntry,
   type GcodeFolderFile,
   type HistoryJob,
@@ -18,6 +20,7 @@ import {
   type LevelCommand,
   type LightCandidates,
   type LightDriver,
+  type LiveVariable,
   type MacroCall,
   MOVE_FEED_MM_MIN,
   type MoveAxis,
@@ -29,12 +32,14 @@ import {
   type PrinterSnapshot,
   PrinterUploadError,
   type ResolvedLight,
+  RUNOUT_MACRO,
   type ScrewResult,
   type ScrewsTiltConfig,
   type SensorReading,
   type SpoolIdentity,
   type SpoolmanSpool,
   type SpoolReading,
+  STAMP_MACRO,
   StartRefused,
   StartUnclear,
 } from '@plastic-barrel/core';
@@ -277,7 +282,17 @@ export function lightObjectsFrom(
 }
 
 /** A multipart form built around the file stream, so its length is known without reading the file. */
+/** The most the farm reads of `printer.cfg` or its own file to see where the file stands. */
+const FARM_CONFIG_READ_MAX_BYTES = 1024 * 1024;
+
+/** The include line in `printer.cfg`, not commented out (F213 design 2.2). */
+const INCLUDE_LINE = new RegExp(
+  `^\\s*\\[include\\s+${FARM_CONFIG_FILE.replace('.', '\\.')}\\]\\s*(?:#.*)?$`,
+  'm',
+);
+
 function uploadForm(input: {
+  root?: 'gcodes' | 'config';
   dir: string;
   name: string;
   open: () => AsyncIterable<Uint8Array>;
@@ -290,7 +305,7 @@ function uploadForm(input: {
   // Field values travel as they are; only the file name sits in a quoted header parameter.
   const quoted = input.name.replaceAll('"', '\\"');
   const head = Buffer.from(
-    field('root', 'gcodes') +
+    field('root', input.root ?? 'gcodes') +
       (input.dir === '' ? '' : field('path', input.dir)) +
       field('checksum', input.sha256) +
       `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${quoted}"\r\n` +
@@ -622,6 +637,91 @@ class MoonrakerAdapter implements PrinterAdapter {
       throw new PrinterUploadError('unavailable', `The printer does not list ${path}`);
     }
     return entry;
+  }
+
+  async farmConfigFacts(): Promise<FarmConfigFacts> {
+    const listed = record(await this.#call('printer.objects.list')).objects;
+    const names = Array.isArray(listed) ? listed.map(String) : [];
+    const macros = [STAMP_MACRO, RUNOUT_MACRO].filter((macro) =>
+      names.includes(`gcode_macro ${macro}`),
+    );
+    const objects: Record<string, string[] | null> = { configfile: ['settings'] };
+    for (const macro of macros) objects[`gcode_macro ${macro}`] = null;
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    const settings = record(record(status.configfile).settings);
+    const switchSensors = names
+      .filter((name) => name.startsWith('filament_switch_sensor '))
+      .map((name) => {
+        const section = record(settings[name.toLowerCase()]);
+        return {
+          name: name.slice('filament_switch_sensor '.length),
+          pauseOnRunout: section.pause_on_runout !== false,
+          runoutGcode: typeof section.runout_gcode === 'string' ? section.runout_gcode.trim() : '',
+        };
+      });
+    const version = record(status[`gcode_macro ${STAMP_MACRO}`]).version;
+    const loadedLive: Record<string, number> = {};
+    const extra = record(status[`gcode_macro ${RUNOUT_MACRO}`]).extra_mm;
+    if (typeof extra === 'number') loadedLive[`${RUNOUT_MACRO}.extra_mm`] = extra;
+    const files = await this.configFiles();
+    const read = async (path: string) =>
+      files.some((file) => file.path === path)
+        ? this.readConfigFile(path, FARM_CONFIG_READ_MAX_BYTES)
+        : null;
+    const printerCfg = await read('printer.cfg');
+    return {
+      switchSensors,
+      loadedVersion: typeof version === 'string' && version !== '' ? version : null,
+      loadedLive,
+      includeLine: printerCfg !== null && INCLUDE_LINE.test(printerCfg),
+      fileText: await read(FARM_CONFIG_FILE),
+    };
+  }
+
+  async writeFarmConfig(text: string): Promise<void> {
+    this.#guard.configUpload(FARM_CONFIG_FILE);
+    const bytes = Buffer.from(text, 'utf8');
+    const form = uploadForm({
+      root: 'config',
+      dir: '',
+      name: FARM_CONFIG_FILE,
+      open: async function* () {
+        yield bytes;
+      },
+      sizeBytes: bytes.byteLength,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+    if (this.#stopped) throw new PrinterUploadError('unavailable', 'Not connected');
+    const url = new URL(this.#config.baseUrl);
+    url.pathname = `${url.pathname.replace(/\/$/, '')}${UPLOAD_HTTP_PATH}`;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'User-Agent': this.#userAgent,
+          'Content-Type': form.contentType,
+          'Content-Length': String(form.contentLength),
+          ...(this.#config.apiKey === null ? {} : { 'X-Api-Key': this.#config.apiKey }),
+        },
+        body: ReadableStream.from(form.body),
+        duplex: 'half',
+        signal: AbortSignal.timeout(this.#uploadIdleMs),
+      } as RequestInit);
+      await response.body?.cancel();
+    } catch (error) {
+      throw new PrinterUploadError(
+        'unavailable',
+        `The printer did not take ${FARM_CONFIG_FILE}: ${error}`,
+      );
+    }
+    if (!response.ok) {
+      throw new PrinterUploadError('unavailable', `The printer answered ${response.status}`);
+    }
+  }
+
+  async setFarmVariable(variable: LiveVariable): Promise<void> {
+    await this.#runSteps([{ kind: 'set_farm_variable', ...variable }]);
   }
 
   async uploadGcode(input: {
@@ -1487,6 +1587,8 @@ class MoonrakerAdapter implements PrinterAdapter {
         if (name === 'bed_mesh') subscription[name] = ['probed_matrix'];
         if (name === 'stepper_enable') subscription[name] = ['steppers'];
         if (name === 'exclude_object') subscription[name] = ['excluded_objects'];
+        // The farm's runout macro, while it counts the length it prints on (F213 design 4.4).
+        if (name === `gcode_macro ${RUNOUT_MACRO}`) subscription[name] = ['start_mm', 'extra_mm'];
       }
       this.#pendingUpdates = [];
       const subscribed = record(

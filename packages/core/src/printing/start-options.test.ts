@@ -28,7 +28,7 @@ function view(change: Partial<PrinterView> = {}): PrinterView {
     mode: 'manual',
     needsCheck: null,
     state: 'idle',
-    snapshot: { axisLimits: null, job: { state: 'standby' } },
+    snapshot: { axisLimits: null, job: { state: 'standby' }, filamentSensors: [] },
     ...change,
   } as PrinterView;
 }
@@ -295,6 +295,24 @@ describe('startHurdles', () => {
     const waiting = view({ state: 'awaiting_clear' });
     expect(startHurdles(waiting)).toEqual(['not_cleared']);
     expect(refusals({}, { view: waiting })).toEqual([]);
+  });
+
+  it('a printer without filament holds every start (F213)', () => {
+    const sensor = {
+      name: 'runout',
+      kind: 'switch' as const,
+      enabled: true,
+      filamentDetected: false,
+    };
+    const empty = view({
+      snapshot: { ...view().snapshot, filamentSensors: [sensor] },
+    });
+    expect(startHurdles(empty)).toEqual(['no_filament']);
+    const off = view({
+      snapshot: { ...view().snapshot, filamentSensors: [{ ...sensor, enabled: false }] },
+    });
+    expect(startHurdles(off)).toEqual([]);
+    expect(startHurdles(view({ filamentOut: true }))).toEqual(['no_filament']);
   });
 
   it('a restart armed after the print holds every start until it went through', () => {

@@ -17,7 +17,7 @@ import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
 import { receivingPercent } from './PrinterTile.tsx';
-import { SpoolRunoutMark } from './spoolRunout.tsx';
+import { hasSpoolRunoutMark, SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
@@ -119,7 +119,7 @@ function Ends({
         {status.ends}
         <PrinterTimeSource printer={printer} interactive={false} />
       </span>
-      {printer.spoolRunout != null && (
+      {hasSpoolRunoutMark(printer) && (
         <span className="whitespace-nowrap text-meta">
           <SpoolRunoutMark printer={printer} now={now} />
         </span>

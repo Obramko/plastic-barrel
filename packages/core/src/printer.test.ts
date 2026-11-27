@@ -7,6 +7,7 @@ import {
   clearPlate,
   decidesSight,
   emergencyStopRefusal,
+  filamentLoaded,
   heatersOffRefusal,
   initialRuntime,
   type JobState,
@@ -914,5 +915,42 @@ describe('restartRefusal', () => {
         },
       ),
     ).toBe('offline');
+  });
+});
+
+describe('filament out after printing on (F213 design 4.5)', () => {
+  const empty = [
+    { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
+  ];
+  const loaded = [
+    { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
+  ];
+  const off = [{ name: 'runout', kind: 'switch' as const, enabled: false, filamentDetected: true }];
+  const counting = snapshot({
+    job: { ...job('printing'), runoutLeftMm: 300 },
+    filamentSensors: empty,
+  });
+
+  it('marks a printer whose runout macro counts, and keeps the mark after the print ended', () => {
+    const ended = apply(
+      connected,
+      counting,
+      snapshot({ job: job('complete'), filamentSensors: off }),
+    );
+    expect(apply(connected, counting).filamentOut).toBe(true);
+    expect(ended.filamentOut).toBe(true);
+  });
+
+  it('clears the mark once a switched-on sensor reads filament', () => {
+    const reloaded = apply(connected, counting, snapshot({ filamentSensors: loaded }));
+    expect(reloaded.filamentOut).toBe(false);
+  });
+
+  it('keeps the mark while a sensor that is off says nothing', () => {
+    expect(apply(connected, counting, snapshot({ filamentSensors: off })).filamentOut).toBe(true);
+  });
+
+  it('a filament loaded by hand clears it', () => {
+    expect(filamentLoaded(apply(connected, counting)).filamentOut).toBe(false);
   });
 });

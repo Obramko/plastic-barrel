@@ -17,6 +17,7 @@ import type {
   PrinterSnapshot,
   TechnicalState,
 } from './printer.ts';
+import type { FarmConfigView } from './printer-config/sync.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { CameraAccess } from './settings.ts';
@@ -193,6 +194,11 @@ export interface PrinterView {
    */
   spoolQuestion?: SpoolQuestion | null;
   /**
+   * Where the farm's `plastic-barrel.cfg` stands on the printer (F213 design 3.4); null or missing
+   * when the farm does not manage it there, as on a printer it may not write to.
+   */
+  farmConfig?: FarmConfigView | null;
+  /**
    * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
    * it does not wait. Kept in memory, except for a pause, which counts from when it began (spec
    * 4.8.7); any other wait counts from when the manager started after a restart.
@@ -215,6 +221,11 @@ export interface PrinterView {
    * and when; null or missing when none waits. Every start waits until it went through.
    */
   restartAfterPrint?: { kind: KlipperRestartKind; name: string | null; since: Date } | null;
+  /**
+   * The filament ran out while the printer printed on after its sensor saw the end, and nothing says
+   * it was loaded since (F213 design 4.5); no print starts. Missing reads as false.
+   */
+  filamentOut?: boolean;
   /**
    * Why the print is paused, as far as the farm knows: the cause the readings showed during this
    * pause, even after they stopped showing it (spec 4.8.7), or `filament_change` for a pause the

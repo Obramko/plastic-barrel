@@ -480,6 +480,25 @@ describe('printer settings', () => {
     await waitFor(() => expect(cooling).toHaveValue(''));
   });
 
+  it('sets how far the printer prints on after the filament runs out', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    await openSection('Own settings');
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const length = within(own).getByLabelText('Print on after the filament runs out (mm)');
+    expect(length).toHaveAccessibleDescription(/Empty uses the farm value: 0 mm\./);
+    await user.type(length, '550');
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { runoutExtraMm: 550 },
+      }),
+    );
+  });
+
   it('turns homing while the bed heats on for the printer', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);

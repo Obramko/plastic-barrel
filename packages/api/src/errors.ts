@@ -268,6 +268,7 @@ export const ERROR_CODES = [
   'needs_check',
   'not_cleared',
   'restart_waiting',
+  'no_filament',
   'print_blocked',
   'override_needed',
   'not_heating',

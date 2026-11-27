@@ -1202,6 +1202,10 @@ msgstr "{name} on this day"
 msgid "{name} ran a macro"
 msgstr "{name} ran a macro"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "{name} runs G-code of its own on a runout; the length does not apply to it."
+msgstr "{name} runs G-code of its own on a runout; the length does not apply to it."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "{name} said for you: {text}"
 msgstr "{name} said for you: {text}"
@@ -1497,6 +1501,10 @@ msgstr "{printerName} did not send {name}."
 #: src/features/printing/StartDialog.tsx
 msgid "{printerName} does not say which nozzle it is for."
 msgstr "{printerName} does not say which nozzle it is for."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} has no filament. Load a spool first."
+msgstr "{printerName} has no filament. Load a spool first."
 
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
@@ -1874,6 +1882,7 @@ msgstr "{value} MiB"
 
 #: src/features/condition/columns.tsx
 #: src/features/printer/BedChart.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "{value} mm"
 msgstr "{value} mm"
 
@@ -2258,10 +2267,18 @@ msgstr "A millimetre deeper"
 msgid "A millimetre higher"
 msgstr "A millimetre higher"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A millimetre less"
+msgstr "A millimetre less"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre lower"
 msgstr "A millimetre lower"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A millimetre more"
+msgstr "A millimetre more"
 
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre narrower"
@@ -3045,6 +3062,10 @@ msgstr "Add the parts one kit is made of: one the farm already has, or a new one
 #: src/features/queues/QueueDialog.tsx
 msgid "Add the queue"
 msgstr "Add the queue"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
+msgstr "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
@@ -10928,6 +10949,7 @@ msgid "No exceptions ahead."
 msgstr "No exceptions ahead."
 
 #: src/features/printer/FilamentSensors.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
 msgstr "No filament"
 
@@ -12926,6 +12948,11 @@ msgstr "pause a print and resume it from any pause"
 msgid "Pause and resume prints"
 msgstr "Pause and resume prints"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "pause in {mm} mm"
+msgstr "pause in {mm} mm"
+
 #: src/features/control/PrintActions.tsx
 msgid "Pause the print"
 msgstr "Pause the print"
@@ -13234,6 +13261,10 @@ msgstr "Planned visits"
 #: src/features/printer/SpoolCard.tsx
 msgid "Planning uses the low end of the estimate."
 msgstr "Planning uses the low end of the estimate."
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
+msgstr "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 
 #: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
@@ -13561,6 +13592,10 @@ msgstr "Print on {pickedName}"
 #: src/features/printing/PrintFlow.tsx
 msgid "Print on {printerName}"
 msgstr "Print on {printerName}"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Print on after the filament runs out (mm)"
+msgstr "Print on after the filament runs out (mm)"
 
 #: src/features/printing/PrintOnPrinter.tsx
 msgid "Print on which printer?"
@@ -13953,6 +13988,10 @@ msgstr "prints may run {overrun} min into it"
 #: src/features/blocks/BlocksPage.tsx
 msgid "prints must end before it"
 msgstr "prints must end before it"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Prints on after a runout, then pauses."
+msgstr "Prints on after a runout, then pauses."
 
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
@@ -16093,6 +16132,11 @@ msgstr "Spool №{spoolId} is recorded for this colour."
 msgid "Spool not known"
 msgstr "Spool not known"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "spool out"
+msgstr "spool out"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Spool replaced"
@@ -18037,9 +18081,17 @@ msgstr "The printer did not take the restart after the print"
 msgid "The printer does not have this macro."
 msgstr "The printer does not have this macro."
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "The printer does not print on after a runout yet."
+msgstr "The printer does not print on after a runout yet."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the printer had no filament"
+msgstr "the printer had no filament"
 
 #: src/features/printer/EmergencyStop.tsx
 msgid "The printer halts at once and the print is lost. It stays stopped until someone restarts its firmware."
@@ -18052,6 +18104,14 @@ msgstr "The printer has a print that has not ended."
 #: src/features/settings/LightFields.tsx
 msgid "The printer has no cameras. The light follows every camera it gets."
 msgstr "The printer has no cameras. The light follows every camera it gets."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the printer has no filament"
+msgstr "the printer has no filament"
+
+#: src/app/api.ts
+msgid "The printer has no filament. Load a spool first."
+msgstr "The printer has no filament. Load a spool first."
 
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
@@ -18927,6 +18987,10 @@ msgstr "The spool may run out between {from} and {to}."
 #: src/features/notifications/repeatReasons.ts
 msgid "the spool may run short"
 msgstr "the spool may run short"
+
+#: src/features/farm/spoolRunout.tsx
+msgid "The spool ran out. The printer pauses in about {mm} mm."
+msgstr "The spool ran out. The printer pauses in about {mm} mm."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "The spool runs out between {from} and {to}."
@@ -20797,6 +20861,10 @@ msgstr "When someone says “I’m going”, a print paused because the filament
 #: src/features/settings/texts.ts
 msgid "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
 msgstr "When someone says “I’m going”, or starts clearing without saying so, the lights of the printers that wait for a person go on. Each goes off two minutes after its printer is done. A light someone watches, or one switched off by hand, is left as it is."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
+msgstr "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"

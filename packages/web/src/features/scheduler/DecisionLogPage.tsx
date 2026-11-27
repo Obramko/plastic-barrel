@@ -48,6 +48,8 @@ function useDroppedText(): (code: string | null) => string {
         return t`another start was under way`;
       case 'restart_waiting':
         return t`a restart waited for the printer`;
+      case 'no_filament':
+        return t`the printer had no filament`;
       case 'print_blocked':
         return t`a print block`;
       default:

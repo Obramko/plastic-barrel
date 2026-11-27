@@ -150,6 +150,7 @@ const EFFECTIVE_DEFAULTS = {
   conditionSort: 'state:asc',
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',
+  runoutExtraMm: 0,
 };
 
 beforeAll(async () => {

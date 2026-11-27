@@ -21,6 +21,10 @@ interface SimFile {
 
 /** The `gcodes` root of a simulated printer, held in memory: it stores test files only. */
 export class SimFiles {
+  /** Takes an upload into the `config` root; the sim sets it, and without it only `gcodes` takes uploads. */
+  configSink: ((path: string, text: string) => void) | null = null;
+  /** The paths uploaded into the `config` root, in order; `uploads` holds only print files. */
+  readonly configUploads: string[] = [];
   /** The file the printer prints now; uploads over it are refused. */
   inUse: string | null = null;
   /** Every upload received, in order. */
@@ -280,8 +284,16 @@ export class SimFiles {
   ): void {
     const { path, contentLength } = request;
     const checksum = fields.get('checksum') ?? null;
+    const root = fields.get('root') ?? 'gcodes';
+    if (root === 'config' && this.configSink !== null) {
+      this.configUploads.push(path);
+      this.configSink(path, Buffer.from(bytes).toString('utf8'));
+      res.writeHead(201, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ item: { path, root: 'config' }, action: 'create_file' }));
+      return;
+    }
     this.uploads.push({ path, sizeBytes: bytes.byteLength, checksum, contentLength });
-    if ((fields.get('root') ?? 'gcodes') !== 'gcodes') {
+    if (root !== 'gcodes') {
       res.writeHead(400).end('Only the gcodes root takes uploads here');
       return;
     }

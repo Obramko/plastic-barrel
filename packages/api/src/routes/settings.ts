@@ -509,6 +509,12 @@ const FARM_FIELDS = {
     description:
       'Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
   },
+  runoutExtraMm: {
+    type: 'integer',
+    ...bounds('runoutExtraMm'),
+    description:
+      'How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
   startCost: {
     type: 'integer',
     ...bounds('startCost'),
@@ -1020,6 +1026,7 @@ const AllSettings = Type.Object({
   preheatMin: field('preheatMin'),
   startMeshMin: field('startMeshMin'),
   homeWhileHeating: field('homeWhileHeating'),
+  runoutExtraMm: field('runoutExtraMm'),
   startCost: field('startCost'),
   dropInMin: field('dropInMin'),
   shiftEndWaitMin: field('shiftEndWaitMin'),
@@ -1149,6 +1156,7 @@ const FARM_ONLY = [
   'preheatMin',
   'startMeshMin',
   'homeWhileHeating',
+  'runoutExtraMm',
   'startCost',
   'dropInMin',
   'shiftEndWaitMin',
@@ -1224,6 +1232,7 @@ const PERSONAL = [
 const PRINTER_ONLY = [
   'printerFileNamesUtf8',
   'homeWhileHeating',
+  'runoutExtraMm',
 ] as const satisfies readonly SettingKey[];
 /** Settings the farm layer has no value for. */
 const NOT_FARM = [...PERSONAL, ...PRINTER_ONLY] as const;
@@ -1289,6 +1298,7 @@ const AllChanges = Type.Object({
   preheatMin: nullable('preheatMin'),
   startMeshMin: nullable('startMeshMin'),
   homeWhileHeating: nullable('homeWhileHeating'),
+  runoutExtraMm: nullable('runoutExtraMm'),
   startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
   shiftEndWaitMin: nullable('shiftEndWaitMin'),

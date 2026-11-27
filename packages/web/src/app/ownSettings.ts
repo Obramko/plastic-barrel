@@ -70,6 +70,7 @@ export type OwnSettingKey =
   | 'preheatMin'
   | 'startMeshMin'
   | 'homeWhileHeating'
+  | 'runoutExtraMm'
   | 'hostTemperatureLimitC'
   | 'mcuTemperatureLimitC'
   | 'startCost'
@@ -107,6 +108,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'preheatMin',
   'startMeshMin',
   'homeWhileHeating',
+  'runoutExtraMm',
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'startCost',

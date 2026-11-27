@@ -70,6 +70,8 @@ export interface PrinterRecord {
   lastControlAt: Date | null;
   /** A restart armed to run once the printer is free (F208); null for none. */
   restartAfterPrint: ArmedRestart | null;
+  /** The filament ran out while the printer printed on (F213 design 4.5); no print starts. */
+  filamentOut: boolean;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -189,6 +191,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
             name: row.restart_after_print_by_name,
             since: row.restart_after_print_since,
           },
+    filamentOut: row.filament_out,
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -722,6 +725,7 @@ export class PrinterRepository {
         restart_after_print_by_user_id: runtime.restartAfterPrint?.userId ?? null,
         restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
         restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
+        filament_out: runtime.filamentOut,
       })
       .where('id', '=', id)
       .execute();

@@ -357,6 +357,12 @@ export interface Settings {
    * that is done already.
    */
   homeWhileHeating: OnOff;
+  /**
+   * How many millimetres a printer prints on after its filament switch sensor sees the filament end,
+   * before it pauses; 0 pauses at once (F213 design 4.1). The length from the sensor to the nozzle,
+   * less a margin. A macro in the farm's `plastic-barrel.cfg` counts it.
+   */
+  runoutExtraMm: number;
   /** How many minutes a drop-in lasts when the person does not say (scheduler spec 4.2). */
   dropInMin: number;
   /**
@@ -655,6 +661,7 @@ export type PrinterSettingKey =
   | 'preheatMin'
   | 'startMeshMin'
   | 'homeWhileHeating'
+  | 'runoutExtraMm'
   | 'startCost'
   | 'lightAuto'
   | 'lightIdleMin'
@@ -1096,6 +1103,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   homeWhileHeating: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'off',
+    scopes: ['model', 'profile', 'printer'],
+  },
+  runoutExtraMm: {
+    type: { kind: 'integer', minimum: 0, maximum: 5000 },
+    default: 0,
     scopes: ['model', 'profile', 'printer'],
   },
   startCost: {

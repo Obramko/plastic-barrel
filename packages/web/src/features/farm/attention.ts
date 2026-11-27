@@ -159,6 +159,8 @@ function reasonOf(
     }
   }
   if (printer.state === 'error') return 'error';
+  // The print ended while the printer printed on after a runout: it needs a spool (F213).
+  if (printer.filamentOut === true && printer.state === 'idle') return 'runout';
   if (printer.spoolQuestion != null) return 'spool_question';
   return overrunS(printer, now) === null ? null : 'overrun';
 }
