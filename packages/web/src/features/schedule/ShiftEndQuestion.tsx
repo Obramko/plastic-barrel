@@ -1,4 +1,3 @@
-import { Hourglass } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -84,8 +83,6 @@ export function ShiftEndQuestion({ locationId, onOtherTime }: ShiftEndQuestionPr
   }
 
   const offShift = question.kind === 'off_shift';
-  const waiting = question.waiting.map((printer) => printer.name).join(', ');
-  const waitsUntil = question.waitsUntil === null ? '' : clock(question.waitsUntil, zone);
   return (
     <div className="flex flex-col gap-2 border-rule border-y py-3">
       <p className="m-0 font-medium">
@@ -95,14 +92,6 @@ export function ShiftEndQuestion({ locationId, onOtherTime }: ShiftEndQuestionPr
           <Trans>Until when are you staying today?</Trans>
         )}
       </p>
-      {question.waitsUntil !== null && question.waiting.length > 0 && (
-        <p className="m-0 inline-flex items-center gap-1.5 text-meta text-muted">
-          <Hourglass size={14} aria-hidden="true" className="text-pause" />
-          <Trans>
-            Waiting for your answer until {waitsUntil}: {waiting}
-          </Trans>
-        </p>
-      )}
       <div className="flex flex-wrap items-center gap-2">
         {question.choices.map((choice) => {
           const time = clock(choice.until, zone);

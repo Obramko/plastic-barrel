@@ -22,7 +22,6 @@ import {
 import { useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
-import { Switch } from '../../ui/Switch.tsx';
 import { hexOf, makerAndMaterial, SearchBox, Swatch } from './bits.tsx';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
 import type { ColourRule, NamedColour, RuleMode } from './queries.ts';
@@ -41,7 +40,7 @@ const HEX = /^#?[0-9a-f]{6}$/i;
 export type RuleDraft = Omit<ColourRule, 'materials'> & { materials: string[] | null };
 
 export function newRule(roleId: string): RuleDraft {
-  return { roleId, materials: [], mode: 'named', values: [], mixing: false };
+  return { roleId, materials: [], mode: 'named', values: [] };
 }
 
 /** The `#rrggbb` form of what the person typed, or null when it is not a colour. */
@@ -74,7 +73,6 @@ export function ruleBody(rule: RuleDraft): ColourRule {
     mode: rule.mode,
     values:
       rule.mode === 'hex' ? rule.values.map((value) => normalHex(value) ?? value) : rule.values,
-    mixing: rule.mixing,
   };
 }
 
@@ -109,7 +107,7 @@ export interface ColourRuleEditorProps {
 
 /**
  * The colour rule of one colour of a part (spec 2.6, decision 8): the materials it needs, how it
- * picks filaments, the values, mixing, and a live preview of what it accepts.
+ * picks filaments, the values, and a live preview of what it accepts.
  */
 export function ColourRuleEditor({
   title,
@@ -212,18 +210,6 @@ export function ColourRuleEditor({
         orderId={orderId}
         named={named}
       />
-      <div className="flex flex-col gap-1">
-        <Switch isSelected={rule.mixing} onChange={(mixing) => onChange({ ...rule, mixing })}>
-          <Trans>Allow mixing colours during a print</Trans>
-        </Switch>
-        <p className="m-0 text-meta text-muted">
-          {rule.mixing
-            ? rule.mode === 'any'
-              ? t`A print may continue on any filament when a spool runs out.`
-              : t`A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed.`
-            : t`Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey.`}
-        </p>
-      </div>
     </section>
   );
 }

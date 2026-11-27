@@ -490,7 +490,6 @@ export interface QueueRowColourRulesTable {
   materials: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
-  mixing: boolean;
 }
 
 export interface OrdersTable {
@@ -526,7 +525,6 @@ export interface OrderColourRulesTable {
   materials: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
-  mixing: boolean;
 }
 
 export interface UsersTable {
@@ -810,12 +808,10 @@ export interface ShiftEndQuestionsTable {
   shown_at: Date;
   asked_at: Date | null;
   asks: Generated<number>;
-  waits_until: Date | null;
   answer: string | null;
   answered_at: Date | null;
   answered_via: string | null;
   answered_until: Date | null;
-  outcome: NullableJson;
 }
 
 export interface FilamentDensityCorrectionsTable {

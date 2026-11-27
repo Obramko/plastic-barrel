@@ -370,16 +370,12 @@ export interface Settings {
    * when the person stays (shift-end spec 4.2).
    */
   shiftEndAskLeadMin: number;
-  /**
-   * How many minutes the printers whose plate depends on until when a person stays wait for their
-   * answer once a chat asked; 0 does not wait (shift-end spec 5.1).
-   */
-  shiftEndWaitMin: number;
-  /** The shortest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
-  spoolChangeMinS: number;
   /** Units of its power source's capacity a printer holds while its bed heats (spec 4.4). */
   startCost: number;
-  /** The longest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
+  /**
+   * The longest time a person takes to change a spool, in seconds (scheduler spec 4.13). A visit
+   * plans a spool change for this long.
+   */
   spoolChangeMaxS: number;
   /** The weight in grams assumed for a new spool after a swap when Spoolman does not say (scheduler spec 8.2). */
   fullSpoolG: number;
@@ -423,8 +419,8 @@ export interface Settings {
    */
   spoolAutoArchive: OnOff;
   /**
-   * What the scheduler's loop does (M3 plan Task 7.3): `off` decides nothing; `shadow` decides on
-   * the farm's data and records each printer's decision, and never heats, starts or notifies.
+   * Whether printers in auto take plates from their queues by themselves (scheduler rethink spec
+   * 11.6c): `on` lets each queue's scheduler start them; `off` leaves every start to a person.
    */
   schedulerMode: SchedulerModeSetting;
   /**
@@ -612,7 +608,6 @@ export type UserSettingKey =
   | 'printFinishedInChat'
   | 'visitLights'
   | 'shiftEndAskLeadMin'
-  | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
   | 'displayStyleComputer'
   | 'displayPlacesComputer'
@@ -1125,16 +1120,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 180,
     scopes: BOTH,
   },
-  shiftEndWaitMin: {
-    type: { kind: 'integer', minimum: 0, maximum: 60 },
-    default: 15,
-    scopes: ['farm'],
-  },
-  spoolChangeMinS: {
-    type: { kind: 'integer', minimum: 0, maximum: 1800 },
-    default: 120,
-    scopes: BOTH,
-  },
   spoolChangeMaxS: {
     type: { kind: 'integer', minimum: 0, maximum: 3600 },
     default: 300,
@@ -1523,10 +1508,8 @@ function layered(farm: Partial<Settings>, user: Partial<Settings>): Settings {
 }
 
 /** A shortest and a longest time, which a change may not leave with the shortest above the longest. */
-type Range = readonly [min: 'clearMinS' | 'spoolChangeMinS', max: 'clearMaxS' | 'spoolChangeMaxS'];
+type Range = readonly [min: 'clearMinS', max: 'clearMaxS'];
 const CLEARING_RANGE: Range = ['clearMinS', 'clearMaxS'];
-const SPOOL_CHANGE_RANGE: Range = ['spoolChangeMinS', 'spoolChangeMaxS'];
-const RANGES: readonly Range[] = [CLEARING_RANGE, SPOOL_CHANGE_RANGE];
 
 function rangeInverted(
   farm: Partial<Settings>,
@@ -1553,14 +1536,6 @@ export function clearingRangeInverted(farm: Partial<Settings>, user: Partial<Set
   return rangeInverted(farm, user, CLEARING_RANGE);
 }
 
-/** The same check for the shortest and longest time a person takes to change a spool. */
-export function spoolChangeRangeInverted(
-  farm: Partial<Settings>,
-  user: Partial<Settings>,
-): boolean {
-  return rangeInverted(farm, user, SPOOL_CHANGE_RANGE);
-}
-
 /**
  * What applies to a person: their override, else the farm value, else the default. A farm change
  * may leave a person's own range outside the farm's (their shortest above the farm's longest, say);
@@ -1569,7 +1544,7 @@ export function spoolChangeRangeInverted(
  */
 export function effectiveSettings(farm: Partial<Settings>, user: Partial<Settings>): Settings {
   const result = layered(farm, user);
-  for (const range of RANGES) fitRange(result, user, range);
+  fitRange(result, user, CLEARING_RANGE);
   return result;
 }
 

@@ -173,7 +173,6 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
         materials: rule.materials,
         mode: rule.mode,
         values: rule.values,
-        mixing: rule.mixing,
       });
       rowRules[rule.part_id] = list;
     }
@@ -319,7 +318,6 @@ async function writeRowParts(
         materials: rule.mode === 'filament' ? null : rule.materials,
         mode: rule.mode,
         values: rule.values,
-        mixing: rule.mixing,
       })),
     );
     if (lines.length > 0) await trx.insertInto('queue_row_colour_rules').values(lines).execute();

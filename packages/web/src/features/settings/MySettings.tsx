@@ -22,8 +22,8 @@ import { bounds, useSettingTexts } from './texts.ts';
 type Effective = SettingsBody['effective'];
 /** A personal value per setting; null follows the farm. */
 type Draft = { [K in UserSettingKey]: Effective[K] | null };
-/** The ranges of seconds a person sets: clearing a plate and changing a spool. */
-type RangeKey = 'clearMinS' | 'clearMaxS' | 'spoolChangeMinS' | 'spoolChangeMaxS';
+/** The times in seconds a person sets: clearing a plate, as a range, and changing a spool. */
+type SecondsKey = 'clearMinS' | 'clearMaxS' | 'spoolChangeMaxS';
 type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
@@ -41,7 +41,6 @@ const VISIT_KEYS: UserSettingKey[] = [
   'visitIdleAllowance',
   'clearMinS',
   'clearMaxS',
-  'spoolChangeMinS',
   'spoolChangeMaxS',
 ];
 
@@ -188,14 +187,14 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
    * A farm change can leave one end of a person's clearing range outside their own other end; the
    * server then moves it (spec 9.4a). Says so, for the stored values, until the person saves.
    */
-  const moved = (key: RangeKey) => {
+  const moved = (key: SecondsKey) => {
     const applied = effective[key];
     const value = texts.seconds(applied);
     return applied === (mine[key] ?? farm[key])
       ? null
       : t`${value} applies to you, to fit your own clearing time.`;
   };
-  const clearing = (key: RangeKey, label: string, help: string, reset: string) => {
+  const seconds = (key: SecondsKey, label: string, help: string, reset: string) => {
     const note = moved(key);
     return (
       <Personal
@@ -300,37 +299,25 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
         description={texts.clearingHelp}
         legendAside={<SettingLevels setting="clearMinS" editing="user" />}
       >
-        {clearing(
+        {seconds(
           'clearMinS',
           texts.clearMinLabel,
           texts.clearMinHelp,
           t`Use the farm’s shortest clearing time`,
         )}
-        {clearing(
+        {seconds(
           'clearMaxS',
           texts.clearMaxLabel,
           texts.clearMaxHelp,
           t`Use the farm’s longest clearing time`,
         )}
       </FieldGroup>
-      <FieldGroup
-        legend={t`Time to change a spool`}
-        description={t`How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it.`}
-        legendAside={<SettingLevels setting="spoolChangeMinS" editing="user" />}
-      >
-        {clearing(
-          'spoolChangeMinS',
-          t`Quickest (seconds)`,
-          t`The quickest you change a spool.`,
-          t`Use the farm’s quickest spool change`,
-        )}
-        {clearing(
-          'spoolChangeMaxS',
-          t`Slowest (seconds)`,
-          t`The slowest you change a spool.`,
-          t`Use the farm’s slowest spool change`,
-        )}
-      </FieldGroup>
+      {seconds(
+        'spoolChangeMaxS',
+        t`Time to change a spool, s`,
+        t`The longest you take to swap a spool. A visit plans a spool change for this long.`,
+        t`Use the farm’s spool change time`,
+      )}
     </>
   );
 }

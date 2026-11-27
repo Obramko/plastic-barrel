@@ -42,7 +42,6 @@ const RuleSchema = Type.Object({
     Type.Literal('filament'),
   ]),
   values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
-  mixing: Type.Boolean(),
 });
 
 const PartSchema = Type.Object({
@@ -86,7 +85,6 @@ const OrderSchema = Type.Object({
           materials: Type.Union([Type.Array(Type.String()), Type.Null()]),
           mode: Type.String(),
           values: Type.Array(Type.String()),
-          mixing: Type.Boolean(),
         }),
       ),
     }),
@@ -141,7 +139,6 @@ type RuleBody = {
   materials?: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
-  mixing: boolean;
 };
 
 /** The rules as the order book takes them, or the refusal of a rule without materials (R31). */
@@ -163,7 +160,6 @@ function partsIn(
       materials: rule.mode === 'filament' ? null : (rule.materials ?? null),
       mode: rule.mode,
       values: rule.values,
-      mixing: rule.mixing,
     })),
   }));
 }

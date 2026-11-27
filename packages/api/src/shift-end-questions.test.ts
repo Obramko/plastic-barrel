@@ -56,12 +56,12 @@ describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
     expect(questions.asked()).toEqual([]);
   });
 
-  it('asks at 15:00, three hours before her end, and nobody waits for the answer', async () => {
+  it('asks at 15:00, three hours before her end', async () => {
     const { questions, run } = setup();
     await run('14:59');
     expect(questions.asked()).toEqual([]);
     await run('15:00');
-    expect(questions.asked().map((q) => [q.row.asks, q.row.waitsUntil])).toEqual([[1, null]]);
+    expect(questions.asked().map((q) => q.row.asks)).toEqual([1]);
   });
 
   it('does not ask while nothing depends on the answer', async () => {
@@ -112,12 +112,9 @@ describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
     expect(await questions.answer('bob', 'farm', { kind: 'unknown' }, 'web')).toBe(false);
   });
 
-  it('keeps the questions across a restart, and a wait from before the upgrade holds nothing', async () => {
+  it('keeps the questions across a restart', async () => {
     const first = setup();
     await first.run('15:00');
-    // The old scheduler waited for the answer until 15:15.
-    const [row] = first.repo.rows;
-    if (row !== undefined) row.waitsUntil = at('15:15');
     const stays: Date[] = [];
     const again = new ShiftEndQuestions({
       questions: first.repo,

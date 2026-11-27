@@ -208,64 +208,46 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
           </div>
         )}
         {section === 'presence' && (
-          <>
-            <div className="grid gap-6 desk:grid-cols-2">
-              <NumberField
-                label={t`A drop-in lasts, min`}
-                labelAside={levels('dropInMin')}
-                value={draft.dropInMin}
-                onChange={(value) => set('dropInMin', value)}
-                {...bounds('dropInMin')}
-                {...minute}
-                description={t`When someone says “I’ll drop by” and not for how long.`}
-              />
-              <NumberField
-                label={t`A new spool weighs, g`}
-                labelAside={levels('fullSpoolG')}
-                value={draft.fullSpoolG}
-                onChange={(value) => set('fullSpoolG', value)}
-                {...bounds('fullSpoolG')}
-                incrementLabel={t`A gram more`}
-                decrementLabel={t`A gram less`}
-                description={t`Used after a swap when Spoolman does not say.`}
-              />
-              <NumberField
-                label={t`Runout advice for idle printers up to, min`}
-                labelAside={levels('runoutIdleMaxMin')}
-                value={draft.runoutIdleMaxMin}
-                onChange={(value) => set('runoutIdleMaxMin', value)}
-                {...bounds('runoutIdleMaxMin')}
-                {...minute}
-                description={t`A printer that has stood idle longer after its spool ran out gets no more advice about it.`}
-              />
-            </div>
-            <FieldGroup
-              legend={t`Time to change a spool`}
-              description={t`How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it.`}
-              legendAside={levels('spoolChangeMinS')}
-            >
-              <div className="grid gap-6 desk:grid-cols-2">
-                <NumberField
-                  label={t`Quickest (seconds)`}
-                  value={draft.spoolChangeMinS}
-                  onChange={(value) => set('spoolChangeMinS', value)}
-                  {...bounds('spoolChangeMinS')}
-                  incrementLabel={t`A second more`}
-                  decrementLabel={t`A second less`}
-                  description={texts.scheduler.spoolChangeMinS}
-                />
-                <NumberField
-                  label={t`Slowest (seconds)`}
-                  value={draft.spoolChangeMaxS}
-                  onChange={(value) => set('spoolChangeMaxS', value)}
-                  {...bounds('spoolChangeMaxS')}
-                  incrementLabel={t`A second more`}
-                  decrementLabel={t`A second less`}
-                  description={texts.scheduler.spoolChangeMaxS}
-                />
-              </div>
-            </FieldGroup>
-          </>
+          <div className="grid gap-6 desk:grid-cols-2">
+            <NumberField
+              label={t`A drop-in lasts, min`}
+              labelAside={levels('dropInMin')}
+              value={draft.dropInMin}
+              onChange={(value) => set('dropInMin', value)}
+              {...bounds('dropInMin')}
+              {...minute}
+              description={t`When someone says “I’ll drop by” and not for how long.`}
+            />
+            <NumberField
+              label={t`A new spool weighs, g`}
+              labelAside={levels('fullSpoolG')}
+              value={draft.fullSpoolG}
+              onChange={(value) => set('fullSpoolG', value)}
+              {...bounds('fullSpoolG')}
+              incrementLabel={t`A gram more`}
+              decrementLabel={t`A gram less`}
+              description={t`Used after a swap when Spoolman does not say.`}
+            />
+            <NumberField
+              label={t`Runout advice for idle printers up to, min`}
+              labelAside={levels('runoutIdleMaxMin')}
+              value={draft.runoutIdleMaxMin}
+              onChange={(value) => set('runoutIdleMaxMin', value)}
+              {...bounds('runoutIdleMaxMin')}
+              {...minute}
+              description={t`A printer that has stood idle longer after its spool ran out gets no more advice about it.`}
+            />
+            <NumberField
+              label={t`Time to change a spool, s`}
+              labelAside={levels('spoolChangeMaxS')}
+              value={draft.spoolChangeMaxS}
+              onChange={(value) => set('spoolChangeMaxS', value)}
+              {...bounds('spoolChangeMaxS')}
+              incrementLabel={t`A second more`}
+              decrementLabel={t`A second less`}
+              description={texts.scheduler.spoolChangeMaxS}
+            />
+          </div>
         )}
       </SettingsForm>
     </SectionList>

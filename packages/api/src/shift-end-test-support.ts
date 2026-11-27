@@ -17,12 +17,10 @@ export class MemoryQuestions {
         shownAt,
         askedAt: null,
         asks: 0,
-        waitsUntil: null,
         answer: null,
         answeredAt: null,
         answeredVia: null,
         answeredUntil: null,
-        outcome: null,
       };
       this.rows.push(row);
     }
@@ -33,13 +31,8 @@ export class MemoryQuestions {
     if (row === undefined) throw new Error(`no row ${id}`);
     return row;
   }
-  async asked(id: string, when: Date, waitsUntil: Date | null) {
-    Object.assign(this.#row(id), {
-      askedAt: when,
-      asks: this.#row(id).asks + 1,
-      waitsUntil,
-      outcome: null,
-    });
+  async asked(id: string, when: Date) {
+    Object.assign(this.#row(id), { askedAt: when, asks: this.#row(id).asks + 1 });
   }
   async answered(
     id: string,
@@ -55,7 +48,6 @@ export class MemoryQuestions {
       answeredAt: answer.at,
       answeredVia: answer.via,
       answeredUntil: answer.until,
-      waitsUntil: null,
     });
   }
 }

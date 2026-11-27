@@ -135,23 +135,18 @@ describe('the scheduler tab', () => {
     const user = userEvent.setup();
     const fetch = renderTab(saving());
     await user.click(await screen.findByRole('button', { name: 'Presence and spools' }));
-    // Both ends are one setting (ADR 0013), grouped under one name and one description.
-    const range = screen.getByRole('group', { name: 'Time to change a spool' });
-    expect(range).toHaveAccessibleDescription(/the scheduler plans a runout around it/);
-    const quickest = within(range).getByRole('textbox', { name: /Quickest/ });
-    const slowest = within(range).getByRole('textbox', { name: /Slowest/ });
-    expect(quickest).toHaveAccessibleDescription(/The quickest a person changes a spool/);
-    expect(slowest).toHaveAccessibleDescription(/The slowest a person changes a spool/);
-    await user.clear(quickest);
-    await user.type(quickest, '100');
-    await user.clear(slowest);
-    await user.type(slowest, '400');
+    // One time, the slowest: a visit plans a spool change for this long.
+    expect(screen.queryByRole('textbox', { name: /Quickest/ })).toBeNull();
+    const time = screen.getByRole('textbox', { name: /Time to change a spool/ });
+    expect(time).toHaveAccessibleDescription(/A visit plans a spool change for this long/);
+    await user.clear(time);
+    await user.type(time, '400');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { spoolChangeMinS: 100, spoolChangeMaxS: 400 },
+        body: { spoolChangeMaxS: 400 },
       }),
     );
   }, 15_000);

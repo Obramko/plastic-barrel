@@ -26,7 +26,7 @@ export interface CatalogSnapshot {
   world: (orderId: string) => Omit<ColourWorld, 'filaments'>;
 }
 
-const ANY: Omit<RoleRule, 'roleId'> = { materials: null, accepts: null, mixing: true };
+const ANY: Omit<RoleRule, 'roleId'> = { materials: null, accepts: null };
 
 /** A plate as the scheduler sees it, or null when it gives the scheduler nothing. */
 function plateFor(
@@ -110,7 +110,6 @@ export function buildCatalogInput(
                 roleId: role.id,
                 materials: rule.materials,
                 accepts: resolveRule(rule, world),
-                mixing: rule.mixing,
               };
             }),
           };

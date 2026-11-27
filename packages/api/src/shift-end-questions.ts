@@ -58,9 +58,9 @@ const closedBy = (row: ShiftEndQuestion) => row.answer === 'time' || row.answer 
 /**
  * The questions until when a person on site stays (shift-end spec 4 to 8). It shows the question of
  * every open end with choices in the app and asks in the chat when a print ends between the
- * person's end and their latest end. Nobody waits for the answer: no scheduler decides on it now
- * (rethink stage 2), so a question is asked with no wait and no outcome is recorded. It is the gate
- * of the open ends: it says whose question of the day is closed.
+ * person's end and their latest end. Nobody waits for the answer: it only moves the end of the
+ * person's presence (rethink spec 6.3). It is the gate of the open ends: it says whose question of
+ * the day is closed.
  *
  * The farm hands it the open ends whenever they may have changed (`update`); in between, its own
  * timer asks at the moment a question falls due (rethink spec 13.1), with the open ends it last got.
@@ -140,13 +140,11 @@ export class ShiftEndQuestions implements ShiftEndGate {
       if (closedBy(row)) return;
       this.#offShift.set(`${view.userId}|${view.locationId}`, view);
       if (row.asks >= MAX_ASKS || now.getTime() - this.#lastContact(row) < ASK_AGAIN_MS) return;
-      await this.#deps.questions.asked(row.id, now, null);
+      await this.#deps.questions.asked(row.id, now);
       this.#rows.set(row.id, {
         ...row,
         askedAt: now,
         asks: row.asks + 1,
-        waitsUntil: null,
-        outcome: null,
       });
     });
   }
@@ -204,13 +202,11 @@ export class ShiftEndQuestions implements ShiftEndGate {
         this.#rows.set(row.id, row);
       }
       if (await this.#shouldAsk(row, view, now)) {
-        await this.#deps.questions.asked(row.id, now, null);
+        await this.#deps.questions.asked(row.id, now);
         this.#rows.set(row.id, {
           ...row,
           askedAt: now,
           asks: row.asks + 1,
-          waitsUntil: null,
-          outcome: null,
         });
       }
     }
@@ -293,7 +289,6 @@ export class ShiftEndQuestions implements ShiftEndGate {
       answeredAt: now,
       answeredVia: via,
       answeredUntil: until,
-      waitsUntil: null,
     });
     if (reply.kind === 'time') await this.#deps.stayUntil(userId, locationId, reply.until, via);
     return true;

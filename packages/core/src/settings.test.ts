@@ -27,7 +27,6 @@ import {
   type Settings,
   type SettingValues,
   settingDefinition,
-  spoolChangeRangeInverted,
   USER_SETTING_KEYS,
 } from './settings.ts';
 
@@ -210,7 +209,6 @@ describe('settings registry', () => {
       runoutExtraMm: 0,
       startCost: 1,
       dropInMin: 20,
-      spoolChangeMinS: 120,
       spoolChangeMaxS: 300,
       fullSpoolG: 1000,
       runoutIdleMaxMin: 120,
@@ -243,7 +241,6 @@ describe('settings registry', () => {
       oneOffKeepDays: 0,
       oneOffFolderName: 'One-off',
       shiftEndAskLeadMin: 180,
-      shiftEndWaitMin: 15,
       printerUploadConcurrency: 2,
       gcodeMaxMiB: 512,
       projectMaxMiB: 256,
@@ -653,7 +650,6 @@ describe('settings registry', () => {
       'walkIntervalS',
       'walkLightAhead',
       'shiftEndAskLeadMin',
-      'spoolChangeMinS',
       'spoolChangeMaxS',
       'lightAuto',
       'lightIdleMin',
@@ -1523,33 +1519,10 @@ describe('the scheduler settings', () => {
     expect(isValidSetting('preheatMin', 60)).toBe(true);
   });
 
-  it('spoolChangeMinS above spoolChangeMaxS is refused', () => {
-    expect(spoolChangeRangeInverted({ spoolChangeMinS: 400 }, {})).toBe(true);
-    expect(spoolChangeRangeInverted({ spoolChangeMinS: 400, spoolChangeMaxS: 500 }, {})).toBe(
-      false,
-    );
-    expect(spoolChangeRangeInverted({}, { spoolChangeMaxS: 60 })).toBe(true);
-    expect(clearingRangeInverted({ spoolChangeMinS: 400 }, {})).toBe(false);
-  });
-
-  it('lets a person’s own shortest spool change raise a lower farm longest', () => {
-    expect(effectiveSettings({ spoolChangeMaxS: 200 }, { spoolChangeMinS: 250 })).toMatchObject({
-      spoolChangeMinS: 250,
-      spoolChangeMaxS: 250,
-    });
-  });
-
-  it('lets a person’s own longest spool change lower a higher farm shortest', () => {
-    expect(effectiveSettings({ spoolChangeMinS: 400 }, { spoolChangeMaxS: 200 })).toMatchObject({
-      spoolChangeMinS: 200,
-      spoolChangeMaxS: 200,
-    });
-  });
-
-  it('keeps the shortest spool change when a single farm layer holds an inverted range', () => {
-    expect(effectiveSettings({ spoolChangeMinS: 500, spoolChangeMaxS: 400 }, {})).toMatchObject({
-      spoolChangeMinS: 500,
-      spoolChangeMaxS: 500,
-    });
+  it('keeps one spool change time, the slowest, and no wait for the shift-end answer', () => {
+    expect(SETTINGS.spoolChangeMaxS.default).toBe(300);
+    expect(SETTING_KEYS).not.toContain('spoolChangeMinS');
+    expect(SETTING_KEYS).not.toContain('shiftEndWaitMin');
+    expect(readSettings({ spoolChangeMinS: 120, shiftEndWaitMin: 15 }, 'farm')).toEqual({});
   });
 });

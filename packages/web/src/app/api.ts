@@ -96,7 +96,6 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   not_overridable_setting: msg`A printer model or a printer cannot have its own value for this setting.`,
   invalid_setting: msg`The server did not accept this value. Check the field.`,
   clearing_range_inverted: msg`The shortest clearing time cannot be longer than the longest.`,
-  spool_change_range_inverted: msg`The shortest spool change time cannot be longer than the longest.`,
   printer_not_found: msg`That printer is no longer on the farm.`,
   printer_not_started: msg`The printer was added but did not start. Check the server log.`,
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,

@@ -148,7 +148,7 @@ describe('the question until when (shift-end spec 7, 8)', () => {
     expect(unknownChat.statusCode).toBe(404);
   });
 
-  it('lists Bob in the feed once a chat asked him, with nothing waiting', async () => {
+  it('lists Bob in the feed once a chat asked him, with no wait and no outcome', async () => {
     await link(bob, '4002');
     await runFor(bobId, 2);
     const feed = (
@@ -160,9 +160,12 @@ describe('the question until when (shift-end spec 7, 8)', () => {
       {
         address: '4002',
         language: 'en',
-        question: { asks: 1, waitsUntil: null, waiting: [], answer: null, outcome: null },
+        question: { asks: 1, answer: null },
       },
     ]);
+    for (const key of ['waitsUntil', 'waiting', 'outcome']) {
+      expect(feed[0].question).not.toHaveProperty(key);
+    }
     expect(feed[0].question.askedAt).toBe(t.clock.now().toISOString());
   });
 });

@@ -2520,14 +2520,6 @@ msgstr "A print is being started on this printer. The controls wait until it run
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "A print is still on the plate. Wait until it ends."
 
-#: src/features/production/ColourRuleEditor.tsx
-msgid "A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed."
-msgstr "A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed."
-
-#: src/features/production/ColourRuleEditor.tsx
-msgid "A print may continue on any filament when a spool runs out."
-msgstr "A print may continue on any filament when a spool runs out."
-
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
@@ -3236,10 +3228,6 @@ msgstr "All stored files match these settings."
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "All the order’s rows go into this group, with equal priority."
 msgstr "All the order’s rows go into this group, with equal priority."
-
-#: src/features/production/ColourRuleEditor.tsx
-msgid "Allow mixing colours during a print"
-msgstr "Allow mixing colours during a print"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Allow new users to sign in"
@@ -6287,10 +6275,6 @@ msgstr "During a print the file sets this fan and overrides your speed at the ne
 msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
 msgstr "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
 
-#: src/features/production/ColourRuleEditor.tsx
-msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
-msgstr "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
-
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
@@ -7377,6 +7361,10 @@ msgid "For printers"
 msgstr "For printers"
 
 #: src/features/models/ModelDialog.tsx
+msgid "For reference: the farm does not check how tall a plate is yet."
+msgstr "For reference: the farm does not check how tall a plate is yet."
+
+#: src/features/models/ModelDialog.tsx
 msgid "For the lights of every printer of this model; a profile or a printer can still set its own."
 msgstr "For the lights of every printer of this model; a profile or a printer can still set its own."
 
@@ -8192,10 +8180,6 @@ msgstr "How long a measurement stays current before the next controlled one is d
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "How long a person takes to clear one printer. Some people are faster, so it is a range."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
-msgstr "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
-
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
@@ -8239,10 +8223,6 @@ msgstr "How long to wait after the light switches on before a camera takes a pic
 #: src/features/settings/MySettings.tsx
 msgid "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
 msgstr "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
-
-#: src/features/settings/MySettings.tsx
-msgid "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
-msgstr "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
 
 #: src/features/files/ProductCards.tsx
 msgid "How many {name} in one product"
@@ -14273,11 +14253,6 @@ msgstr "Quick mesh: hollow points"
 msgid "quickest"
 msgstr "quickest"
 
-#: src/features/settings/MySettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Quickest (seconds)"
-msgstr "Quickest (seconds)"
-
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet hours"
 msgstr "Quiet hours"
@@ -15996,11 +15971,6 @@ msgstr "Slots:"
 msgid "Slower"
 msgstr "Slower"
 
-#: src/features/settings/MySettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Slowest (seconds)"
-msgstr "Slowest (seconds)"
-
 #: src/features/farm/display.ts
 #: src/features/production/PlateBrowser.tsx
 msgid "Small cards"
@@ -17642,8 +17612,16 @@ msgid "The logo moves on the sign-in page, and in the sidebar while a printer pr
 msgstr "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
 
 #: src/features/settings/texts.ts
+msgid "The longest a person takes to swap a spool, in seconds. A visit plans a spool change for this long."
+msgstr "The longest a person takes to swap a spool, in seconds. A visit plans a spool change for this long."
+
+#: src/features/settings/texts.ts
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
+
+#: src/features/settings/MySettings.tsx
+msgid "The longest you take to swap a spool. A visit plans a spool change for this long."
+msgstr "The longest you take to swap a spool. A visit plans a spool change for this long."
 
 #: src/app/api.ts
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
@@ -18478,16 +18456,8 @@ msgid "The queues of {0} are empty."
 msgstr "The queues of {0} are empty."
 
 #: src/features/settings/texts.ts
-msgid "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
-msgstr "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
-
-#: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
-
-#: src/features/settings/MySettings.tsx
-msgid "The quickest you change a spool."
-msgstr "The quickest you change a spool."
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
@@ -18552,7 +18522,6 @@ msgid "the same spool is on"
 msgstr "the same spool is on"
 
 #: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/texts.ts
 msgid "The scheduler decides nothing. People start every print."
 msgstr "The scheduler decides nothing. People start every print."
 
@@ -18986,10 +18955,6 @@ msgstr "The shortest clearing time cannot be longer than the longest."
 msgid "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
 msgstr "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
 
-#: src/app/api.ts
-msgid "The shortest spool change time cannot be longer than the longest."
-msgstr "The shortest spool change time cannot be longer than the longest."
-
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer did not write its settings into this file."
 msgstr "The slicer did not write its settings into this file."
@@ -19020,16 +18985,8 @@ msgid "The slicer’s estimate from the file. This version has no finished print
 msgstr "The slicer’s estimate from the file. This version has no finished prints yet."
 
 #: src/features/settings/texts.ts
-msgid "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
-msgstr "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
-
-#: src/features/settings/texts.ts
 msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
 msgstr "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
-
-#: src/features/settings/MySettings.tsx
-msgid "The slowest you change a spool."
-msgstr "The slowest you change a spool."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The source was not deleted."
@@ -19836,8 +19793,8 @@ msgstr "Time to arrive after “I’m going” (minutes)"
 
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Time to change a spool"
-msgstr "Time to change a spool"
+msgid "Time to change a spool, s"
+msgstr "Time to change a spool, s"
 
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
@@ -20377,16 +20334,12 @@ msgid "Use the farm’s order"
 msgstr "Use the farm’s order"
 
 #: src/features/settings/MySettings.tsx
-msgid "Use the farm’s quickest spool change"
-msgstr "Use the farm’s quickest spool change"
-
-#: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"
 msgstr "Use the farm’s shortest clearing time"
 
 #: src/features/settings/MySettings.tsx
-msgid "Use the farm’s slowest spool change"
-msgstr "Use the farm’s slowest spool change"
+msgid "Use the farm’s spool change time"
+msgstr "Use the farm’s spool change time"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s time zone"
@@ -20675,10 +20628,6 @@ msgstr "Waiting for Google"
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
-
-#: src/features/schedule/ShiftEndQuestion.tsx
-msgid "Waiting for your answer until {waitsUntil}: {waiting}"
-msgstr "Waiting for your answer until {waitsUntil}: {waiting}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"
@@ -20995,6 +20944,10 @@ msgstr "Whether a print that finishes on a blocked printer counts toward calling
 #: src/features/condition/columns.tsx
 msgid "Whether it is on and sees filament"
 msgstr "Whether it is on and sees filament"
+
+#: src/features/settings/texts.ts
+msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
+msgstr "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"

@@ -32,15 +32,12 @@ function question(extra: object = {}) {
       until: at(hhmm),
       printers: hhmm === '18:40' ? [{ id: 'mittens', name: 'Mittens' }] : [],
     })),
-    waitsUntil: at('15:15'),
-    waiting: [{ id: 'mittens', name: 'Mittens' }],
     askedAt: at('15:00'),
     asks: 1,
     answer: null,
     answeredAt: null,
     answeredVia: null,
     answeredUntil: null,
-    outcome: null,
     ...extra,
   };
 }
@@ -105,11 +102,9 @@ beforeEach(() => {
 });
 
 describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
-  it('offers the five times and three more answers, and says who waits', () => {
+  it('offers the five times and three more answers', () => {
     const view = viewOf(question() as never, 'uk');
-    expect(view.text).toBe(
-      'До котрої ви сьогодні залишаєтеся?\nНа вашу відповідь до 15:15 чекають: Mittens.',
-    );
+    expect(view.text).toBe('До котрої ви сьогодні залишаєтеся?');
     expect(labels(view.buttons)).toEqual([
       ['18:00', '18:40', '19:20'],
       ['19:50', '22:40'],
@@ -127,8 +122,6 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
           earliestEnd: at('19:40'),
           latestEnd: at('00:00'),
           choices: ['20:40', '21:40', '22:00'].map((hhmm) => ({ until: at(hhmm), printers: [] })),
-          waitsUntil: null,
-          waiting: [],
           askedAt: at('19:40'),
           ...extra,
         }) as never,
@@ -153,7 +146,7 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
     expect(offShift('uk', left).text).toBe('Ви на фермі? До котрої?\nЗаписано: ви йдете.');
   });
 
-  it('says it is noted once answered, and what was planned once nobody answered', () => {
+  it('says it is noted once answered', () => {
     const noted = viewOf(
       question({ answer: 'time', answeredAt: at('15:05'), answeredUntil: at('19:20') }) as never,
       'en',
@@ -162,29 +155,6 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
       text: 'Until when are you staying today?\nUntil 19:20, noted.',
       buttons: [],
     });
-    const outcome = viewOf(
-      question({
-        outcome: {
-          at: at('15:15'),
-          plannedFor: at('18:00'),
-          started: false,
-          printers: [
-            {
-              printerId: 'mittens',
-              printerName: 'Mittens',
-              plateName: 'Cat wand handle ×6',
-              endsAt: at('17:40'),
-            },
-            { printerId: 'socks', printerName: 'Socks', plateName: null, endsAt: null },
-          ],
-        },
-      }) as never,
-      'en',
-    );
-    expect(outcome.text).toBe(
-      'Until when are you staying today?\nNo answer by 15:15. Planned for an end at 18:00: Mittens prints Cat wand handle ×6 until 17:40, Socks waits.',
-    );
-    expect(outcome.buttons).toEqual([]);
   });
 
   it('sends a question once per ask, edits it as it changes, and skips what was there before a restart', async () => {
@@ -218,7 +188,7 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
         channel: 'telegram',
         address: String(ANN),
         language: 'en',
-        question: question({ askedAt: at('16:00'), asks: 2, waitsUntil: at('16:15') }),
+        question: question({ askedAt: at('16:00'), asks: 2 }),
       },
     ];
     await messages.poll();
@@ -234,7 +204,6 @@ describe('the question until when in a chat (shift-end spec 6 to 8)', () => {
           askedAt: at('16:00'),
           answer: 'unknown',
           answeredAt: at('16:03'),
-          waitsUntil: null,
         }),
       },
     ];

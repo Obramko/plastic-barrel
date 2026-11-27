@@ -32,7 +32,6 @@ export const SCHEDULER_TAB_KEYS = [
   'schedulerMode',
   'dropInMin',
   'fullSpoolG',
-  'spoolChangeMinS',
   'spoolChangeMaxS',
   'runoutIdleMaxMin',
   'visitToleranceMin',

@@ -315,7 +315,6 @@ export {
 } from './settings.ts';
 export {
   type ShiftEndAnswer,
-  type ShiftEndOutcome,
   type ShiftEndQuestion,
   ShiftEndQuestionRepository,
 } from './shift-end-questions.ts';

@@ -12,7 +12,6 @@ export const SCHEDULER_SETTING_KEYS = [
   'preheatMin',
   'startMeshMin',
   'dropInMin',
-  'spoolChangeMinS',
   'spoolChangeMaxS',
   'fullSpoolG',
   'runoutIdleMaxMin',
@@ -24,15 +23,14 @@ export type SchedulerSettingKey = (typeof SCHEDULER_SETTING_KEYS)[number];
  * language (`i18n._`); the hook below gives them as text.
  */
 export const SCHEDULER_HELP = {
-  schedulerMode: msg`The scheduler decides nothing. People start every print.`,
+  schedulerMode: msg`Whether printers in auto take plates from their queues by themselves. Off: people start every print.`,
   blockMarginPct: msg`The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies.`,
   blockMarginMin: msg`The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun.`,
   blockedPrintsCall: msg`Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count.`,
   preheatMin: msg`How many minutes the bed takes to heat up for a print. This is a conservative value the printer is guaranteed to stay within, never less.`,
   startMeshMin: msg`How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less.`,
   dropInMin: msg`How many minutes a drop-in lasts when the person does not say how long they will stay.`,
-  spoolChangeMinS: msg`The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range.`,
-  spoolChangeMaxS: msg`The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range.`,
+  spoolChangeMaxS: msg`The longest a person takes to swap a spool, in seconds. A visit plans a spool change for this long.`,
   fullSpoolG: msg`The weight in grams assumed for a new spool after a swap, when Spoolman does not say.`,
   runoutIdleMaxMin: msg`The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout.`,
 } satisfies Record<SchedulerSettingKey, MessageDescriptor>;

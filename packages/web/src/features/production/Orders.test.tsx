@@ -132,9 +132,7 @@ function order(overrides: object = {}) {
       {
         partId: HANDLE,
         margin: null,
-        rules: [
-          { roleId: 'r-handle', materials: ['PLA'], mode: 'named', values: [BLACK], mixing: false },
-        ],
+        rules: [{ roleId: 'r-handle', materials: ['PLA'], mode: 'named', values: [BLACK] }],
       },
     ],
     createdAt: '2026-10-20T10:00:00.000Z',
@@ -328,8 +326,8 @@ describe('order screens', () => {
             partId: MOUSE,
             margin: null,
             rules: [
-              { roleId: 'r-body', materials: ['PLA'], mode: 'any', values: [], mixing: false },
-              { roleId: 'r-ears', materials: null, mode: 'any', values: [], mixing: false },
+              { roleId: 'r-body', materials: ['PLA'], mode: 'any', values: [] },
+              { roleId: 'r-ears', materials: null, mode: 'any', values: [] },
             ],
           },
         ],
@@ -389,7 +387,7 @@ describe('order screens', () => {
     expect(screen.getByRole('button', { name: 'Copy to all parts' })).toBeInTheDocument();
   });
 
-  it('copying copies materials, mode, values and mixing', async () => {
+  it('copying copies materials, mode and values', async () => {
     const user = userEvent.setup();
     renderAt('/orders/new', serve());
     await chooseProduct(user, 'Cat wand');
@@ -399,7 +397,6 @@ describe('order screens', () => {
     await user.click(block.getByRole('checkbox', { name: 'PETG' }));
     await user.click(block.getByRole('button', { name: 'Add a colour' }));
     await user.click(await screen.findByRole('menuitem', { name: 'black' }));
-    await user.click(block.getByRole('switch', { name: 'Allow mixing colours during a print' }));
     await user.click(block.getByRole('button', { name: 'Copy to all parts' }));
     for (const other of [second, third]) {
       const copy = within(other as HTMLElement);
@@ -407,9 +404,6 @@ describe('order screens', () => {
       expect(copy.getByRole('checkbox', { name: 'PETG' })).toBeChecked();
       expect(copy.getByRole('radio', { name: 'Named colours' })).toBeChecked();
       expect(copy.getByRole('button', { name: 'Remove black' })).toBeInTheDocument();
-      expect(
-        copy.getByRole('switch', { name: 'Allow mixing colours during a print' }),
-      ).toBeChecked();
     }
   });
 

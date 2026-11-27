@@ -9,7 +9,7 @@ export interface BedGeometry {
   polygon: BedPoint[];
   /** An outline inside the bed that must stay empty, such as a purge corner; empty for none. */
   exclude: BedPoint[];
-  /** The tallest print, in millimetres. */
+  /** The tallest print, in millimetres; for reference, as no start check reads it. */
   maxHeight: number;
 }
 

@@ -319,7 +319,8 @@ export type NotificationKind =
   | 'manual_left'
   /**
    * Someone switched the scheduler's mode (scheduler switch spec 7.3); about the farm. `reason` is
-   * the mode after the change (`off`, `shadow` or `on`) and `hold.by` who switched it.
+   * the mode after the change (`off` or `on`; one from before the rethink may say `shadow`) and
+   * `hold.by` who switched it.
    */
   | 'scheduler_mode_changed'
   /**

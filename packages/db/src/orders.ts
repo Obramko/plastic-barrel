@@ -129,7 +129,6 @@ export async function readOrders(
             materials: r.materials,
             mode: r.mode,
             values: r.values,
-            mixing: r.mixing,
           })),
       };
     });
@@ -492,7 +491,6 @@ async function writeOrderParts(
           materials: rule.mode === 'filament' ? null : rule.materials,
           mode: rule.mode,
           values: rule.values,
-          mixing: rule.mixing,
         })),
       )
       .execute();

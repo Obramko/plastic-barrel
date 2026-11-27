@@ -137,6 +137,7 @@ import * as m0131 from './migrations/0131-queue-calendar.ts';
 import * as m0132 from './migrations/0132-restart-after-print.ts';
 import * as m0133 from './migrations/0133-printer-modes.ts';
 import * as m0134 from './migrations/0134-filament-out.ts';
+import * as m0136 from './migrations/0136-unread-fields.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -322,6 +323,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0132-restart-after-print': m0132,
   '0133-printer-modes': m0133,
   '0134-filament-out': m0134,
+  '0136-unread-fields': m0136,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

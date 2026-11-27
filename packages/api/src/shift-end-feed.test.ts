@@ -107,9 +107,7 @@ describe('ShiftEndFeed', () => {
     await timers.advance(114 * MIN);
     expect(questions.asked()).toEqual([]);
     await timers.advance(MIN);
-    expect(questions.asked().map((q) => [q.row.askedAt, q.row.waitsUntil])).toEqual([
-      [t('15:00'), null],
-    ]);
+    expect(questions.asked().map((q) => q.row.askedAt)).toEqual([t('15:00')]);
     await feed.stop();
   });
 

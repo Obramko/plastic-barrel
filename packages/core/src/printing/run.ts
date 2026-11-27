@@ -358,8 +358,8 @@ export function loadedSlots(spool: Spool | null, count: number): RunSlot[] {
 }
 
 /**
- * One line of a run's allocation: how many of a part it prints for an order, or for none. Runs from
- * before the scheduler rethink's stage 3 name orders; newer runs name none until queue rows do.
+ * One line of a run's allocation: how many of a part it prints for an order, or for none: the order
+ * of the queue row the run prints for, if the row has one.
  */
 export interface AllocationLine {
   orderId: string | null;

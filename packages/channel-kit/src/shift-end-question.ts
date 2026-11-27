@@ -73,32 +73,13 @@ export function viewOf(
   if (answeredSince === 'stop_today') {
     return { text: `${head}\n${offShift ? texts.notedLeaving : texts.notedStop}`, buttons: [] };
   }
-  const { outcome } = question;
-  if (outcome !== null) {
-    const lines = outcome.printers.map((printer) =>
-      printer.plateName === null || printer.endsAt === null
-        ? texts.waitLine(printer.printerName)
-        : texts.printLine(printer.printerName, printer.plateName, time(printer.endsAt)),
-    );
-    return {
-      text: `${head}\n${texts.noAnswer(time(outcome.at), outcome.started, time(outcome.plannedFor), lines)}`,
-      buttons: [],
-    };
-  }
   const location = question.location.id;
   const times = question.choices.map((choice) => ({
     text: time(choice.until),
     data: shiftEndButtonData(location, 't', new Date(choice.until)),
   }));
-  const waiting =
-    question.waitsUntil === null || question.waiting.length === 0
-      ? ''
-      : `\n${texts.waiting(
-          question.waiting.map((printer) => printer.name),
-          time(question.waitsUntil),
-        )}`;
   return {
-    text: `${head}${waiting}`,
+    text: head,
     buttons: [
       times.slice(0, 3),
       times.slice(3),

@@ -139,8 +139,8 @@ describe('order routes', () => {
 
   it('a rule without a materials field or with an empty list is refused', async () => {
     for (const rule of [
-      { roleId: seeded.roles.body, mode: 'any', values: [], mixing: false },
-      { roleId: seeded.roles.body, materials: [], mode: 'any', values: [], mixing: false },
+      { roleId: seeded.roles.body, mode: 'any', values: [] },
+      { roleId: seeded.roles.body, materials: [], mode: 'any', values: [] },
     ]) {
       const refused = await send('POST', '/api/orders', admin, {
         ...handleOrder(),
@@ -196,7 +196,6 @@ describe('order routes', () => {
               materials: ['PLA'],
               mode: 'named',
               values: [seeded.colours.pink],
-              mixing: false,
             },
           ],
         },

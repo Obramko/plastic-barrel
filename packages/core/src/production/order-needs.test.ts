@@ -74,7 +74,6 @@ describe('orderAccepts', () => {
               materials: null,
               mode: 'named',
               values: ['black'],
-              mixing: false,
             },
           ],
         },

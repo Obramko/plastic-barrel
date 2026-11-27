@@ -51,7 +51,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_overridable_setting` | 400 | A printer model's or a printer's value was sent for a setting that cannot be set there; only `coolingMin` and `offlineNotifyMin` can. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |
 | `clearing_range_inverted` | 400 | A settings change would leave the shortest clearing time (`clearMinS`) above the longest (`clearMaxS`). A person's change counts the farm values they follow. |
-| `spool_change_range_inverted` | 400 | A settings change would leave the shortest spool change time (`spoolChangeMinS`) above the longest (`spoolChangeMaxS`). A person's change counts the farm values they follow. |
 | `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
 | `no_filament_known` | 409 | "Spool replaced" on a printer with no Spoolman spool and no filament entered by hand: there is nothing to replace. |
 | `no_unused_spool` | 409 | "Spool replaced" found no unused spool of the printer's filament in Spoolman that another printer does not already hold; add one in Spoolman. Nothing changed. |

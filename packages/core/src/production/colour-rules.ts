@@ -16,7 +16,6 @@ export interface ColourRule {
   materials: string[] | null;
   mode: ColourMode;
   values: string[];
-  mixing: boolean;
 }
 
 /** True when `materials` is null, `material` is unknown (null), or it is in the list (R31). */
@@ -90,9 +89,9 @@ export function resolveRule(rule: ColourRule | null, world: ColourWorld): string
 
 /**
  * Whether a lot of a part may serve a role under its rule (spec 2.8, plan R5 and R6). The rule's
- * materials come first, for the filaments the farm's list knows. A mixed lot needs mixing and every
- * filament accepted; a lot by named colour matches `any` and `named`; a lot of unknown filament only
- * `any`. A role without a rule accepts every lot.
+ * materials come first, for the filaments the farm's list knows. A lot of several filaments, as a
+ * spool change leaves, needs every filament accepted; a lot by named colour matches `any` and
+ * `named`; a lot of unknown filament only `any`. A role without a rule accepts every lot.
  */
 export function lotMatches(
   rule: ColourRule | null,
@@ -103,9 +102,8 @@ export function lotMatches(
   if (rule === null) return true;
   const byId =
     world.filaments === null ? null : new Map(world.filaments.map((f) => [f.id, f] as const));
-  if (lot.kind === 'filaments') {
-    if (!lot.filamentIds.every((id) => materialFits(rule, byId, id))) return false;
-    if (lot.filamentIds.length > 1 && !rule.mixing) return false;
+  if (lot.kind === 'filaments' && !lot.filamentIds.every((id) => materialFits(rule, byId, id))) {
+    return false;
   }
   if (rule.mode === 'any') return true;
   if (lot.kind === 'unknown') return false;

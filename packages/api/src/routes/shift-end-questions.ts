@@ -43,15 +43,6 @@ const QuestionSchema = Type.Object({
         'The times offered, in order; for `shift_end` the first is `E` (shift-end spec 6).',
     },
   ),
-  waitsUntil: Type.Union([DateTime, Type.Null()], {
-    description:
-      'Until when printers wait for the answer. No scheduler waits for it now, so it is always ' +
-      'null; the field stays for the scheduler that comes next.',
-  }),
-  waiting: Type.Array(Printer, {
-    description:
-      'The printers that wait for the answer; always empty now, as `waitsUntil` is null.',
-  }),
   askedAt: Type.Union([DateTime, Type.Null()], {
     description: 'When a chat last asked; null while only the app shows the question.',
   }),
@@ -65,32 +56,6 @@ const QuestionSchema = Type.Object({
   answeredAt: Type.Union([DateTime, Type.Null()]),
   answeredVia: Type.Union([Type.Literal('web'), Type.Literal('bot'), Type.Null()]),
   answeredUntil: Type.Union([DateTime, Type.Null()]),
-  outcome: Type.Union(
-    [
-      Type.Object({
-        at: DateTime,
-        plannedFor: DateTime,
-        started: Type.Boolean({
-          description: 'True when the scheduler starts prints itself, false when it only plans.',
-        }),
-        printers: Type.Array(
-          Type.Object({
-            printerId: Type.String(),
-            printerName: Type.String(),
-            plateName: Type.Union([Type.String(), Type.Null()]),
-            endsAt: Type.Union([DateTime, Type.Null()]),
-          }),
-        ),
-      }),
-      Type.Null(),
-    ],
-    {
-      description:
-        'What the scheduler planned when the wait of the last ask ran out with no answer ' +
-        '(shift-end spec 5.4); null otherwise. No scheduler waits now, so only a question asked ' +
-        'before the old one went can have it.',
-    },
-  ),
 });
 
 const AnswerBody = Type.Object(
@@ -153,16 +118,12 @@ export function shiftEndQuestionRoutes(
         until: choice.until,
         printers: choice.printerIds.map(printer),
       })),
-      // Nothing waits for the answer, not even after a wait the old scheduler set before it went.
-      waitsUntil: null,
-      waiting: [],
       askedAt: row.askedAt,
       asks: row.asks,
       answer: row.answer,
       answeredAt: row.answeredAt,
       answeredVia: row.answeredVia,
       answeredUntil: row.answeredUntil,
-      outcome: row.outcome,
     };
   }
 

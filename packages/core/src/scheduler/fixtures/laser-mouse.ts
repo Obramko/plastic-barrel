@@ -75,13 +75,12 @@ export const WHOLE_MICE: SchedulerPlate = {
   ],
 };
 
-/** A body rule: grey or black PLA, no mixing, unless overridden. */
+/** A body rule: grey or black PLA, unless overridden. */
 export function bodyRule(overrides: Partial<RoleRule> = {}): RoleRule {
   return {
     roleId: 'body',
     materials: ['PLA'],
     accepts: [[F.grey], [F.black, F.black2]],
-    mixing: false,
     ...overrides,
   };
 }

@@ -37,7 +37,10 @@ import { LightsBlock } from './LightsBlock.tsx';
 
 const MM = { minValue: 1, maxValue: 5000 };
 
-/** Width and depth, or a diameter, and the height of a bed, in millimetres. */
+/**
+ * Width and depth, or a diameter, and the height of a bed, in millimetres. The height is for reference:
+ * no start check reads it, as the farm does not know how tall a plate is.
+ */
 export function BedFields({
   draft,
   onChange,
@@ -95,6 +98,7 @@ export function BedFields({
           {...MM}
           incrementLabel={t`A millimetre higher`}
           decrementLabel={t`A millimetre lower`}
+          description={t`For reference: the farm does not check how tall a plate is yet.`}
         />
       </div>
     </>

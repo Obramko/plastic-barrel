@@ -73,8 +73,8 @@ describe('orders in the database', () => {
   it('a rule keeps its materials, refuses an empty list, and has none in the filament mode', async () => {
     const id = await insertOrder({ partId: seeded.parts.mouse });
     const rule = (materials: string, mode: string, values: string) =>
-      sql`insert into order_colour_rules (order_id, part_id, role_id, materials, mode, values, mixing)
-        values (${id}, ${seeded.parts.mouse}, ${seeded.roles.body}, ${sql.raw(materials)}, ${mode}, ${sql.raw(values)}, false)`.execute(
+      sql`insert into order_colour_rules (order_id, part_id, role_id, materials, mode, values)
+        values (${id}, ${seeded.parts.mouse}, ${seeded.roles.body}, ${sql.raw(materials)}, ${mode}, ${sql.raw(values)})`.execute(
         test.db,
       );
     await expect(rule(`'{}'`, 'any', `'{}'`)).rejects.toThrow(/materials/);
@@ -91,7 +91,6 @@ describe('orders in the database', () => {
             materials: ['PLA', 'PLA Matte'],
             mode: 'named',
             values: [seeded.colours.black],
-            mixing: false,
           },
         ],
       },

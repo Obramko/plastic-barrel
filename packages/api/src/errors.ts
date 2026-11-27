@@ -30,7 +30,6 @@ export const ERROR_CODES = [
   'not_overridable_setting',
   'invalid_setting',
   'clearing_range_inverted',
-  'spool_change_range_inverted',
   // Printers
   'printer_not_found',
   'no_filament_known',

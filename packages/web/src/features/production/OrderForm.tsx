@@ -196,7 +196,7 @@ function OrderFormView({
     rules[block.key] ??
     (order === undefined
       ? newRule(block.roleId)
-      : { roleId: block.roleId, materials: null, mode: 'any', values: [], mixing: false });
+      : { roleId: block.roleId, materials: null, mode: 'any', values: [] });
 
   const materials = [
     ...new Set([

@@ -274,6 +274,10 @@ describe('the printer models page', () => {
     await user.type(within(dialog).getByLabelText('Vendor'), 'Purrfect Prints');
     await user.type(within(dialog).getByLabelText('Model'), 'Biscuit');
     await user.click(within(dialog).getByRole('radio', { name: 'Round' }));
+    // The farm keeps the height for reference and checks no plate against it.
+    expect(within(dialog).getByRole('textbox', { name: 'Height, mm' })).toHaveAccessibleDescription(
+      'For reference: the farm does not check how tall a plate is yet.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Add model' }));
     await waitFor(() =>
       expect(fetch.calls.find((call) => call.method === 'POST')?.body).toMatchObject({

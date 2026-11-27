@@ -60,7 +60,6 @@ const DEFAULTS = {
   walkButtonsPhone: 'below',
   walkIntervalS: 10,
   walkLightAhead: 1,
-  spoolChangeMinS: 120,
   spoolChangeMaxS: 300,
   blockMarginPct: 5,
   blockMarginMin: 10,
@@ -99,7 +98,6 @@ const DEFAULTS = {
   oneOffKeepDays: 0,
   oneOffFolderName: 'One-off',
   shiftEndAskLeadMin: 180,
-  shiftEndWaitMin: 15,
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
   projectMaxMiB: 256,
@@ -593,39 +591,21 @@ describe('settings API', () => {
     expect((await get(admin)).json().mine).toEqual({ visitToleranceMin: 5 });
   });
 
-  describe('the spool change time range', () => {
-    it('refuses a farm shortest spool change above the farm longest', async () => {
-      const response = await put(admin, 'farm', { spoolChangeMinS: 400 });
-      expect(response.statusCode).toBe(400);
-      expect(response.json().code).toBe('spool_change_range_inverted');
-      expect((await get(admin)).json().farm.spoolChangeMinS).toBe(120);
-      expect(
-        (await put(admin, 'farm', { spoolChangeMinS: 400, spoolChangeMaxS: 500 })).statusCode,
-      ).toBe(200);
+  describe('the spool change time', () => {
+    it('is one value, the slowest, with no shortest beside it', async () => {
+      const shortest = await put(admin, 'farm', { spoolChangeMinS: 100 });
+      expect(shortest.statusCode).toBe(400);
+      expect(shortest.json().code).toBe('unknown_setting');
+      expect((await put(viewer, 'mine', { spoolChangeMaxS: 60 })).statusCode).toBe(200);
+      expect((await get(viewer)).json().effective.spoolChangeMaxS).toBe(60);
+      await put(viewer, 'mine', { spoolChangeMaxS: null });
     });
+  });
 
-    it('refuses a personal range that is inverted over the farm values', async () => {
-      const response = await put(viewer, 'mine', { spoolChangeMaxS: 60 });
-      expect(response.statusCode).toBe(400);
-      expect(response.json().code).toBe('spool_change_range_inverted');
-      expect((await get(viewer)).json().mine.spoolChangeMaxS).toBeUndefined();
-    });
-
-    it('does not read a spool change time as a clearing time', async () => {
-      const response = await put(admin, 'farm', { clearMinS: 15, spoolChangeMinS: 100 });
-      expect(response.statusCode).toBe(200);
-    });
-
-    it('accepts a farm change that inverts a person’s range, and the person’s value stands', async () => {
-      await put(admin, 'farm', { spoolChangeMinS: 120, spoolChangeMaxS: 300 });
-      expect((await put(viewer, 'mine', { spoolChangeMinS: 280 })).statusCode).toBe(200);
-      expect((await put(admin, 'farm', { spoolChangeMaxS: 200 })).statusCode).toBe(200);
-      const settings = (await get(viewer)).json();
-      expect(settings.mine.spoolChangeMinS).toBe(280);
-      expect(settings.effective).toMatchObject({ spoolChangeMinS: 280, spoolChangeMaxS: 280 });
-      await put(viewer, 'mine', { spoolChangeMinS: null });
-      await put(admin, 'farm', { spoolChangeMinS: 120, spoolChangeMaxS: 300 });
-    });
+  it('has no wait for the shift-end answer', async () => {
+    const response = await put(admin, 'farm', { shiftEndWaitMin: 15 });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('unknown_setting');
   });
 
   describe('the clearing time range', () => {

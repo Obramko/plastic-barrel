@@ -359,7 +359,6 @@ erDiagram
     text_array materials
     text mode
     text_array values
-    boolean mixing
   }
   order_made_parts {
     uuid order_id PK,FK
@@ -780,7 +779,6 @@ erDiagram
     text_array materials
     text mode
     text_array values
-    boolean mixing
   }
   queue_row_targets {
     uuid row_id PK,FK
@@ -891,12 +889,10 @@ erDiagram
     timestamptz shown_at
     timestamptz asked_at
     integer asks
-    timestamptz waits_until
     text answer
     timestamptz answered_at
     text answered_via
     timestamptz answered_until
-    jsonb outcome
   }
   slicer_endpoints {
     uuid id PK
@@ -1837,7 +1833,6 @@ The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A col
 | `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for "Any material" chosen on purpose, never empty. Null in the filament mode, which takes the chosen filaments' own. |
 | `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
 | `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
-| `mixing` | `boolean` | no |  | Whether a print may change to a filament of another value when a spool runs out. |
 
 - Primary key: `order_id`, `role_id`
 - `order_id` → [`orders`](#orders)`.id` (on delete no action)
@@ -2672,7 +2667,6 @@ The colour rule of one colour (role) of a part in a row (scheduler rethink spec 
 | `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for any material, never empty. Null in the filament mode. |
 | `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
 | `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
-| `mixing` | `boolean` | no |  | Whether a print may change to a filament of another value when a spool runs out. |
 
 - Primary key: `row_id`, `role_id`
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
@@ -2911,7 +2905,7 @@ One physical light that several printers use, such as a lamp over a table (camer
 
 ## shift_end_questions
 
-The question until when a person on site stays, when their shift has a flexible end (shift-end spec 11.2): one per person, location and local day, with its asks, the wait for the answer and the answer.
+The question until when a person on site stays, when their shift has a flexible end (shift-end spec 11.2): one per person, location and local day, with its asks and the answer.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -2922,12 +2916,10 @@ The question until when a person on site stays, when their shift has a flexible 
 | `shown_at` | `timestamp with time zone` | no |  | When the app first showed the question. |
 | `asked_at` | `timestamp with time zone` | yes |  | When a chat last asked; null while only the app has shown it. |
 | `asks` | `integer` | no | `0` | How many times a chat asked that day (at most 3). |
-| `waits_until` | `timestamp with time zone` | yes |  | Until when the printers that depend on the answer wait for it; null when they do not. |
 | `answer` | `text` | yes |  | `time` (the person said until when; answered_until holds it), `unknown` ("Don't know yet") or `stop_today` ("Don't ask today"); null while unanswered. |
 | `answered_at` | `timestamp with time zone` | yes |  | When the last answer came. |
 | `answered_via` | `text` | yes |  | Where it came from: `web` or `bot`. |
 | `answered_until` | `timestamp with time zone` | yes |  | The time the person gave, for `time`. |
-| `outcome` | `jsonb` | yes |  | What the scheduler planned when the wait of the last ask ran out with no answer: when, the end it planned for, whether it started the prints, and per printer the plate and its end. Null otherwise. |
 
 - Primary key: `id`
 - Unique: `user_id`, `location_id`, `day`

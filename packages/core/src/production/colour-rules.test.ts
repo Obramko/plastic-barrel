@@ -56,7 +56,6 @@ const rule = (overrides: Partial<ColourRule>): ColourRule => ({
   materials: null,
   mode: 'any',
   values: [],
-  mixing: false,
   ...overrides,
 });
 
@@ -181,33 +180,15 @@ describe('lotMatches', () => {
     expect(matches(rule({ mode: 'filament', values: ['2'] }), one('1'))).toBe(false);
   });
 
-  it('mixed: refused by every mode without mixing', () => {
-    for (const mode of ['any', 'named', 'hex', 'filament'] as const) {
-      const values = mode === 'named' ? [BLACK] : mode === 'hex' ? ['#000000'] : ['1', '2'];
-      expect(matches(rule({ mode, values }), mixed('1', '2')), mode).toBe(false);
-    }
-  });
-
-  it('mixed: accepted by any with mixing', () => {
-    expect(matches(rule({ mode: 'any', mixing: true }), mixed('1', '5'))).toBe(true);
-  });
-
-  it('mixed: accepted by named with mixing only when every filament’s colour is listed', () => {
-    expect(matches(rule({ mode: 'named', values: [BLACK], mixing: true }), mixed('1', '2'))).toBe(
-      true,
-    );
-    expect(matches(rule({ mode: 'named', values: [BLACK], mixing: true }), mixed('1', '5'))).toBe(
-      false,
-    );
-    expect(
-      matches(rule({ mode: 'named', values: [BLACK, PINK], mixing: true }), mixed('1', '5')),
-    ).toBe(true);
-    expect(matches(rule({ mode: 'hex', values: ['#000000'], mixing: true }), mixed('1', '2'))).toBe(
-      true,
-    );
-    expect(matches(rule({ mode: 'filament', values: ['1'], mixing: true }), mixed('1', '2'))).toBe(
-      false,
-    );
+  it('mixed: accepted when the rule accepts every filament, as after a spool change', () => {
+    expect(matches(rule({ mode: 'any' }), mixed('1', '5'))).toBe(true);
+    expect(matches(rule({ mode: 'named', values: [BLACK] }), mixed('1', '2'))).toBe(true);
+    expect(matches(rule({ mode: 'named', values: [BLACK] }), mixed('1', '5'))).toBe(false);
+    expect(matches(rule({ mode: 'named', values: [BLACK, PINK] }), mixed('1', '5'))).toBe(true);
+    expect(matches(rule({ mode: 'hex', values: ['#000000'] }), mixed('1', '2'))).toBe(true);
+    expect(matches(rule({ mode: 'filament', values: ['1', '2'] }), mixed('1', '2'))).toBe(true);
+    expect(matches(rule({ mode: 'filament', values: ['1'] }), mixed('1', '2'))).toBe(false);
+    expect(matches(rule({ materials: ['PLA'] }), mixed('1', '4'))).toBe(false);
   });
 
   it('a named-colour lot: any yes, named when listed, hex no, filament no', () => {

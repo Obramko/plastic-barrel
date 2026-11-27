@@ -82,7 +82,6 @@ export function RowColour({
       materials: null,
       mode: 'any',
       values: [],
-      mixing: false,
     };
 
   return (

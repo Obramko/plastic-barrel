@@ -396,15 +396,12 @@ describe('the question until when (shift-end spec 8.1)', () => {
       { until: '2026-10-26T23:50:00.000Z', printers: [] },
       { until: '2026-10-27T00:40:00.000Z', printers: [{ id: 'm', name: 'Mittens' }] },
     ],
-    waitsUntil: '2026-10-26T23:55:00.000Z',
-    waiting: [{ id: 'm', name: 'Mittens' }],
     askedAt: '2026-10-26T23:40:00.000Z',
     asks: 1,
     answer: null,
     answeredAt: null,
     answeredVia: null,
     answeredUntil: null,
-    outcome: null,
   };
 
   function asking(question: object = QUESTION) {
@@ -417,12 +414,11 @@ describe('the question until when (shift-end spec 8.1)', () => {
     });
   }
 
-  it('offers the times, says who waits, and answers with the time pressed', async () => {
+  it('offers the times and answers with the time pressed', async () => {
     const user = userEvent.setup();
     const fetch = asking();
     renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
     expect(await screen.findByText('Until when are you staying today?')).toBeInTheDocument();
-    expect(screen.getByText('Waiting for your answer until 23:55: Mittens')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Until 23:50' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Until 00:40, clears Mittens' }));
     await waitFor(() =>
@@ -479,8 +475,6 @@ describe('the question until when (shift-end spec 8.1)', () => {
       ...QUESTION,
       kind: 'off_shift',
       choices: [{ until: '2026-10-27T00:40:00.000Z', printers: [] }],
-      waitsUntil: null,
-      waiting: [],
     });
     renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
     expect(await screen.findByText('Are you at the farm? Until when?')).toBeInTheDocument();

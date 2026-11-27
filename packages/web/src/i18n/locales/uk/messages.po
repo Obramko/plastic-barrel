@@ -2520,14 +2520,6 @@ msgstr "На цьому принтері запускається друк. Ке
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "На столі ще є друк. Зачекайте, доки він завершиться."
 
-#: src/features/production/ColourRuleEditor.tsx
-msgid "A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed."
-msgstr "Друк може продовжитися на іншому прийнятному кольорі, коли котушка закінчиться. Деталі зі змішаним кольором зберігаються як змішані."
-
-#: src/features/production/ColourRuleEditor.tsx
-msgid "A print may continue on any filament when a spool runs out."
-msgstr "Друк може продовжитися на будь-якому філаменті, коли котушка закінчиться."
-
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "Друк може тривати після початку ще, хв"
@@ -3236,10 +3228,6 @@ msgstr "Усі збережені файли відповідають цим н�
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "All the order’s rows go into this group, with equal priority."
 msgstr "Усі рядки замовлення підуть у цю групу, з рівним пріоритетом."
-
-#: src/features/production/ColourRuleEditor.tsx
-msgid "Allow mixing colours during a print"
-msgstr "Дозволити змішування кольорів у друці"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Allow new users to sign in"
@@ -6287,10 +6275,6 @@ msgstr "Під час друку файл сам керує цим обдуво�
 msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
 msgstr "У тихі години бот пише у ваш особистий чат без звуку. Групових чатів і застосунку це не стосується."
 
-#: src/features/production/ColourRuleEditor.tsx
-msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
-msgstr "Кожен прийнятний колір — окрема група: чорний друк може перейти на інший чорний філамент, коли котушка закінчиться, але не на сірий."
-
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
@@ -7377,6 +7361,10 @@ msgid "For printers"
 msgstr "Для принтерів"
 
 #: src/features/models/ModelDialog.tsx
+msgid "For reference: the farm does not check how tall a plate is yet."
+msgstr "Для довідки: ферма поки не перевіряє висоту плити."
+
+#: src/features/models/ModelDialog.tsx
 msgid "For the lights of every printer of this model; a profile or a printer can still set its own."
 msgstr "Для світла кожного принтера цієї моделі; профіль або принтер усе одно може задати своє."
 
@@ -8192,10 +8180,6 @@ msgstr "Скільки вимірювання лишається актуаль�
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "Скільки часу людині потрібно, щоб зняти друк з одного принтера. Хтось справляється швидше, тому це діапазон."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
-msgstr "Скільки часу людина витрачає на заміну котушки, від найшвидшої до найповільнішої; планувальник будує навколо цього заміну під час закінчення філаменту."
-
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "Скільки друк остигає на столі після завершення, перш ніж його можна знімати. Наступний обхід і нагадування про нього чекають на це. 0 вимикає остигання."
@@ -8239,10 +8223,6 @@ msgstr "Скільки чекати після ввімкнення світла
 #: src/features/settings/MySettings.tsx
 msgid "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
 msgstr "Скільки часу без дотику чи натискання клавіші минає, перш ніж ваш екран відпустить світло. Значення «Ніколи» тримає його ввімкненим, поки ви дивитеся."
-
-#: src/features/settings/MySettings.tsx
-msgid "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
-msgstr "Скільки у вас займає заміна котушки, від найшвидшої до найповільнішої; планувальник будує навколо цього заміну під час закінчення філаменту."
 
 #: src/features/files/ProductCards.tsx
 msgid "How many {name} in one product"
@@ -14273,11 +14253,6 @@ msgstr "Швидка сітка: порожні точки"
 msgid "quickest"
 msgstr "найшвидші"
 
-#: src/features/settings/MySettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Quickest (seconds)"
-msgstr "Найшвидше (секунди)"
-
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet hours"
 msgstr "Тихі години"
@@ -15996,11 +15971,6 @@ msgstr "Слоти:"
 msgid "Slower"
 msgstr "Повільніше"
 
-#: src/features/settings/MySettings.tsx
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Slowest (seconds)"
-msgstr "Найповільніше (секунди)"
-
 #: src/features/farm/display.ts
 #: src/features/production/PlateBrowser.tsx
 msgid "Small cards"
@@ -17642,8 +17612,16 @@ msgid "The logo moves on the sign-in page, and in the sidebar while a printer pr
 msgstr "Логотип рухається на сторінці входу та в бічному меню, поки друкує принтер. Якщо вимкнено або в системі ввімкнено зменшення руху, показується нерухомий логотип і зупиняються інші анімації."
 
 #: src/features/settings/texts.ts
+msgid "The longest a person takes to swap a spool, in seconds. A visit plans a spool change for this long."
+msgstr "Найдовше, скільки людина міняє котушку, у секундах. На стільки обхід планує заміну котушки."
+
+#: src/features/settings/texts.ts
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "Найдовший час у хвилинах, протягом якого принтер може простоювати після закінчення котушки і все ще отримувати поради щодо цього."
+
+#: src/features/settings/MySettings.tsx
+msgid "The longest you take to swap a spool. A visit plans a spool change for this long."
+msgstr "Найдовше, скільки ви міняєте котушку. На стільки обхід планує заміну котушки."
 
 #: src/app/api.ts
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
@@ -18478,16 +18456,8 @@ msgid "The queues of {0} are empty."
 msgstr "Черги принтера {0} порожні."
 
 #: src/features/settings/texts.ts
-msgid "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
-msgstr "Найшвидший час, за який людина міняє котушку, у секундах. Разом із найповільнішим він утворює один діапазон."
-
-#: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
-
-#: src/features/settings/MySettings.tsx
-msgid "The quickest you change a spool."
-msgstr "Найшвидше, як ви міняєте котушку."
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
@@ -18552,7 +18522,6 @@ msgid "the same spool is on"
 msgstr "котушка та сама"
 
 #: src/features/settings/SchedulerSettings.tsx
-#: src/features/settings/texts.ts
 msgid "The scheduler decides nothing. People start every print."
 msgstr "Планувальник нічого не вирішує. Кожен друк запускають люди."
 
@@ -18986,10 +18955,6 @@ msgstr "Найкоротший час зняття не може бути дов
 msgid "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
 msgstr "Найменший запас у хвилинах, з яким плита має завершитися до початку блокування друку разом із його перевищенням."
 
-#: src/app/api.ts
-msgid "The shortest spool change time cannot be longer than the longest."
-msgstr "Найкоротший час зміни котушки не може бути довшим за найдовший."
-
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer did not write its settings into this file."
 msgstr "Слайсер не записав свої налаштування в цей файл."
@@ -19020,16 +18985,8 @@ msgid "The slicer’s estimate from the file. This version has no finished print
 msgstr "Оцінка слайсера з файлу. Завершених друків цієї версії ще немає."
 
 #: src/features/settings/texts.ts
-msgid "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
-msgstr "Найповільніший час, за який людина міняє котушку, у секундах. Разом із найшвидшим він утворює один діапазон."
-
-#: src/features/settings/texts.ts
 msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
 msgstr "Найдовше, за скільки знімають друк з одного принтера, наприклад 90 секунд. Планувальник плануватиме за ним наступний старт, щоб ніколи не обіцяти старт зарано."
-
-#: src/features/settings/MySettings.tsx
-msgid "The slowest you change a spool."
-msgstr "Найповільніше, як ви міняєте котушку."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The source was not deleted."
@@ -19836,8 +19793,8 @@ msgstr "Час дістатися після «Я йду» (хвилини)"
 
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Time to change a spool"
-msgstr "Час на заміну котушки"
+msgid "Time to change a spool, s"
+msgstr "Час на заміну котушки, с"
 
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
@@ -20377,16 +20334,12 @@ msgid "Use the farm’s order"
 msgstr "Використати порядок ферми"
 
 #: src/features/settings/MySettings.tsx
-msgid "Use the farm’s quickest spool change"
-msgstr "Брати найшвидшу заміну котушки ферми"
-
-#: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"
 msgstr "Використати найкоротший час зняття ферми"
 
 #: src/features/settings/MySettings.tsx
-msgid "Use the farm’s slowest spool change"
-msgstr "Брати найповільнішу заміну котушки ферми"
+msgid "Use the farm’s spool change time"
+msgstr "Використати час заміни котушки ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s time zone"
@@ -20675,10 +20628,6 @@ msgstr "Чекає на Google"
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
-
-#: src/features/schedule/ShiftEndQuestion.tsx
-msgid "Waiting for your answer until {waitsUntil}: {waiting}"
-msgstr "На вашу відповідь до {waitsUntil} чекають: {waiting}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"
@@ -20995,6 +20944,10 @@ msgstr "Чи зараховується друк, що завершився на
 #: src/features/condition/columns.tsx
 msgid "Whether it is on and sees filament"
 msgstr "Чи увімкнений і чи бачить філамент"
+
+#: src/features/settings/texts.ts
+msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
+msgstr "Чи беруть принтери в авто плити зі своїх черг самі. Вимкнено: кожен друк запускають люди."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"

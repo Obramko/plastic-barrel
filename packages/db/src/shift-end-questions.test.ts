@@ -40,45 +40,27 @@ describe('ShiftEndQuestionRepository (shift-end spec 11.2)', () => {
       shownAt: at('08:00:00'),
       askedAt: null,
       asks: 0,
-      waitsUntil: null,
       answer: null,
-      outcome: null,
     });
+    expect(shown).not.toHaveProperty('waitsUntil');
+    expect(shown).not.toHaveProperty('outcome');
     expect(await questions.from('2026-11-06')).toEqual([shown]);
     expect(await questions.from('2026-11-07')).toEqual([]);
   });
 
-  it('counts the asks, keeps the wait and clears the outcome of the ask before', async () => {
+  it('counts the asks', async () => {
     const day = '2026-11-07';
     const question = await questions.shown({ userId: ann, locationId: farm, day }, at('08:00:00'));
-    await questions.asked(question.id, at('14:00:00'), at('14:15:00'));
-    await questions.outcome(question.id, {
-      at: at('14:15:00'),
-      plannedFor: at('17:00:00'),
-      started: false,
-      printers: [
-        {
-          printerId: 'p1',
-          printerName: 'Mittens',
-          plateName: 'Cat wand handle ×6',
-          endsAt: at('16:40:00'),
-        },
-      ],
-    });
-    expect((await questions.from(day))[0]).toMatchObject({ asks: 1, outcome: { started: false } });
-    await questions.asked(question.id, at('15:00:00'), at('15:15:00'));
-    expect((await questions.from(day))[0]).toMatchObject({
-      askedAt: at('15:00:00'),
-      asks: 2,
-      waitsUntil: at('15:15:00'),
-      outcome: null,
-    });
+    await questions.asked(question.id, at('14:00:00'));
+    expect((await questions.from(day))[0]).toMatchObject({ asks: 1 });
+    await questions.asked(question.id, at('15:00:00'));
+    expect((await questions.from(day))[0]).toMatchObject({ askedAt: at('15:00:00'), asks: 2 });
   });
 
-  it('records an answer with where it came from, and ends the wait', async () => {
+  it('records an answer with where it came from', async () => {
     const day = '2026-11-08';
     const question = await questions.shown({ userId: ann, locationId: farm, day }, at('08:00:00'));
-    await questions.asked(question.id, at('14:00:00'), at('14:15:00'));
+    await questions.asked(question.id, at('14:00:00'));
     await questions.answered(question.id, {
       answer: 'time',
       at: at('14:05:00'),
@@ -90,7 +72,6 @@ describe('ShiftEndQuestionRepository (shift-end spec 11.2)', () => {
       answeredAt: at('14:05:00'),
       answeredVia: 'bot',
       answeredUntil: at('18:20:00'),
-      waitsUntil: null,
     });
   });
 });

@@ -1266,7 +1266,7 @@ export const Bed = Type.Object({
   maxHeight: Type.Number({
     exclusiveMinimum: 0,
     maximum: 10_000,
-    description: 'Tallest print, mm.',
+    description: 'Tallest print, mm. Kept for reference: no start check reads it.',
   }),
 });
 

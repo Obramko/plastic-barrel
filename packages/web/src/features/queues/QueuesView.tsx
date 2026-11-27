@@ -142,8 +142,8 @@ function LocationQueues({ locationId }: { locationId: string }) {
 }
 
 /**
- * Production > Queues: one tab per location with its queues (scheduler rethink spec 14.1). The
- * scheduler does not play them yet (stage 5); the start window offers their next row.
+ * Production > Queues: one tab per location with its queues (scheduler rethink spec 14.1). Each
+ * queue's scheduler plays them, and the start window offers their next row.
  */
 export function QueuesView() {
   const { t } = useLingui();

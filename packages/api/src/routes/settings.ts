@@ -13,7 +13,6 @@ import {
   type SettingKey,
   type SettingScope,
   type Settings,
-  spoolChangeRangeInverted,
   type UserSettingKey,
 } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
@@ -162,17 +161,11 @@ const USER_FIELDS = {
     description:
       'What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.',
   },
-  spoolChangeMinS: {
-    type: 'integer',
-    ...bounds('spoolChangeMinS'),
-    description:
-      'The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`).',
-  },
   spoolChangeMaxS: {
     type: 'integer',
     ...bounds('spoolChangeMaxS'),
     description:
-      'The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet.',
+      'The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long.',
   },
   displayStyleComputer: {
     type: 'string',
@@ -526,12 +519,6 @@ const FARM_FIELDS = {
     ...bounds('dropInMin'),
     description: 'How many minutes a drop-in lasts when the person does not say.',
   },
-  shiftEndWaitMin: {
-    type: 'integer',
-    ...bounds('shiftEndWaitMin'),
-    description:
-      'How many minutes the printers whose plate depends on until when a person stays wait for the answer once a chat asked; 0 does not wait (shift-end spec 5.1).',
-  },
   fullSpoolG: {
     type: 'integer',
     ...bounds('fullSpoolG'),
@@ -602,7 +589,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('schedulerMode'),
     description:
-      'Which scheduler runs the farm: `off` alone, the default, until a scheduler returns. No scheduler decides, reserves, heats or starts anything now.',
+      'Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.',
   },
   plateAutoVersion: {
     type: 'string',
@@ -980,7 +967,6 @@ const AllSettings = Type.Object({
   visitIdleAllowance: field('visitIdleAllowance'),
   clearMinS: field('clearMinS'),
   clearMaxS: field('clearMaxS'),
-  spoolChangeMinS: field('spoolChangeMinS'),
   spoolChangeMaxS: field('spoolChangeMaxS'),
   notificationGroupS: field('notificationGroupS'),
   closedMessages: field('closedMessages'),
@@ -1029,7 +1015,6 @@ const AllSettings = Type.Object({
   runoutExtraMm: field('runoutExtraMm'),
   startCost: field('startCost'),
   dropInMin: field('dropInMin'),
-  shiftEndWaitMin: field('shiftEndWaitMin'),
   fullSpoolG: field('fullSpoolG'),
   runoutIdleMaxMin: field('runoutIdleMaxMin'),
   displayStyleComputer: field('displayStyleComputer'),
@@ -1159,7 +1144,6 @@ const FARM_ONLY = [
   'runoutExtraMm',
   'startCost',
   'dropInMin',
-  'shiftEndWaitMin',
   'fullSpoolG',
   'runoutIdleMaxMin',
   'lightOnDelayS',
@@ -1252,7 +1236,6 @@ const AllChanges = Type.Object({
   visitIdleAllowance: nullable('visitIdleAllowance'),
   clearMinS: nullable('clearMinS'),
   clearMaxS: nullable('clearMaxS'),
-  spoolChangeMinS: nullable('spoolChangeMinS'),
   spoolChangeMaxS: nullable('spoolChangeMaxS'),
   notificationGroupS: nullable('notificationGroupS'),
   closedMessages: nullable('closedMessages'),
@@ -1301,7 +1284,6 @@ const AllChanges = Type.Object({
   runoutExtraMm: nullable('runoutExtraMm'),
   startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
-  shiftEndWaitMin: nullable('shiftEndWaitMin'),
   fullSpoolG: nullable('fullSpoolG'),
   runoutIdleMaxMin: nullable('runoutIdleMaxMin'),
   displayStyleComputer: nullable('displayStyleComputer'),
@@ -1434,11 +1416,6 @@ function touchesClearingRange(body: Record<string, unknown>): boolean {
   return 'clearMinS' in body || 'clearMaxS' in body;
 }
 
-/** Whether the body sets or clears either end of the spool change time range. */
-function touchesSpoolChangeRange(body: Record<string, unknown>): boolean {
-  return 'spoolChangeMinS' in body || 'spoolChangeMaxS' in body;
-}
-
 /** A layer with the body applied: a value replaces the stored one, null removes it. */
 function withChanges(stored: Partial<Settings>, body: Record<string, unknown>): Partial<Settings> {
   const result: Record<string, unknown> = { ...stored };
@@ -1452,10 +1429,6 @@ function withChanges(stored: Partial<Settings>, body: Record<string, unknown>): 
 const INVERTED = fail(
   'clearing_range_inverted',
   'The shortest clearing time (clearMinS) would be longer than the longest (clearMaxS)',
-);
-const SPOOL_CHANGE_INVERTED = fail(
-  'spool_change_range_inverted',
-  'The shortest spool change time (spoolChangeMinS) would be longer than the longest (spoolChangeMaxS)',
 );
 
 /**
@@ -1522,9 +1495,8 @@ export function settingsRoutes(
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
           'so null is refused, and so is a setting that only a person holds (`personal_setting`) or only a printer model, profile or printer holds (`printer_only_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
-          'clearing time above the longest is refused (`clearing_range_inverted`); a change of ' +
-          '`spoolChangeMinS` or `spoolChangeMaxS` does the same for spool changes ' +
-          '(`spool_change_range_inverted`). A person whose own value it inverts keeps theirs, and ' +
+          'clearing time above the longest is refused (`clearing_range_inverted`). A person ' +
+          'whose own value it inverts keeps theirs, and ' +
           'the other end moves to it in their effective settings.',
         body: FarmChanges,
         response: { 200: SettingsBody, 400: ErrorBody },
@@ -1538,12 +1510,6 @@ export function settingsRoutes(
         clearingRangeInverted(withChanges(await deps.settings.farm(), request.body), {})
       ) {
         return reply.code(400).send(INVERTED);
-      }
-      if (
-        touchesSpoolChangeRange(request.body) &&
-        spoolChangeRangeInverted(withChanges(await deps.settings.farm(), request.body), {})
-      ) {
-        return reply.code(400).send(SPOOL_CHANGE_INVERTED);
       }
       const changes = request.body as Partial<Settings>;
       const modeBefore =
@@ -1579,8 +1545,7 @@ export function settingsRoutes(
           'so the farm value applies again. Farm-only settings are refused, and so is an API ' +
           'token: personal settings change from a signed-in session only. A change of ' +
           '`clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, ' +
-          'counting the farm values you follow, is refused (`clearing_range_inverted`); the same ' +
-          'holds for `spoolChangeMinS` and `spoolChangeMaxS` (`spool_change_range_inverted`).',
+          'counting the farm values you follow, is refused (`clearing_range_inverted`).',
         body: OverrideChanges,
         response: { 200: SettingsBody, 400: ErrorBody, 403: ErrorBody },
       },
@@ -1606,15 +1571,6 @@ export function settingsRoutes(
         )
       ) {
         return reply.code(400).send(INVERTED);
-      }
-      if (
-        touchesSpoolChangeRange(request.body) &&
-        spoolChangeRangeInverted(
-          await deps.settings.farm(),
-          withChanges(await deps.settings.mine(userId), request.body),
-        )
-      ) {
-        return reply.code(400).send(SPOOL_CHANGE_INVERTED);
       }
       await deps.settings.setMine(userId, request.body);
       return answer(userId);

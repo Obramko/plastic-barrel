@@ -167,8 +167,8 @@ export interface ShiftEndView extends OpenEnd {
 
 /**
  * The open ends of the input (spec 3) whose question the gate has not closed, each with its choices
- * and the printers those choices clear. Nobody waits for the answer: no decision depends on it while
- * no scheduler decides (rethink stage 2).
+ * and the printers those choices clear. Nobody waits for the answer: it only moves the end of the
+ * person's presence (rethink spec 6.3).
  */
 export function shiftEndViews(
   input: SchedulerInput,

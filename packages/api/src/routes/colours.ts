@@ -514,7 +514,6 @@ export function colourRoutes(
           ),
           mode: ColourMode,
           values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
-          mixing: Type.Optional(Type.Boolean()),
           deltaE: Type.Optional(Type.Number({ minimum: 0.5, maximum: 30 })),
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
         }),
@@ -563,13 +562,7 @@ export function colourRoutes(
       const materials = body.mode === 'filament' ? null : (body.materials ?? null);
       const values =
         body.mode === 'hex' ? body.values.map((value) => parseHex(value) ?? value) : body.values;
-      const rule: ColourRule = {
-        roleId: '',
-        materials,
-        mode: body.mode,
-        values,
-        mixing: body.mixing ?? false,
-      };
+      const rule: ColourRule = { roleId: '', materials, mode: body.mode, values };
       const filaments = await deps.spoolman.filaments();
       const spools = (await deps.spoolman.spools()) ?? [];
       const own =

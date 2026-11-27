@@ -76,8 +76,6 @@ export interface RoleRule {
   materials: string[] | null;
   /** Groups of acceptable Spoolman filament ids, one per value the order named; null means any filament. */
   accepts: string[][] | null;
-  /** True: a print may move to another group when a spool runs out. False: it stays in one group. */
-  mixing: boolean;
 }
 
 /** Parts still to print for one part of an order. */

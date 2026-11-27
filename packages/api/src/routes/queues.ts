@@ -41,7 +41,6 @@ export const ColourRuleSchema = Type.Object({
     Type.Literal('filament'),
   ]),
   values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
-  mixing: Type.Boolean(),
 });
 
 const Count = Type.Integer({ minimum: 1, maximum: 1_000_000 });

@@ -371,8 +371,6 @@ const SHIFT_END = {
       `Are you at ${location === null ? 'the farm' : location}? Until when?`,
     leavingButton: 'Leaving now',
     notedLeaving: 'Noted: you are leaving.',
-    waiting: (printers: string[], until: string) =>
-      `Waiting for your answer until ${until}: ${printers.join(', ')}.`,
     otherButton: 'Other time',
     unknownButton: 'Don’t know yet',
     stopButton: 'Don’t ask today',
@@ -382,12 +380,6 @@ const SHIFT_END = {
     notedUnknown: 'Noted. I will ask again later.',
     notedStop: 'Noted. No more questions today.',
     closed: 'This question is closed.',
-    printLine: (printer: string, plate: string, until: string) =>
-      `${printer} prints ${plate} until ${until}`,
-    waitLine: (printer: string) => `${printer} waits`,
-    noAnswer: (at: string, started: boolean, plannedFor: string, lines: string[]) =>
-      `No answer by ${at}. ${started ? 'Started' : 'Planned'} for an end at ${plannedFor}` +
-      (lines.length === 0 ? '.' : `: ${lines.join(', ')}.`),
   },
   uk: {
     question: (location: string | null) =>
@@ -396,8 +388,6 @@ const SHIFT_END = {
       `Ви на фермі${location === null ? '' : ` (${location})`}? До котрої?`,
     leavingButton: 'Йду з ферми',
     notedLeaving: 'Записано: ви йдете.',
-    waiting: (printers: string[], until: string) =>
-      `На вашу відповідь до ${until} чекають: ${printers.join(', ')}.`,
     otherButton: 'Інший час',
     unknownButton: 'Ще не знаю',
     stopButton: 'Не питати сьогодні',
@@ -407,12 +397,6 @@ const SHIFT_END = {
     notedUnknown: 'Записано. Спитаю пізніше.',
     notedStop: 'Записано. Сьогодні більше не питатиму.',
     closed: 'Це питання вже закрите.',
-    printLine: (printer: string, plate: string, until: string) =>
-      `${printer} друкує «${plate}» до ${until}`,
-    waitLine: (printer: string) => `${printer} чекає`,
-    noAnswer: (at: string, started: boolean, plannedFor: string, lines: string[]) =>
-      `Відповіді до ${at} не було. ${started ? 'Запущено' : 'Заплановано'} з розрахунку на ${plannedFor}` +
-      (lines.length === 0 ? '.' : `: ${lines.join(', ')}.`),
   },
 } as const;
 
