@@ -99,14 +99,19 @@ Phase 1 was built in one pull request with these departures:
 Phases 2 and 3 below are rewritten for the rethink; the original tasks they replace are kept under
 "Before the rethink" for reference.
 
-### Open question for the owner (before Phase 2)
+### Two colours from one print (owner, 27 November 2026)
 
-A run counts its parts to one queue row. Spec 6.2 sends each head's set to the orders of its colour:
-Tiger with orange on the left head and white on the right gives four orange mice to one order and
-four white mice to another. With rows, a copy run would count both sets to its one row, whatever the
-right head's colour. Recommendation: a copy or mirror plate is taken for a row only when both heads'
-spools pass the row's colour rules, and both sets count to that row; two colours from one print stay a
-manual start that records both filaments. Ask before building Task 2.3.
+A run counted its parts to one queue row. Spec 6.2 sends each head's set to the orders of its colour,
+and the owner keeps that with rows: each head's set counts to a row whose colour rules its spool
+passes. Tiger with orange on the left head and white on the right gives four orange mice to the row
+for orange mice and four white mice to the row for white ones, so one copy run may count to a row per
+head.
+
+The player takes a copy or mirror plate only when each head's set has such a row in the queues it
+walks (the owner chose this over printing a set no row wants, as there is no free stock any more).
+With only a row for orange mice, Tiger with orange and white spools takes a single plate instead. A
+manual start prints what the person chose; each head's set counts to a row of its colour when there is
+one.
 
 ## Global Constraints
 
@@ -215,8 +220,13 @@ Built on 27 November 2026 with the departures listed under "After the scheduler 
 
 ### Phase 2: copy and mirror plates by hand (after the rethink)
 
-Before the plate page and the start dialog, draw them with a copy plate and get the owner's yes
-(spec 10.7), and settle the open question above.
+The owner chose the drawings of the plate page and the start dialog on 27 November (spec 10.7):
+
+- The plate page keeps the total in the yields, "Laser mouse ×8", with a line under it per head:
+  "Left head: 4 · Right head: 4". A mirror plate shows its parts' chips the same way.
+- The start dialog lists a spool per head ("Left head (T0) · gives 4 laser mice") with the existing
+  tool spool lines, and under each head its own tick "Count it for the row «…»" with the row of that
+  head's colour, its queue and how many are left.
 
 #### Task 2.1: mirror twins
 
@@ -234,10 +244,14 @@ As before (see "Before the rethink"): `parts.mirror_twin_id`, the route, `PartDe
 - [ ] Migration: `print_run_slots.head integer not null default 0` and
   `print_run_allocations.head integer not null default 0`, the primary key of `print_run_slots`
   widened to `(run_id, slot, head)`; described.
-- [ ] Failing tests in `outcome.test.ts`: a copy run counts both heads' sets to its row's `made`
-  (`madeLines`, `partCounts`), each line with its head's filament; a skipped object rejects one part
-  on each head, the twin on the second head of a mirror run (6.7). Rows count parts, so a reject
-  returns two parts to the row.
+- [ ] A run counts to a row per head: `print_runs.row_id` stays the first head's row and a
+  `print_run_rows (run_id, head, row_id)` table, or a head on the run's row link, holds the rest;
+  pick the smaller change when building, described.
+- [ ] Failing tests in `outcome.test.ts`: a copy run with orange on head 0 and white on head 1 counts
+  four orange mice to the orange row's `made` and four white ones to the white row's (`madeLines`,
+  `partCounts`), each line with its head's filament; with both heads orange both sets count to one
+  row; a skipped object rejects one part on each head, the twin on the second head of a mirror run
+  (6.7), each returned to its head's row.
 - [ ] `run-outcomes.ts`: binding an external run uses `printsProfiles` (`#checkProfile`,
   `bindOptions`).
 
@@ -268,9 +282,11 @@ As before: the adapter's `idexMode`, the needs-check reason `idex_mode_left`, it
 
 #### Task 3.2: head spools and row counts
 
-- [ ] Failing tests: `takes(row)` for a copy or mirror plate checks both head spools against the row's
-  colour rules, as the open question settles (9.2); each head's spool must hold the slot's grams and
-  last while nobody is there (9.3, `spoolLasts`); single plates use the first head (9.6).
+- [ ] Failing tests: a copy or mirror plate is a candidate only when each head's spool passes the
+  colour rules of a row in the queues the printer walks (9.2, owner 27 November); Tiger with orange and
+  white and only an orange row gets no copy candidate; with an orange and a white row it does, and the
+  start reserves the parts of each row. Each head's spool must hold the slot's grams and last while
+  nobody is there (9.3, `spoolLasts`); single plates use the first head (9.6).
 - [ ] The player counts a copy plate's parts per print as both heads' sets (`RowLeft`, the alignment
   of a variant), so a row with a single plate and a copy plate of laser mice as variants reaches its
   target in half the prints (9.4 without a value score).
