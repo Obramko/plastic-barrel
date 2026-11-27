@@ -59,6 +59,55 @@ below are its own).
 - User pages: `docs/user/{en,uk}/getting-started/printers.md` ("Give it a profile"). Parts, plates and
   the catalog have no user page yet (a later batch).
 
+## After the scheduler rethink (27 November 2026)
+
+The rethink (stages 1 to 7, merged by `7f0f3fe3`) replaced much of what the sections above and Phases 2
+and 3 rely on. What changed for this plan:
+
+- The scheduler engine is gone: `scheduler/candidates.ts`, `fits`, `startsByHandOnly`, the replay
+  fixtures and the decision log test no longer exist. A printer walks its queues; the simple
+  scheduler, the player (`packages/core/src/player`), picks a row's plate in `fitsPrinter`
+  (`player/walk.ts`) by `plate.profileId === printer.profileId`. Outside schedulers get the same
+  facts through `api/src/scheduler-request-input.ts`; the player's through `api/src/player-input.ts`.
+- Stock, lots and batches are gone (migration 0125). A run counts its parts to its queue row
+  (`print_runs.row_id`, the row's `progress`); `print_run_allocations` keeps order lines without
+  batches. There is no free stock for a head's parts to go to.
+- A row carries colour rules per part (`QueueRow.rules`); the player never swaps a spool and asks the
+  printer whether its spools take a row (`DecidePrinter.takes`).
+- The player has no value score. It picks by queue, row order and the end that best fits a visit; a
+  row may hold several plates (variants) and the player picks among them by visit fit, then by order.
+
+Phase 1 was built in one pull request with these departures:
+
+- One migration (`0133-printer-modes`) adds the column and folds the stored mode models (Tasks 1.1
+  and 1.5 together). Its number follows the open pull requests of 27 November.
+- The core type is `ProfileMode`: `PrinterMode` already names auto, manual and out of service.
+- Binding a printer to a copy or mirror profile is refused with a new `ModelRuleCode`, `mode_profile`;
+  changing a profile to copy or mirror while a printer has it is refused the same way.
+- The shared rule (`printsProfiles`) is used by the start checks (`StartProfile.prints`), the printer
+  list of a plate and the plate picker of a printer (`routes/print-start.ts`), file distribution and
+  **Print once**. The player and `queue-outlook.ts` keep comparing profile ids until Phase 3, so the
+  player never picks a plate it cannot start yet; binding an external run to a plate
+  (`run-outcomes.ts`) keeps it until Phase 2 lands parts per head.
+- A copy or mirror file on a single profile is now `mode_mismatch`, not `copy_mode`; `copy_mode` is
+  left only for a file of the mode of its profile, until Task 2.4.
+- 4.5's "needs a profile" note on the printer page is not built: a printer left on a folded copy
+  profile keeps it and the settings still offer it; the live farm has no such printer.
+- The printer settings line comes in three forms (copy and mirror, copy only, mirror only), and
+  copy and mirror profiles are left out of the printer's profile choices.
+
+Phases 2 and 3 below are rewritten for the rethink; the original tasks they replace are kept under
+"Before the rethink" for reference.
+
+### Open question for the owner (before Phase 2)
+
+A run counts its parts to one queue row. Spec 6.2 sends each head's set to the orders of its colour:
+Tiger with orange on the left head and white on the right gives four orange mice to one order and
+four white mice to another. With rows, a copy run would count both sets to its one row, whatever the
+right head's colour. Recommendation: a copy or mirror plate is taken for a row only when both heads'
+spools pass the row's colour rules, and both sets count to that row; two colours from one print stay a
+manual start that records both filaments. Ask before building Task 2.3.
+
 ## Global Constraints
 
 - Node 24. One logical change per commit in the format of `CONTRIBUTING.md`, last line
@@ -84,25 +133,27 @@ M2b's `copy_mode`.
 
 ### Phase 1: one model, a profile per mode
 
+Built on 27 November 2026 with the departures listed under "After the scheduler rethink".
+
 #### Task 1.1: the profile's mode
 
-- [ ] Failing repository tests in `packages/db/src/printer-models.test.ts`: a profile stores and reads
+- [x] Failing repository tests in `packages/db/src/printer-models.test.ts`: a profile stores and reads
   its mode, `single` by default; creating a copy profile without its own bed is allowed (it then uses the
   model's); changing the mode of a profile with plates is refused with a new `ModelRuleCode`
   `profile_has_plates` (3.6); binding a printer to a copy profile is refused (3.3).
-- [ ] Migration: `printer_profiles.mode text not null default 'single'`, checked against `single`,
+- [x] Migration: `printer_profiles.mode text not null default 'single'`, checked against `single`,
   `copy`, `mirror`, described. Register it, update `database.ts`, `pnpm docs:schema`.
-- [ ] `PrinterProfileRecord`, `NewPrinterProfile` and the profile routes in
+- [x] `PrinterProfileRecord`, `NewPrinterProfile` and the profile routes in
   `packages/api/src/routes/printer-models.ts` carry `mode`; `pnpm api:generate`.
 
 #### Task 1.2: which profiles a printer prints
 
-- [ ] Failing tests in a new `packages/core/src/printing/printer-profiles.test.ts`:
+- [x] Failing tests in a new `packages/core/src/printing/printer-profiles.test.ts`:
   `printsProfiles(printerProfile, profiles)` returns the printer's profile and the copy and mirror
   profiles of the same model with the same variant and nozzle diameters (3.4); a printer without a
   profile prints none; a profile of another nozzle or another model is left out.
-- [ ] Implement it in `packages/core/src/printing/printer-profiles.ts` and export it.
-- [ ] Failing tests at each caller, then switch them to the shared rule (3.5): `fits` in
+- [x] Implement it in `packages/core/src/printing/printer-profiles.ts` and export it.
+- [x] Failing tests at each caller, then switch them to the shared rule (3.5): `fits` in
   `scheduler/candidates.ts` (the `SchedulerPrinter` gets `profileIds: string[]` beside `profileId`,
   filled in `production/scheduler-input.ts`), `readingRefusals` in `printing/start-options.ts`,
   `printing/one-off.ts`, `api/src/printer-distributions.ts`, `api/src/start-checks.ts` and
@@ -111,60 +162,133 @@ M2b's `copy_mode`.
 
 #### Task 1.3: the file's mode and the mismatch
 
-- [ ] Failing tests in `packages/core/src/printing/gcode-read.test.ts`: a file with `IDEX_COPY` (and
+- [x] Failing tests in `packages/core/src/printing/gcode-read.test.ts`: a file with `IDEX_COPY` (and
   with `IDEX_MIRROR`) before `START_PRINT` reads `idexMode` `copy` (`mirror`); `SET_DUAL_CARRIAGE`
   still works (5.1).
-- [ ] Failing tests in `start-options.test.ts` and `upload-match.test.ts`: a file whose `idexMode` is
+- [x] Failing tests in `start-options.test.ts` and `upload-match.test.ts`: a file whose `idexMode` is
   not its profile's mode gives the refusal `mode_mismatch` and an upload mismatch; a copy file on a copy
   profile gives neither (5.3). Until Phase 2, a matching copy or mirror plate is still refused at the
   start with `copy_mode`.
-- [ ] Rename nothing that is stored; add `mode_mismatch` to the refusal words (English and Ukrainian:
+- [x] Rename nothing that is stored; add `mode_mismatch` to the refusal words (English and Ukrainian:
   "The file is for another printer mode") and to `errors.ts`.
-- [ ] The profile candidates in `api/src/uploads.ts` add the profile's Orca model name from its source
+- [x] The profile candidates in `api/src/uploads.ts` add the profile's Orca model name from its source
   reference to `modelKeys` (4.7), with a test: a file naming "Whiskers Works Cat Tower 500 COPY MODE"
   fits the copy profile of the folded model.
 
 #### Task 1.4: folding on import
 
-- [ ] Failing tests in `packages/catalog-orca/src/source.test.ts` on the folder transport with a
+- [x] Failing tests in `packages/catalog-orca/src/source.test.ts` on the folder transport with a
   fixture vendor holding "Cat Tower 500", "Cat Tower 500 COPY MODE" and "Cat Tower 500 MIRROR MODE":
   `models()` lists only "Cat Tower 500" (4.2); `resolve(key, ['0.4'])` returns three profiles with modes
   `single`, `copy`, `mirror`, the copy and mirror ones with their strip as bed and their Orca model name
   in the ref (4.1); a mode model without its single model stays listed and its profiles carry the mode
   (4.3).
-- [ ] `CatalogProfile` gets `mode`; the mode comes from the preset's `printer_model` ending in
+- [x] `CatalogProfile` gets `mode`; the mode comes from the preset's `printer_model` ending in
   " COPY MODE" or " MIRROR MODE" (any case) when the vendor has the model before that suffix.
-- [ ] Failing tests in `printer-models.test.ts` for `importModel`: importing the single model while a
+- [x] Failing tests in `printer-models.test.ts` for `importModel`: importing the single model while a
   stored mode model of the same source and vendor exists moves its profiles (ids kept), sets their mode
   and bed, moves its light descriptors and settings overrides when the target has none of that kind,
   deletes the empty model and releases its picture (4.4); a printer on a moved copy profile goes to the
   single profile of the same nozzle, or keeps its profile when there is none (4.5).
-- [ ] The catalog service's preview counts the mode profiles (`catalog.ts`, `#compare`), with a test in
+- [x] The catalog service's preview counts the mode profiles (`catalog.ts`, `#compare`), with a test in
   `routes/catalog.test.ts`.
 
 #### Task 1.5: folding what is stored
 
-- [ ] Failing migration test: a database with the two Orca models of the fixture (single and
+- [x] Failing migration test: a database with the two Orca models of the fixture (single and
   "… COPY MODE", one 0.4 profile each, a plate on the copy profile) ends with one model, two profiles,
   modes set, the plate on the same profile id, and no "… COPY MODE" model (4.6).
-- [ ] Migration in SQL with the rule of 4.1 and 4.4, in the same pull request as Task 1.1's column or
+- [x] Migration in SQL with the rule of 4.1 and 4.4, in the same pull request as Task 1.1's column or
   right after it. It touches only rows with `source = 'orca'`.
 
 #### Task 1.6: screens of the catalog
 
-- [ ] `ProfileDialog.tsx`: the field "Mode" (Single, Copy, Mirror) beside the nozzle fields; the
+- [x] `ProfileDialog.tsx`: the field "Mode" (Single, Copy, Mirror) beside the nozzle fields; the
   server's `profile_has_plates` refusal shows in an `Alert`. Test beside the dialog's.
-- [ ] `PrinterModelsView.tsx`: profiles grouped by nozzle with their modes (10.1).
-- [ ] The printer's settings show "Also prints copy and mirror plates of this model." under the profile
+- [x] `PrinterModelsView.tsx`: profiles grouped by nozzle with their modes (10.1).
+- [x] The printer's settings show "Also prints copy and mirror plates of this model." under the profile
   when it has mode profiles (10.2).
-- [ ] `pnpm i18n:extract` with Ukrainian; style-guide review at the four widths.
-- [ ] `docs/user/{en,uk}/getting-started/printers.md`, "Give it a profile": a printer with copy and mirror
+- [x] `pnpm i18n:extract` with Ukrainian; style-guide review at the four widths.
+- [x] `docs/user/{en,uk}/getting-started/printers.md`, "Give it a profile": a printer with copy and mirror
   modes is one model whose profiles are its modes; bind the printer to the single profile. Stamp the
   Ukrainian page, retake the printer settings shot if it shows the profile field.
 
-### Phase 2: copy and mirror plates by hand
+### Phase 2: copy and mirror plates by hand (after the rethink)
+
+Before the plate page and the start dialog, draw them with a copy plate and get the owner's yes
+(spec 10.7), and settle the open question above.
 
 #### Task 2.1: mirror twins
+
+As before (see "Before the rethink"): `parts.mirror_twin_id`, the route, `PartDetail.tsx`.
+
+#### Task 2.2: yields per head
+
+- [ ] Failing tests in core for `headSets(plate, mode, twins)` as before (6.1, 6.3, 6.5, 6.6).
+- [ ] Use it wherever a plate's count per print is shown or planned: the plate list and page, the
+  queue rows and their time bars (`queue-outlook.ts`, the player's forecast), the farm page, bot texts
+  and the start dialog.
+
+#### Task 2.3: runs per head
+
+- [ ] Migration: `print_run_slots.head integer not null default 0` and
+  `print_run_allocations.head integer not null default 0`, the primary key of `print_run_slots`
+  widened to `(run_id, slot, head)`; described.
+- [ ] Failing tests in `outcome.test.ts`: a copy run counts both heads' sets to its row's `made`
+  (`madeLines`, `partCounts`), each line with its head's filament; a skipped object rejects one part
+  on each head, the twin on the second head of a mirror run (6.7). Rows count parts, so a reject
+  returns two parts to the row.
+- [ ] `run-outcomes.ts`: binding an external run uses `printsProfiles` (`#checkProfile`,
+  `bindOptions`).
+
+#### Task 2.4: starting a copy plate
+
+- [ ] Failing tests in `start-options.test.ts`: a copy plate on a printer that prints its profile is no
+  longer refused as `copy_mode`; a copy plate whose objects leave the strip is `bed_too_small` (7.3):
+  the bed check reads the plate profile's own bed, not the printer's.
+- [ ] `start-checks.ts`: a copy or mirror version asks for a spool per head, filled from `toolSpools()`
+  (7.1). `PrintFlow.tsx` shows a spool picker per head (10.5), after the owner's yes on the drawing.
+- [ ] Drop `copy_mode` from the refusals and their words once nothing gives it.
+
+#### Task 2.5: a mode left behind
+
+As before: the adapter's `idexMode`, the needs-check reason `idex_mode_left`, its words, and
+`docs/user/{en,uk}/daily-work/checks.md`.
+
+### Phase 3: the player and outside schedulers (after the rethink)
+
+#### Task 3.1: which plates a printer takes
+
+- [ ] Failing tests in `player/walk.test.ts`: Tiger on the 0.4 single profile is offered a row's copy
+  plate of the 0.4 copy profile and not one of the 0.6 copy profile; a printer with `idex_mode_left`
+  has no candidates (9.5).
+- [ ] `DecidePrinter` gets `profileIds` (from `printsProfiles`), filled in `api/src/player-input.ts`;
+  `fitsPrinter` and `queue-outlook.ts` use it. Outside schedulers get it in
+  `scheduler-request-input.ts` and the OpenAPI schema; `pnpm api:generate`.
+
+#### Task 3.2: head spools and row counts
+
+- [ ] Failing tests: `takes(row)` for a copy or mirror plate checks both head spools against the row's
+  colour rules, as the open question settles (9.2); each head's spool must hold the slot's grams and
+  last while nobody is there (9.3, `spoolLasts`); single plates use the first head (9.6).
+- [ ] The player counts a copy plate's parts per print as both heads' sets (`RowLeft`, the alignment
+  of a variant), so a row with a single plate and a copy plate of laser mice as variants reaches its
+  target in half the prints (9.4 without a value score).
+
+#### Task 3.3: the worked example
+
+- [ ] A player test beside `player/fixtures.ts`: a row of 16 laser mice with a single plate of four and
+  a copy plate of four per head; Tiger takes the copy plate and the row is done after two prints.
+- [ ] `tools/player-day` on a farm with Tiger: the copy plate appears as Tiger's next plate with
+  "Laser mouse ×8".
+
+### Before the rethink
+
+The original Phases 2 and 3, kept for reference.
+
+#### Phase 2 (original)
+
+##### Task 2.1: mirror twins
 
 - [ ] Failing repository tests: setting a twin pairs both parts, clearing clears both, a part cannot be
   its own twin, an archived part cannot become one, parts whose role names differ are refused with
@@ -174,7 +298,7 @@ M2b's `copy_mode`.
   editing the catalog; `pnpm api:generate`.
 - [ ] `PartDetail.tsx`: "Mirror twin" with a part picker and a clear button (10.3).
 
-#### Task 2.2: yields per head
+##### Task 2.2: yields per head
 
 - [ ] Failing tests in core for a new `headSets(plate, mode, twins)`: a copy plate's yields repeat for
   the second head; a mirror plate's second set takes each part's twin, or the part itself without one;
@@ -184,7 +308,7 @@ M2b's `copy_mode`.
 - [ ] `PlateDetail.tsx` shows the mode next to the profile and the sets per head; the plate list marks
   the mode (10.4).
 
-#### Task 2.3: runs per head
+##### Task 2.3: runs per head
 
 - [ ] Migration: `print_run_slots.head integer not null default 0` and
   `print_run_allocations.head integer not null default 0`, primary key of `print_run_slots` widened to
@@ -194,7 +318,7 @@ M2b's `copy_mode`.
   object rejects one part on each head, and the twin on the second head of a mirror run (6.7).
 - [ ] The allocation proposal works per head (7.2), with a test.
 
-#### Task 2.4: starting a copy plate
+##### Task 2.4: starting a copy plate
 
 - [ ] Failing tests in `start-options.test.ts`: a copy plate on a printer that prints its profile is no
   longer refused as `copy_mode`; a copy plate whose objects leave the strip is `bed_too_small` (7.3).
@@ -202,7 +326,7 @@ M2b's `copy_mode`.
   (7.1). `PrintFlow.tsx` shows a spool picker per head for it (10.5), after the owner's yes on the
   drawing.
 
-#### Task 2.5: a mode left behind
+##### Task 2.5: a mode left behind
 
 - [ ] Failing adapter test in `packages/adapter-moonraker`: the snapshot reports `idexMode` `single`,
   `copy` or `mirror` from `dual_carriage.carriage_1` (`PRIMARY`/`INACTIVE` are single), and from
@@ -219,9 +343,9 @@ M2b's `copy_mode`.
 - [ ] `docs/user/{en,uk}/daily-work/checks.md` gets the new reason; stamp, retake no shot unless one shows
   it.
 
-### Phase 3: the scheduler
+#### Phase 3 (original)
 
-#### Task 3.1: two head spools
+##### Task 3.1: two head spools
 
 - [ ] Failing tests in `packages/core/src/scheduler`: `SchedulerPrinter` gets `headSpools` for an IDEX
   printer (head 0 and head 1, from the per-tool spools); a copy candidate on Tiger with orange on head 0
@@ -233,7 +357,7 @@ M2b's `copy_mode`.
   mirror plates with one slot.
 - [ ] `production/scheduler-input.ts` fills `headSpools` from the farm's per-tool spools.
 
-#### Task 3.2: the worked example
+##### Task 3.2: the worked example
 
 - [ ] A replay fixture beside `scheduler/fixtures/laser-mouse.ts`: Tiger with a single and a copy plate
   of laser mice and two open orders; the engine picks the copy plate and both orders get their mice

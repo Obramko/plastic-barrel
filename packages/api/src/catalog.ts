@@ -12,6 +12,7 @@ import {
   type CatalogVendor,
   type Clock,
   type FarmRuntime,
+  type ProfileMode,
 } from '@plastic-barrel/core';
 import {
   detectImageType,
@@ -35,6 +36,8 @@ export interface ProfilePreview {
   key: string;
   name: string;
   variant: string;
+  /** Single, or the copy or mirror mode the profile prints in (IDEX spec 4.1). */
+  mode: ProfileMode;
   action: ImportAction;
   /** Fields that differ from what is stored, for `update`. */
   changes: string[];
@@ -321,11 +324,13 @@ export class CatalogService {
           if (old.nozzleType !== profile.nozzleType) profileChanges.push('nozzleType');
           if (old.gcodeFlavor !== profile.gcodeFlavor) profileChanges.push('gcodeFlavor');
           if (!sameBed(old.bed, ownBed ? profile.bed : null)) profileChanges.push('bed');
+          if (old.mode !== (profile.mode ?? 'single')) profileChanges.push('mode');
         }
         return {
           key: profile.key,
           name: profile.name,
           variant: profile.variant,
+          mode: profile.mode ?? 'single',
           action: old === undefined ? 'create' : profileChanges.length > 0 ? 'update' : 'unchanged',
           changes: profileChanges,
           bed: profile.bed,
@@ -402,6 +407,7 @@ export class CatalogService {
               nozzleType: profile.nozzleType,
               gcodeFlavor: profile.gcodeFlavor,
               bed: sameBed(profile.bed, model.bed) ? null : profile.bed,
+              mode: profile.mode ?? 'single',
               serviceThumbnails: profile.thumbnails ?? null,
               source: { id: sourceId, key: profile.key, ref: withRelease(profile.ref, release) },
             })),

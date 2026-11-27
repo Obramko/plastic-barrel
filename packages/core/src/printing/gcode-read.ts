@@ -304,6 +304,12 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
       if (name !== null) objects.push({ name, outline: outlineOf(code) });
       return;
     }
+    // The copy and mirror presets of the slicer switch the mode with a macro before START_PRINT
+    // (IDEX spec 5.1).
+    if (first === 'IDEX_COPY' || first === 'IDEX_MIRROR') {
+      idexMode = first === 'IDEX_COPY' ? 'copy' : 'mirror';
+      return;
+    }
     if (first === 'SET_DUAL_CARRIAGE') {
       const mode = parameter(code, 'MODE')?.toLowerCase();
       if (mode === 'copy' || mode === 'mirror') idexMode = mode;

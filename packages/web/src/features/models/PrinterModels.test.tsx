@@ -312,9 +312,33 @@ describe('the printer models page', () => {
           nozzleDiameters: [0.4],
           nozzleType: null,
           gcodeFlavor: null,
+          mode: 'single',
         },
       }),
     );
+  });
+
+  it('adds a copy-mode profile and lists the modes of each nozzle on the model', async () => {
+    const fetch = serve();
+    renderAt(fetch);
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'Add profile' }));
+    const dialog = await screen.findByRole('dialog', { name: /Add a profile to/ });
+    await user.click(
+      within(within(dialog).getByRole('radiogroup', { name: 'Mode' })).getByRole('radio', {
+        name: 'Copy',
+      }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Add profile' }));
+    await waitFor(() =>
+      expect(fetch.calls.filter((call) => call.method === 'POST').at(-1)?.body).toMatchObject({
+        mode: 'copy',
+      }),
+    );
+    expect(await within(card).findByText('0.4 nozzle: Single, Copy')).toBeInTheDocument();
   });
 
   it('changes a model’s own settings, with the farm value as what an empty field uses', async () => {

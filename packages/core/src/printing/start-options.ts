@@ -1,4 +1,5 @@
 import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
+import type { ProfileMode } from '../catalog.ts';
 import type { PrinterView } from '../hooks.ts';
 import { type AxisLimits, strayHeat } from '../printer.ts';
 import type { FilamentProfile } from '../production/model.ts';
@@ -13,7 +14,10 @@ export type StartRefusal =
   /** The version lacks a file, a print time or a bed temperature. */
   | 'not_printable'
   | 'waiting_upload'
+  /** A copy or mirror file on a profile of its mode: printing it by hand is not built yet. */
   | 'copy_mode'
+  /** The file sets another printer mode than its profile's (IDEX spec 5.3). */
+  | 'mode_mismatch'
   /** A one-off file needs filament changes at a pause, which only a plate version plans (plain printing 2.4). */
   | 'one_off_pause_change'
   | 'offline'
@@ -146,18 +150,38 @@ export function objectOutlines(objects: Array<{ outline: BedPoint[] | null }>): 
   return objects.flatMap((object) => (object.outline === null ? [] : [object.outline]));
 }
 
+/**
+ * A printer's profile as the start checks read it: `prints` holds the profiles whose plates the
+ * printer prints (`printsProfiles`), its own first.
+ */
+export interface StartProfile {
+  id: string;
+  prints: readonly string[];
+  /** The mode of each profile in `prints` that is not single. */
+  modes?: Readonly<Record<string, ProfileMode>>;
+  extruders: number;
+  bed: BedGeometry;
+}
+
 /** What the printer's profile checks of a file's reading: the profile, the bed and the tools. */
 function readingRefusals(
   view: PrinterView,
-  profile: { id: string; extruders: number; bed: BedGeometry } | null,
+  profile: StartProfile | null,
   reading: {
     profileId: string | null;
     slots: Array<{ feed: SlotFeed }>;
     objects: Array<{ outline: BedPoint[] | null }>;
+    idexMode: 'copy' | 'mirror' | null;
   },
 ): StartRefusal[] {
   const refusals: StartRefusal[] = [];
-  if (profile === null || profile.id !== reading.profileId) refusals.push('other_profile');
+  if (profile === null || reading.profileId === null || !profile.prints.includes(reading.profileId))
+    refusals.push('other_profile');
+  else {
+    const mode = profile.modes?.[reading.profileId] ?? 'single';
+    if ((reading.idexMode ?? 'single') !== mode) refusals.push('mode_mismatch');
+    else if (reading.idexMode !== null) refusals.push('copy_mode');
+  }
   if (profile !== null) {
     const bed = printerBed(profile.bed, view.snapshot.axisLimits);
     if (!bedFits(objectOutlines(reading.objects), bed)) refusals.push('bed_too_small');
@@ -170,7 +194,7 @@ function readingRefusals(
 /** What stops this version on this printer, with the reason shown (spec 5.3). */
 export function startRefusals(
   input: PrinterRefusalInput & {
-    profile: { id: string; extruders: number; bed: BedGeometry } | null;
+    profile: StartProfile | null;
     version: {
       plateProfileId: string;
       hasFile: boolean;
@@ -186,10 +210,10 @@ export function startRefusals(
     profileId: version.plateProfileId,
     slots: version.slots,
     objects: version.objects,
+    idexMode: version.idexMode,
   });
   if (!version.hasFile) refusals.push('no_file');
   if (version.waitingUpload === true) refusals.push('waiting_upload');
-  if (version.idexMode !== null) refusals.push('copy_mode');
   return [...refusals, ...printerRefusals(input)];
 }
 
@@ -202,7 +226,7 @@ export function startRefusals(
  */
 export function uploadStartRefusals(
   input: PrinterRefusalInput & {
-    profile: { id: string; extruders: number; bed: BedGeometry } | null;
+    profile: StartProfile | null;
     upload: {
       profileId: string | null;
       slots: Array<{ feed: SlotFeed }>;
@@ -214,7 +238,6 @@ export function uploadStartRefusals(
 ): StartRefusal[] {
   const { view, profile, upload } = input;
   const refusals = readingRefusals(view, profile, upload);
-  if (upload.idexMode !== null) refusals.push('copy_mode');
   if (upload.pauseChanges.length > 0) refusals.push('one_off_pause_change');
   return [...refusals, ...printerRefusals(input)];
 }

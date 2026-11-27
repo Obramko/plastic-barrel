@@ -1,3 +1,4 @@
+import type { ProfileMode } from '../catalog.ts';
 import type { GcodeAnalysis, SlotFeed } from './gcode-read.ts';
 
 /** Why an upload waits for a person (M2b spec 2.4). */
@@ -57,6 +58,18 @@ export interface ProfileCandidate {
   modelKeys: string[];
   variant: string | null;
   nozzleDiametersMm: number[];
+  /** Left out: single. */
+  mode?: ProfileMode;
+}
+
+/** What matching reads of a file: the printer it names and the mode it sets. */
+type PrinterReading = Pick<GcodeAnalysis, 'printer'> & {
+  idexMode?: GcodeAnalysis['idexMode'];
+};
+
+/** Whether the file sets another printer mode than the profile's (IDEX spec 5.3). */
+function modeDiffers(analysis: PrinterReading, profile: ProfileCandidate): boolean {
+  return (analysis.idexMode ?? 'single') !== (profile.mode ?? 'single');
 }
 
 /** The newest version of a plate as matching compares a re-slice with it. */
@@ -104,9 +117,10 @@ function nozzleDiffers(
 /**
  * Whether a file was sliced for this profile (M2b spec 2.3): the slicer's printer settings carry
  * the profile's name, or the model is the profile's (by name or source key) with the profile's
- * nozzle, or its variant when the file names no nozzle.
+ * nozzle, or its variant when the file names no nozzle; and the file sets the profile's mode.
  */
-function fits(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidate): boolean {
+function fits(analysis: PrinterReading, profile: ProfileCandidate): boolean {
+  if (modeDiffers(analysis, profile)) return false;
   const { settingsId, model } = analysis.printer;
   if (settingsId !== null && same(settingsId, profile.name)) return true;
   if (model === null || !profile.modelKeys.some((key) => same(key, model))) return false;
@@ -115,10 +129,11 @@ function fits(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidat
 
 /**
  * Whether a file says it was sliced for another printer than this profile (M2b spec 2.3): a model,
- * a variant or a nozzle that is not the profile's. A preset name of the slicer's own, with no model,
+ * a variant, a nozzle or a printer mode that is not the profile's. A preset name of the slicer's own, with no model,
  * says nothing about the printer by itself.
  */
-function conflicts(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidate): boolean {
+function conflicts(analysis: PrinterReading, profile: ProfileCandidate): boolean {
+  if (modeDiffers(analysis, profile)) return true;
   const { settingsId, model } = analysis.printer;
   if (settingsId !== null && same(settingsId, profile.name)) return false;
   if (model !== null && !profile.modelKeys.some((key) => same(key, model))) return true;
@@ -144,7 +159,7 @@ function slicedFor(analysis: Pick<GcodeAnalysis, 'printer'>): string {
  * file fits, or null when none or several do.
  */
 export function matchProfile(
-  analysis: Pick<GcodeAnalysis, 'printer'>,
+  analysis: PrinterReading,
   profiles: ProfileCandidate[],
   endpointProfileId: string | null,
 ): { profileId: string | null; mismatch: UploadProposal['mismatch'] } {

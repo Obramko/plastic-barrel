@@ -6,6 +6,7 @@ export * from './outcome.ts';
 export * from './placement.ts';
 export * from './plate-names.ts';
 export * from './printer-path.ts';
+export * from './printer-profiles.ts';
 export * from './run.ts';
 export * from './service-files.ts';
 export * from './slicer-project.ts';

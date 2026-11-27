@@ -17,6 +17,12 @@ export interface CatalogRelease {
   license: string | null;
 }
 
+/**
+ * How a printer with two independent heads (IDEX) prints with a profile (IDEX spec 3.2): one head at
+ * a time, both heads printing the same moves, or the second head mirroring the first.
+ */
+export type ProfileMode = 'single' | 'copy' | 'mirror';
+
 /** Where an imported model or profile came from, so a later import can tell what changed. */
 export type CatalogRef = Record<string, string | null>;
 
@@ -58,6 +64,8 @@ export interface CatalogProfile {
   bed: BedGeometry;
   /** The thumbnails the preset asks for, in Orca's form such as `380x380/COLPIC,210x210/COLPIC`. */
   thumbnails?: string | null;
+  /** Left out: single. A copy or mirror profile has the strip it prints in as its bed. */
+  mode?: ProfileMode;
   ref: CatalogRef;
 }
 

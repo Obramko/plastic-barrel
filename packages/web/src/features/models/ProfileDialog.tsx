@@ -19,6 +19,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { PresetField } from '../../ui/PresetField.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
@@ -35,6 +36,7 @@ import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
 import { EditTabs, type EditTabsHandle } from './EditTabs.tsx';
 import { LightsBlock } from './LightsBlock.tsx';
 import { BedFields } from './ModelDialog.tsx';
+import { useModeNames } from './profileModes.ts';
 
 /** "0.4, 0.4" as diameters, or null when one of them is not a size. */
 function diameters(text: string): number[] | null {
@@ -105,6 +107,8 @@ function ProfileForm({
     setNozzles(nextNozzles);
     if (nameFollows) setName(titleOf(model.name, nextVariant, nextNozzles));
   };
+  const modeNames = useModeNames();
+  const [mode, setMode] = useState<PrinterProfile['mode']>(profile?.mode ?? 'single');
   const [nozzleType, setNozzleType] = useState(profile?.nozzleType ?? '');
   const [flavor, setFlavor] = useState(profile?.gcodeFlavor ?? '');
   const [ownBed, setOwnBed] = useState(profile?.bed != null);
@@ -114,7 +118,7 @@ function ProfileForm({
   const [own, setOwn] = useState(storedOwn);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const values = { variant, nozzles, name, nozzleType, flavor, ownBed, bed, own };
+  const values = { variant, nozzles, name, mode, nozzleType, flavor, ownBed, bed, own };
   const [loaded] = useState(() => values);
   const formRef = useRef<HTMLFormElement>(null);
   const tabs = useRef<EditTabsHandle>(null);
@@ -149,6 +153,8 @@ function ProfileForm({
       nozzleDiameters: sizes,
       nozzleType: optional(nozzleType),
       gcodeFlavor: optional(flavor),
+      // An unchanged mode is not sent, so a profile with plates can still change its other fields.
+      ...(profile?.mode === mode ? {} : { mode }),
       ...bedChange,
     };
     try {
@@ -221,6 +227,17 @@ function ProfileForm({
         description={t`One per extruder, separated with commas.`}
         value={nozzles}
         onChange={(next) => changeNozzle(variant, next)}
+      />
+      <SegmentedControl
+        label={t`Mode`}
+        layout="stacked"
+        options={(['single', 'copy', 'mirror'] as const).map((id) => ({
+          id,
+          label: modeNames[id],
+        }))}
+        value={mode}
+        onChange={setMode}
+        description={t`Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too.`}
       />
       <PresetField
         label={t`Nozzle type`}

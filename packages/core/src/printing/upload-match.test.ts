@@ -388,3 +388,46 @@ describe('objects compared by their base names', () => {
     expect(sameObjectBases(['handle.stl', 'tail.stl'], ['handle_1', 'bell_1'])).toBe(false);
   });
 });
+
+describe('matchProfile with printer modes', () => {
+  const tower: ProfileCandidate = {
+    id: 'cat-tower-500-04',
+    name: 'Cat Tower 500 0.4 nozzle',
+    modelName: 'Cat Tower 500',
+    modelKeys: ['Cat Tower 500'],
+    variant: '0.4',
+    nozzleDiametersMm: [0.4, 0.4],
+  };
+  const towerCopy: ProfileCandidate = {
+    ...tower,
+    id: 'cat-tower-500-copy-04',
+    name: 'Cat Tower 500 COPY MODE 0.4 nozzle',
+    modelKeys: ['Cat Tower 500', 'Cat Tower 500 COPY MODE'],
+    mode: 'copy',
+  };
+  const file = (model: string, idexMode: GcodeAnalysis['idexMode']) => ({
+    printer: { ...wandFile.printer, settingsId: null, model, nozzleDiametersMm: [0.4, 0.4] },
+    idexMode,
+  });
+
+  it('a copy file naming the copy model fits the copy profile of the folded model', () => {
+    const copyFile = file('Cat Tower 500 COPY MODE', 'copy');
+    expect(matchProfile(copyFile, [tower, towerCopy], null).profileId).toBe(towerCopy.id);
+    expect(matchProfile(file('Cat Tower 500', null), [tower, towerCopy], null).profileId).toBe(
+      tower.id,
+    );
+  });
+
+  it('a file of another mode than the profile it came through is a mismatch', () => {
+    expect(
+      matchProfile(file('Cat Tower 500', 'copy'), [tower, towerCopy], tower.id).mismatch,
+    ).not.toBeNull();
+    expect(
+      matchProfile(file('Cat Tower 500', null), [tower, towerCopy], towerCopy.id).mismatch,
+    ).not.toBeNull();
+    expect(
+      matchProfile(file('Cat Tower 500 COPY MODE', 'copy'), [tower, towerCopy], towerCopy.id)
+        .mismatch,
+    ).toBeNull();
+  });
+});

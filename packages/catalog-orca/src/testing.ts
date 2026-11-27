@@ -263,7 +263,85 @@ export function orcaFixture(): Map<string, Uint8Array> {
   return files;
 }
 
-export const FIXTURE = { VENDOR, MITTENS, TABBY, HAIRBALL, OTHER, BISCUIT, KITTEN } as const;
+const TOWERS = 'Cat Tower Co';
+const TOWER = 'Cat Tower 500';
+const POST = 'Scratching Post 300';
+
+/**
+ * A vendor of IDEX printers, written as Orca writes them: "Cat Tower 500" with its "COPY MODE" and
+ * "MIRROR MODE" models, each with 0.4 and 0.6 presets whose copy and mirror ones print in a strip,
+ * and "Scratching Post 300 COPY MODE", a mode model without its single-mode model.
+ */
+export function idexFixture(): Map<string, Uint8Array> {
+  const files = new Map<string, Uint8Array>();
+  const put = (path: string, value: unknown) => files.set(path, json(value));
+  const models = [TOWER, `${TOWER} COPY MODE`, `${TOWER} MIRROR MODE`, `${POST} COPY MODE`];
+  const presets = models.flatMap((model) =>
+    (model.startsWith(POST) ? ['0.4'] : ['0.4', '0.6']).map((variant) => ({ model, variant })),
+  );
+  put(`${TOWERS}.json`, {
+    name: TOWERS,
+    version: '02.00.00.01',
+    machine_model_list: models.map((name) => ({ name, sub_path: `machine/${name}.json` })),
+    machine_list: [
+      { name: 'fdm_tower_common', sub_path: 'machine/fdm_tower_common.json' },
+      ...presets.map(({ model, variant }) => ({
+        name: `${model} ${variant} nozzle`,
+        sub_path: `machine/${model} ${variant} nozzle.json`,
+      })),
+    ],
+  });
+  for (const model of models) {
+    put(`${TOWERS}/machine/${model}.json`, {
+      type: 'machine_model',
+      name: model,
+      nozzle_diameter: model.startsWith(POST) ? '0.4' : '0.4;0.6',
+      machine_tech: 'FFF',
+    });
+  }
+  put(`${TOWERS}/machine/fdm_tower_common.json`, {
+    type: 'machine',
+    name: 'fdm_tower_common',
+    from: 'system',
+    instantiation: 'false',
+    gcode_flavor: 'klipper',
+    printable_area: ['0x0', '500x0', '500x500', '0x500'],
+    printable_height: '500',
+  });
+  for (const { model, variant } of presets) {
+    const strip = model.includes('COPY')
+      ? ['125x0', '375x0', '375x500', '125x500']
+      : model.includes('MIRROR')
+        ? ['150x0', '350x0', '350x500', '150x500']
+        : undefined;
+    put(`${TOWERS}/machine/${model} ${variant} nozzle.json`, {
+      type: 'machine',
+      name: `${model} ${variant} nozzle`,
+      inherits: 'fdm_tower_common',
+      instantiation: 'true',
+      printer_model: model,
+      printer_variant: variant,
+      nozzle_diameter: [variant, variant],
+      ...(strip === undefined ? {} : { printable_area: strip }),
+    });
+  }
+  files.set(`${TOWERS}/${TOWER}_cover.png`, drawCover(90, 60, 30));
+  files.set(`${TOWERS}/${TOWER} COPY MODE_cover.png`, drawCover(90, 60, 30));
+  return files;
+}
+
+export const FIXTURE = {
+  VENDOR,
+  MITTENS,
+  TABBY,
+  HAIRBALL,
+  OTHER,
+  BISCUIT,
+  KITTEN,
+  TOWERS,
+  TOWER,
+  POST,
+} as const;
 
 /**
  * A transport over files in memory, at a made-up release. `reads` lists every path read, so a test

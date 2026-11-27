@@ -63,14 +63,20 @@ const OWN_PARTS: readonly string[] = [
 const NO_PROFILE = 'none';
 const OWN_FOLDER = 'own';
 
-/** The farm's profiles as choices, by model and then by name, after "No profile". */
+/**
+ * The farm's profiles as choices, by model and then by name, after "No profile". Copy and mirror
+ * profiles are left out, as a printer's own profile is single (IDEX spec 3.3), unless the printer
+ * has one already.
+ */
 function useProfileOptions(
   models: PrinterModel[],
   profiles: PrinterProfile[],
+  current: string,
 ): { id: string; label: string }[] {
   const { t } = useLingui();
   const byId = new Map(models.map((model) => [model.id, model]));
   const sorted = profiles
+    .filter((profile) => profile.mode === 'single' || profile.id === current)
     .map((profile) => ({ profile, model: byId.get(profile.modelId) }))
     .sort(
       (a, b) =>
@@ -89,6 +95,32 @@ function useProfileOptions(
           : `${model.name} · ${profile.name}`,
     })),
   ];
+}
+
+/**
+ * What a single profile also prints (IDEX spec 10.2): the copy and mirror profiles of its model with
+ * the same nozzle, said in one line; null without them.
+ */
+function useAlsoPrints(profiles: PrinterProfile[], profileId: string): string | null {
+  const { t } = useLingui();
+  const own = profiles.find((profile) => profile.id === profileId);
+  if (own === undefined || own.mode !== 'single') return null;
+  const modes = new Set(
+    profiles
+      .filter(
+        (profile) =>
+          profile.mode !== 'single' &&
+          profile.modelId === own.modelId &&
+          profile.variant === own.variant &&
+          profile.nozzleDiameters.join() === own.nozzleDiameters.join(),
+      )
+      .map((profile) => profile.mode),
+  );
+  if (modes.has('copy') && modes.has('mirror'))
+    return t`Also prints copy and mirror plates of this model.`;
+  if (modes.has('copy')) return t`Also prints copy plates of this model.`;
+  if (modes.has('mirror')) return t`Also prints mirror plates of this model.`;
+  return null;
 }
 
 function useCapabilityNames(): Record<string, string> {
@@ -269,8 +301,9 @@ function DetailsForm({
   const [baseUrl, setBaseUrl] = useState(connection?.baseUrl ?? '');
   const [apiKey, setApiKey] = useState('');
   const [removeKey, setRemoveKey] = useState(false);
-  const profileOptions = useProfileOptions(models, profiles);
   const [profileId, setProfileId] = useState(printer.profileId ?? NO_PROFILE);
+  const profileOptions = useProfileOptions(models, profiles, printer.profileId ?? NO_PROFILE);
+  const alsoPrints = useAlsoPrints(profiles, profileId);
   const storedFolder = printer.filesFromPrinterId ?? OWN_FOLDER;
   // A choice lasts while the stored folder stays: archiving the owner elsewhere changes it.
   const [folderChoice, setFolderChoice] = useState({ from: storedFolder, to: storedFolder });
@@ -377,6 +410,7 @@ function DetailsForm({
             value={profileId}
             onChange={setProfileId}
             className="flex-wrap"
+            {...(alsoPrints === null ? {} : { description: alsoPrints })}
           />
           <FilesFolderField
             printer={printer}

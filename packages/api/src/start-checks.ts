@@ -7,6 +7,7 @@ import {
   type PlateVersion,
   type PrinterView,
   printerBed,
+  printsProfiles,
   type RunSlot,
   type SpoolmanDirectory,
   type StartRefusal,
@@ -35,16 +36,32 @@ export interface StartCheckDeps {
   writesAllowed: (printerId: string) => Promise<boolean>;
 }
 
+/**
+ * Which profiles a printer prints, by the printer's own profile (IDEX spec 3.4), read once for many
+ * printers: the profile itself and its model's copy and mirror profiles of the same nozzles.
+ */
+export async function printedProfiles(
+  models: Pick<PrinterModelRepository, 'listProfiles'>,
+): Promise<(profileId: string | null) => readonly string[]> {
+  const profiles = await models.listProfiles();
+  return (profileId) => printsProfiles(profileId, profiles);
+}
+
 /** What a start needs of a stored printer profile; null without a profile. */
 export async function profileOf(deps: Pick<StartCheckDeps, 'models'>, view: PrinterView) {
   if (view.profileId === null) return null;
-  const profile = await deps.models.getProfile(view.profileId);
-  if (profile === null) return null;
+  const profiles = await deps.models.listProfiles();
+  const profile = profiles.find((candidate) => candidate.id === view.profileId);
+  if (profile === undefined) return null;
   const model = await deps.models.getModel(profile.modelId);
   const bed = profile.bed ?? model?.bed;
   if (bed === undefined || bed === null) return null;
   return {
     id: profile.id,
+    prints: printsProfiles(profile.id, profiles),
+    modes: Object.fromEntries(
+      profiles.flatMap((other) => (other.mode === 'single' ? [] : [[other.id, other.mode]])),
+    ),
     extruders: Math.max(1, profile.nozzleDiameters.length),
     bed,
     nozzleMm: profile.nozzleDiameters[0] ?? null,

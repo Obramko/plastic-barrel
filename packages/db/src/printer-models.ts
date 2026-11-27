@@ -1,4 +1,10 @@
-import type { BedGeometry, BedPoint, CatalogRef, PrinterTechnology } from '@plastic-barrel/core';
+import type {
+  BedGeometry,
+  BedPoint,
+  CatalogRef,
+  PrinterTechnology,
+  ProfileMode,
+} from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PrinterModelsTable, PrinterProfilesTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
@@ -40,6 +46,8 @@ export interface PrinterProfileRecord {
   gcodeFlavor: string | null;
   /** The profile's own bed, or null when it uses its model's. */
   bed: BedGeometry | null;
+  /** Single unless the profile is one of an IDEX printer's copy or mirror modes (IDEX spec 3.2). */
+  mode: ProfileMode;
   source: CatalogOrigin | null;
   /** How many printers have this profile. */
   printerCount: number;
@@ -65,6 +73,8 @@ export interface NewPrinterProfile {
   gcodeFlavor?: string | null;
   /** Null or left out: the model's bed. */
   bed?: BedGeometry | null;
+  /** Left out: single. */
+  mode?: ProfileMode;
 }
 
 export type PrinterProfileChanges = Partial<Omit<NewPrinterProfile, 'modelId'>>;
@@ -98,7 +108,9 @@ export type ModelRuleCode =
   | 'unknown_profile'
   | 'model_in_use'
   | 'profile_in_use'
-  | 'invalid_replacement';
+  | 'invalid_replacement'
+  | 'profile_has_plates'
+  | 'mode_profile';
 
 /** A change refused because of what uses or is missing; `printers` names the printers in the way. */
 export class ModelRuleError extends Error {
@@ -167,6 +179,7 @@ function toProfile(row: ProfileRow): PrinterProfileRecord {
             exclude: points(row.bed_exclude),
             maxHeight: row.max_height,
           },
+    mode: row.mode,
     source: origin(row),
     printerCount: row.printer_count,
     createdAt: row.created_at,
@@ -194,6 +207,7 @@ function profileValues(input: PrinterProfileChanges): Record<string, unknown> {
   if (input.nozzleDiameters !== undefined) values.nozzle_diameters = input.nozzleDiameters;
   if (input.nozzleType !== undefined) values.nozzle_type = input.nozzleType;
   if (input.gcodeFlavor !== undefined) values.gcode_flavor = input.gcodeFlavor;
+  if (input.mode !== undefined) values.mode = input.mode;
   if (input.bed !== undefined) {
     values.bed_polygon = input.bed === null ? null : JSON.stringify(input.bed.polygon);
     values.bed_exclude = input.bed === null ? null : JSON.stringify(input.bed.exclude);
@@ -396,16 +410,54 @@ export class PrinterModelRepository {
     return this.#mustGetProfile(id);
   }
 
-  /** Returns false when there is no such profile. */
+  /**
+   * Returns false when there is no such profile. A new mode is refused with `profile_has_plates`
+   * while plates were sliced for the profile, since they were sliced for its mode (IDEX spec 3.6),
+   * and with `mode_profile` while a printer has the profile (3.3).
+   */
   async updateProfile(id: string, changes: PrinterProfileChanges): Promise<boolean> {
     const values = profileValues(changes);
     if (Object.keys(values).length === 0) return (await this.getProfile(id)) !== null;
-    const result = await this.#db
-      .updateTable('printer_profiles')
-      .set(values)
-      .where('id', '=', id)
-      .executeTakeFirst();
-    return result.numUpdatedRows > 0n;
+    return this.#db.transaction().execute(async (trx) => {
+      const current = await trx
+        .selectFrom('printer_profiles')
+        .select('mode')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (current === undefined) return false;
+      if (changes.mode !== undefined && changes.mode !== current.mode) {
+        const plate = await trx
+          .selectFrom('plates')
+          .select('id')
+          .where('printer_profile_id', '=', id)
+          .executeTakeFirst();
+        if (plate !== undefined) {
+          throw new ModelRuleError(
+            'profile_has_plates',
+            'Plates were sliced for this profile in its mode',
+          );
+        }
+        if (changes.mode !== 'single') {
+          const users = await trx
+            .selectFrom('printers')
+            .select('name')
+            .where('profile_id', '=', id)
+            .orderBy('name')
+            .execute();
+          if (users.length > 0) {
+            const names = users.map((user) => user.name);
+            throw new ModelRuleError(
+              'mode_profile',
+              `Printers use this profile: ${names.join(', ')}`,
+              names,
+            );
+          }
+        }
+      }
+      await trx.updateTable('printer_profiles').set(values).where('id', '=', id).execute();
+      return true;
+    });
   }
 
   /**
@@ -427,7 +479,7 @@ export class PrinterModelRepository {
       if (profile === undefined) return false;
       const { replacementId } = options;
       if (replacementId !== undefined) {
-        await lockProfile(trx, replacementId);
+        await lockPrinterProfile(trx, replacementId);
         const replacement = await trx
           .selectFrom('printer_profiles')
           .select('model_id')
@@ -540,6 +592,7 @@ export class PrinterModelRepository {
         await fillOverrides(trx, 'profile', row.id, { serviceThumbnails }, now);
         profiles.push({ id: row.id, key: profile.source.key, created: row.created });
       }
+      released.push(...(await foldModeModels(trx, this.#files, modelId)));
       return { modelId, created: stored.created, profiles };
     });
     await this.#files.purge(released);
@@ -571,13 +624,95 @@ async function lockModel(trx: Transaction<Database>, modelId: string): Promise<v
   if (model === undefined) throw new ModelRuleError('unknown_model', 'No such printer model');
 }
 
-/** Refuses an unknown profile and keeps it from being deleted until the transaction ends. */
-export async function lockProfile(trx: Transaction<Database>, profileId: string): Promise<void> {
+/**
+ * Folds the stored copy and mirror models of an imported model into it (IDEX spec 4.4, 4.5): a model
+ * of the same source and vendor named after it with " COPY MODE" or " MIRROR MODE", in any case. Its
+ * profiles move with their ids kept, take its mode, its bed unless they have their own, and its name
+ * as the slicer's model name; its lights and settings move when the model has none of that kind, and
+ * the empty model goes. A printer on a profile that is now copy or mirror goes to the single profile
+ * of the same nozzles, or keeps its profile when there is none. Returns the pictures it released.
+ * Migration 0133 folded what was stored before with the same rule.
+ */
+async function foldModeModels(
+  trx: Transaction<Database>,
+  files: FileStore,
+  modelId: string,
+): Promise<string[]> {
+  const modeModels = await sql<{ id: string; mode: ProfileMode }>`
+    select mode_model.id,
+      case when lower(mode_model.name) = lower(model.name) || ' copy mode'
+        then 'copy' else 'mirror' end as mode
+    from printer_models model
+    join printer_models mode_model
+      on mode_model.source = model.source and mode_model.vendor = model.vendor
+      and lower(mode_model.name) in (lower(model.name) || ' copy mode',
+        lower(model.name) || ' mirror mode')
+    where model.id = ${modelId}`.execute(trx);
+  const released: string[] = [];
+  for (const { id: modeId, mode } of modeModels.rows) {
+    await sql`update printer_profiles profile set
+        model_id = ${modelId},
+        mode = ${mode},
+        bed_polygon = case when profile.bed_polygon is null then model.bed_polygon
+          else profile.bed_polygon end,
+        bed_exclude = case when profile.bed_polygon is null then model.bed_exclude
+          else profile.bed_exclude end,
+        max_height = case when profile.bed_polygon is null then model.max_height
+          else profile.max_height end,
+        source_ref = coalesce(profile.source_ref, '{}'::jsonb)
+          || jsonb_build_object('model', coalesce(model.source_ref->>'model', model.name))
+      from printer_models model
+      where model.id = ${modeId} and profile.model_id = ${modeId}`.execute(trx);
+    await sql`update light_descriptors set model_id = ${modelId}
+      where model_id = ${modeId}
+        and not exists (select 1 from light_descriptors own where own.model_id = ${modelId})`.execute(
+      trx,
+    );
+    await sql`update setting_values set target_id = ${modelId}
+      where level = 'model' and target_id = ${modeId}
+        and not exists (select 1 from setting_values own
+          where own.level = 'model' and own.target_id = ${modelId})`.execute(trx);
+    await sql`delete from setting_values where level = 'model' and target_id = ${modeId}`.execute(
+      trx,
+    );
+    released.push(
+      ...(await files.detach(trx, { consumer: 'printer_model', refId: modeId, role: 'photo' })),
+    );
+    await trx.deleteFrom('printer_models').where('id', '=', modeId).execute();
+  }
+  await sql`update printers set profile_id = target.id
+    from printer_profiles moved, lateral (
+      select candidate.id from printer_profiles candidate
+      where candidate.model_id = ${modelId} and candidate.mode = 'single'
+        and candidate.variant is not distinct from moved.variant
+        and candidate.nozzle_diameters = moved.nozzle_diameters
+      order by candidate.name, candidate.id limit 1
+    ) target
+    where printers.profile_id = moved.id and moved.model_id = ${modelId}
+      and moved.mode <> 'single'`.execute(trx);
+  return released;
+}
+
+/**
+ * Refuses a profile a printer cannot be bound to: an unknown one, and a copy or mirror profile with
+ * `mode_profile`, since a printer's own profile is single (IDEX spec 3.3). Keeps it from being deleted
+ * until the transaction ends.
+ */
+export async function lockPrinterProfile(
+  trx: Transaction<Database>,
+  profileId: string,
+): Promise<void> {
   const profile = await trx
     .selectFrom('printer_profiles')
-    .select('id')
+    .select('mode')
     .where('id', '=', profileId)
     .forShare()
     .executeTakeFirst();
   if (profile === undefined) throw new ModelRuleError('unknown_profile', 'No such printer profile');
+  if (profile.mode !== 'single') {
+    throw new ModelRuleError(
+      'mode_profile',
+      'A printer’s profile must be a single-mode one; copy and mirror profiles come with it',
+    );
+  }
 }

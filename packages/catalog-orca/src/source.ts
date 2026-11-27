@@ -8,6 +8,7 @@ import {
   type CatalogResolution,
   type CatalogSource,
   type CatalogVendor,
+  type ProfileMode,
 } from '@plastic-barrel/core';
 import {
   defaultVariant,
@@ -41,6 +42,29 @@ function splitKey(key: string): { vendor: string; name: string } {
  */
 function rethrowUnlessFormat(error: unknown): void {
   if (!(error instanceof OrcaFormatError)) throw error;
+}
+
+const MODE_SUFFIXES: ReadonlyArray<readonly [string, Exclude<ProfileMode, 'single'>]> = [
+  [' copy mode', 'copy'],
+  [' mirror mode', 'mirror'],
+];
+
+/**
+ * The mode of an Orca model named after another one with " COPY MODE" or " MIRROR MODE", in any case
+ * (IDEX spec 4.1), and the name of that other model when the vendor has it; null for any other name.
+ */
+function modeOf(
+  name: string,
+  vendorModels: readonly string[],
+): { mode: Exclude<ProfileMode, 'single'>; single: string | null } | null {
+  const lower = name.toLowerCase();
+  for (const [suffix, mode] of MODE_SUFFIXES) {
+    if (!lower.endsWith(suffix)) continue;
+    const base = lower.slice(0, -suffix.length);
+    const single = vendorModels.find((candidate) => candidate.toLowerCase() === base) ?? null;
+    return { mode, single };
+  }
+  return null;
 }
 
 /** Within one vendor folder, `sub_path` is relative to it. */
@@ -215,11 +239,24 @@ export class OrcaCatalogSource implements CatalogSource {
     return snapshot.files.has(`${vendor}/${model}${COVER}`);
   }
 
+  /** The models of a vendor whose files exist, by name. */
+  #present(reader: VendorReader): string[] {
+    return reader.index.models
+      .filter((entry) => reader.snapshot.files.has(vendorPath(reader.vendor, entry.subPath)))
+      .map((entry) => entry.name);
+  }
+
+  /**
+   * The vendor's models, without the copy and mirror models of a model it has: those come with that
+   * model as its mode profiles (IDEX spec 4.2).
+   */
   async models(vendorId: string): Promise<CatalogModel[]> {
     const reader = await this.#vendor(vendorId);
+    const present = this.#present(reader);
     const models = await Promise.all(
       reader.index.models.map(async (entry): Promise<CatalogModel | null> => {
         if (!reader.snapshot.files.has(vendorPath(vendorId, entry.subPath))) return null;
+        if (modeOf(entry.name, present)?.single != null) return null;
         try {
           const model = await reader.model(entry);
           return {
@@ -274,15 +311,29 @@ export class OrcaCatalogSource implements CatalogSource {
         : new OrcaFormatError(`${model.name} has no nozzle variants`);
     }
 
+    // A model's copy and mirror models come with it as profiles of their mode (IDEX spec 4.1); a
+    // mode model without its single-mode model stays a model whose profiles carry its mode (4.3).
+    const present = this.#present(reader);
+    const ownMode = modeOf(model.name, present)?.mode ?? 'single';
+    const modeModels = await Promise.all(
+      reader.index.models
+        .filter((candidate) => modeOf(candidate.name, present)?.single === model.name)
+        .map(async (candidate) => ({
+          model: await reader.model(candidate),
+          mode: modeOf(candidate.name, present)?.mode ?? 'copy',
+        })),
+    );
+
     const profiles: CatalogProfile[] = [];
     const failed: CatalogResolution['failed'] = [];
-    for (const variant of new Set(variants)) {
-      if (!model.variants.includes(variant)) {
-        failed.push({ variant, reason: `${model.name} has no ${variant} nozzle variant` });
-        continue;
-      }
+    const add = async (
+      of: OrcaModel,
+      variant: string,
+      mode: ProfileMode,
+      folded: boolean,
+    ): Promise<void> => {
       try {
-        const { preset, blobSha, subPath } = await reader.presetFor(model.name, variant);
+        const { preset, blobSha, subPath } = await reader.presetFor(of.name, variant);
         profiles.push({
           key: `${vendor}/${preset.name}`,
           name: preset.name,
@@ -292,16 +343,31 @@ export class OrcaCatalogSource implements CatalogSource {
           gcodeFlavor: preset.gcodeFlavor,
           bed: preset.bed,
           thumbnails: preset.thumbnails,
+          mode,
           ref: reader.ref(subPath, blobSha, {
             preset: preset.name,
             variant,
             settingId: preset.settingId,
             inherits: preset.chain.length > 1 ? preset.chain.slice(1).join(' > ') : null,
+            // The slicer's own name of a folded mode model, which its files give as their printer.
+            ...(folded ? { model: of.name } : {}),
           }),
         });
       } catch (error) {
         rethrowUnlessFormat(error);
         failed.push({ variant, reason: (error as Error).message });
+      }
+    };
+    for (const variant of new Set(variants)) {
+      if (!model.variants.includes(variant)) {
+        failed.push({ variant, reason: `${model.name} has no ${variant} nozzle variant` });
+        continue;
+      }
+      await add(model, variant, ownMode, false);
+      for (const modeModel of modeModels) {
+        if (modeModel.model.variants.includes(variant)) {
+          await add(modeModel.model, variant, modeModel.mode, true);
+        }
       }
     }
 

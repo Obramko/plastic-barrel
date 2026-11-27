@@ -29,6 +29,7 @@ import {
   PictureBody,
   PrinterModel,
   PrinterProfile,
+  ProfileMode,
   Technology,
 } from '../schemas.ts';
 
@@ -62,7 +63,11 @@ export function profileView(profile: PrinterProfileRecord) {
 
 /** A model or profile in use: 409 naming the printers; an unknown model in a body: 400. */
 export function modelRuleStatus(error: ModelRuleError): 400 | 409 {
-  return error.code === 'model_in_use' || error.code === 'profile_in_use' ? 409 : 400;
+  return error.code === 'model_in_use' ||
+    error.code === 'profile_in_use' ||
+    error.code === 'profile_has_plates'
+    ? 409
+    : 400;
 }
 
 const ModelBody = Type.Object({
@@ -84,6 +89,7 @@ const ProfileFields = {
   ),
   nozzleType: Type.Optional(Nullable(ShortText)),
   gcodeFlavor: Type.Optional(Nullable(ShortText)),
+  mode: Type.Optional(ProfileMode),
   bed: Type.Optional(
     Type.Union([Bed, Type.Null()], { description: 'Its own bed; null to use the model’s.' }),
   ),
@@ -305,16 +311,25 @@ export function printerModelRoutes(
       schema: {
         tags,
         params: IdParams,
+        description:
+          'Changes a profile. A new `mode` is refused with 409 `profile_has_plates` while plates ' +
+          'were sliced for the profile, and with 400 `mode_profile` when a printer has it and the ' +
+          'mode is copy or mirror.',
         body: Type.Partial(Type.Object(ProfileFields)),
-        response: { 200: PrinterProfile, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: PrinterProfile, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const { bed, ...rest } = request.body;
-      const found = await deps.models.updateProfile(request.params.id, {
-        ...rest,
-        ...(bed === undefined ? {} : { bed: bed === null ? null : bedOf(bed) }),
-      });
+      let found: boolean;
+      try {
+        found = await deps.models.updateProfile(request.params.id, {
+          ...rest,
+          ...(bed === undefined ? {} : { bed: bed === null ? null : bedOf(bed) }),
+        });
+      } catch (error) {
+        return refused(reply, error);
+      }
       const profile = found ? await deps.models.getProfile(request.params.id) : null;
       return profile === null ? reply.code(404).send(ProfileNotFound) : profileView(profile);
     },

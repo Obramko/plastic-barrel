@@ -135,6 +135,7 @@ import * as m0129 from './migrations/0129-queue-schedulers.ts';
 import * as m0130 from './migrations/0130-pauses.ts';
 import * as m0131 from './migrations/0131-queue-calendar.ts';
 import * as m0132 from './migrations/0132-restart-after-print.ts';
+import * as m0133 from './migrations/0133-printer-modes.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -318,6 +319,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0130-pauses': m0130,
   '0131-queue-calendar': m0131,
   '0132-restart-after-print': m0132,
+  '0133-printer-modes': m0133,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

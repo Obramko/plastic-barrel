@@ -1,9 +1,10 @@
 # Printers with several modes (IDEX copy and mirror): design
 
-Status: designed with the owner on 2026-11-16 (backlog F183). Not built. One IDEX printer becomes one
-printer model with a profile per mode. A copy or mirror plate yields a set of parts per head, the farm
-starts such plates by hand and by the scheduler, and it refuses to start a normal plate on a printer left
-in copy or mirror mode.
+Status: designed with the owner on 2026-11-16 (backlog F183). The catalog part (sections 3, 4, 5 and
+10.1-10.2) was built on 2026-11-27; the rest follows the plan's phases after the scheduler rethink. One
+IDEX printer becomes one printer model with a profile per mode. A copy or mirror plate yields a set of
+parts per head, the farm starts such plates by hand and by the scheduler, and it refuses to start a
+normal plate on a printer left in copy or mirror mode.
 
 Decisions the owner made are marked **[owner]**. Values he did not rule on are marked **[default]** and
 listed in section 12.

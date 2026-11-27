@@ -849,6 +849,44 @@ describe('printers that can print a plate', () => {
     expect(free).toMatchObject({ refusals: [], hurdles: [], onPrinter: false });
   });
 
+  it('a printer of the single profile prints the plates of its copy profile, not another nozzle’s', async () => {
+    const own = await farm.t.models.getProfile(farm.catTower);
+    if (own === null) throw new Error('No Cat Tower profile');
+    const mode = (name: string, nozzle: number) =>
+      farm.t.models.createProfile({
+        modelId: own.modelId,
+        name,
+        variant: String(nozzle),
+        nozzleDiameters: own.nozzleDiameters.map(() => nozzle),
+        mode: 'copy',
+      });
+    const copy = await farm.t.models.createProfile({
+      modelId: own.modelId,
+      name: 'Cat Tower COPY MODE',
+      variant: own.variant,
+      nozzleDiameters: own.nozzleDiameters,
+      mode: 'copy',
+    });
+    const wide = await mode('Cat Tower COPY MODE 0.9', 0.9);
+    const mice = await farm.t.plates.create({
+      name: 'Laser mice, copy',
+      printerProfileId: copy.id,
+      requiredTags: [],
+    });
+    const far = await farm.t.plates.create({
+      name: 'Laser mice, copy 0.9',
+      printerProfileId: wide.id,
+      requiredTags: [],
+    });
+    const tiger = await farm.addPrinter('Tiger copies');
+    const refusalsOf = async (plateId: string) =>
+      (await send('GET', `/api/plates/${plateId}/printers`, operator))
+        .json()
+        .printers.find((printer: { id: string }) => printer.id === tiger.id).refusals;
+    expect(await refusalsOf(mice.id)).toEqual(['not_printable']);
+    expect(await refusalsOf(far.id)).toEqual(['other_profile']);
+  });
+
   it('a printer that needs a check is listed with the check, after those ready now', async () => {
     const needy = await farm.addPrinter('Aaron');
     await farm.t.farm.latchNeedsCheck(needy.id, 'preheat_timeout');

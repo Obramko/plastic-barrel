@@ -43,7 +43,9 @@ import {
   type PlateUploadRepository,
   type PlateVersionProjectRepository,
   type PlateVersionSettingsRepository,
+  type PrinterModelRecord,
   type PrinterModelRepository,
+  type PrinterProfileRecord,
   type ProductRepository,
   type ProjectInfo,
   type SettingsRepository,
@@ -978,9 +980,11 @@ export class UploadService {
             model.name,
             `${model.vendor} ${model.name}`,
             ...(model.source === null ? [] : [model.source.key]),
+            ...modeModelNames(model, profile),
           ],
           variant: profile.variant,
           nozzleDiametersMm: profile.nozzleDiameters,
+          mode: profile.mode,
         },
       ];
     });
@@ -1083,4 +1087,20 @@ export class UploadService {
       this.#deps.onHookError?.(error, tap),
     );
   }
+}
+
+/**
+ * The model names a file sliced with a copy or mirror profile may give (IDEX spec 4.7): the slicer's
+ * own name of the mode model, kept in the profile's source reference when the import folded it, and
+ * the model's name with " COPY MODE" or " MIRROR MODE", with and without the vendor.
+ */
+function modeModelNames(
+  model: Pick<PrinterModelRecord, 'vendor' | 'name'>,
+  profile: Pick<PrinterProfileRecord, 'mode' | 'source'>,
+): string[] {
+  if (profile.mode === 'single') return [];
+  const named = `${model.name} ${profile.mode.toUpperCase()} MODE`;
+  const kept = profile.source?.ref.model ?? null;
+  const names = [named, ...(kept === null || kept === named ? [] : [kept])];
+  return names.flatMap((name) => [name, `${model.vendor} ${name}`]);
 }

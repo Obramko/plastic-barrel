@@ -19,8 +19,8 @@ import {
 } from './start-options.ts';
 
 const BED = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
-const CAT_TOWER = { id: 'cat-tower', extruders: 1, bed: BED };
-const TWINS = { id: 'cat-tower', extruders: 2, bed: BED };
+const CAT_TOWER = { id: 'cat-tower', prints: ['cat-tower'], extruders: 1, bed: BED };
+const TWINS = { id: 'cat-tower', prints: ['cat-tower'], extruders: 2, bed: BED };
 const REACH_230 = { minX: 0, minY: 0, maxX: 230, maxY: 230 };
 
 function view(change: Partial<PrinterView> = {}): PrinterView {
@@ -150,6 +150,29 @@ describe('startRefusals', () => {
     expect(refusals({ plateProfileId: 'kitten-mini' })).toContain('other_profile');
   });
 
+  it('a plate of a copy profile the printer prints is not of another profile', () => {
+    const tiger = { ...CAT_TOWER, prints: ['cat-tower', 'cat-tower-copy'] };
+    const answer = refusals({ plateProfileId: 'cat-tower-copy' }, { profile: tiger });
+    expect(answer).not.toContain('other_profile');
+    expect(refusals({ plateProfileId: 'cat-tower-copy-0.6' }, { profile: tiger })).toContain(
+      'other_profile',
+    );
+  });
+
+  it('a file of another mode than its profile’s is a mismatch; a matching copy file waits', () => {
+    const tiger = {
+      ...CAT_TOWER,
+      prints: ['cat-tower', 'cat-tower-copy'],
+      modes: { 'cat-tower-copy': 'copy' as const },
+    };
+    const copyPlate = { plateProfileId: 'cat-tower-copy' };
+    expect(refusals({ ...copyPlate, idexMode: 'copy' }, { profile: tiger })).toEqual(['copy_mode']);
+    expect(refusals({ ...copyPlate, idexMode: null }, { profile: tiger })).toEqual([
+      'mode_mismatch',
+    ]);
+    expect(refusals({ idexMode: 'mirror' }, { profile: tiger })).toEqual(['mode_mismatch']);
+  });
+
   it('a printer without a profile is refused', () => {
     expect(refusals({}, { profile: null })).toContain('other_profile');
   });
@@ -197,9 +220,9 @@ describe('startRefusals', () => {
     expect(refusals({ waitingUpload: true })).toContain('waiting_upload');
   });
 
-  it('copy mode is refused', () => {
-    expect(refusals({ idexMode: 'copy' })).toContain('copy_mode');
-    expect(refusals({ idexMode: 'mirror' })).toContain('copy_mode');
+  it('a copy or mirror file on a single profile is a mode mismatch', () => {
+    expect(refusals({ idexMode: 'copy' })).toEqual(['mode_mismatch']);
+    expect(refusals({ idexMode: 'mirror' })).toEqual(['mode_mismatch']);
   });
 
   it('a printing printer is refused', () => {
@@ -455,7 +478,7 @@ describe('a one-off upload', () => {
       }),
     ).toEqual(['bed_too_small']);
     expect(refused({ slots: [{ feed: 'tool' }, { feed: 'tool' }] })).toEqual(['too_many_tools']);
-    expect(refused({ idexMode: 'copy' })).toEqual(['copy_mode']);
+    expect(refused({ idexMode: 'copy' })).toEqual(['mode_mismatch']);
   });
 
   it('is refused when the printer is, with the same words as any start', () => {
@@ -469,7 +492,7 @@ describe('a one-off upload', () => {
     const change = { toSlot: 1, share: 0.4, position: 0.4 };
     expect(refused({ pauseChanges: [change] })).toEqual(['one_off_pause_change']);
     expect(refused({ pauseChanges: [change], idexMode: 'mirror' })).toEqual([
-      'copy_mode',
+      'mode_mismatch',
       'one_off_pause_change',
     ]);
   });

@@ -213,6 +213,42 @@ describe('printer model routes', () => {
     expect(t.farm.view(printer.id)?.profileId).toBe(replacement);
   });
 
+  it('takes a profile’s mode and refuses a new mode once plates use it', async () => {
+    const model = await createModel({ ...mittens, name: 'Cat Tower 500' });
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printer-profiles',
+      cookies: { pb_session: admin },
+      payload: { modelId: model.id, name: 'Cat Tower 500 COPY MODE 0.4 nozzle', mode: 'copy' },
+    });
+    expect(created.statusCode).toBe(201);
+    const profile = created.json();
+    expect(profile.mode).toBe('copy');
+    const printer = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: {
+        name: 'Tiger',
+        baseUrl: 'http://127.0.0.1:9',
+        apiKey: null,
+        profileId: profile.id,
+      },
+    });
+    expect(printer.statusCode).toBe(400);
+    expect(printer.json().code).toBe('mode_profile');
+    await sql`insert into plates (name, printer_profile_id)
+      values ('Laser mice', ${profile.id})`.execute(t.database.db);
+    const changed = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/printer-profiles/${profile.id}`,
+      cookies: { pb_session: admin },
+      payload: { mode: 'single' },
+    });
+    expect(changed.statusCode).toBe(409);
+    expect(changed.json().code).toBe('profile_has_plates');
+  });
+
   it('refuses a profile for an unknown model', async () => {
     const response = await t.app.inject({
       method: 'POST',

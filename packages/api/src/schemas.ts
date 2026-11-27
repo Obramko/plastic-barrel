@@ -1265,6 +1265,14 @@ export const PrinterModel = Type.Object({
   updatedAt: DateTime,
 });
 
+export const ProfileMode = Type.Union(
+  [Type.Literal('single'), Type.Literal('copy'), Type.Literal('mirror')],
+  {
+    description:
+      'How the printer prints with the profile: single, or copy or mirror for the two heads of an IDEX printer. A printer’s own profile is single; it also prints the copy and mirror profiles of its model with the same nozzles.',
+  },
+);
+
 export const PrinterProfile = Type.Object({
   id: Type.String(),
   modelId: Type.String(),
@@ -1276,6 +1284,7 @@ export const PrinterProfile = Type.Object({
   bed: Type.Union([BedView, Type.Null()], {
     description: 'The profile’s own bed; null when it uses its model’s.',
   }),
+  mode: ProfileMode,
   source: Nullable(CatalogOrigin),
   printerCount: Type.Integer({ description: 'Printers with this profile.' }),
   createdAt: DateTime,

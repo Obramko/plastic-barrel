@@ -1,5 +1,5 @@
 import { githubTransport, OrcaCatalogSource } from '@plastic-barrel/catalog-orca';
-import { FIXTURE, memoryTransport } from '@plastic-barrel/catalog-orca/testing';
+import { FIXTURE, idexFixture, memoryTransport } from '@plastic-barrel/catalog-orca/testing';
 import { CatalogRateLimitError, type CatalogSource } from '@plastic-barrel/core';
 import { FILE_GRACE_MS } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -161,6 +161,33 @@ describe('catalog routes', () => {
     );
     const marked = listed.json().models.find((m: { key: string }) => m.key === MITTENS);
     expect(marked.imported).toEqual({ modelId: mittens?.id, variants: ['0.4', '0.8'] });
+  });
+
+  it('previews and imports a printer’s copy and mirror modes as profiles of its one model', async () => {
+    for (const [path, bytes] of idexFixture()) transport.files.set(path, bytes);
+    const picks = { models: [{ key: `${FIXTURE.TOWERS}/${FIXTURE.TOWER}`, variants: ['0.4'] }] };
+    const preview = await call('POST', '/api/catalog/orca/import/preview', picks);
+    expect(
+      preview
+        .json()
+        .models[0].profiles.map((profile: { mode: string; ownBed: boolean }) => [
+          profile.mode,
+          profile.ownBed,
+        ]),
+    ).toEqual([
+      ['single', false],
+      ['copy', true],
+      ['mirror', true],
+    ]);
+    const done = await call('POST', '/api/catalog/orca/import', picks);
+    expect(done.json().imported[0].profiles).toHaveLength(3);
+    const tower = (await t.models.listModels()).filter((model) => model.vendor === FIXTURE.TOWERS);
+    expect(tower.map((model) => model.name)).toEqual([FIXTURE.TOWER]);
+    const modes = (await t.models.listProfiles())
+      .filter((profile) => profile.modelId === tower[0]?.id)
+      .map((profile) => profile.mode)
+      .sort();
+    expect(modes).toEqual(['copy', 'mirror', 'single']);
   });
 
   it('writes the thumbnails of a preset to the imported profiles', async () => {

@@ -1357,6 +1357,10 @@ msgstr "{notArchive} is not a farm archive. Choose a .tar file downloaded here."
 msgid "{nowCount} now, {laterCount} later"
 msgstr "{nowCount} now, {laterCount} later"
 
+#: src/features/models/profileModes.ts
+msgid "{nozzle} nozzle: {list}"
+msgstr "{nozzle} nozzle: {list}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{number, plural, =1 {every day} other {every # days}}"
 msgstr "{number, plural, =1 {every day} other {every # days}}"
@@ -2616,6 +2620,10 @@ msgstr "A printer whose plate was cleared and that nothing starts is named to th
 msgid "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
 msgstr "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
 
+#: src/app/api.ts
+msgid "A printer’s profile must be a single-mode one. Copy and mirror profiles come with it."
+msgstr "A printer’s profile must be a single-mode one. Copy and mirror profiles come with it."
+
 #: src/features/production/ProductsView.tsx
 msgid "A product is a kit of parts"
 msgstr "A product is a kit of parts"
@@ -3219,6 +3227,18 @@ msgstr "Also delete files the manager did not put there"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
 msgstr "Also post in the farm’s group chat"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints copy and mirror plates of this model."
+msgstr "Also prints copy and mirror plates of this model."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints copy plates of this model."
+msgstr "Also prints copy plates of this model."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints mirror plates of this model."
+msgstr "Also prints mirror plates of this model."
 
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
@@ -5040,6 +5060,15 @@ msgstr "Copied from the order; a later change of the order does not change it."
 #: src/ui/CopyButton.tsx
 msgid "Copy"
 msgstr "Copy"
+
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Copy"
+msgstr "Copy"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
+msgstr "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
 
 #: src/ui/CopyButton.tsx
 msgid "Copy it by hand"
@@ -10163,6 +10192,11 @@ msgstr "Minutes without a touch before a touch screen goes back to the overview;
 msgid "Minutes without a touch before the screen saver; 0 means never."
 msgstr "Minutes without a touch before the screen saver; 0 means never."
 
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Mirror"
+msgstr "Mirror"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "misses the {missed} visit by {by}"
 msgstr "misses the {missed} visit by {by}"
@@ -10179,6 +10213,7 @@ msgstr "Mittens waits for her plate: the dot is green until it is time, then ora
 msgid "mixed"
 msgstr "mixed"
 
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Mode"
@@ -13280,6 +13315,10 @@ msgstr "Plates can be cleared again, and people are called to the farm as usual.
 msgid "Plates still use this filament profile."
 msgstr "Plates still use this filament profile."
 
+#: src/app/api.ts
+msgid "Plates were sliced for this profile in its mode, so the mode cannot change."
+msgstr "Plates were sliced for this profile in its mode, so the mode cannot change."
+
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
 msgstr "Play"
@@ -15736,6 +15775,11 @@ msgstr "since {when}, {by}"
 msgid "Since the printer’s first print, from its own history before the farm"
 msgstr "Since the printer’s first print, from its own history before the farm"
 
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Single"
+msgstr "Single"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"
 msgstr "Single printers"
@@ -17236,6 +17280,15 @@ msgstr "The file has no thumbnail."
 #: src/features/files/UploadButton.tsx
 msgid "The file is exactly the one version {number} was made from, so nothing new was made and nothing waits."
 msgstr "The file is exactly the one version {number} was made from, so nothing new was made and nothing waits."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the file is for another printer mode"
+msgstr "the file is for another printer mode"
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "The file is for another printer mode."
+msgstr "The file is for another printer mode."
 
 #: src/app/api.ts
 msgid "The file is larger than the server accepts here."

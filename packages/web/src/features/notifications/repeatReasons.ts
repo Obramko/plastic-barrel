@@ -20,6 +20,7 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     not_printable: t`the plate version cannot be printed`,
     waiting_upload: t`the file waits to be linked to a plate`,
     copy_mode: t`the file is sliced for copy or mirror mode`,
+    mode_mismatch: t`the file is for another printer mode`,
     one_off_pause_change: t`the file needs filament changes at a pause, which need a plate`,
     offline: t`the printer is offline`,
     printing: t`the printer is printing`,

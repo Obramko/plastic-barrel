@@ -703,6 +703,7 @@ erDiagram
     text source_key
     jsonb source_ref
     timestamptz created_at
+    text mode
   }
   printer_spool_history {
     uuid id PK
@@ -2530,12 +2531,14 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 | `source_key` | `text` | yes |  | Stable id within the source, for example `Whiskers Works/Whiskers Works Mittens 220 0.4 nozzle`. |
 | `source_ref` | `jsonb` | yes |  | Where the row came from in its source: for Orca Slicer the vendor, file path, release, commit and the file’s Git blob SHA; null for one entered by hand. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the profile was added. |
+| `mode` | `text` | no | `'single'::text` | How the printer prints with the profile: single, or copy or mirror for the two heads of an IDEX printer printing at once. A printer’s own profile is single; it also prints the copy and mirror profiles of its model with the same nozzles. |
 
 - Primary key: `id`
 - Unique: `source`, `source_key`
 - `model_id` → [`printer_models`](#printer_models)`.id` (on delete cascade)
 - Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
 - Check: `CHECK ((max_height > (0)::double precision))`
+- Check: `CHECK ((mode = ANY (ARRAY['single'::text, 'copy'::text, 'mirror'::text])))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
 - Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`, [`slicer_endpoints`](#slicer_endpoints)`.printer_profile_id`, [`slicer_plate_links`](#slicer_plate_links)`.printer_profile_id`
 

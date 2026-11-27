@@ -107,6 +107,80 @@ describe('PrinterModelRepository', () => {
     });
   });
 
+  it('stores a profile’s mode, single unless it says otherwise', async () => {
+    const model = await newModel('Cat Tower 500');
+    const single = await models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tower 500 0.4 nozzle',
+      variant: '0.4',
+      nozzleDiameters: [0.4, 0.4],
+    });
+    expect(single.mode).toBe('single');
+    const strip = {
+      polygon: [
+        [125, 0],
+        [375, 0],
+        [375, 500],
+        [125, 500],
+      ] as Array<[number, number]>,
+      exclude: [],
+      maxHeight: 500,
+    };
+    const copy = await models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tower 500 COPY MODE 0.4 nozzle',
+      variant: '0.4',
+      nozzleDiameters: [0.4, 0.4],
+      mode: 'copy',
+      bed: strip,
+    });
+    expect(copy).toMatchObject({ mode: 'copy', bed: strip });
+    const mirror = await models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tower 500 MIRROR MODE 0.4 nozzle',
+      mode: 'mirror',
+    });
+    expect(mirror).toMatchObject({ mode: 'mirror', bed: null });
+    expect(await models.updateProfile(mirror.id, { mode: 'copy' })).toBe(true);
+    expect((await models.getProfile(mirror.id))?.mode).toBe('copy');
+  });
+
+  it('refuses to change the mode of a profile that has plates', async () => {
+    const model = await newModel('Cat Tower 400');
+    const profile = await models.createProfile({ modelId: model.id, name: 'Cat Tower 400 0.4' });
+    await test.db
+      .insertInto('plates')
+      .values({ name: 'Laser mice', printer_profile_id: profile.id } as never)
+      .execute();
+    await expect(models.updateProfile(profile.id, { mode: 'copy' })).rejects.toMatchObject({
+      code: 'profile_has_plates',
+    });
+    expect(
+      await models.updateProfile(profile.id, { mode: 'single', name: 'Cat Tower 400 0.4 nozzle' }),
+    ).toBe(true);
+  });
+
+  it('refuses a copy or mirror profile as a printer’s profile', async () => {
+    const model = await newModel('Cat Tower 300');
+    const single = await models.createProfile({ modelId: model.id, name: 'Tower 0.4' });
+    const copy = await models.createProfile({
+      modelId: model.id,
+      name: 'Tower copy 0.4',
+      mode: 'copy',
+    });
+    const input = { adapter: 'moonraker', baseUrl: 'http://tiger.local', apiKey: null } as const;
+    await expect(
+      printers.create({ ...input, name: 'Tiger', profileId: copy.id }),
+    ).rejects.toMatchObject({ code: 'mode_profile' });
+    const tiger = await printers.create({ ...input, name: 'Tiger', profileId: single.id });
+    await expect(printers.update(tiger.id, { profileId: copy.id })).rejects.toMatchObject({
+      code: 'mode_profile',
+    });
+    await expect(models.deleteProfile(single.id, { replacementId: copy.id })).rejects.toMatchObject(
+      { code: 'mode_profile' },
+    );
+  });
+
   it('refuses a profile for a model that does not exist', async () => {
     await expect(
       models.createProfile({ modelId: '00000000-0000-4000-8000-000000000000', name: 'Ghost' }),
@@ -292,6 +366,78 @@ describe('PrinterModelRepository', () => {
     const imported = await models.imported('orca');
     expect(imported.models).toHaveLength(1);
     expect(imported.profiles.map((profile) => profile.source?.key).sort()).toEqual(['P4', 'P6']);
+  });
+
+  it('folds a stored copy-mode model into its model when that is imported', async () => {
+    const source = (key: string, extra: Record<string, string> = {}) => ({
+      id: 'orca',
+      key,
+      ref: { commit: 'abc123', ...extra },
+    });
+    const strip = {
+      polygon: [
+        [125, 0],
+        [375, 0],
+        [375, 500],
+        [125, 500],
+      ] as Array<[number, number]>,
+      exclude: [],
+      maxHeight: 500,
+    };
+    const whole = { polygon: rectangleBed(500, 500), exclude: [], maxHeight: 500 };
+    const imageId = await picture(Buffer.concat([PNG, Buffer.from('copy tower')]));
+    const old = await models.importModel(
+      {
+        model: {
+          vendor: 'Cat Tower Co',
+          name: 'Cat Tower 500 COPY MODE',
+          bed: strip,
+          source: source('Cat Tower Co/Cat Tower 500 COPY MODE', {
+            model: 'Cat Tower 500 COPY MODE',
+          }),
+        },
+        profiles: [
+          {
+            name: 'Cat Tower 500 COPY MODE 0.6 nozzle',
+            variant: '0.6',
+            nozzleDiameters: [0.6, 0.6],
+            source: source('Cat Tower Co/Cat Tower 500 COPY MODE 0.6 nozzle'),
+          },
+        ],
+        imageId,
+      },
+      NOW,
+    );
+    const single = await models.importModel(
+      {
+        model: {
+          vendor: 'Cat Tower Co',
+          name: 'Cat Tower 500',
+          bed: whole,
+          source: source('Cat Tower Co/Cat Tower 500'),
+        },
+        profiles: [
+          {
+            name: 'Cat Tower 500 0.6 nozzle',
+            variant: '0.6',
+            nozzleDiameters: [0.6, 0.6],
+            source: source('Cat Tower Co/Cat Tower 500 0.6 nozzle'),
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(await models.getModel(old.modelId)).toBeNull();
+    const moved = await models.getProfile(old.profiles[0]?.id ?? '');
+    expect(moved).toMatchObject({
+      modelId: single.modelId,
+      mode: 'copy',
+      bed: strip,
+      source: { ref: { model: 'Cat Tower 500 COPY MODE' } },
+    });
+    expect(
+      await storage.files.isUsed(imageId, { consumers: ['printer_model'], role: 'photo' }),
+    ).toBe(false);
   });
 
   it('writes a preset’s thumbnails to the profile and keeps a value a person set', async () => {

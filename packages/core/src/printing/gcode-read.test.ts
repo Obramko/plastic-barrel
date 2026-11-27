@@ -136,6 +136,13 @@ describe('the gcode reader', () => {
     expect(readLines(['SET_DUAL_CARRIAGE CARRIAGE=1 MODE=mirror']).idexMode).toBe('mirror');
   });
 
+  it('the mode macros of the slicer’s copy and mirror presets set the mode too', () => {
+    const start = ['G28', 'START_PRINT EXTRUDER_TEMP=215 BED_TEMP=60'];
+    expect(readLines(['IDEX_COPY', ...start]).idexMode).toBe('copy');
+    expect(readLines(['idex_mirror', ...start]).idexMode).toBe('mirror');
+    expect(readLines(start).idexMode).toBeNull();
+  });
+
   it('objects without outlines have outline null', () => {
     const a = read('orca-objects-no-outline.gcode');
     expect(a.objects).toEqual([

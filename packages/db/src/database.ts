@@ -96,6 +96,7 @@ export interface PrinterProfilesTable {
   bed_polygon: NullableJson;
   bed_exclude: NullableJson;
   max_height: number | null;
+  mode: Generated<'single' | 'copy' | 'mirror'>;
   source: string | null;
   source_key: string | null;
   source_ref: NullableJson;

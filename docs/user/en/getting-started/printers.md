@@ -41,6 +41,14 @@ on **Printer models**: press **Add model** for your own model, or **Update the p
 Orca Slicer** to import the models Orca Slicer knows. Each model has one or more profiles, usually one
 per nozzle size, such as "Cat Tower 0.4".
 
+A printer with two independent heads (IDEX) prints in several modes: one head at a time, both heads
+printing the same parts side by side (copy), or the second head printing them mirrored (mirror). Such a
+printer is one model whose profiles are its modes. The import from Orca Slicer turns its "COPY MODE" and
+"MIRROR MODE" models into copy and mirror profiles of the printer's model, and a profile you add by hand
+gets its **Mode** next to the nozzle fields. Give the printer the single profile of its nozzle: it prints
+the copy and mirror plates of that nozzle too, and its settings say so under the **Profile**. Starting
+copy and mirror plates comes later; for now the farm refuses them with a reason.
+
 Then open Luna's page, press **Printer settings**, pick the **Profile** in the **General** section and
 press **Save**. The same section sets the **Files folder** when several printers on one computer share
 one gcodes folder.

@@ -114,6 +114,8 @@ export const ERROR_CODES = [
   'model_in_use',
   'profile_in_use',
   'invalid_replacement',
+  'profile_has_plates',
+  'mode_profile',
   'invalid_image',
   'image_not_found',
   // Printer databases to import from
@@ -253,6 +255,7 @@ export const ERROR_CODES = [
   'no_file',
   'waiting_upload',
   'copy_mode',
+  'mode_mismatch',
   'one_off_pause_change',
   'offline',
   'paused',

@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me, PrinterView } from '../../app/api.ts';
+import type { Me, PrinterProfile, PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
   type BedKey,
@@ -15,6 +15,7 @@ import {
   maintenanceLevels,
   me,
   printer,
+  printerProfile,
   serviceLevels,
   TEST_NOW,
   timingLevels,
@@ -72,6 +73,8 @@ function serve(
     others?: PrinterView[];
     /** What archiving answers instead of the archive entry. */
     archiveAnswer?: { status: number; body: unknown };
+    /** The farm's printer profiles. */
+    profiles?: PrinterProfile[];
   } = {},
 ) {
   let current = start;
@@ -163,6 +166,8 @@ function serve(
       return { status: 200, body: [current, ...(options.others ?? [])] };
     }
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
+    if (path === '/api/printer-profiles') return { status: 200, body: options.profiles ?? [] };
+    if (path === '/api/printer-models') return { status: 200, body: [] };
     if (path === '/api/places') return { status: 200, body: [] };
     if (path === `/api/printers/${current.id}/connection`) {
       return {
@@ -339,6 +344,35 @@ describe('printer settings', () => {
       expect(await screen.findByRole('textbox', { name: /Moonraker URL/ })).toBeVisible();
       expect(lastPatch(fetch)).toBeUndefined();
     });
+  });
+
+  it('says a printer of a single profile also prints the copy and mirror plates of its nozzle', async () => {
+    const single = printerProfile({
+      name: 'Cat Tower 500 0.4 nozzle',
+      nozzleDiameters: [0.4, 0.4],
+    });
+    const mode = (id: string, name: string, mode: 'copy' | 'mirror', variant = '0.4') =>
+      printerProfile({ id, name, mode, variant, nozzleDiameters: [0.4, 0.4] });
+    const profiles = [
+      single,
+      mode('00000000-0000-4000-8000-0000000000f1', 'Cat Tower 500 COPY MODE 0.4 nozzle', 'copy'),
+      mode(
+        '00000000-0000-4000-8000-0000000000f2',
+        'Cat Tower 500 MIRROR MODE 0.4 nozzle',
+        'mirror',
+      ),
+    ];
+    renderSettings(serve(manager, { ...luna, profileId: single.id }, { profiles }));
+    const field = await screen.findByRole('button', { name: /Profile/ });
+    await waitFor(() =>
+      expect(field).toHaveAccessibleDescription(
+        'Also prints copy and mirror plates of this model.',
+      ),
+    );
+    const user = userEvent.setup();
+    await user.click(field);
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
+    expect(names).toEqual(['No profile', 'Cat Tower 500 0.4 nozzle']);
   });
 
   it('shows what the printer inherits while its own settings are empty', async () => {

@@ -24,7 +24,7 @@ import { checkPlacement, type Placement } from './places.ts';
 import { checkPowerSource } from './power-sources.ts';
 import { hasOpenBlock, liftOpenBlocks, liftPrinterBlocks } from './print-blocks.ts';
 import { copyFileRecords } from './printer-files.ts';
-import { lockProfile } from './printer-models.ts';
+import { lockPrinterProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
 export interface NewPrinter {
@@ -363,7 +363,7 @@ export class PrinterRepository {
       const placement = input.placement ?? null;
       if (placement !== null) await checkPlacement(trx, null, placement);
       const profileId = input.profileId ?? null;
-      if (profileId !== null) await lockProfile(trx, profileId);
+      if (profileId !== null) await lockPrinterProfile(trx, profileId);
       const powerSourceId = input.powerSourceId ?? null;
       if (powerSourceId !== null) {
         await checkPowerSource(trx, powerSourceId, placement?.placeId ?? null);
@@ -761,7 +761,7 @@ export class PrinterRepository {
       if (changes.filesFromPrinterId != null) {
         await joinFolder(trx, id, changes.filesFromPrinterId);
       }
-      if (changes.profileId != null) await lockProfile(trx, changes.profileId);
+      if (changes.profileId != null) await lockPrinterProfile(trx, changes.profileId);
       if (changes.powerSourceId !== undefined || changes.placement !== undefined) {
         const current = await trx
           .selectFrom('printers')

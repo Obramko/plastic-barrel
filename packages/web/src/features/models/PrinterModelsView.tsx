@@ -27,6 +27,7 @@ import { SlicerEndpoint } from '../files/SlicerEndpoint.tsx';
 import { ModelDialog } from './ModelDialog.tsx';
 import { ModelPicture } from './ModelPicture.tsx';
 import { ProfileDialog } from './ProfileDialog.tsx';
+import { byNozzleAndMode, useModeLines, useModeNames } from './profileModes.ts';
 
 /** "Used by 2 printers", or nothing when no printer uses it. */
 function useUsedBy(): (count: number) => string | null {
@@ -56,6 +57,7 @@ function ProfileRow({ model, profile, others, onAddProfile, manage }: ProfileRow
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const name = profile.name;
+  const modeNames = useModeNames();
   const nozzles = profile.nozzleDiameters.map((size) => `${size}`).join(' + ');
   const used = usedBy(profile.printerCount);
   const count = profile.printerCount;
@@ -83,6 +85,7 @@ function ProfileRow({ model, profile, others, onAddProfile, manage }: ProfileRow
         <span className="text-meta text-muted">
           {[
             nozzles === '' ? null : t`Nozzle ${nozzles} mm`,
+            profile.mode === 'single' ? null : modeNames[profile.mode],
             profile.gcodeFlavor,
             profile.bed === null
               ? null
@@ -211,6 +214,8 @@ function ModelCard({
   const [deleting, setDeleting] = useState(false);
   const name = model.name;
   const used = usedBy(model.printerCount);
+  const sorted = byNozzleAndMode(profiles);
+  const modeLines = useModeLines(profiles);
 
   async function remove(): Promise<string | null> {
     const { response, error } = await api.DELETE('/api/printer-models/{id}', {
@@ -285,14 +290,24 @@ function ModelCard({
           </span>
         )}
       </div>
+      {modeLines.length > 0 && (
+        <ul className="m-0 list-none p-0 text-meta text-muted desk:pl-24">
+          {modeLines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       {profiles.length > 0 && (
         <ul className="m-0 list-none p-0 desk:pl-24">
-          {profiles.map((profile) => (
+          {sorted.map((profile) => (
             <ProfileRow
               key={profile.id}
               model={model}
               profile={profile}
-              others={profiles.filter((other) => other.id !== profile.id)}
+              others={profiles.filter(
+                // Printers move only to a single-mode profile (IDEX spec 3.3).
+                (other) => other.id !== profile.id && other.mode === 'single',
+              )}
               onAddProfile={() => setAdding(true)}
               manage={manage}
             />

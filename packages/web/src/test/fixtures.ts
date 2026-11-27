@@ -362,6 +362,7 @@ export function printerProfile(overrides: Partial<PrinterProfile> = {}): Printer
     nozzleType: null,
     gcodeFlavor: 'klipper',
     bed: null,
+    mode: 'single',
     source: null,
     printerCount: 0,
     createdAt: '2026-10-01T00:00:00.000Z',

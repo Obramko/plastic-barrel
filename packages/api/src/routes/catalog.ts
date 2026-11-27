@@ -9,7 +9,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { type CatalogService, CatalogStopError, type ImportStop } from '../catalog.ts';
 import { ErrorCodeSchema, fail } from '../errors.ts';
-import { BedView, DateTime, ErrorBody, Technology } from '../schemas.ts';
+import { BedView, DateTime, ErrorBody, ProfileMode, Technology } from '../schemas.ts';
 
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
   Type.Union([schema, Type.Null()]);
@@ -244,6 +244,7 @@ export function catalogRoutes(
     key: Type.String(),
     name: Type.String(),
     variant: Type.String(),
+    mode: ProfileMode,
     action: Action,
     changes: Type.Array(Type.String()),
     bed: BedView,

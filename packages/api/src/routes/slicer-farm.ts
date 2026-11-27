@@ -36,6 +36,7 @@ import type { PrintBlocks } from '../print-blocks.ts';
 import { type AttachResult, ProjectRefusedError, type ProjectService } from '../projects.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SlicerPlugin } from '../slicer-plugin.ts';
+import { printedProfiles } from '../start-checks.ts';
 import { blockEndText, startRefusalWords } from '../start-refusal-words.ts';
 import {
   PART_BYTES,
@@ -311,7 +312,7 @@ export function slicerFarmRoutes(
   deps: {
     slicerEndpoints: SlicerEndpointRepository;
     accounts: Pick<AccountRepository, 'getUser'>;
-    models: Pick<PrinterModelRepository, 'getProfile'>;
+    models: Pick<PrinterModelRepository, 'getProfile' | 'listProfiles'>;
     settings: SettingsRepository;
     plates: Pick<PlateRepository, 'list' | 'get' | 'version'>;
     plateFiles: Pick<PlateFileRepository, 'objects'>;
@@ -412,9 +413,10 @@ export function slicerFarmRoutes(
    * is left.
    */
   async function printersOf(profileId: string, neededG: number | null, wording: Wording) {
+    const printed = await printedProfiles(deps.models);
     const views = deps.farm
       .views()
-      .filter((view) => view.profileId === profileId)
+      .filter((view) => printed(view.profileId).includes(profileId))
       .sort((a, b) => a.name.localeCompare(b.name));
     const filaments = views.some((view) => view.spool?.filamentId != null)
       ? ((await deps.spoolman.filaments()) ?? [])

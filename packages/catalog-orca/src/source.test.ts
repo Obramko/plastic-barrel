@@ -1,7 +1,7 @@
 import { CatalogNotFoundError, CatalogRateLimitError, describeBed } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import { OrcaCatalogSource } from './source.ts';
-import { FIXTURE, memoryTransport } from './testing.ts';
+import { FIXTURE, idexFixture, memoryTransport } from './testing.ts';
 
 const MITTENS_KEY = `${FIXTURE.VENDOR}/${FIXTURE.MITTENS}`;
 
@@ -140,6 +140,40 @@ describe('OrcaCatalogSource', () => {
         retryAt,
       });
       expect(reads()).toBe(3);
+    });
+  });
+
+  describe('printers with copy and mirror modes', () => {
+    const towers = () => new OrcaCatalogSource(memoryTransport(idexFixture()));
+    const towerKey = `${FIXTURE.TOWERS}/${FIXTURE.TOWER}`;
+
+    it('lists a mode model only when its single-mode model is missing', async () => {
+      const names = (await towers().models(FIXTURE.TOWERS)).map((model) => model.name);
+      expect(names).toEqual([FIXTURE.TOWER, `${FIXTURE.POST} COPY MODE`]);
+    });
+
+    it('resolves a nozzle into its single, copy and mirror profiles', async () => {
+      const { profiles, failed } = await towers().resolve(towerKey, ['0.4']);
+      expect(failed).toEqual([]);
+      expect(
+        profiles.map((profile) => [
+          profile.name,
+          profile.mode,
+          describeBed(profile.bed.polygon).width,
+          profile.ref.model,
+        ]),
+      ).toEqual([
+        [`${FIXTURE.TOWER} 0.4 nozzle`, 'single', 500, undefined],
+        [`${FIXTURE.TOWER} COPY MODE 0.4 nozzle`, 'copy', 250, `${FIXTURE.TOWER} COPY MODE`],
+        [`${FIXTURE.TOWER} MIRROR MODE 0.4 nozzle`, 'mirror', 200, `${FIXTURE.TOWER} MIRROR MODE`],
+      ]);
+    });
+
+    it('gives the profiles of a lone mode model their mode', async () => {
+      const { profiles } = await towers().resolve(`${FIXTURE.TOWERS}/${FIXTURE.POST} COPY MODE`, [
+        '0.4',
+      ]);
+      expect(profiles.map((profile) => profile.mode)).toEqual(['copy']);
     });
   });
 });

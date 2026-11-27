@@ -63,6 +63,7 @@ import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   noVersion,
   oneOffReading,
+  printedProfiles,
   profileOf,
   severalTools,
   spoolsBySlot,
@@ -115,7 +116,7 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const Refusals = Type.Array(Type.String(), {
   description:
-    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
+    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `mode_mismatch`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
@@ -501,8 +502,13 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   }
 
   /** Why a plate is not for this printer, without reading a version of another profile. */
-  async function plateRefusals(view: PrinterView, profileId: string, versionId: string | null) {
-    if (profileId !== view.profileId) return noVersion('other_profile');
+  async function plateRefusals(
+    view: PrinterView,
+    profileId: string,
+    versionId: string | null,
+    prints: readonly string[],
+  ) {
+    if (!prints.includes(profileId)) return noVersion('other_profile');
     return versionId === null ? noVersion('not_printable') : versionRefusals(view, versionId);
   }
 
@@ -731,13 +737,14 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const printable = [];
       const refused = [];
       const printed = new Set<string>();
+      const prints = (await printedProfiles(deps.models))(view.profileId);
       for (const plate of plates) {
         const version = printableVersion(plate.versions);
-        const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null);
+        const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null, prints);
         // A version newer than the printable one, just linked without a print time, says so itself.
         for (const { id, number } of plate.versions) {
           if (number <= (version?.number ?? 0)) continue;
-          const lacking = await plateRefusals(view, plate.printerProfileId, null);
+          const lacking = await plateRefusals(view, plate.printerProfileId, null, prints);
           refused.push({ plateId: plate.id, plateName: plate.name, versionId: id, ...lacking });
         }
         if (version === null || own.refusals.some((refusal) => !refusals.includes(refusal))) {
@@ -783,7 +790,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           .filter((product) => !printed.has(product.id))
           .map(({ id, name }) => ({ id, name })),
         elsewhere: plates.flatMap((plate) => {
-          if (plate.archived || plate.printerProfileId === view.profileId) return [];
+          if (plate.archived || prints.includes(plate.printerProfileId)) return [];
           const profileName = context.profileNames.get(plate.printerProfileId) ?? '';
           return [{ plateName: plate.name, profileName }];
         }),
@@ -824,9 +831,16 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const plate = await deps.plates.get(request.params.id);
       if (plate === null) return reply.code(404).send(fail('plate_not_found', 'No such plate'));
       const version = printableVersion(plate.versions);
+      const printed = await printedProfiles(deps.models);
       const answers = await Promise.all(
         deps.farm.views().map(async (view) => {
-          const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null);
+          const prints = printed(view.profileId);
+          const own = await plateRefusals(
+            view,
+            plate.printerProfileId,
+            version?.id ?? null,
+            prints,
+          );
           const held = await deps.printerFiles.forPrinter(view.id);
           return {
             id: view.id,
@@ -834,7 +848,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             ...own,
             hurdles: startHurdles(view) as StartHurdle[],
             onPrinter: held.some((file) => file.versionId === version?.id),
-            ownProfile: view.profileId === plate.printerProfileId,
+            ownProfile: prints.includes(plate.printerProfileId),
           };
         }),
       );

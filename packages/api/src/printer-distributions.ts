@@ -15,6 +15,7 @@ import type {
   FileStore,
   PlateFileRepository,
   PlateRepository,
+  PrinterModelRepository,
   PrinterRepository,
   PrintRunRepository,
   SendableTarget,
@@ -27,6 +28,7 @@ import {
   VersionFileDamagedError,
   VersionFileMissingError,
 } from './printer-files.ts';
+import { printedProfiles } from './start-checks.ts';
 
 const TAP = 'distributions';
 /** How long a broken upload waits for its second try (M2b spec 3.3). */
@@ -101,6 +103,7 @@ export interface DistributionDeps {
   plates: PlateRepository;
   plateFiles: PlateFileRepository;
   printers: PrinterRepository;
+  models: Pick<PrinterModelRepository, 'listProfiles'>;
   runs: PrintRunRepository;
   files: FileStore;
   settings: SettingsRepository;
@@ -181,10 +184,11 @@ export class PrinterDistributions {
   }): Promise<string> {
     const { plate, version, sizeBytes } = await this.#newest(input.plateId);
     const folders = new Set<string>();
+    const printed = await printedProfiles(this.#deps.models);
     for (const printerId of input.printerIds) {
       const printer = await this.#deps.printers.get(printerId);
       if (printer === null) throw new DistributeRefused('printer_not_found', 'No such printer');
-      if (printer.profileId !== plate.printerProfileId) {
+      if (!printed(printer.profileId).includes(plate.printerProfileId)) {
         throw new DistributeRefused('wrong_profile', `${printer.name} has another profile`);
       }
       if (this.#short(printerId, sizeBytes)) {
@@ -224,8 +228,9 @@ export class PrinterDistributions {
     if (effectiveSettings(await settings.farm(), {}).filesAutoDistribute !== 'on') return;
     const { plate, sizeBytes } = await this.#newest(plateId);
     const working = [];
+    const printed = await printedProfiles(this.#deps.models);
     for (const printer of await printers.list()) {
-      if (printer.profileId !== plate.printerProfileId) continue;
+      if (!printed(printer.profileId).includes(plate.printerProfileId)) continue;
       if (this.#deps.farm.view(printer.id)?.mode === 'out_of_service') continue;
       if (this.#short(printer.id, sizeBytes)) continue;
       if (await this.#deps.writesAllowed(printer.id)) working.push(printer.id);
@@ -297,8 +302,9 @@ export class PrinterDistributions {
     const stored = marked === null ? null : await files.stat(marked);
     const numbers = new Map(plate.versions.map(({ id, number }) => [id, number]));
 
-    const ofProfile = (await printers.list()).filter(
-      (printer) => printer.profileId === plate.printerProfileId,
+    const printed = await printedProfiles(this.#deps.models);
+    const ofProfile = (await printers.list()).filter((printer) =>
+      printed(printer.profileId).includes(plate.printerProfileId),
     );
     const heldBy = new Map<string, Awaited<ReturnType<PrinterFileService['holdings']>>>();
     const rows = [];

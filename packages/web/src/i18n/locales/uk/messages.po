@@ -1357,6 +1357,10 @@ msgstr "{notArchive} не архів ферми. Виберіть файл .tar,
 msgid "{nowCount} now, {laterCount} later"
 msgstr "{nowCount} зараз, {laterCount} пізніше"
 
+#: src/features/models/profileModes.ts
+msgid "{nozzle} nozzle: {list}"
+msgstr "Сопло {nozzle}: {list}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{number, plural, =1 {every day} other {every # days}}"
 msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кожні # дні} many {кожні # днів} other {кожні # дня}}"
@@ -2616,6 +2620,10 @@ msgstr "Принтер, з якого зняли друк і на якому н�
 msgid "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
 msgstr "Якщо на принтері немає друку чи паузи, а нагрівач або мотори лишаються ввімкненими стільки часу, ви отримаєте сповіщення: можливо, принтер забули вимкнути. Сам менеджер нічого не вимикає. 0 вимикає перевірку."
 
+#: src/app/api.ts
+msgid "A printer’s profile must be a single-mode one. Copy and mirror profiles come with it."
+msgstr "Профіль принтера має бути звичайного режиму. Профілі копіювання й дзеркала принтер друкує разом із ним."
+
 #: src/features/production/ProductsView.tsx
 msgid "A product is a kit of parts"
 msgstr "Виріб — це комплект деталей"
@@ -3219,6 +3227,18 @@ msgstr "Видаляти й файли, які поклав не менедже�
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
 msgstr "Також написати в груповий чат ферми"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints copy and mirror plates of this model."
+msgstr "Також друкує плити режимів копіювання й дзеркала цієї моделі."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints copy plates of this model."
+msgstr "Також друкує плити режиму копіювання цієї моделі."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Also prints mirror plates of this model."
+msgstr "Також друкує плити режиму дзеркала цієї моделі."
 
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
@@ -5040,6 +5060,15 @@ msgstr "Скопійовано із замовлення; пізніша змі�
 #: src/ui/CopyButton.tsx
 msgid "Copy"
 msgstr "Копіювати"
+
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Copy"
+msgstr "Копіювання"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
+msgstr "Копіювання й дзеркало — для принтера з двома незалежними головами, що друкують одночасно. Власний профіль принтера — звичайний; принтер друкує також профілі копіювання й дзеркала свого сопла."
 
 #: src/ui/CopyButton.tsx
 msgid "Copy it by hand"
@@ -10163,6 +10192,11 @@ msgstr "Скільки хвилин без дотиків, перш ніж се�
 msgid "Minutes without a touch before the screen saver; 0 means never."
 msgstr "Скільки хвилин без дотиків до заставки; 0 — ніколи."
 
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Mirror"
+msgstr "Дзеркальний"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "misses the {missed} visit by {by}"
 msgstr "розминеться з обходом {missed} на {by}"
@@ -10179,6 +10213,7 @@ msgstr "Мурка чекає на свою плиту: крапка зелен�
 msgid "mixed"
 msgstr "змішаний"
 
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Mode"
@@ -13280,6 +13315,10 @@ msgstr "Друк знову можна знімати, і людей кличу�
 msgid "Plates still use this filament profile."
 msgstr "Цей профіль філаменту ще використовують плити."
 
+#: src/app/api.ts
+msgid "Plates were sliced for this profile in its mode, so the mode cannot change."
+msgstr "Плити нарізано для цього профілю в його режимі, тому режим змінити не можна."
+
 #: src/features/walk/WalkScreen.tsx
 msgid "Play"
 msgstr "Автопоказ"
@@ -15736,6 +15775,11 @@ msgstr "з {when}, {by}"
 msgid "Since the printer’s first print, from its own history before the farm"
 msgstr "Від першого друку принтера, з його власної історії до ферми"
 
+#: src/features/models/profileModes.ts
+msgctxt "printer mode"
+msgid "Single"
+msgstr "Звичайний"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"
 msgstr "Окремі принтери"
@@ -17236,6 +17280,15 @@ msgstr "У файлі немає мініатюри."
 #: src/features/files/UploadButton.tsx
 msgid "The file is exactly the one version {number} was made from, so nothing new was made and nothing waits."
 msgstr "Файл точно той, з якого зроблено версію {number}, тож нічого нового не створено і нічого не чекає."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the file is for another printer mode"
+msgstr "файл для іншого режиму принтера"
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "The file is for another printer mode."
+msgstr "Файл для іншого режиму принтера."
 
 #: src/app/api.ts
 msgid "The file is larger than the server accepts here."
