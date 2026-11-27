@@ -10576,6 +10576,10 @@ msgid "Needs a check: {reason}"
 msgstr "Needs a check: {reason}"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: a print ran while the server was off"
+msgstr "Needs a check: a print ran while the server was off"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: back after a lost connection"
 msgstr "Needs a check: back after a lost connection"
 
@@ -10592,12 +10596,24 @@ msgid "Needs a check: homing failed before a print"
 msgstr "Needs a check: homing failed before a print"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: Klipper restarted while the server was off"
+msgstr "Needs a check: Klipper restarted while the server was off"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed did not heat in time"
 msgstr "Needs a check: the bed did not heat in time"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: the printer's config changed while the server was off"
+msgstr "Needs a check: the printer's config changed while the server was off"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: the server restarted"
 msgstr "Needs a check: the server restarted"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the server restarted and the printer could not say what happened meanwhile"
+msgstr "Needs a check: the server restarted and the printer could not say what happened meanwhile"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the server stopped unexpectedly"

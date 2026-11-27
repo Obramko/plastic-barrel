@@ -38,7 +38,13 @@ import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from
 import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
-import type { CurrentPause, JobState, PauseCause, PrinterSnapshot } from './printer.ts';
+import type {
+  CurrentPause,
+  JobState,
+  PauseCause,
+  PrinterSnapshot,
+  PrinterTrail,
+} from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
@@ -54,6 +60,15 @@ class FakeAdapter implements PrinterAdapter {
   stopped = false;
   host: HostInfo = { ...emptyHostInfo(), hostname: 'mittens' };
   files = new Map<string, string>([['printer.cfg', '[printer]\n']]);
+  /** Left out until a test gives an answer, as for a printer that keeps no trail. */
+  declare trail?: () => Promise<PrinterTrail>;
+  trailAsked = 0;
+  set trailAnswer(answer: PrinterTrail) {
+    this.trail = async () => {
+      this.trailAsked++;
+      return answer;
+    };
+  }
   hostInfo(): HostInfo {
     return this.host;
   }
@@ -909,6 +924,43 @@ describe('FarmRuntime', () => {
       expect(farm.view('whiskers')?.needsCheck).toBeNull();
       expect(farm.view('whiskers')?.state).toBe('awaiting_clear');
       expect(store.notifications.filter((n) => n.kind === 'needs_check')).toEqual([]);
+    });
+
+    it('keeps each printer trail at the stop and asks again after the start', async () => {
+      const trail: PrinterTrail = { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' };
+      const first = await setup([printer('whiskers', waiting), printer('mittens', waiting)]);
+      const whiskers = first.adapters.get('whiskers');
+      const mittens = first.adapters.get('mittens');
+      if (whiskers === undefined || mittens === undefined) throw new Error('no adapter');
+      whiskers.trailAnswer = trail;
+      mittens.trailAnswer = trail;
+      whiskers.push(finished());
+      mittens.push(finished());
+      await first.farm.whenIdle();
+      await first.farm.stop();
+      const kept = first.store.lastStop;
+      expect(kept?.printers.whiskers?.trail).toEqual(trail);
+
+      const { adapters, farm, store } = await setup(
+        [printer('whiskers', waiting), printer('mittens', waiting)],
+        (next) => {
+          next.lastStop = kept === null ? null : { ...kept, at: new Date('2026-10-26T00:59:50Z') };
+        },
+      );
+      const again = adapters.get('whiskers');
+      const changed = adapters.get('mittens');
+      if (again === undefined || changed === undefined) throw new Error('no adapter');
+      again.trailAnswer = { ...trail, klipperSent: 5_300 };
+      // Klipper restarted on Mittens while the manager was off: its count started over.
+      changed.trailAnswer = { ...trail, klipperSent: 120 };
+      again.push(finished());
+      changed.push(finished());
+      await farm.whenIdle();
+      expect(farm.view('whiskers')?.needsCheck).toBeNull();
+      expect(again.trailAsked).toBe(1);
+      expect(farm.view('mittens')?.needsCheck).toEqual({ reason: 'restart' });
+      const notified = store.notifications.filter((n) => n.kind === 'needs_check');
+      expect(notified.map((n) => [n.printerId, n.detail])).toEqual([['mittens', 'klipper']]);
     });
 
     it('latches a printer that changed, went unseen or waited too long', async () => {

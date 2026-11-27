@@ -30,7 +30,7 @@ nozzle. Then look at what the reason points to:
 |---|---|---|
 | **First connection** | the manager has just been connected to the printer | the bed, and that the printer is the one its name says |
 | **Back after a lost connection** | the manager lost sight of the printer for a while | the bed: someone may have taken a print off or left something |
-| **The server restarted** / **The server stopped unexpectedly** | the manager itself restarted while the printer was not printing, and cannot vouch for it: the server was off for more than a minute or stopped unexpectedly, or the printer changed meanwhile. A printer that stood still through a quick restart, such as an update, gets no check | the bed |
+| **The server restarted** / **The server stopped unexpectedly** | the manager itself restarted while the printer was not printing, and cannot vouch for it: the server was off for more than a minute or stopped unexpectedly, or the printer changed meanwhile. Before it lets an idle printer be, the manager asks Moonraker what happened while it was off: a print that ran, a changed config file or a Klipper restart brings the check, and the notification names which. A printer that stood still through a quick restart, such as an update, gets no check | the bed |
 | **Print failed** | the print stopped with an error | the bed, the nozzle, and the message the printer gave (see below) |
 | **Print cancelled** | someone cancelled the print | the bed and what is left of the print |
 | **Klipper error** | the printer's firmware stopped with an error | the printer's message; restart Klipper (see below) |

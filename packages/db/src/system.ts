@@ -1,4 +1,4 @@
-import type { ManagerStop, SightBefore } from '@plastic-barrel/core';
+import type { ManagerStop, PrinterTrail, SightBefore } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
@@ -97,7 +97,10 @@ export class SystemStateRepository {
     if (Number.isNaN(at.getTime())) return null;
     const printers: Record<string, SightBefore> = {};
     for (const [id, seen] of Object.entries(value.printers)) {
-      if (isSightBefore(seen)) printers[id] = seen;
+      if (!isSightBefore(seen)) continue;
+      // A trail that cannot be read back counts as one the printer did not give, which latches it.
+      const { trail, ...rest } = seen as SightBefore & { trail?: unknown };
+      printers[id] = trail === undefined ? rest : { ...rest, trail: isTrail(trail) ? trail : null };
     }
     return { at, printers };
   }
@@ -160,5 +163,14 @@ function isSightBefore(value: unknown): value is SightBefore {
   return (
     host === null ||
     (isRecord(host) && (host.bootedAtS === null || typeof host.bootedAtS === 'number'))
+  );
+}
+
+function isTrail(value: unknown): value is PrinterTrail {
+  return (
+    isRecord(value) &&
+    isStringOrNull(value.lastJobId) &&
+    isStringOrNull(value.config) &&
+    (value.klipperSent === null || typeof value.klipperSent === 'number')
   );
 }

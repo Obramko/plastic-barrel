@@ -205,6 +205,58 @@ export interface SightBefore {
   klippy: KlippyState | null;
   job: Pick<JobSnapshot, 'state' | 'filename'>;
   health: { host: Pick<HostHealth, 'bootedAtS'> | null };
+  /**
+   * What the printer told of itself at a clean stop of the manager, compared at the next start;
+   * null when it was asked and did not answer, absent when it keeps no trail.
+   */
+  trail?: PrinterTrail | null;
+}
+
+/**
+ * What a printer can tell of what happened on it, read at a clean stop of the manager and again at
+ * the next start (spec 4.1.4). Each mark is null when the printer did not say.
+ */
+export interface PrinterTrail {
+  /** The id of the newest job in the printer's own history; empty when the history holds none. */
+  lastJobId: string | null;
+  /**
+   * How many messages Klipper has sent to its main board. It only grows while Klipper runs and
+   * starts over when Klipper restarts, so a smaller count means Klipper restarted.
+   */
+  klipperSent: number | null;
+  /** A digest of the names and modification times of the config files Klipper reads. */
+  config: string | null;
+}
+
+/** What changed on a printer between two trails; `unknown` when it could not tell. */
+export type TrailChange = 'job' | 'config' | 'klipper' | 'unknown';
+
+/**
+ * What changed between the trail kept at a clean stop and the one read at the start, the first of a
+ * job, the config and a Klipper restart; null when nothing did. A mark the printer did not give at
+ * the stop is skipped, one it gave then and not now cannot be vouched for. Undefined before means
+ * the printer keeps no trail, which leaves the decision to the other rules.
+ */
+export function trailChange(
+  before: PrinterTrail | null | undefined,
+  now: PrinterTrail | null | undefined,
+): TrailChange | null {
+  if (before === undefined) return null;
+  if (before === null || now === null || now === undefined) return 'unknown';
+  let unknown = false;
+  const differs = (was: string | number | null, is: string | number | null, changed: boolean) => {
+    if (was === null) return false;
+    if (is === null) {
+      unknown = true;
+      return false;
+    }
+    return changed;
+  };
+  if (differs(before.lastJobId, now.lastJobId, before.lastJobId !== now.lastJobId)) return 'job';
+  if (differs(before.config, now.config, before.config !== now.config)) return 'config';
+  const restarted = (now.klipperSent ?? 0) < (before.klipperSent ?? 0);
+  if (differs(before.klipperSent, now.klipperSent, restarted)) return 'klipper';
+  return unknown ? 'unknown' : null;
 }
 
 /**
@@ -223,6 +275,8 @@ export interface LostSight {
   before: SightBefore | null;
   /** How long a loss may last for this printer before it needs a check. */
   limits: LinkLossLimits;
+  /** The printer's trail read after a restart, compared with the one in `before`. */
+  trailNow?: PrinterTrail | null;
 }
 
 /**
@@ -493,7 +547,10 @@ export function applySnapshot(
     ) {
       return clearLostSight(next);
     }
-  } else if (unchangedAfterShortLoss(lost, snapshot)) {
+  } else if (
+    unchangedAfterShortLoss(lost, snapshot) &&
+    trailChange(lost.before?.trail, lost.trailNow) === null
+  ) {
     return next;
   }
   return latchEvent(next, lost.reason);

@@ -1043,6 +1043,25 @@ describe('Moonraker adapter host details and config files', () => {
     expect(sim.received.filter((r) => r.method === 'server.files.list')).toHaveLength(2);
   });
 
+  it('tells its trail: the newest job, the Klipper count and the config files it reads', async () => {
+    const { sim, waitFor } = await connect('cat-key', (s) =>
+      s.setConfigFiles({ 'printer.cfg': '[printer]\n', 'moonraker.conf': '' }),
+    );
+    await waitFor(online, 'online');
+    const first = await adapter?.trail?.();
+    expect(first).toMatchObject({ lastJobId: '', klipperSent: null });
+    expect(first?.config).toMatch(/^[0-9a-f]{16}$/);
+    // The farm's own file and files Klipper does not read leave it as it was.
+    sim.setConfigFiles({
+      'printer.cfg': '[printer]\n',
+      'moonraker.conf': '[server]\n',
+      'plastic-barrel.cfg': '',
+    });
+    expect((await adapter?.trail?.())?.config).toBe(first?.config);
+    sim.setConfigFiles({ 'printer.cfg': '[printer]\n', 'macros/purr.cfg': '' });
+    expect((await adapter?.trail?.())?.config).not.toBe(first?.config);
+  });
+
   it('reads no file it does not list, nor one larger than asked', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(online, 'online');

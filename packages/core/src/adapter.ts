@@ -4,7 +4,7 @@ import type { MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
-import type { ConnectionState, PrinterSnapshot } from './printer.ts';
+import type { ConnectionState, PrinterSnapshot, PrinterTrail } from './printer.ts';
 import type { LiveVariable } from './printer-config/file.ts';
 import type { FarmConfigFacts } from './printer-config/state.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
@@ -189,6 +189,12 @@ export interface PrinterAdapter {
   subscribe(listener: (event: AdapterEvent) => void): () => void;
   /** What the printer's host has reported about itself so far; asking it costs nothing. */
   hostInfo(): HostInfo;
+  /**
+   * What the printer can tell of what happened on it: its newest job, Klipper's restarts and its
+   * config files, compared across a restart of the manager (spec 4.1.4). A mark it cannot read is
+   * null; the call itself does not throw.
+   */
+  trail?(): Promise<PrinterTrail>;
   /**
    * The printer's configuration files, asked of the printer now. Rejects with a `PrinterFileError`
    * (`unavailable`) when it cannot be asked.

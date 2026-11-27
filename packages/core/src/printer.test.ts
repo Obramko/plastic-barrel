@@ -16,6 +16,7 @@ import {
   type NeedsCheckReason,
   type PrinterRuntime,
   type PrinterSnapshot,
+  type PrinterTrail,
   plateInUse,
   readyForCommand,
   restartDue,
@@ -25,6 +26,7 @@ import {
   setMode,
   strayHeat,
   technicalState,
+  trailChange,
 } from './printer.ts';
 
 function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
@@ -365,6 +367,55 @@ describe('needs check latch', () => {
         health: { host: { bootedAtS: 1_790_000_000 } },
       };
       expect(applySnapshot(finished, idle, restart(20_000, stored)).needsCheck).toBeNull();
+    });
+
+    it('is latched after a clean restart when the printer tells of a change meanwhile', () => {
+      const trail: PrinterTrail = { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' };
+      const restart = (now: PrinterTrail | null): LostSight => ({
+        reason: 'restart',
+        lostMs: 20_000,
+        before: { ...idle, trail },
+        trailNow: now,
+        limits: DEFAULT_LIMITS,
+      });
+      const later = { ...trail, klipperSent: 5_400 };
+      expect(applySnapshot(finished, idle, restart(later)).needsCheck).toBeNull();
+      for (const now of [
+        { ...later, lastJobId: '0002A2' },
+        { ...later, config: 'c2' },
+        { ...later, klipperSent: 40 },
+        null,
+      ]) {
+        expect(applySnapshot(finished, idle, restart(now)).needsCheck).toEqual({
+          reason: 'restart',
+        });
+      }
+    });
+  });
+
+  describe('trailChange', () => {
+    const before: PrinterTrail = { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' };
+
+    it('names the first change: a job, then the config, then a Klipper restart', () => {
+      expect(trailChange(before, { ...before, klipperSent: 9_000 })).toBeNull();
+      expect(trailChange(before, { lastJobId: '0002A2', klipperSent: 3, config: 'c2' })).toBe(
+        'job',
+      );
+      expect(trailChange(before, { ...before, config: 'c2', klipperSent: 3 })).toBe('config');
+      expect(trailChange(before, { ...before, klipperSent: 3 })).toBe('klipper');
+    });
+
+    it('cannot vouch for a printer whose trail or one of its marks went missing', () => {
+      expect(trailChange(null, before)).toBe('unknown');
+      expect(trailChange(before, null)).toBe('unknown');
+      expect(trailChange(before, { ...before, lastJobId: null })).toBe('unknown');
+      expect(trailChange(before, { ...before, lastJobId: '0002A2', config: null })).toBe('job');
+    });
+
+    it('skips what the printer did not tell before, and a printer that keeps no trail', () => {
+      const blank: PrinterTrail = { lastJobId: null, klipperSent: null, config: null };
+      expect(trailChange(blank, before)).toBeNull();
+      expect(trailChange(undefined, null)).toBeNull();
     });
   });
 

@@ -1278,7 +1278,7 @@ export function notificationLine(
   const stopped = detail === null || detail === '' ? null : KLIPPER_STOPPED[language](detail);
   if (kind === 'needs_check') {
     const base = NOTIFICATIONS[language].needs_check?.(printer) ?? printer;
-    if (stopped !== null) return `${base}, ${stopped}`;
+    if (stopped !== null && reason !== 'restart') return `${base}, ${stopped}`;
     return `${base}${reason === null ? '' : (CHECKS[language][reason] ?? '')}`;
   }
   if ((kind === 'print_failed' || kind === 'print_cancelled') && stopped !== null) {

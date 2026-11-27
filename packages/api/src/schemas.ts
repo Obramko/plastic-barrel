@@ -1111,8 +1111,9 @@ export const Notification = Type.Object({
     Nullable(
       Type.String({
         description:
-          "Klipper's own words for a failure, a cancel or a check its stop caused; null " +
-          'otherwise.',
+          "Klipper's own words for a failure, a cancel or a check its stop caused; for a check " +
+          'after a restart of the server, what the printer told of a change meanwhile (`job`, ' +
+          '`config`, `klipper`, or `unknown` when it could not say); null otherwise.',
       }),
     ),
   ),

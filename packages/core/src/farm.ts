@@ -112,12 +112,15 @@ import {
   type PrinterMode,
   type PrinterRuntime,
   type PrinterSnapshot,
+  type PrinterTrail,
   plateInUse,
   type SightBefore,
   type SightRegained,
   setMode,
   type TechnicalState,
+  type TrailChange,
   technicalState,
+  trailChange,
 } from './printer.ts';
 import type { FarmConfigView } from './printer-config/sync.ts';
 import { announcedVersion } from './printing/gcode-mark.ts';
@@ -492,6 +495,8 @@ interface Entry {
    * null when it has not. A failure or a check it caused carries them (notifications plan R14).
    */
   klipperStop: string | null;
+  /** What the printer told of a change while the manager was off, for the check it latched. */
+  restartChange: TrailChange | null;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
   /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
@@ -549,6 +554,14 @@ function sameTime(a: Date | null, b: Date | null): boolean {
 function lowestSpool(spools: SpoolmanStockSpool[]): SpoolmanStockSpool | undefined {
   return [...spools].sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id))[0];
 }
+
+/**
+ * How long a clean stop waits for the printers' trails: a stop must end well inside the few seconds
+ * a container gets, or it turns unclean.
+ */
+const STOP_TRAIL_MS = 2_000;
+/** How long the first snapshot after a start waits for a printer's trail. */
+const START_TRAIL_MS = 10_000;
 
 /** A lost sight of a printer that no snapshot has decided yet. */
 interface SightLoss {
@@ -916,11 +929,21 @@ export class FarmRuntime {
     await this.#stateQueue;
     await this.whenIdle();
     const seen: Record<string, SightBefore> = {};
+    const trails: Array<Promise<void>> = [];
     for (const [id, entry] of this.#entries) {
       if (entry.sightLost === null && decidesSight(entry.snapshot)) {
-        seen[id] = sightBefore(entry.snapshot);
+        const kept = sightBefore(entry.snapshot);
+        seen[id] = kept;
+        if (entry.adapter.trail !== undefined) {
+          trails.push(
+            this.#readTrail(entry, STOP_TRAIL_MS).then((trail) => {
+              kept.trail = trail;
+            }),
+          );
+        }
       }
     }
+    await Promise.all(trails);
     const stoppedAt = this.#deps.clock.now();
     // A printer that will not close is reported; the stop is still clean, the farm saw it to the end.
     const closed = await Promise.allSettled(
@@ -931,6 +954,24 @@ export class FarmRuntime {
     }
     this.#entries.clear();
     await this.#deps.store.markStopped({ at: stoppedAt, printers: seen });
+  }
+
+  /** The printer's trail, or null when it did not give one in time. */
+  async #readTrail(entry: Entry, limitMs: number): Promise<PrinterTrail | null> {
+    const read = entry.adapter.trail;
+    if (read === undefined) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), limitMs);
+    });
+    try {
+      return await Promise.race([read.call(entry.adapter), late]);
+    } catch (error) {
+      this.#hookError(error, 'printer-trail');
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** Resolves when every queued snapshot has been processed. */
@@ -2612,6 +2653,7 @@ export class FarmRuntime {
       cameras: [],
       offlineNotified: false,
       klipperStop: null,
+      restartChange: null,
       unreachableSince: null,
       leftOnSince: null,
       startEndsAt: null,
@@ -2839,6 +2881,14 @@ export class FarmRuntime {
     const previousConnection = entry.snapshot.connection;
     const now = this.#deps.clock.now();
     const lost = entry.sightLost;
+    // After a clean restart an idle printer is asked what happened on it meanwhile (spec 4.1.4).
+    const trailNow =
+      lost?.reason === 'restart' &&
+      lost.before?.trail !== undefined &&
+      decidesSight(snapshot) &&
+      !plateInUse(snapshot)
+        ? await this.#readTrail(entry, START_TRAIL_MS)
+        : undefined;
     let next = applySnapshot(
       previous,
       snapshot,
@@ -2849,8 +2899,10 @@ export class FarmRuntime {
             lostMs: lost.since === null ? null : now.getTime() - lost.since.getTime(),
             before: lost.before,
             limits: this.#linkLossLimits(entry),
+            ...(trailNow === undefined ? {} : { trailNow }),
           },
     );
+    if (trailNow !== undefined) entry.restartChange = trailChange(lost?.before?.trail, trailNow);
     // Only a ready Klipper's job data decides (spec 4.1.4); a loss stays open until then, and a second
     // drop meanwhile does not restart it.
     if (decidesSight(snapshot)) {
@@ -3491,6 +3543,8 @@ export class FarmRuntime {
     if (kind === 'needs_check' && (reason === 'emergency_stop' || reason === 'klipper_error')) {
       return entry.klipperStop;
     }
+    // What the printer told of a change while the manager was off: a job, the config, Klipper.
+    if (kind === 'needs_check' && reason === 'restart') return entry.restartChange;
     // The nozzle's temperature, which the message names (notifications design 7.4).
     if (kind === 'printer_warning' && reason === 'paused_hot_nozzle') {
       const nozzleC = pausedNozzleC(entry.snapshot);

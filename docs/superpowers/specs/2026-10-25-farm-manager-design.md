@@ -243,7 +243,14 @@ the rule above compares: the connection, Klipper's state, the job state and file
 time. The next start times the loss from that stop and applies the same rule, so an idle printer or
 one waiting for its plate to be cleared that stood still through a quick restart, such as an update,
 is not latched. A printer the manager could not see at the stop, a Klipper that restarted meanwhile
-(its job falls back to standby), another job or a host that booted again is latched. The start
+(its job falls back to standby), another job or a host that booted again is latched. The stop
+also asks each printer what it can tell of itself, its trail, and the start asks an idle printer
+again before it lets it be: the newest job in Moonraker's history, Klipper's count of messages to
+its main board (it starts over when Klipper restarts) and the names and modification times of the
+`.cfg` config files, leaving out the manager's own file and the file `[save_variables]` writes. A
+new job, a changed config file, a Klipper restart, or a mark the printer gave at the stop and cannot
+give now latches the check, and its notification says which. A mark the printer did not give at the
+stop is not compared. The owner asked for this on 27 November 2026. The start
 forgets what the stop kept, and after an unclean shutdown nothing was kept: every printer not on the
 job it had is latched (4.7.4). The owner asked for this on 17 November 2026, since every deploy
 latched every idle printer.

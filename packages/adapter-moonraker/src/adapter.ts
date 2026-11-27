@@ -30,6 +30,7 @@ import {
   PrinterFileError,
   type PrinterMacro,
   type PrinterSnapshot,
+  type PrinterTrail,
   PrinterUploadError,
   type ResolvedLight,
   RUNOUT_MACRO,
@@ -375,6 +376,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #estimatedTotalS: number | null = null;
   #thumbnail: { modifiedS: number } | null = null;
   #host: HostHealth | null = null;
+  /** The file `[save_variables]` writes to, as Klipper's config names it; null for none. */
+  #savedVariablesFile: string | null = null;
   /** Bumped by every host notification, so an older `machine.proc_stats` answer does not undo one. */
   #hostUpdates = 0;
   #softwareWarnings: string[] = [];
@@ -1069,6 +1072,75 @@ class MoonrakerAdapter implements PrinterAdapter {
     }
   }
 
+  async trail(): Promise<PrinterTrail> {
+    const [lastJobId, klipperSent, config] = await Promise.all([
+      this.#newestJobId(),
+      this.#klipperSent(),
+      this.#configDigest(),
+    ]);
+    return { lastJobId, klipperSent, config };
+  }
+
+  /** The id of the newest job in the history, empty for none; null when it could not be read. */
+  async #newestJobId(): Promise<string | null> {
+    if (this.#components !== null && !this.#components.includes('history')) return null;
+    try {
+      const jobs = record(
+        await this.#call('server.history.list', { limit: 1, order: 'desc' }),
+      ).jobs;
+      if (!Array.isArray(jobs)) return null;
+      if (jobs.length === 0) return '';
+      const id = record(jobs[0]).job_id;
+      return typeof id === 'string' ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Klipper's count of messages to the main board (`mcu.last_stats.send_seq`), which starts over when
+   * Klipper restarts; null when Klipper does not say.
+   */
+  async #klipperSent(): Promise<number | null> {
+    try {
+      const status = record(
+        record(await this.#call('printer.objects.query', { objects: { mcu: ['last_stats'] } }))
+          .status,
+      );
+      const sent = record(record(status.mcu).last_stats).send_seq;
+      return typeof sent === 'number' ? sent : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * A digest of the names and modification times of the config files Klipper reads: every `.cfg`
+   * but the farm's own file and the one `[save_variables]` writes to as macros run.
+   */
+  async #configDigest(): Promise<string | null> {
+    let answer: unknown;
+    try {
+      answer = await this.#call('server.files.list', { root: 'config' });
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(answer)) return null;
+    const variables = this.#savedVariablesFile;
+    const lines = answer
+      .map(record)
+      .flatMap((file) => {
+        const { path, modified } = file;
+        if (typeof path !== 'string' || !path.endsWith('.cfg') || path === FARM_CONFIG_FILE) {
+          return [];
+        }
+        if (variables !== null && (variables === path || variables.endsWith(`/${path}`))) return [];
+        return [`${path}\t${String(modified)}`];
+      })
+      .sort();
+    return createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16);
+  }
+
   async lastJob(): Promise<{ jobId: string; filename: string } | null> {
     let answer: unknown;
     try {
@@ -1554,6 +1626,8 @@ class MoonrakerAdapter implements PrinterAdapter {
           ? 'Z_TILT_ADJUST'
           : null;
       this.#screwsTilt = screwsTiltConfigFrom(settings.screws_tilt_adjust);
+      const variables = record(settings.save_variables).filename;
+      this.#savedVariablesFile = typeof variables === 'string' ? variables : null;
       this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;
       this.#fanObjects = objects.filter(
         (name) => name === 'fan' || name.startsWith('fan_generic '),

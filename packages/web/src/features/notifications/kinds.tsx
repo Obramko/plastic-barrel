@@ -318,7 +318,7 @@ function useRepeatText(): (reason: string | null) => string | null {
  */
 export function useNotificationText(): (
   notification: Pick<Notification, 'kind' | 'reason'> &
-    Partial<Pick<Notification, 'hold' | 'bed' | 'upload'>>,
+    Partial<Pick<Notification, 'hold' | 'bed' | 'upload' | 'detail'>>,
 ) => string {
   const { t } = useLingui();
   const look = useKindLook();
@@ -340,6 +340,13 @@ export function useNotificationText(): (
     reconnected: t`Needs a check: back after a lost connection`,
     preheat_timeout: t`Needs a check: the bed did not heat in time`,
     homing_failed: t`Needs a check: homing failed before a print`,
+  };
+  // What the printer told of a change while the server was off (spec 4.1.4).
+  const restartChanges: Record<string, string> = {
+    job: t`Needs a check: a print ran while the server was off`,
+    config: t`Needs a check: the printer's config changed while the server was off`,
+    klipper: t`Needs a check: Klipper restarted while the server was off`,
+    unknown: t`Needs a check: the server restarted and the printer could not say what happened meanwhile`,
   };
   const warnings: Record<string, string> = {
     host_under_voltage: t`Low voltage on the host board`,
@@ -365,7 +372,7 @@ export function useNotificationText(): (
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
-  return ({ kind, reason, hold, bed, upload }) =>
+  return ({ kind, reason, hold, bed, upload, detail }) =>
     modeText({ kind, hold: hold ?? null, reason }) ??
     uploadText({ kind, upload, reason }) ??
     blockText({ kind, hold: hold ?? null, reason }) ??
@@ -374,7 +381,7 @@ export function useNotificationText(): (
     (reason === null
       ? undefined
       : kind === 'needs_check'
-        ? checks[reason]
+        ? ((reason === 'restart' && detail ? restartChanges[detail] : undefined) ?? checks[reason])
         : kind === 'printer_warning'
           ? warnings[reason]
           : kind === 'catalog_rate_limited'

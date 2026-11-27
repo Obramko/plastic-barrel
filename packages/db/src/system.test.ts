@@ -33,27 +33,38 @@ describe('SystemStateRepository', () => {
       ...whiskers,
       job: { state: 'standby' as const, filename: null },
       health: { host: null },
+      trail: { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' },
     };
-    const stop = { at: new Date('2026-11-27T09:57:00Z'), printers: { whiskers, mittens } };
+    const socks = { ...whiskers, trail: null };
+    const stop = { at: new Date('2026-11-27T09:57:00Z'), printers: { whiskers, mittens, socks } };
     await system.markStopped(stop);
     expect(await system.takeLastStop()).toEqual(stop);
     expect(await system.takeLastStop()).toBeNull();
   });
 
   it('drops a kept printer it cannot read back', async () => {
+    const seen = {
+      connection: 'online',
+      klippy: 'ready',
+      job: { state: 'complete', filename: 'laser-mouse.gcode' },
+      health: { host: null },
+    };
     await test.db
       .insertInto('system_state')
       .values({
         key: 'last_stop',
         value: JSON.stringify({
           at: '2026-11-27T09:57:00.000Z',
-          printers: { whiskers: { connection: 'online', klippy: 'ready' } },
+          printers: {
+            whiskers: { connection: 'online', klippy: 'ready' },
+            mittens: { ...seen, trail: { lastJobId: 7 } },
+          },
         }),
       })
       .execute();
     expect(await system.takeLastStop()).toEqual({
       at: new Date('2026-11-27T09:57:00Z'),
-      printers: {},
+      printers: { mittens: { ...seen, trail: null } },
     });
   });
 
