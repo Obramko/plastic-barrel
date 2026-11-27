@@ -74,6 +74,12 @@ which name nobody, are announced in group chats only.
 The group appears under **Linked chats** of the person who linked it, with its own **Send notifications
 here**. That person or an admin can turn it off.
 
+A linked group keeps a day thread: one pinned message a day that shows when to go, today's visits and
+who will be there, with the bot's replies under it
+([Work from the chat bot](../daily-work/chat-bot.md#the-day-thread-in-a-telegram-group)). To let the bot
+pin that message, make it an admin of the group with the right to pin messages. An admin sets what the
+group gets under **Farm settings**, **External services**, **Telegram**, **Linked groups**.
+
 ## What the bot sends
 
 - **Notifications**, such as a print finished, a printer that needs a check, or a print paused because
@@ -83,7 +89,8 @@ here**. That person or an admin can turn it off.
 - **One message per visit**: the planned visit, then "Time to go" with **I'm going**, which rings once.
   The same message then says who is on the way and when the visit is done. A group chat and the
   private chats of the people on shift get it; see
-  [One message per visit](../daily-work/chat-bot.md#one-message-per-visit).
+  [One message per visit](../daily-work/chat-bot.md#one-message-per-visit). A group with a day thread
+  gets only "Time to go", as a reply to the day's pinned message.
 
 Under the visit message of the person on the way the bot shows **Cleared**, **Cleared, repeat** and
 **Rejects…** for each printer, and under a print paused for a runout **Spool replaced**. A press acts as the person who pressed it, with their

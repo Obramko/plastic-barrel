@@ -89,7 +89,7 @@ a webhook alone is rejected because it cannot take a press.
 4. The day thread in spaces (section 8).
 
 {2.3} Out of scope, recorded in the backlog **[owner]**: reading presence, at least holidays, from Google
-Calendar (F179); a day thread in Telegram groups (F180); other sign-in providers (F181; the code keeps a
+Calendar (F179); a day thread in Telegram groups (F180, since built: {8.8}); other sign-in providers (F181; the code keeps a
 provider name so one can be added); turning password sign-in off (F182). Also out: Google Chat for people
 outside the farm's Workspace organisation, a Marketplace listing, and any change to kiosks.
 
@@ -346,6 +346,15 @@ opens the space's settings. They are stored with the link ({6.6}):
 | Mention on danger | people on shift, everyone in "Who will be there" today, nobody | people on shift |
 | Head message parts | any of: when to go, visits today, who will be there, farm now | all |
 | Location | the whole farm or one location (shown only with several locations) | the whole farm |
+
+{8.8} **Telegram groups (F180, 27.11) [owner].** A Telegram group has no threads, so its day thread is
+one pinned head message a day: posted and pinned without a sound at the opening time, the day before's
+unpinned, edited silently as in a space. Replies (time to go, danger, the presence trace) quote it;
+danger and time to go ring, the trace does not. The presence buttons sit under the head: **Leaving
+now** and **Not coming today** act at once, the others ask for the time in the presser's private chat
+with the bot, since Telegram has no dialogs. **More…** is left out; **Dropping by…** is a button of its
+own. A bot that may not pin keeps the head unpinned. The settings are those of {8.7}, under the Telegram
+page's **Linked groups**, and the day thread is on by default, existing groups included **[owner]**.
 
 ## 9. The API
 

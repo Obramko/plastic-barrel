@@ -217251,7 +217251,7 @@
                         ]
                       }
                     ],
-                    "description": "Whether the space keeps a day thread; `off` gets notifications as a Telegram group does. Default `on`."
+                    "description": "Whether the group keeps a day thread (in Telegram, a pinned head message); `off` gets every notification as it comes. Default `on`."
                   },
                   "openAt": {
                     "anyOf": [
@@ -217367,7 +217367,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "The location the space follows; null for the whole farm, the default."
+                    "description": "The location the group follows; null for the whole farm, the default."
                   }
                 },
                 "additionalProperties": false

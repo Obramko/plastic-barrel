@@ -19,6 +19,8 @@ import { createBot } from './bot.ts';
 import { notifierOutbox } from './clear-buttons.ts';
 import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
+import { DayReplies, LeftOut } from './day-replies.ts';
+import { DayThreads } from './day-thread.ts';
 import { LinkCache } from './links.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
@@ -83,12 +85,25 @@ const record = new ChannelRecord({
   silenced: (address, messageId) => quiet.wasSilent(address, messageId),
   onError: (error) => log('could not write to the record of sent messages', error),
 });
+/** The bot's own Telegram id, known once it signed in. */
+let botId: number | null = null;
 const bot = createBot({
   token: config.botToken,
   ...(config.apiRoot === null ? {} : { apiRoot: config.apiRoot }),
   client,
   links,
-  onOnMyWayChange: () => visits.refresh(),
+  onOnMyWayChange: async () => {
+    await Promise.all([visits.refresh(), dayThreads.refresh()]);
+  },
+  // A change of presence shows in the day threads' heads; one said with a group's button leaves a
+  // trace in that group.
+  onPresenceNoted: async (noted) => {
+    void dayThreads.refresh();
+    if (noted.origin === null) return;
+    const group = await links.get(noted.origin);
+    if (group !== null) await replies.noted({ ...noted, space: group, sender: noted.chat });
+  },
+  onGroupOnMyWay: (group, sender, going) => replies.onMyWay(group, sender, going),
   onShiftEndAnswer: () => shiftEndQuestions.refresh(),
   // The notifier and the visit messages sent the clear and spool buttons, so they take them off.
   buttons: {
@@ -104,6 +119,27 @@ const bot = createBot({
   quiet,
   onError: (error) => log('command failed', error),
 });
+// A group with a day thread has a pinned head message that shows when to go (F180).
+const dayThreads = new DayThreads({
+  client,
+  links,
+  api: bot.api,
+  botId: () => botId,
+  record,
+  clock: systemClock,
+  pollMs: REMINDERS_POLL_MS,
+  onError: (error) => log('could not keep a day thread', error),
+});
+// What a group's day thread hears, by its settings (Google spec 8.4).
+const replies = new DayReplies({
+  client,
+  links,
+  api: bot.api,
+  threads: dayThreads,
+  clock: systemClock,
+  record,
+  onError: (error) => log('could not reply in a day thread', error),
+});
 // Who is owed an apology after their farewell (notifications design 5.8).
 const apologies = new Apologies(systemClock);
 const notifier = new Notifier({
@@ -113,18 +149,22 @@ const notifier = new Notifier({
   waitingRuns: waitingRunsOf(client),
   ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
   record,
+  skips: (link, event) => replies.skipsNotification(link, event),
   onError: (error) => log('could not send a notification', error),
 });
-// One message per chat and visit (notifications design 5).
+// One message per chat and visit (notifications design 5); a day thread gets the call as a reply.
 const visits = new VisitMessages({
   apologies,
   client,
   channel: 'telegram',
   links,
-  ...visitOutbox(bot.api),
+  ...((base) => ({ ...base, ...replies.visits(base) }))(visitOutbox(bot.api)),
   pollMs: REMINDERS_POLL_MS,
   record,
-  onError: (error) => log('could not keep a visit message', error),
+  // A visit message a day thread leaves out is no failure.
+  onError: (error) => {
+    if (!(error instanceof LeftOut)) log('could not keep a visit message', error);
+  },
 });
 // The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
 const farewells = new Farewells({
@@ -162,6 +202,8 @@ const events = new EventsClient({
   client,
   onNotification: (event) => {
     notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
+    void replies.notification(event);
+    void dayThreads.refresh();
   },
   // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
   onClosed: ({ id, closedReason, closedAt }) => {
@@ -176,9 +218,15 @@ const events = new EventsClient({
       .catch((error: unknown) => log('could not repeat a notification', error));
   },
   // Someone said they are on the way, maybe on the web: the visit messages say so at once.
-  onOnMyWay: () => void visits.refresh(),
+  onOnMyWay: () => {
+    void visits.refresh();
+    void dayThreads.refresh();
+  },
   // The forecast of the visits changed (and once on every connect): the planned visit may move.
-  onVisits: () => void visits.refresh(),
+  onVisits: () => {
+    void visits.refresh();
+    void dayThreads.refresh();
+  },
   onError: (error) => log('event stream problem', error),
 });
 
@@ -194,6 +242,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
     ['dispatcher messages', () => dispatcherMessages.stop()],
+    ['day threads', () => dayThreads.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
   ] as const) {
@@ -212,6 +261,7 @@ let username: string;
 try {
   const me = await bot.api.getMe();
   username = me.username;
+  botId = me.id;
   log(`signed in to Telegram as @${username}`);
 } catch (error) {
   log('could not reach Telegram', error);
@@ -225,6 +275,7 @@ bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown)
 // The messages sent before a restart are edited as before: a notification that closes marks them.
 try {
   const sentBefore = await record.editable();
+  dayThreads.restore(sentBefore);
   const { data: recent } = await client.GET('/api/notifications', {
     params: { query: { limit: 500 } },
   });
@@ -247,3 +298,4 @@ await visits.start();
 await farewells.start();
 await shiftEndQuestions.start();
 await dispatcherMessages.start();
+await dayThreads.start();

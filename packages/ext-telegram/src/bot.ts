@@ -1,7 +1,9 @@
 import {
   BUTTON_DATA,
+  type ChannelLink,
   type ControlHost,
   languageOf,
+  type PresenceNoted,
   pressOnMyWay,
   pressVisit,
   statusReply,
@@ -44,6 +46,17 @@ export interface BotDeps {
   record?: ChannelRecord;
   /** Called after someone answered the question until when, so its message is edited. */
   onShiftEndAnswer?: () => Promise<void> | void;
+  /**
+   * Called once a change of presence was written, with the group whose day thread button started
+   * it, if any, so the head follows and the group hears of it.
+   */
+  onPresenceNoted?: (noted: PresenceNoted) => Promise<void> | void;
+  /** Called after someone pressed **I'm going** or **Not going** in a group, for its day thread. */
+  onGroupOnMyWay?: (
+    group: ChannelLink,
+    sender: ChannelLink,
+    going: boolean,
+  ) => Promise<void> | void;
   /**
    * Quiet hours (spec 4.8.3a): installed on the bot's API, so every message the bot sends to a
    * private chat in quiet hours goes out without a sound; without it, every message rings.
@@ -171,7 +184,9 @@ export function createBot(deps: BotDeps): Bot {
       deps.onError,
     );
     await ctx.answerCallbackQuery({ text: result.notice });
-    if (result.ok) await deps.onOnMyWayChange?.();
+    if (!result.ok) return;
+    await deps.onOnMyWayChange?.();
+    if (chat.chatKind === 'group') await deps.onGroupOnMyWay?.(chat, sender, going);
   });
 
   // The answers under a visit message (notifications design 5.1, 5.3, plan R11).
@@ -233,6 +248,7 @@ export function createBot(deps: BotDeps): Bot {
     client: deps.client,
     links: deps.links,
     clock: deps.clock ?? systemClock,
+    ...(deps.onPresenceNoted === undefined ? {} : { onNoted: deps.onPresenceNoted }),
   });
 
   // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,

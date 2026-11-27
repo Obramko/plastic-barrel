@@ -13,13 +13,11 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { chatName } from '../account/chatName.ts';
-import { type SpaceSettings, SpaceSettingsDialog } from './SpaceSettingsDialog.tsx';
+import { LinkedGroups } from './LinkedGroups.tsx';
 
 const CHANNEL = 'google-chat';
 const GOOGLE_KEY = [...SETTINGS_KEY, 'google'] as const;
 const BOT_KEY = ['channel-links', CHANNEL, 'bot'] as const;
-const SPACES_KEY = ['channel-links', CHANNEL, 'all'] as const;
 /** The bot reports at most once a minute; the state follows it without a reload. */
 const BOT_POLL_MS = 60_000;
 
@@ -41,7 +39,7 @@ export function GoogleChatSettings({
   keyState: KeyState;
   eventUrl: string | null;
 }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const dates = useDates();
@@ -49,7 +47,6 @@ export function GoogleChatSettings({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
-  const [configuring, setConfiguring] = useState<string | null>(null);
 
   const bot = useQuery({
     queryKey: BOT_KEY,
@@ -63,17 +60,6 @@ export function GoogleChatSettings({
     },
     refetchInterval: BOT_POLL_MS,
   });
-  const spaces = useQuery({
-    queryKey: SPACES_KEY,
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/channel-links', {
-        params: { query: { channel: CHANNEL } },
-      });
-      if (data === undefined) throw new ApiError('GET /api/channel-links', response.status);
-      return data.filter((link) => link.chatKind === 'group');
-    },
-  });
-
   /** Sends a chosen key file to the server, which checks it and keeps it encrypted. */
   async function upload(file: File) {
     setError(null);
@@ -104,15 +90,6 @@ export function GoogleChatSettings({
     if (data === undefined) return errorMessage(failure) ?? t`The server did not remove the key.`;
     await queryClient.invalidateQueries({ queryKey: GOOGLE_KEY });
     return null;
-  }
-
-  /** What a space's row says of its day thread. */
-  function dayThreadLine(settings: SpaceSettings | null): string | null {
-    if (settings === null) return null;
-    if (settings.dayThread === 'off') return t`no day thread`;
-    if (settings.openAt === 'first_on_shift') return t`day thread with the first person on shift`;
-    const at = settings.openAt;
-    return t`day thread at ${at}`;
   }
 
   const missing = [
@@ -224,55 +201,11 @@ export function GoogleChatSettings({
         </p>
         {error !== null && <Alert tone="error">{error}</Alert>}
       </div>
-      <div className="flex flex-col gap-1">
-        <span className="font-medium text-meta text-muted">
-          <Trans>Linked spaces</Trans>
-        </span>
-        {spaces.data === undefined || spaces.data.length === 0 ? (
-          <p className="m-0 max-w-prose text-muted">
-            <Trans>No space is linked yet.</Trans>
-          </p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {spaces.data.map((space) => {
-              // Under "Linked spaces" a space is named as it is in Chat.
-              const name = space.title ?? chatName(i18n, { ...space, channel: CHANNEL });
-              const by = space.username;
-              const thread = dayThreadLine(space.settings);
-              return (
-                <li
-                  key={space.address}
-                  className="flex min-h-11 items-center justify-between gap-3 border-rule border-t py-2"
-                >
-                  <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="wrap-anywhere">{name}</span>
-                    <span className="text-meta text-muted">
-                      <Trans>Linked by {by}</Trans>
-                      {thread === null ? null : ` · ${thread}`}
-                    </span>
-                  </span>
-                  <Button
-                    aria-label={t`Configure ${name}`}
-                    isDisabled={space.settings === null}
-                    onPress={() => setConfiguring(space.address)}
-                  >
-                    <Trans>Configure</Trans>
-                  </Button>
-                  {space.settings !== null && (
-                    <SpaceSettingsDialog
-                      name={name}
-                      address={space.address}
-                      settings={space.settings}
-                      isOpen={configuring === space.address}
-                      onClose={() => setConfiguring(null)}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <LinkedGroups
+        channel={CHANNEL}
+        title={<Trans>Linked spaces</Trans>}
+        empty={<Trans>No space is linked yet.</Trans>}
+      />
       <ConfirmDialog
         title={t`Remove the service account key?`}
         isOpen={removing}

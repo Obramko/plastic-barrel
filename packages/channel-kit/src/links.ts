@@ -5,7 +5,7 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
 
 /**
  * The settings of a linked group chat (Google spec 6.6, 8.7), with every default filled. Google Chat
- * keeps a day thread by them; other channels ignore them for now.
+ * spaces and Telegram groups keep a day thread by them.
  */
 export type GroupSettings = NonNullable<
   paths['/api/channel-links']['get']['responses'][200]['content']['application/json'][number]['settings']

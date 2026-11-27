@@ -27947,7 +27947,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Whether the space keeps a day thread; `off` gets notifications as a Telegram group does. Default `on`. */
+                        /** @description Whether the group keeps a day thread (in Telegram, a pinned head message); `off` gets every notification as it comes. Default `on`. */
                         dayThread?: "on" | "off";
                         /** @description When the day thread opens: a time of day (`HH:MM`, in the farm’s time zone), or `first_on_shift` with the first person on shift. Default `07:00`. */
                         openAt?: "first_on_shift" | string;
@@ -27957,7 +27957,7 @@ export interface paths {
                         mentionOnDanger?: "on_shift" | "coming_today" | "nobody";
                         /** @description What the head message of the thread shows. Default all four. */
                         headParts?: ("when_to_go" | "visits_today" | "who_will_be_there" | "farm_now")[];
-                        /** @description The location the space follows; null for the whole farm, the default. */
+                        /** @description The location the group follows; null for the whole farm, the default. */
                         locationId?: string | null;
                     };
                 };

@@ -8,6 +8,7 @@ import { useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { LinkedGroups } from './LinkedGroups.tsx';
 
 export const CHANNEL = 'telegram';
 const TEXT_LINK =
@@ -147,8 +148,9 @@ function BotChange({ current, pending }: { current: string | null; pending: Pend
 }
 
 /**
- * Farm settings > External services > Telegram: the farm's bot, and a different username it reported
- * later, which waits for a decision here. Each person links their own chats on their account page.
+ * Farm settings > External services > Telegram: the farm's bot, a different username it reported
+ * later, which waits for a decision here, and the linked groups with their day thread settings.
+ * Each person links their own chats on their account page.
  */
 export function TelegramBot() {
   const api = useApi();
@@ -185,6 +187,11 @@ export function TelegramBot() {
       <p className="m-0 text-meta text-muted">
         <Trans>Each person links their own chats on their account page, under Notifications.</Trans>
       </p>
+      <LinkedGroups
+        channel={CHANNEL}
+        title={<Trans>Linked groups</Trans>}
+        empty={<Trans>No group is linked yet.</Trans>}
+      />
     </Section>
   );
 }

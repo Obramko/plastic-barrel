@@ -22,6 +22,12 @@ interface SentMessage {
   rows: SentButton[][];
   /** Whether it went out without a sound (`disable_notification`). */
   silent: boolean;
+  /** The entities that mark the text up, as the bot sent them. */
+  entities: unknown[];
+  /** The message it replies to (`reply_parameters`), or null. */
+  replyTo: number | null;
+  /** When it was sent, in Unix seconds. */
+  date: number;
 }
 
 interface EditedMessage {
@@ -30,6 +36,7 @@ interface EditedMessage {
   text: string;
   buttons: SentButton[];
   rows: SentButton[][];
+  entities: unknown[];
 }
 
 interface CallbackAnswer {
@@ -77,6 +84,14 @@ export class FakeTelegram {
   /** Edits refused because the message was in `uneditable`. */
   readonly failedEdits: Array<{ chatId: number; messageId: number }> = [];
   readonly blocked = new Set<number>();
+  /** `pinChatMessage` and `unpinChatMessage` calls, in order. */
+  readonly pins: Array<{ method: string; chatId: number; messageId: number; silent: boolean }> = [];
+  /** The message each chat has pinned last, by chat id. */
+  readonly pinned = new Map<number, number>();
+  /** Chats where the bot may not pin: a pin there is refused as Telegram refuses it. */
+  readonly cannotPin = new Set<number>();
+  /** The clock of the messages' dates, in ms. */
+  now: () => number = () => 1_790_000_000_000;
   /** When set, polling answers 409 as if another instance polled with the same token. */
   pollConflict = false;
   #rateLimitOnce = new Set<number>();
@@ -284,6 +299,32 @@ export class FakeTelegram {
     };
   }
 
+  /** What a message shows now: its last edit, or as it was sent. */
+  #shown(chatId: number, messageId: number): EditedMessage | undefined {
+    return (
+      this.edits.findLast((e) => e.chatId === chatId && e.messageId === messageId) ??
+      this.sent.find((m) => m.chatId === chatId && m.messageId === messageId)
+    );
+  }
+
+  /** A message the bot sent, as the Bot API returns it: its text, entities and sender. */
+  #messageOf(chatId: number, messageId: number): Record<string, unknown> {
+    const shown = this.#shown(chatId, messageId);
+    const sent = this.sent.find((m) => m.chatId === chatId && m.messageId === messageId);
+    return {
+      message_id: messageId,
+      date: sent?.date ?? Math.floor(this.now() / 1000),
+      chat:
+        chatId < 0
+          ? { id: chatId, type: 'group', title: 'Cat café' }
+          : { id: chatId, type: 'private' },
+      from: { id: 1, is_bot: true, first_name: 'Cat bot', username: 'cat_bot' },
+      text: shown?.text ?? '',
+      ...((shown?.entities.length ?? 0) === 0 ? {} : { entities: shown?.entities }),
+      ...(sent?.replyTo == null ? {} : { reply_to_message: { message_id: sent.replyTo } }),
+    };
+  }
+
   /**
    * Whether the bot is done with the press `callbackId` names, edits and all. Polling asks for the
    * updates after a batch only once its handlers have finished, so an offset past the press says so.
@@ -348,6 +389,8 @@ export class FakeTelegram {
           };
         }
         const messageId = this.sent.length + 1;
+        const replyTo = (params.reply_parameters as { message_id?: number } | undefined)
+          ?.message_id;
         this.sent.push({
           chatId,
           messageId,
@@ -355,15 +398,11 @@ export class FakeTelegram {
           buttons: buttonsOf(params.reply_markup),
           rows: rowsOf(params.reply_markup),
           silent: params.disable_notification === true,
+          entities: (params.entities as unknown[] | undefined) ?? [],
+          replyTo: replyTo ?? null,
+          date: Math.floor(this.now() / 1000),
         });
-        return {
-          ok: true,
-          result: {
-            message_id: messageId,
-            date: 1_790_000_000,
-            chat: { id: chatId, type: 'private' },
-          },
-        };
+        return { ok: true, result: this.#messageOf(chatId, messageId) };
       }
       case 'editMessageText': {
         const chatId = Number(params.chat_id);
@@ -373,22 +412,30 @@ export class FakeTelegram {
           this.failedEdits.push({ chatId, messageId });
           return { ok: false, error_code: 400, description: refusal };
         }
-        this.edits.push({
+        const edit = {
           chatId,
           messageId,
           text: String(params.text),
           buttons: buttonsOf(params.reply_markup),
           rows: rowsOf(params.reply_markup),
-        });
-        return {
-          ok: true,
-          result: {
-            message_id: messageId,
-            date: 1_790_000_000,
-            chat: { id: chatId, type: 'private' },
-            text: String(params.text),
-          },
+          entities: (params.entities as unknown[] | undefined) ?? [],
         };
+        const shown = this.#shown(chatId, messageId);
+        if (
+          shown !== undefined &&
+          shown.text === edit.text &&
+          JSON.stringify(shown.entities) === JSON.stringify(edit.entities) &&
+          JSON.stringify(shown.rows) === JSON.stringify(edit.rows)
+        ) {
+          return {
+            ok: false,
+            error_code: 400,
+            description:
+              'Bad Request: message is not modified: specified new message content and reply markup are exactly the same as a current content and reply markup of the message',
+          };
+        }
+        this.edits.push(edit);
+        return { ok: true, result: this.#messageOf(chatId, messageId) };
       }
       case 'deleteMessage':
         this.deleted.push({ chatId: Number(params.chat_id), messageId: Number(params.message_id) });
@@ -417,8 +464,41 @@ export class FakeTelegram {
           text: last?.text ?? '',
           buttons: buttonsOf(params.reply_markup),
           rows: rowsOf(params.reply_markup),
+          entities: last?.entities ?? [],
         });
         return { ok: true, result: true };
+      }
+      case 'pinChatMessage':
+      case 'unpinChatMessage': {
+        const chatId = Number(params.chat_id);
+        const messageId = Number(params.message_id);
+        if (this.cannotPin.has(chatId)) {
+          return {
+            ok: false,
+            error_code: 400,
+            description: 'Bad Request: not enough rights to manage pinned messages in the chat',
+          };
+        }
+        this.pins.push({ method, chatId, messageId, silent: params.disable_notification === true });
+        if (method === 'pinChatMessage') this.pinned.set(chatId, messageId);
+        else if (this.pinned.get(chatId) === messageId) this.pinned.delete(chatId);
+        return { ok: true, result: true };
+      }
+      case 'getChat': {
+        const chatId = Number(params.chat_id);
+        const pinned = this.pinned.get(chatId);
+        return {
+          ok: true,
+          result: {
+            id: chatId,
+            type: chatId < 0 ? 'group' : 'private',
+            ...(chatId < 0 ? { title: 'Cat café' } : { first_name: 'Cat' }),
+            accent_color_id: 0,
+            max_reaction_count: 11,
+            accepted_gift_types: {},
+            ...(pinned === undefined ? {} : { pinned_message: this.#messageOf(chatId, pinned) }),
+          },
+        };
       }
       case 'answerCallbackQuery':
         this.answers.push({

@@ -199,6 +199,8 @@ interface Question {
   options: Option[];
   /** Set once the person was asked to type: the words chosen so far. */
   typed: string[] | null;
+  /** The group chat whose button asked it, or null for a command in the private chat. */
+  origin: string | null;
   expiresAt: number;
 }
 
@@ -221,11 +223,25 @@ function optionRows(options: Option[]): ButtonRow[] {
   return options.map((option, index) => [{ text: option.label, data: `pp:${index}` }]);
 }
 
+/** A change of presence the flow wrote for the person of a private chat. */
+export interface PresenceNoted {
+  /** The private chat of the person who said it. */
+  chat: ChannelLink;
+  parsed: ParsedPresence;
+  change: PresenceChange;
+  /** The zone of the location, which the change's times are written in. */
+  zone: string;
+  /** The group chat whose button started it, or null for a command in the private chat. */
+  origin: string | null;
+}
+
 export interface PresenceFlowDeps {
   client: Client;
   /** The channel whose chats these are, such as `telegram`. */
   channel: string;
   clock: Clock;
+  /** Called once a change was written, so a day thread can follow it. */
+  onNoted?: (noted: PresenceNoted) => Promise<void> | void;
 }
 
 /** What the bot answers to a presence command: a text and the buttons under it. */
@@ -237,6 +253,8 @@ export interface PresenceAnswer {
    * in, so a press of one of its buttons is matched to it.
    */
   asked?: (messageId: MessageRef) => void;
+  /** Set when the answer says a change was written. */
+  noted?: true;
 }
 
 /** What a press of a question's button does. */
@@ -300,7 +318,8 @@ export class PresenceFlow {
     zone: string,
     several: boolean,
     parsed: ParsedPresence,
-  ): Promise<string> {
+    origin: string | null,
+  ): Promise<{ text: string; noted: boolean }> {
     const now = this.#deps.clock.now();
     const body = presenceChange(parsed, zone, now);
     const { response, error } = await this.#deps.client.POST(
@@ -311,13 +330,18 @@ export class PresenceFlow {
       },
     );
     if (!response.ok) {
-      if (response.status === 403) return texts.cannotOperate;
-      if (error?.code === 'link_not_found') return texts.notLinked;
-      if (error?.code === 'location_not_found') return texts.locationGone;
-      return texts.apiDown;
+      const refusal =
+        response.status === 403
+          ? texts.cannotOperate
+          : error?.code === 'link_not_found'
+            ? texts.notLinked
+            : error?.code === 'location_not_found'
+              ? texts.locationGone
+              : texts.apiDown;
+      return { text: refusal, noted: false };
     }
-
-    return notedText(
+    await this.#deps.onNoted?.({ chat, parsed, change: body, zone, origin });
+    const said = notedText(
       chat.language,
       parsed,
       body,
@@ -326,6 +350,7 @@ export class PresenceFlow {
       several ? location.name : null,
       now,
     );
+    return { text: said, noted: true };
   }
 
   /** The question for a command at a location, with its buttons. */
@@ -452,13 +477,15 @@ export class PresenceFlow {
 
   /**
    * The answer to `/<command> <typed>` in the chat linked as `chat` (null when it is not linked);
-   * `fallback` is the language of the person's app.
+   * `fallback` is the language of the person's app. `origin` is the group chat whose button asked
+   * for it on the person's behalf, which `onNoted` hears of.
    */
   async command(
     chat: ChannelLink | null,
     fallback: Language,
     command: PresenceCommand,
     typed: string,
+    origin: string | null = null,
   ): Promise<PresenceAnswer> {
     const access = this.#allowed(chat, fallback);
     if ('refusal' in access) return { text: access.refusal, rows: [] };
@@ -504,14 +531,14 @@ export class PresenceFlow {
         const options = locations.map((place) => ({ label: place.name, locationId: place.id }));
         return this.#asking(
           linked.address,
-          { command, locationId: null, options, typed: null },
+          { command, locationId: null, options, typed: null, origin },
           texts.askLocation,
         );
       }
       const question = this.#questionFor(texts, command, found.zoneOf(location));
       return this.#asking(
         linked.address,
-        { command, locationId: location.id, options: question.options, typed: null },
+        { command, locationId: location.id, options: question.options, typed: null, origin },
         question.text,
       );
     }
@@ -519,10 +546,16 @@ export class PresenceFlow {
     const parsed = parsePresence(command, rest);
     if (location === undefined || parsed === null) return usage;
     this.#questions.delete(linked.address);
-    return {
-      text: await this.#record(linked, texts, location, found.zoneOf(location), several, parsed),
-      rows: [],
-    };
+    const written = await this.#record(
+      linked,
+      texts,
+      location,
+      found.zoneOf(location),
+      several,
+      parsed,
+      origin,
+    );
+    return { text: written.text, rows: [], ...(written.noted ? { noted: true as const } : {}) };
   }
 
   /**
@@ -583,7 +616,16 @@ export class PresenceFlow {
     const parsed = parsePresence(question.command, option.words ?? []);
     this.#questions.delete(address);
     if (parsed === null) return { edit: texts.questionExpired, rows: [] };
-    return { edit: await this.#record(linked, texts, location, zone, several, parsed), rows: [] };
+    const written = await this.#record(
+      linked,
+      texts,
+      location,
+      zone,
+      several,
+      parsed,
+      question.origin,
+    );
+    return { edit: written.text, rows: [] };
   }
 
   /** Whether the chat at `address` was asked to type a time and may still answer. */
@@ -626,7 +668,16 @@ export class PresenceFlow {
     if (parsed === null) return texts.typePrompt(question.command);
     this.#questions.delete(address);
     const several = found.locations.length > 1;
-    return this.#record(access.chat, texts, location, found.zoneOf(location), several, parsed);
+    const written = await this.#record(
+      access.chat,
+      texts,
+      location,
+      found.zoneOf(location),
+      several,
+      parsed,
+      question.origin,
+    );
+    return written.text;
   }
 }
 

@@ -4947,11 +4947,11 @@ msgstr "Configuration files changed: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Configuration versions kept per file"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Configure"
 msgstr "Configure"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Configure {name}"
 msgstr "Configure {name}"
 
@@ -5841,11 +5841,11 @@ msgstr "Day off on this day"
 msgid "Day thread"
 msgstr "Day thread"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "day thread at {at}"
 msgstr "day thread at {at}"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "day thread with the first person on shift"
 msgstr "day thread with the first person on shift"
 
@@ -6290,6 +6290,10 @@ msgstr "Each accepted colour is its own group: a black print may move to another
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
+msgstr "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Each day the bot starts a thread here and keeps its first message up to date: when to go, today’s visits and who will be there."
@@ -9256,7 +9260,7 @@ msgstr "Link…"
 msgid "Linked by"
 msgstr "Linked by"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Linked by {by}"
 msgstr "Linked by {by}"
 
@@ -9264,6 +9268,10 @@ msgstr "Linked by {by}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
 msgstr "Linked chats"
+
+#: src/features/settings/TelegramBot.tsx
+msgid "Linked groups"
+msgstr "Linked groups"
 
 #: src/features/account/LinkedChats.tsx
 msgid "Linked on {date}"
@@ -10960,7 +10968,7 @@ msgstr "No customer"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "No customers yet. A product or an order may name the customer it is made for."
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "no day thread"
 msgstr "no day thread"
 
@@ -11034,6 +11042,10 @@ msgstr "No file: cannot print yet"
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
 msgstr "No Google account is linked to your account."
+
+#: src/features/settings/TelegramBot.tsx
+msgid "No group is linked yet."
+msgstr "No group is linked yet."
 
 #: src/app/api.ts
 msgid "No heater of this printer is on."
@@ -17088,6 +17100,10 @@ msgstr "The bot is reachable"
 msgid "The bot replies in the thread with"
 msgstr "The bot replies in the thread with"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The bot replies to it with"
+msgstr "The bot replies to it with"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
@@ -17481,6 +17497,10 @@ msgstr "The Google account <0>{email}</0> is not linked to any farm account. Sig
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The Google Chat bot stops sending messages until a new key is saved."
 msgstr "The Google Chat bot stops sending messages until a new key is saved."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The group gets every notification as it comes."
+msgstr "The group gets every notification as it comes."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. Print again once {printerName} is ready."
@@ -17912,6 +17932,10 @@ msgstr "The picture of the printer’s model. A photo of this printer replaces i
 #: src/ui/PictureUpload.tsx
 msgid "The picture was not saved."
 msgstr "The picture was not saved."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The pinned message shows"
+msgstr "The pinned message shows"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "The place’s printers follow this location’s clock and people."
@@ -19160,6 +19184,10 @@ msgstr "The visit after <0>{afterClock}</0>"
 #: src/features/settings/texts.ts
 msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
 msgstr "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The visits, people and printers the group hears about."
+msgstr "The visits, people and printers the group hears about."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the space hears about."

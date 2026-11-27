@@ -24,7 +24,8 @@ type Reply = SpaceSettings['replies'][number];
 type HeadPart = SpaceSettings['headParts'][number];
 type Mention = SpaceSettings['mentionOnDanger'];
 
-const CHANNEL = 'google-chat';
+/** The channels whose group chats keep a day thread. */
+export type GroupChannel = 'google-chat' | 'telegram';
 const WHOLE_FARM = 'farm';
 const FIRST_ON_SHIFT = 'first_on_shift';
 
@@ -48,17 +49,20 @@ const REPLY_ORDER: readonly Reply[] = [
 ];
 
 /**
- * The settings of one linked Google Chat space (Google spec 8.7): whether it keeps a day thread,
- * when the thread opens, what its head message shows, what the bot replies in it, whom a danger
- * reply mentions and, on a farm of several locations, which location the space follows.
+ * The settings of one linked group chat (Google spec 8.7): a Google Chat space or a Telegram group.
+ * Whether it keeps a day thread, when the thread opens, what its head message shows, what the bot
+ * replies in it, whom a danger reply mentions and, on a farm of several locations, which location
+ * the group follows. In Telegram the thread is a pinned message the bot's replies quote.
  */
 export function SpaceSettingsDialog({
+  channel,
   name,
   address,
   settings,
   isOpen,
   onClose,
 }: {
+  channel: GroupChannel;
   name: string;
   address: string;
   settings: SpaceSettings;
@@ -74,16 +78,25 @@ export function SpaceSettingsDialog({
         if (!open) onClose();
       }}
     >
-      {isOpen && <SpaceSettingsForm address={address} settings={settings} onClose={onClose} />}
+      {isOpen && (
+        <SpaceSettingsForm
+          channel={channel}
+          address={address}
+          settings={settings}
+          onClose={onClose}
+        />
+      )}
     </Modal>
   );
 }
 
 function SpaceSettingsForm({
+  channel,
   address,
   settings,
   onClose,
 }: {
+  channel: GroupChannel;
   address: string;
   settings: SpaceSettings;
   onClose: () => void;
@@ -113,7 +126,7 @@ function SpaceSettingsForm({
       const { data, error: refused } = await api.PUT(
         '/api/channel-links/{channel}/{address}/settings',
         {
-          params: { path: { channel: CHANNEL, address } },
+          params: { path: { channel, address } },
           body: { ...draft, openAt },
         },
       );
@@ -121,7 +134,7 @@ function SpaceSettingsForm({
         setError(errorMessage(refused) ?? t`The settings were not saved.`);
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ['channel-links', CHANNEL] });
+      await queryClient.invalidateQueries({ queryKey: ['channel-links', channel] });
       onClose();
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
@@ -148,6 +161,7 @@ function SpaceSettingsForm({
     { id: 'nobody', label: t`Nobody` },
   ];
   const several = (locations.data?.length ?? 0) > 1;
+  const telegram = channel === 'telegram';
 
   return (
     <Form
@@ -163,10 +177,19 @@ function SpaceSettingsForm({
         </Switch>
         <p className="m-0 text-meta text-muted">
           {on ? (
-            <Trans>
-              Each day the bot starts a thread here and keeps its first message up to date: when to
-              go, today’s visits and who will be there.
-            </Trans>
+            telegram ? (
+              <Trans>
+                Each day the bot posts a message here, pins it and keeps it up to date: when to go,
+                today’s visits and who will be there. Its replies quote that message.
+              </Trans>
+            ) : (
+              <Trans>
+                Each day the bot starts a thread here and keeps its first message up to date: when
+                to go, today’s visits and who will be there.
+              </Trans>
+            )
+          ) : telegram ? (
+            <Trans>The group gets every notification as it comes.</Trans>
           ) : (
             <Trans>The space gets notifications as they come, as a Telegram group does.</Trans>
           )}
@@ -199,7 +222,7 @@ function SpaceSettingsForm({
             )}
           </div>
 
-          <FieldGroup legend={t`The first message shows`}>
+          <FieldGroup legend={telegram ? t`The pinned message shows` : t`The first message shows`}>
             <div className="flex flex-col">
               {HEAD_ORDER.map((part) => (
                 <Checkbox
@@ -215,7 +238,11 @@ function SpaceSettingsForm({
             </div>
           </FieldGroup>
 
-          <FieldGroup legend={t`The bot replies in the thread with`}>
+          <FieldGroup
+            legend={
+              telegram ? t`The bot replies to it with` : t`The bot replies in the thread with`
+            }
+          >
             <div className="flex flex-col">
               {REPLY_ORDER.map((reply) => (
                 <Checkbox
@@ -252,7 +279,11 @@ function SpaceSettingsForm({
           ]}
           value={draft.locationId ?? WHOLE_FARM}
           onChange={(value) => set('locationId', value === WHOLE_FARM ? null : value)}
-          description={t`The visits, people and printers the space hears about.`}
+          description={
+            telegram
+              ? t`The visits, people and printers the group hears about.`
+              : t`The visits, people and printers the space hears about.`
+          }
         />
       )}
 

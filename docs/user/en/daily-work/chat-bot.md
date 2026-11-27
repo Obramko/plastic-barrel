@@ -1,6 +1,6 @@
 ---
 title: Work from the chat bot
-description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, quiet hours in Google Chat and the day thread of a Google Chat space.
+description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, quiet hours in Google Chat and the day thread of a Google Chat space or a Telegram group.
 ---
 
 # Work from the chat bot
@@ -23,8 +23,8 @@ The bot speaks the language of your link. A group chat gets the farm's language.
 Type `/` in the chat to see the list. In Google Chat the list holds the commands the owner entered in the
 Chat app's configuration; the bot also reads any command below typed as text. In a Telegram group chat
 or a Google Chat space only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work; the rest are
-about one person and work in your private chat. In a space, the presence buttons of the day thread do
-the same as those commands.
+about one person and work in your private chat. In a space or a Telegram group, the presence buttons of
+the day thread do the same as those commands.
 
 | Command | What it does |
 |---|---|
@@ -365,6 +365,43 @@ and press **Configure** next to the space under **Linked spaces**.
   about the visits, people and printers of that location only.
 
 The row of the space says how its thread opens, such as "Linked by whiskers · day thread at 07:00".
+
+## The day thread in a Telegram group
+
+A Telegram group linked to the farm keeps a day thread too. Telegram groups have no threads of their
+own, so the thread is one pinned message. Each morning at 07:00 the bot posts the day's message without
+a sound, pins it, also without a sound, and unpins the day before's. It shows the same four parts as in
+a Google Chat space, keeps them up to date all day without a sound, and people who linked their private
+chat with the bot are mentioned by name.
+
+Under the message are **I'm going** and **Not going** for the next visit, and the presence buttons:
+**Staying until…**, **Coming…**, **Break…**, **Leaving now**, **Not coming today** and **Dropping
+by…**. **Leaving now** and **Not coming today** act at once and say what they noted at the top of
+the chat. The others ask for the time in your private chat with the bot, as the command of the same
+name does. You need that private chat linked; without it the bot asks you to link it first.
+
+The bot's replies quote the day's message, so a tap on the quote brings you back to it:
+
+- the visit's call, "Time to go: Mittens, Socks (2 printers)", mentioning the linked people on shift so
+  their phones ring, with **I'm going** and **Not going**;
+- danger to the hardware, such as "Tiger: a stepper driver is overheating", mentioning the people on
+  shift;
+- a trace of what people said with the buttons, such as "ginger stays until 20:00", sent without a
+  sound.
+
+Ordinary printer notifications go to private chats only, unless the group's settings add them. People
+talk in the group as before; the bot reads only its commands and buttons.
+
+To pin, the bot must be an admin of the group with the right to pin messages. Without it the day's
+message stays where it was posted and everything else works the same.
+
+A restart of the bot posts no second message for the same day. If someone deletes the day's message,
+the bot posts it again and pins it at the next change.
+
+The group's settings are the same as a space's above. Open **Farm settings**, then **External
+services**, then **Telegram**, and press **Configure** next to the group under **Linked groups**. There
+**The pinned message shows** chooses the parts, **The bot replies to it with** the replies, and with
+**Day thread** off the group gets every notification as it comes, as before.
 
 ## A quiet chat
 

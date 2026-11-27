@@ -1,23 +1,20 @@
 import {
   type ChannelLink,
   type ChannelRecord,
+  DayFarm,
+  type DayPerson,
+  dayThreadOpens,
+  type FarmNow,
+  keepsDayThread,
   type LinkCache,
   type RecordedMessage,
-  waitingToStart,
 } from '@plastic-barrel/channel-kit';
 import { type Clock, localDate, localToInstant } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { EDIT_MASK } from './cards.ts';
 import { type ChatApi, ChatApiError } from './chat-api.ts';
 import type { CardWidget, ChatMessage } from './chat-types.ts';
-import {
-  type DayPerson,
-  type DayPrinter,
-  type DaySnapshot,
-  headMessage,
-  nextVisit,
-  shownTimes,
-} from './head.ts';
+import { headMessage, nextVisit, shownTimes } from './head.ts';
 import { cannotEdit } from './outbox.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -70,17 +67,6 @@ const MAX_RESENDS = 5;
 
 const HEAD_REF = /\/messages\/client-pb-day-(\d{4}-\d{2}-\d{2})(?:-(\d+))?$/;
 
-/** What every space's head message reads from the farm at one look. */
-interface FarmNow {
-  locations: Array<{ id: string; name: string; timeZone: string | null }>;
-  forecast: DaySnapshot['forecast'];
-  onMyWay: DaySnapshot['onMyWay'];
-  printers: DayPrinter[];
-  actors: Map<string, string>;
-  /** Who works where on a date, read once a date; null where it could not be read. */
-  presence: Map<string, Map<string, DayPerson[]> | null>;
-}
-
 /**
  * The day thread of each linked space whose settings keep one (Google spec 8.2, 8.7). Each day, at
  * the opening time in the farm's time zone or once the first person's shift has begun, the bot
@@ -96,6 +82,7 @@ interface FarmNow {
  */
 export class DayThreads {
   readonly #options: DayThreadsOptions;
+  readonly #farm: DayFarm;
   readonly #heads = new Map<string, Head>();
   /** Heads found in the record: the newest of each space and date. */
   readonly #recorded = new Map<string, number>();
@@ -107,6 +94,11 @@ export class DayThreads {
 
   constructor(options: DayThreadsOptions) {
     this.#options = options;
+    this.#farm = new DayFarm({
+      client: options.client,
+      links: options.links,
+      clock: options.clock,
+    });
   }
 
   /** Remembers the heads sent before a restart, from the record of sent messages. */
@@ -174,17 +166,11 @@ export class DayThreads {
    * Who works today at the space's locations, or at `locationId` alone, with their own id in
    * Google Chat where their direct message is linked; null when presence cannot be read.
    */
-  async peopleToday(
+  peopleToday(
     space: ChannelLink,
     locationId: string | null = null,
   ): Promise<{ people: DayPerson[]; actors: ReadonlyMap<string, string> } | null> {
-    const farm = await this.#farm();
-    const date = localDate(this.#options.clock.now(), space.timeZone);
-    const snapshot = await this.#snapshot(space, date, farm, []);
-    if (snapshot.people === null) return null;
-    if (locationId === null) return { people: snapshot.people, actors: farm.actors };
-    const byLocation = await this.#people(farm, date, space.timeZone);
-    return { people: byLocation?.get(locationId) ?? [], actors: farm.actors };
+    return this.#farm.peopleToday(space, locationId);
   }
 
   /** Opens and brings up to date the head message of every space with a day thread. */
@@ -195,7 +181,7 @@ export class DayThreads {
     }
     if (spaces.length === 0) return;
     const now = this.#options.clock.now();
-    const farm = await this.#farm();
+    const farm = await this.#farm.read();
     for (const space of spaces) {
       try {
         await this.#space(space, farm, now);
@@ -205,160 +191,14 @@ export class DayThreads {
     }
   }
 
-  async #farm(): Promise<FarmNow> {
-    const { client } = this.#options;
-    const [locations, forecast, visit, printers, runs, links] = await Promise.all([
-      client.GET('/api/locations'),
-      client.GET('/api/visits/forecast'),
-      client.GET('/api/visit'),
-      client.GET('/api/printers'),
-      client.GET('/api/print-runs', { params: { query: { open: true } } }),
-      this.#options.links.all(),
-    ]);
-    if (locations.data === undefined || printers.data === undefined) {
-      throw new Error('Could not read the locations and printers for the day threads');
-    }
-    const starting = waitingToStart(runs.data);
-    return {
-      locations: locations.data,
-      forecast: forecast.data ?? null,
-      onMyWay: (visit.data?.locations ?? []).flatMap(({ location, plan }) =>
-        plan.onMyWay === null
-          ? []
-          : [
-              {
-                locationId: location.id,
-                userId: plan.onMyWay.userId,
-                username: plan.onMyWay.username,
-              },
-            ],
-      ),
-      printers: printers.data.map((printer) => ({
-        ...printer,
-        waitsToStart: starting.has(printer.id),
-      })),
-      actors: new Map(
-        links.flatMap((link) =>
-          link.chatKind === 'private' && link.actor !== null ? [[link.userId, link.actor]] : [],
-        ),
-      ),
-      presence: new Map(),
-    };
-  }
-
-  /** Who works at each location on `date`, by location id; null when it cannot be read. */
-  async #people(
-    farm: FarmNow,
-    date: string,
-    zone: string,
-  ): Promise<Map<string, DayPerson[]> | null> {
-    if (farm.presence.has(date)) return farm.presence.get(date) ?? null;
-    const people = await this.#calendar(date).then(
-      (found) => found ?? this.#presence(farm, date, zone),
-    );
-    farm.presence.set(date, people);
-    return people;
-  }
-
-  /** The presence calendar of the date, which also says who will not come; null without it. */
-  async #calendar(date: string): Promise<Map<string, DayPerson[]> | null> {
-    const { data } = await this.#options.client.GET('/api/presence/calendar', {
-      params: { query: { from: date, to: date } },
-    });
-    if (data === undefined) return null;
-    return new Map(
-      data.locations.map((location) => {
-        const names = new Map(location.people.map((person) => [person.userId, person.username]));
-        const day = location.days.find((one) => one.date === date);
-        const people = (day?.people ?? []).map((person) => ({
-          userId: person.userId,
-          username: names.get(person.userId) ?? '?',
-          stretches: person.stretches.map(({ from, to }) => ({ from, to })),
-          breaks: person.breaks,
-          away: person.away !== null,
-        }));
-        return [location.locationId, people];
-      }),
-    );
-  }
-
-  /**
-   * Who will be at each location on the date from the stretches and breaks of presence, for a
-   * token that may not read the calendar: it cannot tell who will not come.
-   */
-  async #presence(
-    farm: FarmNow,
-    date: string,
-    zone: string,
-  ): Promise<Map<string, DayPerson[]> | null> {
-    const from = localToInstant(date, '00:00', zone).toISOString();
-    const to = new Date(Date.parse(from) + 24 * 3_600_000).toISOString();
-    const result = new Map<string, DayPerson[]>();
-    for (const location of farm.locations) {
-      const query = { locationId: location.id, from, to };
-      const [stretches, breaks] = await Promise.all([
-        this.#options.client.GET('/api/presence', { params: { query } }),
-        this.#options.client.GET('/api/presence/breaks', { params: { query } }),
-      ]);
-      if (stretches.data === undefined) return null;
-      const people = new Map<string, DayPerson>();
-      for (const stretch of stretches.data) {
-        if (stretch.userId === null) continue;
-        const person = people.get(stretch.userId) ?? {
-          userId: stretch.userId,
-          username: stretch.username ?? '?',
-          stretches: [],
-          breaks: [],
-          away: false,
-        };
-        person.stretches.push({ from: stretch.from, to: stretch.to });
-        people.set(stretch.userId, person);
-      }
-      for (const one of breaks.data ?? []) {
-        if (one.userId !== null)
-          people.get(one.userId)?.breaks.push({ from: one.from, to: one.to });
-      }
-      result.set(location.id, [...people.values()]);
-    }
-    return result;
-  }
-
-  async #snapshot(space: ChannelLink, date: string, farm: FarmNow, past: string[]) {
-    const settings = space.settings;
-    const followed =
-      settings?.locationId === null || settings?.locationId === undefined
-        ? farm.locations
-        : farm.locations.filter((location) => location.id === settings.locationId);
-    const byLocation = await this.#people(farm, date, space.timeZone);
-    const people =
-      byLocation === null
-        ? null
-        : mergePeople(followed.flatMap((location) => byLocation.get(location.id) ?? []));
-    const snapshot: DaySnapshot = {
-      language: space.language,
-      timeZone: space.timeZone,
-      date,
-      parts: settings?.headParts ?? [],
-      several: farm.locations.length > 1,
-      locations: followed.map(({ id, name }) => ({ id, name })),
-      forecast: farm.forecast,
-      onMyWay: farm.onMyWay,
-      past,
-      people,
-      printers: farm.printers,
-      actors: farm.actors,
-    };
-    return snapshot;
-  }
-
   async #space(space: ChannelLink, farm: FarmNow, now: Date): Promise<void> {
     const date = localDate(now, space.timeZone);
     let head = this.#heads.get(space.address);
     if (head?.date !== date) {
       const recorded = this.#recorded.get(`${space.address}|${date}`);
       if (recorded === undefined) {
-        const snapshot = await this.#snapshot(space, date, farm, []);
-        if (!opens(space, snapshot, now)) {
+        const snapshot = await this.#farm.snapshot(space, date, farm, []);
+        if (!dayThreadOpens(space, snapshot, now)) {
           this.#heads.delete(space.address);
           return;
         }
@@ -366,7 +206,7 @@ export class DayThreads {
       head = await this.#found(space, date, recorded);
       this.#heads.set(space.address, head);
     }
-    const snapshot = await this.#snapshot(space, date, farm, head.past);
+    const snapshot = await this.#farm.snapshot(space, date, farm, head.past);
     const next = nextVisit(snapshot)?.at ?? null;
     if (head.next !== null && head.next !== next && Date.parse(head.next) <= now.getTime()) {
       if (!head.past.includes(head.next)) head.past.push(head.next);
@@ -483,51 +323,4 @@ export class DayThreads {
   }
 }
 
-/** Whether a linked chat is a space that keeps a day thread now. */
-export function keepsDayThread(link: ChannelLink): boolean {
-  return (
-    link.chatKind === 'group' &&
-    link.settings?.dayThread === 'on' &&
-    link.notify &&
-    link.permissions.includes('printers.view')
-  );
-}
-
-/**
- * Whether the day's thread opens now: at the opening time in the farm's zone, or once the shift
- * of the first person there has begun. Without presence it opens at 07:00.
- */
-function opens(space: ChannelLink, snapshot: DaySnapshot, now: Date): boolean {
-  const openAt = space.settings?.openAt ?? '07:00';
-  if (openAt === 'first_on_shift' && snapshot.people !== null) {
-    return snapshot.people.some((person) =>
-      person.stretches.some((stretch) => Date.parse(stretch.from) <= now.getTime()),
-    );
-  }
-  const at = openAt === 'first_on_shift' ? '07:00' : openAt;
-  return now.getTime() >= localToInstant(snapshot.date, at, space.timeZone).getTime();
-}
-
-/** One entry a person over several locations. */
-function mergePeople(people: DayPerson[]): DayPerson[] {
-  const merged = new Map<string, DayPerson>();
-  for (const person of people) {
-    const known = merged.get(person.userId);
-    if (known === undefined) {
-      merged.set(person.userId, {
-        ...person,
-        stretches: [...person.stretches],
-        breaks: [...person.breaks],
-      });
-      continue;
-    }
-    known.stretches.push(...person.stretches);
-    known.breaks.push(...person.breaks);
-    known.away = known.away && person.away;
-  }
-  for (const person of merged.values()) {
-    person.stretches.sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
-    if (person.stretches.length > 0) person.away = false;
-  }
-  return [...merged.values()];
-}
+export { keepsDayThread };

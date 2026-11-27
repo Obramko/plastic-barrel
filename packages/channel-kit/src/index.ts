@@ -6,6 +6,9 @@
  */
 export * from './config.ts';
 export * from './controls.ts';
+export * from './day-head.ts';
+export * from './day-replies.ts';
+export * from './day-thread.ts';
 export * from './dispatcher-messages.ts';
 export * from './events-client.ts';
 export * from './farewells.ts';

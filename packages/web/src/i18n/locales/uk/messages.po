@@ -4947,11 +4947,11 @@ msgstr "Змінилися файли конфігурації: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Скільки версій кожного файлу конфігурації зберігати"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Configure"
 msgstr "Налаштувати"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Configure {name}"
 msgstr "Налаштувати: {name}"
 
@@ -5841,11 +5841,11 @@ msgstr "Вихідний цього дня"
 msgid "Day thread"
 msgstr "Денний тред"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "day thread at {at}"
 msgstr "денний тред о {at}"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "day thread with the first person on shift"
 msgstr "денний тред із початком першої зміни"
 
@@ -6290,6 +6290,10 @@ msgstr "Кожен прийнятний колір — окрема група: 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "Each day the bot posts a message here, pins it and keeps it up to date: when to go, today’s visits and who will be there. Its replies quote that message."
+msgstr "Щодня бот публікує тут повідомлення, закріплює його й оновлює: коли йти, обходи сьогодні й хто буде. Свої відповіді бот дає на це повідомлення."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Each day the bot starts a thread here and keeps its first message up to date: when to go, today’s visits and who will be there."
@@ -9256,7 +9260,7 @@ msgstr "Прив’язати…"
 msgid "Linked by"
 msgstr "Прив’язав(ла)"
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "Linked by {by}"
 msgstr "Прив’язано: {by}"
 
@@ -9264,6 +9268,10 @@ msgstr "Прив’язано: {by}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
 msgstr "Прив’язані чати"
+
+#: src/features/settings/TelegramBot.tsx
+msgid "Linked groups"
+msgstr "Прив’язані групи"
 
 #: src/features/account/LinkedChats.tsx
 msgid "Linked on {date}"
@@ -10960,7 +10968,7 @@ msgstr "Без замовника"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "Замовників ще нема. Виріб чи замовлення може вказувати, для кого його роблять."
 
-#: src/features/settings/GoogleChatSettings.tsx
+#: src/features/settings/LinkedGroups.tsx
 msgid "no day thread"
 msgstr "без денного треду"
 
@@ -11034,6 +11042,10 @@ msgstr "Без файлу: друкувати ще не можна"
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
 msgstr "До вашого акаунта не прив’язано акаунт Google."
+
+#: src/features/settings/TelegramBot.tsx
+msgid "No group is linked yet."
+msgstr "Жодну групу ще не прив’язано."
 
 #: src/app/api.ts
 msgid "No heater of this printer is on."
@@ -17088,6 +17100,10 @@ msgstr "Бот на зв’язку"
 msgid "The bot replies in the thread with"
 msgstr "Що бот пише в тред"
 
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The bot replies to it with"
+msgstr "Що бот відповідає на нього"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
@@ -17481,6 +17497,10 @@ msgstr "Акаунт Google <0>{email}</0> не прив’язаний до ж�
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The Google Chat bot stops sending messages until a new key is saved."
 msgstr "Бот Google Chat перестане надсилати повідомлення, доки не буде збережено новий ключ."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The group gets every notification as it comes."
+msgstr "Група отримує кожне сповіщення одразу."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. Print again once {printerName} is ready."
@@ -17912,6 +17932,10 @@ msgstr "Зображення моделі принтера. Фото цього 
 #: src/ui/PictureUpload.tsx
 msgid "The picture was not saved."
 msgstr "Зображення не збережено."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The pinned message shows"
+msgstr "Що показує закріплене повідомлення"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "The place’s printers follow this location’s clock and people."
@@ -19160,6 +19184,10 @@ msgstr "Обхід після цього <0>{afterClock}</0>"
 #: src/features/settings/texts.ts
 msgid "The visit message lists the printers to clear. On, your chats also get “Print finished” for every printer, as before."
 msgstr "Повідомлення про обхід перелічує принтери, з яких треба зняти друк. Якщо ввімкнено, ваші чати, як і раніше, також отримують «Друк завершено» для кожного принтера."
+
+#: src/features/settings/SpaceSettingsDialog.tsx
+msgid "The visits, people and printers the group hears about."
+msgstr "Обходи, люди й принтери, про які бот пише в цій групі."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The visits, people and printers the space hears about."

@@ -14,16 +14,16 @@ const HeadPart = Type.Union([
 ]);
 
 /**
- * The settings of a linked group chat (Google spec 6.6 and 8.7). Google Chat uses them for the day
- * thread of a space; every channel takes the same schema for now. Each one may be left out, which
- * means its default.
+ * The settings of a linked group chat (Google spec 6.6 and 8.7): the day thread of a Google Chat
+ * space or a Telegram group, where the thread is a pinned head message the bot's replies quote.
+ * Each one may be left out, which means its default.
  */
 export const GroupChatSettingsInput = Type.Object(
   {
     dayThread: Type.Optional(
       Type.Union([Type.Literal('on'), Type.Literal('off')], {
         description:
-          'Whether the space keeps a day thread; `off` gets notifications as a Telegram group does. Default `on`.',
+          'Whether the group keeps a day thread (in Telegram, a pinned head message); `off` gets every notification as it comes. Default `on`.',
       }),
     ),
     openAt: Type.Optional(
@@ -59,7 +59,7 @@ export const GroupChatSettingsInput = Type.Object(
     ),
     locationId: Type.Optional(
       Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
-        description: 'The location the space follows; null for the whole farm, the default.',
+        description: 'The location the group follows; null for the whole farm, the default.',
       }),
     ),
   },

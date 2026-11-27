@@ -511,6 +511,8 @@ const CONNECT = {
 const DAY = {
   en: {
     subtitle: 'Updates itself; replies are in the thread below.',
+    subtitlePinned: 'Updates itself; the bot replies to it below.',
+    askedInPrivate: 'The question is in your private chat with the bot.',
     whenToGo: 'When to go',
     visitsToday: 'Visits today',
     whoWillBeThere: 'Who will be there',
@@ -558,6 +560,8 @@ const DAY = {
   },
   uk: {
     subtitle: 'Оновлюється само; відповіді в треді нижче.',
+    subtitlePinned: 'Оновлюється само; бот відповідає на нього нижче.',
+    askedInPrivate: 'Питання надіслано у ваш особистий чат із ботом.',
     whenToGo: 'Коли йти',
     visitsToday: 'Обходи сьогодні',
     whoWillBeThere: 'Хто буде',
