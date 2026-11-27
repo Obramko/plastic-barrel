@@ -47,6 +47,7 @@ function view(
     remainingS,
     endsAt: new Date('2026-10-31T12:00:00Z'),
     snapshot: { job: { state: job } },
+    bedLevel: { running: null },
   } as unknown as PrinterView;
 }
 
@@ -117,6 +118,23 @@ describe('the scheduler state of a printer', () => {
         paused: false,
       });
     }
+  });
+
+  it('a printer that measures its bed is measuring, even while it reads idle', () => {
+    const measuring = {
+      ...view('idle', 'standby'),
+      bedLevel: {
+        running: {
+          trigger: 'automatic',
+          phase: 'homing',
+          startedAt: new Date('2026-10-31T09:00:00Z'),
+        },
+      },
+    } as unknown as PrinterView;
+    expect(stateOf(measuring, now)).toEqual({
+      kind: 'measuring',
+      endsAt: new Date('2026-10-31T09:45:00Z'),
+    });
   });
 
   it('a paused print needs a spool only when it paused for a runout or its spool is empty', () => {

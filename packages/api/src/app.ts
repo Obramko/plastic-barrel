@@ -2,6 +2,8 @@ import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
 import { assertAllowedAddress } from '@plastic-barrel/adapter-wled';
 import {
+  BED_SETTING_KEYS,
+  bedLevelSettingsOf,
   type CatalogSource,
   CLOSING_KINDS,
   type Clock,
@@ -84,6 +86,7 @@ import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
+import { BedMeasureRuns } from './bed-measure.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource } from './catalog-input.ts';
@@ -867,6 +870,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
   });
   const presenceInputs = schedulerInputs.presence;
+  // Built after the print starts, which it needs; the player input asks for it late.
+  let bedMeasureRef: BedMeasureRuns | null = null;
   const playerInputs = new PlayerInputs({
     ...deps,
     schedulerInputs,
@@ -874,6 +879,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     spoolman,
     blocks,
     pauses: deps.pauses,
+    bedNeed: (printer, now) => bedMeasureRef?.need(printer, now) ?? Promise.resolve(null),
   });
   // The scheduler at work comes after the start sequence; routes registered before ask for it late.
   let playerRuntime: PlayerRuntime | null = null;
@@ -1082,7 +1088,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printerPathRoutes(app, { ...deps, printerFileService });
   printerGcodeFileRoutes(app, { ...deps, printerFileService, uploadService });
   archiveRoutes(app, { ...deps, blocks });
-  bedMeasurementRoutes(app, deps);
   printerStatsRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
@@ -1387,6 +1392,26 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       .seen(schedulerId, deps.clock.now())
       .catch((error: unknown) => app.log.warn({ err: error }, 'Could not note a scheduler seen'));
   };
+  const bedMeasure = new BedMeasureRuns({
+    ...deps,
+    printStarts,
+    power,
+    writesAllowed,
+    settings: (printerId) => {
+      const resolved = deps.farm.printerSettings(printerId);
+      if (resolved === null) return null;
+      return bedLevelSettingsOf(
+        Object.fromEntries(BED_SETTING_KEYS.map((key) => [key, resolved[key].value])) as Parameters<
+          typeof bedLevelSettingsOf
+        >[0],
+      );
+    },
+    blocks,
+    bedMeasurements: deps.bedMeasurements,
+    onHookError,
+  });
+  bedMeasureRef = bedMeasure;
+  app.addHook('onClose', () => bedMeasure.stop());
   playerRuntime = new PlayerRuntime({
     mode: () => schedulerMode.mode(),
     scheduler: simplePlayer,
@@ -1394,6 +1419,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     seen,
     imagine,
     inputs: playerInputs,
+    measure: bedMeasure,
     check: playerCheck({
       ...deps,
       spoolman,
@@ -1543,6 +1569,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     printerControl.probed(printerId, x, y);
   });
   deps.onPrinterControl?.(printerControl);
+  bedMeasurementRoutes(app, { ...deps, bedMeasure });
   printerControlRoutes(app, { ...deps, printerControl });
   channelControlRoutes(app, { ...deps, printStarts, printerControl, writesAllowed });
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };

@@ -2089,6 +2089,72 @@ describe('printer control', () => {
     expect(sim.sentScripts.slice(-2)).toEqual(['Z_TILT_ADJUST', 'BED_MESH_CALIBRATE']);
   });
 
+  it('runs the steps of a controlled bed measurement and leaves the mesh as it found it', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.setSavedProfile('cat_bed', [
+      [0.1, 0.1],
+      [0.2, 0.2],
+    ]);
+    sim.loadProfile('cat_bed');
+    sim.nextProbe([
+      [0.01, 0.02],
+      [0.03, 0.05],
+    ]);
+    const run = adapter?.runBedStep?.bind(adapter);
+    await run?.({ kind: 'home' });
+    await run?.({ kind: 'heat', heaters: [{ id: 'heater_bed', targetC: 60 }] });
+    await run?.({ kind: 'park', x: 110, y: 110, z: 10 });
+    await run?.({ kind: 'probe', lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel'] });
+    const measured = await adapter?.bedMesh();
+    expect(measured?.matrix).toEqual([
+      [0.01, 0.02],
+      [0.03, 0.05],
+    ]);
+    await run?.({ kind: 'restore', profile: 'cat_bed' });
+    await run?.({ kind: 'off', heaterIds: ['heater_bed'] });
+    const after = await adapter?.bedMesh();
+    expect(after?.profileName).toBe('cat_bed');
+    expect(Object.keys(after?.savedProfiles ?? {})).not.toContain('plastic_barrel');
+    expect(await adapter?.savePending?.()).toBe(false);
+    expect(sim.sentScripts).toEqual([
+      'G28',
+      'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
+      'SAVE_GCODE_STATE NAME=pb_park',
+      'G90',
+      'G1 Z10 F600',
+      'G1 X110 Y110 F6000',
+      'RESTORE_GCODE_STATE NAME=pb_park',
+      'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+      'BED_MESH_PROFILE REMOVE=plastic_barrel',
+      'BED_MESH_PROFILE LOAD=cat_bed',
+      'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
+      'M84',
+    ]);
+  });
+
+  it('clears the mesh after a measurement when no profile was active, and refuses unsafe steps', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    const run = adapter?.runBedStep?.bind(adapter);
+    await run?.({ kind: 'restore', profile: null });
+    expect(sim.sentScripts).toEqual(['BED_MESH_PROFILE REMOVE=plastic_barrel', 'BED_MESH_CLEAR']);
+    await expect(run?.({ kind: 'probe', lines: ['SAVE_CONFIG'] })).rejects.toThrow(
+      WriteRefusedError,
+    );
+    await expect(run?.({ kind: 'probe', lines: ['BED_MESH_CALIBRATE'] })).rejects.toThrow(
+      WriteRefusedError,
+    );
+    await expect(
+      run?.({ kind: 'heat', heaters: [{ id: 'heater_whiskers', targetC: 60 }] }),
+    ).rejects.toThrow(WriteRefusedError);
+    await expect(run?.({ kind: 'park', x: 999, y: 110, z: 10 })).rejects.toThrow(WriteRefusedError);
+    await expect(run?.({ kind: 'restore', profile: 'whiskers' })).rejects.toThrow(
+      WriteRefusedError,
+    );
+    expect(sim.sentScripts).toHaveLength(2);
+  });
+
   it('measures the bed screws and reads the screws and the result', async () => {
     const { sim, waitFor } = await connect('cat-key', (printer) => {
       printer.addScrewsTilt();

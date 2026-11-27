@@ -116,6 +116,7 @@ describe('the camera light permissions', () => {
           'presence.view',
           'printers.control',
           'printers.maintain',
+          'printers.measure',
           'prints.cancel',
           'prints.pause',
           'prints.reject',

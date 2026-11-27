@@ -2577,7 +2577,7 @@ A printer the farm manages, reached through one adapter.
 | `api_key_encrypted` | `text` | yes |  | Printer API key encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
 | `tags` | `text[]` | no | `'{}'::text[]` | Free-form tags used to match plates and queues to printers. |
 | `mode` | `text` | no | `'auto'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. |
-| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). `preheat_timeout`: the bed did not reach the farm's target within three times the pre-heat time of a start (M2b spec 5.7). `homing_failed`: the homing a start sent while the bed heated failed (M2b spec 5.7). |
+| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). `preheat_timeout`: the bed did not reach the farm's target within three times the pre-heat time of a start (M2b spec 5.7). `homing_failed`: the homing a start sent while the bed heated failed (M2b spec 5.7). `bed_measurement_failed`: a bed measurement the farm started by itself failed (bed level 5.8). |
 | `ever_connected` | `boolean` | no | `false` | Whether the manager has ever reached the printer; the first connection sets a check. |
 | `plate_cleared` | `boolean` | no | `true` | Whether the bed is known to be empty and ready for the next print. |
 | `last_job_state` | `text` | yes |  | Last job state seen, so a restart does not replay an old job as a new transition. |
@@ -2628,7 +2628,7 @@ A printer the farm manages, reached through one adapter.
 - `restart_after_print_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
-- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text, 'homing_failed'::text]))))`
+- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text, 'homing_failed'::text, 'bed_measurement_failed'::text]))))`
 - Check: `CHECK ((pause_cause = ANY (ARRAY['runout'::text, 'jam'::text])))`
 - Check: `CHECK (((pause_cause IS NULL) OR (paused_at IS NOT NULL)))`
 - Check: `CHECK ((((pause_filename IS NULL) AND (pause_print_duration_s IS NULL)) OR (paused_at IS NOT NULL)))`

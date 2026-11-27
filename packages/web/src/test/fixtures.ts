@@ -97,6 +97,8 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
       limitMm: 0.5,
       quickLimitMm: 1,
       latest: { quick: null, controlled: null },
+      running: null,
+      overdueDays: null,
     },
     ...overrides,
   };

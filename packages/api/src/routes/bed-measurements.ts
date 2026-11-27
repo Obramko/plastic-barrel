@@ -3,7 +3,8 @@ import type { BedMeasurement, Clock } from '@plastic-barrel/core';
 import type { BedMeasurementRepository, PrinterRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import { fail } from '../errors.ts';
+import { BedMeasurementRefused, type BedMeasureRuns } from '../bed-measure.ts';
+import { ErrorCodeSchema, fail } from '../errors.ts';
 import { BedMeasurementSummary, ErrorBody, IdParams, LatestBedMeshes } from '../schemas.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
@@ -26,6 +27,7 @@ export function bedMeasurementRoutes(
     printers: PrinterRepository;
     bedMeasurements: BedMeasurementRepository;
     clock: Clock;
+    bedMeasure: BedMeasureRuns;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -105,6 +107,123 @@ export function bedMeasurementRoutes(
       if ((await deps.printers.status(printerId)) === null) return reply.code(404).send(NotFound);
       const meshes = await deps.bedMeasurements.latestMeshes(printerId);
       return { controlled: meshOf(meshes.controlled), quick: meshOf(meshes.quick) };
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/bed-measurements',
+    {
+      config: { permission: 'printers.measure' },
+      schema: {
+        tags: ['printers'],
+        description:
+          'Starts a controlled bed measurement on a printer (bed level 5.9): it homes, heats the ' +
+          'bed, soaks, probes into the farm profile, puts the earlier mesh back and switches off. ' +
+          'Answers 202 once it is under way; `bedLevel.running` on the printer shows where it ' +
+          'stands. Refused with 409 `bed_measurement_refused` and a `reason` before anything is ' +
+          'sent: `unavailable` (check off, no probe or no `bed_mesh`), `not_ready` (offline, ' +
+          'Klipper not ready, not idle), `awaiting_clear`, `busy` (a start or an action holds the ' +
+          'printer), `running`, `out_of_service_unconfirmed` (send `confirmOutOfService: true` ' +
+          'after the person confirmed: the hotend or the bed may be out), or ' +
+          '`print_block_unconfirmed` with the `blocks` that forbid measurements now (send their ids ' +
+          'in `confirmBlockIds` after the person confirmed).',
+        params: IdParams,
+        body: Type.Object({
+          confirmOutOfService: Type.Optional(
+            Type.Boolean({
+              description: 'The person confirmed measuring a printer that is out of service.',
+            }),
+          ),
+          confirmBlockIds: Type.Optional(
+            Type.Array(Type.String({ format: 'uuid' }), {
+              maxItems: 50,
+              description:
+                'The print blocks the person confirmed measuring under; every block that forbids ' +
+                'measurements on the printer now must be named.',
+            }),
+          ),
+        }),
+        response: {
+          202: Type.Null(),
+          404: ErrorBody,
+          409: Type.Object({
+            error: Type.String(),
+            code: ErrorCodeSchema,
+            reason: Type.Optional(
+              Type.Union(
+                [
+                  Type.Literal('unavailable'),
+                  Type.Literal('not_ready'),
+                  Type.Literal('awaiting_clear'),
+                  Type.Literal('busy'),
+                  Type.Literal('running'),
+                  Type.Literal('out_of_service_unconfirmed'),
+                  Type.Literal('print_block_unconfirmed'),
+                ],
+                { description: 'Why, with `bed_measurement_refused`.' },
+              ),
+            ),
+            blocks: Type.Optional(
+              Type.Array(
+                Type.Object({
+                  id: Type.String(),
+                  note: Type.String(),
+                  endsAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+                }),
+                { description: 'With `print_block_unconfirmed`: the blocks to confirm.' },
+              ),
+            ),
+          }),
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        await deps.bedMeasure.start(request.params.id, {
+          confirmOutOfService: request.body.confirmOutOfService ?? false,
+          confirmBlockIds: request.body.confirmBlockIds ?? [],
+        });
+      } catch (error) {
+        if (!(error instanceof BedMeasurementRefused)) throw error;
+        if (error.reason === 'printer_not_found') return reply.code(404).send(NotFound);
+        if (error.reason === 'print_writes_off') {
+          return reply
+            .code(409)
+            .send(fail('print_writes_off', 'This server may not write to this printer'));
+        }
+        return reply.code(409).send({
+          ...fail('bed_measurement_refused', `The bed measurement was refused: ${error.reason}`),
+          reason: error.reason,
+          ...(error.blocks.length === 0
+            ? {}
+            : {
+                blocks: error.blocks.map((block) => ({
+                  ...block,
+                  endsAt: block.endsAt?.toISOString() ?? null,
+                })),
+              }),
+        });
+      }
+      return reply.code(202).send(null);
+    },
+  );
+
+  api.delete(
+    '/api/printers/:id/bed-measurements/current',
+    {
+      config: { permission: 'printers.measure' },
+      schema: {
+        tags: ['printers'],
+        description:
+          "Stops the printer's manual bed measurement once the command under way returns; it is " +
+          'recorded as interrupted and the heaters go off. 204 also when none runs.',
+        params: IdParams,
+        response: { 204: Type.Null() },
+      },
+    },
+    async (request, reply) => {
+      deps.bedMeasure.cancel(request.params.id);
+      return reply.code(204).send(null);
     },
   );
 }

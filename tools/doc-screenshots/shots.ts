@@ -644,6 +644,38 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Ginger's bed measured once on request, with the check on and no soak, so the panel holds a value.
+    name: 'bed-level-measure',
+    route: '/printers/{Ginger}?tab=system',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'role=region[name=/^(Bed level|Рівень столу)$/]',
+    setUp: async (farm) => {
+      await farm.send('admin', 'PUT', '/api/settings/farm', { bedCheck: 'on', bedSoakMin: 0 });
+      const ginger = farm.printerIds.Ginger;
+      farm.sims.Ginger.setStatus({ heater_bed: { temperature: 60, target: 0 } });
+      farm.sims.Ginger.nextProbe([
+        [0.02, 0.06, 0.11, 0.08, 0.03],
+        [0.0, 0.04, 0.09, 0.07, 0.01],
+        [-0.03, 0.01, 0.05, 0.04, -0.02],
+        [-0.05, -0.02, 0.02, 0.0, -0.04],
+        [-0.08, -0.05, -0.01, -0.03, -0.07],
+      ]);
+      await until('Ginger’s bed check', () => {
+        const bed = farm.t.farm.view(ginger)?.bedLevel;
+        return bed?.enabled === true && bed.availability === 'available';
+      });
+      await farm.send('operator', 'POST', `/api/printers/${ginger}/bed-measurements`, {});
+      await until('Ginger’s measurement', () => {
+        const bed = farm.t.farm.view(ginger)?.bedLevel;
+        return bed?.running === null && bed.latest.controlled !== null;
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Measure bed|Виміряти стіл)$/ }).waitFor();
+    },
+  },
+  {
     name: 'printer-maintenance-settings',
     route: '/printers/{Ginger}/settings',
     viewport: 'desktop',

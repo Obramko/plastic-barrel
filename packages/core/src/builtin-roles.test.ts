@@ -38,6 +38,7 @@ describe('built-in roles', () => {
       'presence.view',
       'printers.control',
       'printers.maintain',
+      'printers.measure',
       'printers.operate',
       'printers.view',
       'prints.cancel',

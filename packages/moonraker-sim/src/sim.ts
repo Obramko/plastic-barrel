@@ -608,6 +608,12 @@ export class MoonrakerSim {
   #homingFailure: string | null = null;
   /** Whether `G1` moves relative to where the toolhead is (`G91`) rather than to a position. */
   #relativeMoves = false;
+  /** What the next `BED_MESH_CALIBRATE` probes; null probes the default bed. */
+  #nextProbe: MeshMatrix | null = null;
+  /** The message the next `BED_MESH_CALIBRATE` fails with; null measures. */
+  #probeFailure: string | null = null;
+  /** Mesh profiles measured since the last `SAVE_CONFIG`, which it would write. */
+  readonly #unsavedProfiles = new Set<string>();
   /** The G-code states `SAVE_GCODE_STATE` saved, by name. */
   #savedGcodeStates = new Map<string, boolean>();
   /** Every line that ran a macro of the printer, with its parameters, in order. */
@@ -1231,6 +1237,16 @@ export class MoonrakerSim {
       probed_matrix: structuredClone(profile.points),
       mesh_matrix: interpolate(profile.points),
     });
+  }
+
+  /** Makes the next `BED_MESH_CALIBRATE` probe `matrix`. */
+  nextProbe(matrix: MeshMatrix): void {
+    this.#nextProbe = structuredClone(matrix);
+  }
+
+  /** Makes the next `BED_MESH_CALIBRATE` fail with Klipper's `message`, as a probe that triggers early. */
+  failNextProbe(message: string): void {
+    this.#probeFailure = message;
   }
 
   /** Clears the active mesh, as `BED_MESH_CLEAR` does: an empty `probed_matrix`, no profile. */
@@ -2228,6 +2244,7 @@ export class MoonrakerSim {
         return true;
       }
       case 'SAVE_CONFIG':
+        this.#unsavedProfiles.clear();
         this.setSavePending(false);
         this.#applyStatus({ gcode_move: { homing_origin: [0, 0, 0, 0] } });
         this.#beginRestart(false);
@@ -2247,23 +2264,54 @@ export class MoonrakerSim {
           throw new RpcError(400, `Unknown command:"${command}"`);
         }
         this.#requireHomed('XYZ');
-        const mesh = DEFAULT_MESH.map((row) => row.map((value) => Math.round(value * 900) / 1000));
+        const failure = this.#probeFailure;
+        this.#probeFailure = null;
+        if (failure !== null) throw new RpcError(400, failure);
+        const mesh =
+          this.#nextProbe ??
+          DEFAULT_MESH.map((row) => row.map((value) => Math.round(value * 900) / 1000));
+        this.#nextProbe = null;
+        // Without PROFILE, Klipper stores the mesh as `default`, over the user's profile.
+        const name = args.PROFILE ?? 'default';
         const profiles = {
           ...(this.#bedMesh().profiles as Record<string, unknown>),
-          default: {
+          [name]: {
             points: structuredClone(mesh),
             mesh_params: meshParams(mesh, MESH_MIN, MESH_MAX),
           },
         };
         this.#updateBedMesh({
-          profile_name: 'default',
+          profile_name: name,
           probed_matrix: mesh,
           mesh_matrix: interpolate(mesh),
           profiles,
         });
+        this.#unsavedProfiles.add(name);
         this.setSavePending(true);
         return true;
       }
+      case 'BED_MESH_PROFILE': {
+        const profiles = { ...(this.#bedMesh().profiles as Record<string, unknown>) };
+        if (args.REMOVE !== undefined) {
+          delete profiles[args.REMOVE];
+          this.#updateBedMesh({ profiles });
+          // A profile saved since the last SAVE_CONFIG and removed again leaves nothing to save.
+          this.#unsavedProfiles.delete(args.REMOVE);
+          this.setSavePending(this.#unsavedProfiles.size > 0);
+          return true;
+        }
+        if (args.LOAD !== undefined) {
+          if (profiles[args.LOAD] === undefined) {
+            throw new RpcError(400, `bed_mesh: Unknown profile [${args.LOAD}]`);
+          }
+          this.loadProfile(args.LOAD);
+          return true;
+        }
+        throw new RpcError(400, 'bed_mesh: the simulator knows only REMOVE and LOAD');
+      }
+      case 'BED_MESH_CLEAR':
+        this.clearBedMesh();
+        return true;
       default:
         return false;
     }

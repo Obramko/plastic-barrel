@@ -67,7 +67,11 @@ function Outcome({ entry }: { entry: DecisionLogEntry }) {
   let tone: string;
   switch (entry.outcome) {
     case 'started':
-      label = t({ context: 'decision log', message: 'Started' });
+      // The plate waits for a bed measurement the farm runs first; it starts at a later decision.
+      label =
+        entry.outcomeReason === 'bed_measurement_first'
+          ? t`Bed measurement first`
+          : t({ context: 'decision log', message: 'Started' });
       tone = 'border-busy text-busy';
       break;
     case 'waiting': {

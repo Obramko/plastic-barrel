@@ -33,6 +33,8 @@ const tiger = printer({
       controlled: { at: '2026-11-14T21:19:00Z', deviationMm: 0.27, limitMm: 0.2 },
       quick: null,
     },
+    running: null,
+    overdueDays: null,
   },
 });
 const printers = [luna, ginger, tiger];

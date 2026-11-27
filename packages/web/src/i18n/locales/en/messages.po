@@ -147,6 +147,11 @@ msgstr "{0, plural, one {An archived plate does not print. One queue row prints 
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 
+#. placeholder {0}: printer.bedLevel.overdueDays
+#: src/features/printer/MeasureBed.tsx
+msgid "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
+msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.} other {Controlled measurement overdue: no free time for # days.}}"
+
 #. placeholder {0}: end.nights
 #: src/features/queues/queueText.ts
 msgid "{0, plural, one {in # night} other {in # nights}}"
@@ -229,6 +234,11 @@ msgstr "{0} in the last minute"
 #: src/features/spools/SpoolPicker.tsx
 msgid "{0} is not linked to {1}"
 msgstr "{0} is not linked to {1}"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/MeasureBed.tsx
+msgid "{0} is out of service. Its hotend or bed may be out: the measurement heats the bed and moves the head."
+msgstr "{0} is out of service. Its hotend or bed may be out: the measurement heats the bed and moves the head."
 
 #. placeholder {0}: part.left
 #. placeholder {1}: part.target
@@ -2246,6 +2256,10 @@ msgstr "A macro can do anything the printer can do. What it does is the administ
 msgid "A margin is extra parts printed against rejects: a percentage of the order, or a fixed number of parts per order."
 msgstr "A margin is extra parts printed against rejects: a percentage of the order, or a fixed number of parts per order."
 
+#: src/features/printer/MeasureBed.tsx
+msgid "A measurement already runs."
+msgstr "A measurement already runs."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
 msgstr "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
@@ -3363,6 +3377,10 @@ msgstr "Animations"
 msgid "Announce"
 msgstr "Announce"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Another action holds the printer. Try again when it ends."
+msgstr "Another action holds the printer. Try again when it ends."
+
 #: src/features/control/refusals.ts
 msgid "Another action is under way on this printer. The controls wait until it is done."
 msgstr "Another action is under way on this printer. The controls wait until it is done."
@@ -3672,6 +3690,11 @@ msgstr "Auto: the farm starts the next print here once a queue’s conditions al
 msgid "Automatic controlled measurement"
 msgstr "Automatic controlled measurement"
 
+#. placeholder {0}: phaseText(running.phase)
+#: src/features/printer/MeasureBed.tsx
+msgid "Automatic measurement: {0}"
+msgstr "Automatic measurement: {0}"
+
 #: src/features/schedule/saidChanges.ts
 msgid "Away until {to}"
 msgstr "Away until {to}"
@@ -3880,6 +3903,14 @@ msgstr "Bed level of {0}"
 msgid "Bed measured"
 msgstr "Bed measured"
 
+#: src/features/farm/states.tsx
+msgid "Bed measurement failed"
+msgstr "Bed measurement failed"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "Bed measurement first"
+msgstr "Bed measurement first"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
 msgstr "Bed measurements may run inside it"
@@ -3973,6 +4004,17 @@ msgstr "Binds a new full spool of the same filament to the printer."
 #: src/ui/ColourChooser.tsx
 msgid "black"
 msgstr "black"
+
+#. placeholder {0}: block.note
+#. placeholder {1}: dates.format(new Date(block.endsAt), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', })
+#: src/features/printer/MeasureBed.tsx
+msgid "Block “{0}” until {1}."
+msgstr "Block “{0}” until {1}."
+
+#. placeholder {0}: block.note
+#: src/features/printer/MeasureBed.tsx
+msgid "Block “{0}” until it is lifted."
+msgstr "Block “{0}” until it is lifted."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Blocked: {blockedNames}"
@@ -4647,6 +4689,10 @@ msgstr "Clear the bot"
 msgid "Clear the plate"
 msgstr "Clear the plate"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Clear the plate first."
+msgstr "Clear the plate first."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Clear the search"
 msgstr "Clear the search"
@@ -4946,6 +4992,14 @@ msgstr "Configure"
 #: src/features/settings/LinkedGroups.tsx
 msgid "Configure {name}"
 msgstr "Configure {name}"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Confirm measuring a printer that is out of service."
+msgstr "Confirm measuring a printer that is out of service."
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Confirm measuring under the print block."
+msgstr "Confirm measuring under the print block."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/scheduler/ConfirmStartGroup.tsx
@@ -5542,6 +5596,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -8023,6 +8078,7 @@ msgstr "Heating"
 msgid "Heating now"
 msgstr "Heating now"
 
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed"
 msgstr "Heating the bed"
@@ -8046,6 +8102,10 @@ msgstr "Heating the nozzle: {0} of {1} °C"
 #: src/features/control/ColdPullDialog.tsx
 msgid "Heating the nozzle: {current} of {hot} °C"
 msgstr "Heating the nozzle: {current} of {hot} °C"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Heats the bed and probes it under fixed conditions, about half an hour."
+msgstr "Heats the bed and probes it under fixed conditions, about half an hour."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Height, mm"
@@ -8115,6 +8175,7 @@ msgid "Home while the bed heats"
 msgstr "Home while the bed heats"
 
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/printer/MeasureBed.tsx
 msgid "Homing"
 msgstr "Homing"
 
@@ -8752,6 +8813,10 @@ msgstr "Klipper error"
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper is not connected to Moonraker"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Klipper is not ready."
+msgstr "Klipper is not ready."
+
 #: src/app/api.ts
 msgid "Klipper is running, so it needs no restart."
 msgstr "Klipper is running, so it needs no restart."
@@ -9035,6 +9100,10 @@ msgstr "Lets the farm measure a bed by itself when one is due. Off by default ev
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Letters, digits and _ only, as Klipper names a macro."
 msgstr "Letters, digits and _ only, as Klipper names a macro."
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Letting the bed settle"
+msgstr "Letting the bed settle"
 
 #: src/features/control/ControlTab.tsx
 msgid "Level"
@@ -10112,13 +10181,38 @@ msgctxt "start a measurement"
 msgid "Measure"
 msgstr "Measure"
 
+#: src/features/access/permissions.ts
+msgid "measure a printer's bed: heats and moves the printer"
+msgstr "measure a printer's bed: heats and moves the printer"
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measure again"
 msgstr "Measure again"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Measure anyway"
+msgstr "Measure anyway"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Measure bed"
+msgstr "Measure bed"
+
+#: src/features/access/permissions.ts
+msgid "Measure printer beds"
+msgstr "Measure printer beds"
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measure the bed mesh"
 msgstr "Measure the bed mesh"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/MeasureBed.tsx
+msgid "Measure the bed of {0}?"
+msgstr "Measure the bed of {0}?"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Measure the bed under the print block?"
+msgstr "Measure the bed under the print block?"
 
 #: src/features/control/ControlTab.tsx
 msgid "Measure…"
@@ -10148,6 +10242,10 @@ msgstr "Measurement interval (days)"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Measurement temperature"
 msgstr "Measurement temperature"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Measuring"
+msgstr "Measuring"
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measuring: screw {screw}"
@@ -10618,6 +10716,10 @@ msgstr "Needs a check: Klipper restarted while the server was off"
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed did not heat in time"
 msgstr "Needs a check: the bed did not heat in time"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the bed measurement failed"
+msgstr "Needs a check: the bed measurement failed"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the printer's config changed while the server was off"
@@ -14172,6 +14274,10 @@ msgstr "Put next"
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 msgstr "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Putting the mesh back"
+msgstr "Putting the mesh back"
+
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "QR code"
 msgstr "QR code"
@@ -16548,6 +16654,10 @@ msgstr "Stop a repeat when the spool may run short"
 msgid "Stop now"
 msgstr "Stop now"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "Stop the measurement"
+msgstr "Stop the measurement"
+
 #: src/features/settings/RepackPanel.tsx
 msgid "Stopped: the disk reached the free space to keep. {done}"
 msgstr "Stopped: the disk reached the free space to keep. {done}"
@@ -16629,6 +16739,10 @@ msgstr "Switches a camera’s light on while someone looks at it. Off until you 
 #: src/features/settings/MySettings.tsx
 msgid "Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. {source}"
 msgstr "Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. {source}"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Switching off"
+msgstr "Switching off"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -17026,6 +17140,10 @@ msgstr "The archive’s secrets need the encryption key of the farm it came from
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 
+#: src/app/api.ts
+msgid "The bed cannot be measured on this printer now."
+msgstr "The bed cannot be measured on this printer now."
+
 #: src/features/farm/states.tsx
 msgid "The bed did not heat in time"
 msgstr "The bed did not heat in time"
@@ -17057,6 +17175,10 @@ msgstr "The bed is out of level"
 #: src/features/control/ScrewsDialog.tsx
 msgid "The bed is still hot: a bed mesh shows whether it is level beyond the screws, and goes into the bed level history."
 msgstr "The bed is still hot: a bed mesh shows whether it is level beyond the screws, and goes into the bed level history."
+
+#: src/features/printer/MeasureBed.tsx
+msgid "The bed level check is off or the printer has no probe."
+msgstr "The bed level check is off or the printer has no probe."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
@@ -17697,6 +17819,10 @@ msgstr "The MCU board is overheating"
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "The MCU board is overheating: {temperature} °C"
 
+#: src/features/printer/MeasureBed.tsx
+msgid "The measurement did not start."
+msgstr "The measurement did not start."
+
 #: src/features/notifications/kinds.tsx
 msgid "the mode changed"
 msgstr "the mode changed"
@@ -18199,6 +18325,10 @@ msgstr "The printer homes and measures the height over each of the {count} screw
 msgid "The printer homes and measures the height over each screw. It takes a few minutes."
 msgstr "The printer homes and measures the height over each screw. It takes a few minutes."
 
+#: src/features/printer/MeasureBed.tsx
+msgid "The printer is busy."
+msgstr "The printer is busy."
+
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is heating"
 msgstr "the printer is heating"
@@ -18211,6 +18341,10 @@ msgstr "The printer is heating for something else."
 msgid "The printer is measuring its bed screws. The controls wait until it is done."
 msgstr "The printer is measuring its bed screws. The controls wait until it is done."
 
+#: src/features/printer/MeasureBed.tsx
+msgid "The printer is not idle and ready."
+msgstr "The printer is not idle and ready."
+
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is offline"
 msgstr "the printer is offline"
@@ -18220,6 +18354,7 @@ msgid "The printer is offline, so it takes no action from here."
 msgstr "The printer is offline, so it takes no action from here."
 
 #: src/app/api.ts
+#: src/features/printer/MeasureBed.tsx
 msgid "The printer is offline."
 msgstr "The printer is offline."
 
@@ -20625,6 +20760,7 @@ msgstr "Waiting for a role"
 msgid "Waiting for Google"
 msgstr "Waiting for Google"
 
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"

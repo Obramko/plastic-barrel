@@ -181,6 +181,25 @@ export interface ControlReadings {
 /** The command a printer levels its gantry with. */
 export type LevelCommand = 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL';
 
+/**
+ * One step of a controlled bed measurement (bed level 5.3 to 5.5), typed so the adapter's write
+ * guard checks each against the printer: heaters it listed, a point over its bed, the measurement
+ * command as the setting allows it, and a profile it holds.
+ */
+export type BedStep =
+  /** Homes every axis unless the printer reports them all homed. */
+  | { kind: 'home' }
+  /** Sets each heater's target without waiting for it. */
+  | { kind: 'heat'; heaters: Array<{ id: string; targetC: number }> }
+  /** Moves the head over a point of the bed at a height, in mm. */
+  | { kind: 'park'; x: number; y: number; z: number }
+  /** Sends the measurement command of the setting, already parsed into lines. */
+  | { kind: 'probe'; lines: readonly string[] }
+  /** Removes the farm's profile and loads the profile that was active, or clears the mesh for null. */
+  | { kind: 'restore'; profile: string | null }
+  /** Sets each heater the run turned on to 0, then switches the motors off. */
+  | { kind: 'off'; heaterIds: readonly string[] };
+
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
   start(): void;
@@ -334,6 +353,11 @@ export interface PrinterAdapter {
   level?(command: LevelCommand): Promise<void>;
   /** Probes a new bed mesh. */
   bedMeshCalibrate?(): Promise<void>;
+  /**
+   * Runs one step of a controlled bed measurement through the write guard; resolves once the
+   * printer has done it. Rejects with the printer's message, or when the guard refuses the step.
+   */
+  runBedStep?(step: BedStep): Promise<void>;
   /**
    * Probes the bed over each levelling screw (`SCREWS_TILT_CALCULATE`, no parameters); resolves
    * once the printer has measured. The printer must be homed.

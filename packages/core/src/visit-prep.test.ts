@@ -43,6 +43,8 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
       limitMm: 0.5,
       quickLimitMm: 1,
       latest: { quick: null, controlled: null },
+      running: null,
+      overdueDays: null,
     },
     ...extra,
   };

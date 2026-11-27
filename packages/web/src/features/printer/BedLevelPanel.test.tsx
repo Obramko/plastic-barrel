@@ -73,6 +73,8 @@ function checked(overrides: Partial<PrinterView['bedLevel']> = {}): PrinterView 
         controlled: { at: '2026-10-20T10:00:00.000Z', deviationMm: 0.21, limitMm: 0.5 },
         quick: { at: '2026-10-18T10:00:00.000Z', deviationMm: 0.2, limitMm: 1 },
       },
+      running: null,
+      overdueDays: null,
       ...overrides,
     },
   });

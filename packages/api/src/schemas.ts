@@ -282,6 +282,37 @@ const BedLevel = Type.Object(
       quick: Nullable(BedSummary),
       controlled: Nullable(BedSummary),
     }),
+    running: Type.Union(
+      [
+        Type.Object({
+          trigger: Type.Union([
+            Type.Literal('manual'),
+            Type.Literal('automatic'),
+            Type.Literal('forced'),
+          ]),
+          phase: Type.Union(
+            [
+              Type.Literal('waiting_for_power'),
+              Type.Literal('homing'),
+              Type.Literal('heating'),
+              Type.Literal('soaking'),
+              Type.Literal('measuring'),
+              Type.Literal('restoring'),
+              Type.Literal('finishing'),
+            ],
+            { description: 'Where the measurement stands.' },
+          ),
+          startedAt: DateTime,
+        }),
+        Type.Null(),
+      ],
+      { description: 'A controlled measurement under way; null when none runs.' },
+    ),
+    overdueDays: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()], {
+      description:
+        'Whole days since the last controlled measurement, while automatic measurement is on and ' +
+        'it is older than twice the interval: the farm found no free time for one. Null otherwise.',
+    }),
   },
   { description: 'The bed level check for this printer.' },
 );

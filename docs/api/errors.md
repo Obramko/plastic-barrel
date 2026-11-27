@@ -216,6 +216,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `order_not_found` | 404 | No order with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
+| `bed_measurement_refused` | 409 | A bed measurement cannot start on that printer now; `reason` says why: `unavailable`, `not_ready`, `awaiting_clear`, `busy`, `running` or `out_of_service_unconfirmed`. Nothing was sent to the printer. |
 | `no_marked_file` | 409 | The plate's newest version has no file for printers. |
 | `wrong_profile` | 409 | A named printer has another profile than the plate. |
 | `token_needed` | 400 | An outside scheduler registered from a signed-in session; it registers with an API token, which then answers for it. |

@@ -167,14 +167,18 @@ function runFactsOf(open: OpenRun, view: PrinterView, values: PrinterValues, now
   };
 }
 
+/** How long a bed measurement is taken to last when the printer's state is read. */
+const MEASURING_MS = 45 * 60_000;
+
 /**
  * The scheduler's view of a printer's state (scheduler spec 3.2), where every "never heat this
  * printer" rule is decided (I2). A manual printer that prints or has paused still ends and needs a
  * person, so it counts as busy; the queue leaves it alone either way. An open run that has not
  * reached `printing` makes the printer busy with that run (I17), so a start under way is never
  * ready, and its parts count once, through the running work. A finished plate that still cools is
- * `cooling`, with the same ready time as a plate to clear. A running bed measurement (`measuring`)
- * has no field in the printer view yet.
+ * `cooling`, with the same ready time as a plate to clear. A printer that measures its bed is
+ * `measuring` from the first command to the last, even while its state still reads idle during
+ * homing (bed level plan B5).
  */
 export function stateOf(
   view: PrinterView,
@@ -182,6 +186,11 @@ export function stateOf(
   run: RunFacts | null = null,
 ): SchedulerPrinterState {
   if (view.mode === 'out_of_service') return { kind: 'unavailable', reason: 'out_of_service' };
+  // A view built by hand may carry no bed level; it measures nothing.
+  const measuring = view.bedLevel?.running ?? null;
+  if (measuring !== null) {
+    return { kind: 'measuring', endsAt: new Date(measuring.startedAt.getTime() + MEASURING_MS) };
+  }
   const busy = (paused: boolean): SchedulerPrinterState => ({
     kind: 'busy',
     endsAt: run?.endsAt ?? view.endsAt ?? new Date(Number.NaN),

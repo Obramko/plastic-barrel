@@ -41,6 +41,7 @@ export const PERMISSIONS = [
   'printers.macros',
   'printers.maintain',
   'printers.manage',
+  'printers.measure',
   'printers.operate',
   'printers.view',
   'prints.cancel',
@@ -109,6 +110,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'printers.macros': false,
   'printers.maintain': true,
   'printers.manage': false,
+  // Never on a kiosk for now: it heats and moves a printer for half an hour (bed level 5.9).
+  'printers.measure': false,
   'printers.operate': true,
   'printers.view': true,
   'prints.cancel': true,

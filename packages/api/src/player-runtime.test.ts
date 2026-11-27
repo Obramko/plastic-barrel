@@ -9,6 +9,7 @@ import {
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import type { PlayerDecisionEntry } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
+import { BedMeasurementRefused } from './bed-measure.ts';
 import { OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import { PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
@@ -75,7 +76,10 @@ function farm(options: {
   input?: DecideInput;
   outside?: OutsideRequests;
   imagine?: ConstructorParameters<typeof PlayerRuntime>[0]['imagine'];
+  /** Whether the farm can measure now; without it the runtime has no measurements. */
+  measures?: boolean;
 }) {
+  const measured: Array<{ printerId: string; forced: boolean; plateBedC: number | null }> = [];
   let mode: SchedulerModeSetting = options.mode ?? 'on';
   const starts: StartRequest[] = [];
   const logged: Array<Omit<PlayerDecisionEntry, 'id'>> = [];
@@ -101,6 +105,16 @@ function farm(options: {
     },
     ...(options.outside === undefined ? {} : { outside: options.outside }),
     ...(options.imagine === undefined ? {} : { imagine: options.imagine }),
+    ...(options.measures === undefined
+      ? {}
+      : {
+          measure: {
+            startAutomatic: async (printerId, request) => {
+              if (!options.measures) throw new BedMeasurementRefused('busy');
+              measured.push({ printerId, ...request });
+            },
+          },
+        }),
     check: async (decision) =>
       options.check?.(decision) ?? {
         ok: true,
@@ -128,6 +142,7 @@ function farm(options: {
   return {
     runtime,
     starts,
+    measured,
     logged,
     timers,
     decides: () => decides,
@@ -136,6 +151,69 @@ function farm(options: {
     },
   };
 }
+
+describe('a bed measurement the player placed (spec 10.6, bed level 6.2)', () => {
+  const FIRST = { endsAt: new Date('2026-11-24T10:40:00Z'), forced: false };
+
+  it('measures in front of the plate and starts the plate at a later decision', async () => {
+    const { runtime, starts, measured, logged } = farm({
+      measures: true,
+      decisions: () => [start({ measurementFirst: FIRST })],
+    });
+    await runtime.run();
+    expect(measured).toEqual([{ printerId: 'whiskers', forced: false, plateBedC: null }]);
+    expect(starts).toEqual([]);
+    expect(logged).toMatchObject([{ outcome: 'started', outcomeReason: 'bed_measurement_first' }]);
+  });
+
+  it('starts the plate when the printer cannot measure now', async () => {
+    const { runtime, starts, measured } = farm({
+      measures: false,
+      decisions: () => [start({ measurementFirst: FIRST })],
+    });
+    await runtime.run();
+    expect(measured).toEqual([]);
+    expect(starts).toHaveLength(1);
+  });
+
+  it('measures a printer with nothing to print when one is due, never under a block', async () => {
+    const due = { due: true, forced: false, expectedS: 1500, heatUpS: 600 };
+    const input = (block: boolean): DecideInput =>
+      cats.input(
+        NOW,
+        [
+          cats.printer('whiskers', {
+            queueIds: ['day'],
+            measurement: due,
+            block: block
+              ? {
+                  endsAt: new Date('2026-11-25T07:00:00Z'),
+                  preheatS: 0,
+                  autoStart: true,
+                  measurementsAllowed: false,
+                }
+              : null,
+          }),
+        ],
+        [cats.queue('day', [])],
+      );
+    const nothing = (): Decision[] => [
+      {
+        kind: 'nothing',
+        printerId: 'whiskers',
+        why: 'empty',
+        passedOver: [],
+        sentence: 'Nothing.',
+      },
+    ];
+    const free = farm({ measures: true, input: input(false), decisions: nothing });
+    await free.runtime.run();
+    expect(free.measured).toEqual([{ printerId: 'whiskers', forced: false, plateBedC: null }]);
+    const blocked = farm({ measures: true, input: input(true), decisions: nothing });
+    await blocked.runtime.run();
+    expect(blocked.measured).toEqual([]);
+  });
+});
 
 describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
   it('with the switch off it decides nothing and starts nothing', async () => {

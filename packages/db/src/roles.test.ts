@@ -28,6 +28,7 @@ const KNOWN = [
   'printers.macros',
   'printers.maintain',
   'printers.manage',
+  'printers.measure',
   'printers.operate',
   'printers.view',
   'prints.cancel',

@@ -51,6 +51,7 @@ import {
   type BedLevelAvailability,
   type BedLevelView,
   type BedNotice,
+  type BedRunView,
   type BedSummary,
   callSafely,
   type FarmHooks,
@@ -601,6 +602,8 @@ interface BedState {
   done: { kind: BedMeasurementKind; deviationMm: number } | null;
   /** Whether the farm's own measurement runs, whose mesh is no quick mesh. */
   ownRunActive: boolean;
+  /** The farm's own measurement under way, as the view shows it. */
+  running: BedRunView | null;
   /** The switch and limits the warning was last judged by. */
   applied: { checkOn: boolean; limits: BedLimits };
 }
@@ -611,6 +614,7 @@ const NO_BED_STATE: Omit<BedState, 'applied'> = {
   latest: { quick: null, controlled: null },
   done: null,
   ownRunActive: false,
+  running: null,
 };
 
 function sameBedSettings(a: BedState['applied'], b: BedState['applied']): boolean {
@@ -1047,6 +1051,51 @@ export class FarmRuntime {
     await this.#enqueue(entry, async () => {
       entry.farmConfig = farmConfig;
       await this.#publish(entry);
+    });
+  }
+
+  /**
+   * Records the farm's own controlled bed measurement under way, null once it ended (bed level
+   * 5.9). While one runs, the mesh its probe reports is no quick mesh.
+   */
+  async noteBedRun(id: string, running: BedRunView | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#enqueue(entry, async () => {
+      entry.bed.running = running;
+      entry.bed.ownRunActive = running !== null;
+      await this.#publish(entry);
+    });
+  }
+
+  /**
+   * Stores a controlled bed measurement the farm ran. A finished one becomes the latest and may
+   * open, upgrade or close the bed warning, as a quick mesh does; a failed or interrupted one is
+   * only stored.
+   */
+  async recordBedMeasurement(
+    id: string,
+    measurement: Omit<BedMeasurement, 'id' | 'printerId'>,
+  ): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#enqueue(entry, async () => {
+      await this.#deps.store.addBedMeasurement({ ...measurement, printerId: id });
+      const deviation = measurement.deviationMm;
+      if (measurement.outcome !== 'done' || deviation === null) return;
+      const limitMm = limitFor('controlled', this.#bedSettings(entry).limits);
+      entry.bed.latest = {
+        ...entry.bed.latest,
+        controlled: { at: measurement.startedAt, deviationMm: deviation, limitMm },
+      };
+      entry.bed.done = { kind: 'controlled', deviationMm: deviation };
+      const opened = await this.#stepBedWarning(entry, {
+        kind: 'controlled',
+        deviationMm: deviation,
+        limitMm,
+      });
+      await this.#publish(entry);
+      if (opened !== null) await this.#notify(entry, 'printer_warning', 'bed_out_of_level', opened);
     });
   }
 
@@ -3379,12 +3428,21 @@ export class FarmRuntime {
 
   #bedLevelView(entry: Entry): BedLevelView {
     const { checkOn, limits } = this.#bedSettings(entry);
+    const resolved = this.#resolved(entry).settings;
+    const autoOn = checkOn && resolved.bedAutoMeasure.value === 'on';
+    const intervalDays = resolved.bedIntervalDays.value;
+    const last = entry.bed.latest.controlled;
+    const ageDays =
+      last === null ? null : (this.#deps.clock.now().getTime() - last.at.getTime()) / 86_400_000;
     return {
       enabled: checkOn,
       availability: this.#bedAvailability(entry),
       limitMm: limits.controlledMm,
       quickLimitMm: limits.quickMm,
       latest: entry.bed.latest,
+      running: entry.bed.running,
+      overdueDays:
+        autoOn && ageDays !== null && ageDays > 2 * intervalDays ? Math.floor(ageDays) : null,
     };
   }
 

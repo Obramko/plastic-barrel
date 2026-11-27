@@ -16,6 +16,7 @@ import {
   takeFromRow,
 } from '@plastic-barrel/core';
 import type { PlayerDecisionOutcome, PlayerDecisionRepository } from '@plastic-barrel/db';
+import { BedMeasurementRefused } from './bed-measure.ts';
 import type { AskedPrinter, OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
@@ -71,6 +72,16 @@ export interface PlayerRuntimeDeps {
   inputs: { snapshot(options?: SnapshotOptions): Promise<PlayerSnapshot> };
   check(decision: StartDecision): Promise<CheckResult>;
   starts: { start(request: StartRequest): Promise<string> };
+  /**
+   * Runs a controlled bed measurement the player placed (spec 10.6, bed level 6.2): in front of the
+   * chosen plate, or on a printer with nothing to print. None run when left out.
+   */
+  measure?: {
+    startAutomatic(
+      printerId: string,
+      request: { forced: boolean; plateBedC: number | null },
+    ): Promise<void>;
+  };
   log: Pick<PlayerDecisionRepository, 'add' | 'prune'>;
   /** What a confirmation shows for a start that waits; none without it. */
   details?(decision: StartDecision): Promise<ConfirmDetails>;
@@ -117,6 +128,11 @@ interface Wait {
   reasons: ConfirmReason[];
   confirmation: { at: Date; by: string | null } | null;
   details: ConfirmDetails | null;
+  /**
+   * Kept while the printer measures its bed in front of this plate: the runs in between decide
+   * nothing for it, and the confirmation given holds for the start that follows.
+   */
+  held?: boolean;
 }
 
 /**
@@ -387,8 +403,8 @@ export class PlayerRuntime {
     const asked = new Set(
       [...handed.values()].flatMap(({ printers }) => printers.map((p) => p.printerId)),
     );
-    for (const printerId of [...this.#waits.keys()]) {
-      if (asked.has(printerId)) continue;
+    for (const [printerId, wait] of [...this.#waits.entries()]) {
+      if (asked.has(printerId) || wait.held === true) continue;
       if (!acted.some((one) => one.printerId === printerId && one.outcome === 'waiting')) {
         this.#waits.delete(printerId);
       }
@@ -510,7 +526,11 @@ export class PlayerRuntime {
     at: Date,
     schedulerId: string,
   ): Promise<ActedDecision> {
+    // The printer is decided for again: a wait held through its measurement goes back to normal.
+    const held = this.#waits.get(decision.printerId);
+    if (held !== undefined) held.held = false;
     if (decision.kind === 'nothing') {
+      await this.#measureIdle(decision.printerId, input);
       const acted: ActedDecision = {
         ...decision,
         outcome: 'none',
@@ -564,6 +584,21 @@ export class PlayerRuntime {
       await this.#write(acted, input, at, schedulerId);
       return acted;
     }
+    // The measurement goes first; the plate starts at the next decision, once it has finished. A
+    // confirmation given stays for the plate.
+    if (decision.measurementFirst !== null && (await this.#measure(decision, input))) {
+      const kept = this.#waits.get(decision.printerId);
+      if (kept !== undefined) kept.held = true;
+      const acted: ActedDecision = {
+        ...decision,
+        outcome: 'started',
+        outcomeReason: 'bed_measurement_first',
+        confirmation,
+        details: null,
+      };
+      await this.#write(acted, input, at, schedulerId);
+      return acted;
+    }
     try {
       await this.#deps.starts.start({
         printerId: decision.printerId,
@@ -600,6 +635,46 @@ export class PlayerRuntime {
     };
     await this.#write(acted, input, at, schedulerId);
     return acted;
+  }
+
+  /**
+   * Starts the bed measurement placed in front of a start; false when it could not start, and the
+   * plate then goes as decided.
+   */
+  async #measure(decision: StartDecision, input: DecideInput): Promise<boolean> {
+    const measure = this.#deps.measure;
+    const first = decision.measurementFirst;
+    if (measure === undefined || first === null) return false;
+    const plate = input.plates.get(decision.plateId);
+    try {
+      await measure.startAutomatic(decision.printerId, {
+        forced: first.forced,
+        plateBedC: plate?.bedTempC ?? null,
+      });
+      return true;
+    } catch (error) {
+      // A printer that cannot measure now prints; the measurement stays due for the next time.
+      if (!(error instanceof BedMeasurementRefused)) this.#deps.onError(error);
+      return false;
+    }
+  }
+
+  /**
+   * A printer with nothing to print has time for a due measurement whenever it is ready (bed level
+   * 6.2), unless a block forbids measurements; it measures at the temperature without a plate.
+   */
+  async #measureIdle(printerId: string, input: DecideInput): Promise<void> {
+    const measure = this.#deps.measure;
+    const printer = input.printers.find((one) => one.id === printerId);
+    const need = printer?.measurement ?? null;
+    if (measure === undefined || printer === undefined || need === null) return;
+    if (!need.due && !need.forced) return;
+    if (printer.block !== null && !printer.block.measurementsAllowed) return;
+    try {
+      await measure.startAutomatic(printerId, { forced: need.forced, plateBedC: null });
+    } catch (error) {
+      if (!(error instanceof BedMeasurementRefused)) this.#deps.onError(error);
+    }
   }
 
   async #write(

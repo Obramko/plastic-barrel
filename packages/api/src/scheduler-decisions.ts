@@ -185,7 +185,9 @@ export const DecisionSchema = Type.Object({
     ],
     {
       description:
-        '`started`: the farm started it. `waiting`: it waits for a person to confirm. `dropped`: the ' +
+        '`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the ' +
+        'bed measurement in front of the plate, and the plate goes at a later decision. ' +
+        '`waiting`: it waits for a person to confirm. `dropped`: the ' +
         'server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only ' +
         'asked, as the start dialog asks; the farm acts on nothing.',
     },

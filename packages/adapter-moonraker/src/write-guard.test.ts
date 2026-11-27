@@ -807,3 +807,83 @@ describe('the farm’s config file and its macro variables', () => {
     expect(() => guard.configUpload('macros/plastic-barrel.cfg')).toThrow(WriteRefusedError);
   });
 });
+
+describe('the bed measurement steps', () => {
+  const mittens: GuardedPrinter = {
+    ...tiger,
+    axisLimits: { minX: 0, minY: 0, maxX: 220, maxY: 220 },
+    meshProfiles: ['default', 'cat_bed'],
+  };
+
+  it('parks over a point inside the axis limits and leaves the G-code state as it was', () => {
+    const line = stepLine({ kind: 'park', x: 110, y: 110, z: 10 });
+    expect(line).toBe(
+      'SAVE_GCODE_STATE NAME=pb_park\nG90\nG1 Z10 F600\nG1 X110 Y110 F6000\nRESTORE_GCODE_STATE NAME=pb_park',
+    );
+    expect(() => guard.gcode([line], mittens)).not.toThrow();
+  });
+
+  it.each([
+    [{ x: 221, y: 110, z: 10 }],
+    [{ x: 110, y: -1, z: 10 }],
+    [{ x: 110, y: 110, z: 0 }],
+    [{ x: 110, y: 110, z: 101 }],
+    [{ x: Number.NaN, y: 110, z: 10 }],
+  ])('refuses a park outside the limits: %o', (point) => {
+    const line = stepLine({ kind: 'park', ...point });
+    expect(() => guard.gcode([line], mittens)).toThrow(WriteRefusedError);
+  });
+
+  it('refuses a park on a printer whose axis limits are unknown', () => {
+    const line = stepLine({ kind: 'park', x: 110, y: 110, z: 10 });
+    expect(() => guard.gcode([line], tiger)).toThrow(WriteRefusedError);
+  });
+
+  it('sends the measurement command it is given once the command parses', () => {
+    const lines = ['Z_TILT_ADJUST', 'BED_MESH_CALIBRATE PROFILE=plastic_barrel'];
+    expect(stepLine({ kind: 'bed_measure', lines })).toBe(lines.join('\n'));
+    expect(() => guard.gcode(lines, { ...mittens, measureCommand: lines })).not.toThrow();
+    const wrapper = ['MEASURE_CAT_BED PROFILE=plastic_barrel'];
+    expect(() => guard.gcode(wrapper, { ...mittens, measureCommand: wrapper })).not.toThrow();
+  });
+
+  it.each([
+    [['BED_MESH_CALIBRATE']],
+    [['BED_MESH_CALIBRATE PROFILE=default']],
+    [['BED_MESH_PROFILE REMOVE=default']],
+    [['G28']],
+    [['MEASURE_CAT_BED; M112']],
+    [['SAVE_CONFIG']],
+  ])('refuses a measurement command that does not parse: %o', (lines) => {
+    const idle = { ...mittens, job: 'standby' as const, measureCommand: lines };
+    expect(() => guard.gcode(lines, idle)).toThrow(WriteRefusedError);
+  });
+
+  it('refuses a measurement line it was not given as the command', () => {
+    const line = 'MEASURE_CAT_BED PROFILE=plastic_barrel';
+    expect(() => guard.gcode([line], mittens)).toThrow(WriteRefusedError);
+  });
+
+  it('removes only the farm profile, loads only a listed profile and clears the mesh', () => {
+    const lines = [
+      stepLine({ kind: 'mesh_remove' }),
+      stepLine({ kind: 'mesh_load', profile: 'cat_bed' }),
+      stepLine({ kind: 'mesh_clear' }),
+    ];
+    expect(lines).toEqual([
+      'BED_MESH_PROFILE REMOVE=plastic_barrel',
+      'BED_MESH_PROFILE LOAD=cat_bed',
+      'BED_MESH_CLEAR',
+    ]);
+    expect(() => guard.gcode(lines, mittens)).not.toThrow();
+    expect(() => guard.gcode(['BED_MESH_PROFILE REMOVE=default'], mittens)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.gcode(['BED_MESH_PROFILE LOAD=whiskers'], mittens)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.gcode(['BED_MESH_PROFILE SAVE=cat_bed'], mittens)).toThrow(
+      WriteRefusedError,
+    );
+  });
+});

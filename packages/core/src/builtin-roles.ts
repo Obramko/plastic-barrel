@@ -49,6 +49,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'presence.view',
       'printers.control',
       'printers.maintain',
+      'printers.measure',
       'printers.operate',
       'printers.view',
       'prints.cancel',

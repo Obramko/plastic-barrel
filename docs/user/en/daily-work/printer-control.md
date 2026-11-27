@@ -1,6 +1,6 @@
 ---
 title: Control a printer
-description: Pause, resume and cancel a print, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed screws and the bed, and run allowed macros from the manager.
+description: Pause, resume and cancel a print, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed screws and the bed, take a controlled bed measurement, and run allowed macros from the manager.
 ---
 
 # Control a printer
@@ -182,6 +182,62 @@ the macro at once, without parameters and without asking: someone allowed it on 
 printer no longer has stays greyed with "Not on the printer". Macros run only on an idle printer, need
 `printers.macros` (admins), and never show on a kiosk.
 
+## Measure the bed
+
+A quick mesh from a print says roughly how flat a bed is. A controlled measurement is the careful one:
+the bed at a fixed temperature, soaked, probed the same way each time, so the values over months can be
+compared. It needs the bed level check on, a probe and a `[bed_mesh]` section in the printer's
+configuration, and the permission `printers.measure`.
+
+On the printer page, the **Bed level** panel has **Measure bed** under the latest values. The printer
+must be idle with Klipper ready and its plate cleared; otherwise the button is off and says why, such as
+"Clear the plate first." A printer out of service asks first, since its hotend or bed may be out. The
+measurement works in manual mode and with a check open, and changes neither. Under a print block that
+forbids measurements it names the block first, such as "Block “neighbours sleep” until 07:00.", and
+measures only after **Measure anyway**.
+
+![The Bed level panel of Ginger: the newest mesh as a picture, the controlled measurement against its limit and Measure bed](../../screenshots/en/bed-level-measure.png)
+
+The manager then:
+
+1. waits for a power slot when the printer's power source is busy;
+2. homes the printer when it is not homed;
+3. heats the bed to the measurement temperature (the fixed one in the settings, or the temperature
+   without a plate, 60 °C unless set otherwise) and, when set, the nozzle;
+4. moves the head over the middle of the bed at the soak height and waits for the heat, then for the
+   soak time, 20 minutes unless set otherwise;
+5. runs the measurement command, `BED_MESH_CALIBRATE PROFILE=plastic_barrel` unless set otherwise;
+6. removes the `plastic_barrel` profile, loads the mesh that was active before (or clears it) and switches
+   off what it heated and the motors. It never sends `SAVE_CONFIG`.
+
+The panel shows the step under way. **Stop the measurement** stops it after the command that runs; the
+heaters go off. The measurement lands in the bed level history as done, failed with the printer's words,
+or interrupted. A controlled value over the limit opens the bed warning; one within it closes it. A
+failed measurement on request sets no check: you are there and see the error.
+
+The manager stops at once and sends nothing more when a print starts from the printer's screen. When the
+printer drops off the network during a measurement, the manager switches the heat off once it is back and
+idle, unless someone set the heater to another temperature meanwhile.
+
+### Measurements the farm runs by itself
+
+With **Automatic controlled measurement** on as well (farm, model or printer settings, under the bed
+level), the scheduler measures a bed once the last controlled measurement is older than the interval, 7
+days unless set otherwise. It does so only on a printer in auto that is idle, cleared, without a check
+and outside a block that forbids measurements:
+
+- in front of the plate the scheduler chose, when that plate still ends in the same visit with the
+  measurement first. The decision log then says "Bed measurement first", and the plate starts once the
+  measurement is done; a start you confirmed stays confirmed;
+- on a printer with nothing to print, whenever it is ready, at the temperature without a plate.
+
+**Forced measurement** ("Every" so many days) sets a longer limit: past it the measurement goes first even when it delays
+the plate. The panel shows "Automatic measurement" with the step under way; there is no stop button, but
+switching the printer to manual stops the measurement before its next command. A measurement the farm
+started that fails sets a check, "Bed measurement failed", since the next print would likely fail too.
+When the farm finds no free time for more than twice the interval, the panel says so quietly under the
+button, such as "Controlled measurement overdue: no free time for 15 days."; nothing is notified.
+
 ## On a kiosk
 
 The kiosk's printer screen has a **Control** button beside the mode switch. It opens the same panel in
@@ -201,6 +257,7 @@ on top. The manager records what was done there under the kiosk's name.
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
 | Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
 | Restart Klipper or the firmware, now or after the print | `printers.operate` | operators, admins; a kiosk never |
+| Measure the bed under fixed conditions | `printers.measure` | operators, admins; a kiosk never |
 | Set up the macros (next section) | `printers.manage` | admins |
 
 The Telegram bot does none of this, apart from **Switch off** under the warning about heaters or motors left

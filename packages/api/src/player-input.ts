@@ -12,6 +12,7 @@ import {
   type LotFilament,
   localDate,
   localToInstant,
+  type MeasurementNeed,
   type OrderState,
   orderAccepts,
   type Paused,
@@ -57,6 +58,11 @@ export interface PlayerInputsDeps {
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
+  /**
+   * The bed measurement a ready printer needs (bed level 6.1, 6.5), placed by the player in front
+   * of its plate (spec 10.6); none when left out.
+   */
+  bedNeed?(printer: { id: string; preheatS: number }, now: Date): Promise<MeasurementNeed | null>;
 }
 
 /** What a printer's functions read, as data, for a scheduler outside the server (spec 11.6e). */
@@ -118,6 +124,7 @@ export function decidePlate(plate: SchedulerPlate): DecidePlate {
     profileId: plate.profileId,
     requiredTags: plate.requiredTags,
     versionId: plate.versionId,
+    bedTempC: plate.bedTempC,
     printS: printS > 0 ? printS : null,
     yields: plate.yields,
     confirm,
@@ -185,12 +192,28 @@ export class PlayerInputs {
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
     const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
+    // Only a printer the player decides for now can measure; the forecast plays the others without.
+    const needs = new Map(
+      await Promise.all(
+        chosen.map(
+          async (printer) =>
+            [printer.id, (await this.#deps.bedNeed?.(printer, now)) ?? null] as const,
+        ),
+      ),
+    );
     const auto = await Promise.all(
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
         const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
         for (const queue of ordered) queues.set(queue.id, queue);
-        return this.#printer(printer, ordered, now, { world, shelf, grams, colourNames, facts });
+        return this.#printer(printer, ordered, now, {
+          world,
+          shelf,
+          grams,
+          colourNames,
+          facts,
+          measurement: needs.get(printer.id) ?? null,
+        });
       }),
     );
     const decided = auto.filter((printer) => chosen.some((one) => one.id === printer.id));
@@ -268,6 +291,7 @@ export class PlayerInputs {
       grams: Map<string, number>;
       colourNames: ReadonlyMap<string, string>;
       facts: SnapshotFacts;
+      measurement: MeasurementNeed | null;
     },
   ): DecidePrinter {
     const { blocks } = this.#deps;
@@ -331,8 +355,7 @@ export class PlayerInputs {
         remainingG === null || remainingG >= (context.grams.get(plateId) ?? 0),
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
-      // The farm has no controlled measurement runner yet (bed level A16 to A22): no need is read.
-      measurement: null,
+      measurement: context.measurement,
       spool: printer.spool === null ? null : { material: printer.spool.material, colour: null },
       kind: JSON.stringify([
         printer.profileId,

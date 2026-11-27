@@ -1,4 +1,5 @@
 import {
+  BED_PROFILE,
   type CheckedDeletePath,
   type CheckedUploadPath,
   FARM_CONFIG_FILE,
@@ -10,6 +11,7 @@ import {
   MAX_MOVE_FEED_MM_MIN,
   type MoveAxis,
   mayDelete,
+  parseMeasurementCommand,
 } from '@plastic-barrel/core';
 import { READ_ONLY_METHODS } from './adapter.ts';
 
@@ -63,6 +65,19 @@ export type GcodeStep =
   | { kind: 'level'; command: 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL' }
   /** Probes a new bed mesh. */
   | { kind: 'bed_mesh' }
+  /**
+   * Moves the toolhead to a point over the bed in absolute coordinates, Z first, and leaves the
+   * printer's G-code state as it found it (bed level 5.3 step 3).
+   */
+  | { kind: 'park'; x: number; y: number; z: number }
+  /** The bed measurement command of the setting, one line each (bed level 5.4). */
+  | { kind: 'bed_measure'; lines: readonly string[] }
+  /** Removes the farm's own mesh profile, so no `SAVE_CONFIG` can write it (bed level 5.4). */
+  | { kind: 'mesh_remove' }
+  /** Loads a mesh profile the printer listed, the one that was active before a measurement. */
+  | { kind: 'mesh_load'; profile: string }
+  /** Clears the active mesh, when none was active before a measurement. */
+  | { kind: 'mesh_clear' }
   /**
    * Probes the bed over each levelling screw and works out how far to turn it, the first screw the
    * base; no `DIRECTION` and no `MAX_DEVIATION`.
@@ -127,6 +142,22 @@ export function stepLine(step: GcodeStep): string {
       return step.command;
     case 'bed_mesh':
       return 'BED_MESH_CALIBRATE';
+    case 'park':
+      return [
+        `SAVE_GCODE_STATE NAME=${PARK_STATE}`,
+        'G90',
+        `G1 Z${lightNumber(step.z)} F${PARK_Z_FEED}`,
+        `G1 X${lightNumber(step.x)} Y${lightNumber(step.y)} F${PARK_XY_FEED}`,
+        `RESTORE_GCODE_STATE NAME=${PARK_STATE}`,
+      ].join('\n');
+    case 'bed_measure':
+      return step.lines.join('\n');
+    case 'mesh_remove':
+      return `BED_MESH_PROFILE REMOVE=${BED_PROFILE}`;
+    case 'mesh_load':
+      return `BED_MESH_PROFILE LOAD=${step.profile}`;
+    case 'mesh_clear':
+      return 'BED_MESH_CLEAR';
     case 'screws_tilt':
       return 'SCREWS_TILT_CALCULATE';
     case 'set_fan':
@@ -145,6 +176,12 @@ export function stepLine(step: GcodeStep): string {
 
 /** The name a move saves the G-code state under, so the move leaves it as it was. */
 const MOVE_STATE = 'pb_move';
+/** The same for a park over the bed. */
+const PARK_STATE = 'pb_park';
+const PARK_Z_FEED = 600;
+const PARK_XY_FEED = 6000;
+/** The highest a park lifts the head over the bed, in mm: the soak height's upper limit. */
+const PARK_MAX_Z_MM = 100;
 
 /** A command the write guard refused; the message says why. */
 export class WriteRefusedError extends Error {}
@@ -195,6 +232,16 @@ export interface GuardedPrinter {
    * the tool. Without it a macro takes no parameters.
    */
   binding?: { macro: string; tempParam: string | null; toolParam: string | null };
+  /** The bed's axis limits in mm; without them a park is refused. */
+  axisLimits?: { minX: number; minY: number; maxX: number; maxY: number } | null;
+  /** The mesh profiles the printer holds; without them no profile is loaded. */
+  meshProfiles?: readonly string[];
+  /**
+   * The bed measurement command being sent, one line each. Its lines pass only while the whole
+   * command passes `parseMeasurementCommand`, which allows named commands without raw G-code and
+   * insists on the farm's own profile.
+   */
+  measureCommand?: readonly string[];
 }
 
 /**
@@ -205,7 +252,9 @@ export interface WriteGuard {
   /**
    * Every line must be the line of a typed step: a heater, a pin, an LED or a macro the printer
    * listed, within its limits, or one of the fixed lines (heaters off, motors off, homing, applying
-   * the Z offset, levelling, the bed mesh, the bed screws). A move is one block that saves and
+   * the Z offset, levelling, the bed mesh, the bed screws, removing the farm's mesh profile,
+   * clearing the mesh). A park over the bed, loading a listed mesh profile and the bed measurement
+   * command of `printer.measureCommand` pass as `checkBedLine` and `checkMeasureLine` say. A move is one block that saves and
    * restores the G-code state around a relative `G1` of a listed step; a babystep is a listed step.
    * `SAVE_CONFIG` passes only as a line of its own while `printer.job` is idle. A macro takes
    * parameters only as `printer.binding` names them: a temperature within its tool's `max_temp` and
@@ -268,6 +317,8 @@ const FIXED_LINES: ReadonlySet<string> = new Set([
   'QUAD_GANTRY_LEVEL',
   'BED_MESH_CALIBRATE',
   'SCREWS_TILT_CALCULATE',
+  `BED_MESH_PROFILE REMOVE=${BED_PROFILE}`,
+  'BED_MESH_CLEAR',
 ]);
 /** The job states in which nothing prints, so a Klipper restart loses nothing. */
 const IDLE_JOBS: ReadonlySet<JobState> = new Set(['standby', 'complete', 'cancelled', 'error']);
@@ -286,6 +337,10 @@ const SIGNED = '(-?\\d+(?:\\.\\d+)?)';
 const MOVE_BLOCK = new RegExp(
   `^SAVE_GCODE_STATE NAME=${MOVE_STATE}\\nG91\\nG1 ([XYZ])${SIGNED} F(\\d+)\\nRESTORE_GCODE_STATE NAME=${MOVE_STATE}$`,
 );
+const PARK_BLOCK = new RegExp(
+  `^SAVE_GCODE_STATE NAME=${PARK_STATE}\\nG90\\nG1 Z${NUMBER} F${PARK_Z_FEED}\\nG1 X${SIGNED} Y${SIGNED} F${PARK_XY_FEED}\\nRESTORE_GCODE_STATE NAME=${PARK_STATE}$`,
+);
+const MESH_LOAD_LINE = new RegExp(`^BED_MESH_PROFILE LOAD=${NAME}$`);
 const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
 const PART_FAN_LINE = /^M106 S(\d{1,3})$/;
 const GENERIC_FAN_LINE = new RegExp(`^SET_FAN_SPEED FAN=${NAME} SPEED=${NUMBER}$`);
@@ -406,6 +461,47 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
   return false;
 }
 
+/**
+ * Checks a line of the bed measurement steps (bed level 5.3, 5.4); true when it is one and passes,
+ * false when the line is none of them. Refuses a park outside the bed or above the soak height and
+ * a profile the printer does not hold.
+ */
+function checkBedLine(line: string, printer: GuardedPrinter): boolean {
+  const park = PARK_BLOCK.exec(line);
+  if (park !== null) {
+    const [z, x, y] = park.slice(1).map(Number) as [number, number, number];
+    const limits = printer.axisLimits;
+    if (limits == null) refuse('The printer has not said where its bed is');
+    if (!(x >= limits.minX && x <= limits.maxX && y >= limits.minY && y <= limits.maxY)) {
+      refuse(`X${x} Y${y} is outside the bed`);
+    }
+    if (!(z > 0 && z <= PARK_MAX_Z_MM)) refuse(`Z${z} is outside 0 to ${PARK_MAX_Z_MM} mm`);
+    return true;
+  }
+  const load = MESH_LOAD_LINE.exec(line);
+  if (load !== null) {
+    const [, profile = ''] = load;
+    if (!(printer.meshProfiles ?? []).includes(profile)) {
+      refuse(`The printer holds no mesh profile ${profile}`);
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks a line of the bed measurement command being sent; true when it is one and the whole
+ * command parses, false when the line is not of the command. Comes before the fixed lines, so a
+ * bare `BED_MESH_CALIBRATE` in the command is refused even though it passes on its own.
+ */
+function checkMeasureLine(line: string, printer: GuardedPrinter): boolean {
+  const command = printer.measureCommand;
+  if (command === undefined || !command.includes(line)) return false;
+  const parsed = parseMeasurementCommand(command.join('\n'));
+  if (!parsed.ok) refuse(`Not a bed measurement command (${parsed.problem}): ${line}`);
+  return true;
+}
+
 /** Checks a line that sets a variable of the farm's own macro; false when it is no such line. */
 function checkFarmVariableLine(line: string, printer: GuardedPrinter): boolean {
   if (!line.startsWith('SET_GCODE_VARIABLE ')) return false;
@@ -481,6 +577,9 @@ export function createWriteGuard(): WriteGuard {
     gcode(lines, printer) {
       if (lines.length === 0) refuse('No G-code to send');
       for (const line of lines) {
+        // First: a line of the measurement command passes only as part of the whole command,
+        // never as one of the steps below that it may look like.
+        if (checkMeasureLine(line, printer)) continue;
         if (line === 'SAVE_CONFIG') {
           if (printer.job == null || !IDLE_JOBS.has(printer.job)) {
             refuse('SAVE_CONFIG is sent only while nothing prints');
@@ -492,6 +591,7 @@ export function createWriteGuard(): WriteGuard {
         // with a macro of the same name, and the line is still checked as the built-in.
         if (FIXED_LINES.has(line)) continue;
         if (checkHeaterLine(line, printer)) continue;
+        if (checkBedLine(line, printer)) continue;
         if (checkControlLine(line, printer)) continue;
         if (checkLightLine(line, printer)) continue;
         if (checkMacroLine(line, printer)) continue;

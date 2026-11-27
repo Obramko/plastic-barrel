@@ -216,6 +216,8 @@ export const ERROR_CODES = [
   'order_not_found',
   'version_not_found',
   'print_writes_off',
+  // Bed level check
+  'bed_measurement_refused',
   'no_marked_file',
   'wrong_profile',
   'no_space',

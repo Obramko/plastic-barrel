@@ -987,6 +987,71 @@ describe('MoonrakerSim', () => {
       expect(query.result).toMatchObject({ status: {} });
       expect((query.result as { status: object }).status).not.toHaveProperty('bed_mesh');
     });
+
+    async function meshNow(client: Awaited<ReturnType<typeof subscribed>>['client']) {
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['probed_matrix', 'profile_name', 'profiles'], configfile: null },
+      });
+      const status = (query.result as { status: Record<string, Record<string, unknown>> }).status;
+      return {
+        matrix: status.bed_mesh?.probed_matrix as number[][],
+        profileName: status.bed_mesh?.profile_name as string,
+        profiles: Object.keys(status.bed_mesh?.profiles as object),
+        pending: status.configfile?.save_config_pending as boolean,
+      };
+    }
+
+    async function gcode(client: Awaited<ReturnType<typeof subscribed>>['client'], script: string) {
+      return client.call('printer.gcode.script', { script });
+    }
+
+    it('measures into the named profile and puts the earlier one back without a pending save', async () => {
+      const { sim, client } = await subscribed();
+      sim.setSavedProfile('cat_bed', SAVED);
+      sim.loadProfile('cat_bed');
+      sim.nextProbe(FRESH);
+      await gcode(client, 'G28');
+      await gcode(client, 'BED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      expect(await meshNow(client)).toMatchObject({
+        matrix: FRESH,
+        profileName: 'plastic_barrel',
+        profiles: expect.arrayContaining(['plastic_barrel', 'cat_bed', 'default']),
+        pending: true,
+      });
+
+      await gcode(client, 'BED_MESH_PROFILE REMOVE=plastic_barrel\nBED_MESH_PROFILE LOAD=cat_bed');
+      const after = await meshNow(client);
+      expect(after.profiles).not.toContain('plastic_barrel');
+      expect(after).toMatchObject({ matrix: SAVED, profileName: 'cat_bed', pending: false });
+
+      await gcode(client, 'BED_MESH_CLEAR');
+      expect(await meshNow(client)).toMatchObject({ matrix: [], profileName: '' });
+    });
+
+    it('replaces the default profile when a measurement names none, as Klipper does', async () => {
+      const { sim, client } = await subscribed();
+      sim.nextProbe(FRESH);
+      await gcode(client, 'G28\nBED_MESH_CALIBRATE');
+      const mesh = await meshNow(client);
+      expect(mesh).toMatchObject({ matrix: FRESH, profileName: 'default', pending: true });
+    });
+
+    it('fails the next measurement with the probe error it was given', async () => {
+      const { sim, client } = await subscribed();
+      sim.failNextProbe('Probe triggered prior to movement');
+      await gcode(client, 'G28');
+      const reply = await gcode(client, 'BED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      expect(reply.error?.message).toBe('Probe triggered prior to movement');
+      expect((await meshNow(client)).profiles).not.toContain('plastic_barrel');
+      const again = await gcode(client, 'BED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      expect(again.error).toBeUndefined();
+    });
+
+    it('refuses to load a profile it does not hold', async () => {
+      const { client } = await subscribed();
+      const reply = await gcode(client, 'BED_MESH_PROFILE LOAD=whiskers');
+      expect(reply.error?.message).toContain('whiskers');
+    });
   });
 
   describe('bed screws', () => {

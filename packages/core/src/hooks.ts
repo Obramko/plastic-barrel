@@ -1,6 +1,7 @@
 import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability, KlipperRestartKind } from './adapter.ts';
-import type { BedMeasurementKind } from './bed-level.ts';
+import type { BedMeasurementKind, BedMeasurementTrigger } from './bed-level.ts';
+import type { BedRunPhase } from './bed-measurement.ts';
 import type { Camera } from './camera.ts';
 import type { ActionVia, FarmAction } from './farm-action.ts';
 import type { OpenWarning } from './health.ts';
@@ -110,6 +111,20 @@ export interface BedLevelView {
   quickLimitMm: number;
   /** The newest finished measurement of each kind; null for none yet. */
   latest: { quick: BedSummary | null; controlled: BedSummary | null };
+  /** A controlled measurement under way; null when none runs. */
+  running: BedRunView | null;
+  /**
+   * Whole days since the last controlled measurement while automatic measurement is on and it is
+   * older than twice the interval (bed level 6.6); null otherwise.
+   */
+  overdueDays: number | null;
+}
+
+/** A controlled bed measurement under way (bed level 5.9): who started it and where it stands. */
+export interface BedRunView {
+  trigger: BedMeasurementTrigger;
+  phase: BedRunPhase;
+  startedAt: Date;
 }
 
 /**

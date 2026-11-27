@@ -175,7 +175,9 @@ export type NeedsCheckReason =
   /** The bed did not reach the farm's target within three times `preheatMin` (M2b spec 5.7). */
   | 'preheat_timeout'
   /** The homing a start sent while the bed heated failed (M2b spec 5.7, step 3). */
-  | 'homing_failed';
+  | 'homing_failed'
+  /** A bed measurement the farm started by itself failed (bed level 5.8). */
+  | 'bed_measurement_failed';
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started

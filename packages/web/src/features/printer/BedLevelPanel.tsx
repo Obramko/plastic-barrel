@@ -22,6 +22,7 @@ import {
   shapeHistory,
 } from './bedChart.ts';
 import { type BedMesh, type MeshPoint, meshExtremes, useHeight } from './bedMesh.ts';
+import { MeasureBed } from './MeasureBed.tsx';
 import { Panel } from './panels.tsx';
 
 /** How many rows of the table show before the rest is asked for. */
@@ -430,6 +431,7 @@ function BedLevelContent({ printer }: { printer: PrinterView }) {
             <Latest kind="controlled" latest={bedLevel.latest.controlled} />
             <Latest kind="quick" latest={bedLevel.latest.quick} />
           </div>
+          <MeasureBed printer={printer} />
           <HistoryDialog printer={printer} />
         </div>
       </div>

@@ -802,7 +802,7 @@ describe('FarmRuntime', () => {
     adapters.get('c')?.push(running('printing', 'laser-mouse-shell.gcode'));
     adapters.get('d')?.push(running('printing', 'cat-wand-handle.gcode'));
     await farm.whenIdle();
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     expect(farm.view('b')?.needsCheck).toBeNull();
     expect(farm.view('c')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
     expect(farm.view('d')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
@@ -1024,7 +1024,7 @@ describe('FarmRuntime', () => {
     adapters.get('a')?.push(online('printing'));
     adapters.get('b')?.push(online('printing'));
     await farm.whenIdle();
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     // Both drop off the network; a finishes meanwhile and comes back idle, b is still printing.
     adapters.get('a')?.push(emptySnapshot('unreachable'));
     adapters.get('b')?.push(emptySnapshot('unreachable'));
@@ -1068,7 +1068,7 @@ describe('FarmRuntime', () => {
       adapters.get('a')?.push(notReadyYet);
       adapters.get('a')?.push(online('printing'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     });
 
     it('adopts a printing printer after a short drop once Klipper answers', async () => {
@@ -1082,7 +1082,7 @@ describe('FarmRuntime', () => {
       adapter.push({ ...notReadyYet, klippy: 'startup' });
       adapter.push(online('printing'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     });
 
     it('times the loss up to the snapshot that decides, by the clock', async () => {
@@ -1103,7 +1103,7 @@ describe('FarmRuntime', () => {
       clock.advance(1_000);
       fakeAdapter(adapters, 'b').push(online('printing'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
       expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
     });
 
@@ -1141,7 +1141,7 @@ describe('FarmRuntime', () => {
       clock.advance(1_000);
       fakeAdapter(adapters, 'b').push(seen('complete', 'cat-wand.gcode'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
       expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
     });
 
@@ -1200,7 +1200,7 @@ describe('FarmRuntime', () => {
       for (const id of ['a', 'b'])
         fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
       expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
     });
 
@@ -1220,7 +1220,7 @@ describe('FarmRuntime', () => {
       clock.advance(20 * 60_000);
       for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(online('printing'));
       await farm.whenIdle();
-      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
       expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
     });
   });
@@ -1285,7 +1285,7 @@ describe('FarmRuntime', () => {
     adapter?.push(online('printing'));
     adapter?.push(online('complete'));
     await farm.whenIdle();
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     const back = await farm.setMode('a', 'auto');
     expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
     expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
@@ -4516,6 +4516,66 @@ describe('bed level check', () => {
     return { ...world, adapter };
   }
 
+  it('shows a run under way and leaves the mesh of its own probe out of the quick meshes', async () => {
+    const { store, adapter, farm } = await ready();
+    const startedAt = new Date('2026-10-26T01:00:00Z');
+    await farm.noteBedRun('a', { trigger: 'manual', phase: 'measuring', startedAt });
+    expect(farm.view('a')?.bedLevel.running).toEqual({
+      trigger: 'manual',
+      phase: 'measuring',
+      startedAt,
+    });
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toEqual([]);
+    await farm.noteBedRun('a', null);
+    expect(farm.view('a')?.bedLevel.running).toBeNull();
+  });
+
+  it('records a controlled measurement and opens the warning when it is over the limit', async () => {
+    const { store, farm } = await ready();
+    const { id: _id, printerId: _printer, ...bad } = controlled('a', 0.67);
+    await farm.recordBedMeasurement('a', bad);
+    expect(store.bedMeasurements).toMatchObject([{ printerId: 'a', kind: 'controlled' }]);
+    expect(bedWarnings(store)).toMatchObject([{ subject: 'controlled', clearedAt: null }]);
+    expect(store.notifications).toMatchObject([
+      { reason: 'bed_out_of_level', bed: { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 } },
+    ]);
+    expect(farm.view('a')?.bedLevel.latest.controlled).toMatchObject({ deviationMm: 0.67 });
+
+    const { id: _id2, printerId: _printer2, ...good } = controlled('a', 0.2);
+    await farm.recordBedMeasurement('a', good);
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(store.notifications).toHaveLength(1);
+  });
+
+  it('notes a controlled measurement overdue past twice the interval while automatic is on', async () => {
+    const { farm } = await ready();
+    await farm.setFarmSettings({ bedCheck: 'on', bedAutoMeasure: 'on', bedIntervalDays: 7 });
+    const { id: _id, printerId: _printer, ...old } = controlled('a', 0.2, '2026-10-10T01:00:00Z');
+    await farm.recordBedMeasurement('a', old);
+    // The clock reads 26 October: 16 days since, past twice the 7-day interval.
+    expect(farm.view('a')?.bedLevel.overdueDays).toBe(16);
+    await farm.setFarmSettings({ bedCheck: 'on', bedAutoMeasure: 'off' });
+    expect(farm.view('a')?.bedLevel.overdueDays).toBeNull();
+  });
+
+  it('records a failed controlled measurement without touching the warning', async () => {
+    const { store, farm } = await ready();
+    const { id: _id, printerId: _printer, ...base } = controlled('a', 0.67);
+    await farm.recordBedMeasurement('a', {
+      ...base,
+      outcome: 'failed',
+      matrix: null,
+      deviationMm: null,
+      limitMm: null,
+      error: 'Probe triggered prior to movement',
+    });
+    expect(store.bedMeasurements).toMatchObject([{ outcome: 'failed' }]);
+    expect(bedWarnings(store)).toEqual([]);
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
+  });
+
   it('is off by default: a mesh event records nothing', async () => {
     const { store, adapter, farm } = await ready(false);
     adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
@@ -4559,6 +4619,8 @@ describe('bed level check', () => {
         quick: { at: new Date('2026-10-26T01:00:00Z'), deviationMm: 0.42, limitMm: 1 },
         controlled: null,
       },
+      running: null,
+      overdueDays: null,
     });
   });
 
@@ -5739,7 +5801,7 @@ describe('closing notifications', () => {
     expect(closings(store)).toEqual([['cat-a', 'needs_check', null]]);
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     expect(store.saved.get('a')?.needsCheck).toBeNull();
     expect(closings(store)).toEqual([['cat-a', 'needs_check', 'checked']]);
   });
@@ -5763,7 +5825,7 @@ describe('closing notifications', () => {
     expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
     expect(store.saved.get('a')?.needsCheck).toBeNull();
     expect(closings(store)).toEqual([['cat-a', 'needs_check', 'checked']]);
   });
@@ -6406,7 +6468,7 @@ describe('service jobs', () => {
     await farm.whenIdle();
     expect(store.notifications.map((n) => n.kind)).not.toContain('print_failed');
     expect(store.notifications.map((n) => n.kind)).not.toContain('print_cancelled');
-    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('a')?.bedLevel.latest.controlled).toBeNull();
   });
 });
 

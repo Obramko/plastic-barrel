@@ -19,6 +19,8 @@ export interface DecidePlate extends WalkPlate {
   yields: Record<string, number>;
   /** Why its start needs a person, apart from print blocks: a change at a pause, an unlinked slot. */
   confirm: ConfirmReason[];
+  /** The bed temperature it prints at, for a bed measurement in front of it; unknown when left out. */
+  bedTempC?: number;
 }
 
 /** A visit the location's visit plan already holds, from the other printers' ready times. */

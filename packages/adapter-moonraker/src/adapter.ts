@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   type AdapterEvent,
+  BED_PROFILE,
   type BedMeshReading,
+  type BedStep,
   type Capability,
   type CheckedDeletePath,
   type CheckedUploadPath,
@@ -910,6 +912,51 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   async bedMeshCalibrate(): Promise<void> {
     await this.#runSteps([{ kind: 'bed_mesh' }]);
+  }
+
+  async runBedStep(step: BedStep): Promise<void> {
+    switch (step.kind) {
+      case 'home':
+        // A printer that is homed already keeps its position (bed level 5.3 step 1).
+        return this.home();
+      case 'heat':
+        return this.#runSteps(
+          step.heaters.map(({ id, targetC }) => ({
+            kind: 'set_heater' as const,
+            heater: klipperHeater(id),
+            targetC,
+          })),
+        );
+      case 'park':
+        return this.#runSteps([{ kind: 'park', x: step.x, y: step.y, z: step.z }], {
+          axisLimits: this.#snapshot().axisLimits,
+        });
+      case 'probe':
+        return this.#runSteps([{ kind: 'bed_measure', lines: step.lines }], {
+          measureCommand: step.lines,
+        });
+      case 'restore': {
+        const profiles = Object.keys((await this.bedMesh())?.savedProfiles ?? {});
+        return this.#runSteps(
+          [
+            { kind: 'mesh_remove' },
+            step.profile === null
+              ? { kind: 'mesh_clear' }
+              : { kind: 'mesh_load', profile: step.profile },
+          ],
+          { meshProfiles: profiles.filter((name) => name !== BED_PROFILE) },
+        );
+      }
+      case 'off':
+        return this.#runSteps([
+          ...step.heaterIds.map((id) => ({
+            kind: 'set_heater' as const,
+            heater: klipperHeater(id),
+            targetC: 0,
+          })),
+          { kind: 'motors_off' },
+        ]);
+    }
   }
 
   async screwsTilt(): Promise<void> {

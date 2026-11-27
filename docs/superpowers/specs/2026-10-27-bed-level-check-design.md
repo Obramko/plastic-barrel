@@ -5,8 +5,10 @@ Design, approved by the owner on 28 October 2026. Section 12 records the owner's
 Status: step 1 of part A is built: quick meshes, the history chart, the `bed_out_of_level` warning, the
 settings (on a Maintenance tab; farm, model, profile and printer) and the menu badge, with no command
 sent to a printer (plan:
-`docs/superpowers/plans/2026-10-30-bed-level-check.md`, tasks A1-A15). Measuring on request (A16-A22)
-and part B, which waits for the scheduler, are not built.
+`docs/superpowers/plans/2026-10-30-bed-level-check.md`, tasks A1-A15). Step 2, measuring on request
+(A16-A21), is built and tested on the simulator; the check on a real printer (A22) waits for the owner.
+Part B, automatic and forced measurements through the queue player, follows the plan's section "Changes
+after the scheduler rethink".
 
 Every statement has a number, as in the farm manager design (`2026-10-25-farm-manager-design.md`, "the
 spec" below). Items marked with a D number are calls the designer made on the owner's behalf; they are

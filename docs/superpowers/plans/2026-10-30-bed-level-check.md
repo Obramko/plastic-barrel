@@ -8,6 +8,8 @@
 
 **Tech Stack:** as the rest of the repository (TypeScript on Node 24, Fastify, Kysely, React Aria, Lingui, vitest). No new dependency.
 
+**Changed since:** step 2 and part B follow the section "Changes after the scheduler rethink (27 November)" at the end of this plan where it differs from the tasks.
+
 **Spec:** `docs/superpowers/specs/2026-10-27-bed-level-check-design.md` (numbers like {5.4} below point into it); main spec item {12.4i}; scheduler design `docs/superpowers/specs/2026-10-28-scheduler-design.md` (sections 2.1, 3.1, 3.4, 5, 7, 11); settings cascade `docs/adr/0013-settings-cascade.md`; printer health plan `docs/superpowers/plans/2026-10-27-printer-health.md`.
 
 ## Global Constraints
@@ -717,3 +719,104 @@ Everything below was not settled by the spec. Each has a **[default]** that the 
 16. **Duration estimate.** Median of the last five controlled runs from the third run on; before that homing 90 s + pre-heat time + soak + 5 s per probe point; hand-over when the next pre-heat is due within 60 s. **[default]** (B2, B4)
 17. **Needs-check reason.** `bed_measurement_failed`, with the printer's error text kept on the measurement record. **[default]** (B4)
 18. **Scheduler gaps.** The eight points under "What the scheduler's own spec must also say" are for the M3 plan; B1 and B8 make them testable.
+
+---
+
+# Changes after the scheduler rethink (27 November)
+
+Step 1 (A1-A15) is built. Step 2 and part B were never built, and the code they were written against has
+moved on: the write guard of H19, printer control (F171) with its screw measurement, the power budget
+and the queue player of `docs/superpowers/specs/2026-11-23-scheduler-rethink-design.md` replaced the M3
+scheduler. This section says what changes in each task. Where it differs from the task text above, this
+section wins.
+
+## Step 2
+
+**A16.** The adapter already has a write guard with typed steps (`GcodeStep` and `stepLine` in
+`packages/adapter-moonraker/src/write-guard.ts`); `printer.gcode.script` takes nothing else. No
+`WRITE_METHODS` list and no second guard. The guard gains these steps:
+
+- `park` with `x`, `y`, `z`: `G90`, `G1 Z<z> F600`, `G1 X<x> Y<y> F6000` between `SAVE_GCODE_STATE` and
+  `RESTORE_GCODE_STATE` of its own name, one block like `move`; each coordinate a finite number inside
+  the printer's axis limits.
+- `bed_measure` with `lines`: the measurement command of the setting. The guard parses it again with
+  `parseMeasurementCommand` and refuses it unless it parses; a `BED_MESH_CALIBRATE` line must carry
+  `PROFILE=plastic_barrel`.
+- `mesh_remove`: `BED_MESH_PROFILE REMOVE=plastic_barrel`, no other name.
+- `mesh_load` with `profile`: `BED_MESH_PROFILE LOAD=<name>` for a profile the printer listed in
+  `bed_mesh.profiles`.
+- `mesh_clear`: `BED_MESH_CLEAR`.
+
+Homing, heating and switching off use the steps that exist (`home`, `set_heater` per heater, `motors_off`).
+Switching off sets each heater the run turned on to 0 and never sends `TURN_OFF_HEATERS`, which would
+also switch off a heater a person set. In core, `PrinterAdapter.runBedStep?(step: BedStep, options: {
+timeoutMs: number })` takes the `BedStep` union of A16 and is optional like the other write methods.
+
+**A17.** As written, in `packages/core/src/bed-measurement.ts`. `PowerGate` and `PowerClaim` exist in
+`packages/core/src/power-budget.ts` with the purpose `bed_measurement`; the runner takes that gate (and
+`claim.handOverToPreheat()` for the hand-over) instead of declaring its own. The runner reports each
+heater target it sets through a callback, so the dispatcher's heat records (`HeaterWrites`) and the
+stray heat guard know the heat is the farm's own.
+
+**A18.** The orchestration moves out of `farm.ts` into the API package, next to printer control
+(`packages/api/src/bed-measure.ts`): it needs `writesAllowed` (so an agent's server only writes to the
+simulator), the printer lock of printer control (a person's control action and a measurement never
+overlap), the power budget and the heat records, which all live there. The farm keeps what belongs to the
+printer: `FarmRuntime.bedRun(id, running | null)` sets `ownRunActive` and publishes
+`PrinterView.bedLevel.running`, and `FarmRuntime.recordBedMeasurement(id, measurement)` stores a
+controlled measurement and runs the warning step, as `#onBedMesh` does for a quick mesh. The refusals
+and guard of A18 are unchanged.
+
+**A19.** Built-in roles are a constant now (`packages/core/src/builtin-roles.ts`). `printers.measure`
+goes into the constant for admin and operator; the migration adds it to stored roles only if stored
+roles still exist then.
+
+**A20.** UI follows `docs/design/style-guide.md` (ADR 0019) instead of the `better-design` skill.
+
+**A21.** Also the user documentation: `docs/user/` in English and Ukrainian, with the screenshots of the
+bed level panel retaken.
+
+**A22.** Stays with the owner at a real printer. The pull requests of step 2 and part B are tested on the
+simulator only; no agent sends `BED_MESH_CALIBRATE` to a live printer.
+
+## Part B
+
+The player is the scheduler now, and it already has the measurement rule of {10.6} of the rethink spec:
+`DecidePrinter.measurement` (`MeasurementNeed` with `due`, `forced`, `expectedS`, `heatUpS`) goes in,
+`StartDecision.measurementFirst` (`endsAt`, `forced`) comes out, and `Dispatcher.runMeasurement(printerId,
+{ thenPlate, preheatAt })` is the call the farm implements. So:
+
+**B1.** No contract module and no fake scheduler. The interfaces of the section "Scheduler interfaces
+part B expects" are replaced by the names above. `noPrintBlocks` is not needed: `BlockSchedule.at(id,
+at).measurementsAllowed` answers with the strictest-wins rule, and no block means allowed.
+
+**B2.** As written. `dueState` and `expectedDurationS` give `MeasurementNeed`: `expectedS` is the run
+without heating, `heatUpS` the heating part. `packages/api/src/player-input.ts` fills
+`DecidePrinter.measurement` from them for a printer whose check, automatic measurement and probe are
+on; `null` otherwise. The same goes into `packages/api/src/scheduler-input.ts` for the outside
+scheduler's view, which places no measurement itself ({11.6f} of the rethink spec).
+
+**B3.** As written; the block answer comes from `BlockSchedule.at`.
+
+**B4.** `PlayerRuntime` acts on `measurementFirst`: it calls `runMeasurement` with the chosen plate as
+`thenPlate` and does not start the plate. The printer is `measuring` until the run ends (B5); then the
+player decides again, the measurement is no longer due, and the plate starts with its own pre-heat. The
+hand-over of {5.5} becomes: after a `done` run with a `thenPlate`, the heaters stay at the plate's
+temperature, and the power claim passes to pre-heat, for at most 10 minutes **[default]**; a start that
+does not come by then switches them off. The decision log records the measurement as part of the start
+decision, as it does today.
+
+A printer with nothing to print gets a due measurement too ({6.2}: "a printer with nothing to print has
+time for it whenever it is ready"). The player adds `measurement: { endsAt, forced } | null` to
+`NothingDecision`, under the same block rule, and the runtime runs it at the temperature without a plate.
+
+**B5.** `stateOf` in `scheduler-input.ts` already names a state `measuring`; it reads
+`view.bedLevel.running` now, so the player never starts a plate on a printer that measures.
+
+**B6, B7.** As written; the blocks come from `BlockSchedule.at`.
+
+**B8.** The acceptance cases run against `decide()` of the player and `PlayerRuntime`, not against a
+fake. Case 2 (would add idle time) is the player's "same visit" rule; case 4 (an order at risk) has no
+counterpart in the player, which has no deadlines, and goes.
+
+**B9.** Also the user documentation (automatic measurement on the bed level page, the `measuring` state).

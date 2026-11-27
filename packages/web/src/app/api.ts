@@ -296,6 +296,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   order_not_found: msg`That order no longer exists. Reload the page.`,
   version_not_found: msg`That plate version no longer exists. Reload the page.`,
   print_writes_off: msg`Printing from the manager is off for this printer on this server.`,
+  bed_measurement_refused: msg`The bed cannot be measured on this printer now.`,
   no_marked_file: msg`The newest version has no file for printers.`,
   wrong_profile: msg`A chosen printer has another profile than this plate.`,
   no_space: msg`A chosen printer has too little free space for this file.`,

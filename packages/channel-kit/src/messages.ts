@@ -907,6 +907,7 @@ const CHECKS: Record<Language, Record<string, string>> = {
     reconnected: ' after a lost connection',
     preheat_timeout: ': the bed did not heat in time',
     homing_failed: ': homing failed before a print',
+    bed_measurement_failed: ': the bed measurement failed',
   },
   uk: {
     emergency_stop: ' після аварійної зупинки',
@@ -916,6 +917,7 @@ const CHECKS: Record<Language, Record<string, string>> = {
     reconnected: ' після втрати зв’язку',
     preheat_timeout: ': стіл не нагрівся вчасно',
     homing_failed: ': не вдалося запаркувати осі перед друком',
+    bed_measurement_failed: ': вимірювання столу не вдалося',
   },
 };
 

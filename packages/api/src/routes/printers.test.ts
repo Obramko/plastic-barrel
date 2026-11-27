@@ -97,6 +97,8 @@ describe('printer routes', () => {
       limitMm: 0.5,
       quickLimitMm: 1,
       latest: { quick: null, controlled: null },
+      running: null,
+      overdueDays: null,
     });
     expect(['available', 'no_bed_mesh', 'no_probe', 'unknown']).toContain(
       list.json()[0].bedLevel.availability,
