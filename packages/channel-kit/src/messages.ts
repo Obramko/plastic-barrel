@@ -1162,6 +1162,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
   en: {
     needs_check: 'the printer needs a check',
     not_cleared: 'the plate is not cleared',
+    restart_waiting: 'the printer restarts once it is free, as a person asked',
     print_blocked: 'a print block is in force',
     power_busy: 'no power is free to heat the bed',
     other_profile: 'the plate is for another printer profile',
@@ -1192,6 +1193,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
   uk: {
     needs_check: 'принтеру потрібна перевірка',
     not_cleared: 'плиту ще не знято',
+    restart_waiting: 'принтер перезапуститься, щойно звільниться, як попросила людина',
     print_blocked: 'діє блокування друку',
     power_busy: 'немає вільної потужності, щоб нагріти стіл',
     other_profile: 'плита призначена для іншого профілю принтера',

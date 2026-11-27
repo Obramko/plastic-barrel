@@ -613,6 +613,27 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Luna prints, and a person asked for a firmware restart once the print ends (F208).
+    name: 'printer-restart-after-print',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: async (farm) => {
+      await farm.send(
+        'operator',
+        'PUT',
+        `/api/printers/${farm.printerIds.Luna}/restart-after-print`,
+        { kind: 'firmware' },
+      );
+      await until('the restart to wait for Luna', () => {
+        return (farm.t.farm.view(farm.printerIds.Luna)?.restartAfterPrint ?? null) !== null;
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(The firmware restarts|Прошивка перезапуститься)/).waitFor();
+    },
+  },
+  {
     name: 'kiosk-control',
     route: '/printers/{Ginger}',
     viewport: 'tablet',

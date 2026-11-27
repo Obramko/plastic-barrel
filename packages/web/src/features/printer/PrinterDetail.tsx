@@ -43,6 +43,7 @@ import {
   RecentEvents,
 } from './panels.tsx';
 import type { PrinterTab } from './printerTabs.ts';
+import { ArmedRestartNote } from './RestartAfterPrint.tsx';
 import { SpoolCard } from './SpoolCard.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
 
@@ -287,6 +288,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
         </div>
       </div>
       <KlipperRestart printer={printer} />
+      <ArmedRestartNote printer={printer} />
       {canPrint && printing !== null && (
         <Suspense
           fallback={<LoadingModal title={printer.name} onClose={() => setPrinting(null)} />}

@@ -1542,6 +1542,10 @@ msgstr "{printerName} відмовив у запуску."
 msgid "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
 msgstr "{printerName} перейменує файл. Друки, запущені з екрана {printerName} за старою назвою, його не знайдуть. «Скопіювати туди» лишає старий файл і кладе копію за новим шляхом."
 
+#: src/features/printing/refusals.ts
+msgid "{printerName} restarts once it is free, and starts nothing before that."
+msgstr "{printerName} перезапуститься, щойно звільниться, і доти нічого не почне."
+
 #: src/features/printing/StartDialog.tsx
 msgid "{printerName} says: nozzle {nozzle} mm, as {printerName} has."
 msgstr "{printerName} каже: сопло {nozzle} мм, таке, як і стоїть."
@@ -2641,6 +2645,14 @@ msgstr "Повтор друку не почався"
 #: src/features/notifications/kinds.tsx
 msgid "A repeat did not start: {why}"
 msgstr "Повтор друку не почався: {why}"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "a restart waited for the printer"
+msgstr "принтер чекав на перезапуск"
+
+#: src/app/api.ts
+msgid "A restart waits for this printer to be free. No print starts until it went through."
+msgstr "Перезапуск чекає, поки принтер звільниться. Доти жоден друк не почнеться."
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "A restored role starts with its default permissions and no holders."
@@ -6068,6 +6080,10 @@ msgstr "Не турбувати до {until}."
 msgid "Do not disturb until a time"
 msgstr "Не турбувати до певного часу"
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Do not restart"
+msgstr "Не перезапускати"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Do not send to {name}"
 msgstr "Не надсилати на {name}"
@@ -7110,8 +7126,16 @@ msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
 
 #: src/features/printer/warningText.ts
+msgid "Firmware restart after the print asked by {subject}"
+msgstr "Запит на перезапуск прошивки після друку: {subject}"
+
+#: src/features/printer/warningText.ts
 msgid "Firmware restarted"
 msgstr "Прошивку перезапущено"
+
+#: src/features/printer/warningText.ts
+msgid "Firmware restarted after the print, as {subject} asked"
+msgstr "Прошивку перезапущено після друку на запит: {subject}"
 
 #: src/features/printer/warningText.ts
 msgid "Firmware restarted by {subject}"
@@ -8723,16 +8747,29 @@ msgid "Klipper pin"
 msgstr "Пін Klipper"
 
 #: src/features/printer/KlipperRestart.tsx
+#: src/features/printer/RestartAfterPrint.tsx
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper перечитає конфігурацію, а плати керування залишаться як є. Це не позначає принтер перевіреним."
+
+#: src/features/printer/warningText.ts
+msgid "Klipper restart after the print asked by {subject}"
+msgstr "Запит на перезапуск Klipper після друку: {subject}"
 
 #: src/features/printer/warningText.ts
 msgid "Klipper restarted"
 msgstr "Klipper перезапущено"
 
 #: src/features/printer/warningText.ts
+msgid "Klipper restarted after the print, as {subject} asked"
+msgstr "Klipper перезапущено після друку на запит: {subject}"
+
+#: src/features/printer/warningText.ts
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper перезапущено: {subject}"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Klipper restarts once the print ends, as {who} asked at {at}. No new print starts until then."
+msgstr "Klipper перезапуститься, щойно друк закінчиться. Запит о {at}: {who}. Доти жоден новий друк не почнеться."
 
 #: src/features/control/ControlTab.tsx
 msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
@@ -12153,6 +12190,14 @@ msgstr "на сторінці «Розклади» вказувати за ін�
 msgid "Once"
 msgstr "Один раз"
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Once the print ends and the printer is free, its boards reset and Klipper starts again. No new print starts until then."
+msgstr "Коли друк закінчиться і принтер звільниться, плати керування перезавантажаться, і Klipper запуститься знову. Доти жоден новий друк не почнеться."
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Once the print ends and the printer is free, Klipper reloads its configuration. No new print starts until then."
+msgstr "Коли друк закінчиться і принтер звільниться, Klipper перечитає конфігурацію. Доти жоден новий друк не почнеться."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
 msgstr "Один архів усієї ферми: база даних і всі збережені файли разом з G-code, тож він може займати гігабайти. Браузер зберігає його в міру надходження. Тримайте його деінде, не на цьому сервері."
@@ -14596,27 +14641,78 @@ msgstr "Скинути фільтри"
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart"
+msgstr "Перезапуск"
+
+#: src/features/farm/PrinterCards.tsx
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart after the print"
+msgstr "Перезапустити після друку"
+
+#: src/features/printer/warningText.ts
+msgid "Restart after the print taken back by {subject}"
+msgstr "Перезапуск після друку скасовано: {subject}"
+
 #: src/features/printer/KlipperRestart.tsx
+#: src/features/printer/RestartAfterPrint.tsx
 msgid "Restart firmware"
 msgstr "Перезапустити прошивку"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart firmware after the print…"
+msgstr "Перезапустити прошивку після друку…"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/KlipperRestart.tsx
 msgid "Restart firmware on {0}?"
 msgstr "Перезапустити прошивку на {0}?"
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart firmware on {name} after the print?"
+msgstr "Перезапустити прошивку на {name} після друку?"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart firmware on {name}?"
+msgstr "Перезапустити прошивку на {name}?"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart firmware…"
+msgstr "Перезапустити прошивку…"
+
 #: src/features/printer/KlipperRestart.tsx
+#: src/features/printer/RestartAfterPrint.tsx
 msgid "Restart Klipper"
 msgstr "Перезапустити Klipper"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart Klipper after the print…"
+msgstr "Перезапустити Klipper після друку…"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/KlipperRestart.tsx
 msgid "Restart Klipper on {0}?"
 msgstr "Перезапустити Klipper на {0}?"
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart Klipper on {name} after the print?"
+msgstr "Перезапустити Klipper на {name} після друку?"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart Klipper on {name}?"
+msgstr "Перезапустити Klipper на {name}?"
+
 #: src/features/printer/KlipperRestart.tsx
 msgid "Restart Klipper reloads the configuration once it is fixed. Restart firmware also resets the printer’s boards."
 msgstr "«Перезапустити Klipper» перечитує конфігурацію, коли її вже виправлено. «Перезапустити прошивку» ще й перезавантажує плати керування принтера."
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "Restart Klipper…"
+msgstr "Перезапустити Klipper…"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Restarts after the print"
+msgstr "Перезапуск після друку"
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
@@ -15806,6 +15902,10 @@ msgstr "Частковий брак, чекає чисел"
 #: src/features/printing/ClearButton.tsx
 msgid "Some rejected…"
 msgstr "Частковий брак…"
+
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "someone"
+msgstr "хтось"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "Someone"
@@ -17217,6 +17317,10 @@ msgstr "Мініатюра файлу"
 msgid "The filters hide the plates of this order."
 msgstr "Фільтри сховали плити цього замовлення."
 
+#: src/features/printer/RestartAfterPrint.tsx
+msgid "The firmware restarts once the print ends, as {who} asked at {at}. No new print starts until then."
+msgstr "Прошивка перезапуститься, щойно друк закінчиться. Запит о {at}: {who}. Доти жоден новий друк не почнеться."
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The first message shows"
 msgstr "Що показує перше повідомлення"
@@ -17872,6 +17976,10 @@ msgstr "Принтер не прийняв команду. Нагрівачі м
 msgid "The printer did not take the file. Try again in a moment."
 msgstr "Принтер не прийняв файл. Спробуйте ще раз за хвилину."
 
+#: src/features/printer/warningText.ts
+msgid "The printer did not take the restart after the print"
+msgstr "Принтер не прийняв перезапуск після друку"
+
 #: src/app/api.ts
 msgid "The printer does not have this macro."
 msgstr "На принтері немає цього макросу."
@@ -18037,6 +18145,10 @@ msgstr "Принтер відхилив: {done}"
 msgid "The printer reports what it can do once it is online."
 msgstr "Принтер повідомить, що він уміє, коли буде на зв’язку."
 
+#: src/features/notifications/repeatReasons.ts
+msgid "the printer restarts once it is free, as a person asked"
+msgstr "принтер перезапуститься, щойно звільниться, як попросила людина"
+
 #: src/features/control/FilamentDialog.tsx
 msgid "The printer runs {command} at {temp} °C; the macro heats the nozzle itself."
 msgstr "Принтер запустить {command} при {temp} °C; макрос сам нагріє сопло."
@@ -18096,6 +18208,7 @@ msgid "The printer’s boards are stopped, so only a firmware restart brings it 
 msgstr "Плати керування принтера зупинені, тож повернути його може лише «Перезапустити прошивку»."
 
 #: src/features/printer/KlipperRestart.tsx
+#: src/features/printer/RestartAfterPrint.tsx
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 msgstr "Плати керування принтера перезавантажаться, і Klipper запуститься знову. Це не позначає принтер перевіреним."
 
@@ -18382,6 +18495,7 @@ msgstr "Сервер не відповів. Вимкніть принтер вр
 #: src/features/control/PrintActions.tsx
 #: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
+#: src/features/printer/RestartAfterPrint.tsx
 msgid "The server did not answer. Try again in a moment."
 msgstr "Сервер не відповів. Спробуйте ще раз за мить."
 

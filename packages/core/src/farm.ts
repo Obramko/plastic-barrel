@@ -94,6 +94,7 @@ import {
 } from './on-my-way.ts';
 import { stepPause, withPauseCause } from './pause.ts';
 import {
+  type ArmedRestart,
   applySnapshot,
   type CurrentPause,
   clearNeedsCheck,
@@ -186,6 +187,8 @@ export interface StoredPrinter {
   /** See `PrinterRuntime.manualBy`. */
   manualBy: ManualByControl | null;
   lastControlAt: Date | null;
+  /** See `PrinterRuntime.restartAfterPrint`. */
+  restartAfterPrint: ArmedRestart | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -629,6 +632,13 @@ function manualByOf(runtime: PrinterRuntime): NonNullable<PrinterView['manualBy'
   return { name: by.name, via: by.via, action: by.action, since: by.since };
 }
 
+/** The restart armed after the print, as the view shows it. */
+function armedOf(runtime: PrinterRuntime): NonNullable<PrinterView['restartAfterPrint']> | null {
+  const armed = runtime.restartAfterPrint;
+  if (armed === null) return null;
+  return { kind: armed.kind, name: armed.name, since: armed.since };
+}
+
 function spoolOf(entry: Entry): Spool | null {
   const manual = entry.printer.manualFilament;
   if (manual !== null) return { id: null, filamentId: null, ...manual, source: 'manual' };
@@ -733,7 +743,9 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.pause?.printDurationS === b.pause?.printDurationS &&
     a.manualBy?.since.getTime() === b.manualBy?.since.getTime() &&
     a.manualBy?.reminded === b.manualBy?.reminded &&
-    a.lastControlAt?.getTime() === b.lastControlAt?.getTime()
+    a.lastControlAt?.getTime() === b.lastControlAt?.getTime() &&
+    a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
+    a.restartAfterPrint?.kind === b.restartAfterPrint?.kind
   );
 }
 
@@ -1333,6 +1345,24 @@ export class FarmRuntime {
   /** Marks the printer as needing a check, as when the farm saw it fail to heat (M2b spec 5.7). */
   async latchNeedsCheck(id: string, reason: NeedsCheckReason): Promise<PrinterView> {
     return this.#update(id, (runtime) => latchNeedsCheck(runtime, reason));
+  }
+
+  /**
+   * Arms a restart to run once the printer is free (F208), in place of one armed before. The farm
+   * only keeps it; whoever runs the restart watches the views.
+   */
+  async armRestart(id: string, armed: ArmedRestart): Promise<PrinterView> {
+    return this.#update(id, (runtime) => ({ ...runtime, restartAfterPrint: armed }));
+  }
+
+  /** Takes the armed restart back and gives it, or null when none was armed. */
+  async disarmRestart(id: string): Promise<ArmedRestart | null> {
+    let taken: ArmedRestart | null = null;
+    await this.#update(id, (runtime) => {
+      taken = runtime.restartAfterPrint;
+      return taken === null ? runtime : { ...runtime, restartAfterPrint: null };
+    });
+    return taken;
   }
 
   async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
@@ -2552,6 +2582,7 @@ export class FarmRuntime {
         pause: printer.pause,
         manualBy: printer.manualBy,
         lastControlAt: printer.lastControlAt,
+        restartAfterPrint: printer.restartAfterPrint,
       },
       capabilities: [],
       cameras: [],
@@ -3223,6 +3254,7 @@ export class FarmRuntime {
       waitingSince: entry.waitingSince,
       queuedAction: entry.queuedAction,
       manualBy: manualByOf(entry.runtime),
+      restartAfterPrint: armedOf(entry.runtime),
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,

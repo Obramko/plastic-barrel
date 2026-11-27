@@ -372,10 +372,14 @@ export interface PrinterAdapter {
    * Restarts a Klipper in `shutdown` or `error`, through the write guard: `klipper` reloads the
    * host's program and configuration, `firmware` also resets the printer's boards. With `interrupt`
    * a firmware restart also goes to a Klipper that is `ready` or in `startup`, and ends whatever it
-   * does. Rejects when the printer cannot be asked or did not take it. Optional, like
-   * `gcodeDirectory`.
+   * does. With `free`, asked for once the printer is free (F208), either kind also goes to a `ready`
+   * Klipper with no print running or paused. Rejects when the printer cannot be asked or did not take
+   * it. Optional, like `gcodeDirectory`.
    */
-  restart?(kind: KlipperRestartKind, options?: { interrupt?: boolean }): Promise<void>;
+  restart?(
+    kind: KlipperRestartKind,
+    options?: { interrupt?: boolean; free?: boolean },
+  ): Promise<void>;
   /** The heaters the printer listed with their `max_temp`, by the id of their readings. */
   heaterLimits?(): Array<{ id: string; maxTempC: number }>;
   /**

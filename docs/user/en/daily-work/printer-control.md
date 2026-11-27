@@ -21,6 +21,9 @@ Under the printer's name sit its actions as icons; hover or long-press one to se
   starts on it (see [Check a printer](checks.md)).
 - **Filament** (a spool) opens **Load filament…** and **Unload filament…**. While the printer prints, both
   are greyed with the reason.
+- **Restart** (a circular arrow) opens **Restart Klipper…** and **Restart firmware…**. While a print
+  runs or is paused they read **…after the print**: see [Restart after the print](#restart-after-the-print).
+  Only for people who may operate printers, and never on a kiosk.
 - **Emergency stop** (a red octagon) stands apart at the right. It asks once, as before. It reaches the
   printer at once, whatever else the printer or the manager is doing, and answers as soon as the printer
   has stopped.
@@ -43,6 +46,35 @@ then needs a check. Neither waits for the cancel. The kiosk shows the stop but n
 
 Another action, such as a bed mesh from the **Control** tab, holds the printer the same way: the tab says
 so at the top and offers **Restart firmware** under it.
+
+## Restart after the print
+
+After you change Klipper's configuration, the printer has to restart before the change takes effect, and a
+restart in the middle of a print loses it. **Restart** under the printer's name lets the manager wait for
+you:
+
+- On a printer that is free (no print running or paused), **Restart Klipper…** and **Restart firmware…** ask
+  the same question as the restart of a stopped Klipper and restart at once. **Restart Klipper** reloads the
+  configuration; **Restart firmware** also resets the printer's boards.
+- While a print runs or is paused, the same items read **Restart Klipper after the print…** and **Restart
+  firmware after the print…**. They ask first: "Restart firmware on Luna after the print?" Once you press
+  **Restart after the print**, the manager waits. When the print ends, or you cancel it, and nothing else
+  holds the printer, it restarts the printer the way you chose.
+
+![Luna's page on a phone while it prints: the firmware restarts once the print ends, as asked, with Do not restart](../../screenshots/en/printer-restart-after-print.png)
+
+While the restart waits:
+
+- The printer page says what waits, who asked and when, with **Do not restart** to take it back.
+- The printer's card on the farm page reads **Restart after the print**.
+- No print starts on the printer, from the scheduler, a repeat, the slicer or by hand, until the restart has
+  gone. The start says **Restarts after the print**.
+
+The manager never restarts a printer by itself: only a press arms it. The **Printer log** on the
+**System** tab records who asked, who took it back and the restart itself: "Firmware restarted after the
+print, as Bob asked". If the printer does not take the restart, the log says so, and prints start again as
+usual. A restart does not mark the printer as checked, and a routine restart over a live connection does not
+ask for a check either.
 
 ## The Control tab
 
@@ -168,6 +200,7 @@ on top. The manager records what was done there under the kiosk's name.
 | Load and unload filament, cold pull, level, bed screws, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
 | Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
+| Restart Klipper or the firmware, now or after the print | `printers.operate` | operators, admins; a kiosk never |
 | Set up the macros (next section) | `printers.manage` | admins |
 
 The Telegram bot does none of this, apart from **Switch off** under the warning about heaters or motors left

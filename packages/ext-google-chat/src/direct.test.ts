@@ -279,6 +279,7 @@ async function waitingPlate(
     pause: null,
     manualBy: null,
     lastControlAt: null,
+    restartAfterPrint: null,
   });
   await t.farm.reload(printer.id);
   t.clock.advance(1_000);

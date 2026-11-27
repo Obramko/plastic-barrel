@@ -759,6 +759,10 @@ erDiagram
     timestamptz last_control_at
     timestamptz history_imported_at
     boolean own_queues_only
+    text restart_after_print_kind
+    uuid restart_after_print_by_user_id FK
+    text restart_after_print_by_name
+    timestamptz restart_after_print_since
   }
   products {
     uuid id PK
@@ -1078,6 +1082,7 @@ erDiagram
   places |o--o{ printers : "place_id"
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
+  users |o--o{ printers : "restart_after_print_by_user_id"
   customers |o--o{ products : "customer_id"
   parts ||--o{ queue_row_colour_rules : "part_id"
   part_roles ||--o{ queue_row_colour_rules : "role_id"
@@ -2607,6 +2612,10 @@ A printer the farm manages, reached through one adapter.
 | `last_control_at` | `timestamp with time zone` | yes |  | When a person last acted on the printer from the farm since the switch; null when a person set the mode. |
 | `history_imported_at` | `timestamp with time zone` | yes |  | When the printer's own job history was read into printer_job_history; null while it is still to read, as for a printer just added. |
 | `own_queues_only` | `boolean` | no | `false` | The tick "only its own queues": the printer takes nothing from its location’s queues (scheduler rethink spec 4.5). |
+| `restart_after_print_kind` | `text` | yes |  | The restart a person armed to run once the printer is free: `klipper` or `firmware`; null when none waits. Every start waits until it went through. |
+| `restart_after_print_by_user_id` | `uuid` | yes |  | Who armed the restart; null when none waits, or once that account is deleted. |
+| `restart_after_print_by_name` | `text` | yes |  | Their name at the time; null when none waits. |
+| `restart_after_print_since` | `timestamp with time zone` | yes |  | When the restart was armed; null when none waits. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2616,6 +2625,7 @@ A printer the farm manages, reached through one adapter.
 - `place_id` → [`places`](#places)`.id` (on delete set null)
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
+- `restart_after_print_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text, 'homing_failed'::text]))))`
@@ -2625,6 +2635,8 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
+- Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
+- Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
 - Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
@@ -3066,4 +3078,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

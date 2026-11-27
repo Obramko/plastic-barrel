@@ -260,6 +260,20 @@ export interface ManualByControl {
   reminded: boolean;
 }
 
+/**
+ * A restart of Klipper a person asked for once the printer is free (F208): the farm waits for the
+ * print to end, holds every new start meanwhile and restarts when nothing runs. It never arms one
+ * by itself.
+ */
+export interface ArmedRestart {
+  kind: KlipperRestartKind;
+  /** The person's account; null once it is deleted. */
+  userId: string | null;
+  /** Their name at the time. */
+  name: string | null;
+  since: Date;
+}
+
 /** The farm-side state of a printer that survives restarts (spec 4.1). */
 export interface PrinterRuntime {
   mode: PrinterMode;
@@ -284,6 +298,8 @@ export interface PrinterRuntime {
   manualBy: ManualByControl | null;
   /** When a person last acted on it from the farm while `manualBy` holds; null otherwise. */
   lastControlAt: Date | null;
+  /** The restart a person armed to run once the printer is free; null for none. */
+  restartAfterPrint: ArmedRestart | null;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -298,6 +314,7 @@ export const initialRuntime: PrinterRuntime = {
   pause: null,
   manualBy: null,
   lastControlAt: null,
+  restartAfterPrint: null,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */
@@ -345,6 +362,23 @@ export function emergencyStopRefusal(snapshot: {
   if (snapshot.connection !== 'online') return 'offline';
   if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') return 'already_shut_down';
   return snapshot.klippy === 'ready' || snapshot.klippy === 'startup' ? null : 'offline';
+}
+
+/**
+ * Whether a restart armed after the print may go now (F208): the printer is reachable and Klipper
+ * either runs with no print running or paused, or is stopped in `shutdown` or `error`, where it
+ * prints nothing. Klipper on its way up, or out of reach, waits. Whether a start holds the printer is
+ * the caller's to check.
+ */
+export function restartDue(snapshot: {
+  connection: string;
+  klippy: string | null;
+  job: { state: string };
+}): boolean {
+  if (snapshot.connection !== 'online') return false;
+  if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') return true;
+  if (snapshot.klippy !== 'ready') return false;
+  return snapshot.job.state !== 'printing' && snapshot.job.state !== 'paused';
 }
 
 /**

@@ -26,6 +26,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { SpoolIcon } from '../../ui/heaterIcons.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
+import { RestartMenu, showsRestartMenu, useMayRestart } from '../printer/RestartAfterPrint.tsx';
 import type { FilamentAction } from './FilamentDialog.tsx';
 import { controlErrorText, useControlRequest } from './queries.ts';
 
@@ -148,6 +149,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
   const { send, pending, errors } = useControlRequest(printer.id);
   const [asking, setAsking] = useState(false);
   const may = (permission: Parameters<typeof can>[1]) => me != null && can(me, permission);
+  const mayRestart = useMayRestart();
   const state = printer.snapshot.job.state;
   const printing = state === 'printing';
   const paused = state === 'paused';
@@ -216,6 +218,9 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
   }
   if (may('printers.maintain')) {
     actions.push(<FilamentMenu key="filament" printer={printer} size={iconSize} />);
+  }
+  if (showsRestartMenu(printer, mayRestart)) {
+    actions.push(<RestartMenu key="restart" printer={printer} size={iconSize} />);
   }
 
   const error = errors.pause ?? errors.resume ?? null;

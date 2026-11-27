@@ -1,4 +1,4 @@
-import { WarningAlt } from '@carbon/icons-react';
+import { Restart, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -113,6 +113,12 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
         )}
         {status.checkReason !== null && (
           <span className="truncate text-meta text-muted">{status.checkReason}</span>
+        )}
+        {printer.restartAfterPrint != null && (
+          <span className="inline-flex min-w-0 items-center gap-1 text-meta text-muted">
+            <Restart size={14} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">{t`Restart after the print`}</span>
+          </span>
         )}
         {warnings !== null && <WarningMark summary={warnings} />}
         {status.file !== null && (

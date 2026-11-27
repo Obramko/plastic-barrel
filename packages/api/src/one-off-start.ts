@@ -55,9 +55,9 @@ export interface OneOffStartRequest {
 
 /**
  * What became of the start: the new run, or why nothing started, as codes: `printer_not_found`,
- * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`), a start refusal (`other_profile`,
- * `one_off_pause_change`, `printing`, `heating`, ...), `print_blocked`, a spool reason of
- * `spoolChecks` or a start conflict such as `start_in_progress`.
+ * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`, `restart_waiting`), a start
+ * refusal (`other_profile`, `one_off_pause_change`, `printing`, `heating`, ...), `print_blocked`, a
+ * spool reason of `spoolChecks` or a start conflict such as `start_in_progress`.
  */
 export type OneOffStartResult =
   | { started: true; runId: string }

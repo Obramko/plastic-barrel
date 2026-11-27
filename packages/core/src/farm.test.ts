@@ -417,6 +417,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     pause: null,
     manualBy: null,
     lastControlAt: null,
+    restartAfterPrint: null,
     overrides: NO_OVERRIDES,
     ...overrides,
   };
@@ -642,6 +643,42 @@ describe('FarmRuntime', () => {
     });
     await farm.setMode('a', 'auto');
     expect(store.saved.get('a')).toMatchObject({ mode: 'auto', manualBy: null });
+  });
+
+  it('keeps a restart armed after the print across a restart of the manager, until it is taken back', async () => {
+    const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    const at = new Date('2026-11-27T22:10:00Z');
+    const view = await farm.armRestart('a', {
+      kind: 'firmware',
+      userId: 'u-bob',
+      name: 'Bob',
+      since: at,
+    });
+    expect(view.restartAfterPrint).toEqual({ kind: 'firmware', name: 'Bob', since: at });
+    expect(store.saved.get('a')?.restartAfterPrint).toEqual({
+      kind: 'firmware',
+      userId: 'u-bob',
+      name: 'Bob',
+      since: at,
+    });
+    const taken = await farm.disarmRestart('a');
+    expect(taken).toMatchObject({ kind: 'firmware', userId: 'u-bob' });
+    expect(farm.view('a')?.restartAfterPrint).toBeNull();
+    expect(store.saved.get('a')?.restartAfterPrint).toBeNull();
+    expect(await farm.disarmRestart('a')).toBeNull();
+  });
+
+  it('reads a restart armed before the manager restarted', async () => {
+    const since = new Date('2026-11-27T22:10:00Z');
+    const { farm } = await setup([
+      printer('a', {
+        everConnected: true,
+        restartAfterPrint: { kind: 'klipper', userId: null, name: 'Bob', since },
+      }),
+    ]);
+    expect(farm.view('a')?.restartAfterPrint).toEqual({ kind: 'klipper', name: 'Bob', since });
   });
 
   it('reminds the person who switched a printer to manual once, and closes it on auto', async () => {

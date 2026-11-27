@@ -25,6 +25,7 @@ export function useRefusalText(
     print_blocked: t`A print block is in force on ${printerName}.`,
     needs_check: t`${printerName} needs a check.`,
     not_cleared: t`The plate of ${printerName} is not cleared.`,
+    restart_waiting: t`${printerName} restarts once it is free, and starts nothing before that.`,
     override_needed: t`Your account may not do this.`,
   };
   function overrunText({ axis, side, objectsMm, printerMm }: NonNullable<BedOverrun>): string {

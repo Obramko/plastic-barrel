@@ -1862,6 +1862,23 @@ describe('print writes', () => {
     expect(sim.received.map(({ method }) => method)).toContain('printer.firmware_restart');
   });
 
+  it('a restart asked for once the printer is free goes to an idle Klipper that runs', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await adapter?.restart?.('klipper', { free: true });
+    expect(sim.received.map(({ method }) => method)).toContain('printer.restart');
+  });
+
+  it('a restart asked for once the printer is free never ends a print', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.startPrint(PATH);
+    await waitFor((snapshot) => snapshot.job.state === 'printing', 'printing');
+    await expect(adapter?.restart?.('firmware', { free: true })).rejects.toThrow(WriteRefusedError);
+    expect(sim.received.map(({ method }) => method)).not.toContain('printer.firmware_restart');
+  });
+
   it('a restart the printer refuses rejects', async () => {
     const { sim, waitFor } = await connect();
     await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');

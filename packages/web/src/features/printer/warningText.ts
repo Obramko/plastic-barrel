@@ -139,6 +139,19 @@ export function useWarningText(): (warning: LogItem) => string {
         return warning.subject === null
           ? t`Firmware restarted`
           : t`Firmware restarted by ${subject}`;
+      case 'restart_armed':
+        return warning.message === 'klipper'
+          ? t`Klipper restart after the print asked by ${subject}`
+          : t`Firmware restart after the print asked by ${subject}`;
+      case 'restart_disarmed':
+        return t`Restart after the print taken back by ${subject}`;
+      case 'restart_after_print':
+        if (warning.failed === true) {
+          return t`The printer did not take the restart after the print`;
+        }
+        return warning.message === 'klipper'
+          ? t`Klipper restarted after the print, as ${subject} asked`
+          : t`Firmware restarted after the print, as ${subject} asked`;
       case 'paused':
         if (warning.subject === 'runout') return t`Paused: out of filament`;
         return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;

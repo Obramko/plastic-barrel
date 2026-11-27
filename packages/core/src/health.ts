@@ -113,6 +113,17 @@ export type PrinterLogEvent =
   /** A person set fans' speeds; the message lists each fan with its speed after the presses. */
   | 'fan_set'
   /**
+   * A person asked for a restart once the printer is free (F208), or took it back; the subject names
+   * them, the message is the kind, `klipper` or `firmware`.
+   */
+  | 'restart_armed'
+  | 'restart_disarmed'
+  /**
+   * The farm restarted the printer once it was free, as a person had asked (F208); the subject names
+   * them, the message is the kind. `failed` when the printer did not take it.
+   */
+  | 'restart_after_print'
+  /**
    * The farm archived in Spoolman a spool that left the printer empty (spec 4.5.15); the subject is
    * Spoolman's id of the spool.
    */

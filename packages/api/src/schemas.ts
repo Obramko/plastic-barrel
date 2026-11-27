@@ -326,6 +326,9 @@ export const PrinterLogEntry = Type.Object({
       'config_saved',
       'macro',
       'fan_set',
+      'restart_armed',
+      'restart_disarmed',
+      'restart_after_print',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -361,7 +364,12 @@ export const PrinterLogEntry = Type.Object({
       'its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the ' +
       'screws out of tolerance with their turns and ends with the bed temperature (`front right CW ' +
       '01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base ' +
-      'screw in mm.',
+      'screw in mm. ' +
+      '`restart_armed` and `restart_disarmed` are a person asking for a restart once the printer ' +
+      'is free, or taking it back, named in `subject`; `message` is the kind, `klipper` or ' +
+      '`firmware`. `restart_after_print` is the farm restarting the printer once it was free, as ' +
+      'the person named in `subject` asked; `message` is the kind, and `failed` says the printer ' +
+      'did not take it.',
   }),
   subject: Nullable(
     Type.String({
@@ -822,6 +830,21 @@ export const PrinterView = Type.Object({
         {
           description:
             'Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it.',
+        },
+      ),
+    ),
+  ),
+  restartAfterPrint: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          kind: Type.Union([Type.Literal('klipper'), Type.Literal('firmware')]),
+          name: Nullable(Type.String({ description: 'Who armed it, by username at the time.' })),
+          since: DateTime,
+        },
+        {
+          description:
+            'A restart a person armed to run once the printer is free (`PUT /api/printers/{id}/restart-after-print`), with its kind, who armed it and when. Every start answers `restart_waiting` while it waits. Null or missing when none waits.',
         },
       ),
     ),
@@ -1373,7 +1396,7 @@ export const RepeatResult = Type.Union(
       printerId: Type.String({ format: 'uuid' }),
       reasons: Type.Array(Type.String(), {
         description:
-          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
       }),
       versionId: Nullable(
         Type.String({

@@ -278,6 +278,17 @@ that runs it would end the print, so the route and the guard both refuse it. `RE
 while Klipper is stopped, with a short confirmation that names the printer. The printer log names the
 person. A restart leaves the check as it is: a person still presses "Checked".
 
+A restart after the print (F208, owner, 18 and 27 November 2026) is `PUT
+/api/printers/:id/restart-after-print` with the kind, under `printers.operate`, from the printer page's
+**Restart** menu. The farm never arms one by itself: only a person's press does. A printer that is free
+(Klipper runs with no print running or paused and nothing holds the printer's lock, or Klipper is in
+`shutdown` or `error`) restarts at once, after the same confirmation as above. Otherwise the restart is
+armed and kept across a restart of the manager: every start meets the hurdle `restart_waiting`, and the
+farm restarts the printer under its lock as soon as it is free. The write guard lets a restart reach a
+`ready` Klipper only when the call says so and the job it last saw neither prints nor is paused. A person
+can take the restart back. The printer log records who armed it, who took it back, and the restart, or
+that the printer did not take it, after which starts go on. The host restart is not part of it.
+
 {4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
 maintenance log can be built on these events later, as a plugin.
 

@@ -43,6 +43,9 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'config_saved',
   'macro',
   'fan_set',
+  'restart_armed',
+  'restart_disarmed',
+  'restart_after_print',
 ]);
 
 /** How many log entries the printer page shows. */

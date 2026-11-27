@@ -10,6 +10,7 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
   const reasons: Record<string, string> = {
     needs_check: t`the printer needs a check`,
     not_cleared: t`the plate is not cleared`,
+    restart_waiting: t`the printer restarts once it is free, as a person asked`,
     print_blocked: t`a print block is in force`,
     power_busy: t`no power is free to heat the bed`,
     other_profile: t`the plate is for another printer profile`,

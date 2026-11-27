@@ -46,6 +46,8 @@ function useDroppedText(): (code: string | null) => string {
         return t`the printer was not ready`;
       case 'start_in_progress':
         return t`another start was under way`;
+      case 'restart_waiting':
+        return t`a restart waited for the printer`;
       case 'print_blocked':
         return t`a print block`;
       default:

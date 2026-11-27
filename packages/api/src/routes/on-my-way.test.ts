@@ -123,6 +123,7 @@ beforeAll(async () => {
     pause: null,
     manualBy: null,
     lastControlAt: null,
+    restartAfterPrint: null,
   });
   await t.farm.reload(tiger.id);
   tigerId = tiger.id;

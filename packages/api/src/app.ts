@@ -135,6 +135,7 @@ import { QuietHoursService } from './quiet-hours.ts';
 import { holdAudience, notificationAudiences, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
+import { RestartAfterPrint } from './restart-after-print.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -1329,6 +1330,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
+  const restartAfterPrint = new RestartAfterPrint({
+    ...deps,
+    printStarts,
+    writesAllowed,
+    onHookError,
+  });
+  restartAfterPrint.start();
+  app.addHook('onClose', async () => {
+    await restartAfterPrint.stop();
+  });
   const seen = (schedulerId: string) => {
     deps.outsideSchedulers
       .seen(schedulerId, deps.clock.now())
@@ -1446,6 +1457,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printerFileService,
     printStarts,
+    restartAfterPrint,
     repeats,
     power,
     blocks,

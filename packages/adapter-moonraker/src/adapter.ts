@@ -939,10 +939,14 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#rpc.call('printer.emergency_stop');
   }
 
-  async restart(kind: KlipperRestartKind, options?: { interrupt?: boolean }): Promise<void> {
+  async restart(
+    kind: KlipperRestartKind,
+    options?: { interrupt?: boolean; free?: boolean },
+  ): Promise<void> {
     const method = kind === 'firmware' ? 'printer.firmware_restart' : 'printer.restart';
     const interrupt = options?.interrupt === true;
-    this.#guard.rpc(method, {}, { ...this.#guarded(), klippy: this.#klippy, interrupt });
+    const free = options?.free === true;
+    this.#guard.rpc(method, {}, { ...this.#guarded(), klippy: this.#klippy, interrupt, free });
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
     await this.#rpc.call(method);
   }

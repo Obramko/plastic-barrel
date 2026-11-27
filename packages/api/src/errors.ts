@@ -264,6 +264,7 @@ export const ERROR_CODES = [
   'stop_in_progress',
   'needs_check',
   'not_cleared',
+  'restart_waiting',
   'print_blocked',
   'override_needed',
   'not_heating',

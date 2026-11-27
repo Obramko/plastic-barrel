@@ -1,6 +1,7 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
+  type ControlActor,
   callSafely,
   effectiveSettings,
   emergencyStopRefusal,
@@ -49,13 +50,14 @@ import type {
   QueueRepository,
   SettingsRepository,
 } from '@plastic-barrel/db';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, type ErrorCode, fail } from '../errors.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
 import { RepeatError, type Repeats } from '../repeat.ts';
+import type { RestartAfterPrint } from '../restart-after-print.ts';
 import { RepeatResult } from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
@@ -81,6 +83,7 @@ interface PrintStartDeps {
   printerFiles: PrinterFileRepository;
   printerFileService: PrinterFileService;
   printStarts: PrinterStarts;
+  restartAfterPrint: RestartAfterPrint;
   repeats: Repeats;
   power: PowerBudget;
   blocks: PrintBlocks;
@@ -116,7 +119,7 @@ const Refusals = Type.Array(Type.String(), {
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
-    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`.',
+    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`, `restart_waiting` (a restart a person armed waits for the printer to be free, F208).',
 });
 
 const Overrun = Nullable(
@@ -1122,6 +1125,77 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     },
   );
 
+  /** Who pressed, for the printer log and the printer's view. */
+  const presser = (request: FastifyRequest): ControlActor => ({
+    userId: request.principal?.userId ?? null,
+    name: request.principal?.username ?? null,
+    via: request.principal?.via === 'token' ? 'api' : 'web',
+  });
+  const RestartKind = Type.Union([Type.Literal('klipper'), Type.Literal('firmware')]);
+
+  api.put(
+    '/api/printers/:id/restart-after-print',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Restarts the printer once it is free, on a person’s word (F208): `klipper` reloads the host program and its configuration, `firmware` also resets the boards. A free printer, one whose Klipper runs with no print running or paused and that no start, upload, pre-heat or action holds, or whose Klipper is in `shutdown` or `error`, restarts at once and the answer says `restarted: true`; a client asks the person first, as for `POST /api/printers/:id/restart`. Otherwise the restart is armed and the answer says `restarted: false`: the printer’s view shows it in `restartAfterPrint`, every start answers 409 `restart_waiting` until it went through, and the farm restarts the printer as soon as it is free. The farm never arms a restart by itself. A second press replaces the kind. The printer log gets `restart_armed`, then `restart_after_print` when the restart went, or `failed` when the printer did not take it; starts go on either way. A restart at once logs `klipper_restart` or `firmware_restart`. 409 `print_writes_off` on a server that may not write to this printer; 502 `restart_failed` when the printer did not take a restart sent at once.',
+        params: IdParams,
+        body: Type.Object({ kind: RestartKind }),
+        response: {
+          200: Type.Object({
+            restarted: Type.Boolean({
+              description: 'True when the printer was free and restarted at once.',
+            }),
+          }),
+          404: ErrorBody,
+          409: ErrorBody,
+          502: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (deps.farm.view(id) === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      if (!(await deps.writesAllowed(id))) {
+        return reply
+          .code(409)
+          .send(fail('print_writes_off', 'This server may not write to this printer'));
+      }
+      try {
+        return await deps.restartAfterPrint.arm(id, request.body.kind, presser(request));
+      } catch (error) {
+        request.log.error({ err: error, printerId: id }, 'The restart failed');
+        return reply.code(502).send(fail('restart_failed', 'The printer did not take the restart'));
+      }
+    },
+  );
+
+  api.delete(
+    '/api/printers/:id/restart-after-print',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Takes back a restart armed to run once the printer is free (F208); starts go on. The printer log gets `restart_disarmed`. Answers 204 also when none was armed.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (deps.farm.view(id) === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      await deps.restartAfterPrint.disarm(id, presser(request));
+      return reply.code(204).send(null);
+    },
+  );
+
   api.post(
     '/api/printers/:id/heaters-off',
     {
@@ -1207,7 +1281,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
         params: IdParams,
         body: StartBody,
         response: {

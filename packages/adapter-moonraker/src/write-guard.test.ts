@@ -384,6 +384,34 @@ describe('restarting Klipper', () => {
     ).toThrow(WriteRefusedError);
   });
 
+  it.each(['printer.restart', 'printer.firmware_restart'])(
+    '%s goes to a free Klipper that runs when a person asked for it once the printer is free',
+    (method) => {
+      for (const job of ['standby', 'complete', 'cancelled', 'error'] as const) {
+        expect(() =>
+          guard.rpc(method, {}, { ...tiger, klippy: 'ready', job, free: true }),
+        ).not.toThrow();
+      }
+    },
+  );
+
+  it.each(['printer.restart', 'printer.firmware_restart'])(
+    '%s never goes to a printer that prints, is paused or whose job is unknown, even when asked for once it is free',
+    (method) => {
+      for (const job of ['printing', 'paused', null] as const) {
+        expect(() => guard.rpc(method, {}, { ...tiger, klippy: 'ready', job, free: true })).toThrow(
+          WriteRefusedError,
+        );
+      }
+      expect(() =>
+        guard.rpc(method, {}, { ...tiger, klippy: 'startup', job: 'standby', free: true }),
+      ).toThrow(WriteRefusedError);
+      expect(() => guard.rpc(method, {}, { ...tiger, klippy: 'ready', job: 'standby' })).toThrow(
+        WriteRefusedError,
+      );
+    },
+  );
+
   it('a restart with a parameter is refused', () => {
     expect(() => guard.rpc('printer.restart', { script: 'SAVE_CONFIG' }, stopped)).toThrow(
       WriteRefusedError,

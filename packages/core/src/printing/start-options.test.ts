@@ -273,6 +273,12 @@ describe('startHurdles', () => {
     expect(startHurdles(waiting)).toEqual(['not_cleared']);
     expect(refusals({}, { view: waiting })).toEqual([]);
   });
+
+  it('a restart armed after the print holds every start until it went through', () => {
+    const since = new Date('2026-11-27T22:10:00Z');
+    const waiting = view({ restartAfterPrint: { kind: 'firmware', name: 'Bob', since } });
+    expect(startHurdles(waiting)).toEqual(['restart_waiting']);
+  });
 });
 
 describe('bedFits', () => {

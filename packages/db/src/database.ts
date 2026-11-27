@@ -35,6 +35,10 @@ export interface PrintersTable {
   manual_since: Date | null;
   manual_reminded: Generated<boolean>;
   last_control_at: Date | null;
+  restart_after_print_kind: string | null;
+  restart_after_print_by_user_id: string | null;
+  restart_after_print_by_name: string | null;
+  restart_after_print_since: Date | null;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

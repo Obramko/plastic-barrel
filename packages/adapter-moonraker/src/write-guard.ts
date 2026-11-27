@@ -168,6 +168,11 @@ export interface GuardedPrinter {
    * a restart goes only to a Klipper in `shutdown` or `error`.
    */
   interrupt?: boolean;
+  /**
+   * A person asked for the restart once the printer is free (F208): it then also goes to a `ready`
+   * Klipper whose job is known and neither prints nor is paused.
+   */
+  free?: boolean;
   /** The `gcode_macro` names the printer lists; without them only light macros are known. */
   macros?: readonly string[];
   /** How many tools (extruders) the printer has; without it a tool parameter is refused. */
@@ -214,7 +219,8 @@ export interface WriteGuard {
    * refuses that line. `printer.restart` and `printer.firmware_restart` with no parameters, only
    * while `printer.klippy` is `shutdown` or `error`: on a Klipper that runs they end the print. A
    * firmware restart also goes to a Klipper that is `ready` or in `startup` when `printer.interrupt`
-   * says a person allowed it.
+   * says a person allowed it, and either restart to a `ready` Klipper with no print running or paused
+   * when `printer.free` says a person asked for it once the printer is free.
    * `printer.gcode.script` is refused here: its lines go through `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
@@ -545,7 +551,14 @@ export function createWriteGuard(): WriteGuard {
         const stopped = printer?.klippy === 'shutdown' || printer?.klippy === 'error';
         const runs = printer?.klippy === 'ready' || printer?.klippy === 'startup';
         const interrupts = method === 'printer.firmware_restart' && printer?.interrupt === true;
-        if (!stopped && !(runs && interrupts)) {
+        const job = printer?.job ?? null;
+        const free =
+          printer?.free === true &&
+          printer.klippy === 'ready' &&
+          job !== null &&
+          job !== 'printing' &&
+          job !== 'paused';
+        if (!stopped && !(runs && interrupts) && !free) {
           refuse('Only a Klipper in shutdown or error is restarted');
         }
         return;

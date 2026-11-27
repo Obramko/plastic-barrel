@@ -17,6 +17,7 @@ import {
   type PrinterSnapshot,
   plateInUse,
   readyForCommand,
+  restartDue,
   restartRefusal,
   type SightBefore,
   type SightRegained,
@@ -849,6 +850,26 @@ describe('emergencyStopRefusal', () => {
     ['connecting', 'ready', 'offline'],
   ] as const)('%s with Klipper %s answers %s', (connection, klippy, refusal) => {
     expect(emergencyStopRefusal({ connection, klippy })).toBe(refusal);
+  });
+});
+
+describe('restartDue', () => {
+  it.each([
+    ['online', 'ready', 'standby', true],
+    ['online', 'ready', 'complete', true],
+    ['online', 'ready', 'cancelled', true],
+    ['online', 'ready', 'error', true],
+    ['online', 'ready', 'printing', false],
+    ['online', 'ready', 'paused', false],
+    ['online', 'shutdown', 'printing', true],
+    ['online', 'error', 'standby', true],
+    ['online', 'startup', 'standby', false],
+    ['online', 'disconnected', 'standby', false],
+    ['connecting', 'ready', 'standby', false],
+  ] as const)('%s with Klipper %s and a job %s answers %s', (connection, klippy, job, due) => {
+    expect(
+      restartDue(snapshot({ connection, klippy, job: { ...snapshot().job, state: job } })),
+    ).toBe(due);
   });
 });
 

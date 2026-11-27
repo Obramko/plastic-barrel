@@ -13,6 +13,7 @@ import {
   type RunOverrides,
   type RunSlot,
   readyForCommand,
+  restartDue,
   type Scheduler,
   type SchedulerPlate,
   StartRefused,
@@ -75,7 +76,8 @@ export type StartConflictCode =
   | 'stop_in_progress'
   | 'too_late'
   | 'not_found'
-  | 'not_unclear';
+  | 'not_unclear'
+  | 'restart_waiting';
 
 /**
  * Who holds a printer's lock: a print start, a person's action on the printer, or the bookkeeping
@@ -351,6 +353,13 @@ export class PrinterStarts {
       this.withLock(request.printerId, async () => {
         const open = this.#open.get(request.printerId);
         if (open === undefined) throw new Error('The lock is gone');
+        // Under the lock, so no start slips in between the check and a restart armed meanwhile.
+        if ((this.#deps.farm.view(request.printerId)?.restartAfterPrint ?? null) !== null) {
+          throw new StartConflict(
+            'restart_waiting',
+            'A restart waits for this printer to be free; no print starts before it',
+          );
+        }
         const printed = await this.#printed(request.target);
         const run = await this.#createRun(request, printed);
         open.runId = run.id;
@@ -449,6 +458,28 @@ export class PrinterStarts {
       await dispatcher.endRun(printerId, 'error', FIRMWARE_RESTART).catch(note);
     });
     await sent;
+  }
+
+  /**
+   * Restarts a free printer (F208) under its lock, so nothing that holds it is cut off: a Klipper
+   * that runs with no print running or paused, or one in `shutdown` or `error`. Answers `busy` and
+   * sends nothing when something holds the printer or it is not free; rejects when the printer did
+   * not take the restart. The caller writes the log entry.
+   */
+  async restartFree(printerId: string, kind: KlipperRestartKind): Promise<'restarted' | 'busy'> {
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter?.restart === undefined) throw new Error('This printer has no restart');
+    if (this.conflict(printerId) !== null) return 'busy';
+    return this.withLock(
+      printerId,
+      async () => {
+        const view = this.#deps.farm.view(printerId);
+        if (view === null || !restartDue(view.snapshot)) return 'busy';
+        await adapter.restart?.(kind, { free: true });
+        return 'restarted';
+      },
+      'restart',
+    );
   }
 
   /**

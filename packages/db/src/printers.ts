@@ -1,7 +1,9 @@
 import type {
+  ArmedRestart,
   ControlVia,
   CurrentPause,
   JobState,
+  KlipperRestartKind,
   KlippyState,
   ManualByControl,
   ManualFilament,
@@ -66,6 +68,8 @@ export interface PrinterRecord {
   pause: CurrentPause | null;
   manualBy: ManualByControl | null;
   lastControlAt: Date | null;
+  /** A restart armed to run once the printer is free (F208); null for none. */
+  restartAfterPrint: ArmedRestart | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -176,6 +180,15 @@ function toRecord(row: PrinterRow): PrinterRecord {
             reminded: row.manual_reminded,
           },
     lastControlAt: row.last_control_at,
+    restartAfterPrint:
+      row.restart_after_print_kind === null || row.restart_after_print_since === null
+        ? null
+        : {
+            kind: row.restart_after_print_kind as KlipperRestartKind,
+            userId: row.restart_after_print_by_user_id,
+            name: row.restart_after_print_by_name,
+            since: row.restart_after_print_since,
+          },
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -705,6 +718,10 @@ export class PrinterRepository {
         manual_since: runtime.manualBy?.since ?? null,
         manual_reminded: runtime.manualBy?.reminded ?? false,
         last_control_at: runtime.lastControlAt,
+        restart_after_print_kind: runtime.restartAfterPrint?.kind ?? null,
+        restart_after_print_by_user_id: runtime.restartAfterPrint?.userId ?? null,
+        restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
+        restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
       })
       .where('id', '=', id)
       .execute();

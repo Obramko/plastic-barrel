@@ -92,6 +92,7 @@ function PrinterLabel({
   const hurdles: Record<string, string> = {
     needs_check: t`Needs a check`,
     not_cleared: t`The plate is not cleared`,
+    restart_waiting: t`Restarts after the print`,
   };
   const line =
     entry.refusals.length > 0
