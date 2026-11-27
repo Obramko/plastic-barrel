@@ -731,6 +731,38 @@ export function strayHeat(view: HeatView, openRun: boolean): boolean {
   return heatersOffRefusal(view, openRun) === null;
 }
 
+/** The console line a printer's own print preparation ends with, after Klipper's `//` if any. */
+const PRINT_PREPARED = /^(?:\/\/\s*)?print prepared$/;
+
+/**
+ * Whether a console line says the printer has prepared a print by itself (F139). A Creality printer
+ * that starts a file from its own screen first homes, heats the bed and the nozzle and wipes the
+ * nozzle, then its stock `PRINT_PREPARED` macro writes this line and the file runs.
+ */
+export function printPrepared(line: string): boolean {
+  return PRINT_PREPARED.test(line.trim());
+}
+
+/** How long after the printer prepared a print its heat counts as that preparation's. */
+export const PREPARATION_HEAT_MS = 2 * 60_000;
+
+/**
+ * Whether stray heat on a printer is its own preparation for a print, not heat a person or a failed
+ * job left (F139): the printer wrote that it prepared a print (`printPrepared`) at `preparedAt`, no
+ * longer than `PREPARATION_HEAT_MS` before `now`. A service file started from the printer's screen
+ * prints nothing, so it leaves that heat on for the print the farm starts next.
+ */
+export function preparationHeat(
+  view: HeatView,
+  openRun: boolean,
+  preparedAt: Date | null,
+  now: Date,
+): boolean {
+  if (preparedAt === null) return false;
+  const since = now.getTime() - preparedAt.getTime();
+  return since >= 0 && since <= PREPARATION_HEAT_MS && strayHeat(view, openRun);
+}
+
 /**
  * Whether a print may start on this printer now, in any mode but `out_of_service`: it is idle, or it
  * heats only the beds the farm set, to exactly the farm's targets, during the farm's own pre-heat (M2b

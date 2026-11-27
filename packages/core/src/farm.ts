@@ -114,6 +114,7 @@ import {
   type PrinterSnapshot,
   type PrinterTrail,
   plateInUse,
+  printPrepared,
   type SightBefore,
   type SightRegained,
   setMode,
@@ -501,6 +502,8 @@ interface Entry {
   unreachableSince: Date | null;
   /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
   leftOnSince: Date | null;
+  /** When the printer last wrote that it prepared a print by itself; see `preparedAt`. */
+  preparedAt: Date | null;
   /** When the print of a start under way should end, until the printer reports its own estimate. */
   startEndsAt: Date | null;
   /** See `PrinterView.queuedAction`; in memory only. */
@@ -1070,6 +1073,14 @@ export class FarmRuntime {
   /** The printer's adapter, or null for an unknown printer. */
   adapter(id: string): PrinterAdapter | null {
     return this.#entries.get(id)?.adapter ?? null;
+  }
+
+  /**
+   * When the printer last wrote that it prepared a print by itself (`printPrepared`, F139), or null
+   * when it has not since the manager started. In memory only.
+   */
+  preparedAt(id: string): Date | null {
+    return this.#entries.get(id)?.preparedAt ?? null;
   }
 
   /** The settings in force for this printer, or null for an unknown printer. */
@@ -2656,6 +2667,7 @@ export class FarmRuntime {
       restartChange: null,
       unreachableSince: null,
       leftOnSince: null,
+      preparedAt: null,
       startEndsAt: null,
       queuedAction: null,
       printTimeS: null,
@@ -2720,6 +2732,10 @@ export class FarmRuntime {
               { printerId: entry.printer.id, ...touch },
               (error, tap) => this.#hookError(error, tap),
             );
+            return;
+          }
+          if (printPrepared(event.line)) {
+            entry.preparedAt = this.#deps.clock.now();
             return;
           }
           const action = actionFromConsole(event.line);
@@ -2932,6 +2948,8 @@ export class FarmRuntime {
     } else if (next.lastJobState === 'printing' && previous.lastJobState !== 'printing') {
       if (previous.lastJobState !== 'paused') entry.klipperStop = null;
     }
+    // A preparation serves the one print that starts after it; a service job is no print.
+    if (snapshot.job.state === 'printing') entry.preparedAt = null;
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
     if (snapshot.connection === 'online' && snapshot.klippy === 'ready') {
       entry.temperatures.record(this.#deps.clock.now(), snapshot);

@@ -4,6 +4,7 @@ import {
   loadedSlots,
   type PlateVersion,
   type PrinterView,
+  preparationHeat,
   type SpoolmanDirectory,
   spoolWarnings,
   startHurdles,
@@ -119,7 +120,10 @@ const isObstacle = (reason: string): reason is RepeatObstacle =>
  * reasons come back instead. The one exception is a spool that may run short: it stops a repeat
  * only when the runout advice is to change it first (notifications design 5.7), and never where
  * `repeatStopsOnShortSpool` is off. A power source with no free unit now does not stop it: the
- * repeat waits for power like any start.
+ * repeat waits for power like any start. Nor does the heat of the printer's own preparation for a
+ * print (`preparationHeat`, F139): a Creality printer that runs "Cleared, repeat" from its screen
+ * heats and wipes the nozzle first and leaves that heat on, and the repeat is the print it
+ * prepared for.
  */
 export class Repeats {
   readonly #deps: RepeatsDeps;
@@ -162,8 +166,9 @@ export class Repeats {
     if (view === null) throw new RepeatError('printer_not_found', 404, 'No such printer');
     const last = await this.#lastPrint(printerId);
     const versionId = last?.versionId ?? null;
+    const preparing = await this.#preparationHeat(view);
     if (versionId === null && last?.uploadId !== undefined) {
-      return this.#repeatOneOff(printerId, last.uploadId, by, source, refuseNoVersion);
+      return this.#repeatOneOff(printerId, last.uploadId, by, source, refuseNoVersion, preparing);
     }
     if (versionId === null) {
       if (refuseNoVersion) {
@@ -172,7 +177,7 @@ export class Repeats {
       return this.notStarted(printerId, null, ['no_version'], by, source);
     }
     const version = await this.#deps.plates.version(versionId);
-    const found = version === null ? null : await this.#plan(view, version);
+    const found = version === null ? null : await this.#plan(view, version, { preparing });
     if (version === null || found === null || found.reasons.length > 0) {
       const reasons = found?.reasons ?? ['no_file'];
       return this.notStarted(printerId, versionId, reasons, by, source);
@@ -186,6 +191,7 @@ export class Repeats {
         via: source,
         overrideBlock: false,
         power: 'wait',
+        ...(preparing ? { overPreparationHeat: true } : {}),
       });
       return { started: true, runId };
     } catch (error) {
@@ -204,6 +210,7 @@ export class Repeats {
     by: string | null,
     source: RepeatSource,
     refuseGone: boolean,
+    preparing: boolean,
   ): Promise<RepeatResult> {
     const upload = await this.#deps.uploads.get(uploadId);
     if (upload?.state !== 'one_off') {
@@ -222,12 +229,21 @@ export class Repeats {
       by,
       via: source,
       spoolChecks: true,
+      ...(preparing ? { overPreparationHeat: true } : {}),
     });
     if (started.started) return started;
     const reasons = started.reasons.map((reason) =>
       reason === 'upload_not_one_off' ? 'file_gone' : reason,
     );
     return this.notStarted(printerId, null, reasons, by, source, uploadId);
+  }
+
+  /** Whether the heat on the printer now is its own preparation for a print (F139). */
+  async #preparationHeat(view: PrinterView): Promise<boolean> {
+    const { farm, runs, clock } = this.#deps;
+    const preparedAt = farm.preparedAt(view.id);
+    if (preparedAt === null) return false;
+    return preparationHeat(view, (await runs.open(view.id)) !== null, preparedAt, clock.now());
   }
 
   /** The printer's newest run that reached printing: the print a repeat prints again. */
@@ -260,17 +276,19 @@ export class Repeats {
   /**
    * What would start now and what stands in the way, read in the order a person reads the dialog.
    * With `runoutsAlways` the advice for a spool that may run short is worked out even where the
-   * spool switch is off, for a person to read.
+   * spool switch is off, for a person to read. With `preparing` the heat of the printer's own
+   * preparation stands in the way no more than an idle printer does.
    */
   async #plan(
     view: PrinterView,
     version: PlateVersion,
-    options: { runoutsAlways?: boolean } = {},
+    options: { runoutsAlways?: boolean; preparing?: boolean } = {},
   ): Promise<{ reasons: string[]; runouts: StartRunout[] }> {
     const { colours, blocks, clock } = this.#deps;
     const printerId = view.id;
     const reasons: string[] = [...startHurdles(view)];
-    reasons.push(...(await this.#checks.versionRefusals(view, version.id)).refusals);
+    const preparing = options.preparing === true;
+    reasons.push(...(await this.#checks.versionRefusals(view, version.id, preparing)).refusals);
     const now = clock.now();
     if (blocks.schedule.at(printerId, now).blocking.length > 0) reasons.push('print_blocked');
 

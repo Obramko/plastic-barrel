@@ -51,6 +51,11 @@ export interface OneOffStartRequest {
    * window (plain printing 3.2).
    */
   spoolChecks?: boolean;
+  /**
+   * The heat on the printer is its own preparation for a print (`preparationHeat`, F139), which
+   * stops the start no more than an idle printer would.
+   */
+  overPreparationHeat?: boolean;
 }
 
 /**
@@ -66,7 +71,8 @@ export type OneOffStartResult =
 /**
  * Starts a one-off file the farm keeps on a printer with no person at the start dialog (plain
  * printing 3.5, 5.4): the spools as loaded, no allocation and no override. A print block in force
- * refuses it, stray heat refuses it, and a full power budget makes the run wait for power. A slicer
+ * refuses it, stray heat refuses it unless it is the printer's own preparation
+ * (`overPreparationHeat`), and a full power budget makes the run wait for power. A slicer
  * that sent the file with a printer chosen and a repeat of a one-off run start this way.
  */
 export class OneOffStarts {
@@ -86,7 +92,8 @@ export class OneOffStarts {
     const upload = await uploads.get(uploadId);
     if (upload?.state !== 'one_off') return { started: false, reasons: ['upload_not_one_off'] };
     const reasons: string[] = [...startHurdles(view)];
-    reasons.push(...(await this.#checks.uploadRefusals(view, upload)).refusals);
+    const preparing = request.overPreparationHeat === true;
+    reasons.push(...(await this.#checks.uploadRefusals(view, upload, preparing)).refusals);
     if (this.#blocked(printerId)) reasons.push('print_blocked');
     const version = await oneOffReading(this.#deps, upload);
     const tools = severalTools(version);
@@ -121,6 +128,7 @@ export class OneOffStarts {
         via,
         overrideBlock: false,
         power: 'wait',
+        ...(preparing ? { overPreparationHeat: true } : {}),
       });
       return { started: true, runId };
     } catch (error) {

@@ -76,6 +76,8 @@ export type PrinterLogEvent =
   | 'start_over_budget'
   /** A person started over heat with nothing behind it (M2b spec 5.6); the subject names them. */
   | 'start_over_heat'
+  /** A print began over the heat of the printer's own preparation for it (F139); nobody decided it. */
+  | 'start_over_preparation_heat'
   /** A person pressed the emergency stop; the subject names them. */
   | 'emergency_stop'
   /** A person restarted Klipper from the manager; the subject names them. */

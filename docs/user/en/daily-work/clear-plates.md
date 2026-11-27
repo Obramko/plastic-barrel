@@ -48,6 +48,16 @@ comes soon after the runout, Tiger repeats and pauses at the runout until the sp
 nobody coming until morning, the repeat does not start. **Stop a repeat when the spool may run short**
 under **Farm settings → Files** turns this check off.
 
+Heaters left on with no print behind them stop a repeat too, with one exception: the heat of the
+printer's own preparation. Some printers home, heat and wipe the nozzle before any file started on their
+screen, and a file that prints nothing, such as **Cleared, repeat** on that screen, leaves the heat on.
+Say Ginger does this: it heats the bed to 50 °C and the nozzle to 150 °C, writes that the print is
+prepared, and runs the file. The repeat goes on over that heat, and Ginger's log says **A print started
+over the heat of the printer's own preparation**. The manager knows the preparation by the line
+`print prepared` in the printer's console, which Creality's stock `PRINT_PREPARED` macro writes. Heat
+with no such line behind it, heat that stays more than two minutes after the line, and heat that
+comes back after the next print has started still stop a repeat.
+
 Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
 with the permission enters the numbers later. The menu shows only for a print the manager started and
 that ended well. A print started on the printer itself has a plain **Cleared**.

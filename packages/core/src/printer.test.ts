@@ -14,10 +14,13 @@ import {
   type LinkLossLimits,
   type LostSight,
   type NeedsCheckReason,
+  PREPARATION_HEAT_MS,
   type PrinterRuntime,
   type PrinterSnapshot,
   type PrinterTrail,
   plateInUse,
+  preparationHeat,
+  printPrepared,
   readyForCommand,
   restartDue,
   restartRefusal,
@@ -803,6 +806,52 @@ describe('heatersOffRefusal', () => {
   it('a cold printer has nothing to switch off', () => {
     expect(heatersOffRefusal({ snapshot: snapshot() }, false)).toBe('not_heating');
     expect(strayHeat({ snapshot: snapshot() }, false)).toBe(false);
+  });
+});
+
+describe("the printer's own print preparation (F139)", () => {
+  const nozzle = {
+    id: 'extruder',
+    kind: 'extruder' as const,
+    temperature: 150,
+    target: 150,
+    power: 0.2,
+    maxPower: 1,
+  };
+  const bed = { ...nozzle, id: 'heater_bed', kind: 'bed' as const, temperature: 50, target: 50 };
+  const warm = (change: Partial<PrinterSnapshot> = {}) => ({
+    snapshot: snapshot({ heaters: [nozzle, bed], job: job('complete', 1), ...change }),
+  });
+  const prepared = new Date('2026-11-09T18:20:30Z');
+  const after = (ms: number) => new Date(prepared.getTime() + ms);
+
+  it("knows the console line the preparation ends with, with or without Klipper's slashes", () => {
+    expect(printPrepared('// print prepared')).toBe(true);
+    expect(printPrepared('print prepared')).toBe(true);
+    expect(printPrepared('  // print prepared  ')).toBe(true);
+    expect(printPrepared('// print prepared for the laser mouse')).toBe(false);
+    expect(printPrepared('// wait temp end')).toBe(false);
+  });
+
+  it("heat with nothing behind it, right after the preparation, is the preparation's", () => {
+    expect(preparationHeat(warm(), false, prepared, after(5_000))).toBe(true);
+    expect(preparationHeat(warm(), false, prepared, after(PREPARATION_HEAT_MS))).toBe(true);
+  });
+
+  it('heat long after the preparation, or with no preparation, is stray heat', () => {
+    expect(preparationHeat(warm(), false, prepared, after(PREPARATION_HEAT_MS + 1))).toBe(false);
+    expect(preparationHeat(warm(), false, null, after(5_000))).toBe(false);
+  });
+
+  it("a print, a paused job, a run of the farm's and a cold printer are no preparation heat", () => {
+    expect(preparationHeat(warm({ job: job('printing') }), false, prepared, after(5_000))).toBe(
+      false,
+    );
+    expect(preparationHeat(warm({ job: job('paused') }), false, prepared, after(5_000))).toBe(
+      false,
+    );
+    expect(preparationHeat(warm(), true, prepared, after(5_000))).toBe(false);
+    expect(preparationHeat({ snapshot: snapshot() }, false, prepared, after(5_000))).toBe(false);
   });
 });
 

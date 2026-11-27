@@ -57,6 +57,12 @@ export interface StartRequest {
   power: 'wait' | 'over_budget';
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
   overHeat?: { by: string | null };
+  /**
+   * The heat on the printer is its own preparation for a print (`preparationHeat`, F139): the start
+   * goes on over it as over stray heat, but nobody decided that, so the run records no override and
+   * the printer log says what the heat was.
+   */
+  overPreparationHeat?: boolean;
   /** Spools the printer's tool macros name that a person replaced in the dialog. */
   replacedSpools?: string[];
   /** The queue row a version start prints for, with the row's order (spec 8.4). */
@@ -68,6 +74,10 @@ export interface StartRequest {
    */
   printAt?: Date;
 }
+
+/** Whether a start goes on over heat with nothing behind it: a person's word or a preparation. */
+const overStrayHeat = (request: StartRequest): boolean =>
+  request.overHeat !== undefined || request.overPreparationHeat === true;
 
 export type StartConflictCode =
   | 'start_in_progress'
@@ -642,7 +652,7 @@ export class PrinterStarts {
     const { dispatcher, runs, printerLog, clock } = this.#deps;
     const { plate, upload } = printed;
     const { signal } = open.control;
-    const overHeat = request.overHeat !== undefined;
+    const overHeat = overStrayHeat(request);
     try {
       await this.#noteEnd(request, printed);
       if (request.overHeat !== undefined) {
@@ -650,6 +660,12 @@ export class PrinterStarts {
         await printerLog.addEvent(
           printerId,
           { condition: 'start_over_heat', subject },
+          clock.now(),
+        );
+      } else if (request.overPreparationHeat === true) {
+        await printerLog.addEvent(
+          printerId,
+          { condition: 'start_over_preparation_heat', subject: null },
           clock.now(),
         );
       }
@@ -799,7 +815,7 @@ export class PrinterStarts {
     const verdict = await hooks.beforeStart.promise({ printer: view });
     if (verdict !== undefined) throw new StartRefused(verdict.reason);
     const ours = dispatcher.ourBedTargets(printerId);
-    if (!readyForCommand(view, ours, request.overHeat !== undefined)) {
+    if (!readyForCommand(view, ours, overStrayHeat(request))) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const block = this.#blockNow(request);

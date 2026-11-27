@@ -1,4 +1,4 @@
-import type { SchedulerPlate } from '@plastic-barrel/core';
+import { PREPARATION_HEAT_MS, type SchedulerPlate } from '@plastic-barrel/core';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PlateClearing } from './clearing.ts';
@@ -70,6 +70,8 @@ async function reset(cat: Cat): Promise<void> {
     cat.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(open.id))?.state === 'ended');
   }
+  // Heat a test set with nothing behind it, such as a printer's own preparation, goes off.
+  cat.sim.setStatus({ heater_bed: { target: 0 }, extruder: { target: 0 } });
   await until('the plate or idle', () => ['awaiting_clear', 'idle'].includes(view(cat.id).state));
   await farm.t.farm.clearNeedsCheck([cat.id], { userId: null, via: 'web' });
   if (view(cat.id).state === 'awaiting_clear')
@@ -112,6 +114,26 @@ const repeatNotifications = async (printerId: string) =>
     .selectAll()
     .where('printer_id', '=', printerId)
     .where('kind', '=', 'repeat_not_started')
+    .execute();
+
+/**
+ * The cat starts a service file from its own screen, as a Creality firmware does: it homes, heats the bed
+ * to 50 °C and the nozzle to 150 °C, wipes the nozzle and writes "print prepared" before the file
+ * runs, and the file, which prints nothing, leaves that heat on (F139).
+ */
+async function preparedAtScreen(cat: Cat): Promise<void> {
+  cat.sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+  cat.sim.emitConsole('// print prepared');
+  await until('the preparation', () => farm.t.farm.preparedAt(cat.id) !== null);
+  await until('the heat', () => view(cat.id).snapshot.heaters.some(({ target }) => target > 0));
+}
+
+const logged = (printerId: string, condition: string) =>
+  farm.t.database.db
+    .selectFrom('printer_log')
+    .selectAll()
+    .where('printer_id', '=', printerId)
+    .where('condition', '=', condition)
     .execute();
 
 function clearAndRepeat(cat: Cat, runId: string, session = operator) {
@@ -291,6 +313,77 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     const raised = await repeatNotifications(whiskers.id);
     expect(raised).toHaveLength(1);
     expect(raised[0]).toMatchObject({ reason: 'may_run_short', printer_name: 'Whiskers' });
+  });
+
+  it("clear and repeat from the printer goes on over the heat of the printer's own preparation", async () => {
+    const runId = await printed(whiskers);
+    await preparedAtScreen(whiskers);
+    expect(view(whiskers.id).state).toBe('awaiting_clear');
+    const told = (await repeatNotifications(whiskers.id)).length;
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: true }]);
+    const [repeat] = repeats;
+    if (repeat?.started !== true) throw new Error('No repeat');
+    // The bed is warm already: the farm's own target comes after it, so warm it up until it prints.
+    await until('the repeat', async () => {
+      whiskers.sim.tick(1000);
+      return (await farm.t.runs.get(repeat.runId))?.state === 'printing';
+    });
+    const run = await farm.t.runs.get(repeat.runId);
+    // The preparation is nobody's decision: the run records no override, the log says what it was.
+    expect(run?.overrides.strayHeat).toBeUndefined();
+    expect(await logged(whiskers.id, 'start_over_preparation_heat')).toHaveLength(1);
+    expect(await logged(whiskers.id, 'start_over_heat')).toEqual([]);
+    expect(await repeatNotifications(whiskers.id)).toHaveLength(told);
+  });
+
+  it('a preparation serves one print: the heat after the print it prepared is stray again', async () => {
+    await preparedAtScreen(whiskers);
+    whiskers.sim.setStatus({ heater_bed: { target: 0 }, extruder: { target: 0 } });
+    await until('idle', () => view(whiskers.id).state === 'idle');
+    const runId = await printed(whiskers);
+    whiskers.sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+    await until('the heat', () =>
+      view(whiskers.id).snapshot.heaters.some(({ target }) => target > 0),
+    );
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: false, reasons: ['heating'] }]);
+  });
+
+  it('the same heat with no preparation behind it stops a repeat from the printer', async () => {
+    const runId = await printed(whiskers);
+    whiskers.sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+    await until('the heat', () =>
+      view(whiskers.id).snapshot.heaters.some(({ target }) => target > 0),
+    );
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: false, reasons: ['heating'] }]);
+    expect(await farm.t.runs.open(whiskers.id)).toBeNull();
+  });
+
+  it('heat left long after the preparation is stray heat again', async () => {
+    const runId = await printed(whiskers);
+    await preparedAtScreen(whiskers);
+    farm.t.clock.advance(PREPARATION_HEAT_MS + 1000);
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: false, reasons: ['heating'] }]);
+    expect(await farm.t.runs.open(whiskers.id)).toBeNull();
   });
 
   it('a repeat from the printer repeats only a plate this request cleared', async () => {
@@ -658,6 +751,22 @@ describe('repeating a one-off file', { timeout: 20_000 }, () => {
     const run = await repeatPrinting(tiger, repeat.runId);
     expect(run).toMatchObject({ uploadId, versionId: null, allocation: [] });
     expect(run?.path).toBe((await farm.t.runs.get(runId))?.path);
+  });
+
+  it("goes on over the heat of the printer's own preparation, as a version does", async () => {
+    const uploadId = await farm.oneOffOf('Prepared cat.gcode');
+    const runId = await oneOffPrinted(tiger, uploadId);
+    await preparedAtScreen(tiger);
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: tiger.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: true }]);
+    await until(
+      'the log',
+      async () => (await logged(tiger.id, 'start_over_preparation_heat')).length === 1,
+    );
   });
 
   it('says why a one-off file does not repeat, naming the file for the start dialog', async () => {
