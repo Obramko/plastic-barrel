@@ -99,7 +99,10 @@ The printer's page shows the **Next print** panel on the **Overview** tab:
 
 A free printer is decided as if it were ready now. A printer that prints, or waits to be cleared, is free
 only when a visit clears it. Its next plate is the first start the forecast plans for it after that
-visit, and the panel says when it prints and when the printer is cleared.
+visit, and the panel says when it prints and when the printer is cleared. A printer that needs a check,
+or whose print is paused, takes nothing before the visit that checks it, changes its spool or looks at
+it; a paused print then prints to its end and waits to be cleared first. A printer that measures its bed
+is free when the measurement ends.
 
 ## A queue's scheduler
 
@@ -143,6 +146,12 @@ stand on it, from today 00:00 to the end of the forecast.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
   is at the farm.
 - A printer in **Manual** keeps its band, marked **by hand**. A print block is hatched.
+- A dark box with a solid edge, with a chart mark where there is room, is a bed measurement the player will run: in front of
+  a plate once one falls due, or on a printer with nothing to print. The plate after it starts when it
+  ends. Hover over it, or tap it, for its time and whether it is forced. The legend shows it only when
+  the forecast holds one.
+- A printer that needs a check or has a paused print gets no plate before the visit that sees to it, as
+  the player does.
 - A plate with a dotted edge is in list order: its queue's outside scheduler gave no forecast for that
   moment, so the bars show the first fitting plate of the queue. An outside scheduler is asked about the
   first two days ahead; after that its queues are always in list order.

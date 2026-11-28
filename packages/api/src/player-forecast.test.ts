@@ -3,7 +3,7 @@ import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
 import { playLocation } from './player-forecast.ts';
-import type { PlayerSnapshot } from './player-input.ts';
+import { heldOf, type PlayerSnapshot } from './player-input.ts';
 
 const printers = ['Whiskers', 'Mittens'].map((name) => cats.printer(name, { queueIds: ['Day'] }));
 const day = cats.queue('Day', [cats.row('Day', ['Wand handles x6'], 60)], { ends: 'here' });
@@ -131,5 +131,126 @@ describe('a queue on an outside scheduler in the forecast (rethink spec 11.6i)',
     const none = { ...longest(asked), imagining: async () => new Set<string>() };
     await playLocation(new ForecastRunner(), farm(), cats.LOCATION, { until }, none);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('what the location forecast waits for (paused, needs check, bed measurements)', () => {
+  const until = cats.at('18:00');
+
+  it('a paused printer starts nothing before the visit that sees to it and its print ends', async () => {
+    const farm: PlayerSnapshot = {
+      ...snapshot(cats.at('09:00')),
+      // Mittens paused for a spool with an hour of the print left; the visit forecast's plan does
+      // not list her as a plate to clear.
+      held: new Map([
+        ['mittens', { readyAt: cats.at('09:00'), action: 'spool_change', printsOnS: 3600 }],
+      ]),
+    };
+    const forecast = await playLocation(new ForecastRunner(), farm, cats.LOCATION, { until });
+    const first = forecast.starts.find((start) => start.printerId === 'mittens');
+    expect(first?.printAt).toEqual(cats.at('10:00'));
+  });
+
+  it('a printer that needs a check waits for the check, and only once', async () => {
+    const farm: PlayerSnapshot = {
+      ...snapshot(cats.at('09:00')),
+      waiting: new Map([['mittens', cats.at('09:30')]]),
+      held: new Map([
+        ['mittens', { readyAt: cats.at('09:30'), action: 'check', printsOnS: null } as const],
+      ]),
+    };
+    const forecast = await playLocation(new ForecastRunner(), farm, cats.LOCATION, { until });
+    const visits = forecast.visits.filter(
+      (visit) => visit.at.getTime() === cats.at('09:30').getTime(),
+    );
+    expect(visits.map((visit) => visit.visit.printers.map((one) => one.printerId))).toEqual([
+      ['mittens'],
+    ]);
+    expect(forecast.starts.find((start) => start.printerId === 'mittens')?.printAt).toEqual(
+      cats.at('09:30'),
+    );
+  });
+
+  it('a printer measuring its bed is free once the measurement ends', async () => {
+    const farm: PlayerSnapshot = {
+      ...snapshot(cats.at('09:00')),
+      busyUntil: new Map([['whiskers', cats.at('09:40')]]),
+    };
+    const forecast = await playLocation(new ForecastRunner(), farm, cats.LOCATION, { until });
+    expect(forecast.starts.find((start) => start.printerId === 'whiskers')?.printAt).toEqual(
+      cats.at('09:40'),
+    );
+  });
+
+  it('a measurement that falls due goes in front of a plate', async () => {
+    const farm: PlayerSnapshot = {
+      ...snapshot(cats.at('09:00')),
+      measurements: new Map([
+        [
+          'whiskers',
+          {
+            lastDoneAt: cats.at('08:00', -1),
+            intervalDays: 1,
+            forceDays: null,
+            expectedS: 1800,
+            heatUpS: 900,
+          },
+        ],
+      ]),
+    };
+    const forecast = await playLocation(new ForecastRunner(), farm, cats.LOCATION, { until });
+    expect(forecast.measurements).toEqual([
+      { printerId: 'whiskers', from: cats.at('09:00'), to: cats.at('09:45'), forced: false },
+    ]);
+    expect(forecast.starts.find((start) => start.printerId === 'whiskers')?.printAt).toEqual(
+      cats.at('09:45'),
+    );
+  });
+});
+
+describe('the printers that wait for a person, from their state', () => {
+  const now = cats.at('09:00');
+
+  it('a paused print with its time left, a check, a bed measurement; a free printer is none', () => {
+    const { held, busyUntil } = heldOf(
+      [
+        {
+          id: 'mittens',
+          state: {
+            kind: 'busy',
+            endsAt: cats.at('10:30'),
+            plateId: null,
+            parts: [],
+            paused: true,
+            needsSpool: true,
+          },
+        },
+        {
+          id: 'socks',
+          state: {
+            kind: 'busy',
+            endsAt: new Date(Number.NaN),
+            plateId: null,
+            parts: [],
+            paused: true,
+          },
+        },
+        {
+          id: 'luna',
+          state: { kind: 'unavailable', reason: 'needs_check', readyAt: cats.at('08:40') },
+        },
+        { id: 'tom', state: { kind: 'measuring', endsAt: cats.at('09:45') } },
+        { id: 'whiskers', state: { kind: 'ready' } },
+      ],
+      now,
+    );
+    expect(held).toEqual(
+      new Map([
+        ['mittens', { readyAt: now, action: 'spool_change', printsOnS: 5400 }],
+        ['socks', { readyAt: now, action: 'look', printsOnS: null }],
+        ['luna', { readyAt: cats.at('08:40'), action: 'check', printsOnS: null }],
+      ]),
+    );
+    expect(busyUntil).toEqual(new Map([['tom', cats.at('09:45')]]));
   });
 });

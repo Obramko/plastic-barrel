@@ -1,4 +1,5 @@
 import type { BedLevelSettings } from './bed-level-settings.ts';
+import type { MeasurementNeed, MeasurementSchedule } from './scheduler/model.ts';
 
 const DAY_MS = 86_400_000;
 /** Homing before a measurement, in seconds, until the printer's own runs say otherwise. */
@@ -13,7 +14,7 @@ const HEAT_SHARE = 0.4;
  * Only finished controlled measurements count, so a failed or interrupted one changes nothing.
  */
 export function dueState(input: {
-  settings: BedLevelSettings;
+  settings: Pick<BedLevelSettings, 'autoOn' | 'intervalDays' | 'forceDays'>;
   lastControlledDoneAt: Date | null;
   now: Date;
 }): { due: boolean; forced: boolean; overdue: boolean } {
@@ -28,6 +29,18 @@ export function dueState(input: {
     overdue:
       settings.autoOn && lastControlledDoneAt !== null && ageDays > 2 * settings.intervalDays,
   };
+}
+
+/** What a printer with automatic measurement on needs at `at`; null when nothing is due. */
+export function measurementNeedAt(schedule: MeasurementSchedule, at: Date): MeasurementNeed | null {
+  const { lastDoneAt, intervalDays, forceDays, expectedS, heatUpS } = schedule;
+  const state = dueState({
+    settings: { autoOn: true, intervalDays, forceDays },
+    lastControlledDoneAt: lastDoneAt,
+    now: at,
+  });
+  if (!state.due && !state.forced) return null;
+  return { due: state.due, forced: state.forced, expectedS, heatUpS };
 }
 
 /**

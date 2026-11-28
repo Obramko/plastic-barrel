@@ -130,6 +130,23 @@ describe('what each printer in auto takes next (rethink spec 14.4)', () => {
     expect(asked.forecast).toHaveBeenCalledTimes(1);
   });
 
+  it('a paused printer: its first start after the visit and the print it finishes', async () => {
+    // Mittens paused for a look at 18:55 with half an hour of her print left.
+    const snapshot: PlayerSnapshot = {
+      ...evening(),
+      held: new Map([
+        ['mittens', { readyAt: cats.at('18:55'), action: 'look', printsOnS: 1800 } as const],
+      ]),
+    };
+    const asked = deps(snapshot);
+    const [answer] = await schedulerNext(asked, ['mittens']);
+    expect(asked.suggestEach).not.toHaveBeenCalled();
+    expect(answer?.decision.kind).toBe('start');
+    if (answer?.decision.kind !== 'start') return;
+    expect(answer.decision.printAt.getTime()).toBeGreaterThanOrEqual(cats.at('19:25').getTime());
+    expect(answer.clearedAt?.getTime()).toBeGreaterThanOrEqual(cats.at('19:25').getTime());
+  });
+
   it('a printer that prints and gets nothing in the forecast: nothing, with the forecast’s reason', async () => {
     const empty = cats.queue('Day', [], { ends: 'any' });
     const next = await schedulerNext(deps(evening([empty])), ['whiskers']);

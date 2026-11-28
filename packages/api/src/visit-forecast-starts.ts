@@ -8,7 +8,7 @@ import type {
 } from '@plastic-barrel/core';
 import type { ForecastRunner } from './forecast-runner.ts';
 import { type LocationPlayOptions, locationPlay, playLocation } from './player-forecast.ts';
-import type { PlayerSnapshot } from './player-input.ts';
+import { heldOf, type PlayerSnapshot } from './player-input.ts';
 
 /** How far the visit forecast plays the player: the presence it reads reaches two days. */
 export const VISITS_AHEAD_MS = 2 * 86_400_000;
@@ -28,9 +28,10 @@ type LocationVisits = { locationId: string; visits: ForecastVisit[] };
 /**
  * The visits of each location with what the queue player will start (scheduler rethink spec 11.2,
  * 14.4a): the player's forecast is played from the farm as it is now over the presence the visit
- * forecast reads, on the printers in auto that are free or wait to be cleared. Everything else
- * that waits for a person (a spool change, a look, a check, the plate of a printer in manual) rides
- * along in the same visits. Each plate a visit clears names the plate the printer takes after it.
+ * forecast reads, on the printers in auto. A printer that needs a check or whose print is paused
+ * starts nothing before the visit that sees to it, and one that measures its bed nothing before
+ * the measurement ends. What waits at other printers (the plate of a printer in manual, say)
+ * rides along in the same visits. Each plate a visit clears names the plate the printer takes after it.
  * A location keeps `base`, its visits without starts, while auto starts are off or the player
  * plays no printer there.
  *
@@ -97,11 +98,15 @@ function playOf(
   const free = new Set(
     input.printers.flatMap((printer) => (printer.state.kind === 'ready' ? [printer.id] : [])),
   );
+  const { held, busyUntil } = heldOf(input.printers, input.now);
   const played = snapshot.auto.filter(
     (printer) =>
       printer.locationId === locationId &&
       deps.mode(printer.id) === 'auto' &&
-      (free.has(printer.id) || clears.has(printer.id)),
+      (free.has(printer.id) ||
+        clears.has(printer.id) ||
+        held.has(printer.id) ||
+        busyUntil.has(printer.id)),
   );
   if (played.length === 0) return null;
   const playedIds = new Set(played.map((printer) => printer.id));
@@ -122,6 +127,8 @@ function playOf(
       input: { ...snapshot.input, now, locations },
       auto: played,
       waiting: new Map([...clears].filter(([id]) => playedIds.has(id))),
+      held: new Map([...held].filter(([id]) => playedIds.has(id))),
+      busyUntil: new Map([...busyUntil].filter(([id]) => playedIds.has(id))),
       visitValues: {
         farmValues: input.farmValues,
         people: input.people,

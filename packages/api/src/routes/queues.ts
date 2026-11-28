@@ -229,6 +229,23 @@ const TimeBarsSchema = Type.Object({
     description:
       'The visits the forecast plays, in time order: those that clear the plates on the printers now and those of its own starts, grouped within the visit tolerance as the farm plans them.',
   }),
+  measurements: Type.Array(
+    Type.Object({
+      printerId: Id,
+      from: Type.String({
+        format: 'date-time',
+        description: 'When the bed starts to heat for the measurement.',
+      }),
+      to: Instant,
+      forced: Type.Boolean({
+        description: 'True for a forced measurement, which may keep the printer idle longer.',
+      }),
+    }),
+    {
+      description:
+        'The controlled bed measurements the forecast expects the queue player to run, in time order: in front of a plate or on a printer with nothing to print (rethink spec 10.6).',
+    },
+  ),
   runs: Type.Array(
     Type.Object({
       printerId: Id,
@@ -429,6 +446,12 @@ export function queueRoutes(
           listOrder: start.listOrder,
         })),
         visits: bars.visits.map((visit) => ({ at: at(visit.at), printerIds: visit.printerIds })),
+        measurements: bars.measurements.map((one) => ({
+          printerId: one.printerId,
+          from: at(one.from),
+          to: at(one.to),
+          forced: one.forced,
+        })),
         runs: bars.runs.map((run) => ({
           ...run,
           startedAt: at(run.startedAt),

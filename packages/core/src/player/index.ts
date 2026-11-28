@@ -15,6 +15,8 @@ export {
   type Forecast,
   type ForecastInput,
   forecastSteps,
+  type HeldPrinter,
+  type PlannedMeasurement,
   type PlannedStart,
   type PlayedVisit,
   playForward,

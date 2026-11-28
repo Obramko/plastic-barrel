@@ -1,4 +1,5 @@
 import { FakeClock, type PrinterView, type PrintRun } from '@plastic-barrel/core';
+import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
 import type { PlayerSnapshot } from './player-input.ts';
@@ -101,5 +102,64 @@ describe('the time bars’ runs (scheduler rethink spec 14.2)', () => {
       ['run-1', null],
       ['run-2', at('09:20')],
     ]);
+  });
+});
+
+describe('the time bars’ bed measurements (spec 10.6)', () => {
+  it('a measurement that falls due is drawn in front of the plate it holds back', async () => {
+    const now = cats.at('09:00');
+    const whiskers = cats.printer('Whiskers', { queueIds: ['Day'] });
+    const day = cats.queue('Day', [cats.row('Day', ['Wand handles x6'], 6)], { ends: 'here' });
+    const snapshot: PlayerSnapshot = {
+      input: cats.input(now, [whiskers], [day]),
+      auto: [whiskers],
+      busy: new Map(),
+      waiting: new Map(),
+      measurements: new Map([
+        [
+          'whiskers',
+          {
+            lastDoneAt: cats.at('08:00', -1),
+            intervalDays: 1,
+            forceDays: 3,
+            expectedS: 1800,
+            heatUpS: 900,
+          },
+        ],
+      ]),
+      visitValues: {
+        farmValues: {
+          toleranceS: 20 * 60,
+          intervalS: 0,
+          idleAllowance: 0,
+          clearMinS: 0,
+          clearMaxS: 0,
+          spoolChangeMaxS: 0,
+        },
+        people: {},
+        lastVisitAt: {},
+      },
+    };
+    const result = await timeBars(
+      {
+        clock: new FakeClock(now),
+        forecasts: new ForecastRunner(),
+        snapshot: async () => snapshot,
+        presenceAt: async () => [
+          { locationId: cats.LOCATION, userId: null, from: cats.at('08:00'), to: cats.at('18:00') },
+        ],
+        farmZone: async () => 'UTC',
+        locations: { get: async () => ({ id: cats.LOCATION, timeZone: null }) as never },
+        farm: { views: () => [] },
+        runs: { since: async () => [] },
+        plates: { list: async () => [] },
+        queues: { list: async () => [] },
+      },
+      cats.LOCATION,
+    );
+    expect(result?.measurements).toEqual([
+      { printerId: 'whiskers', from: now, to: cats.at('09:45'), forced: false },
+    ]);
+    expect(result?.starts[0]?.printAt).toEqual(cats.at('09:45'));
   });
 });

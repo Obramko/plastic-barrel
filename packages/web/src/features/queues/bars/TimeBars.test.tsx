@@ -122,13 +122,14 @@ const BARS = {
   ],
   presence: [{ from: '2026-10-27T08:00:00.000Z', to: '2026-10-27T18:00:00.000Z' }],
   blocks: [],
+  measurements: [] as Array<{ printerId: string; from: string; to: string; forced: boolean }>,
   queues: QUEUES,
 };
 
 /** The tolerances the time bars were asked to preview, in the order they were asked. */
 const previews: string[] = [];
 
-function serve(permissions: string[]) {
+function serve(permissions: string[], bars: typeof BARS = BARS) {
   let tolerance = 45;
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
@@ -142,7 +143,7 @@ function serve(permissions: string[]) {
       previews.push(query.get('toleranceMin') ?? '');
       return {
         status: 200,
-        body: { ...BARS, visits: [{ at: '2026-10-27T09:00:00.000Z', printerIds: ['whiskers'] }] },
+        body: { ...bars, visits: [{ at: '2026-10-27T09:00:00.000Z', printerIds: ['whiskers'] }] },
       };
     }
     if (path === '/api/locations') {
@@ -162,7 +163,7 @@ function serve(permissions: string[]) {
       };
     }
     if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
-    if (path === `/api/locations/${CAT_ROOM}/time-bars`) return { status: 200, body: BARS };
+    if (path === `/api/locations/${CAT_ROOM}/time-bars`) return { status: 200, body: bars };
     if (path === '/api/parts') {
       return {
         status: 200,
@@ -222,6 +223,28 @@ describe('the print schedule', () => {
     expect(within(bars).getByTitle('Visit 08:00')).toBeInTheDocument();
     expect(within(bars).getByTitle('Visit 10:20')).toBeInTheDocument();
     expect(within(bars).queryByTitle('Visit 08:01')).toBeNull();
+  });
+
+  it('a bed measurement the player will run is drawn on its printer, with its time', async () => {
+    localStorage.setItem('pb.queues.show', 'week');
+    // Mittens's measurement is forced, so it goes first whatever it costs.
+    const fetch = serve(ROWS, {
+      ...BARS,
+      measurements: [
+        {
+          printerId: 'mittens',
+          from: '2026-10-27T14:00:00.000Z',
+          to: '2026-10-27T14:45:00.000Z',
+          forced: true,
+        },
+      ],
+    });
+    renderInApp(<PrintSchedule />, { clock, fetch });
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    expect(
+      await within(bars).findByRole('img', { name: 'Forced bed measurement, 14:00–14:45' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('bed measurement')).toBeInTheDocument();
   });
 
   it('a tolerance changed on the bars plays the visits with it, and Save keeps it for the farm', async () => {

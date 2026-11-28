@@ -32,10 +32,10 @@ export interface NextDecision {
 
 /**
  * What each printer takes next (scheduler rethink spec 14.4, the tiles' "Next"). A free printer is
- * decided as if it alone were ready now. A printer that prints or waits for a person is free only
- * when a visit clears it, so its answer is its first planned start in its location's forecast, the
- * one the time bars draw; when the forecast starts nothing on it, its first decision of nothing
- * there. The answers keep the order of `printerIds`.
+ * decided as if it alone were ready now. A printer that prints, waits for a person or measures its
+ * bed is free only once the forecast frees it, so its answer is its first planned start in its
+ * location's forecast, the one the time bars draw; when the forecast starts nothing on it, its
+ * first decision of nothing there. The answers keep the order of `printerIds`.
  */
 export async function schedulerNext(
   deps: SchedulerNextDeps,
@@ -43,7 +43,12 @@ export async function schedulerNext(
 ): Promise<NextDecision[]> {
   const snapshot = await deps.snapshot();
   const played = new Map(snapshot.auto.map((printer) => [printer.id, printer]));
-  const busy = printerIds.filter((id) => snapshot.waiting.has(id) && played.has(id));
+  // A printer that waits for a person or measures its bed is free only once the forecast frees it.
+  const waits = (id: string) =>
+    snapshot.waiting.has(id) ||
+    snapshot.held?.has(id) === true ||
+    snapshot.busyUntil?.has(id) === true;
+  const busy = printerIds.filter((id) => waits(id) && played.has(id));
   const free = printerIds.filter((id) => !busy.includes(id));
   const locationIds = [...new Set(busy.map((id) => played.get(id)?.locationId ?? ''))];
   const [suggested, forecasts] = await Promise.all([
@@ -66,8 +71,11 @@ export async function schedulerNext(
     const printer = played.get(id);
     if (printer === undefined) continue;
     const forecast = forecasts.get(printer.locationId) ?? null;
-    const visit = forecast?.visits.find((one) => one.printerIds.includes(id));
-    const clearedAt = visit?.at ?? snapshot.waiting.get(id) ?? null;
+    // The visit that clears it: for a paused print, the one after the print has gone on to its end.
+    const visit = forecast?.visits.find((one) =>
+      one.visit.printers.some((printer) => printer.printerId === id && printer.action === 'clear'),
+    );
+    const clearedAt = visit?.at ?? snapshot.waiting.get(id) ?? snapshot.busyUntil?.get(id) ?? null;
     // The forecast stops once the queues need nothing more: this printer gets nothing from them.
     const nothing: NothingDecision = {
       kind: 'nothing',

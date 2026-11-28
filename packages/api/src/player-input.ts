@@ -9,14 +9,18 @@ import {
   type DecidePrinter,
   effectiveSettings,
   type FarmRuntime,
+  type HeldPrinter,
   type LotFilament,
   localDate,
   localToInstant,
   type MeasurementNeed,
+  type MeasurementSchedule,
+  measurementNeedAt,
   type OrderState,
   orderAccepts,
   type Paused,
   type PlannedVisitTime,
+  pauseAction,
   presenceEndOf,
   type Queue,
   type SchedulerInput,
@@ -59,10 +63,40 @@ export interface PlayerInputsDeps {
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
   /**
-   * The bed measurement a ready printer needs (bed level 6.1, 6.5), placed by the player in front
-   * of its plate (spec 10.6); none when left out.
+   * When a printer's controlled bed measurements fall due (bed level 6.1, 6.5); null while
+   * automatic measurement is off for it or it cannot measure. The player places a due or forced
+   * one in front of a plate (spec 10.6). No printer measures when left out.
    */
-  bedNeed?(printer: { id: string; preheatS: number }, now: Date): Promise<MeasurementNeed | null>;
+  bedSchedule?(printer: { id: string; preheatS: number }): Promise<MeasurementSchedule | null>;
+}
+
+/**
+ * The printers that wait for a person before they can start anything, and those busy until a
+ * moment without one, from their state now: a printer that needs a check is free once a visit has
+ * checked it; a paused print prints on from the visit that sees to it for as long as it had left
+ * (its end is unknown when the printer gives no estimate); a bed measurement keeps its printer
+ * until it ends.
+ */
+export function heldOf(
+  printers: readonly Pick<SchedulerPrinter, 'id' | 'state'>[],
+  now: Date,
+): { held: Map<string, HeldPrinter>; busyUntil: Map<string, Date> } {
+  const held = new Map<string, HeldPrinter>();
+  const busyUntil = new Map<string, Date>();
+  for (const { id, state } of printers) {
+    if (state.kind === 'measuring') busyUntil.set(id, state.endsAt);
+    else if (state.kind === 'unavailable' && state.reason === 'needs_check') {
+      held.set(id, { readyAt: state.readyAt ?? now, action: 'check', printsOnS: null });
+    } else if (state.kind === 'busy' && state.paused) {
+      const leftMs = state.endsAt.getTime() - now.getTime();
+      held.set(id, {
+        readyAt: now,
+        action: pauseAction(state),
+        printsOnS: Number.isNaN(leftMs) ? null : Math.max(0, Math.round(leftMs / 1000)),
+      });
+    }
+  }
+  return { held, busyUntil };
 }
 
 /** What a printer's functions read, as data, for a scheduler outside the server (spec 11.6e). */
@@ -95,6 +129,15 @@ export interface PlayerSnapshot {
   busy: Map<string, Date>;
   /** When the plate of each printer the visit forecast clears is ready for a person. */
   waiting: Map<string, Date>;
+  /**
+   * The printers that start nothing until a person has been to them: one that needs a check, one
+   * whose print is paused. Left out by snapshots built for tests.
+   */
+  held?: Map<string, HeldPrinter>;
+  /** The printers busy until a moment without a person: a bed measurement that runs. */
+  busyUntil?: Map<string, Date>;
+  /** When the bed measurements of each printer in auto fall due; one not here measures nothing. */
+  measurements?: Map<string, MeasurementSchedule>;
   /** What the farm plans its visits with (scheduler spec 4.6), for the forecast's own visits. */
   visitValues: Pick<SchedulerInput, 'farmValues' | 'people' | 'lastVisitAt'>;
   /** The facts behind the printers' functions; left out by snapshots built for tests. */
@@ -192,15 +235,25 @@ export class PlayerInputs {
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
     const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
-    // Only a printer the player decides for now can measure; the forecast plays the others without.
-    const needs = new Map(
-      await Promise.all(
-        chosen.map(
-          async (printer) =>
-            [printer.id, (await this.#deps.bedNeed?.(printer, now)) ?? null] as const,
-        ),
-      ),
+    // The player measures only printers in auto, and those it is asked about as if ready now.
+    const measuring = players.filter(
+      (printer) => chosen.includes(printer) || this.#deps.farm.view(printer.id)?.mode === 'auto',
     );
+    const measurements = new Map(
+      (
+        await Promise.all(
+          measuring.map(
+            async (printer) =>
+              [printer.id, (await this.#deps.bedSchedule?.(printer)) ?? null] as const,
+          ),
+        )
+      ).flatMap(([id, schedule]) => (schedule === null ? [] : [[id, schedule] as const])),
+    );
+    const needOf = (id: string): MeasurementNeed | null => {
+      const schedule = measurements.get(id);
+      return schedule === undefined ? null : measurementNeedAt(schedule, now);
+    };
+    const { held, busyUntil } = heldOf(players, now);
     const auto = await Promise.all(
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
@@ -212,7 +265,7 @@ export class PlayerInputs {
           grams,
           colourNames,
           facts,
-          measurement: needs.get(printer.id) ?? null,
+          measurement: needOf(printer.id),
         });
       }),
     );
@@ -236,6 +289,9 @@ export class PlayerInputs {
       auto,
       busy,
       waiting,
+      held,
+      busyUntil,
+      measurements,
       visitValues: {
         farmValues: whole.farmValues,
         people: whole.people,

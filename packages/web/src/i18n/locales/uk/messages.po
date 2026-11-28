@@ -3903,6 +3903,10 @@ msgstr "Рівень столу {0}"
 msgid "Bed measured"
 msgstr "Стіл міряли"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "bed measurement"
+msgstr "вимірювання столу"
+
 #: src/features/farm/states.tsx
 msgid "Bed measurement failed"
 msgstr "Вимірювання столу не вдалося"
@@ -3910,6 +3914,10 @@ msgstr "Вимірювання столу не вдалося"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Bed measurement first"
 msgstr "Спершу вимірювання столу"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Bed measurement, {span}"
+msgstr "Вимірювання столу, {span}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
@@ -7444,6 +7452,10 @@ msgstr "Лише для цього принтера; порожнє значен
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "Для світла цього принтера; порожнє значення береться з його профілю, моделі або ферми."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Forced bed measurement, {span}"
+msgstr "Примусове вимірювання столу, {span}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced every (days)"

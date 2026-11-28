@@ -4,11 +4,10 @@ import {
   type BedRunRequest,
   type BedRunView,
   type Clock,
-  dueState,
   expectedDurationS,
   type FarmHooks,
   type FarmRuntime,
-  type MeasurementNeed,
+  type MeasurementSchedule,
   manualGuard,
   type PowerGate,
   type PrinterAdapter,
@@ -226,14 +225,11 @@ export class BedMeasureRuns {
   }
 
   /**
-   * What the player needs to know of a printer's next controlled measurement (bed level 6.1, 6.5,
-   * 8.3): whether it is due or forced and how long it takes. Null while automatic measurement is
-   * off, the printer cannot take part, or nothing is due.
+   * What the player needs to know of a printer's controlled measurements (bed level 6.1, 6.5,
+   * 8.3): when the last one was, when the next falls due or is forced, and how long one takes.
+   * Null while automatic measurement is off or the printer cannot take part.
    */
-  async need(
-    printer: { id: string; preheatS: number },
-    now: Date,
-  ): Promise<MeasurementNeed | null> {
+  async schedule(printer: { id: string; preheatS: number }): Promise<MeasurementSchedule | null> {
     const settings = this.#deps.settings(printer.id);
     const view = this.#deps.farm.view(printer.id);
     const repository = this.#deps.bedMeasurements;
@@ -246,8 +242,6 @@ export class BedMeasureRuns {
       repository.recentDurationsS(printer.id, 5),
     ]);
     const last = meshes.controlled;
-    const state = dueState({ settings, lastControlledDoneAt: last?.startedAt ?? null, now });
-    if (!state.due && !state.forced) return null;
     const points = last?.matrix?.reduce((sum, row) => sum + row.length, 0) ?? DEFAULT_POINTS;
     const { durationS, heatUpS } = expectedDurationS({
       recentDurationsS: recent,
@@ -256,8 +250,9 @@ export class BedMeasureRuns {
       preheatS: printer.preheatS,
     });
     return {
-      due: state.due,
-      forced: state.forced,
+      lastDoneAt: last?.startedAt ?? null,
+      intervalDays: settings.intervalDays,
+      forceDays: settings.forceDays,
       expectedS: Math.max(0, durationS - heatUpS),
       heatUpS,
     };

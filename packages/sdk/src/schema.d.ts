@@ -15960,6 +15960,20 @@ export interface paths {
                                 at: string;
                                 printerIds: string[];
                             }[];
+                            /** @description The controlled bed measurements the forecast expects the queue player to run, in time order: in front of a plate or on a printer with nothing to print (rethink spec 10.6). */
+                            measurements: {
+                                /** Format: uuid */
+                                printerId: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When the bed starts to heat for the measurement.
+                                 */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description True for a forced measurement, which may keep the printer idle longer. */
+                                forced: boolean;
+                            }[];
                             /** @description Runs that ended since the start of today or have not ended. */
                             runs: {
                                 /** Format: uuid */

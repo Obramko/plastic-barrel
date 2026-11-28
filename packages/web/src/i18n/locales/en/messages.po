@@ -3903,6 +3903,10 @@ msgstr "Bed level of {0}"
 msgid "Bed measured"
 msgstr "Bed measured"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "bed measurement"
+msgstr "bed measurement"
+
 #: src/features/farm/states.tsx
 msgid "Bed measurement failed"
 msgstr "Bed measurement failed"
@@ -3910,6 +3914,10 @@ msgstr "Bed measurement failed"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Bed measurement first"
 msgstr "Bed measurement first"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Bed measurement, {span}"
+msgstr "Bed measurement, {span}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
@@ -7444,6 +7452,10 @@ msgstr "For this printer only; an empty value follows its profile, its model or 
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "For this printer’s lights; an empty value follows its profile, its model or the farm."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Forced bed measurement, {span}"
+msgstr "Forced bed measurement, {span}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced every (days)"

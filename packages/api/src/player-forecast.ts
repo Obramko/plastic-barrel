@@ -70,6 +70,7 @@ const EMPTY = (queues: readonly Queue[]): Forecast => ({
   next: new Map(),
   situations: [],
   listOrdered: new Set(),
+  measurements: [],
 });
 
 /**
@@ -184,17 +185,20 @@ function locationInput(
     ...(tolerance === undefined ? {} : { toleranceS: tolerance }),
   });
   const lastVisitAt = visitValues.lastVisitAt[locationId];
+  const here = new Set(printers.map((printer) => printer.id));
+  const own = <T>(map: ReadonlyMap<string, T> | undefined): Map<string, T> =>
+    new Map([...(map ?? [])].filter(([id]) => here.has(id)));
+  const held = own(snapshot.held);
   const played: ForecastInput = {
     ...input,
     locations,
     printers,
     queues: merged,
-    waiting: new Map(
-      printers.flatMap((printer) => {
-        const at = waiting.get(printer.id);
-        return at === undefined ? [] : [[printer.id, at] as const];
-      }),
-    ),
+    // A printer held for a person is planned with what the person does there, not as a plate.
+    waiting: new Map([...own(waiting)].filter(([id]) => !held.has(id))),
+    held,
+    busyUntil: own(snapshot.busyUntil),
+    measurements: own(snapshot.measurements),
     lastVisitAt: new Map(
       lastVisitAt === null || lastVisitAt === undefined ? [] : [[locationId, lastVisitAt]],
     ),
@@ -224,6 +228,9 @@ function locationInput(
     orders: played.orders,
     location: played.locations.get(locationId),
     waiting: played.waiting,
+    held: played.held,
+    busyUntil: played.busyUntil,
+    measurements: played.measurements,
     lastVisitAt: played.lastVisitAt,
     stretches,
     farmValues,

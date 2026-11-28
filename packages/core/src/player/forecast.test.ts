@@ -496,3 +496,112 @@ describe('the forecast asks each queue’s scheduler (rethink spec 11.6i)', () =
     expect(answered.situations.some((one) => keys.has(one.key))).toBe(false);
   });
 });
+
+describe('printers that wait for a person in the forecast', () => {
+  const day = () => queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+
+  it('a printer that needs a check starts nothing until the visit that checks it', () => {
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Socks', { queueIds: ['Day'] })], [day()], at('12:00')),
+      held: new Map([['socks', { readyAt: at('08:30'), action: 'check', printsOnS: null }]]),
+    });
+    expect(result.visits[0]).toEqual(
+      expect.objectContaining({ at: at('08:30'), printerIds: ['socks'] }),
+    );
+    expect(result.starts[0]?.printAt).toEqual(at('08:30'));
+  });
+
+  it('a print paused for a spool prints on after the spool change, then waits to be cleared', () => {
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Socks', { queueIds: ['Day'] })], [day()], at('12:00')),
+      held: new Map([
+        ['socks', { readyAt: at('08:00'), action: 'spool_change', printsOnS: H } as const],
+      ]),
+    });
+    expect(result.visits.slice(0, 2).map((visit) => visit.visit.printers[0]?.action)).toEqual([
+      'spool_change',
+      'clear',
+    ]);
+    expect(result.visits[1]?.at).toEqual(at('09:00'));
+    expect(result.starts[0]?.printAt).toEqual(at('09:00'));
+  });
+
+  it('a paused print with no known end keeps its printer for the whole forecast', () => {
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Socks', { queueIds: ['Day'] })], [day()], at('12:00')),
+      held: new Map([
+        ['socks', { readyAt: at('08:00'), action: 'look', printsOnS: null } as const],
+      ]),
+    });
+    expect(result.visits[0]?.visit.printers[0]?.action).toBe('look');
+    expect(result.starts).toEqual([]);
+  });
+
+  it('where no presence is known, a person sees to the printer when it is ready', () => {
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Socks', { queueIds: ['Day'] })], [day()], at('12:00')),
+      visits: () => null,
+      held: new Map([
+        ['socks', { readyAt: at('08:00'), action: 'spool_change', printsOnS: H } as const],
+      ]),
+    });
+    expect(result.starts[0]?.printAt).toEqual(at('09:00'));
+  });
+
+  it('a printer that measures its bed is free once the measurement ends', () => {
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Socks', { queueIds: ['Day'] })], [day()], at('12:00')),
+      busyUntil: new Map([['socks', at('08:45')]]),
+    });
+    expect(result.starts[0]?.printAt).toEqual(at('08:45'));
+  });
+});
+
+describe('bed measurements in the forecast (spec 10.6, bed level 6.1 to 6.5)', () => {
+  /** Due a day after the last one, which was at `last`; 15 minutes of heat, 30 of probing. */
+  const schedule = (last: Date, forceDays: number | null = null) => ({
+    lastDoneAt: last,
+    intervalDays: 1,
+    forceDays,
+    expectedS: 30 * 60,
+    heatUpS: 15 * 60,
+  });
+
+  it('a measurement that falls due goes in front of the next plate, and the plate waits for it', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('14:00')),
+      measurements: new Map([['whiskers', schedule(at('09:30', -1))]]),
+    });
+    expect(result.measurements).toEqual([
+      { printerId: 'whiskers', from: at('10:00'), to: at('10:45'), forced: false },
+    ]);
+    expect(result.starts.map((start) => start.printAt)).toEqual([
+      at('08:00'),
+      at('10:45'),
+      at('12:45'),
+    ]);
+  });
+
+  it('a printer with nothing to print measures when the measurement falls due', () => {
+    const night = queue('Night', [row('Night', ['Laser mouse x4'], 4)], { ends: 'away' });
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Luna', { queueIds: ['Night'] })], [night], at('20:00')),
+      measurements: new Map([['luna', schedule(at('09:05', -1))]]),
+    });
+    expect(result.measurements).toEqual([
+      { printerId: 'luna', from: at('09:10'), to: at('09:55'), forced: false },
+    ]);
+    // The looks after it go on every ten minutes from its end; the real player looks every minute.
+    expect(result.starts.map((start) => start.printAt)).toEqual([at('11:05')]);
+  });
+
+  it('a measurement that was done does not come back before its interval', () => {
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const result = playForward({
+      ...forecast(at('08:00'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('18:00')),
+      measurements: new Map([['whiskers', schedule(at('07:00', -1))]]),
+    });
+    expect(result.measurements.map((one) => one.from)).toEqual([at('08:00')]);
+  });
+});

@@ -1,5 +1,7 @@
+import { measurementNeedAt } from '../bed-due.ts';
 import type { Queue, QueueRow } from '../queues.ts';
-import type { ReadyEntry } from '../visit.ts';
+import type { MeasurementNeed, MeasurementSchedule } from '../scheduler/model.ts';
+import type { ReadyAction, ReadyEntry } from '../visit.ts';
 import type { SchedulerVisit } from '../visits/model.ts';
 import { answerOf, type OutsideAnswer } from './answer.ts';
 import { leftOf, type RowLeft } from './candidates.ts';
@@ -20,6 +22,31 @@ import { decide } from './player.ts';
  */
 export const FORECAST_STEP_S = 600;
 
+/**
+ * A printer that starts nothing until a person acts on a visit: checks it, looks at its paused
+ * print, or changes the spool the print paused for.
+ */
+export interface HeldPrinter {
+  /** Since when it waits for the person; now or earlier. */
+  readyAt: Date;
+  action: Exclude<ReadyAction, 'clear'>;
+  /**
+   * How long a paused print prints on once the person has been, before its plate waits to be
+   * cleared; null for a check, or for a paused print whose end is unknown, which then keeps its
+   * printer for the rest of the forecast.
+   */
+  printsOnS: number | null;
+}
+
+/** A controlled bed measurement the forecast expects (spec 10.6, bed level 6.2). */
+export interface PlannedMeasurement {
+  printerId: string;
+  /** When the bed starts to heat for it. */
+  from: Date;
+  to: Date;
+  forced: boolean;
+}
+
 /** What the forecast plays: the snapshot, with every printer in auto and the plates on the printers. */
 export interface ForecastInput extends DecideInput {
   /**
@@ -33,6 +60,17 @@ export interface ForecastInput extends DecideInput {
    * one along with the plates, once.
    */
   alsoReady?: ReadonlyArray<ReadyEntry & { locationId: string }>;
+  /** The printers that start nothing until a visit has been to them; see `HeldPrinter`. */
+  held?: ReadonlyMap<string, HeldPrinter>;
+  /** Printers busy until a moment without needing a person, such as a bed measurement that runs. */
+  busyUntil?: ReadonlyMap<string, Date>;
+  /**
+   * When each printer's controlled bed measurements fall due (bed level 6.1, 6.5): the player
+   * puts a due or forced one in front of a plate, or runs it on a printer with nothing to print,
+   * and the next one falls due an interval later. A printer not here measures only as its own
+   * `measurement` says, and only at the forecast's first look.
+   */
+  measurements?: ReadonlyMap<string, MeasurementSchedule>;
   /** When the last visit was at each location; a location not here has none known. */
   lastVisitAt?: ReadonlyMap<string, Date>;
   /** The forecast stops starting plates after this moment. */
@@ -178,6 +216,8 @@ export interface Forecast {
   situations: Situation[];
   /** The starts taken in list order for an outside scheduler that gave no answer, by `startKey`. */
   listOrdered: Set<string>;
+  /** The bed measurements the forecast expects, in time order. */
+  measurements: PlannedMeasurement[];
 }
 
 /**
@@ -187,7 +227,13 @@ export interface Forecast {
 export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, void> {
   const waiting = new Map(input.waiting);
   const also = new Map((input.alsoReady ?? []).map((entry) => [entry.id, entry]));
-  const freeAt = new Map<string, Date>();
+  const held = new Map(input.held ?? []);
+  /** Printers a paused print of unknown end keeps for the rest of the forecast. */
+  const kept = new Set<string>();
+  const freeAt = new Map(input.busyUntil ?? []);
+  const schedules = new Map(input.measurements ?? []);
+  const measurements: PlannedMeasurement[] = [];
+  const coolingS = new Map(input.printers.map((printer) => [printer.id, printer.coolingS]));
   const lastVisit = new Map(input.lastVisitAt ?? []);
   const locationOf = new Map(input.printers.map((printer) => [printer.id, printer.locationId]));
   const lastStart = new Map<string, PlannedStart>();
@@ -259,6 +305,9 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       if (locationOf.get(printerId) === locationId)
         ready.push({ id: printerId, action: 'clear', readyAt });
     }
+    for (const [printerId, { readyAt, action }] of held) {
+      if (locationOf.get(printerId) === locationId) ready.push({ id: printerId, action, readyAt });
+    }
     for (const { locationId: where, ...entry } of also.values()) {
       if (where === locationId) ready.push(entry);
     }
@@ -266,6 +315,18 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
   };
   const clear = (printerId: string, doneAt: Date) => {
     if (also.delete(printerId)) return;
+    const hold = held.get(printerId);
+    if (hold !== undefined) {
+      held.delete(printerId);
+      changed(locationOf.get(printerId));
+      if (hold.action === 'check') freeAt.set(printerId, doneAt);
+      else if (hold.printsOnS === null) kept.add(printerId);
+      else {
+        const endsAt = doneAt.getTime() + hold.printsOnS * 1000;
+        waiting.set(printerId, new Date(endsAt + (coolingS.get(printerId) ?? 0) * 1000));
+      }
+      return;
+    }
     freeAt.set(printerId, doneAt);
     waiting.delete(printerId);
     changed(locationOf.get(printerId));
@@ -278,6 +339,9 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     for (const locationId of input.locations.keys()) {
       let visits = plan(locationId, at);
       if (visits === null) {
+        for (const [printerId, { readyAt }] of [...held]) {
+          if (locationOf.get(printerId) === locationId && readyAt <= at) clear(printerId, readyAt);
+        }
         for (const [printerId, readyAt] of [...waiting]) {
           if (locationOf.get(printerId) === locationId && readyAt <= at) clear(printerId, readyAt);
         }
@@ -305,12 +369,28 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     const plans = visitsDue(now);
     const ready = input.printers
       .filter(
-        (printer) => !waiting.has(printer.id) && (freeAt.get(printer.id)?.getTime() ?? 0) <= time,
+        (printer) =>
+          !waiting.has(printer.id) &&
+          !held.has(printer.id) &&
+          !kept.has(printer.id) &&
+          (freeAt.get(printer.id)?.getTime() ?? 0) <= time,
       )
-      .map(
-        (printer): DecidePrinter =>
-          first ? printer : { ...printer, block: null, measurement: null },
-      );
+      .map((printer): DecidePrinter => {
+        const schedule = schedules.get(printer.id);
+        const measurement =
+          schedule === undefined
+            ? first
+              ? printer.measurement
+              : null
+            : measurementNeedAt(schedule, now);
+        return first ? { ...printer, measurement } : { ...printer, block: null, measurement };
+      });
+    /** Notes a measurement on a printer and when its next one falls due. */
+    const measured = (printerId: string, to: Date, forced: boolean) => {
+      measurements.push({ printerId, from: now, to, forced });
+      const schedule = schedules.get(printerId);
+      if (schedule !== undefined) schedules.set(printerId, { ...schedule, lastDoneAt: now });
+    };
     const locations = new Map<string, DecideLocation>();
     for (const [id, location] of input.locations) {
       const visits: PlannedVisitTime[] = (plans.get(id) ?? []).map((visit) => ({
@@ -333,7 +413,22 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       }
       if (decision.kind !== 'start') {
         idle = true;
+        // A printer with nothing to print measures a due bed now (bed level 6.2), as the player does.
+        const printer = ready.find((one) => one.id === decision.printerId);
+        const need = printer?.measurement ?? null;
+        if (printer !== undefined && need !== null && measuresIn(printer, need)) {
+          const to = new Date(time + (need.heatUpS + need.expectedS) * 1000);
+          measured(printer.id, to, need.forced);
+          freeAt.set(printer.id, to);
+        }
         continue;
+      }
+      if (decision.measurementFirst !== null) {
+        measured(
+          decision.printerId,
+          decision.measurementFirst.endsAt,
+          decision.measurementFirst.forced,
+        );
       }
       waiting.set(decision.printerId, decision.readyAt);
       changed(locationOf.get(decision.printerId));
@@ -366,6 +461,9 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       const visits = plan(locationId, now);
       if (visits === null) {
         for (const [printerId, readyAt] of waiting) {
+          if (locationOf.get(printerId) === locationId) events.push(readyAt.getTime());
+        }
+        for (const [printerId, { readyAt }] of held) {
           if (locationOf.get(printerId) === locationId) events.push(readyAt.getTime());
         }
       } else if (visits[0] !== undefined) events.push(visits[0].at.getTime());
@@ -403,5 +501,20 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       ),
     });
   }
-  return { starts, queueEnds, visits: played, next: firstDecisions, situations, listOrdered };
+  measurements.sort((a, b) => a.from.getTime() - b.from.getTime());
+  return {
+    starts,
+    queueEnds,
+    visits: played,
+    next: firstDecisions,
+    situations,
+    listOrdered,
+    measurements,
+  };
+}
+
+/** Whether a printer runs a bed measurement it needs while it has nothing to print. */
+function measuresIn(printer: DecidePrinter, need: MeasurementNeed): boolean {
+  if (!need.due && !need.forced) return false;
+  return printer.block === null || printer.block.measurementsAllowed;
 }

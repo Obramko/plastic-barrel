@@ -4,6 +4,7 @@ import {
   type BedRunView,
   type BedStep,
   createFarmHooks,
+  measurementNeedAt,
   type PowerClaim,
   type PrinterView,
 } from '@plastic-barrel/core';
@@ -327,20 +328,25 @@ describe('a manual bed measurement', () => {
     expect(steps).toEqual([]);
   });
 
-  it('tells the player a measurement is due, and how long it takes', async () => {
+  it('tells the player when measurements fall due, and how long one takes', async () => {
     const now = new Date('2026-11-27T22:00:00Z');
     const days = (n: number) => new Date(now.getTime() - n * 86_400_000);
     const due = world(mittens(), { settings: { autoOn: true }, lastDone: days(8) });
-    expect(await due.service.need({ id: 'mittens', preheatS: 600 }, now)).toEqual({
+    const schedule = await due.service.schedule({ id: 'mittens', preheatS: 600 });
+    expect(schedule).toEqual(
+      expect.objectContaining({ lastDoneAt: days(8), expectedS: 90 + 6 * 5, heatUpS: 600 }),
+    );
+    expect(schedule === null ? null : measurementNeedAt(schedule, now)).toEqual({
       due: true,
       forced: false,
       expectedS: 90 + 6 * 5,
       heatUpS: 600,
     });
     const fresh = world(mittens(), { settings: { autoOn: true }, lastDone: days(2) });
-    expect(await fresh.service.need({ id: 'mittens', preheatS: 600 }, now)).toBeNull();
+    const later = await fresh.service.schedule({ id: 'mittens', preheatS: 600 });
+    expect(later === null ? 'none' : measurementNeedAt(later, now)).toBeNull();
     const off = world(mittens(), { lastDone: days(8) });
-    expect(await off.service.need({ id: 'mittens', preheatS: 600 }, now)).toBeNull();
+    expect(await off.service.schedule({ id: 'mittens', preheatS: 600 })).toBeNull();
   });
 
   it('asks before measuring under a block that forbids measurements, naming it', async () => {

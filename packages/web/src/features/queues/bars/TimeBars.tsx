@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, InProgress, ZoomIn, ZoomOut } from '@carbon/icons-react';
+import { ArrowLeft, ArrowRight, ChartLine, InProgress, ZoomIn, ZoomOut } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -531,7 +531,11 @@ export function TimeBars({
           <Trans>Auto starts are off, so the bars show no forecast.</Trans>
         </p>
       )}
-      <Legend queues={queues} listOrder={starts.some((start) => start.listOrder)} />
+      <Legend
+        queues={queues}
+        listOrder={starts.some((start) => start.listOrder)}
+        measurements={data.measurements.length > 0}
+      />
       <div className="flex items-center gap-4">
         <span className="flex shrink-0 items-center gap-2">
           <Button
@@ -672,6 +676,30 @@ export function TimeBars({
                         }}
                       />
                     ))}
+                  {data.measurements
+                    .filter((one) => one.printerId === printer.id)
+                    .map((one) => {
+                      const span = `${time(one.from)}–${time(one.to)}`;
+                      const label = one.forced
+                        ? t`Forced bed measurement, ${span}`
+                        : t`Bed measurement, ${span}`;
+                      const across = x(one.to) - x(one.from);
+                      return (
+                        <span
+                          key={one.from}
+                          role="img"
+                          aria-label={label}
+                          title={label}
+                          className="absolute inset-y-2 z-[2] flex min-w-1.5 items-center justify-center overflow-hidden rounded-sm border border-rule bg-field text-muted"
+                          style={{ left: x(one.from), width: across }}
+                        >
+                          {/* The mark only where it fits whole; a narrower box is the same thing. */}
+                          {across >= 1.25 * rem && (
+                            <ChartLine size={14} aria-hidden="true" className="shrink-0" />
+                          )}
+                        </span>
+                      );
+                    })}
                   {data.runs
                     .filter((run) => run.printerId === printer.id)
                     .map((run) => {
@@ -921,7 +949,15 @@ function PlateBar({
 }
 
 /** What the marks of the bars mean. */
-function Legend({ queues, listOrder }: { queues: Queue[]; listOrder: boolean }) {
+function Legend({
+  queues,
+  listOrder,
+  measurements,
+}: {
+  queues: Queue[];
+  listOrder: boolean;
+  measurements: boolean;
+}) {
   const queueName = useQueueName();
   const seen = new Map<string, Queue>();
   for (const queue of queues) {
@@ -963,6 +999,15 @@ function Legend({ queues, listOrder }: { queues: Queue[]; listOrder: boolean }) 
             className="inline-block h-3 w-5 rounded-sm border border-control-edge border-dotted"
           />
           <Trans>in list order: its scheduler gave no forecast</Trans>
+        </span>
+      )}
+      {measurements && (
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-block h-3 w-5 rounded-sm border border-rule bg-field"
+          />
+          <Trans>bed measurement</Trans>
         </span>
       )}
       <span className="inline-flex items-center gap-1.5">

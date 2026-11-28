@@ -208,6 +208,22 @@ export interface MeasurementNeed {
   heatUpS: number;
 }
 
+/**
+ * When a printer's controlled bed measurements fall due (bed level 6.1, 6.5) and how long one
+ * takes, so a forecast can place the measurements still to come; see `measurementNeedAt`.
+ */
+export interface MeasurementSchedule {
+  /** When the last finished controlled measurement began; null for none, and one is due now. */
+  lastDoneAt: Date | null;
+  intervalDays: number;
+  /** Null when no measurement is forced. */
+  forceDays: number | null;
+  /** How long the measurement takes once the bed is hot. */
+  expectedS: number;
+  /** How long the bed takes to heat for it. */
+  heatUpS: number;
+}
+
 /** A printer's state as the engine sees it (scheduler spec 3.2). */
 export type SchedulerPrinterState =
   /** In auto, idle and cleared (spec 4.1.3): the engine may give it a plate. */

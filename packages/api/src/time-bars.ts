@@ -4,6 +4,7 @@ import {
   type Forecast,
   localDate,
   localToInstant,
+  type PlannedMeasurement,
   type PlannedStart,
   type Presence,
   type PrinterMode,
@@ -78,6 +79,8 @@ export interface TimeBars {
   off: boolean;
   /** The visits the forecast plays: those that clear the plates on the printers now and its own. */
   visits: Array<{ at: Date; printerIds: string[] }>;
+  /** The bed measurements the forecast expects the player to run (spec 10.6), in time order. */
+  measurements: PlannedMeasurement[];
   runs: TimeBarsRun[];
   presence: Array<{ from: Date; to: Date }>;
   blocks: Array<{ printerId: string; from: Date; to: Date | null }>;
@@ -156,7 +159,7 @@ export async function timeBars(
   );
   const played =
     options.off === true
-      ? { starts: [], visits: [], listOrdered: new Set<string>() }
+      ? { starts: [], visits: [], listOrdered: new Set<string>(), measurements: [] }
       : await playLocation(
           deps.forecasts,
           snapshot,
@@ -191,6 +194,7 @@ export async function timeBars(
       listOrder: played.listOrdered.has(startKey(start)),
     })),
     visits: played.visits.map((visit) => ({ at: visit.at, printerIds: visit.printerIds })),
+    measurements: played.measurements,
     runs: runs.flatMap((run): TimeBarsRun[] => {
       if (run.printerId === null) return [];
       const ended = endOf(run);

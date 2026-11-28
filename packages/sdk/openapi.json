@@ -125237,6 +125237,7 @@
                     "printers",
                     "starts",
                     "visits",
+                    "measurements",
                     "runs",
                     "presence",
                     "blocks",
@@ -125400,6 +125401,38 @@
                         }
                       },
                       "description": "The visits the forecast plays, in time order: those that clear the plates on the printers now and those of its own starts, grouped within the visit tolerance as the farm plans them."
+                    },
+                    "measurements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "printerId",
+                          "from",
+                          "to",
+                          "forced"
+                        ],
+                        "properties": {
+                          "printerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the bed starts to heat for the measurement."
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "forced": {
+                            "type": "boolean",
+                            "description": "True for a forced measurement, which may keep the printer idle longer."
+                          }
+                        }
+                      },
+                      "description": "The controlled bed measurements the forecast expects the queue player to run, in time order: in front of a plate or on a printer with nothing to print (rethink spec 10.6)."
                     },
                     "runs": {
                       "type": "array",

@@ -879,7 +879,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     spoolman,
     blocks,
     pauses: deps.pauses,
-    bedNeed: (printer, now) => bedMeasureRef?.need(printer, now) ?? Promise.resolve(null),
+    bedSchedule: (printer) => bedMeasureRef?.schedule(printer) ?? Promise.resolve(null),
   });
   // The scheduler at work comes after the start sequence; routes registered before ask for it late.
   let playerRuntime: PlayerRuntime | null = null;
