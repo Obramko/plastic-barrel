@@ -549,6 +549,57 @@ describe('presses in a space', () => {
   });
 });
 
+describe('commands in a space', () => {
+  const ROOM = 'spaces/AAAAcattower';
+  const STRANGER = { space: 'spaces/AAAAstranger', actor: 'users/1099' };
+
+  const sayInRoom = (text: string, who: { actor: string }) =>
+    bot.handle({
+      type: 'MESSAGE',
+      eventTime: '2026-11-17T08:00:00.000Z',
+      user: { name: who.actor, type: 'HUMAN' },
+      space: { name: ROOM, spaceType: 'SPACE', displayName: 'Cat tower' },
+      message: { text, argumentText: text },
+      common: { userLocale: 'en' },
+    });
+
+  beforeAll(async () => {
+    const code = await t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/codes',
+      cookies: { pb_session: admin },
+      payload: { channel: 'google-chat' },
+    });
+    const linked = await t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/redeem',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        channel: 'google-chat',
+        address: ROOM,
+        code: code.json().code,
+        chatKind: 'group',
+        title: 'Cat tower',
+      },
+    });
+    expect(linked.statusCode).toBe(200);
+  });
+
+  it('points /quiet to the person’s own chat, since quiet hours are personal', async () => {
+    await sayInRoom('/quiet', GINGER);
+    expect(last(ROOM).text).toBe('Quiet hours are personal. Send /quiet in your own chat with me.');
+  });
+
+  it('asks someone without a direct message to connect it before /confirm', async () => {
+    await sayInRoom('/confirm', STRANGER);
+    expect(last(ROOM).text).toBe(
+      'Connect your Google Chat to the farm: write to me in a direct message, then send the command again.',
+    );
+    await sayInRoom('/confirm', GINGER);
+    expect(last(ROOM).text).toBe('No start waits for a confirmation.');
+  });
+});
+
 describe('commands in a direct message', () => {
   it('answers /status typed, listed or as a quick command, through the API', async () => {
     const before = messagesOf(GINGER.space).length;

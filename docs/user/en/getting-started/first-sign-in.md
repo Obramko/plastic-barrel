@@ -80,7 +80,7 @@ The manager comes with five roles:
 | **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; put rows into queues; switch the scheduler |
 | **Dispatcher** | the person who starts prints and hears of failures at any hour | what an operator may do, apart from putting rows into queues |
 | **Viewer** | someone who only watches | see printers, orders and queues; change nothing |
-| **Kiosk** | a shared screen by the printers, not a person | see printers, confirm checks and clear plates |
+| **Kiosk** | a shared screen by the printers, not a person | see printers; confirm checks; clear plates; use a printer's **Control** tab; pause, resume and cancel prints |
 
 The **Roles and permissions** table on the same page shows every permission of every role. You can change
 what a role may do there, or press **Add role** to make your own. Kiosks are not people: you connect

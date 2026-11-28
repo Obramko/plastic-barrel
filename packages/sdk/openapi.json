@@ -38054,7 +38054,7 @@
         "tags": [
           "service files"
         ],
-        "description": "The text of the Klipper macros of the service actions, for a person to copy into the printer's configuration. A macro only writes a line to the console, which the manager reads; it holds no secret and changes nothing. `text` holds all of them, `macros` one each. `text` also holds `PB_START_CONFIRM`, which confirms the start the scheduler reserved on the printer and waits for a person, for this print only; it is no service action, so `macros` leaves it out. The text is the same in every language.",
+        "description": "The text of the Klipper macros of the service actions, for a person to copy into the printer's configuration. A macro only writes a line to the console, which the manager reads; it holds no secret and changes nothing. `text` holds all of them, `macros` one each. The text is the same in every language.",
         "responses": {
           "200": {
             "description": "Default Response",

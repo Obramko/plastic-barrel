@@ -33,6 +33,11 @@ export interface ShiftEndQuestionsDeps {
    */
   stayUntil: (userId: string, locationId: string, until: Date, via: 'web' | 'bot') => Promise<void>;
   /**
+   * Says the person leaves now: a `leave_at` change, announced as any other. "Leaving the farm"
+   * under "Are you at the farm?" in a chat (spec 9.2) answers with it.
+   */
+  leaveNow: (userId: string, locationId: string, via: 'web' | 'bot') => Promise<void>;
+  /**
    * The timers that ask when a question falls due between two updates; without them the questions
    * act only on `update`.
    */
@@ -282,6 +287,13 @@ export class ShiftEndQuestions implements ShiftEndGate {
     const row = this.#today(userId, locationId, now);
     if (row === undefined) return false;
     const until = reply.kind === 'time' ? reply.until : null;
+    // A chat shows "Don't ask today" of a person off their presence as "Leaving the farm" (spec
+    // 9.2), so from a chat it is a leave. The app keeps "Don't ask today" beside its own "Leaving
+    // now", so there it only stops the question.
+    const offShift = this.#allViews(now, false).some(
+      (view) =>
+        view.userId === userId && view.locationId === locationId && view.kind === 'off_shift',
+    );
     await this.#deps.questions.answered(row.id, { answer: reply.kind, at: now, via, until });
     this.#rows.set(row.id, {
       ...row,
@@ -291,6 +303,9 @@ export class ShiftEndQuestions implements ShiftEndGate {
       answeredUntil: until,
     });
     if (reply.kind === 'time') await this.#deps.stayUntil(userId, locationId, reply.until, via);
+    if (reply.kind === 'stop_today' && offShift && via === 'bot') {
+      await this.#deps.leaveNow(userId, locationId, via);
+    }
     return true;
   }
 

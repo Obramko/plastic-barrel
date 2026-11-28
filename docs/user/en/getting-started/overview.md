@@ -80,7 +80,8 @@ one.
 **Clearing a plate.** Taking the parts off the bed and telling the manager, so the printer can print again.
 
 **Power source.** A circuit, an inverter or a generator that can carry only so many heating printers at
-once. The manager never heats more printers on a source than it can take.
+once. The manager does not start more printers heating on a source than it can take, unless an admin
+starts one over the limit.
 
 **Spool.** A roll of filament. If you run Spoolman, the manager reads your spools from it and warns before
 one runs out.

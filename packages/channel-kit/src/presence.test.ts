@@ -37,4 +37,22 @@ describe('parsePresence reads times as the web app does', () => {
     expect(parse('coming', '10 20 21')).toBeNull();
     expect(parse('coming', '10')).toBeNull();
   });
+
+  it('takes one time for a drop-by, which then lasts as long as the farm says a drop-in does', () => {
+    expect(parse('dropby', '20:00')).toEqual({
+      kind: 'dropby',
+      day: 'today',
+      from: '20:00',
+      to: '20:00',
+    });
+    expect(parse('dropby', 'tomorrow 9')).toEqual({
+      kind: 'dropby',
+      day: 'tomorrow',
+      from: '09:00',
+      to: '09:00',
+    });
+    // Two words that make a range stay a range.
+    expect(parse('dropby', '10 20')).toMatchObject({ from: '10:00', to: '20:00' });
+    expect(parse('coming', '20:00')).toBeNull();
+  });
 });

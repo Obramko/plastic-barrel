@@ -1604,6 +1604,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       );
       await announcePresence({ hooks: deps.hooks, log: app.log }, locationId, change);
     },
+    leaveNow: async (userId, locationId, via) => {
+      const user = await deps.accounts.getUser(userId);
+      const now = deps.clock.now();
+      const change = { kind: 'leave_at' as const, userId, locationId, at: now };
+      await deps.schedules.addChange(change, { id: userId, name: user?.username ?? '' }, now, via);
+      await announcePresence({ hooks: deps.hooks, log: app.log }, locationId, change);
+    },
     timers: deps.lightSchedule ?? timerScheduler,
     onError: (error) => app.log.error({ err: error }, 'A question about the end of a shift failed'),
   });
@@ -1634,10 +1641,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   shiftEndFeed.start();
   deps.onShiftEnds?.(shiftEnds);
   shiftEndQuestionRoutes(app, { ...deps, settings, shiftEnds });
-  // No scheduler reserves starts now: a confirmation at a printer finds nothing waiting there.
-  deps.hooks.startConfirmedAtPrinter.tapPromise('scheduler', async ({ printerId }) => {
-    app.log.info({ printerId }, 'A printer confirmed a start; nothing waited there');
-  });
   const farmZone = async () => effectiveSettings(await settings.farm(), {}).timeZone;
   schedulerRoutes(app, {
     ...deps,

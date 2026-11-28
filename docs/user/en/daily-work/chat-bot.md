@@ -33,13 +33,13 @@ the day thread do the same as those commands.
 | `/break 14:00` | you take a break until that time |
 | `/staying 23:00` | you stay until that time |
 | `/coming tomorrow 10:00-20:00` | you come at those hours |
-| `/dropby 20:00-20:45` | you drop by for a short while; a visit is planned for it |
+| `/dropby 20:00` or `/dropby 20:00-20:45` | you drop by for a short while; a visit is planned for it. With one time, the drop-in lasts as long as the farm setting **A drop-in lasts, min** says |
 | `/skip tomorrow morning` | you are away for that part of a day |
 | `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
-| `/help` | what the bot does and how to link a chat |
+| `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there |
 
 A command sent without its time asks for it with buttons, such as **Now**, **In 30 minutes** and **Other
 time…**. A time can be typed the way a phone keyboard allows: `18`, `18:30`, `18.30`, `18 30`, `18-30` or

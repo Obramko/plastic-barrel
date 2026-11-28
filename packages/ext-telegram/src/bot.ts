@@ -15,7 +15,7 @@ import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import { addClearButtons } from './clear-buttons.ts';
-import { removeChatMenu, setChatMenu } from './commands.ts';
+import { commandMenu, removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
@@ -101,7 +101,15 @@ export function createBot(deps: BotDeps): Bot {
     const chat = await linkOf(ctx);
     return chat === null ? t(ctx) : text(chat.language);
   };
-  const help = async (ctx: Context) => ctx.reply((await textsOf(ctx)).help);
+  // A linked chat already has its link, so its help lists what it can do there instead.
+  const help = async (ctx: Context) => {
+    const chat = await linkOf(ctx);
+    if (chat === null) return ctx.reply(t(ctx).help);
+    const commands = commandMenu(chat.language, chat.chatKind)
+      .filter((entry) => entry.command !== 'link')
+      .map((entry) => `/${entry.command} — ${entry.description}`);
+    return ctx.reply(text(chat.language).helpLinked(commands));
+  };
 
   const link = async (ctx: Context, code: string) => {
     const { data, response } = await deps.client.POST('/api/channel-links/redeem', {
@@ -147,10 +155,12 @@ export function createBot(deps: BotDeps): Bot {
   bot.command('unlink', async (ctx) => {
     const link = await deps.links.get(address(ctx));
     if (link === null) return help(ctx);
-    await deps.client.DELETE('/api/channel-links/{channel}/{address}', {
+    const { response } = await deps.client.DELETE('/api/channel-links/{channel}/{address}', {
       params: { path: { channel: 'telegram', address: address(ctx) } },
     });
     deps.links.invalidate();
+    // 404: the link was gone already, which is what the chat asked for.
+    if (!response.ok && response.status !== 404) return ctx.reply(text(link.language).apiDown);
     await removeChatMenu(bot.api, address(ctx)).catch(menuFailed);
     return ctx.reply(text(link.language).unlinked);
   });

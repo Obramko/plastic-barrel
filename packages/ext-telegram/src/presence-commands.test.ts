@@ -200,6 +200,12 @@ describe('presence commands with one location', () => {
     expect(dashed.change).toMatchObject({ from: iso('26T19:00'), to: iso('26T19:45') });
   });
 
+  it('/dropby with one time is a short drop-in at that time', async () => {
+    const { answer, change } = await say(SOCKS, '/dropby 20:00');
+    expect(answer).toBe('Noted: you drop by at 20:00.');
+    expect(change).toMatchObject({ kind: 'coming', from: iso('26T19:00'), to: iso('26T19:00') });
+  });
+
   it('answers what a command takes when it is not understood, and writes nothing', async () => {
     for (const [text, usage] of [
       ['/leaving soon', 'Say when you leave: /leaving or /leaving 18:00.'],
@@ -303,7 +309,7 @@ describe('presence commands without their time ask for it', () => {
     expect(answer).toBe('Noted: you stay until 22:00.');
     expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T21:00') });
     // Answered: the next text gets the help text again.
-    expect(await ask(SOCKS, '21:00')).toMatch(/\/link/);
+    expect(await ask(SOCKS, '21:00')).toMatch(/Commands:/);
   });
 
   it('/break offers half an hour, an hour and "Other time…"', async () => {

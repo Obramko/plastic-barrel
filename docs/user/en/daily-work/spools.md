@@ -45,7 +45,8 @@ The printer's filament sensor pauses the print. The printer shows **Paused, no f
 paused, out of filament.
 
 1. Go to the printer and load a new spool.
-2. Resume the print on the printer itself. The manager never resumes a runout pause.
+2. Resume the print on the printer itself, or press **Resume the print** on its page. The manager never
+   resumes a runout pause by itself.
 3. Press **Spool replaced** on the printer's page or under the bot's message.
 
 ## Printing on after a runout

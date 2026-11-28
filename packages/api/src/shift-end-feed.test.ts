@@ -62,6 +62,7 @@ function setup() {
     stayUntil: async (userId, _locationId, until) => {
       stays.push({ userId, until });
     },
+    leaveNow: async () => {},
   });
   const reads = vi.fn(async () => farmAt(clock.now()));
   const feed = new ShiftEndFeed({

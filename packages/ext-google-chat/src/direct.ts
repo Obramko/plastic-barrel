@@ -195,11 +195,21 @@ export class DirectMessages {
         await say(await statusReply(this.#deps.client, chat, this.#deps.clock));
         return;
       case 'confirm': {
+        // In a space, a confirmation acts for the person who asked, through their own direct
+        // message; without one there is nobody to act for.
+        if (chat.chatKind === 'group' && sender.chatKind !== 'private') {
+          await say(connectText(chat.language).connectSenderNoChat);
+          return;
+        }
         const reply = await (await this.#confirmation()).command(chat, sender, command.args);
         await say(reply.text, reply.rows);
         return;
       }
       case 'quiet': {
+        if (chat.chatKind === 'group') {
+          await say(quietText(chat.language).personal);
+          return;
+        }
         const { data } = await this.#deps.client.GET(
           '/api/channel-links/{channel}/{address}/quiet-until',
           { params: { path: { channel: CHANNEL, address: chat.address } } },

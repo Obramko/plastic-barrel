@@ -84,8 +84,9 @@ When you clear a plate or confirm a check while the farm does not expect you, th
 your private chat: **Are you at the farm? Until when?** The card in the app asks the same. Say Bob has
 no hours today and clears Mittens at 19:40: he is offered the end of each visit before midnight that
 would clear a printer, or, with no visit coming, 20:40, 21:40 and 22:00. A time changes his presence the
-way **Staying until…** does, so the next visit calls him. **Leaving now** in the chat, like **Don't ask
-today** in the app, stops the question until tomorrow. After **Don't know yet** or no answer, a later
+way **Staying until…** does, so the next visit calls him. **Leaving now** in the chat records that he leaves,
+as **Leaving now** in the app does, and stops the question until tomorrow. **Don't ask today** on the
+card in the app only stops the question. After **Don't know yet** or no answer, a later
 clear asks again, at most three times a day and an hour apart.
 
 The latest time offered is midnight, or the start of your next hours at the farm if that comes first.

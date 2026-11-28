@@ -601,11 +601,6 @@ export interface FarmHooks {
     [{ printerId: string; action: ServiceAction; by: string | null }]
   >;
   /**
-   * A printer's macro `PB_START_CONFIRM` said on the console that someone there confirms the start
-   * that waits on it (M3 plan Task 7.6). Nobody is signed in at a printer.
-   */
-  startConfirmedAtPrinter: AsyncParallelHook<[{ printerId: string }]>;
-  /**
    * A printer's probe touched the bed at `x`, `y` (mm), as its console said (bed screws 1.4). Raised
    * for every touch, whatever command probes.
    */
@@ -701,7 +696,6 @@ export function createFarmHooks(): FarmHooks {
     plateCleared: new AsyncParallelHook(['change']),
     actionRecorded: new AsyncParallelHook(['action']),
     serviceAction: new AsyncParallelHook(['change']),
-    startConfirmedAtPrinter: new AsyncParallelHook(['change']),
     printerProbed: new AsyncParallelHook(['touch']),
     externalPrintAdopted: new AsyncParallelHook(['change']),
     runChanged: new AsyncParallelHook(['change']),

@@ -129,7 +129,6 @@ import { announcedVersion } from './printing/gcode-mark.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import {
   actionFromConsole,
-  confirmsStart,
   type ServiceAction,
   serviceActionNamed,
 } from './printing/service-files.ts';
@@ -2793,14 +2792,6 @@ export class FarmRuntime {
             void callSafely(
               this.#deps.hooks.serviceAction,
               { printerId: entry.printer.id, action, by: null },
-              (error, tap) => this.#hookError(error, tap),
-            );
-            return;
-          }
-          if (confirmsStart(event.line)) {
-            void callSafely(
-              this.#deps.hooks.startConfirmedAtPrinter,
-              { printerId: entry.printer.id },
               (error, tap) => this.#hookError(error, tap),
             );
             return;

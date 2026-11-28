@@ -29,6 +29,7 @@ function setup(options: { leadMin?: number } = {}) {
   const clock = new FakeClock(at('09:00'));
   const repo = new MemoryQuestions();
   const stays: Array<{ userId: string; until: Date; via: string }> = [];
+  const leaves: Array<{ userId: string; locationId: string; via: string }> = [];
   const questions = new ShiftEndQuestions({
     questions: repo,
     clock,
@@ -38,13 +39,16 @@ function setup(options: { leadMin?: number } = {}) {
     stayUntil: async (userId, _locationId, until, via) => {
       stays.push({ userId, until, via });
     },
+    leaveNow: async (userId, locationId, via) => {
+      leaves.push({ userId, locationId, via });
+    },
   });
   /** The open ends as the farm saw them at `hhmm`. */
   const run = async (hhmm: string, views: ShiftEndView[] = [view()]) => {
     clock.set(at(hhmm));
     await questions.update(views, input);
   };
-  return { clock, repo, questions, stays, run };
+  return { clock, repo, questions, stays, leaves, run };
 }
 
 describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
@@ -100,11 +104,36 @@ describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
   });
 
   it("Don't ask today closes the question", async () => {
-    const { questions, run } = setup();
+    const { questions, run, leaves } = setup();
     await run('09:00');
     await questions.answer('ann', 'farm', { kind: 'stop_today' }, 'web');
     expect(questions.closed('ann', 'farm', at('09:01'))).toBe(true);
     expect(questions.open('ann')).toEqual([]);
+    // On her shift it only stops the question; she has not said she leaves.
+    expect(leaves).toEqual([]);
+  });
+
+  it('Leaving the farm under "Are you at the farm?" in a chat records that she leaves', async () => {
+    const offShift = async (questionsOf: ReturnType<typeof setup>) => {
+      questionsOf.clock.set(at('20:00'));
+      await questionsOf.questions.offShift({
+        ...view(),
+        kind: 'off_shift',
+        earliestEnd: at('20:00'),
+        latestEnd: at('23:59'),
+      });
+    };
+    const chat = setup();
+    await offShift(chat);
+    await chat.questions.answer('ann', 'farm', { kind: 'stop_today' }, 'bot');
+    expect(chat.leaves).toEqual([{ userId: 'ann', locationId: 'farm', via: 'bot' }]);
+    expect(chat.questions.closed('ann', 'farm', at('20:01'))).toBe(true);
+
+    // The app's card says "Don't ask today" there, next to its own "Leaving now".
+    const app = setup();
+    await offShift(app);
+    await app.questions.answer('ann', 'farm', { kind: 'stop_today' }, 'web');
+    expect(app.leaves).toEqual([]);
   });
 
   it('answers false for a person with no question today', async () => {
@@ -123,6 +152,7 @@ describe('ShiftEndQuestions (shift-end spec 4, 7)', () => {
       stayUntil: async (_userId, _locationId, until) => {
         stays.push(until);
       },
+      leaveNow: async () => {},
     });
     await again.start();
     first.clock.set(at('15:05'));
@@ -146,6 +176,7 @@ describe('ShiftEndQuestions on its own timer', () => {
       timers,
       settings: { effective: async () => ({ shiftEndAskLeadMin: 180 }) as never },
       stayUntil: async () => {},
+      leaveNow: async () => {},
     });
     const run = async (hhmm: string, views = [view()]) => {
       clock.set(at(hhmm));

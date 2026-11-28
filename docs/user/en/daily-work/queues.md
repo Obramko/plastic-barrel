@@ -186,7 +186,8 @@ under it with their reason. **Print** starts it; **Another row** picks another o
 
 ![Ginger's Print tab with Next from the queues: the plate, its row, its queue and why](../../screenshots/en/print-tab-next.png)
 
-This works while the scheduler is off too: it suggests and starts nothing.
+With auto starts off, the panel says **Auto starts are off, so no scheduler suggests a row.** and
+suggests nothing. The plates below it still start by hand.
 
 A plate you pick from the list that is a variant of an active row counts for that row. The start window
 then has **Count it for the row «Handle»** ticked. Untick it to print the plate for no row.

@@ -16,8 +16,10 @@ You can also upload a file on the **Plates** screen, or import one from a printe
 
 The file waits in **Files that need attention** until a person links it to a plate. Press **Link…**,
 check the proposed plate, parts and filament, and confirm. That makes a plate version. A later re-slice
-of the same plate with the same objects and slots becomes the next version by itself, unless the farm
-setting **Make a new version by itself** is off.
+of the same plate with the same objects and slots waits there too, with that plate proposed, and one
+click makes the next version. With the farm setting **Make a new version by itself when a re-sliced file
+matches its plate** on (it is off at first), a re-slice sent from the slicer becomes the next version by
+itself. A file uploaded on the **Plates** screen always waits.
 
 The **Plate** field in **Link the file** has two more choices below the plates: **A new plate**, and
 **Print once** for a file you do not want as a plate (see [One-off files](#one-off-files)).
@@ -31,7 +33,7 @@ and **New version right away** is ticked, as it is by default.
 You need the `prints.start` permission (operators and admins have it).
 
 1. Open the printer's page and its **Print** tab. At the top, **Next from the queues** shows the plate the
-   queues would give this printer now. Below it are the plates this printer can print.
+   queues would give this printer now, when auto starts are on. Below it are the plates this printer can print.
 2. Press **Print** on the plate. If the printer needs a check or its plate is not cleared, the check
    window opens first: look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
 3. In the start dialog, a plate that belongs to a row in a queue has **Count it for the row** ticked, with
@@ -241,13 +243,10 @@ Each printer's page lists its last runs under **Prints from the manager**.
 
 A start you make by hand never waits for a confirmation. A start the scheduler picks can wait for a
 person, for example after a print block; see [Confirm a start](../daily-work/confirm-starts.md). It
-can be confirmed in three ways:
+can be confirmed in two ways:
 
 - on the **Farm** page or the kiosk, with **Confirm start**;
-- in the Telegram bot, with `/confirm`;
-- at the printer, with the Klipper macro `PB_START_CONFIRM`. It only writes a line to the console, which
-  the manager reads; it holds no secret and changes nothing on the printer. **Farm settings → Files →
-  Service files** offers it under **Macros** with the other macros.
+- in the chat bot, with `/confirm`.
 
 ## Next
 

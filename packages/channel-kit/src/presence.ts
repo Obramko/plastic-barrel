@@ -62,7 +62,8 @@ function rangeOf(words: string[]): { from: string; to: string } | null {
 /**
  * The words after the command, in a fixed grammar: `/leaving [time]`, `/staying time`, `/break time`,
  * `/skip today|tomorrow [morning|afternoon]`, `/coming [today|tomorrow] from-to` and the same for
- * `/dropby`. Null when they do not fit.
+ * `/dropby`, which also takes one time: a drop-in whose `to` equals its `from`, as long as the farm's
+ * `dropInMin`. Null when they do not fit.
  */
 export function parsePresence(command: PresenceCommand, words: string[]): ParsedPresence | null {
   const rest = [...words];
@@ -97,7 +98,9 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
     case 'dropby': {
       const when = day() ?? 'today';
       const range = rangeOf(rest);
-      return range === null ? null : { kind: command, day: when, ...range };
+      if (range !== null) return { kind: command, day: when, ...range };
+      const time = command === 'dropby' ? timeOf(rest) : null;
+      return time === null ? null : { kind: command, day: when, from: time, to: time };
     }
   }
 }
@@ -707,8 +710,10 @@ export function notedText(
       case 'leave_at':
         return texts.atTime(time(body.at));
       default:
-        return parsed.kind === 'break'
-          ? texts.until(time(body.to))
+        if (parsed.kind === 'break') return texts.until(time(body.to));
+        // A drop-in at one time (`to` equals `from`) lasts as long as the farm says.
+        return body.from === body.to
+          ? texts.atTime(time(body.from))
           : texts.span(time(body.from), time(body.to));
     }
   };
@@ -760,6 +765,8 @@ export function presenceTrace(
     case 'coming':
       return texts.traceComing(who, time(change.from), time(change.to));
     case 'dropby':
-      return texts.traceDropby(who, time(change.from), time(change.to));
+      return change.from === change.to
+        ? texts.traceDropbyAt(who, time(change.from))
+        : texts.traceDropby(who, time(change.from), time(change.to));
   }
 }

@@ -70,7 +70,7 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
     staying: 'Say how long you stay: /staying 23:00.',
     skip: 'Say which part of a day you skip: /skip tomorrow, /skip tomorrow morning or /skip tomorrow afternoon.',
     coming: 'Say when you come: /coming tomorrow 10:00-20:00.',
-    dropby: 'Say when you drop by: /dropby 20:00-20:45 or /dropby 20:00 22:00.',
+    dropby: 'Say when you drop by: /dropby 20:00, /dropby 20:00-20:45 or /dropby 20:00 22:00.',
   },
   uk: {
     leaving: 'Скажіть, коли ви йдете: /leaving або /leaving 18:00.',
@@ -78,7 +78,8 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
     staying: 'Скажіть, до котрої ви залишаєтеся: /staying 23:00.',
     skip: 'Скажіть, яку частину дня вас не буде: /skip tomorrow, /skip tomorrow morning або /skip tomorrow afternoon.',
     coming: 'Скажіть, коли ви прийдете: /coming tomorrow 10:00-20:00.',
-    dropby: 'Скажіть, коли ви заглянете: /dropby 20:00-20:45 або /dropby 20:00 22:00.',
+    dropby:
+      'Скажіть, коли ви заглянете: /dropby 20:00, /dropby 20:00-20:45 або /dropby 20:00 22:00.',
   },
 };
 
@@ -87,6 +88,11 @@ const TEXT = {
     help: 'I send notifications from your plastic-barrel farm. Create a Telegram link code in plastic-barrel and send it here: /link CODE',
     linked: (username: string) => `Linked to ${username}. Notifications will arrive in this chat.`,
     badCode: 'That code is unknown, used or expired. Create a new one in plastic-barrel.',
+    helpLinked: (commands: string[]) =>
+      [
+        'I send notifications from your plastic-barrel farm to this chat. Commands:',
+        ...commands,
+      ].join('\n'),
     unlinked: 'Unlinked. This chat gets no more notifications.',
     noPrinters: 'Your account cannot see printers.',
     apiDown: 'plastic-barrel did not answer. Try again later.',
@@ -188,13 +194,15 @@ const TEXT = {
     optionStaffed: (from: string, to: string) => `Opening hours, ${from}–${to}`,
     optionOther: 'Other time…',
     typePrompt: (command: PresenceCommand) =>
-      command === 'coming' || command === 'dropby'
-        ? 'Write the time, for example 18:00-21:00.'
-        : command === 'staying'
-          ? 'Write until when you stay, for example 23:00.'
-          : command === 'break'
-            ? 'Write when your break ends, for example 14:00.'
-            : 'Write when you leave, for example 18:00.',
+      command === 'dropby'
+        ? 'Write the time, for example 20:00 or 18:00-21:00.'
+        : command === 'coming'
+          ? 'Write the time, for example 18:00-21:00.'
+          : command === 'staying'
+            ? 'Write until when you stay, for example 23:00.'
+            : command === 'break'
+              ? 'Write when your break ends, for example 14:00.'
+              : 'Write when you leave, for example 18:00.',
     questionExpired: 'This question has expired. Send the command again.',
     linkPrompt: 'Send the link code from plastic-barrel.',
     confirmNone: 'No start waits for a confirmation.',
@@ -225,6 +233,8 @@ const TEXT = {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
     linked: (username: string) => `Прив'язано до ${username}. Сповіщення приходитимуть у цей чат.`,
     badCode: 'Код невідомий, уже використаний або прострочений. Створіть новий у plastic-barrel.',
+    helpLinked: (commands: string[]) =>
+      ['Я надсилаю сюди сповіщення з вашої ферми plastic-barrel. Команди:', ...commands].join('\n'),
     unlinked: "Відв'язано. Сповіщення сюди більше не приходитимуть.",
     noPrinters: 'Вашому акаунту не можна дивитися принтери.',
     apiDown: 'plastic-barrel не відповідає. Спробуйте пізніше.',
@@ -327,13 +337,15 @@ const TEXT = {
     optionStaffed: (from: string, to: string) => `Години роботи, ${from}–${to}`,
     optionOther: 'Інший час…',
     typePrompt: (command: PresenceCommand) =>
-      command === 'coming' || command === 'dropby'
-        ? 'Напишіть час, наприклад 18:00-21:00.'
-        : command === 'staying'
-          ? 'Напишіть, до котрої ви лишаєтеся, наприклад 23:00.'
-          : command === 'break'
-            ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
-            : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
+      command === 'dropby'
+        ? 'Напишіть час, наприклад 20:00 або 18:00-21:00.'
+        : command === 'coming'
+          ? 'Напишіть час, наприклад 18:00-21:00.'
+          : command === 'staying'
+            ? 'Напишіть, до котрої ви лишаєтеся, наприклад 23:00.'
+            : command === 'break'
+              ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
+              : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
     linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
     confirmNone: 'Жоден старт не чекає підтвердження.',
@@ -465,6 +477,8 @@ const CONNECT = {
     connectPresser: 'Connect your Google Chat to the farm, so the buttons here act for you.',
     connectPresserNoChat:
       'Connect your Google Chat to the farm: write to me in a direct message, then press the button again.',
+    connectSenderNoChat:
+      'Connect your Google Chat to the farm: write to me in a direct message, then send the command again.',
   },
   uk: {
     unknownPerson: 'Я ще не знаю, хто ви на фермі.',
@@ -484,6 +498,8 @@ const CONNECT = {
     connectPresser: 'Під’єднайте свій Google Chat до ферми, щоб кнопки тут діяли від вашого імені.',
     connectPresserNoChat:
       'Під’єднайте свій Google Chat до ферми: напишіть мені в особисті повідомлення, а потім натисніть кнопку ще раз.',
+    connectSenderNoChat:
+      'Під’єднайте свій Google Chat до ферми: напишіть мені в особисті повідомлення, а потім надішліть команду ще раз.',
   },
 } as const;
 
@@ -538,6 +554,7 @@ const DAY = {
     traceComing: (who: string, from: string, to: string) =>
       `${who} is coming from ${from} to ${to}`,
     traceDropby: (who: string, from: string, to: string) => `${who} drops by from ${from} to ${to}`,
+    traceDropbyAt: (who: string, at: string) => `${who} drops by at ${at}`,
     traceGoing: (who: string, time: string | null) =>
       time === null ? `${who} is going to the farm` : `${who} is going to the ${time} visit`,
     traceNotGoing: (who: string) => `${who} is not going after all`,
@@ -586,6 +603,7 @@ const DAY = {
     traceAway: (who: string, from: string, to: string) => `${who} не буде з ${from} до ${to}`,
     traceComing: (who: string, from: string, to: string) => `${who} буде з ${from} до ${to}`,
     traceDropby: (who: string, from: string, to: string) => `${who} загляне з ${from} до ${to}`,
+    traceDropbyAt: (who: string, at: string) => `${who} загляне о ${at}`,
     traceGoing: (who: string, time: string | null) =>
       time === null ? `${who} йде на ферму` : `${who} йде на обхід о ${time}`,
     traceNotGoing: (who: string) => `${who} таки не йде`,

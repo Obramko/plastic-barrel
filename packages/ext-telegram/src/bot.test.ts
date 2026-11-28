@@ -10,6 +10,8 @@ let t: TestApp;
 let telegram: FakeTelegram;
 let bot: Bot;
 let viewerCookie: string;
+let baseUrl: string;
+let botToken: string;
 
 async function codeFor(cookie: string): Promise<string> {
   const response = await t.app.inject({
@@ -73,8 +75,9 @@ beforeAll(async () => {
       permissions: ['channels.link', 'notifications.view', 'printers.view'],
     },
   });
-  const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
-  const client = createPlasticBarrelClient(baseUrl, { token: token.json().token });
+  baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  botToken = token.json().token;
+  const client = createPlasticBarrelClient(baseUrl, { token: botToken });
   telegram = await FakeTelegram.start();
   bot = createBot({
     token: '123:test',
@@ -130,7 +133,8 @@ describe('bot commands', () => {
     expect(await reply(522, '/link')).toBe('Send the link code from plastic-barrel.');
     const code = await codeFor(viewerCookie);
     expect(await reply(522, code)).toMatch(/socks/);
-    expect(await reply(522, 'hello')).toMatch(/\/link/);
+    // The chat is linked now, so plain text gets its help, not another link.
+    expect(await reply(522, 'hello')).toMatch(/Commands:/);
   });
 
   it('rejects a wrong code', async () => {
@@ -196,6 +200,23 @@ describe('bot commands', () => {
     const code = await codeFor(cookie);
     expect(await reply(520, `/link ${code}`, 'en')).toMatch(/^Прив'язано до biscuit/);
     expect(await reply(520, '/help', 'en')).toMatch(/^Я надсилаю/);
+  });
+
+  it('lists the commands of a linked chat in /help instead of asking it to link', async () => {
+    const help = await reply(520, '/help', 'en');
+    expect(help).toMatch(/\/status — Стан принтерів/);
+    expect(help).toMatch(/\/dropby/);
+    expect(help).toMatch(/\/unlink/);
+    expect(help).not.toMatch(/\/link КОД/);
+  });
+
+  it('lists only the group commands in /help of a linked group', async () => {
+    const code = await codeFor(viewerCookie);
+    await reply(-522, `/link ${code}`, 'en', 'group');
+    const help = await reply(-522, '/help', 'en', 'group');
+    expect(help).toMatch(/\/status — Printer states/);
+    expect(help).toMatch(/\/confirm/);
+    expect(help).not.toMatch(/\/dropby|\/leaving/);
   });
 
   it('gives a linked chat its own menu in the language of its user', async () => {
@@ -290,6 +311,44 @@ describe('bot commands', () => {
 
   it('still answers plain text with the help text', async () => {
     expect(await reply(513, 'hello, cat bot')).toMatch(/\/link/);
+  });
+});
+
+describe('/unlink when plastic-barrel refuses it', () => {
+  it('says the link stays instead of claiming it is gone', async () => {
+    const own = await FakeTelegram.start();
+    // The core answers everything as usual, apart from the unlink itself.
+    const refusingDelete: typeof fetch = (input, init) =>
+      input instanceof Request && input.method === 'DELETE'
+        ? Promise.resolve(new Response('{}', { status: 500 }))
+        : fetch(input, init);
+    const client = createPlasticBarrelClient(baseUrl, { token: botToken, fetch: refusingDelete });
+    const stubborn = createBot({
+      token: '123:stubborn',
+      apiRoot: own.apiRoot,
+      client,
+      links: new LinkCache(client, 60_000),
+    });
+    void stubborn.start();
+    const answer = async (text: string) => {
+      const before = own.sent.length;
+      own.say(602, text, 'en');
+      for (let i = 0; i < 300; i++) {
+        const message = own.sent.slice(before).find((m) => m.chatId === 602);
+        if (message !== undefined) return message.text;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`No reply to "${text}"`);
+    };
+    try {
+      await answer(`/link ${await codeFor(viewerCookie)}`);
+      expect(await answer('/unlink')).toBe('plastic-barrel did not answer. Try again later.');
+      const links = await t.channels.listLinks('telegram');
+      expect(links.some((link) => link.address === '602')).toBe(true);
+    } finally {
+      await stubborn.stop();
+      await own.stop();
+    }
   });
 });
 

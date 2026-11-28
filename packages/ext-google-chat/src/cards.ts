@@ -1,4 +1,4 @@
-import { type ButtonRow, CLEAR_DATA } from '@plastic-barrel/channel-kit';
+import { type ButtonRow, CLEAR_DATA, SHIFT_END_DATA } from '@plastic-barrel/channel-kit';
 import type { Card, CardButton, ChatEvent, ChatMessage } from './chat-types.ts';
 import { opensPresenceDialog } from './presence-data.ts';
 
@@ -14,11 +14,15 @@ const DATA = 'data';
 const MESSAGE = 'message';
 
 /**
- * Whether a button's data opens a dialog rather than acting at once: "Rejects…" does, and so do the
- * presence buttons of a space that ask for a time.
+ * Whether a button's data opens a dialog rather than acting at once: "Rejects…" does, "Other time"
+ * under the question until when does, and so do the presence buttons of a space that ask for a time.
  */
 function opensDialog(data: string): boolean {
-  return CLEAR_DATA.exec(data)?.[1] === 'x' || opensPresenceDialog(data);
+  return (
+    CLEAR_DATA.exec(data)?.[1] === 'x' ||
+    SHIFT_END_DATA.exec(data)?.[2] === 'o' ||
+    opensPresenceDialog(data)
+  );
 }
 
 /** A card button for a button of the channel kit. */

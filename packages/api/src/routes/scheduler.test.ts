@@ -137,9 +137,4 @@ describe('scheduler routes', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().decisions).toEqual([]);
   });
-
-  it('the macro at the printer starts nothing', async () => {
-    mittens.sim.emitConsole('// action:plastic_barrel_start_confirm');
-    expect(mittens.sim.printStarts).toEqual([]);
-  });
 });

@@ -73,7 +73,8 @@ Changing the mode needs `printers.operate`; operators and admins have it.
 
 A printer the manager has just connected to shows **Needs a check**, with the reason "First
 connection". The manager has never seen this printer, so it cannot know whether its bed is clear. Until
-someone looks, the printer stays out of auto, and nothing starts on it by itself.
+someone looks, nothing starts on it by itself, though its mode stays as you set it. A start by hand opens
+the check first.
 
 ![Smudge's page with Needs a check after its first connection, and the Checked, ready to run button](../../screenshots/en/printer-needs-check.png)
 

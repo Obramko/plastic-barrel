@@ -28,7 +28,6 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
   picks this plate.
 - In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
   to confirm, the bot offers **This time only** and **Save this compatibility**.
-- At the printer, with the Klipper macro `PB_START_CONFIRM`, for example from the printer's own screen.
 
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason.
