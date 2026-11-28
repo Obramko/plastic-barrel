@@ -307,6 +307,40 @@ describe('the queues of a location', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Show' })).toBeNull();
   });
 
+  it('a row of an order the forecast ends after its deadline says so', async () => {
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const order = {
+      id: 'wands',
+      name: 'Wands for the cat café',
+      deadline: '2026-11-25T23:59:00.000Z',
+    };
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) => (r.id === 'handles' ? { ...r, orderId: 'wands' } : r)),
+          }
+        : one,
+    );
+    const answers: Record<string, unknown> = {
+      '/api/orders': [{ ...order, state: 'active', needs: [] }],
+      '/api/orders/forecast': [{ orderId: 'wands', at: '2026-11-27T10:00:00.000Z', late: true }],
+      [`/api/locations/${CAT_ROOM}/queues`]: queues,
+    };
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const answer = answers[new URL(request.url).pathname];
+      if (answer === undefined) return base(input, init);
+      return new Response(JSON.stringify(answer), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    expect(await within(day).findByText('Late: the forecast ends it Nov 27')).toBeInTheDocument();
+  });
+
   it('an operator adds prints but has no queue menu', async () => {
     renderInApp(<QueuesView />, {
       clock,

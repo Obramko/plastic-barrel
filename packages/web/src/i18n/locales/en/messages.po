@@ -9071,6 +9071,15 @@ msgstr "Last request from Google on {day} at {time}"
 msgid "Last visit"
 msgstr "Last visit"
 
+#: src/features/production/OrderLate.tsx
+msgid "Late: not done within four weeks"
+msgstr "Late: not done within four weeks"
+
+#. placeholder {0}: dates.format(new Date(mine.at), { day: 'numeric', month: 'short' })
+#: src/features/production/OrderLate.tsx
+msgid "Late: the forecast ends it {0}"
+msgstr "Late: the forecast ends it {0}"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Later"
 msgstr "Later"

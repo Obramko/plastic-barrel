@@ -288,6 +288,19 @@ and count for nothing. **[my call]**
 {9.5} The deadline stays as information on the order and in the forecast. The warnings "the order will
 not make it" go, as do their settings. They were declared and never sent. **[my call]**
 
+{9.5a} The forecast marks an order that will be late. An active order with a deadline ends when the last
+of its rows ends in the queue forecast ({11.2}), each row in the forecast of its own location. It is late
+when that end falls after the deadline, or when a row is not done within the 28 days and the deadline
+comes before they are over. The orders list, the order page and the order's rows in the queues say
+"Late" with the end. Nothing is said while a part the order still needs is in no queue, while no row has
+a plate left to start, or while auto starts are off. The mark is no notification and has no settings.
+**[changed 28 November: the deadline used to be only shown]**
+
+The deadline changes no decision of the player. The order of queues, groups and rows is a person's
+({4.5}, {7.2}), and the player never takes a plate from a lower group while an earlier one has a
+candidate; a deadline that moved rows would take that order away and give the farm the old scheduler's
+deadline margins back. A person who sees "Late" moves the rows up or into a Manual queue. **[my call]**
+
 ## 10. Starts
 
 {10.1} The player starts printers in auto. It never starts printers in manual or out of service. A

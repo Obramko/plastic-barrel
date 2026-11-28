@@ -143,6 +143,18 @@ The order's **Parts** table then shows, for each part, what is **Needed**, **Mad
 **Left**, and the **Queue** its row stands in. If the count is off, for example after parts got lost on a
 shelf, press **Correct the parts made**.
 
+### When the forecast says an order will be late
+
+The farm plays its queues forward four weeks, the same forecast the time bars draw. When the order's rows
+end after its deadline, the order is marked **Late: the forecast ends it** with the day they end, for
+example an order of 20 cat wands due on Friday whose rows end on Monday. The mark stands on the orders
+list, on the order's page and on its rows in the queues. **Late: not done within four weeks** means the
+forecast does not finish the rows at all, and the deadline comes before the four weeks are over.
+
+The scheduler does not move a late order forward on its own: the order of the rows is yours. To start it
+earlier, move its rows to a higher priority group, or into the Manual queue. The forecast says nothing
+while a part of the order is in no queue or while auto starts are off.
+
 ## Pause a queue, a row, a part or a product
 
 Something has to wait: a printer is under repair, the yellow PLA ran out, the stock has enough feather

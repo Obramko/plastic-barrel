@@ -179,9 +179,12 @@ function withTaken(queue: Queue, taken: Map<string, Record<string, number>>): Qu
 }
 
 function needsAnything(queue: Queue): boolean {
-  return queue.rows.some(
-    (row) => !row.done && Object.values(row.progress).some((part) => part.left > 0),
-  );
+  return queue.rows.some(rowNeeds);
+}
+
+/** Whether a row still needs a part that nothing prints yet. */
+function rowNeeds(row: QueueRow): boolean {
+  return !row.done && Object.values(row.progress).some((part) => part.left > 0);
 }
 
 /**
@@ -205,6 +208,11 @@ export function playForward(input: ForecastInput): Forecast {
 export interface Forecast {
   starts: PlannedStart[];
   queueEnds: Map<string, QueueEnd>;
+  /**
+   * When each row that needed parts at the start ends: the end of its last plate, or null when it
+   * still needs parts when the forecast stops. A row that needed nothing at the start is not here.
+   */
+  rowEnds: Map<string, Date | null>;
   visits: PlayedVisit[];
   /**
    * What each printer takes next, as the player decided it in the forecast (spec 14.4): its first
@@ -501,10 +509,26 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       ),
     });
   }
+  const rowEnds = new Map<string, Date | null>();
+  for (const [id, queue] of input.queues) {
+    const played = new Map((queues.get(id)?.rows ?? []).map((row) => [row.id, row]));
+    for (const row of queue.rows) {
+      if (!rowNeeds(row)) continue;
+      const last = Math.max(
+        ...starts.filter((start) => start.rowId === row.id).map((start) => start.endsAt.getTime()),
+      );
+      const still = played.get(row.id);
+      rowEnds.set(
+        row.id,
+        (still === undefined || !rowNeeds(still)) && Number.isFinite(last) ? new Date(last) : null,
+      );
+    }
+  }
   measurements.sort((a, b) => a.from.getTime() - b.from.getTime());
   return {
     starts,
     queueEnds,
+    rowEnds,
     visits: played,
     next: firstDecisions,
     situations,

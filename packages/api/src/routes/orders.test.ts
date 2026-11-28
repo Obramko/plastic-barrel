@@ -181,6 +181,27 @@ describe('order routes', () => {
     expect(again.statusCode).toBe(409);
   });
 
+  it('the forecast of orders says nothing of an order no printer plays', async () => {
+    const posts = await send('POST', '/api/orders', admin, {
+      ...handleOrder({ name: 'Scratching posts by Friday' }),
+      deadline: '2026-12-04T21:59:00.000Z',
+    });
+    const location = (await t.locations.default()).id;
+    const day = (await t.queues.list({ kind: 'location', id: location })).find(
+      (queue) => queue.preset === 'day',
+    );
+    if (day === undefined) throw new Error('no Day');
+    await send('POST', `/api/orders/${posts.json().id}/queue`, operator, {
+      queueId: day.id,
+      group: { newAt: 1 },
+      rows: [{ plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: 6 } }],
+    });
+    const forecast = await send('GET', '/api/orders/forecast', operator);
+    expect(forecast.statusCode).toBe(200);
+    expect(forecast.json()).toEqual([]);
+    await send('POST', `/api/orders/${posts.json().id}/cancel`, admin);
+  });
+
   it('puts an order into Day as one group of rows with its colour rules, and cancel removes them', async () => {
     const wands = await send('POST', '/api/orders', admin, {
       name: 'Cat wands for the pet shop',

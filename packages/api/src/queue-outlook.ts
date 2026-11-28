@@ -12,7 +12,7 @@ import {
 } from '@plastic-barrel/core';
 import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
 import type { ForecastRunner } from './forecast-runner.ts';
-import { FORECAST_AHEAD_MS, type ImagineDeps, queueEnds } from './player-forecast.ts';
+import { FORECAST_AHEAD_MS, type ImagineDeps, playLocation } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 
 export interface QueueOutlookDeps {
@@ -207,28 +207,64 @@ export class QueueOutlook {
    * the farm as it is now, with `queueList` in place of the stored queues of the same ids.
    */
   async ends(queueList: Queue[], locationId: string): Promise<Map<string, QueueEnd>> {
+    const played = await this.#play(locationId, queueList);
+    return new Map(
+      queueList.map((queue) => [
+        queue.id,
+        played?.queueEnds.get(queue.id) ?? { at: null, plates: 0, printS: 0 },
+      ]),
+    );
+  }
+
+  /**
+   * When each of these rows ends in its location's forecast (spec 9.5): the end of its last plate,
+   * or null when it is not done within the 28 days. A row with nothing left to start is not in the
+   * answer, nor is any row while auto starts are off.
+   */
+  async rowEnds(
+    rows: ReadonlyArray<{ rowId: string; owner: Queue['owner'] }>,
+  ): Promise<Map<string, Date | null>> {
+    const byLocation = new Map<string, string[]>();
+    for (const { rowId, owner } of rows) {
+      const locationId =
+        owner.kind === 'location' ? owner.id : await this.#deps.queues.locationOf(owner.id);
+      byLocation.set(locationId, [...(byLocation.get(locationId) ?? []), rowId]);
+    }
+    const found = new Map<string, Date | null>();
+    for (const [locationId, rowIds] of byLocation) {
+      const played = await this.#play(locationId, []);
+      for (const rowId of rowIds) {
+        const end = played?.rowEnds.get(rowId);
+        if (end !== undefined) found.set(rowId, end);
+      }
+    }
+    return found;
+  }
+
+  /** The horizon of the forecast that `ends` and `rowEnds` play from now. */
+  horizon(): Date {
+    return new Date(this.#deps.clock.now().getTime() + FORECAST_AHEAD_MS);
+  }
+
+  /** A location's forecast with `queueList` in place of stored queues; null while auto starts are off. */
+  async #play(locationId: string, queueList: Queue[]) {
     const now = this.#deps.clock.now();
     // While auto starts are off no scheduler runs, and no queue has an end (spec 11.6c).
-    if (!((await this.#deps.autoStarts?.()) ?? true)) {
-      return new Map(queueList.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }]));
-    }
+    if (!((await this.#deps.autoStarts?.()) ?? true)) return null;
     const [snapshot, presence] = await Promise.all([
       this.#deps.snapshot(),
       this.#deps.presenceAt?.(locationId, now, new Date(now.getTime() + FORECAST_AHEAD_MS)),
     ]);
-    const ends = await queueEnds(
+    return playLocation(
       this.#deps.forecasts,
       snapshot,
       locationId,
-      queueList,
-      presence,
+      {
+        queues: queueList,
+        until: new Date(snapshot.input.now.getTime() + FORECAST_AHEAD_MS),
+        ...(presence === undefined ? {} : { presence }),
+      },
       this.#deps.imagine,
-    );
-    return new Map(
-      queueList.map((queue) => [
-        queue.id,
-        ends.get(queue.id) ?? { at: null, plates: 0, printS: 0 },
-      ]),
     );
   }
 }

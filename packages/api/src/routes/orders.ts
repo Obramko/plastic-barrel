@@ -11,6 +11,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
+import { orderForecast } from '../order-forecast.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
 import { ForecastSchema, PreviewRows } from './queue-forecast.ts';
@@ -180,7 +181,7 @@ const MATERIALS_REQUIRED = fail(
 export interface OrderRouteDeps {
   orders: OrderRepository;
   queues: QueueRepository;
-  outlook: Pick<QueueOutlook, 'preview'>;
+  outlook: Pick<QueueOutlook, 'preview' | 'rowEnds' | 'horizon'>;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
   onHookError: (error: unknown, tap: string) => void;
@@ -333,6 +334,39 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           request.principal?.userId ?? null,
         );
         return reply.code(201).send(await changed(order));
+      });
+    },
+  );
+
+  api.get(
+    '/api/orders/forecast',
+    {
+      config: { permission: 'orders.view' },
+      schema: {
+        tags,
+        description:
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends.',
+        response: {
+          200: Type.Array(
+            Type.Object({
+              orderId: Type.String({ format: 'uuid' }),
+              at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+              late: Type.Boolean(),
+            }),
+          ),
+        },
+      },
+    },
+    async () => {
+      const orders = (await deps.orders.list({ state: 'active' })).filter(
+        (order) => order.deadline !== null,
+      );
+      const places = await deps.queues.orderRows(orders.map((order) => order.id));
+      const rowEnds = await deps.outlook.rowEnds([...places.values()].flat());
+      const horizon = deps.outlook.horizon();
+      return orders.flatMap((order) => {
+        const forecast = orderForecast(order, places.get(order.id) ?? [], rowEnds, horizon);
+        return forecast === null ? [] : [{ ...forecast, at: forecast.at?.toISOString() ?? null }];
       });
     },
   );

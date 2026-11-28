@@ -126,6 +126,20 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     expect(result.queueEnds.get('Day')?.at).toBeNull();
   });
 
+  it('each row that still needs parts ends with its last plate, or has no end', () => {
+    // Handles first, then 20 clip plates that one printer cannot finish by 18:00.
+    const handles = row('Day', ['Two hours'], 20, { group: 1 });
+    const clips = row('Day', ['Feather clips'], 24 * 20, { group: 2 });
+    const done = row('Day', ['Two hours'], 0, { done: true });
+    const day = queue('Day', [handles, clips, done], { ends: 'here' });
+    const result = playForward(
+      forecast(at('08:00'), [printer('Whiskers', { queueIds: ['Day'] })], [day], at('18:00')),
+    );
+    expect(result.rowEnds.get(handles.id)).toEqual(at('12:00'));
+    expect(result.rowEnds.get(clips.id)).toBeNull();
+    expect(result.rowEnds.has(done.id)).toBe(false);
+  });
+
   it('its first start is what decide says for a ready printer now', () => {
     const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
     const whiskers = printer('Whiskers', { queueIds: ['Day'] });

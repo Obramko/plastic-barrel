@@ -14,7 +14,12 @@ import {
   UPLOAD_REPORTS_KEY,
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
-import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY } from '../features/production/queries.ts';
+import {
+  ORDERS_FORECAST_KEY,
+  ORDERS_KEY,
+  PLATES_KEY,
+  QUEUES_KEY,
+} from '../features/production/queries.ts';
 import {
   SCHEDULER_DECISIONS_KEY,
   SCHEDULER_MODE_KEY,
@@ -401,6 +406,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           }
         } else if (message.type === 'order_changed') {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+          // A new deadline moves the order's mark.
+          void queryClient.invalidateQueries({ queryKey: ORDERS_FORECAST_KEY });
         } else if (message.type === 'queue_changed') {
           // A queue was added, renamed, moved, deleted or given other printers.
           void queryClient.invalidateQueries({ queryKey: QUEUES_KEY });

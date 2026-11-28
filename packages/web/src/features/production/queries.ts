@@ -25,6 +25,7 @@ export type SpoolList = Ok<'/api/spools', 'get'>;
 export type SpoolRow = SpoolList['linked']['spools'][number];
 export type Order = Ok<'/api/orders', 'get'>[number];
 export type OrderState = Order['state'];
+export type OrderForecast = Ok<'/api/orders/forecast', 'get'>[number];
 export type RulePreview = Ok<'/api/colour-rules/preview', 'post'>;
 /** A colour rule as an order sends it: one per colour of a part. */
 export type ColourRule = NonNullable<
@@ -43,6 +44,8 @@ export const FILAMENT_DENSITY_KEY = ['filament-density'] as const;
 export const SPOOLS_KEY = ['spools'] as const;
 export const ORDERS_KEY = ['orders'] as const;
 export const QUEUES_KEY = ['queues'] as const;
+/** Under the queues, since any change of a queue moves the forecast; an order change refreshes it too. */
+export const ORDERS_FORECAST_KEY = [...QUEUES_KEY, 'orders-forecast'] as const;
 
 async function read<T>(
   request: string,
@@ -80,6 +83,14 @@ export function ordersQuery(api: Api) {
   return queryOptions({
     queryKey: ORDERS_KEY,
     queryFn: () => read('GET /api/orders', api.GET('/api/orders')),
+  });
+}
+
+/** When the forecast ends each active order with a deadline, and whether that is late. */
+export function ordersForecastQuery(api: Api) {
+  return queryOptions({
+    queryKey: ORDERS_FORECAST_KEY,
+    queryFn: () => read('GET /api/orders/forecast', api.GET('/api/orders/forecast')),
   });
 }
 

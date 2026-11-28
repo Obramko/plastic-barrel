@@ -19,6 +19,7 @@ import { PutIntoQueueDialog } from '../queues/PutIntoQueueDialog.tsx';
 import { useQueueName } from '../queues/queueText.ts';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { MadeDialog } from './MadeDialog.tsx';
+import { OrderLate } from './OrderLate.tsx';
 import { madeQuantity, orderQuantity } from './OrdersView.tsx';
 import {
   customersQuery,
@@ -118,6 +119,7 @@ function OrderView({ order }: { order: Order }) {
               </Chip>
             )}
             {customer !== undefined && <Chip>{customer}</Chip>}
+            <OrderLate orderId={order.id} />
           </span>
         }
         actions={

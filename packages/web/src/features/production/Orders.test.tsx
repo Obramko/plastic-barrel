@@ -158,10 +158,12 @@ interface Options {
   user?: Me;
   language?: 'en' | 'uk';
   spoolman?: 'available' | 'unavailable' | 'unconfigured' | 'rejected';
+  /** What `GET /api/orders/forecast` answers. */
+  forecast?: Array<{ orderId: string; at: string | null; late: boolean }>;
 }
 
 function serve(options: Options = {}) {
-  const { user = manager, language = 'en', spoolman = 'available' } = options;
+  const { user = manager, language = 'en', spoolman = 'available', forecast = [] } = options;
   const settings = {
     farm: { language, timeZone: 'UTC', colourMatchDeltaE: 5 },
     mine: {},
@@ -213,6 +215,7 @@ function serve(options: Options = {}) {
       const groups = spoolman === 'available' ? preview(body as PreviewBody) : [];
       return { status: 200, body: { spoolman, groups } };
     }
+    if (path === '/api/orders/forecast') return { status: 200, body: forecast };
     if (path === '/api/orders' && method === 'GET') return { status: 200, body: [order()] };
     if (path === '/api/orders' && method === 'POST') return { status: 201, body: order() };
     if (path === `/api/orders/${ORDER}`) return { status: 200, body: order() };
@@ -274,6 +277,30 @@ describe('order screens', () => {
     // The app's English formats dates the US way.
     expect(row).toHaveTextContent('Nov 20');
     expect(screen.getByRole('link', { name: 'New order' })).toBeInTheDocument();
+  });
+
+  it('an order the forecast ends after its deadline is marked late in the list', async () => {
+    const forecast = [{ orderId: ORDER, at: '2026-11-23T15:00:00.000Z', late: true }];
+    renderAt('/orders', serve({ forecast }));
+    const link = await screen.findByRole(
+      'link',
+      { name: /Cat wands for Purr Pet Shop/ },
+      { timeout: 5000 },
+    );
+    const row = link.closest('tr') as HTMLElement;
+    expect(await within(row).findByText('Late: the forecast ends it Nov 23')).toBeInTheDocument();
+  });
+
+  it('an order on time has no mark; one the forecast does not finish says so', async () => {
+    const { unmount } = renderAt(
+      `/orders/${ORDER}`,
+      serve({ forecast: [{ orderId: ORDER, at: '2026-11-19T15:00:00.000Z', late: false }] }),
+    );
+    await screen.findByRole('table', { name: 'Parts' });
+    expect(screen.queryByText(/^Late/)).not.toBeInTheDocument();
+    unmount();
+    renderAt(`/orders/${ORDER}`, serve({ forecast: [{ orderId: ORDER, at: null, late: true }] }));
+    expect(await screen.findByText('Late: not done within four weeks')).toBeInTheDocument();
   });
 
   it('the order form has one rule block per colour of a part', async () => {

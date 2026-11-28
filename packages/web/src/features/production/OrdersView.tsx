@@ -11,6 +11,7 @@ import { buttonClass } from '../../ui/Button.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Chip, LoadState, ROW, TH } from './bits.tsx';
+import { OrderLate } from './OrderLate.tsx';
 import {
   type Order,
   type OrderState,
@@ -147,6 +148,8 @@ export function OrdersView() {
                         )}
                       </span>
                     </Link>
+                    {/* In the name's cell, since the deadline's column is gone on a phone. */}
+                    <OrderLate orderId={order.id} />
                   </td>
                   <td className="hidden px-3 py-2 sm:table-cell">
                     {targetName(order, products.data ?? [], parts.data ?? [])}

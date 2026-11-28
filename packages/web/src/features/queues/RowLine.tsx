@@ -9,6 +9,7 @@ import { SplitBar } from '../../ui/SplitBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { Chip } from '../production/bits.tsx';
+import { OrderLate } from '../production/OrderLate.tsx';
 import type { QueueCatalog } from './catalog.ts';
 import { type Pause, usePauses } from './pauses.ts';
 import type { QueueRow } from './queries.ts';
@@ -212,6 +213,7 @@ export function RowLine({
                   ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
               </span>
             )}
+            {order !== undefined && <OrderLate orderId={order.id} />}
             {rowPause !== undefined && (
               <StatusMark
                 icon={PauseOutline}

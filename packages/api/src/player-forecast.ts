@@ -12,7 +12,6 @@ import {
   playForward,
   presenceEndOf,
   type Queue,
-  type QueueEnd,
   type Situation,
   visitsFor,
   windowsOf,
@@ -66,6 +65,7 @@ export interface LocationPlayOptions {
 const EMPTY = (queues: readonly Queue[]): Forecast => ({
   starts: [],
   queueEnds: new Map(queues.map((queue) => [queue.id, { at: null, plates: 0, printS: 0 }])),
+  rowEnds: new Map(),
   visits: [],
   next: new Map(),
   situations: [],
@@ -250,24 +250,4 @@ function fingerprint(value: unknown): string {
     return raw;
   });
   return createHash('sha256').update(text).digest('base64url');
-}
-
-/** Each queue's end from playing the player forward 28 days (spec 14.1a), for one location. */
-export async function queueEnds(
-  runner: ForecastRunner,
-  snapshot: PlayerSnapshot,
-  locationId: string,
-  queues: readonly Queue[] = [],
-  presence?: readonly Presence[],
-  imagine?: ImagineDeps,
-): Promise<Map<string, QueueEnd>> {
-  const until = new Date(snapshot.input.now.getTime() + FORECAST_AHEAD_MS);
-  const played = await playLocation(
-    runner,
-    snapshot,
-    locationId,
-    { queues, until, ...(presence === undefined ? {} : { presence }) },
-    imagine,
-  );
-  return played.queueEnds;
 }
