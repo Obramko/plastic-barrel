@@ -104,6 +104,26 @@ level and a light that stays on go to the dispatchers without a sound; the last 
 lasted five minutes. Telegram sends these silently; Google Chat cannot send a direct message without a
 sound, so there they ring like any other message.
 
+**Offline and back.** A printer that went offline says so when it answers again, with one silent message
+to the people who got "went offline":
+
+```
+Tiger: back online
+```
+
+When every printer of a location drops within two minutes, the printers are rarely to blame: the server
+has most likely lost its network or VPN path there. Instead of one "went offline" per printer you get
+one message for the location, and one more when the printers answer again:
+
+```
+Cat room: the server lost the link to every printer (Tiger, Mittens, Socks). Most likely the network or VPN, not the printers.
+Cat room: the link to the printers is back (Tiger, Mittens, Socks).
+```
+
+The second message waits until every printer is back, or two minutes after the first one returned. A
+printer still down then gets its own "went offline". A single printer that drops while the others still
+answer is told about as before.
+
 **Free printers.** When a plate was cleared and nothing has started on that printer five minutes later,
 the dispatchers get one silent message for the printers cleared in one visit, whatever their shift:
 
@@ -122,8 +142,7 @@ start, and says "All started" once they have. The owner sets the five minutes un
 **Tell dispatchers of free printers after**; 0 turns these messages off.
 
 **Only in the app**: checks after the manager restarted, files waiting to be linked, a printer database
-limit and a printer that uses another Spoolman. A printer that comes back online no longer sends a
-message of its own; the "went offline" message is edited instead.
+limit and a printer that uses another Spoolman.
 
 "Print finished" no longer comes on its own: the visit message lists the printers to clear. To get it
 for every printer as before, turn on **Also send each finished print on its own** under **Your

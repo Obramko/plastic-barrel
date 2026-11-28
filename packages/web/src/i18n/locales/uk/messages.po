@@ -17846,6 +17846,14 @@ msgstr "Світло вимкнулося через бездіяльність"
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "Межа для швидкої сітки, знятої під час друку. Вона м’якша за L, бо швидка сітка шумніша. Порожнє поле означає 2 × L."
 
+#: src/features/notifications/kinds.tsx
+msgid "The link to the printers is back"
+msgstr "Зв’язок із принтерами відновився"
+
+#: src/features/notifications/kinds.tsx
+msgid "The link to the printers is back: {names}"
+msgstr "Зв’язок із принтерами відновився: {names}"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The link was not saved."
 msgstr "Привʼязку не збережено."
@@ -19195,6 +19203,14 @@ msgstr "На сервері майже закінчилося місце на д
 #: src/features/files/UploadButton.tsx
 msgid "The server is reading the file"
 msgstr "Сервер читає файл"
+
+#: src/features/notifications/kinds.tsx
+msgid "The server lost the link to every printer"
+msgstr "Сервер втратив зв’язок з усіма принтерами"
+
+#: src/features/notifications/kinds.tsx
+msgid "The server lost the link to every printer: {names}. Most likely the network or VPN, not the printers."
+msgstr "Сервер втратив зв’язок з усіма принтерами: {names}. Найімовірніше, проблема з мережею або VPN, а не з принтерами."
 
 #: src/app/api.ts
 msgid "The server no longer has the parts sent so far. Send the file again."

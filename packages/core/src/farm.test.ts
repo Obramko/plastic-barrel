@@ -35,6 +35,7 @@ import {
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
+import { OUTAGE_WINDOW_MS } from './link-outage.ts';
 import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
@@ -1497,7 +1498,7 @@ describe('FarmRuntime', () => {
       ]);
     });
 
-    it('printer_online is no longer raised', async () => {
+    it('a printer that comes back after its offline notice says so to the same people', async () => {
       const { store, adapters, farm } = await routed(['u-ann']);
       fakeAdapter(adapters, 'a').push(online());
       fakeAdapter(adapters, 'a').push(emptySnapshot('unreachable'));
@@ -1506,6 +1507,25 @@ describe('FarmRuntime', () => {
       expect(store.notifications.map((n) => [n.kind, n.shelf, n.closedReason])).toEqual([
         ['needs_check', 'log', null],
         ['printer_offline', 'dispatcher', 'online'],
+        ['printer_online', 'dispatcher', null],
+      ]);
+      expect(store.notifications[2]).toMatchObject({
+        printerId: 'a',
+        privateChatIds: store.notifications[1]?.privateChatIds,
+        toGroupChats: false,
+      });
+    });
+
+    it('a printer back from an offline notice told on site is told back on site', async () => {
+      const { store, adapters, farm } = await routed(['u-ann']);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(emptySnapshot('unreachable'));
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      const told = store.notifications.filter((n) => n.kind.startsWith('printer_o'));
+      expect(told).toMatchObject([
+        { kind: 'printer_offline', shelf: 'now', privateChatIds: ['u-ann', 'u-boss'] },
+        { kind: 'printer_online', shelf: 'dispatcher', privateChatIds: ['u-ann', 'u-boss'] },
       ]);
     });
 
@@ -1838,7 +1858,165 @@ describe('FarmRuntime', () => {
     expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
       ['needs_check', 'restart'],
       ['printer_offline', null],
+      ['printer_online', null],
     ]);
+  });
+
+  describe('when every printer of a location drops together', () => {
+    async function farmOf(ids: string[], extra: StoredPrinter[] = []) {
+      const setup_ = await setup([
+        ...ids.map((id) => printer(id, { everConnected: true })),
+        ...extra,
+      ]);
+      setup_.farm.setShiftResolver(async () => []);
+      setup_.farm.setAudiences({
+        dispatchers: async () => ['u-boss'],
+        wakeOnFailure: async () => [],
+      });
+      await setup_.farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
+      for (const id of [...ids, ...extra.map((p) => p.id)])
+        fakeAdapter(setup_.adapters, id).push(online());
+      await setup_.farm.whenIdle();
+      return setup_;
+    }
+    const kinds = (store: MemoryStore) =>
+      store.notifications.filter((n) => n.kind !== 'needs_check').map((n) => n.kind);
+
+    it('tells of the location once instead of once per printer', async () => {
+      const { store, adapters, farm, clock } = await farmOf(['a', 'b', 'c']);
+      for (const id of ['a', 'b', 'c']) {
+        fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+        await farm.whenIdle();
+        clock.advance(20_000);
+      }
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual(['printers_unreachable']);
+      expect(store.notifications.at(-1)).toMatchObject({
+        printerId: null,
+        printerName: 'Farm',
+        reason: 'farm',
+        detail: 'cat-a, cat-b, cat-c',
+        shelf: 'dispatcher',
+        privateChatIds: ['u-boss'],
+      });
+    });
+
+    it('says the printers are back once, and closes the outage notice', async () => {
+      const { store, adapters, farm, clock } = await farmOf(['a', 'b', 'c']);
+      for (const id of ['a', 'b', 'c'])
+        fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      for (const id of ['a', 'b', 'c']) fakeAdapter(adapters, id).push(online());
+      await farm.whenIdle();
+      await farm.notifyOffline();
+      expect(store.notifications.filter((n) => n.kind !== 'needs_check')).toMatchObject([
+        { kind: 'printers_unreachable', closedReason: 'online' },
+        {
+          kind: 'printers_reachable',
+          printerId: null,
+          reason: 'farm',
+          detail: 'cat-a, cat-b, cat-c',
+          privateChatIds: ['u-boss'],
+          toGroupChats: false,
+        },
+      ]);
+    });
+
+    it('a printer still down after the others came back gets its own notice', async () => {
+      const { store, adapters, farm, clock } = await farmOf(['a', 'b', 'c']);
+      for (const id of ['a', 'b', 'c'])
+        fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(online());
+      await farm.whenIdle();
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual(['printers_unreachable']);
+      clock.advance(OUTAGE_WINDOW_MS);
+      await farm.notifyOffline();
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual([
+        'printers_unreachable',
+        'printers_reachable',
+        'printer_offline',
+      ]);
+      expect(store.notifications.at(-2)).toMatchObject({ detail: 'cat-a, cat-b' });
+      expect(store.notifications.at(-1)).toMatchObject({ printerId: 'c' });
+      fakeAdapter(adapters, 'c').push(online());
+      await farm.whenIdle();
+      expect(kinds(store).at(-1)).toBe('printer_online');
+    });
+
+    it('a printer of another location that still answers does not stop it', async () => {
+      const { store, adapters, farm, clock } = await farmOf(
+        ['a', 'b'],
+        [printer('z', { everConnected: true, location: ANNEX })],
+      );
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual(['printers_unreachable']);
+    });
+
+    it('one printer dropping alone is told as before', async () => {
+      const { store, adapters, farm, clock } = await farmOf(['a', 'b', 'c']);
+      fakeAdapter(adapters, 'a').push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual(['printer_offline']);
+    });
+
+    it('closes an outage notice left by an earlier run once a printer of it answers', async () => {
+      const left: Omit<FarmNotification, 'id'> = {
+        kind: 'printers_unreachable',
+        printerId: null,
+        printerName: 'Farm',
+        reason: 'farm',
+        detail: 'cat-a, cat-b',
+        hold: null,
+        bed: null,
+        blockId: null,
+        recipientIds: null,
+        toGroupChats: false,
+        toPrivateChats: true,
+        createdAt: new Date('2026-10-26T00:30:00Z'),
+        closedAt: null,
+        closedReason: null,
+      };
+      const { store, adapters, farm } = await setup(
+        [printer('a', { everConnected: true }), printer('b', { everConnected: true })],
+        (store) => {
+          store.notifications.push({ ...left, id: 'n0' });
+        },
+      );
+      await farm.settleRemoved();
+      expect(store.notifications[0]?.closedReason).toBeNull();
+      fakeAdapter(adapters, 'a').push(online());
+      await farm.whenIdle();
+      expect(store.notifications[0]?.closedReason).toBe('online');
+      expect(kinds(store)).toEqual(['printers_unreachable']);
+    });
+
+    it('a printer that dropped long before stays out of the outage', async () => {
+      const { store, adapters, farm, clock } = await farmOf(['a', 'b', 'c']);
+      fakeAdapter(adapters, 'a').push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(60 * 60_000);
+      await farm.notifyOffline();
+      for (const id of ['b', 'c']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+      await farm.notifyOffline();
+      expect(kinds(store)).toEqual(['printer_offline', 'printers_unreachable']);
+      expect(store.notifications.at(-1)).toMatchObject({ detail: 'cat-b, cat-c' });
+    });
   });
 
   describe('with an offline notification delay', () => {
@@ -1858,7 +2036,7 @@ describe('FarmRuntime', () => {
       expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline']);
       adapter?.push(online());
       await farm.whenIdle();
-      expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline']);
+      expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline', 'printer_online']);
     });
 
     it('says nothing about a printer that comes back within the delay', async () => {
@@ -1887,8 +2065,11 @@ describe('FarmRuntime', () => {
           overrides: { model: { offlineNotifyMin: 2 }, profile: {}, printer: {} },
         }),
         printer('c', { everConnected: true }),
+        // One printer of the location still answers, so this is no outage of the location.
+        printer('d', { everConnected: true }),
       ]);
       await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
+      adapters.get('d')?.push(online());
       for (const id of ['a', 'b', 'c']) {
         adapters.get(id)?.push(online());
         adapters.get(id)?.push(emptySnapshot('unreachable'));
@@ -5789,6 +5970,7 @@ describe('closing notifications', () => {
     expect(closings(store)).toEqual([
       ['cat-a', 'needs_check', 'checked'],
       ['cat-a', 'printer_offline', 'online'],
+      ['cat-a', 'printer_online', null],
     ]);
   });
 

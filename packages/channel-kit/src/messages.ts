@@ -1032,6 +1032,28 @@ const BLOCK_NOTIFICATIONS: Record<
 };
 
 /** Notifications about the farm rather than one printer, by kind and reason. */
+/**
+ * A location whose printers all dropped together, and their return, by the location's name and the
+ * printers' names.
+ */
+const OUTAGE: Record<
+  Language,
+  Record<'printers_unreachable' | 'printers_reachable', (location: string, names: string) => string>
+> = {
+  en: {
+    printers_unreachable: (location, names) =>
+      `${location}: the server lost the link to every printer (${names}). Most likely the network or VPN, not the printers.`,
+    printers_reachable: (location, names) =>
+      `${location}: the link to the printers is back (${names}).`,
+  },
+  uk: {
+    printers_unreachable: (location, names) =>
+      `${location}: сервер втратив зв’язок з усіма принтерами (${names}). Найімовірніше, проблема з мережею або VPN, а не з принтерами.`,
+    printers_reachable: (location, names) =>
+      `${location}: зв’язок із принтерами відновився (${names}).`,
+  },
+};
+
 const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null) => string>> = {
   en: {
     catalog_rate_limited: (reason) =>
@@ -1306,6 +1328,9 @@ export function notificationLine(
     const what =
       (reason === null ? undefined : WARNINGS[language][reason]) ?? OTHER_WARNING[language];
     return `${printer}: ${what}`;
+  }
+  if (kind === 'printers_unreachable' || kind === 'printers_reachable') {
+    return OUTAGE[language][kind](printer, detail ?? '');
   }
   if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
   if (kind === 'print_start_failed') return startFailedLine(language, printer, reason);

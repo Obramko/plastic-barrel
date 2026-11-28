@@ -93,8 +93,17 @@ describe('routeOf', () => {
     });
   });
 
-  it('printer_online goes to the log', () => {
-    expect(routeOf('printer_online', null, idle).shelf).toBe('log');
+  it('a return goes to the dispatcher shelf without a sound', () => {
+    expect(routeOf('printer_online', null, idle)).toMatchObject({
+      shelf: 'dispatcher',
+      ring: false,
+    });
+    expect(routeOf('printers_reachable', null, idle)).toMatchObject({ shelf: 'dispatcher' });
+  });
+
+  it('a location that lost every printer goes where an offline printer goes', () => {
+    expect(routeOf('printers_unreachable', null, idle).shelf).toBe('dispatcher');
+    expect(routeOf('printers_unreachable', null, { printing: true }).shelf).toBe('now');
   });
 
   it('bed_out_of_level is dispatcher after 300 seconds without a ring', () => {

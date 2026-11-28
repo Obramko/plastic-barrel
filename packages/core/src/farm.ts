@@ -73,6 +73,7 @@ import type { HostInfo, PrinterFile } from './host.ts';
 import { isLeftOn, pausedNozzleC, stepLeftOn, stepPausedHeat } from './left-on.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
+import { OUTAGE_WINDOW_MS, outageGroup } from './link-outage.ts';
 import type { Location } from './location.ts';
 import {
   archivePrinter,
@@ -490,7 +491,13 @@ interface Entry {
   runtime: PrinterRuntime;
   capabilities: Capability[];
   cameras: Camera[];
+  /** Whether this outage of the printer was reported: on its own or in an outage of its location. */
   offlineNotified: boolean;
+  /**
+   * The printer's own offline notification of this outage, whose people hear that it is back
+   * (`printer_online`); null when none was raised or the outage of its location tells of it.
+   */
+  offlineNotice: FarmNotification | null;
   /**
    * Klipper's own words when it last stopped (shutdown or error) since the current print began;
    * null when it has not. A failure or a check it caused carries them (notifications plan R14).
@@ -855,6 +862,14 @@ export class FarmRuntime {
    * null. They are settled against the state whenever a printer or the hold is published.
    */
   #openNotifications = new Map<string | null, FarmNotification[]>();
+  /**
+   * The locations whose printers all dropped together, by location id: the printers in it and its
+   * notification, null while it is being stored, and since when a printer of it answers again.
+   */
+  #outages = new Map<
+    string,
+    { printerIds: string[]; notification: FarmNotification | null; backSince: Date | null }
+  >();
   /** The print blocks not lifted and not over, as the api last read them; null until it has. */
   #openBlocks: readonly OpenBlock[] | null = null;
   /** The farm's locations, in list order, as of the last start or refresh. */
@@ -2496,7 +2511,9 @@ export class FarmRuntime {
    * Reports the printers that have been unreachable for their offline delay (`offlineNotifyMin`:
    * the printer's own, else its model's, else the farm's; 0 reports at once). The runtime calls
    * this every `holdCheckMs`; a printer is reported once per outage. A printer that comes back
-   * sooner is reported neither offline nor online.
+   * sooner is reported neither offline nor online. When every printer of a location drops within
+   * `OUTAGE_WINDOW_MS`, one notice tells of the location instead (`printers_unreachable`), and one
+   * tells when its printers are back (`printers_reachable`).
    */
   async notifyOffline(): Promise<void> {
     await Promise.all(
@@ -2506,6 +2523,7 @@ export class FarmRuntime {
         }),
       ),
     );
+    await this.#settleOutages();
   }
 
   /**
@@ -2670,8 +2688,163 @@ export class FarmRuntime {
     if (entry.unreachableSince === null || entry.offlineNotified) return;
     const unreachableMs = this.#deps.clock.now().getTime() - entry.unreachableSince.getTime();
     if (unreachableMs < this.#settings(entry).offlineNotifyMin.value * 60_000) return;
+    const group = this.#outageGroup(entry.printer.location.id);
+    if (group?.includes(entry)) {
+      await this.#notifyOutage(entry.printer.location, group);
+      return;
+    }
     entry.offlineNotified = true;
-    await this.#notify(entry, 'printer_offline');
+    entry.offlineNotice = await this.#notify(entry, 'printer_offline');
+  }
+
+  /**
+   * The printers of a location that dropped together, while no outage of it is open; null when
+   * they did not. Printers out of service count for nothing.
+   */
+  #outageGroup(locationId: string): Entry[] | null {
+    if (this.#outages.has(locationId)) return null;
+    const members = [...this.#entries.values()].filter(
+      (entry) =>
+        !entry.retired &&
+        entry.runtime.mode !== 'out_of_service' &&
+        entry.printer.location.id === locationId,
+    );
+    const ids = outageGroup(
+      members.map((entry) => ({
+        id: entry.printer.id,
+        online: entry.snapshot.connection === 'online',
+        droppedAt: entry.unreachableSince,
+      })),
+    );
+    return ids === null ? null : members.filter((entry) => ids.includes(entry.printer.id));
+  }
+
+  /**
+   * Tells once that the server reaches no printer of the location, in place of an offline notice
+   * per printer. It goes where an offline notice goes: at once when one of them was printing, else
+   * to the dispatchers. A printer of it that was already reported alone is told back with the
+   * location.
+   */
+  async #notifyOutage(location: PrinterLocation, members: Entry[]): Promise<void> {
+    const outage = {
+      printerIds: members.map((entry) => entry.printer.id),
+      notification: null as FarmNotification | null,
+      backSince: null,
+    };
+    this.#outages.set(location.id, outage);
+    for (const member of members) {
+      member.offlineNotified = true;
+      member.offlineNotice = null;
+    }
+    const printing = members.some((entry) =>
+      ['printing', 'paused'].includes(entry.runtime.lastJobState ?? ''),
+    );
+    const route = routeOf('printers_unreachable', null, { printing });
+    const chats = await this.#chatsFor(route, location.id, null);
+    const now = this.#deps.clock.now();
+    const notification = await this.#deps.store.addNotification({
+      kind: 'printers_unreachable',
+      printerId: null,
+      printerName: location.name,
+      reason: location.id,
+      detail: members.map((entry) => entry.printer.name).join(', '),
+      hold: null,
+      bed: null,
+      blockId: null,
+      recipientIds: null,
+      toGroupChats: groupChatsGet(route.shelf),
+      toPrivateChats: true,
+      privateChatIds: chats.privateChatIds,
+      createdAt: now,
+      closedAt: null,
+      closedReason: null,
+      ...routedFields(route, chats, now),
+    });
+    outage.notification = notification;
+    this.#rememberOpen(notification);
+    await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
+      this.#hookError(error, tap),
+    );
+  }
+
+  /**
+   * Ends the outages of locations whose printers answer again: once all of them do, or
+   * `OUTAGE_WINDOW_MS` after the first did. Their people hear which printers are back, the outage
+   * notice closes (`online`), and a printer still down then gets its own offline notice. An outage
+   * notice left open by an earlier run of the server closes once a printer of its location answers.
+   */
+  async #settleOutages(): Promise<void> {
+    const now = this.#deps.clock.now();
+    const online = (id: string) => this.#entries.get(id)?.snapshot.connection === 'online';
+    for (const [locationId, outage] of this.#outages) {
+      const about = outage.notification;
+      if (about === null) continue;
+      const back = outage.printerIds.filter(online);
+      if (back.length === 0) continue;
+      outage.backSince ??= now;
+      const waited = now.getTime() - outage.backSince.getTime() >= OUTAGE_WINDOW_MS;
+      if (back.length < outage.printerIds.length && !waited) continue;
+      this.#outages.delete(locationId);
+      for (const id of outage.printerIds) {
+        const entry = this.#entries.get(id);
+        if (entry !== undefined && !online(id)) entry.offlineNotified = false;
+      }
+      const names = back.flatMap((id) => this.#entries.get(id)?.printer.name ?? []);
+      await this.#notifyBack('printers_reachable', about, {
+        printerId: null,
+        printerName: about.printerName,
+        reason: locationId,
+        detail: names.join(', '),
+      });
+      await this.#closeOpen(null, [{ id: about.id, reason: 'online' }]);
+    }
+    const tracked = new Set([...this.#outages.values()].map((outage) => outage.notification?.id));
+    const left = (this.#openNotifications.get(null) ?? []).filter(
+      (notification) =>
+        notification.kind === 'printers_unreachable' &&
+        !tracked.has(notification.id) &&
+        [...this.#entries.values()].some(
+          (entry) =>
+            entry.printer.location.id === notification.reason &&
+            entry.snapshot.connection === 'online',
+        ),
+    );
+    await this.#closeOpen(
+      null,
+      left.map((notification) => ({ id: notification.id, reason: 'online' })),
+    );
+  }
+
+  /**
+   * Tells the people an offline notice reached, in their private chats, that the printers are back
+   * (`printer_online`, `printers_reachable`): one message per return, without a sound.
+   */
+  async #notifyBack(
+    kind: NotificationKind,
+    about: FarmNotification,
+    subject: Pick<FarmNotification, 'printerId' | 'printerName' | 'reason' | 'detail'>,
+  ): Promise<void> {
+    const route = routeOf(kind, null, { printing: false });
+    const notification = await this.#deps.store.addNotification({
+      kind,
+      ...subject,
+      hold: null,
+      bed: null,
+      blockId: null,
+      recipientIds: about.recipientIds,
+      toGroupChats: false,
+      toPrivateChats: route.shelf !== 'log' && about.toPrivateChats,
+      privateChatIds: about.privateChatIds ?? null,
+      createdAt: this.#deps.clock.now(),
+      closedAt: null,
+      closedReason: null,
+      shelf: route.shelf,
+      held: false,
+      deliverAt: null,
+    });
+    await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   async #open(
@@ -2711,6 +2884,7 @@ export class FarmRuntime {
       capabilities: [],
       cameras: [],
       offlineNotified: false,
+      offlineNotice: null,
       klipperStop: null,
       restartChange: null,
       unreachableSince: null,
@@ -3079,8 +3253,19 @@ export class FarmRuntime {
       entry.unreachableSince = this.#deps.clock.now();
     } else if (snapshot.connection === 'online') {
       entry.unreachableSince = null;
-      // Coming back closes the offline notification (`online`); nothing new is raised (plan R15).
+      // Coming back closes the offline notification (`online`) and tells its people so.
+      const told = entry.offlineNotice;
       entry.offlineNotified = false;
+      entry.offlineNotice = null;
+      if (told !== null) {
+        await this.#notifyBack('printer_online', told, {
+          printerId: entry.printer.id,
+          printerName: entry.printer.name,
+          reason: null,
+          detail: null,
+        });
+      }
+      if (previousConnection !== 'online') await this.#settleOutages();
     }
     await this.#notifyOfflineDue(entry);
     for (const warning of raised) {
@@ -3455,8 +3640,12 @@ export class FarmRuntime {
     for (const key of [...this.#openNotifications.keys()]) {
       if (key !== null && this.#entries.has(key)) continue;
       const open = this.#openNotifications.get(key) ?? [];
-      // The farm's own notifications have no printer name; the others lost their printer.
-      const gone = key === null ? open.filter((n) => n.printerName !== '') : open;
+      // The farm's own notifications have no printer name, or a location's; the others lost their
+      // printer.
+      const gone =
+        key === null
+          ? open.filter((n) => n.printerName !== '' && n.kind !== 'printers_unreachable')
+          : open;
       await this.#closeOpen(key, settlePrinter(gone, null));
     }
   }
@@ -3558,7 +3747,7 @@ export class FarmRuntime {
     kind: NotificationKind,
     condition: string | null = null,
     bed: BedNotice | null = null,
-  ): Promise<void> {
+  ): Promise<FarmNotification> {
     const reason = this.#notificationReason(entry, kind, condition);
     const job = entry.runtime.lastJobState;
     const route = routeOf(kind, reason, { printing: job === 'printing' || job === 'paused' });
@@ -3589,6 +3778,7 @@ export class FarmRuntime {
     // One raised while its state no longer holds, such as about a printer out of service, closes
     // at once.
     await this.#settlePrinterNotifications(entry.printer.id);
+    return notification;
   }
 
   #notificationReason(

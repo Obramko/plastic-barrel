@@ -753,6 +753,30 @@ describe('notifications', () => {
     );
   });
 
+  it('says which printers a location lost and got back', async () => {
+    const about = (id: number, kind: string) =>
+      notification({
+        id: idFor(5, 10 + id),
+        kind,
+        printerId: null,
+        printerName: 'Cat room',
+        reason: 'loc-1',
+        detail: 'Tiger, Mittens',
+        createdAt: `2026-10-26T23:3${id}:00.000Z`,
+      });
+    renderNotifications(serve([about(0, 'printers_unreachable'), about(1, 'printers_reachable')]));
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(
+      await within(list).findByText(
+        'The server lost the link to every printer: Tiger, Mittens. Most likely the network or VPN, not the printers.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(list).getByText('The link to the printers is back: Tiger, Mittens'),
+    ).toBeInTheDocument();
+    expect(within(list).getAllByText('Cat room')).toHaveLength(2);
+  });
+
   it('says why a print paused', async () => {
     const paused = (id: number, printerName: string, reason: string | null) =>
       notification({

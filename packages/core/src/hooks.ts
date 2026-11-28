@@ -285,7 +285,20 @@ export type NotificationKind =
   | 'filament_change_needed'
   | 'needs_check'
   | 'printer_offline'
+  /** A printer whose own offline notification was raised answers again; its people hear it. */
   | 'printer_online'
+  /**
+   * The server reaches no printer of a location: they all dropped within a short time, most likely
+   * because the server lost its network or VPN path there. It stands for the offline notice of each
+   * of them. `printerName` is the location's name, `reason` its id and `detail` the printers' names
+   * joined by ", ".
+   */
+  | 'printers_unreachable'
+  /**
+   * The printers of a `printers_unreachable` answer again; `detail` names those that are back, with
+   * `printerName` and `reason` as there.
+   */
+  | 'printers_reachable'
   | 'printer_warning'
   /** A printer database stopped answering an import because of its rate limit (spec 4.12.5). */
   | 'catalog_rate_limited'
@@ -402,7 +415,10 @@ export interface FarmNotification {
    * clearing hold.
    */
   printerId: string | null;
-  /** Empty for a notification about the farm. */
+  /**
+   * Empty for a notification about the farm; the location's name for one about a location
+   * (`printers_unreachable`, `printers_reachable`).
+   */
   printerName: string;
   /**
    * Why: for `needs_check` the reason for the check, for `printer_warning` the condition; for

@@ -47,6 +47,16 @@ export function useKindLook(): (kind: string) => KindLook {
     needs_check: { text: t`Needs a check`, icon: WarningAlt, tone: 'text-check' },
     printer_offline: { text: t`Went offline`, icon: ConnectionSignalOff, tone: 'text-off' },
     printer_online: { text: t`Back online`, icon: ConnectionSignal, tone: 'text-done' },
+    printers_unreachable: {
+      text: t`The server lost the link to every printer`,
+      icon: ConnectionSignalOff,
+      tone: 'text-off',
+    },
+    printers_reachable: {
+      text: t`The link to the printers is back`,
+      icon: ConnectionSignal,
+      tone: 'text-done',
+    },
     printer_warning: { text: t`Reports a hardware problem`, icon: WarningAlt, tone: 'text-check' },
     catalog_rate_limited: {
       text: t`GitHub limited the printer database import`,
@@ -373,7 +383,15 @@ export function useNotificationText(): (
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
+  // A location whose printers all dropped together, and their return, with the printers' names.
+  const outageText = (kind: string, names: string) =>
+    kind === 'printers_unreachable'
+      ? t`The server lost the link to every printer: ${names}. Most likely the network or VPN, not the printers.`
+      : kind === 'printers_reachable'
+        ? t`The link to the printers is back: ${names}`
+        : undefined;
   return ({ kind, reason, hold, bed, upload, detail }) =>
+    (detail ? outageText(kind, detail) : undefined) ??
     modeText({ kind, hold: hold ?? null, reason }) ??
     uploadText({ kind, upload, reason }) ??
     blockText({ kind, hold: hold ?? null, reason }) ??

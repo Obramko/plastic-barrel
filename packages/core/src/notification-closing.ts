@@ -58,6 +58,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'filament_change_needed',
   'needs_check',
   'printer_offline',
+  'printers_unreachable',
   'printer_warning',
   ...HOLD_KINDS,
   ...BLOCK_KINDS,

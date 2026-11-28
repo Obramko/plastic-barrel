@@ -21,6 +21,8 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   needs_check: true,
   printer_offline: true,
   printer_online: true,
+  printers_unreachable: true,
+  printers_reachable: true,
   printer_warning: true,
   catalog_rate_limited: true,
   clearing_hold_set: true,
@@ -59,6 +61,23 @@ describe('notificationLine', () => {
     for (const kind of Object.keys(EVERY_KIND)) {
       expect(notificationLine(language, kind, 'Tiger'), kind).not.toContain(kind);
     }
+  });
+
+  it('tells of a location that lost every printer and of their return', () => {
+    const line = (language: 'en' | 'uk', kind: string, names: string) =>
+      notificationLine(language, kind, 'Cat room', 'loc-1', null, null, null, names);
+    expect(line('en', 'printers_unreachable', 'Tiger, Mittens')).toBe(
+      'Cat room: the server lost the link to every printer (Tiger, Mittens). Most likely the network or VPN, not the printers.',
+    );
+    expect(line('en', 'printers_reachable', 'Tiger, Mittens')).toBe(
+      'Cat room: the link to the printers is back (Tiger, Mittens).',
+    );
+    expect(line('uk', 'printers_unreachable', 'Tiger, Mittens')).toBe(
+      'Cat room: сервер втратив зв’язок з усіма принтерами (Tiger, Mittens). Найімовірніше, проблема з мережею або VPN, а не з принтерами.',
+    );
+    expect(line('uk', 'printers_reachable', 'Tiger')).toBe(
+      'Cat room: зв’язок із принтерами відновився (Tiger).',
+    );
   });
 
   it('names who set a print block and its note', () => {

@@ -78,7 +78,6 @@ const OWN_AUDIENCE: readonly NotificationKind[] = [
 
 /** Kinds nobody at the farm has to act on now: the app shows them, channels do not. */
 const LOG_KINDS: readonly NotificationKind[] = [
-  'printer_online',
   'upload_waiting',
   'plate_version_added',
   'distribution_failed',
@@ -141,7 +140,12 @@ export function routeOf(
     case 'needs_check':
       return reason !== null && LOG_CHECK_REASONS.includes(reason) ? LOG : NOW;
     case 'printer_offline':
+    case 'printers_unreachable':
       return context.printing ? NOW : DISPATCHER;
+    // The farm sends these to the people its offline notice reached (notifications design 4).
+    case 'printer_online':
+    case 'printers_reachable':
+      return DISPATCHER;
     case 'printer_warning':
       return warningRoute(reason);
     case 'spool_replaced_question':

@@ -17846,6 +17846,14 @@ msgstr "The light turned off because of inactivity"
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 
+#: src/features/notifications/kinds.tsx
+msgid "The link to the printers is back"
+msgstr "The link to the printers is back"
+
+#: src/features/notifications/kinds.tsx
+msgid "The link to the printers is back: {names}"
+msgstr "The link to the printers is back: {names}"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The link was not saved."
 msgstr "The link was not saved."
@@ -19195,6 +19203,14 @@ msgstr "The server is almost out of disk space, so it did not store the file."
 #: src/features/files/UploadButton.tsx
 msgid "The server is reading the file"
 msgstr "The server is reading the file"
+
+#: src/features/notifications/kinds.tsx
+msgid "The server lost the link to every printer"
+msgstr "The server lost the link to every printer"
+
+#: src/features/notifications/kinds.tsx
+msgid "The server lost the link to every printer: {names}. Most likely the network or VPN, not the printers."
+msgstr "The server lost the link to every printer: {names}. Most likely the network or VPN, not the printers."
 
 #: src/app/api.ts
 msgid "The server no longer has the parts sent so far. Send the file again."
