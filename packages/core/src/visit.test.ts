@@ -3,6 +3,7 @@ import { emptySnapshot } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 import type { TechnicalState } from './printer.ts';
 import {
+  afterClearingHold,
   dueReminder,
   nearMisses,
   nextVisits,
@@ -1064,5 +1065,28 @@ describe('nearMisses', () => {
   it('clearedAt is null past the last window', () => {
     const [miss] = nearMisses(entries('17:01'), [window('08:00', '17:00')], 45 * MIN);
     expect(miss?.clearedAt).toBeNull();
+  });
+});
+
+describe('afterClearingHold (spec 4.2.15)', () => {
+  const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+  const ready: ReadyEntry[] = [
+    { id: 'whiskers', action: 'clear', readyAt: at(10) },
+    { id: 'mittens', action: 'clear', readyAt: at(90) },
+    { id: 'tiger', action: 'check', readyAt: at(10) },
+  ];
+
+  it('a hold until an hour from now moves earlier plates to its end and leaves the rest', () => {
+    expect(afterClearingHold(ready, at(60))).toEqual([
+      { id: 'whiskers', action: 'clear', readyAt: at(60) },
+      { id: 'mittens', action: 'clear', readyAt: at(90) },
+      { id: 'tiger', action: 'check', readyAt: at(10) },
+    ]);
+  });
+
+  it('a hold without an end leaves no plate for a visit to clear; a check stays', () => {
+    expect(afterClearingHold(ready, null)).toEqual([
+      { id: 'tiger', action: 'check', readyAt: at(10) },
+    ]);
   });
 });

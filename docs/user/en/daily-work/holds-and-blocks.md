@@ -33,6 +33,9 @@ While it lasts:
 - If you press **Cleared** anyway, the manager asks **Mark the plate as already cleared?** first. Use it
   when the plate really came off.
 - Confirming checks works as usual.
+- The scheduler keeps printing on clear beds, but it does not count on a held plate coming off: the
+  forecast puts the next plate on that printer only after the hold ends, and not at all while a hold
+  without an end lasts.
 
 The hold ends at its time or when an admin ends it. Then the visits are planned again, and the bot tells
 the people the admin chose.

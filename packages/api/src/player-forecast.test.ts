@@ -254,3 +254,39 @@ describe('the printers that wait for a person, from their state', () => {
     expect(busyUntil).toEqual(new Map([['tom', cats.at('09:45')]]));
   });
 });
+
+describe('a clearing hold in the forecast (spec 4.2.15)', () => {
+  const until = cats.at('18:00');
+  /** Whiskers' last plate has been ready since 08:30; Mittens is clear. */
+  const farm = (clearingHold?: PlayerSnapshot['clearingHold']): PlayerSnapshot => ({
+    ...snapshot(cats.at('09:00')),
+    waiting: new Map([['whiskers', cats.at('08:30')]]),
+    ...(clearingHold === undefined ? {} : { clearingHold }),
+  });
+  const whiskersStarts = async (snap: PlayerSnapshot) =>
+    (await playLocation(new ForecastRunner(), snap, cats.LOCATION, { until })).starts.filter(
+      (start) => start.printerId === 'whiskers',
+    );
+
+  it('without a hold, Whiskers is cleared and prints again before noon', async () => {
+    const starts = await whiskersStarts(farm());
+    expect(starts[0]?.printAt.getTime()).toBeLessThan(cats.at('12:00').getTime());
+  });
+
+  it('a hold without an end keeps Whiskers’ plate on the bed: nothing starts there', async () => {
+    expect(await whiskersStarts(farm({ until: null }))).toEqual([]);
+  });
+
+  it('a hold until noon clears Whiskers no earlier than noon', async () => {
+    const starts = await whiskersStarts(farm({ until: cats.at('12:00') }));
+    expect(starts.length).toBeGreaterThan(0);
+    expect(starts[0]?.printAt.getTime()).toBeGreaterThanOrEqual(cats.at('12:00').getTime());
+  });
+
+  it('another hold computes the forecast again', async () => {
+    const runner = new ForecastRunner();
+    const free = await playLocation(runner, farm(), cats.LOCATION, { until });
+    const held = await playLocation(runner, farm({ until: null }), cats.LOCATION, { until });
+    expect(held).not.toBe(free);
+  });
+});

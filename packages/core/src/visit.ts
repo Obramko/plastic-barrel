@@ -115,6 +115,20 @@ export interface ReadyEntry {
   action: ReadyAction;
 }
 
+/**
+ * The ready entries a visit may count on under a clearing hold that lasts until `until` (spec
+ * 4.2.15): nobody clears a plate while it lasts, so a plate waits for the hold's end, and under a
+ * hold without an end (`until` null) no visit clears it at all. Checks, spool changes and looks at a
+ * paused print stay as they are.
+ */
+export function afterClearingHold(ready: readonly ReadyEntry[], until: Date | null): ReadyEntry[] {
+  return ready.flatMap((entry) => {
+    if (entry.action !== 'clear') return [entry];
+    if (until === null) return [];
+    return [entry.readyAt < until ? { ...entry, readyAt: until } : entry];
+  });
+}
+
 /** The numbers a visit is planned with, in seconds (spec 2.1.8, scheduler design 4.6). */
 export interface VisitValues {
   toleranceS: number;

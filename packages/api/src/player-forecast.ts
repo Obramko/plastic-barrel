@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   addDays,
+  afterClearingHold,
   type Clock,
   type Forecast,
   type ForecastInput,
@@ -18,6 +19,8 @@ import {
 } from '@plastic-barrel/core';
 import type { ForecastRunner } from './forecast-runner.ts';
 import type { PlayerSnapshot } from './player-input.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** How far ahead outside schedulers are asked about imagined situations (spec 11.6i). */
 export const IMAGINE_AHEAD_MS = 2 * 86_400_000;
@@ -189,6 +192,7 @@ function locationInput(
   const own = <T>(map: ReadonlyMap<string, T> | undefined): Map<string, T> =>
     new Map([...(map ?? [])].filter(([id]) => here.has(id)));
   const held = own(snapshot.held);
+  const hold = snapshot.clearingHold;
   const played: ForecastInput = {
     ...input,
     locations,
@@ -204,11 +208,29 @@ function locationInput(
     ),
     until: options.until,
     ...(options.alsoReady === undefined ? {} : { alsoReady: options.alsoReady }),
-    visits: (_id, ready, now, last) =>
-      // A location with no presence known is planned as if someone were always there.
-      windows.length === 0
-        ? null
-        : visitsFor({ presence: stretches, farmValues, people, ready, lastVisitAt: last, now }),
+    visits: (_id, ready, now, last) => {
+      if (hold === undefined) {
+        // A location with no presence known is planned as if someone were always there.
+        return windows.length === 0
+          ? null
+          : visitsFor({ presence: stretches, farmValues, people, ready, lastVisitAt: last, now });
+      }
+      // A clearing hold keeps plates on their beds until it ends; with no presence known, someone
+      // is there from now to the forecast's end, so the plates still wait for the hold.
+      const presence: Presence[] =
+        windows.length === 0
+          ? [
+              {
+                locationId,
+                userId: null,
+                from: now,
+                to: new Date(Math.max(now.getTime(), options.until.getTime()) + DAY_MS),
+              },
+            ]
+          : stretches;
+      const kept = afterClearingHold(ready, hold.until);
+      return visitsFor({ presence, farmValues, people, ready: kept, lastVisitAt: last, now });
+    },
     presenceEndAt: (_id, at) => {
       const dayEnd = localToInstant(
         addDays(localDate(at, location.zone), 1),
@@ -236,6 +258,7 @@ function locationInput(
     farmValues,
     people,
     alsoReady: options.alsoReady,
+    clearingHold: hold,
   });
   return { input: played, key };
 }

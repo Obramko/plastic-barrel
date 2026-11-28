@@ -31,6 +31,7 @@ import {
   stretchAt,
   valuesInForce,
   visitForecast,
+  visitReadyOf,
   walkOrder,
   windowsOf,
 } from '@plastic-barrel/core';
@@ -60,7 +61,7 @@ export interface PlayerInputsDeps {
   spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
   blocks: Pick<PrintBlocks, 'schedule' | 'inForce' | 'featureOn'>;
   settings: Pick<SettingsService, 'farm'>;
-  farm: Pick<FarmRuntime, 'view'>;
+  farm: Pick<FarmRuntime, 'view' | 'hold'>;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
@@ -129,8 +130,16 @@ export interface PlayerSnapshot {
   auto: DecidePrinter[];
   /** When each printer that prints or waits for a person is cleared, from the visit forecast. */
   busy: Map<string, Date>;
-  /** When the plate of each printer the visit forecast clears is ready for a person. */
+  /**
+   * When the plate of each printer the visit forecast clears is ready for a person, and of each
+   * printer whose plate a clearing hold keeps on its bed.
+   */
   waiting: Map<string, Date>;
+  /**
+   * The clearing hold in force (spec 4.2.15), until its end or with `until` null without one: the
+   * forecast's visits clear no plate before it ends. Absent without a hold.
+   */
+  clearingHold?: { until: Date | null };
   /**
    * The printers that start nothing until a person has been to them: one that needs a check, one
    * whose print is paused. Left out by snapshots built for tests.
@@ -212,10 +221,13 @@ export class PlayerInputs {
       ]);
     const now = whole.now;
     const fullSpoolG = effectiveSettings(farmSettings, {}).fullSpoolG;
-    const forecast = visitForecast(whole, {
+    const visitOptions = {
       blocks: blocks.inForce(),
       blockedPrintsCall: effectiveSettings(farmSettings, {}).blockedPrintsCall === 'on',
-    });
+    };
+    const hold = this.#deps.farm.hold();
+    const clearingHold = hold === null ? null : { until: hold.endsAt };
+    const forecast = visitForecast(whole, { ...visitOptions, clearingHold });
     const busy = new Map<string, Date>();
     const waiting = new Map<string, Date>();
     const visits = new Map<string, PlannedVisitTime[]>();
@@ -233,6 +245,16 @@ export class PlayerInputs {
         for (const printer of visit.printers) {
           busy.set(printer.printerId, printer.doneAt);
           if (printer.action === 'clear') waiting.set(printer.printerId, printer.readyAt);
+        }
+      }
+    }
+    if (clearingHold !== null) {
+      // A plate the hold keeps on its bed, which no visit clears, still waits for a person.
+      for (const entries of visitReadyOf(whole, visitOptions).values()) {
+        for (const entry of entries) {
+          if (entry.action === 'clear' && !waiting.has(entry.id)) {
+            waiting.set(entry.id, entry.readyAt);
+          }
         }
       }
     }
@@ -303,6 +325,7 @@ export class PlayerInputs {
       auto,
       busy,
       waiting,
+      ...(clearingHold === null ? {} : { clearingHold }),
       held,
       busyUntil,
       measurements,

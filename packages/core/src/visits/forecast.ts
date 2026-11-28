@@ -1,7 +1,7 @@
 import type { SchedulerInput } from '../scheduler/model.ts';
 import type { RunoutAdvice } from '../spools.ts';
 import { runoutAdvice } from '../spools.ts';
-import { leftOutByBlock, type ReadyEntry, type VisitOptions } from '../visit.ts';
+import { afterClearingHold, leftOutByBlock, type ReadyEntry, type VisitOptions } from '../visit.ts';
 import type { SchedulerVisit, WalkKind } from './model.ts';
 import { clearedAt, pauseAction, visitsFor } from './visits.ts';
 
@@ -105,9 +105,21 @@ export function visitForecast(
      * each printer's runout estimate. A printer left out gets no advice.
      */
     runouts?: ReadonlyArray<{ printerId: string; at: Date }>;
+    /**
+     * A clearing hold to plan the visits under, until its end or with `until` null without one:
+     * no visit clears a plate before it ends (see `afterClearingHold`). Left out, the visits keep
+     * their can-go times, as the visit plan shows them during a hold (spec 4.2.15).
+     */
+    clearingHold?: { until: Date | null } | null;
   } & Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'> = {},
 ): VisitForecast {
   const ready = visitReadyOf(input, options);
+  const hold = options.clearingHold;
+  if (hold !== undefined && hold !== null) {
+    for (const [locationId, entries] of ready) {
+      ready.set(locationId, afterClearingHold(entries, hold.until));
+    }
+  }
   const locationIds = [...new Set(input.printers.map((printer) => printer.locationId))];
   const locations = locationIds.map((locationId) => ({
     locationId,

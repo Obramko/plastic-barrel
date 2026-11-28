@@ -71,6 +71,7 @@ export * from './spool-history.ts';
 export * from './spools.ts';
 export * from './temperatures.ts';
 export {
+  afterClearingHold,
   dueReminder,
   type NearMiss,
   nearMisses,
