@@ -1,10 +1,12 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { type ColourRule, FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
+import { LocationRepository } from './locations.ts';
 import { OrderRepository, OrderRuleError } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { ProductRepository } from './products.ts';
+import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import {
   createTestDatabase,
@@ -244,5 +246,48 @@ describe('orders in the database', () => {
     expect((await orders.setPaused(order.id, false)).state).toBe('active');
     expect((await orders.cancel(order.id)).state).toBe('cancelled');
     expect(await codeOf(orders.cancel(order.id))).toBe('not_active');
+  });
+});
+
+describe('an order’s colour rules and its rows in queues', () => {
+  const rule = (colourId: string): ColourRule => ({
+    roleId: seeded.roles.handle,
+    materials: ['PLA'],
+    mode: 'named',
+    values: [colourId],
+  });
+
+  it('a change of the order’s rules reaches the rows that still copy them; a row changed by hand keeps its own', async () => {
+    const queues = new QueueRepository(test.db);
+    const location = await new LocationRepository(test.db).default();
+    const day = (await queues.list({ kind: 'location', id: location.id })).find(
+      (queue) => queue.preset === 'day',
+    );
+    if (day === undefined) throw new Error('no Day');
+    const order = await orders.create(
+      {
+        name: 'Black cat wands',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 40 },
+        parts: [{ partId: seeded.parts.handle, margin: null, rules: [rule(seeded.colours.black)] }],
+      },
+      null,
+    );
+    const row = (rules: ColourRule[]) => ({
+      orderId: order.id,
+      plateIds: [seeded.plates.handles],
+      targets: { [seeded.parts.handle]: 20 },
+      rules: { [seeded.parts.handle]: rules },
+    });
+    const copied = await queues.addRow(day.id, row([rule(seeded.colours.black)]), { newAt: 1 });
+    const own = await queues.addRow(day.id, row([rule(seeded.colours.grey)]), { newAt: 2 });
+
+    await orders.update(order.id, {
+      parts: [{ partId: seeded.parts.handle, margin: null, rules: [rule(seeded.colours.pink)] }],
+    });
+
+    const rows = new Map((await queues.get(day.id)).rows.map((one) => [one.id, one.rules]));
+    expect(rows.get(copied.id)).toEqual({ [seeded.parts.handle]: [rule(seeded.colours.pink)] });
+    expect(rows.get(own.id)).toEqual({ [seeded.parts.handle]: [rule(seeded.colours.grey)] });
   });
 });

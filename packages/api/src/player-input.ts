@@ -23,9 +23,11 @@ import {
   pauseAction,
   presenceEndOf,
   type Queue,
+  runoutPeriod,
   type SchedulerInput,
   type SchedulerPlate,
   type SchedulerPrinter,
+  type Spool,
   stretchAt,
   valuesInForce,
   visitForecast,
@@ -39,7 +41,7 @@ import type {
   PauseRepository,
   QueueRepository,
 } from '@plastic-barrel/db';
-import { colourNamesOf } from './colour-names.ts';
+import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
@@ -174,6 +176,16 @@ export function decidePlate(plate: SchedulerPlate): DecidePlate {
   };
 }
 
+/** The spool a decision names, as in "nothing fits its white PLA": the farm's name for its colour. */
+export function decideSpool(
+  spool: Pick<Spool, 'source' | 'filamentId' | 'colour' | 'material'> | null,
+  names: ReadonlyMap<string, string>,
+): DecidePrinter['spool'] {
+  return spool === null
+    ? null
+    : { material: spool.material, colour: spoolColourName(spool, names) };
+}
+
 /**
  * The player's snapshot of the farm (scheduler rethink spec 11.1): the printers to decide for with
  * the queues they walk, the plates, the orders' states, and per location the presence, the end of
@@ -199,6 +211,7 @@ export class PlayerInputs {
         this.#deps.pauses?.list() ?? Promise.resolve([]),
       ]);
     const now = whole.now;
+    const fullSpoolG = effectiveSettings(farmSettings, {}).fullSpoolG;
     const forecast = visitForecast(whole, {
       blocks: blocks.inForce(),
       blockedPrintsCall: effectiveSettings(farmSettings, {}).blockedPrintsCall === 'on',
@@ -265,6 +278,7 @@ export class PlayerInputs {
           grams,
           colourNames,
           facts,
+          fullSpoolG,
           measurement: needOf(printer.id),
         });
       }),
@@ -347,12 +361,15 @@ export class PlayerInputs {
       grams: Map<string, number>;
       colourNames: ReadonlyMap<string, string>;
       facts: SnapshotFacts;
+      /** The farm's weight of a full spool, for a spool whose own Spoolman does not know. */
+      fullSpoolG: number;
       measurement: MeasurementNeed | null;
     },
   ): DecidePrinter {
     const { blocks } = this.#deps;
     const filamentId = printer.spool?.filamentId ?? null;
     const remainingG = printer.spool?.remainingG ?? null;
+    const wholeG = printer.spool?.initialG ?? context.fullSpoolG;
     const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) => {
       if (filamentId === null) return true;
       const loaded: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
@@ -407,17 +424,24 @@ export class PlayerInputs {
       startS,
       queueIds,
       takes: (row) => takes(row.rules, row.orderId),
-      spoolLasts: (plateId) =>
-        remainingG === null || remainingG >= (context.grams.get(plateId) ?? 0),
+      runout: (plateId, printAt, endsAt) =>
+        runoutPeriod({
+          printAt,
+          endsAt,
+          plateG: context.grams.get(plateId) ?? 0,
+          remainingG,
+          wholeG,
+        }),
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
       measurement: context.measurement,
-      spool: printer.spool === null ? null : { material: printer.spool.material, colour: null },
+      spool: decideSpool(printer.spool, context.colourNames),
       kind: JSON.stringify([
         printer.profileId,
         [...printer.tags].sort(),
         filamentId,
         remainingG,
+        wholeG,
         queueIds,
         printer.locationId,
         printer.placeId,

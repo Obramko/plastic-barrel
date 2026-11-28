@@ -81,8 +81,11 @@ export interface DecidePrinter {
   walked?: PassedQueue[];
   /** Whether its loaded spools take a row's colour rules; the player never swaps a spool. */
   takes(row: Pick<QueueRow, 'rules' | 'orderId'>): boolean;
-  /** Whether none of its spools runs out while nobody is there, for a print ending at `endsAt`. */
-  spoolLasts(plateId: string, endsAt: Date): boolean;
+  /**
+   * When one of its spools may run out in a print of the plate from `printAt` to `endsAt`: the
+   * period of the estimate; null when they last or their weight is unknown.
+   */
+  runout(plateId: string, printAt: Date, endsAt: Date): Span | null;
   /** Whether a print from `from` to `to` respects its print blocks (blocks 5.5). */
   fits(from: Date, to: Date): boolean;
   /** The print block it is under now; null when none. */

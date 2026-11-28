@@ -1,6 +1,7 @@
 import {
   type BomLine,
   type Clock,
+  type ColourRule,
   type ColourWorld,
   type Order,
   type OrderNeed,
@@ -304,6 +305,7 @@ export class OrderRepository {
       if (changes.parts !== undefined) {
         await checkParts(trx, partIds, changes.parts, false);
         await writeOrderParts(trx, id, changes.parts);
+        await followOrderRules(trx, id, order.parts, changes.parts);
       }
       if (changes.made !== undefined) {
         for (const [partId, count] of Object.entries(changes.made)) {
@@ -454,6 +456,93 @@ async function settleState(trx: Transaction<Database>, id: string): Promise<bool
   if (state === order.state) return false;
   await trx.updateTable('orders').set({ state }).where('id', '=', id).execute();
   return true;
+}
+
+/** A part's colour rules in a form two lists compare by, whatever order they were stored in. */
+function rulesKey(rules: readonly ColourRule[]): string {
+  return JSON.stringify(
+    rules
+      .map((rule) =>
+        JSON.stringify([
+          rule.roleId,
+          rule.mode,
+          rule.mode === 'filament' ? null : rule.materials,
+          rule.values,
+        ]),
+      )
+      .sort(),
+  );
+}
+
+/**
+ * Carries a change of an order's colour rules to its rows in queues (scheduler rethink spec 9.3): a
+ * row's rules for a part follow while they are still the copy of the order's rules before the
+ * change; a row a person gave other rules for that part keeps them.
+ */
+async function followOrderRules(
+  trx: Transaction<Database>,
+  orderId: string,
+  before: readonly OrderPart[],
+  after: readonly OrderPart[],
+): Promise<void> {
+  const rows = await trx
+    .selectFrom('queue_rows')
+    .select(['id', 'queue_id'])
+    .where('order_id', '=', orderId)
+    .execute();
+  if (rows.length === 0) return;
+  // The queues' row locks, in one order, as every change to a queue's rows takes them.
+  await trx
+    .selectFrom('queues')
+    .select('id')
+    .where('id', 'in', [...new Set(rows.map((row) => row.queue_id))])
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  const rowIds = rows.map((row) => row.id);
+  const [targets, lines] = await Promise.all([
+    trx
+      .selectFrom('queue_row_targets')
+      .select(['row_id', 'part_id'])
+      .where('row_id', 'in', rowIds)
+      .execute(),
+    trx.selectFrom('queue_row_colour_rules').selectAll().where('row_id', 'in', rowIds).execute(),
+  ]);
+  const rulesOf = (parts: readonly OrderPart[], partId: string) =>
+    parts.find((part) => part.partId === partId)?.rules ?? [];
+  for (const { row_id: rowId, part_id: partId } of targets) {
+    const old = rulesOf(before, partId);
+    const next = rulesOf(after, partId);
+    if (rulesKey(old) === rulesKey(next)) continue;
+    const own: ColourRule[] = lines
+      .filter((line) => line.row_id === rowId && line.part_id === partId)
+      .map((line) => ({
+        roleId: line.role_id,
+        materials: line.materials,
+        mode: line.mode,
+        values: line.values,
+      }));
+    if (rulesKey(own) !== rulesKey(old)) continue;
+    await trx
+      .deleteFrom('queue_row_colour_rules')
+      .where('row_id', '=', rowId)
+      .where('part_id', '=', partId)
+      .execute();
+    if (next.length === 0) continue;
+    await trx
+      .insertInto('queue_row_colour_rules')
+      .values(
+        next.map((rule) => ({
+          row_id: rowId,
+          part_id: partId,
+          role_id: rule.roleId,
+          materials: rule.mode === 'filament' ? null : rule.materials,
+          mode: rule.mode,
+          values: rule.values,
+        })),
+      )
+      .execute();
+  }
 }
 
 /** Replaces an order's part margins and colour rules. */

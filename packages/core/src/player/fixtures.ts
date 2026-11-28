@@ -110,7 +110,7 @@ export function printer(name: string, change: Partial<DecidePrinter> = {}): Deci
     startS: 0,
     queueIds: ['Manual', 'Day', 'Night', 'The rest'],
     takes: () => true,
-    spoolLasts: () => true,
+    runout: () => null,
     fits: () => true,
     block: null,
     measurement: null,

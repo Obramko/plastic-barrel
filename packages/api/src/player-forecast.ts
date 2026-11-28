@@ -222,7 +222,7 @@ function locationInput(
     locationId,
     now: played.now,
     until: played.until,
-    printers: printers.map(({ takes, spoolLasts, fits, ...facts }) => facts),
+    printers: printers.map(({ takes, runout, fits, ...facts }) => facts),
     queues: played.queues,
     plates: played.plates,
     orders: played.orders,

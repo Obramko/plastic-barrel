@@ -362,7 +362,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Changes an order; fields left out stay. `parts` replaces the margins and colour rules. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active.',
+          'Changes an order; fields left out stay. `parts` replaces the margins and colour rules; the new rules of a part reach the order’s rows in queues that still hold its old rules, and a row whose rules were changed by hand keeps them. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
@@ -472,7 +472,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order does not change the rows. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
+          'Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
         params: IdParams,
         body: Type.Object({
           queueId: Type.String({ format: 'uuid' }),

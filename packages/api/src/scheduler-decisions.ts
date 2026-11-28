@@ -210,7 +210,10 @@ export const DecisionSchema = Type.Object({
         spool: Type.Union([
           Type.Object({
             material: Type.String(),
-            colour: Type.Union([Type.String(), Type.Null()]),
+            colour: Type.Union([Type.String(), Type.Null()], {
+              description:
+                'The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none.',
+            }),
           }),
           Type.Null(),
         ]),

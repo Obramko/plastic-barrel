@@ -391,7 +391,8 @@ export function RowDialog({
             note={
               order === undefined ? undefined : (
                 <Trans>
-                  Copied from the order; a later change of the order does not change it.
+                  Copied from the order. A change of the order’s colours reaches this row until
+                  someone changes its colours here.
                 </Trans>
               )
             }

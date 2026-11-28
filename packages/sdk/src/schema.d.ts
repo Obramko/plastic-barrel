@@ -16470,6 +16470,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;
@@ -18931,7 +18932,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Changes an order; fields left out stay. `parts` replaces the margins and colour rules. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active. */
+        /** @description Changes an order; fields left out stay. `parts` replaces the margins and colour rules; the new rules of a part reach the order’s rows in queues that still hold its old rules, and a row whose rules were changed by hand keeps them. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active. */
         patch: {
             parameters: {
                 query?: never;
@@ -19595,7 +19596,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order does not change the rows. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make. */
+        /** @description Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make. */
         post: {
             parameters: {
                 query?: never;
@@ -40676,6 +40677,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;
@@ -44891,6 +44893,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;
@@ -52359,6 +52362,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;
@@ -52535,6 +52539,7 @@ export interface paths {
                                         why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                         spool: {
                                             material: string;
+                                            /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                             colour: string | null;
                                         } | null;
                                     } | null;
@@ -52702,6 +52707,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;
@@ -52926,6 +52932,7 @@ export interface paths {
                                     why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
                                     spool: {
                                         material: string;
+                                        /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
                                 } | null;

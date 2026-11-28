@@ -64,6 +64,14 @@ not at who is here now: someone is almost always at a printer when it starts, be
 | **Days of the week** | every day it prints on is ticked, from start to end, in the location's time zone |
 | **Window** | it starts and ends inside the window: **From** a day and time, **To** a day and time, either may be empty |
 
+**Spool lasts until people come** passes a spool that runs out while someone is there to change it. The
+farm counts when the spool runs out from its weight in Spoolman, give or take 5 % of a whole spool,
+since Spoolman's weight is never exact. Whiskers has 80 g left of a 1 kg spool, and a 4-hour plate of
+wand handles takes 200 g. Started at 10:00 it runs out between about 10:40 and 12:40, while people are
+there, so it starts. Started at 16:00 it would run out between 16:40 and 18:40, and people leave at
+18:00, so it waits. A spool that lasts the whole plate always passes, and so does one that runs out
+in the morning after people come.
+
 The days and the window look at the whole print. A queue "Weekend" with Sat and Sun ticked starts a
 14-hour scratching post on Saturday at 08:00, since it ends on Saturday, but not on Friday at 22:00. A
 window from 1 December 08:00 to 5 December 20:00 takes only prints that start and end between those
@@ -124,8 +132,9 @@ nothing away from what it made.
 An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates
 that make them. Tick the plates to use: plates that make the same parts become variants of one row. Pick
 the location or printer and the queue, by default the location's **Day**, and one priority for all the
-order's rows. Each row copies the order's colour rule; a later change of the order does not change rows
-already in a queue.
+order's rows. Each row copies the order's colour rule. Change the order's colours later, and its rows
+in the queues take the new ones: when an order for black cat wands turns pink, its rows wait for a pink
+spool. A row whose colours someone changed in the queue keeps them.
 
 **Rough forecast** shows how many plates that is, how many hours of printing, and when the rows would
 start and end behind what the queue already holds, next to the order's deadline.

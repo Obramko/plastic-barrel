@@ -35,6 +35,37 @@ export function runoutAt(
   return new Date(printAt.getTime() + afterS * 1000);
 }
 
+/** The least width of a runout period: Spoolman counts in whole grams (main spec 4.5.14). */
+const RUNOUT_WIDTH_MIN_G = 10;
+
+/** The share of the whole spool a runout period spans on either side before any runout was measured. */
+const RUNOUT_WIDTH_SHARE = 0.05;
+
+/**
+ * When a spool short of a plate may run out in a print from `printAt` to `endsAt` (main spec
+ * 4.5.14): its weight left less and more a width, 5 % of the whole spool and at least 10 g, spread
+ * over the print as the plate's filament is. The period stops at the print's start and end. Null
+ * when the spool covers the plate or its weight is unknown.
+ */
+export function runoutPeriod(args: {
+  printAt: Date;
+  endsAt: Date;
+  plateG: number;
+  remainingG: number | null;
+  /** The spool's weight when full, as far as the farm knows. */
+  wholeG: number;
+}): { from: Date; to: Date } | null {
+  const { printAt, endsAt, plateG, remainingG } = args;
+  if (remainingG === null || plateG <= 0 || remainingG >= plateG) return null;
+  const widthG = Math.max(RUNOUT_WIDTH_MIN_G, args.wholeG * RUNOUT_WIDTH_SHARE);
+  const spanMs = endsAt.getTime() - printAt.getTime();
+  const after = (grams: number) =>
+    new Date(
+      printAt.getTime() + Math.round((spanMs * Math.min(Math.max(grams, 0), plateG)) / plateG),
+    );
+  return { from: after(remainingG - widthG), to: after(remainingG + widthG) };
+}
+
 /** Grams left after the plate; null when unknown. When the spool runs out mid-print it is swapped for a full one: the spool's initialG when known, else fullSpoolG (H18), minus what the rest of the plate needs. */
 export function spoolAfter(
   spool: Pick<Spool, 'remainingG' | 'initialG'>,

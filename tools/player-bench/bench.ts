@@ -121,7 +121,7 @@ function farm(
       startS: 900,
       queueIds: [...QUEUES],
       takes: () => true,
-      spoolLasts: () => true,
+      runout: () => null,
       fits: () => true,
       block: null,
       measurement: null,

@@ -441,6 +441,14 @@ function OrderFormView({
               One rule per colour of a part. A colour without a rule accepts any filament.
             </Trans>
           </p>
+          {order !== undefined && (
+            <p className="m-0 max-w-prose text-muted">
+              <Trans>
+                Rows of this order already in queues take the new colours, except a row whose
+                colours someone changed in the queue.
+              </Trans>
+            </p>
+          )}
           {blocks.map((block, index) => (
             <ColourRuleEditor
               key={block.key}

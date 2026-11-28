@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runoutAdvice, runoutAt, spoolAfter } from './spools.ts';
+import { runoutAdvice, runoutAt, runoutPeriod, spoolAfter } from './spools.ts';
 
 const HOUR = 3600;
 const at = (hhmm: string, day = 5) => new Date(`2026-11-0${day}T${hhmm}:00Z`);
@@ -13,6 +13,34 @@ describe('runoutAt', () => {
   it('unknown remaining counts as enough', () => {
     expect(runoutAt(at('20:00'), plate, null)).toBeNull();
     expect(runoutAt(at('20:00'), plate, 200)).toBeNull();
+  });
+});
+
+describe('runoutPeriod', () => {
+  const print = { printAt: at('20:00'), endsAt: at('00:00', 6), plateG: 200 };
+
+  it('a spool short of the plate runs out within 5 % of the whole spool either side of its weight', () => {
+    expect(runoutPeriod({ ...print, remainingG: 100, wholeG: 1000 })).toEqual({
+      from: at('21:00'),
+      to: at('23:00'),
+    });
+  });
+
+  it('the width is at least 10 g, as Spoolman counts in whole grams', () => {
+    expect(runoutPeriod({ ...print, remainingG: 100, wholeG: 100 })).toEqual({
+      from: at('21:48'),
+      to: at('22:12'),
+    });
+  });
+
+  it('the period stops at the print start and at its end', () => {
+    expect(runoutPeriod({ ...print, remainingG: 190, wholeG: 1000 })?.to).toEqual(at('00:00', 6));
+    expect(runoutPeriod({ ...print, remainingG: 20, wholeG: 1000 })?.from).toEqual(at('20:00'));
+  });
+
+  it('none for a spool that covers the plate or whose weight is unknown', () => {
+    expect(runoutPeriod({ ...print, remainingG: 200, wholeG: 1000 })).toBeNull();
+    expect(runoutPeriod({ ...print, remainingG: null, wholeG: 1000 })).toBeNull();
   });
 });
 

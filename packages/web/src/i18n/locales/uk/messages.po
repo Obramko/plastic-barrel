@@ -5148,8 +5148,8 @@ msgid "Copied"
 msgstr "Скопійовано"
 
 #: src/features/queues/RowDialog.tsx
-msgid "Copied from the order; a later change of the order does not change it."
-msgstr "Скопійовано із замовлення; пізніша зміна замовлення його не змінює."
+msgid "Copied from the order. A change of the order’s colours reaches this row until someone changes its colours here."
+msgstr "Скопійовано із замовлення. Зміна кольорів замовлення доходить до цього рядка, доки хтось не змінить його кольори тут."
 
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/ui/CopyButton.tsx
@@ -15107,6 +15107,10 @@ msgstr "Рядки черги «{0}»"
 #: src/features/queues/RowDialog.tsx
 msgid "Rows of one group have equal priority: a printer takes whichever fits better."
 msgstr "Рядки однієї групи мають рівний пріоритет: принтер бере той, що краще пасує."
+
+#: src/features/production/OrderForm.tsx
+msgid "Rows of this order already in queues take the new colours, except a row whose colours someone changed in the queue."
+msgstr "Рядки цього замовлення, що вже стоять у чергах, візьмуть нові кольори, крім рядка, кольори якого хтось змінив у черзі."
 
 #: src/features/control/ControlTab.tsx
 msgid "Run"

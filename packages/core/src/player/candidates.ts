@@ -1,5 +1,6 @@
 import { addDays, localDate } from '../local-time.ts';
 import type { Queue, QueueRow } from '../queues.ts';
+import type { Span } from '../visit.ts';
 import type {
   DecideInput,
   DecideLocation,
@@ -93,8 +94,26 @@ export function passes(
   const presenceEnd = location?.presenceEnd ?? null;
   if (queue.ends === 'here' && (presenceEnd === null || readyAt > presenceEnd)) return false;
   if (queue.ends === 'away' && presenceEnd !== null && readyAt <= presenceEnd) return false;
-  if (queue.spoolLasts && !printer.spoolLasts(plateId, endsAt)) return false;
+  if (queue.spoolLasts && !meetsPeople(printer.runout(plateId, printAt, endsAt), location)) {
+    return false;
+  }
   return true;
+}
+
+/**
+ * Whether a spool that may run out in `runout` runs out while someone is at the location, so it
+ * lasts until people come (spec 6.1): the whole period lies inside one window of presence. A spool
+ * that lasts the print meets nobody and passes.
+ */
+export function meetsPeople(
+  runout: Span | null,
+  location: Pick<DecideLocation, 'presence'> | undefined,
+): boolean {
+  if (runout === null) return true;
+  return (location?.presence ?? []).some(
+    (window) =>
+      window.from.getTime() <= runout.from.getTime() && runout.to.getTime() <= window.to.getTime(),
+  );
 }
 
 /** When a print started by this decision would begin: after heating, never before a block ends. */

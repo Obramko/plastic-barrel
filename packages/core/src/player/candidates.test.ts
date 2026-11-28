@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { candidatesOf, type RowLeft } from './candidates.ts';
 import { at, CLIP, H, input, printer, queue, row } from './fixtures.ts';
+import type { DecidePrinter } from './model.ts';
 
 const none: RowLeft = new Map();
 
@@ -103,6 +104,29 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
       none,
     );
     expect(set.candidates.map((c) => c.plateId)).toEqual(['Wand handles x10']);
+  });
+
+  it('“spool lasts until people come” passes a runout while someone is there and turns down one while nobody is (spec 6.1)', () => {
+    const queues = [queue('Day', [row('Day', ['Wand handles x10'], 20)], { spoolLasts: true })];
+    const runningOut = (from: string, to: string, day = 0) =>
+      printer('Whiskers', {
+        queueIds: ['Day'],
+        runout: () => ({ from: at(from, day), to: at(to, day) }),
+      });
+    const decide = (whiskers: DecidePrinter, now: Date) =>
+      candidatesOf(whiskers, input(now, [whiskers], queues), none);
+
+    // Started at 10:00, the spool runs out around noon: someone changes it.
+    expect(decide(runningOut('12:00', '12:30'), at('10:00')).queueId).toBe('Day');
+    // It may run out just after people leave at 18:00: the printer would wait all night.
+    const late = decide(runningOut('17:45', '18:15'), at('14:00'));
+    expect(late.queueId).toBeNull();
+    expect(late.passedOver).toEqual([{ queueId: 'Day', why: 'conditions' }]);
+    // Started at night, it runs out after people come in the morning.
+    expect(decide(runningOut('09:00', '09:30', 1), at('05:00', 1)).queueId).toBe('Day');
+    // A spool that lasts passes whoever is there.
+    const lasting = printer('Whiskers', { queueIds: ['Day'], runout: () => null });
+    expect(decide(lasting, at('17:00')).queueId).toBe('Day');
   });
 
   it('Mittens with white PLA gets nothing because of its spool when every row asks for black', () => {

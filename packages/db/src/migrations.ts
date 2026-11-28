@@ -139,6 +139,7 @@ import * as m0133 from './migrations/0133-printer-modes.ts';
 import * as m0134 from './migrations/0134-filament-out.ts';
 import * as m0135 from './migrations/0135-bed-measurement-failed-reason.ts';
 import * as m0136 from './migrations/0136-unread-fields.ts';
+import * as m0137 from './migrations/0137-row-rules-follow-order.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -326,6 +327,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0134-filament-out': m0134,
   '0135-bed-measurement-failed-reason': m0135,
   '0136-unread-fields': m0136,
+  '0137-row-rules-follow-order': m0137,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

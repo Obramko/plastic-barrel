@@ -138,7 +138,7 @@ would almost never hold. **[owner agreed]**
 |---|---|---|
 | ends while someone is here | закінчиться, поки хтось є | it finishes before the end of today's presence at the location, with the clear of its visit |
 | ends without people | закінчиться без людей | it finishes after today's presence ends (nights and weekends alike) |
-| spool lasts until people come | котушки вистачить до приходу людей | none of its spools runs out while nobody is at the location; a spool whose weight Spoolman does not know passes |
+| spool lasts until people come | котушки вистачить до приходу людей | none of its spools runs out while nobody is at the location: the runout period (main spec 4.5.14, its width 5 % of the whole spool and at least 10 g) lies inside one window of presence, today's or a later day's; a spool that lasts the plate or whose weight Spoolman does not know passes **[changed 28 November: it used to pass only a spool that lasts the plate]** |
 
 **[owner]** The end of today's presence is the end of the current presence window, from schedules,
 exceptions and presence changes, as the visit forecast already computes it. The shift-end question
@@ -275,8 +275,10 @@ the move (section 16). It is done when every part it needs is made. **[owner]**
   plates that make the same parts become variants of one row;
 - asks for the location or printer and the queue, by default the location's Day queue, and one
   priority for all the order's rows, so they form one group **[owner, 24 November]**;
-- copies the order's colour rule into each row; a later change of the order's rule does not change rows
-  already in a queue, and a person edits those rows by hand **[my call]**;
+- copies the order's colour rule into each row. A later change of the order's rule reaches every row
+  that still holds the copy, so the player and a start by hand judge a spool alike; a row whose rule a
+  person changed in the queue keeps it, and the order form says so **[changed 28 November: rows used
+  to keep the old rule, and the form did not warn]**;
 - shows a rough forecast before the person confirms: how many plates, how many printer hours, and when
   the rows would finish behind what the queue already holds.
 

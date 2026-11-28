@@ -5148,8 +5148,8 @@ msgid "Copied"
 msgstr "Copied"
 
 #: src/features/queues/RowDialog.tsx
-msgid "Copied from the order; a later change of the order does not change it."
-msgstr "Copied from the order; a later change of the order does not change it."
+msgid "Copied from the order. A change of the order’s colours reaches this row until someone changes its colours here."
+msgstr "Copied from the order. A change of the order’s colours reaches this row until someone changes its colours here."
 
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/ui/CopyButton.tsx
@@ -15107,6 +15107,10 @@ msgstr "Rows of {0}"
 #: src/features/queues/RowDialog.tsx
 msgid "Rows of one group have equal priority: a printer takes whichever fits better."
 msgstr "Rows of one group have equal priority: a printer takes whichever fits better."
+
+#: src/features/production/OrderForm.tsx
+msgid "Rows of this order already in queues take the new colours, except a row whose colours someone changed in the queue."
+msgstr "Rows of this order already in queues take the new colours, except a row whose colours someone changed in the queue."
 
 #: src/features/control/ControlTab.tsx
 msgid "Run"
