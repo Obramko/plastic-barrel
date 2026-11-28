@@ -142,7 +142,8 @@ Each row says what it runs and has its button.
   ![The cold pull dialog on Ginger at step 1 of 4, with the hot and cold temperatures and Heat](../../screenshots/en/cold-pull-dialog.png)
 
 - **Level the gantry** (**Level**) and **Bed mesh** (**Measure**) home the printer first. A bed mesh lands
-  in the bed level history.
+  in the bed level history while the bed level check is on (**Printer settings → Maintenance**). With the
+  check off the printer still measures and keeps the mesh, but the manager records nothing.
 - **Bed screws** (**Measure…**) shows on a printer with `[screws_tilt_adjust]` in its config, or with a
   macro bound to it. See the next part.
 
@@ -167,7 +168,7 @@ it. The manager runs it and draws the answer on the bed.
 
 With four screws in the corners the labels stand beside them; any other bed numbers its screws and lists
 them. When every screw is level the dialog says "Screws level" and offers **Measure the bed mesh** while the
-bed is still hot; that mesh lands in the bed level history. A printer that waits for a check measures its
+bed is still hot; with the bed level check on, that mesh lands in the bed level history. A printer that waits for a check measures its
 mesh only after someone presses **Checked**.
 
 The bed stays hot between measurements. **Done** switches it off when the manager heated it. The dialog
