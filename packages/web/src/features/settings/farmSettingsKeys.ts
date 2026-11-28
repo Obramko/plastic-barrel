@@ -48,6 +48,14 @@ export const SCHEDULER_TAB_KEYS = [
 /** The settings of External services > Google; the farm's public address stays on General. */
 export const GOOGLE_SETTING_KEYS = ['googleClientId', 'googleNewUsers', 'googleDomains'] as const;
 
+/** The settings of the Maintenance tab besides the bed level check. */
+export const FARM_MAINTENANCE_KEYS = [
+  'screwsToleranceMm',
+  'coldPullHotC',
+  'coldPullColdC',
+  'manualReminderMin',
+] as const;
+
 /** The settings of the Power tab; the General form leaves them alone. */
 export const POWER_TAB_KEYS = ['startCost'] as const;
 

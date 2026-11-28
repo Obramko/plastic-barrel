@@ -18,11 +18,15 @@ import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { macroCandidatesQuery } from '../control/queries.ts';
+import { ColdPullFields, type ControlNumberKey } from './ColdPullFields.tsx';
 import { ScrewToleranceField } from './ScrewToleranceField.tsx';
 
 export type MaintenanceValues = Pick<OwnValues, MaintenanceSettingKey>;
 export type MaintenanceInherited = Pick<OwnInherited, MaintenanceSettingKey>;
-type BindingKey = Exclude<MaintenanceSettingKey, 'allowedMacros' | 'screwsToleranceMm'>;
+type BindingKey = Exclude<
+  MaintenanceSettingKey,
+  'allowedMacros' | 'screwsToleranceMm' | ControlNumberKey
+>;
 type Binding = NonNullable<OwnValues[BindingKey]>;
 
 /** A macro a printer lists, with the description Klipper gives it. */
@@ -254,6 +258,12 @@ export function MaintenanceSettings({
         value={values.screwsToleranceMm}
         inherited={inherited.screwsToleranceMm}
         onChange={(value) => onChange('screwsToleranceMm', value)}
+      />
+      <ColdPullFields
+        level={level}
+        values={values}
+        inherited={inherited}
+        onChange={(key, value) => onChange(key, value)}
       />
       <Section title={t`Macros for actions`}>
         <p className="m-0 max-w-prose text-meta text-muted">

@@ -687,6 +687,27 @@ describe('printer settings', () => {
       );
     });
 
+    it('sets the cold pull temperatures and the manual reminder for the printer', async () => {
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      await openSection('Maintenance');
+      const user = userEvent.setup();
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const hot = within(own).getByLabelText('Push through at, °C');
+      expect(hot).toHaveAttribute('placeholder', '250');
+      expect(own).toHaveTextContent('Empty uses the farm value: 250 °C.');
+      expect(within(own).getByLabelText('Pull out at, °C')).toHaveAttribute('placeholder', '90');
+      await user.type(hot, '270');
+      await user.type(
+        within(own).getByLabelText('Remind about a printer left in manual after (minutes)'),
+        '0',
+      );
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      await waitFor(() =>
+        expect(putsOf(fetch).at(-1)?.body).toEqual({ coldPullHotC: 270, manualReminderMin: 0 }),
+      );
+    });
+
     it('does not save while the command is not valid', async () => {
       const fetch = serve(manager, luna, { farm: { bedCheck: 'on' } });
       renderSettings(fetch);

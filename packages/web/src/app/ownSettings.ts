@@ -46,7 +46,10 @@ export const SERVICE_SETTING_KEYS = [
   'serviceThumbnailStyle',
 ] as const satisfies readonly SettingKey[];
 export type ServiceSettingKey = (typeof SERVICE_SETTING_KEYS)[number];
-/** The macros of the maintenance actions and the macro allow-list (printer control spec 6.1, 7.1). */
+/**
+ * The macros of the maintenance actions and the macro allow-list (printer control spec 6.1, 7.1),
+ * the screw tolerance, the cold pull temperatures (6.5) and the manual reminder (3.4).
+ */
 export const MAINTENANCE_SETTING_KEYS = [
   'loadFilamentMacro',
   'unloadFilamentMacro',
@@ -56,6 +59,9 @@ export const MAINTENANCE_SETTING_KEYS = [
   'coldPullMacro',
   'allowedMacros',
   'screwsToleranceMm',
+  'coldPullHotC',
+  'coldPullColdC',
+  'manualReminderMin',
 ] as const satisfies readonly SettingKey[];
 export type MaintenanceSettingKey = (typeof MAINTENANCE_SETTING_KEYS)[number];
 /** The quirks of a printer and its own Klipper config (F213 design 7). */

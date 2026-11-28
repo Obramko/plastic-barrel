@@ -407,6 +407,55 @@ describe('settings', () => {
     );
   }, 15_000);
 
+  it('sets for the farm when the chat asks about the shift end and the colour tolerance', async () => {
+    const fetch = serve({ farm: { shiftEndAskLeadMin: 180, colourMatchDeltaE: 5 } });
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const lead = within(form).getByRole('textbox', {
+      name: 'Ask until when a person stays, before the shift end (minutes)',
+    });
+    await waitFor(() => expect(lead).toHaveValue('180'));
+    const tolerance = within(form).getByRole('textbox', { name: 'Colour tolerance (ΔE)' });
+    expect(tolerance).toHaveValue('5');
+    await user.clear(lead);
+    await user.type(lead, '60');
+    await user.clear(tolerance);
+    await user.type(tolerance, '7.5');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { shiftEndAskLeadMin: 60, colourMatchDeltaE: 7.5 },
+      }),
+    );
+  }, 15_000);
+
+  it('lets me choose when the chat asks me about my shift end', async () => {
+    const fetch = serve({ farm: { shiftEndAskLeadMin: 180 } });
+    renderAt('/account?tab=notifications', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Notification settings' });
+    const lead = within(form).getByRole('textbox', {
+      name: 'Ask until when a person stays, before the shift end (minutes)',
+    });
+    await waitFor(() => expect(lead).toHaveValue('180'));
+    expect(form).toHaveTextContent('Follows the farm: 180 minutes');
+    await user.clear(lead);
+    await user.type(lead, '45');
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { shiftEndAskLeadMin: 45 },
+      }),
+    );
+  });
+
   describe('the bed level check', () => {
     const farmPuts = (fetch: ReturnType<typeof serve>) =>
       fetch.calls.filter((call) => call.method === 'PUT' && call.path === '/api/settings/farm');
@@ -566,6 +615,28 @@ describe('settings', () => {
         ]),
       );
     }, 15_000);
+
+    it('saves the cold pull temperatures and the manual reminder from the Maintenance tab', async () => {
+      const fetch = serve({
+        farm: { coldPullHotC: 250, coldPullColdC: 90, manualReminderMin: 30 },
+      });
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      const cold = within(form).getByRole('textbox', { name: 'Pull out at, °C' });
+      expect(cold).toHaveValue('90');
+      await user.clear(cold);
+      await user.type(cold, '100');
+      const reminder = within(form).getByRole('textbox', {
+        name: 'Remind about a printer left in manual after (minutes)',
+      });
+      await user.clear(reminder);
+      await user.type(reminder, '45');
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch).at(-1)?.body).toEqual({ coldPullColdC: 100, manualReminderMin: 45 }),
+      );
+    });
 
     it('names the tab and the form in Ukrainian', async () => {
       renderAt('/settings?tab=maintenance', serve({ farm: { language: 'uk' } }));

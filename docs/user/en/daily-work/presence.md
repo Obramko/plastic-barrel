@@ -78,6 +78,11 @@ until…** does, so the visits and their calls follow it. **Don't know yet** ask
 today** stops the questions until tomorrow. Nothing waits for your answer: you can leave it unanswered.
 The bot asks the same question in your private chat.
 
+The question comes no earlier than three hours before your usual end. **Ask until when a person stays,
+before the shift end (minutes)** in **Farm settings → General** changes that for everyone, and the same
+field in **Account → Notifications** for you alone: with 60 and a usual end of 18:00, the first question
+comes at 17:00.
+
 ### Are you at the farm?
 
 When you clear a plate or confirm a check while the farm does not expect you, the bot asks at once in

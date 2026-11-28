@@ -99,8 +99,9 @@ that is where repairs happen.
 While a printer in **Auto** has no print, a line at the top of the tab says that the first action here
 switches it to manual. After that action the mode switch shows **Manual** with the time and what you did,
 such as "Manual since 18:52: Bob homed the printer". Return it to
-**Auto** when you are done. If you forget, the manager reminds you after 30 minutes (`manualReminderMin`; 0
-turns the reminder off). In the Telegram bot it reads "Ginger is still in manual. Return it to auto?", with
+**Auto** when you are done. If you forget, the manager reminds you after 30 minutes; **Remind about a
+printer left in manual after (minutes)** under **Maintenance** in the printer's, its model's, its
+profile's or the farm's settings changes that, and 0 turns the reminder off. In the Telegram bot it reads "Ginger is still in manual. Return it to auto?", with
 **Back to auto**. When the switch came from a kiosk, there is nobody to remind, so the reminder goes to
 everyone Ginger's notifications reach and to the group chats. Pausing, resuming and cancelling a print never
 change the mode.
@@ -136,7 +137,8 @@ Each row says what it runs and has its button.
   stays hot afterwards; switch it off under heat. Both work during a pause too, for a filament change.
 - **Cold pull** without a macro of its own has **Start…**, which leads you through four steps: **Heat** to
   250 °C, push the filament through and press **Next**, wait while it cools to 90 °C, pull. **Stop**,
-  **Done** or closing the dialog switches the nozzle off. Change the two temperatures before **Heat**.
+  **Done** or closing the dialog switches the nozzle off. Change the two temperatures before **Heat**; the
+dialog starts from the printer's **Cold pull** settings under **Maintenance**.
   With a macro bound to the cold pull, the row has **Run** instead.
 
   ![The cold pull dialog on Ginger at step 1 of 4, with the hot and cold temperatures and Heat](../../screenshots/en/cold-pull-dialog.png)
@@ -274,13 +276,18 @@ measurement reads "Bed screws measured by Bob", with the screws to turn and the 
 
 ## Set up the macros
 
-![The Maintenance section of Ginger's settings: the bed level, the screw tolerance and the macros for actions](../../screenshots/en/printer-maintenance-settings.png)
+![The Maintenance section of Ginger's settings: the bed level, the screw tolerance, the cold pull temperatures and the macros for actions](../../screenshots/en/printer-maintenance-settings.png)
 
 **Printer settings → Maintenance** holds, under the bed level:
 
 - **Bed screws**: **Screw tolerance, mm**. A screw closer than this to the base screw counts as level. The
   default 0.05 mm is about 6 minutes of a turn on an M3 screw. **Farm settings → Maintenance** sets it for
   every printer.
+- **Cold pull**: the nozzle temperature to push the filament through at, 250 °C by default, and to pull
+  it out at, 90 °C. They apply when no macro is bound to the cold pull. Set them on a model for all its
+  printers, such as 280 and 110 for a model that prints hot, and on one printer only where it differs.
+- **Remind about a printer left in manual after (minutes)**: see
+  [The printer switches to manual](#the-printer-switches-to-manual).
 - **Macros for actions**: the macro each maintenance action runs. An empty field says where its value
   comes from, such as "From the model: UNLOAD_FILAMENT" or "None: the app guides step by step" for the cold
   pull. **Bed screws** takes a macro without parameters: the manager heats the bed and homes first, and

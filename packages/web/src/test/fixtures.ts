@@ -529,6 +529,9 @@ export const MAINTENANCE_DEFAULTS = {
   coldPullMacro: null,
   allowedMacros: [],
   screwsToleranceMm: 0.05,
+  coldPullHotC: 250,
+  coldPullColdC: 90,
+  manualReminderMin: 30,
 } as const;
 
 export type MaintenanceKey = keyof typeof MAINTENANCE_DEFAULTS;

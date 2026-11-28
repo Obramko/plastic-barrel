@@ -18,6 +18,7 @@ import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from './CameraAccessField.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import {
+  FARM_MAINTENANCE_KEYS,
   FILES_TAB_KEYS,
   GOOGLE_SETTING_KEYS,
   PERSONALISATION_KEYS,
@@ -32,7 +33,7 @@ import {
   type FarmSettingsTab,
   type SystemSection,
 } from './settingsTabs.ts';
-import { bounds, useSettingTexts } from './texts.ts';
+import { bounds, stepOf, useSettingTexts } from './texts.ts';
 
 /**
  * Every tab but General loads when the first of them is opened, so the page shows sooner. They load
@@ -92,6 +93,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...BLOCK_SETTING_KEYS,
   ...PERSONALISATION_KEYS,
   ...BED_SETTING_KEYS,
+  ...FARM_MAINTENANCE_KEYS,
   ...LIGHT_SETTING_KEYS,
   ...FILES_TAB_KEYS,
   ...POWER_TAB_KEYS,
@@ -266,6 +268,27 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         incrementLabel={t`A day more`}
         decrementLabel={t`A day less`}
         description={texts.deliveryLogHelp}
+      />
+      <NumberField
+        label={texts.shiftEndLabel}
+        value={draft.shiftEndAskLeadMin}
+        onChange={(value) => set('shiftEndAskLeadMin', value)}
+        {...bounds('shiftEndAskLeadMin')}
+        labelAside={<SettingLevels setting="shiftEndAskLeadMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.shiftEndHelp}
+      />
+      <NumberField
+        label={texts.colourToleranceLabel}
+        value={draft.colourMatchDeltaE}
+        onChange={(value) => set('colourMatchDeltaE', value)}
+        {...bounds('colourMatchDeltaE')}
+        step={stepOf('colourMatchDeltaE')}
+        labelAside={<SettingLevels setting="colourMatchDeltaE" editing="farm" />}
+        incrementLabel={t`Half a unit more`}
+        decrementLabel={t`Half a unit less`}
+        description={texts.colourToleranceHelp}
       />
       <NumberField
         label={texts.noticeLabel}

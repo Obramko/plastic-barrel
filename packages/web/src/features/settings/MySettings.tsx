@@ -34,6 +34,7 @@ const NOTIFICATION_KEYS: UserSettingKey[] = [
   'visitNoticeDelayMin',
   'wakeOnFailure',
   'printFinishedInChat',
+  'shiftEndAskLeadMin',
 ];
 const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
@@ -405,6 +406,29 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
           {texts.printFinishedHelp}
         </p>
       </div>
+      <Personal
+        own={draft.shiftEndAskLeadMin !== null}
+        farmValue={texts.minutes(farm.shiftEndAskLeadMin)}
+        resetLabel={t`Use the farm’s time for the shift end question`}
+        onReset={() => set('shiftEndAskLeadMin', null)}
+        control={(source) => (
+          <NumberField
+            label={texts.shiftEndLabel}
+            value={draft.shiftEndAskLeadMin ?? farm.shiftEndAskLeadMin}
+            onChange={(value) => set('shiftEndAskLeadMin', value)}
+            {...bounds('shiftEndAskLeadMin')}
+            labelAside={<SettingLevels setting="shiftEndAskLeadMin" editing="user" />}
+            incrementLabel={t`A minute more`}
+            decrementLabel={t`A minute less`}
+            description={
+              <>
+                <span>{texts.shiftEndHelp}</span>
+                <span>{source}</span>
+              </>
+            }
+          />
+        )}
+      />
       <Personal
         own={draft.visitNoticeDelayMin !== null}
         farmValue={

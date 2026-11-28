@@ -418,6 +418,7 @@ msgid "{all}: {kinds}"
 msgstr "{all}: {kinds}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ColdPullFields.tsx
 msgid "{amount} °C"
 msgstr "{amount} °C"
 
@@ -428,6 +429,10 @@ msgstr "{amount} за годинниковою"
 #: src/features/control/ScrewsDialog.tsx
 msgid "{amount} counter-clockwise"
 msgstr "{amount} проти годинникової"
+
+#: src/features/settings/ColdPullFields.tsx
+msgid "{amount} min"
+msgstr "{amount} хв"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{amount} mm"
@@ -2134,12 +2139,14 @@ msgid "A day more"
 msgstr "На день більше"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A degree less"
 msgstr "На градус менше"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A degree more"
@@ -2316,6 +2323,7 @@ msgstr "На міліметр ширше"
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -2328,6 +2336,7 @@ msgstr "На хвилину менше"
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -3170,6 +3179,10 @@ msgstr "Після друку"
 msgid "After its print, about {end}"
 msgstr "Після друку, приблизно о {end}"
 
+#: src/features/settings/ColdPullFields.tsx
+msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
+msgstr "Коли хтось керує принтером вручну з вкладки «Керування», ферма нагадає перемкнути його назад на «Авто», якщо принтер стільки простоїть без завдання й без інших дій. 0 вимикає нагадування."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
 msgstr "усі"
@@ -3616,6 +3629,10 @@ msgstr "Як ви його називаєте, наприклад «Інверт
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Попросіть того, хто керує налаштуваннями ферми, замінити або видалити його."
+
+#: src/features/settings/texts.ts
+msgid "Ask until when a person stays, before the shift end (minutes)"
+msgstr "Питати, до котрої людина лишається, до кінця зміни за (хвилини)"
 
 #: src/features/queues/PauseDialog.tsx
 msgid "At a set time"
@@ -4896,6 +4913,11 @@ msgstr "співекструзія"
 msgid "Coextruded: {words}"
 msgstr "Співекструзія: {words}"
 
+#: src/features/settings/ColdPullFields.tsx
+msgctxt "a maintenance action"
+msgid "Cold pull"
+msgstr "Cold pull"
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "Cold pull on {name}"
 msgstr "Cold pull на {name}"
@@ -4938,6 +4960,10 @@ msgstr "Допуск кольору (CIEDE2000)"
 #: src/features/production/RulePreview.tsx
 msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 msgstr "Колірні правила потребують Spoolman: працює лише «Будь-який філамент». Додайте його в налаштуваннях ферми, «Зовнішні сервіси»."
+
+#: src/features/settings/texts.ts
+msgid "Colour tolerance (ΔE)"
+msgstr "Допуск кольору (ΔE)"
 
 #: src/features/printing/filamentSets.ts
 msgid "colour unknown"
@@ -6527,6 +6553,7 @@ msgstr "Порожні котушки"
 msgid "Empty uses the farm command."
 msgstr "Порожнє поле бере команду ферми."
 
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "Empty uses the farm value: {there}."
 msgstr "Порожнє поле бере значення ферми: {there}."
@@ -6544,6 +6571,7 @@ msgstr "Порожнє поле бере значення ферми: {value}."
 msgid "Empty uses the model’s command."
 msgstr "Порожнє поле бере команду моделі."
 
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "Empty uses the model’s value: {there}."
 msgstr "Порожнє поле бере значення моделі: {there}."
@@ -6564,6 +6592,7 @@ msgstr "Порожнє поле бере значення принтера: {val
 msgid "Empty uses the profile’s command."
 msgstr "Порожнє поле бере команду профілю."
 
+#: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "Empty uses the profile’s value: {there}."
 msgstr "Порожнє поле бере значення профілю: {there}."
@@ -7436,6 +7465,10 @@ msgstr "Для друку, що не дає деталей, як-от прохі
 msgid "For a shared screen at the farm"
 msgstr "Для спільного екрана на фермі"
 
+#: src/features/settings/texts.ts
+msgid "For a shift with a flexible end, the chat asks this long before the earliest end until when the person stays, while printers still need them. With 180 and a shift that may end at 18:00, the question comes at 15:00. 0 asks at the earliest end."
+msgstr "Для зміни з гнучким кінцем чат стільки часу до найранішого кінця питає, до котрої людина лишається, якщо принтери ще її потребують. З 180 і зміною, що може скінчитися о 18:00, питання прийде о 15:00. 0 питає в момент найранішого кінця."
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
@@ -8063,6 +8096,14 @@ msgstr "Вікно групування (секунди)"
 msgid "Had no place"
 msgstr "Без місця"
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Half a unit less"
+msgstr "На половину одиниці менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Half a unit more"
+msgstr "На половину одиниці більше"
+
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
@@ -8296,6 +8337,10 @@ msgstr "Наскільки близько"
 #: src/features/settings/texts.ts
 msgid "How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade."
 msgstr "Наскільки колір філаменту може відрізнятися від hex-значення в правилі кольору «Близько до кольору», як різниця CIEDE2000. 1 — ледь помітна різниця; 10 — явно інший відтінок."
+
+#: src/features/settings/texts.ts
+msgid "How far a spool’s colour may be from the colour an order asks for and still count as close, as a CIEDE2000 difference. About 2 is hard to tell apart, 10 is clearly another shade. An order can set its own."
+msgstr "Наскільки колір котушки може відрізнятися від кольору, який просить замовлення, і досі вважатися близьким, як різниця CIEDE2000. Близько 2 важко розрізнити, 10 — вже явно інший відтінок. Замовлення може задати свій."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "How it is fed"
@@ -14375,6 +14420,10 @@ msgstr "Публічна адреса"
 msgid "Pull"
 msgstr "Витягти"
 
+#: src/features/settings/ColdPullFields.tsx
+msgid "Pull out at, °C"
+msgstr "Витягувати при, °C"
+
 #: src/ui/ColourChooser.tsx
 msgid "purple"
 msgstr "фіолетовий"
@@ -14382,6 +14431,10 @@ msgstr "фіолетовий"
 #: src/features/control/ColdPullDialog.tsx
 msgid "Push"
 msgstr "Протягнути"
+
+#: src/features/settings/ColdPullFields.tsx
+msgid "Push through at, °C"
+msgstr "Проштовхувати при, °C"
 
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"
@@ -14696,6 +14749,10 @@ msgstr "Перезавантажити"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Remember for this slicer plate"
 msgstr "Запам’ятати для цієї плити слайсера"
+
+#: src/features/settings/ColdPullFields.tsx
+msgid "Remind about a printer left in manual after (minutes)"
+msgstr "Нагадувати про принтер, залишений вручну, через (хвилини)"
 
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/QueueSection.tsx
@@ -18041,6 +18098,10 @@ msgstr "Наступний друк закінчиться о <0>{clock}</0>."
 msgid "The next send of this slicer plate goes to the plate you link the file to."
 msgstr "Наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
 
+#: src/features/settings/ColdPullFields.tsx
+msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
+msgstr "Сопло охолоджується до цієї температури, перш ніж філамент витягують. Обидві температури діють лише без макросу cold pull."
+
 #: src/features/control/FilamentDialog.tsx
 msgid "The nozzle heats to {temp} °C, then the printer runs {command}."
 msgstr "Сопло нагріється до {temp} °C, тоді принтер запустить {command}."
@@ -18048,6 +18109,10 @@ msgstr "Сопло нагріється до {temp} °C, тоді принтер
 #: src/features/control/FilamentDialog.tsx
 msgid "The nozzle heats to {temp} °C, then the printer runs {command}. Feed the filament in once it is hot."
 msgstr "Сопло нагріється до {temp} °C, тоді принтер запустить {command}. Вставте пруток у подавач, коли сопло нагріється."
+
+#: src/features/settings/ColdPullFields.tsx
+msgid "The nozzle heats to this before the filament is pushed through by hand."
+msgstr "Сопло нагрівається до цієї температури, перш ніж філамент проштовхують руками."
 
 #: src/features/control/ColdPullDialog.tsx
 msgid "The nozzle is at {cold} °C. Pull the filament out sharply. The nozzle switches off when you press Done or close this."
@@ -20653,6 +20718,10 @@ msgstr "Використати найкоротший час зняття фер
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s spool change time"
 msgstr "Використати час заміни котушки ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s time for the shift end question"
+msgstr "Взяти час ферми для питання про кінець зміни"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s time zone"
