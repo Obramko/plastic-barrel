@@ -101,9 +101,6 @@ export function kitPlates(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
     printers: [printer('Luna'), printer('Tiger')],
     plates: [WAND_HANDLES, HANDLE_AND_BASE, CLIPS_A, POST_BASES],
     orders: [CAT_WANDS, SCRATCHING_POSTS],
-    spareSpools: [],
-    powerSources: [],
-    powerHolds: [],
     presence: [
       present(exampleTime('20:00'), exampleTime('20:20')),
       present(exampleTime('22:00'), exampleTime('23:00')),
@@ -121,8 +118,5 @@ export function kitPlates(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
     lastVisitAt: { farm: null },
     zones: { farm: WORKED_EXAMPLE_ZONE },
     farmZone: WORKED_EXAMPLE_ZONE,
-    blocks: [],
-    blockMargin: { share: 0.05, minS: 10 * MIN },
-    fullSpoolG: 1000,
   };
 }

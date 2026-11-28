@@ -538,6 +538,28 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     expect(card).toHaveTextContent(/spool \d\d:\d\d–\d\d:\d\d/);
   });
 
+  it('marks a printer that waits for a restart after its print, in a table and on a phone', async () => {
+    const waiting = {
+      ...patches,
+      restartAfterPrint: {
+        kind: 'klipper' as const,
+        name: 'whiskers',
+        since: TEST_NOW.toISOString(),
+      },
+    };
+    const table = serve({ printers: [waiting], settings: { displayStyleComputer: 'table' } });
+    const { unmount } = renderFarm(table);
+    const row = within(await within(await places()).findByRole('table')).getByRole('row', {
+      name: /Patches/,
+    });
+    expect(row).toHaveTextContent('Restart after the print');
+    unmount();
+    stubDevice('phone');
+    renderFarm(serve({ printers: [waiting], settings: { displayStylePhone: 'table' } }));
+    const list = await within(await places()).findByRole('list', { name: 'Printers' });
+    expect(within(list).getByRole('link')).toHaveTextContent('Restart after the print');
+  });
+
   it('opens one table in the sort I chose before', async () => {
     renderFarm(
       serve({ settings: { displayStyleComputer: 'table', displaySortComputer: 'state:desc' } }),

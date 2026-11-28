@@ -32577,7 +32577,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The scheduler’s mode (`off` alone until a scheduler returns) and who changed it last, for the switch on the farm page. The event stream sends `scheduler_mode` when it changes. */
+        /** @description Whether automatic starts are on (`on` or `off`) and who changed it last, for the switch on the farm page. The event stream sends `scheduler_mode` when it changes. */
         get: {
             parameters: {
                 query?: never;
@@ -32608,7 +32608,7 @@ export interface paths {
                 };
             };
         };
-        /** @description Switches the scheduler to a mode. Only `off` is left until a scheduler returns, so it changes nothing; the old engine’s `shadow` and `on` are refused as invalid (400). The mode already in force changes nothing. Every change is recorded and announced to the group chats and to everyone who may switch. */
+        /** @description Switches automatic starts on (`on`: every queue’s scheduler starts printers in auto) or off (`off`: nothing starts by itself). The old engine’s `shadow` is refused as invalid (400). The mode already in force changes nothing. Every change is recorded and announced to the group chats and to everyone who may switch. */
         put: {
             parameters: {
                 query?: never;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VisitForecast } from './events-client.ts';
-import { nextVisitsOf, waitingToStart } from './status.ts';
+import { nextVisitsOf, printerStatuses, waitingToStart } from './status.ts';
 
 describe('waitingToStart', () => {
   it('names printers with a start under way that does not print yet', () => {
@@ -15,6 +15,50 @@ describe('waitingToStart', () => {
 
   it('names none without an answer', () => {
     expect(waitingToStart(undefined)).toEqual(new Set());
+  });
+});
+
+describe('printerStatuses', () => {
+  const printer = (id: string, state: string, running: object | null = null) => ({
+    id,
+    state,
+    snapshot: {
+      connection: 'online',
+      klippy: 'ready',
+      job: { state: 'standby' },
+      heaters: [{ target: state === 'heating' ? 60 : 0 }],
+    },
+    bedLevel: { running },
+  });
+
+  it('tells a start, stray heat and a bed measurement apart', () => {
+    const printers = [
+      printer('smudge', 'idle'),
+      printer('luna', 'heating'),
+      printer('oscar', 'heating'),
+      printer('tiger', 'heating', { trigger: 'manual' }),
+    ];
+    const runs = [
+      { printerId: 'smudge', state: 'uploading' },
+      { printerId: 'luna', state: 'preheating' },
+    ];
+    expect(
+      printerStatuses(printers, runs).map(({ id, strayHeat, waitsToStart, measuring }) => ({
+        id,
+        strayHeat,
+        waitsToStart,
+        measuring,
+      })),
+    ).toEqual([
+      { id: 'smudge', strayHeat: false, waitsToStart: true, measuring: false },
+      { id: 'luna', strayHeat: false, waitsToStart: true, measuring: false },
+      { id: 'oscar', strayHeat: true, waitsToStart: false, measuring: false },
+      { id: 'tiger', strayHeat: true, waitsToStart: false, measuring: true },
+    ]);
+  });
+
+  it('calls no heat stray without the runs', () => {
+    expect(printerStatuses([printer('oscar', 'heating')], undefined)[0]?.strayHeat).toBe(false);
   });
 });
 

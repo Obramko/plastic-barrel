@@ -485,6 +485,21 @@ describe('statusText', () => {
     );
   });
 
+  it('counts a bed measurement apart from heat for a print and from stray heat', () => {
+    const printers = [
+      printer('heating'),
+      { ...printer('heating'), strayHeat: true, measuring: true },
+      { ...printer('idle'), measuring: true },
+      { ...printer('offline'), measuring: true },
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe(
+      'Printers: heating 1, measuring the bed 2, offline 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now)).toBe(
+      'Принтери: гріються 1, вимірюють стіл 2, офлайн 1',
+    );
+  });
+
   it('adds the printers that need a check', () => {
     const printers = [
       { state: 'idle', needsCheck: { reason: 'print_failed' }, coolingUntil: null },

@@ -1,4 +1,4 @@
-import { Restart, WarningAlt } from '@carbon/icons-react';
+import { WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -9,6 +9,7 @@ import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
+import { RestartMark } from './RestartMark.tsx';
 import { hasSpoolRunoutMark, SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
@@ -114,12 +115,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
         {status.checkReason !== null && (
           <span className="truncate text-meta text-muted">{status.checkReason}</span>
         )}
-        {printer.restartAfterPrint != null && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-meta text-muted">
-            <Restart size={14} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">{t`Restart after the print`}</span>
-          </span>
-        )}
+        <RestartMark printer={printer} />
         {warnings !== null && <WarningMark summary={warnings} />}
         {status.file !== null && (
           <span className="truncate text-meta text-muted">{status.file}</span>

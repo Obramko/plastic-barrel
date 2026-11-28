@@ -12,6 +12,7 @@ const STATES: Record<Language, Record<string, string>> = {
   en: {
     printing: 'printing',
     heating: 'heating',
+    measuring_bed: 'measuring the bed',
     stray_heat: 'heating with no print',
     waiting_to_start: 'waiting to start',
     paused: 'paused',
@@ -24,6 +25,7 @@ const STATES: Record<Language, Record<string, string>> = {
   uk: {
     printing: 'друкують',
     heating: 'гріються',
+    measuring_bed: 'вимірюють стіл',
     stray_heat: 'гріються без друку',
     waiting_to_start: 'чекають старту',
     paused: 'на паузі',
@@ -713,6 +715,7 @@ const COOLING: Record<Language, (count: number, at: string) => string> = {
 const STATE_ORDER = [
   'printing',
   'heating',
+  'measuring_bed',
   'stray_heat',
   'waiting_to_start',
   'paused',
@@ -730,6 +733,11 @@ export interface PrinterStatus {
   coolingUntil: string | null;
   /** Heat with no job and no run of the manager's behind it, counted apart from `heating`. */
   strayHeat?: boolean;
+  /**
+   * A controlled bed measurement runs on the printer (`bedLevel.running`). Its heat is the
+   * measurement's, so it counts apart from `heating` and stray heat while the printer is in reach.
+   */
+  measuring?: boolean;
   /** A free printer whose start is reserved or under way (`waitingToStart`), apart from `idle`. */
   waitsToStart?: boolean;
   /**
@@ -764,11 +772,13 @@ export function statusText(
     const state =
       printer.mode === 'out_of_service'
         ? 'out_of_service'
-        : printer.state === 'heating' && printer.strayHeat === true
-          ? 'stray_heat'
-          : printer.state === 'idle' && printer.waitsToStart === true
-            ? 'waiting_to_start'
-            : printer.state;
+        : printer.measuring === true && (printer.state === 'heating' || printer.state === 'idle')
+          ? 'measuring_bed'
+          : printer.state === 'heating' && printer.strayHeat === true
+            ? 'stray_heat'
+            : printer.state === 'idle' && printer.waitsToStart === true
+              ? 'waiting_to_start'
+              : printer.state;
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;

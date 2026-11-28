@@ -15001,7 +15001,7 @@ msgstr "Reset the filters"
 msgid "Restart"
 msgstr "Restart"
 
-#: src/features/farm/PrinterCards.tsx
+#: src/features/farm/RestartMark.tsx
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "Restart after the print"
 msgstr "Restart after the print"

@@ -4,9 +4,7 @@
  * the input from its entities; the types it must provide are marked "From M2".
  */
 
-import type { PrintBlock } from '../blocks/model.ts';
 import type { ActionVia } from '../farm-action.ts';
-import type { PowerHold, PowerSource } from '../power.ts';
 import type { Presence } from '../presence/model.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { AllocationLine, RunOverrides, RunSlot } from '../printing/run.ts';
@@ -88,14 +86,6 @@ export interface PartDemand {
   roles: RoleRule[];
 }
 
-/** A spool on hand that a printer could get after a runout (M2a plan R3). */
-export interface SpareSpool {
-  id: string;
-  filamentId: string;
-  material: string;
-  remainingG: number | null;
-}
-
 /** An active order with the parts it still needs (scheduler rethink spec 9.2). */
 export interface SchedulerOrder {
   id: string;
@@ -163,7 +153,7 @@ export interface RunOpening {
   row?: { rowId: string; orderId: string | null };
 }
 
-/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
+/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). */
 export interface Dispatcher {
   /**
    * Creates the printer's run with its yields as its lines, before anything is sent; null while the printer
@@ -187,11 +177,6 @@ export interface Dispatcher {
   startPrint(printerId: string, plate: SchedulerPlate): Promise<void>;
   /** Switches off the heaters the farm turned on; a no-op when a job runs or the targets are not ours (I3). */
   heatersOff(printerId: string): Promise<void>;
-  /** Bed level 5.3 to 5.5; the bed plan implements it. Resolves once the run is under way. */
-  runMeasurement(
-    printerId: string,
-    options: { thenPlate: SchedulerPlate | null; preheatAt: Date | null },
-  ): Promise<void>;
 }
 
 export type { VisitValues };
@@ -295,11 +280,6 @@ export interface SchedulerInput {
   printers: SchedulerPrinter[];
   plates: SchedulerPlate[];
   orders: SchedulerOrder[];
-  /** Spools on hand that a printer could get after a runout (M2a plan R3, R4). */
-  spareSpools: SpareSpool[];
-  powerSources: PowerSource[];
-  /** Power already held: heat-ups the farm started that are still under way (scheduler spec 7.2). */
-  powerHolds: PowerHold[];
   /** Expanded to the replay horizon (I11); people without printers.operate are left out (I13). */
   presence: Presence[];
   /** Each person's own visit values and name, by user id; values they leave out come from the farm. */
@@ -310,9 +290,4 @@ export interface SchedulerInput {
   /** Each location's time zone, by location id. */
   zones: Record<string, string>;
   farmZone: string;
-  blocks: PrintBlock[];
-  /** A plate starts before a block only if it ends this margin before the block's start plus its overrun. */
-  blockMargin: { share: number; minS: number };
-  /** The weight of a full spool when Spoolman does not know it (H18). */
-  fullSpoolG: number;
 }

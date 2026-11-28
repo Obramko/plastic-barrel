@@ -17,6 +17,7 @@ import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
 import { receivingPercent } from './PrinterTile.tsx';
+import { RestartMark } from './RestartMark.tsx';
 import { hasSpoolRunoutMark, SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
@@ -297,6 +298,7 @@ export function PrinterTable({
                       className="shrink-0"
                     />
                     <Reason status={state} />
+                    <RestartMark printer={printer} />
                     {warnings !== null && <WarningMark summary={warnings} />}
                   </span>
                 </td>
@@ -437,6 +439,7 @@ function PrinterRow({
         <Getting printerId={printer.id} />
         <Bar status={status} />
         <Reason status={status} />
+        <RestartMark printer={printer} />
         {warnings !== null && <WarningMark summary={warnings} />}
       </span>
       <span id={stateId} className="sr-only">

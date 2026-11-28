@@ -4,13 +4,12 @@ import type {
   RoleRule,
   SchedulerOrder,
   SchedulerPlate,
-  SpareSpool,
 } from '../scheduler/model.ts';
 import { type ColourWorld, resolveRule } from './colour-rules.ts';
 import type { BomLine, Order, Part } from './model.ts';
 import { orderDemand } from './order-needs.ts';
 import { type Plate, type PlateVersion, printableVersion, unmappedRoles } from './plates.ts';
-import type { SpoolmanFilament, SpoolmanStockSpool } from './spoolman.ts';
+import type { SpoolmanFilament } from './spoolman.ts';
 
 /** What the catalog holds for the scheduler at one moment (M2a spec section 7). */
 export interface CatalogSnapshot {
@@ -162,25 +161,4 @@ export function runVersionsOf(snapshot: Pick<CatalogSnapshot, 'plates'>): Map<st
     }
   }
   return versions;
-}
-
-/**
- * Spools on hand for a runout (plan R3): every spool of the farm's Spoolman that no printer has
- * active, with its filament's material; none while the list is unknown.
- */
-export function spareSpoolsOf(
-  spools: SpoolmanStockSpool[] | null,
-  activeSpoolIds: Set<string>,
-  filaments: SpoolmanFilament[] | null,
-): SpareSpool[] {
-  if (spools === null) return [];
-  const material = new Map((filaments ?? []).map((filament) => [filament.id, filament.material]));
-  return spools
-    .filter((spool) => !activeSpoolIds.has(spool.id))
-    .map((spool) => ({
-      id: spool.id,
-      filamentId: spool.filamentId,
-      material: material.get(spool.filamentId) ?? '',
-      remainingG: spool.remainingG,
-    }));
 }

@@ -24,9 +24,6 @@ describe('the worked example', () => {
   it('the worked example matches spec 10.1 to 10.3', () => {
     // 10.1: eight printers on one inverter of four beds, ten-minute pre-heats, orange PLA, both queues.
     expect(input.printers.map((printer) => printer.name)).toEqual([...LARGE, ...SMALL]);
-    expect(input.powerSources).toEqual([
-      { id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 4 },
-    ]);
     for (const printer of input.printers) {
       expect(printer.power).toEqual({ sourceId: 'inverter', cost: 1 });
       expect(printer.preheatS).toBe(10 * MIN);

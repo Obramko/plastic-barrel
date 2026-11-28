@@ -578,10 +578,6 @@ export class MoonrakerDispatcher implements Dispatcher {
     void this.#recordHeat(view, writes, 'start_cancelled', null);
   }
 
-  runMeasurement(): Promise<void> {
-    return Promise.reject(new Error('Bed measurements run through the bed level runner'));
-  }
-
   #view(printerId: string): PrinterView {
     const view = this.#deps.farm.view(printerId);
     if (view === null) throw new PrinterAwayError(`Unknown printer ${printerId}`);

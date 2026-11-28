@@ -4,7 +4,6 @@ import {
   FARM_TARGET,
   type FarmHooks,
   type FarmRuntime,
-  type PowerBudget,
   type Presence,
   type PrinterView,
   type PrintRun,
@@ -31,7 +30,6 @@ import {
 import type {
   AccountRepository,
   PlateUploadRepository,
-  PowerSourceRepository,
   PrintRunRepository,
   QueueRepository,
   ScheduleRepository,
@@ -43,7 +41,6 @@ import {
   type StoredPresence,
   visitValuesOf,
 } from './presence-inputs.ts';
-import type { PrintBlocks } from './print-blocks.ts';
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'scheduler-input';
@@ -125,15 +122,6 @@ const STARTING: ReadonlySet<RunState> = new Set<RunState>([
   'preheating',
   'starting',
   'unclear',
-]);
-
-/**
- * Run states of a start that heats next and has not claimed its power yet: the claim comes once the
- * file is on the printer, or when the slot frees up. Its slot is held all the same (power holds).
- */
-const CLAIMS_POWER_NEXT: ReadonlySet<RunState> = new Set<RunState>([
-  'waiting_for_power',
-  'uploading',
 ]);
 
 /** What an open run tells about its printer's state. */
@@ -341,26 +329,22 @@ export interface SchedulerInputsDeps {
   schedules: ScheduleRepository;
   accounts: AccountRepository;
   queues: QueueRepository;
-  /** Plates, orders with their demand, spare spools and plate versions (M2a spec section 7). */
+  /** Plates, orders with their demand and plate versions (M2a spec section 7). */
   catalog: Pick<CatalogInputSource, 'build'>;
   runs: Pick<PrintRunRepository, 'openRuns'>;
   /** The one-off files that open runs print, for the slicer's time (plain printing 5.5). */
   uploads: Pick<PlateUploadRepository, 'get'>;
-  powerSources: Pick<PowerSourceRepository, 'list'>;
-  /** The power the farm's own heat-ups hold (scheduler spec 7.2). */
-  power: Pick<PowerBudget, 'holds'>;
-  blocks: Pick<PrintBlocks, 'featureOn' | 'open'>;
 }
 
 /**
  * Builds the scheduler's input (scheduler spec 2.1) from the farm, in two sizes:
  *
  * - `snapshot` is everything one decision run reads: printers with their open runs and their own
- *   values, plates and orders, spare spools, power sources and holds, print blocks and presence,
- *   with what the busy printers print. It reads the database on every call.
+ *   values, plates and orders, and presence, with what the busy printers print. It reads the
+ *   database on every call.
  * - `visitInput` is what the visits of the farm read: printers from their views with their own
- *   values, presence and the visit values, and no plates, orders, runs, power or blocks. It
- *   answers a printer update without a query (M11).
+ *   values, presence and the visit values, and no plates, orders or runs. It answers a printer
+ *   update without a query (M11).
  *
  * A printer's values are its settings resolved for it (scheduler spec 12.1a), the same values its
  * settings route gives: the pre-heat and start mesh times over its model, profile and itself. The
@@ -516,13 +500,12 @@ export class SchedulerInputs {
    * its run is busy with it.
    */
   async snapshot(): Promise<SchedulerSnapshot> {
-    const { clock, catalog, runs, powerSources, power, blocks } = this.#deps;
+    const { clock, catalog, runs } = this.#deps;
     const now = clock.now();
-    const [stored, books, openRuns, sources] = await Promise.all([
+    const [stored, books, openRuns] = await Promise.all([
       this.#read(now),
       catalog.build(),
       runs.openRuns(),
-      powerSources.list(),
     ]);
     const { views, input } = this.#shared(now, stored);
     const runByPrinter = new Map(openRuns.map((run) => [run.printerId, run]));
@@ -548,15 +531,6 @@ export class SchedulerInputs {
       printers,
       plates: books.plates,
       orders: books.orders,
-      spareSpools: books.spareSpools,
-      powerSources: sources,
-      powerHolds: power.holds(
-        now,
-        openRuns.flatMap((run) =>
-          run.printerId !== null && CLAIMS_POWER_NEXT.has(run.state) ? [run.printerId] : [],
-        ),
-      ),
-      blocks: blocks.featureOn() ? blocks.open() : [],
     };
     return { input: whole, running };
   }
@@ -617,18 +591,12 @@ export class SchedulerInputs {
         printers: [],
         plates: [],
         orders: [],
-        spareSpools: [],
-        powerSources: [],
-        powerHolds: [],
         presence: stored.presence.presence,
         people: stored.presence.people,
         farmValues: visitValuesOf(farm),
         lastVisitAt,
         zones,
         farmZone: farm.timeZone,
-        blocks: [],
-        blockMargin: { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 },
-        fullSpoolG: farm.fullSpoolG,
       },
     };
   }

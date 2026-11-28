@@ -858,17 +858,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onError: (error, tap) => app.log.warn({ err: error, tap }, 'blockChanged listener failed'),
   });
   const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
-  const catalogInput = new CatalogInputSource({
-    repository: deps.catalogInputs,
-    spoolman,
-    farm: deps.farm,
-  });
+  const catalogInput = new CatalogInputSource({ repository: deps.catalogInputs, spoolman });
   const schedulerInputs = new SchedulerInputs({
     ...deps,
     settings,
     catalog: catalogInput,
-    power,
-    blocks,
   });
   const presenceInputs = schedulerInputs.presence;
   // Built after the print starts, which it needs; the player input asks for it late.

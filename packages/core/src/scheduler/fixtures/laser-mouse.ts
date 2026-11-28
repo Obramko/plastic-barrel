@@ -130,6 +130,5 @@ export function laserMouse(): SchedulerInput {
     printers: [printer('Luna', F.black), printer('Tiger', F.blue)],
     plates: [bodyPlate()],
     orders: [mouseOrder('laser-mice')],
-    spareSpools: [],
   };
 }

@@ -25,14 +25,7 @@ export async function statusReply(
   ]);
   if (data === undefined) return text(language).apiDown;
   const now = clock.now().toISOString();
-  // Without the runs, no heat can be told apart from a start's: all of it counts as heating.
-  const open = runs.data === undefined ? null : new Set(runs.data.map((run) => run.printerId));
-  const starting = waitingToStart(runs.data);
-  const printers = data.map((printer) => ({
-    ...printer,
-    strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
-    waitsToStart: starting.has(printer.id),
-  }));
+  const printers = printerStatuses(data, runs.data);
   // Without the mode the status goes out without its first line.
   const mode = scheduler.data?.mode ?? null;
   const status = statusText(language, link.timeZone, printers, now, mode);
@@ -89,6 +82,31 @@ async function peopleOf(
     }
   }
   return names;
+}
+
+/** What `printerStatuses` reads of a printer from `GET /api/printers`. */
+type ListedPrinter = Parameters<typeof strayHeat>[0] & {
+  id: string;
+  bedLevel: { running: unknown };
+};
+
+/**
+ * The printers of `GET /api/printers` with what `statusText` counts apart: stray heat, a start
+ * under way and a bed measurement, from the open runs. Without the runs no heat can be told apart
+ * from a start's, so none of it is stray.
+ */
+export function printerStatuses<P extends ListedPrinter>(
+  printers: readonly P[],
+  runs: ReadonlyArray<{ printerId: string | null; state: string }> | undefined,
+): Array<P & { strayHeat: boolean; waitsToStart: boolean; measuring: boolean }> {
+  const open = runs === undefined ? null : new Set(runs.map((run) => run.printerId));
+  const starting = waitingToStart(runs);
+  return printers.map((printer) => ({
+    ...printer,
+    strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
+    waitsToStart: starting.has(printer.id),
+    measuring: printer.bedLevel.running !== null,
+  }));
 }
 
 /** Run states of a start under way that has not reached `printing`. */

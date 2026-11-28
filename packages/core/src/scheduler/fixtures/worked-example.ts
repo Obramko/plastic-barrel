@@ -128,9 +128,6 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
       order('mice', 'Laser mice', 'mouse-shell', 48),
       order('posts', 'Scratching posts', 'post-base', 4),
     ],
-    spareSpools: [],
-    powerSources: [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 4 }],
-    powerHolds: [],
     presence: [
       present(exampleTime('20:00'), exampleTime('20:20')),
       present(exampleTime('22:00'), exampleTime('23:00')),
@@ -148,8 +145,5 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
     lastVisitAt: { farm: null },
     zones: { farm: WORKED_EXAMPLE_ZONE },
     farmZone: WORKED_EXAMPLE_ZONE,
-    blocks: [],
-    blockMargin: { share: 0.05, minS: 10 * MIN },
-    fullSpoolG: 1000,
   };
 }

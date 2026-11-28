@@ -4,7 +4,6 @@ import {
   FakeClock,
   type SchedulerOrder,
   type SpoolmanFilament,
-  spareSpoolsOf,
 } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogInputRepository } from './catalog-input.ts';
@@ -300,17 +299,5 @@ describe('the scheduler’s catalog input', () => {
   it('the parts an order made come off its demand', async () => {
     await orders.update(bodies, { made: { [bodyPart]: 3 } });
     expect((await build()).orders.find((o) => o.id === bodies)?.demand[0]?.count).toBe(5);
-  });
-
-  it('spare spools are the spools no printer has active', () => {
-    const spares = spareSpoolsOf(
-      [
-        { id: '1', filamentId: 'f-black', remainingG: 800, usedG: 200, registeredAt: null },
-        { id: '2', filamentId: 'f-grey', remainingG: 1000, usedG: 0, registeredAt: null },
-      ],
-      new Set(['1']),
-      FILAMENTS,
-    );
-    expect(spares).toEqual([{ id: '2', filamentId: 'f-grey', material: 'PLA', remainingG: 1000 }]);
   });
 });

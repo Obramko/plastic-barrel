@@ -3,7 +3,7 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { FarmEvent, VisitForecast } from './events-client.ts';
 import type { ChannelLink, GroupSettings, LinkCache } from './links.ts';
 import type { Language, PrinterStatus } from './messages.ts';
-import { waitingToStart } from './status.ts';
+import { printerStatuses } from './status.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Reply = GroupSettings['replies'][number];
@@ -149,7 +149,6 @@ export class DayFarm {
     if (locations.data === undefined || printers.data === undefined) {
       throw new Error('Could not read the locations and printers for the day threads');
     }
-    const starting = waitingToStart(runs.data);
     return {
       locations: locations.data,
       forecast: forecast.data ?? null,
@@ -164,10 +163,7 @@ export class DayFarm {
               },
             ],
       ),
-      printers: printers.data.map((printer) => ({
-        ...printer,
-        waitsToStart: starting.has(printer.id),
-      })),
+      printers: printerStatuses(printers.data, runs.data),
       actors: new Map(
         links.flatMap((link) =>
           link.chatKind === 'private' && link.actor !== null ? [[link.userId, link.actor]] : [],

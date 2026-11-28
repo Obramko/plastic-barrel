@@ -17,8 +17,6 @@ import { seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CatalogInputSource } from './catalog-input.ts';
-import { createFarmPower } from './power.ts';
-import { PrintBlocks } from './print-blocks.ts';
 import {
   type OpenRun,
   type PrinterValues,
@@ -354,9 +352,6 @@ describe('the scheduler state of a printer in each case (I2)', () => {
 
 /** A `SchedulerInputs` over the test app, with the settings it reads through `settings`. */
 async function schedulerInputsOf(t: TestApp, settings: SettingsService): Promise<SchedulerInputs> {
-  const onError = (error: unknown) => {
-    throw error;
-  };
   return new SchedulerInputs({
     farm: t.farm,
     hooks: t.hooks,
@@ -367,27 +362,10 @@ async function schedulerInputsOf(t: TestApp, settings: SettingsService): Promise
     queues: t.queues,
     catalog: new CatalogInputSource({
       repository: new CatalogInputRepository(t.database.db, t.files),
-      spoolman: { filaments: async () => null, spools: async () => null },
-      farm: t.farm,
+      spoolman: { filaments: async () => null },
     }),
     runs: t.runs,
     uploads: t.uploads,
-    powerSources: t.powerSources,
-    power: await createFarmPower({
-      farm: t.farm,
-      sources: t.powerSources,
-      hooks: t.hooks,
-      clock: t.clock,
-      onHookError: onError,
-    }),
-    blocks: new PrintBlocks({
-      repository: t.printBlocks,
-      farm: t.farm,
-      settings,
-      clock: t.clock,
-      hooks: t.hooks,
-      onError,
-    }),
   });
 }
 
@@ -574,51 +552,6 @@ describe('the scheduler input', () => {
     // The heat-up and the start mesh come before the print.
     expect(state.endsAt.getTime()).toBeGreaterThanOrEqual(t.clock.now().getTime() + printS * 1000);
     expect(state.plateId).toBeNull();
-  });
-
-  it('a start that still sends its file holds its power slot before it claims it', async () => {
-    const location = await t.locations.default();
-    const source = await t.powerSources.create({
-      locationId: location.id,
-      name: 'Scratching post socket',
-      capacity: 1,
-    });
-    const { id } = await t.printers.create({
-      adapter: 'moonraker',
-      name: 'Socket Simba',
-      baseUrl: sim.url,
-      apiKey: 'cat-key',
-      powerSourceId: source.id,
-    });
-    await t.farm.reload(id);
-    const holdsOf = async () =>
-      (await inputs.snapshot()).input.powerHolds.filter((hold) => hold.sourceId === source.id);
-    expect(await holdsOf()).toEqual([]);
-    // A dispatch job opened Simba's run; it claims the socket only once the file is on the printer.
-    await t.runs.create({
-      printerId: id,
-      printerName: 'Socket Simba',
-      versionId: null,
-      source: 'manager',
-      startedBy: null,
-      path: null,
-      state: 'uploading',
-      yields: {},
-      allocation: [],
-      slots: [],
-      overrides: { block: null, overBudget: false },
-      at: t.clock.now(),
-    });
-    const now = t.clock.now();
-    expect(await holdsOf()).toEqual([
-      {
-        sourceId: source.id,
-        cost: 1,
-        from: now,
-        // The default pre-heat, ten minutes.
-        to: new Date(now.getTime() + 600_000),
-      },
-    ]);
   });
 });
 

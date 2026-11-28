@@ -1,7 +1,7 @@
 ---
 title: Працюйте через бота в чаті
 description: Команди ботів у Telegram і Google Chat для людей на фермі, повідомлення, які вони надсилають, що робить кожна кнопка під повідомленням, тихі години в Google Chat і денний тред у просторі Google Chat чи в групі Telegram.
-translates: 1f5782a2cb639af80956cb9eed581401d9a5dc3a
+translates: 01335df5af61a4881c611d5051e5d082bf5c8f89
 ---
 
 # Працюйте через бота в чаті
