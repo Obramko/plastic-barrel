@@ -11,6 +11,7 @@ import {
   bedLevels,
   cell,
   fakeFetch,
+  klipperLevels,
   lightLevels,
   maintenanceLevels,
   me,
@@ -100,6 +101,7 @@ function serve(
     ...timingLevels({}, 'printer'),
     ...serviceLevels({}, 'printer'),
     ...maintenanceLevels({}, 'printer'),
+    ...klipperLevels({}, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
       from:

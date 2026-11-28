@@ -8,6 +8,7 @@ import {
   classifyMeshUpdate,
   FARM_CONFIG_INCLUDE,
   farmConfigFile,
+  PRINTER_QUIRKS,
   type PrinterAdapter,
   PrinterFileError,
   type PrinterSnapshot,
@@ -2291,7 +2292,33 @@ describe('the farm’s config file', () => {
       loadedLive: {},
       includeLine: false,
       fileText: null,
+      config: {
+        printer: { kinematics: 'corexy' },
+        'filament_switch_sensor runout': { switch_pin: '^PG12', pause_on_runout: 'True' },
+      },
     });
+  });
+
+  it('reads Klipper’s merged config with the farm’s file and the sections after it', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(online, 'online');
+    const mittens = farmConfigFile({ switchSensors: [], runoutExtraMm: 0, quirks: PRINTER_QUIRKS });
+    sim.setConfigFiles({
+      'printer.cfg': `[printer]\nkinematics: corexy\n\n${FARM_CONFIG_INCLUDE}\n`,
+      'plastic-barrel.cfg': mittens.text,
+    });
+    sim.setKlipperSections(
+      { 'temperature_fan soc_fan': { pin: 'PB2', target_temp: '45' } },
+      { fan_feedback: { print_delay_time: '5' } },
+    );
+    await adapter?.restart?.('klipper', { free: true });
+    await waitFor((s) => s.klippy === 'disconnected', 'Klipper gone');
+    sim.tick(60);
+    await waitFor(online, 'ready again');
+    const config = (await adapter?.farmConfigFacts?.())?.config;
+    expect(config?.['temperature_fan soc_fan']).toEqual({ pin: 'PB2', target_temp: '30.0' });
+    expect(config?.fan_feedback).toEqual({ print_delay_time: '5', current_delay_time: '1' });
+    expect(config?.['multi_pin heater_fans']).toEqual({ pins: 'nozzle_mcu:PB5' });
   });
 
   it('writes the file, and after the include and a restart Klipper runs it', async () => {
@@ -2314,6 +2341,7 @@ describe('the farm’s config file', () => {
       loadedLive: { '_PB_RUNOUT.extra_mm': 550 },
       includeLine: true,
       fileText: file.text,
+      config: expect.any(Object),
     });
     await adapter?.setFarmVariable?.({ macro: '_PB_RUNOUT', variable: 'extra_mm', value: 500 });
     expect(sim.sentScripts).toContain(

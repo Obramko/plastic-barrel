@@ -9,6 +9,7 @@ import {
   type Clock,
   ConfigBackups,
   callSafely,
+  DEFAULT_FARM_CONFIG_SETTINGS,
   effectiveSettings,
   FarmConfigSync,
   type FarmHooks,
@@ -956,7 +957,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         setFarmVariable: (variable) => setFarmVariable.call(adapter, variable),
       };
     },
-    runoutExtraMm: (id) => deps.farm.printerSettings(id)?.runoutExtraMm.value ?? 0,
+    settings: (id) => deps.farm.printerSettings(id) ?? DEFAULT_FARM_CONFIG_SETTINGS,
     writesAllowed,
     note: (id, view) => deps.farm.noteFarmConfig(id, view),
     onError: (error, printerId) =>

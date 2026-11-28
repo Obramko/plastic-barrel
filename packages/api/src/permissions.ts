@@ -38,6 +38,7 @@ export const PERMISSIONS = [
   'printers.archive',
   'printers.control',
   'printers.delete',
+  'printers.klipper_config',
   'printers.macros',
   'printers.maintain',
   'printers.manage',
@@ -106,6 +107,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'printers.archive': false,
   'printers.control': true,
   'printers.delete': false,
+  // Never on a kiosk: own Klipper text can keep a printer from starting (F213 design 7.4).
+  'printers.klipper_config': false,
   // Never on a kiosk: a macro may do anything the printer's configuration lets it (spec 10.4).
   'printers.macros': false,
   'printers.maintain': true,

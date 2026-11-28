@@ -31,6 +31,7 @@ import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
 import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
+import { FarmConfigPanel } from './FarmConfigPanel.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
@@ -360,6 +361,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
                 <SpoolCard printer={printer} canOperate={canOperate} />
                 <HeatersPanel printer={printer} />
                 <FilamentSensorsPanel printer={printer} />
+                <FarmConfigPanel printer={printer} />
               </div>
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
             </div>

@@ -56,6 +56,7 @@ const OWN_PARTS: readonly string[] = [
   'scheduler',
   'own',
   'maintenance',
+  'quirks',
   'service',
   'lights',
 ] satisfies OwnSettingsPart[];
@@ -696,6 +697,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           { id: 'scheduler', label: t`Scheduler` },
           { id: 'own', label: t`Own settings` },
           { id: 'maintenance', label: t`Maintenance` },
+          { id: 'quirks', label: t`Quirks` },
           { id: 'service', label: t`Service files` },
           { id: 'lights', label: t`Lights` },
           { id: 'power', label: t`Power` },

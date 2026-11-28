@@ -541,6 +541,22 @@ export function maintenanceLevels(
   return levelsOf(MAINTENANCE_DEFAULTS, levels, answer);
 }
 
+export const KLIPPER_DEFAULTS = {
+  quirkBoardFan: 'off',
+  quirkScreenPrepares: 'off',
+  klipperConfigText: '',
+} as const;
+
+export type KlipperKey = keyof typeof KLIPPER_DEFAULTS;
+
+/** The Klipper config values of a settings answer (see `levelsOf`). */
+export function klipperLevels(
+  levels: Parameters<typeof levelsOf<KlipperKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(KLIPPER_DEFAULTS, levels, answer);
+}
+
 /**
  * Clicks a button once it is enabled. "Cleared" stays disabled until the runs the plates wait on are
  * read, since a clear that names no run would skip the server's check that the plate is the one

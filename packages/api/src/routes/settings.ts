@@ -508,6 +508,24 @@ const FARM_FIELDS = {
     description:
       'How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
   },
+  quirkBoardFan: {
+    type: 'string',
+    enum: choices('quirkBoardFan'),
+    description:
+      'Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
+  quirkScreenPrepares: {
+    type: 'string',
+    enum: choices('quirkScreenPrepares'),
+    description:
+      'Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
+  klipperConfigText: {
+    type: 'string',
+    maxLength: maxLength('klipperConfigText'),
+    description:
+      'Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
   startCost: {
     type: 'integer',
     ...bounds('startCost'),
@@ -1013,6 +1031,9 @@ const AllSettings = Type.Object({
   startMeshMin: field('startMeshMin'),
   homeWhileHeating: field('homeWhileHeating'),
   runoutExtraMm: field('runoutExtraMm'),
+  quirkBoardFan: field('quirkBoardFan'),
+  quirkScreenPrepares: field('quirkScreenPrepares'),
+  klipperConfigText: field('klipperConfigText'),
   startCost: field('startCost'),
   dropInMin: field('dropInMin'),
   fullSpoolG: field('fullSpoolG'),
@@ -1142,6 +1163,9 @@ const FARM_ONLY = [
   'startMeshMin',
   'homeWhileHeating',
   'runoutExtraMm',
+  'quirkBoardFan',
+  'quirkScreenPrepares',
+  'klipperConfigText',
   'startCost',
   'dropInMin',
   'fullSpoolG',
@@ -1217,6 +1241,9 @@ const PRINTER_ONLY = [
   'printerFileNamesUtf8',
   'homeWhileHeating',
   'runoutExtraMm',
+  'quirkBoardFan',
+  'quirkScreenPrepares',
+  'klipperConfigText',
 ] as const satisfies readonly SettingKey[];
 /** Settings the farm layer has no value for. */
 const NOT_FARM = [...PERSONAL, ...PRINTER_ONLY] as const;
@@ -1282,6 +1309,9 @@ const AllChanges = Type.Object({
   startMeshMin: nullable('startMeshMin'),
   homeWhileHeating: nullable('homeWhileHeating'),
   runoutExtraMm: nullable('runoutExtraMm'),
+  quirkBoardFan: nullable('quirkBoardFan'),
+  quirkScreenPrepares: nullable('quirkScreenPrepares'),
+  klipperConfigText: nullable('klipperConfigText'),
   startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
   fullSpoolG: nullable('fullSpoolG'),

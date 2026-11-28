@@ -149,6 +149,9 @@ const EFFECTIVE_DEFAULTS = {
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',
   runoutExtraMm: 0,
+  quirkBoardFan: 'off',
+  quirkScreenPrepares: 'off',
+  klipperConfigText: '',
 };
 
 beforeAll(async () => {

@@ -439,6 +439,27 @@ async function adminId(farm: DocsFarm): Promise<string> {
 }
 
 /** The admin's own Telegram chat, linked, so the account page lists it with its switch. */
+/**
+ * Makes Tom a K1C with Helper Script whose model has the board fan quirk ticked, and waits until the
+ * farm's file carries it (F184).
+ */
+async function tomWithBoardFanQuirk(farm: DocsFarm): Promise<void> {
+  const tom = farm.printerIds.Tom;
+  farm.sims.Tom.setKlipperSections({
+    'multi_pin heater_fans': { pins: 'nozzle_mcu:PB5,PB2' },
+    'temperature_fan soc_fan': { pin: 'PB2', target_temp: '45' },
+    fan_feedback: {},
+  });
+  const modelId = (await farm.t.printers.get(tom))?.modelId;
+  if (modelId == null) throw new Error('Tom has no model');
+  await farm.send('admin', 'PUT', `/api/printer-models/${modelId}/settings`, {
+    quirkBoardFan: 'on',
+  });
+  await until('the quirk in Tom’s file', () =>
+    (farm.t.farm.view(tom)?.farmConfig?.items ?? []).some((item) => item.kind === 'quirk'),
+  );
+}
+
 async function linkedTelegramChat(farm: DocsFarm): Promise<void> {
   const now = farm.t.clock.now();
   await farm.t.channels.createCode(
@@ -860,6 +881,28 @@ export const shots: readonly Shot[] = [
       await until('Tom to need a check', () => {
         return farm.t.farm.view(farm.printerIds.Tom)?.needsCheck?.reason === 'print_failed';
       });
+    },
+  },
+  {
+    // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
+    name: 'printer-klipper-config',
+    route: '/printers/{Tom}',
+    viewport: 'desktop',
+    crop: 'role=region[name=/^(Klipper config from the farm|Конфіг Klipper від ферми)$/]',
+    setUp: tomWithBoardFanQuirk,
+    prepare: async (_farm, page) => {
+      await page.getByText('[include plastic-barrel.cfg]').waitFor();
+    },
+  },
+  {
+    // Tom's quirks: the Creality K1 group open with the board fan quirk ticked on its model (F184).
+    name: 'printer-quirks-settings',
+    route: '/printers/{Tom}/settings',
+    viewport: 'desktop',
+    setUp: tomWithBoardFanQuirk,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Quirks|Примхи)$/ }).click();
+      await page.getByRole('checkbox', { name: /mainboard fan|материнської плати/ }).waitFor();
     },
   },
   {

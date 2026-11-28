@@ -307,6 +307,11 @@ msgstr "{0} друку"
 msgid "{0} on disk"
 msgstr "{0} на диску"
 
+#. placeholder {0}: sections(item.differs ?? [])
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "{0} on the printer differs from the stock one the quirk expects, so the farm leaves it alone."
+msgstr "{0} на принтері відрізняється від стокового, на який розрахована примха, тож ферма його не чіпає."
+
 #. placeholder {0}: notifications.open
 #. placeholder {1}: notifications.raisedLastHour
 #: src/features/settings/system/HealthSection.tsx
@@ -2727,6 +2732,10 @@ msgstr "На секунду менше"
 msgid "A second more"
 msgstr "На секунду більше"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "A section later in printer.cfg sets {option} in [{section}] to another value."
+msgstr "Секція нижче в printer.cfg задає {option} у [{section}] інше значення."
+
 #: src/app/api.ts
 msgid "A service plate yields no part."
 msgstr "Сервісна плита не дає жодної деталі."
@@ -3081,7 +3090,7 @@ msgstr "Додайте деталі, з яких складається один
 msgid "Add the queue"
 msgstr "Додати чергу"
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Додайте цей рядок один раз у самий кінець printer.cfg, перед блоком SAVE_CONFIG, і перезапустіть Klipper:"
 
@@ -3146,6 +3155,10 @@ msgstr "Після блокування старт підтверджує люд
 #: src/features/printer/KlipperRestart.tsx
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "Після перезапуску огляньте принтер і позначте його перевіреним."
+
+#: src/features/settings/quirkTexts.ts
+msgid "After Cleared, repeat on its screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm then lets the repeat go on over that heat, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
+msgstr "Після «Знято, повторити» на своєму екрані принтер гріється, протирає сопло й позначає друк як підготовлений, тож наступний друк пропускає хомінг, протирання й сітку столу. Ферма тоді дає повтору піти поверх цього нагріву, а Klipper забуває підготовку, яку не використав жоден друк, через три хвилини. Ферма змінює конфіг принтера лише там, де його START_PRINT, PRINT_PREPARED і PRINT_PREPARE_CLEAR стокові."
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -3464,6 +3477,10 @@ msgstr "Ключ API"
 msgid "API requests"
 msgstr "Запити до API"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Applied"
+msgstr "Діє"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
 msgstr "Діє на"
@@ -3543,6 +3560,14 @@ msgstr "Принтери в архіві"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Are you at the farm? Until when?"
 msgstr "Ви на фермі? До котрої?"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "As in the model"
+msgstr "Як у моделі"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "As in the profile"
+msgstr "Як у профілі"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
@@ -4406,6 +4431,10 @@ msgstr "Змінити філамент"
 msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 msgstr "Змініть, щоб побачити обходи й плити з іншим допуском. Ферма працює зі своїм, доки ви не збережете."
 
+#: src/features/access/permissions.ts
+msgid "Change own Klipper config"
+msgstr "Змінювати власний конфіг Klipper"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Change password"
 msgstr "Змінити пароль"
@@ -4451,6 +4480,10 @@ msgstr "Змінити заборону зняття…"
 #: src/features/production/OrderForm.tsx
 msgid "Change the order"
 msgstr "Зміна замовлення"
+
+#: src/features/access/permissions.ts
+msgid "change the own Klipper config the farm writes to printers; a mistake there can keep Klipper from starting"
+msgstr "змінювати власний конфіг Klipper, який ферма записує на принтери; помилка в ньому може не дати Klipper запуститися"
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Change the printer profile?"
@@ -4521,6 +4554,10 @@ msgstr "Зміни: {fields}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Changing a printer needs the printers.manage permission."
 msgstr "Щоб змінювати принтер, потрібен дозвіл printers.manage."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Changing it needs the permission to change own Klipper config, as a mistake there can keep Klipper from starting."
+msgstr "Щоб змінити його, потрібен дозвіл змінювати власний конфіг Klipper: помилка в ньому може не дати Klipper запуститися."
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Changing the farm needs the printers.manage permission."
@@ -6543,6 +6580,10 @@ msgstr "Порожнє поле бере значення профілю: {value
 msgid "Empty: from the start of the day."
 msgstr "Порожньо: з початку дня."
 
+#: src/features/settings/QuirksSettings.tsx
+msgid "Empty: nothing of your own"
+msgstr "Порожньо: нічого свого"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Empty: now."
 msgstr "Порожнє: зараз."
@@ -7574,6 +7615,14 @@ msgstr "з браузера"
 msgid "from the farm"
 msgstr "від ферми"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "From the farm"
+msgstr "З ферми"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the farm:"
+msgstr "З ферми:"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the farm: {command}"
 msgstr "З ферми: {command}"
@@ -7610,8 +7659,14 @@ msgid "from the model"
 msgstr "від моделі"
 
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
 msgid "From the model"
 msgstr "З моделі"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the model:"
+msgstr "З моделі:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the model: {command}"
@@ -7654,8 +7709,14 @@ msgid "from the profile"
 msgstr "від профілю"
 
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
 msgid "From the profile"
 msgstr "З профілю"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the profile:"
+msgstr "З профілю:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the profile: {command}"
@@ -8816,6 +8877,10 @@ msgstr "комплектів; остання колонка рахується �
 msgid "Klipper"
 msgstr "Klipper"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Klipper config from the farm"
+msgstr "Конфіг Klipper від ферми"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
@@ -8909,6 +8974,10 @@ msgstr "Klipper перезапуститься, щойно друк закінч
 #: src/features/control/ControlTab.tsx
 msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
 msgstr "Ці вентилятори Klipper вмикає сам, тут ними не керують: {autoList}."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Klipper sections the farm puts last in the file, for a change no quirk covers; they win over the quirks. A wrong value can keep Klipper from starting after the next restart. An empty field follows the level above, and a level’s text replaces the one above it as a whole."
+msgstr "Секції Klipper, які ферма ставить у кінець файлу, для зміни, якої не дає жодна примха; вони переважають примхи. Хибне значення може не дати Klipper запуститися після наступного перезапуску. Порожнє поле бере текст рівня вище, а текст рівня цілком замінює текст рівня над ним."
 
 #: src/features/printer/warningText.ts
 msgid "Klipper shut down"
@@ -9233,6 +9302,26 @@ msgstr "Межа {limit}"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Line {before} before, line {after} after"
 msgstr "Рядок {before} до, рядок {after} після"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} belongs to Klipper’s SAVE_CONFIG block, which stays in printer.cfg."
+msgstr "Рядок {line} належить до блоку SAVE_CONFIG Klipper, а він лишається в printer.cfg."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} comes before the first section. Start with a section, such as [fan_feedback]."
+msgstr "Рядок {line} стоїть перед першою секцією. Почніть із секції, наприклад [fan_feedback]."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} includes another file. The farm writes only its own file."
+msgstr "Рядок {line} підключає інший файл. Ферма записує лише свій файл."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} is a section of the farm’s own macros (_PB_), which the farm writes itself."
+msgstr "Рядок {line} — секція власних макросів ферми (_PB_), їх ферма записує сама."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} is not an option. Write it as name: value, or indent it to continue the line above."
+msgstr "Рядок {line} не є параметром. Запишіть його як назва: значення або зробіть відступ, щоб продовжити рядок вище."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Line {line}: at most 5 commands, one per line."
@@ -11690,6 +11779,10 @@ msgstr "Немає: застосунок веде крок за кроком"
 msgid "none: the app heats first"
 msgstr "немає: застосунок спершу гріє сам"
 
+#: src/features/settings/QuirksSettings.tsx
+msgid "None."
+msgstr "Немає."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Не деталь"
@@ -11843,6 +11936,10 @@ msgstr "Не поставлено в Ручну чергу принтера {nam
 msgid "Not quiet now."
 msgstr "Зараз не тихо."
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Not running yet"
+msgstr "Ще не діє"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Не налаштовано"
@@ -11871,6 +11968,10 @@ msgstr "не підтримується"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
 msgstr "Не там, куди його поклав би менеджер:"
+
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Not written"
+msgstr "Не записано"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
@@ -12883,6 +12984,10 @@ msgstr "Не працює"
 msgid "Over the limit"
 msgstr "Понад межу"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Overridden"
+msgstr "Перебито"
+
 #: src/features/access/permissions.ts
 msgid "Override blocks and power at a start"
 msgstr "Обходити блокування й ліміт живлення під час запуску"
@@ -12909,6 +13014,11 @@ msgstr "Мати власні токени доступу"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Own bed: {0}, {1}"
 msgstr "Свій стіл: {0}, {1}"
+
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
+msgid "Own Klipper config"
+msgstr "Власний конфіг Klipper"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/models/ModelDialog.tsx
@@ -13412,7 +13522,7 @@ msgstr "Заплановані обходи"
 msgid "Planning uses the low end of the estimate."
 msgstr "Планування бере нижню межу оцінки."
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/FarmConfigPanel.tsx
 msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 msgstr "plastic-barrel.cfg змінився. Перезапустіть Klipper, щоб застосувати його: «Перезапустити після друку» в меню вгорі."
 
@@ -13743,6 +13853,10 @@ msgstr "Друкувати на {pickedName}"
 msgid "Print on {printerName}"
 msgstr "Друкувати на {printerName}"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Print on after a runout"
+msgstr "Друк після закінчення прутка"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Print on after the filament runs out (mm)"
 msgstr "Друкувати після закінчення філаменту (мм)"
@@ -13951,6 +14065,10 @@ msgstr "Стан принтера"
 msgid "Printer that switches it"
 msgstr "Принтер, який його вмикає"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "printer.cfg does not include the farm’s file yet."
+msgstr "printer.cfg ще не підключає файл ферми."
+
 #: src/features/settings/LightFields.tsx
 msgid "Printer’s value"
 msgstr "Значення принтера"
@@ -14138,10 +14256,6 @@ msgstr "друк може тривати ще {overrun} хв після поча
 #: src/features/blocks/BlocksPage.tsx
 msgid "prints must end before it"
 msgstr "друк має закінчитися до початку"
-
-#: src/features/printer/FilamentSensors.tsx
-msgid "Prints on after a runout, then pauses."
-msgstr "Після закінчення філаменту друкує далі, потім стає на паузу."
 
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
@@ -14386,6 +14500,12 @@ msgstr "Тихі години мають не більше одного пром
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet now, until {until}."
 msgstr "Зараз тихо, до {until}."
+
+#: src/features/models/EditTabs.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Quirks"
+msgstr "Примхи"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
@@ -15710,6 +15830,10 @@ msgstr "Задається лише для всієї ферми."
 #: src/features/settings/SettingLevels.tsx
 msgid "Set for the whole farm, and differently for {list}."
 msgstr "Задається для всієї ферми, а окремо — для {list}."
+
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Set for this printer"
+msgstr "Задано для цього принтера"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Set here to {twice}."
@@ -17765,6 +17889,10 @@ msgstr "Найдовше, скільки ви міняєте котушку. Н�
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 msgstr "Макрос нічого не виміряв. Перевірте, що він запускає SCREWS_TILT_CALCULATE."
 
+#: src/features/settings/quirkTexts.ts
+msgid "The mainboard fan stops with the nozzle fan"
+msgstr "Вентилятор материнської плати зупиняється разом із вентилятором сопла"
+
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "Менеджер також перевіряє світло кожні 30 секунд і виправляє його."
@@ -18269,10 +18397,6 @@ msgstr "Принтер не прийняв перезапуск після др�
 msgid "The printer does not have this macro."
 msgstr "На принтері немає цього макросу."
 
-#: src/features/printer/FilamentSensors.tsx
-msgid "The printer does not print on after a runout yet."
-msgstr "Принтер ще не друкує далі після закінчення філаменту."
-
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
@@ -18522,6 +18646,11 @@ msgstr "Плати керування принтера зупинені, тож 
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 msgstr "Плати керування принтера перезавантажаться, і Klipper запуститься знову. Це не позначає принтер перевіреним."
 
+#. placeholder {0}: sections(item.missing)
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "The printer’s config has no {0}, which the quirk changes."
+msgstr "У конфігу принтера немає {0}, а примха змінює саме це."
+
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "У локації принтера немає джерел живлення, тож принтер без обмеження. Додайте їх у налаштуваннях ферми, на вкладці «Живлення»."
@@ -18712,6 +18841,10 @@ msgstr "планувальник перемкнули знову"
 #: src/features/kiosk/PairView.tsx
 msgid "The screen"
 msgstr "Екран"
+
+#: src/features/settings/quirkTexts.ts
+msgid "The screen prepares a print by itself"
+msgstr "Екран сам готує друк"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The screen shows the connect screen within seconds. It can be connected again with a new code."
@@ -19396,6 +19529,10 @@ msgstr "Ці не імпортовано:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
+msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
 
 #: src/app/api.ts
 msgid "This API token has registered no scheduler yet."
@@ -21215,6 +21352,10 @@ msgstr "Проміжок"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."
 msgstr "У режимі конкретних філаментів матеріал — їхній."
+
+#: src/features/settings/quirkTexts.ts
+msgid "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
+msgstr "З Helper Script вентилятор материнської плати зупиняється, коли сопло холоне, і на наступному старті перевірка вентиляторів принтера ставить друк на паузу з помилкою вентилятора. Ферма тримає вентилятор увімкненим, поки принтер увімкнений. Вона записує це лише на принтер, у конфігу якого є [multi_pin heater_fans], [temperature_fan soc_fan] і [fan_feedback]."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "With the first person on shift"

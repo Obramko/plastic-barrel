@@ -12,7 +12,7 @@ import { FieldColumns } from '../../ui/FieldGroup.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 
 /** The tabs of a model's or a profile's settings. */
-export type EditTab = 'main' | 'maintenance' | 'service' | 'lights';
+export type EditTab = 'main' | 'maintenance' | 'quirks' | 'service' | 'lights';
 
 /** Lets the form show a tab, such as the one with a value the save refused. */
 export interface EditTabsHandle {
@@ -26,6 +26,8 @@ export interface EditTabsProps {
   mainLabel: string;
   main: ReactNode;
   maintenance: ReactNode;
+  /** The printers' quirks and own Klipper config (F213 design 7). */
+  quirks: ReactNode;
   service: ReactNode;
   lights: ReactNode;
   /** Cancel, Save and the error, kept in sight under the panels. */
@@ -46,6 +48,7 @@ export function EditTabs({
   mainLabel,
   main,
   maintenance,
+  quirks,
   service,
   lights,
   footer,
@@ -93,6 +96,9 @@ export function EditTabs({
           <Tab id="maintenance" className={PAGE_TAB_CLASS}>
             <Trans>Maintenance</Trans>
           </Tab>
+          <Tab id="quirks" className={PAGE_TAB_CLASS}>
+            <Trans>Quirks</Trans>
+          </Tab>
           <Tab id="service" className={PAGE_TAB_CLASS}>
             <Trans>Service files</Trans>
           </Tab>
@@ -102,6 +108,7 @@ export function EditTabs({
         </TabList>
         {panel('main', main)}
         {panel('maintenance', maintenance)}
+        {panel('quirks', quirks)}
         {panel('service', service)}
         {panel('lights', lights)}
       </Tabs>

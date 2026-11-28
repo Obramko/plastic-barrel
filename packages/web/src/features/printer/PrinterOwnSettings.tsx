@@ -25,6 +25,7 @@ import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceSettings, type PrinterDefaults } from '../settings/MaintenanceSettings.tsx';
 import { OwnSettingsFields, StartSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import { QuirksSettings } from '../settings/QuirksSettings.tsx';
 import {
   ServiceFilesSettings,
   serviceSizesRefused,
@@ -34,7 +35,7 @@ import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.
 import { PrinterPathLine } from './PrinterPathLine.tsx';
 
 /** The sections of the printer settings page that show a part of the own settings. */
-export type OwnSettingsPart = 'scheduler' | 'own' | 'maintenance' | 'service' | 'lights';
+export type OwnSettingsPart = 'scheduler' | 'own' | 'maintenance' | 'quirks' | 'service' | 'lights';
 
 /** One form with one save, so a value typed in one section goes with the others. */
 function OwnSettingsForm({
@@ -128,6 +129,17 @@ function OwnSettingsForm({
         />
         <PrinterMaintenance
           printerId={printerId}
+          values={draft}
+          inherited={inherited}
+          onChange={(key, value) => {
+            setDraft((previous) => ({ ...previous, [key]: value }));
+            setState('idle');
+          }}
+        />
+      </div>
+      <div data-section="quirks" hidden={part !== 'quirks'} className="flex flex-col gap-6">
+        <QuirksSettings
+          level="printer"
           values={draft}
           inherited={inherited}
           onChange={(key, value) => {
@@ -274,6 +286,7 @@ export function PrinterOwnSettings({
     scheduler: <Trans>Scheduler</Trans>,
     own: <Trans>Own settings</Trans>,
     maintenance: <Trans>Maintenance</Trans>,
+    quirks: <Trans>Quirks</Trans>,
     service: <Trans>Service files</Trans>,
     lights: <Trans>Light settings</Trans>,
   }[part ?? 'own'];

@@ -307,6 +307,11 @@ msgstr "{0} of printing"
 msgid "{0} on disk"
 msgstr "{0} on disk"
 
+#. placeholder {0}: sections(item.differs ?? [])
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "{0} on the printer differs from the stock one the quirk expects, so the farm leaves it alone."
+msgstr "{0} on the printer differs from the stock one the quirk expects, so the farm leaves it alone."
+
 #. placeholder {0}: notifications.open
 #. placeholder {1}: notifications.raisedLastHour
 #: src/features/settings/system/HealthSection.tsx
@@ -2727,6 +2732,10 @@ msgstr "A second less"
 msgid "A second more"
 msgstr "A second more"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "A section later in printer.cfg sets {option} in [{section}] to another value."
+msgstr "A section later in printer.cfg sets {option} in [{section}] to another value."
+
 #: src/app/api.ts
 msgid "A service plate yields no part."
 msgstr "A service plate yields no part."
@@ -3081,7 +3090,7 @@ msgstr "Add the parts one kit is made of: one the farm already has, or a new one
 msgid "Add the queue"
 msgstr "Add the queue"
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 
@@ -3146,6 +3155,10 @@ msgstr "After a print block, a person confirms the start."
 #: src/features/printer/KlipperRestart.tsx
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "After a restart, look the printer over and mark it as checked."
+
+#: src/features/settings/quirkTexts.ts
+msgid "After Cleared, repeat on its screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm then lets the repeat go on over that heat, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
+msgstr "After Cleared, repeat on its screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm then lets the repeat go on over that heat, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -3464,6 +3477,10 @@ msgstr "API key"
 msgid "API requests"
 msgstr "API requests"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Applied"
+msgstr "Applied"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
 msgstr "Applies to"
@@ -3543,6 +3560,14 @@ msgstr "Archived printers"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Are you at the farm? Until when?"
 msgstr "Are you at the farm? Until when?"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "As in the model"
+msgstr "As in the model"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "As in the profile"
+msgstr "As in the profile"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
@@ -4406,6 +4431,10 @@ msgstr "Change filament"
 msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 msgstr "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 
+#: src/features/access/permissions.ts
+msgid "Change own Klipper config"
+msgstr "Change own Klipper config"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Change password"
 msgstr "Change password"
@@ -4451,6 +4480,10 @@ msgstr "Change the hold…"
 #: src/features/production/OrderForm.tsx
 msgid "Change the order"
 msgstr "Change the order"
+
+#: src/features/access/permissions.ts
+msgid "change the own Klipper config the farm writes to printers; a mistake there can keep Klipper from starting"
+msgstr "change the own Klipper config the farm writes to printers; a mistake there can keep Klipper from starting"
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Change the printer profile?"
@@ -4521,6 +4554,10 @@ msgstr "Changes: {fields}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Changing a printer needs the printers.manage permission."
 msgstr "Changing a printer needs the printers.manage permission."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Changing it needs the permission to change own Klipper config, as a mistake there can keep Klipper from starting."
+msgstr "Changing it needs the permission to change own Klipper config, as a mistake there can keep Klipper from starting."
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Changing the farm needs the printers.manage permission."
@@ -6543,6 +6580,10 @@ msgstr "Empty uses the profile’s value: {value}."
 msgid "Empty: from the start of the day."
 msgstr "Empty: from the start of the day."
 
+#: src/features/settings/QuirksSettings.tsx
+msgid "Empty: nothing of your own"
+msgstr "Empty: nothing of your own"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Empty: now."
 msgstr "Empty: now."
@@ -7574,6 +7615,14 @@ msgstr "from the browser"
 msgid "from the farm"
 msgstr "from the farm"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "From the farm"
+msgstr "From the farm"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the farm:"
+msgstr "From the farm:"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the farm: {command}"
 msgstr "From the farm: {command}"
@@ -7610,8 +7659,14 @@ msgid "from the model"
 msgstr "from the model"
 
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
 msgid "From the model"
 msgstr "From the model"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the model:"
+msgstr "From the model:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the model: {command}"
@@ -7654,8 +7709,14 @@ msgid "from the profile"
 msgstr "from the profile"
 
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
 msgid "From the profile"
 msgstr "From the profile"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "From the profile:"
+msgstr "From the profile:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "From the profile: {command}"
@@ -8816,6 +8877,10 @@ msgstr "kits; the last column follows it"
 msgid "Klipper"
 msgstr "Klipper"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Klipper config from the farm"
+msgstr "Klipper config from the farm"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
@@ -8909,6 +8974,10 @@ msgstr "Klipper restarts once the print ends, as {who} asked at {at}. No new pri
 #: src/features/control/ControlTab.tsx
 msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
 msgstr "Klipper runs these fans by itself; they are not set here: {autoList}."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Klipper sections the farm puts last in the file, for a change no quirk covers; they win over the quirks. A wrong value can keep Klipper from starting after the next restart. An empty field follows the level above, and a level’s text replaces the one above it as a whole."
+msgstr "Klipper sections the farm puts last in the file, for a change no quirk covers; they win over the quirks. A wrong value can keep Klipper from starting after the next restart. An empty field follows the level above, and a level’s text replaces the one above it as a whole."
 
 #: src/features/printer/warningText.ts
 msgid "Klipper shut down"
@@ -9233,6 +9302,26 @@ msgstr "Limit {limit}"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Line {before} before, line {after} after"
 msgstr "Line {before} before, line {after} after"
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} belongs to Klipper’s SAVE_CONFIG block, which stays in printer.cfg."
+msgstr "Line {line} belongs to Klipper’s SAVE_CONFIG block, which stays in printer.cfg."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} comes before the first section. Start with a section, such as [fan_feedback]."
+msgstr "Line {line} comes before the first section. Start with a section, such as [fan_feedback]."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} includes another file. The farm writes only its own file."
+msgstr "Line {line} includes another file. The farm writes only its own file."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} is a section of the farm’s own macros (_PB_), which the farm writes itself."
+msgstr "Line {line} is a section of the farm’s own macros (_PB_), which the farm writes itself."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Line {line} is not an option. Write it as name: value, or indent it to continue the line above."
+msgstr "Line {line} is not an option. Write it as name: value, or indent it to continue the line above."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Line {line}: at most 5 commands, one per line."
@@ -11690,6 +11779,10 @@ msgstr "None: the app guides step by step"
 msgid "none: the app heats first"
 msgstr "none: the app heats first"
 
+#: src/features/settings/QuirksSettings.tsx
+msgid "None."
+msgstr "None."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Not a part"
@@ -11843,6 +11936,10 @@ msgstr "Not put into the Manual queue of {name}. {reason}"
 msgid "Not quiet now."
 msgstr "Not quiet now."
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Not running yet"
+msgstr "Not running yet"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Not set up"
@@ -11871,6 +11968,10 @@ msgstr "not supported"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
 msgstr "Not where the manager would put it:"
+
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Not written"
+msgstr "Not written"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
@@ -12883,6 +12984,10 @@ msgstr "Out of service"
 msgid "Over the limit"
 msgstr "Over the limit"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Overridden"
+msgstr "Overridden"
+
 #: src/features/access/permissions.ts
 msgid "Override blocks and power at a start"
 msgstr "Override blocks and power at a start"
@@ -12909,6 +13014,11 @@ msgstr "Own access tokens"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Own bed: {0}, {1}"
 msgstr "Own bed: {0}, {1}"
+
+#: src/features/printer/FarmConfigPanel.tsx
+#: src/features/settings/QuirksSettings.tsx
+msgid "Own Klipper config"
+msgstr "Own Klipper config"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/models/ModelDialog.tsx
@@ -13412,7 +13522,7 @@ msgstr "Planned visits"
 msgid "Planning uses the low end of the estimate."
 msgstr "Planning uses the low end of the estimate."
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/FarmConfigPanel.tsx
 msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 msgstr "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 
@@ -13743,6 +13853,10 @@ msgstr "Print on {pickedName}"
 msgid "Print on {printerName}"
 msgstr "Print on {printerName}"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Print on after a runout"
+msgstr "Print on after a runout"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Print on after the filament runs out (mm)"
 msgstr "Print on after the filament runs out (mm)"
@@ -13951,6 +14065,10 @@ msgstr "Printer state"
 msgid "Printer that switches it"
 msgstr "Printer that switches it"
 
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "printer.cfg does not include the farm’s file yet."
+msgstr "printer.cfg does not include the farm’s file yet."
+
 #: src/features/settings/LightFields.tsx
 msgid "Printer’s value"
 msgstr "Printer’s value"
@@ -14138,10 +14256,6 @@ msgstr "prints may run {overrun} min into it"
 #: src/features/blocks/BlocksPage.tsx
 msgid "prints must end before it"
 msgstr "prints must end before it"
-
-#: src/features/printer/FilamentSensors.tsx
-msgid "Prints on after a runout, then pauses."
-msgstr "Prints on after a runout, then pauses."
 
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
@@ -14386,6 +14500,12 @@ msgstr "Quiet hours take at most one window a day."
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet now, until {until}."
 msgstr "Quiet now, until {until}."
+
+#: src/features/models/EditTabs.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Quirks"
+msgstr "Quirks"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
@@ -15710,6 +15830,10 @@ msgstr "Set for the whole farm only."
 #: src/features/settings/SettingLevels.tsx
 msgid "Set for the whole farm, and differently for {list}."
 msgstr "Set for the whole farm, and differently for {list}."
+
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "Set for this printer"
+msgstr "Set for this printer"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Set here to {twice}."
@@ -17765,6 +17889,10 @@ msgstr "The longest you take to swap a spool. A visit plans a spool change for t
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 msgstr "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 
+#: src/features/settings/quirkTexts.ts
+msgid "The mainboard fan stops with the nozzle fan"
+msgstr "The mainboard fan stops with the nozzle fan"
+
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "The manager also checks every 30 seconds and corrects the light."
@@ -18269,10 +18397,6 @@ msgstr "The printer did not take the restart after the print"
 msgid "The printer does not have this macro."
 msgstr "The printer does not have this macro."
 
-#: src/features/printer/FilamentSensors.tsx
-msgid "The printer does not print on after a runout yet."
-msgstr "The printer does not print on after a runout yet."
-
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
@@ -18522,6 +18646,11 @@ msgstr "The printer’s boards are stopped, so only a firmware restart brings it
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 msgstr "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 
+#. placeholder {0}: sections(item.missing)
+#: src/features/printer/FarmConfigPanel.tsx
+msgid "The printer’s config has no {0}, which the quirk changes."
+msgstr "The printer’s config has no {0}, which the quirk changes."
+
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
@@ -18712,6 +18841,10 @@ msgstr "the scheduler was switched again"
 #: src/features/kiosk/PairView.tsx
 msgid "The screen"
 msgstr "The screen"
+
+#: src/features/settings/quirkTexts.ts
+msgid "The screen prepares a print by itself"
+msgstr "The screen prepares a print by itself"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The screen shows the connect screen within seconds. It can be connected again with a new code."
@@ -19396,6 +19529,10 @@ msgstr "These were not imported:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
+
+#: src/features/settings/QuirksSettings.tsx
+msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
+msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 
 #: src/app/api.ts
 msgid "This API token has registered no scheduler yet."
@@ -21215,6 +21352,10 @@ msgstr "Window"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."
 msgstr "With exact filaments the material is theirs."
+
+#: src/features/settings/quirkTexts.ts
+msgid "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
+msgstr "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "With the first person on shift"

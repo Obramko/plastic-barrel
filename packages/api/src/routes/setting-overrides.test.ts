@@ -242,6 +242,30 @@ describe('model, profile and printer setting overrides', () => {
         profile: null,
         printer: null,
       },
+      quirkBoardFan: {
+        value: 'off',
+        from: 'farm',
+        farm: 'off',
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      quirkScreenPrepares: {
+        value: 'off',
+        from: 'farm',
+        farm: 'off',
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      klipperConfigText: {
+        value: '',
+        from: 'farm',
+        farm: '',
+        model: null,
+        profile: null,
+        printer: null,
+      },
       printerPathPrefix: {
         value: '',
         from: 'farm',
@@ -301,6 +325,9 @@ describe('model, profile and printer setting overrides', () => {
       startMeshMin: { value: 3, from: 'farm', farm: 3, model: null, profile: null },
       homeWhileHeating: { value: 'off', from: 'farm', farm: 'off', model: null, profile: null },
       runoutExtraMm: { value: 0, from: 'farm', farm: 0, model: null, profile: null },
+      quirkBoardFan: { value: 'off', from: 'farm', farm: 'off', model: null, profile: null },
+      quirkScreenPrepares: { value: 'off', from: 'farm', farm: 'off', model: null, profile: null },
+      klipperConfigText: { value: '', from: 'farm', farm: '', model: null, profile: null },
       startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null },
       printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null, profile: null },
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null, profile: null },
@@ -331,6 +358,9 @@ describe('model, profile and printer setting overrides', () => {
       startMeshMin: { value: 3, from: 'farm', farm: 3, model: null },
       homeWhileHeating: { value: 'off', from: 'farm', farm: 'off', model: null },
       runoutExtraMm: { value: 0, from: 'farm', farm: 0, model: null },
+      quirkBoardFan: { value: 'off', from: 'farm', farm: 'off', model: null },
+      quirkScreenPrepares: { value: 'off', from: 'farm', farm: 'off', model: null },
+      klipperConfigText: { value: '', from: 'farm', farm: '', model: null },
       startCost: { value: 1, from: 'farm', farm: 1, model: null },
       printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null },
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null },
@@ -730,5 +760,42 @@ describe('location and place values', () => {
       expect((await request(viewer, 'GET', url)).statusCode).toBe(404);
       expect((await request(admin, 'PUT', url, {})).statusCode).toBe(404);
     }
+  });
+
+  it('lets only printers.klipper_config change the own Klipper text, at every level', async () => {
+    await t.accounts.createRole('printer_keeper', {
+      labels: { en: 'Printer keeper' },
+      permissions: ['printers.view', 'printers.manage'],
+    });
+    await t.createUser('ginger', 'ginger-pass', ['printer_keeper']);
+    const keeper = await t.login('ginger', 'ginger-pass');
+    const text = '[fan_feedback]\nprint_delay_time: 1\n';
+    for (const url of [
+      `/api/printer-models/${modelId}/settings`,
+      `/api/printer-profiles/${profileId}/settings`,
+      `/api/printers/${printerId}/settings`,
+    ]) {
+      const refused = await request(keeper, 'PUT', url, { klipperConfigText: text });
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().code).toBe('missing_permission');
+      expect((await request(keeper, 'PUT', url, { klipperConfigText: null })).statusCode).toBe(403);
+      // Quirks stay under printers.manage.
+      expect((await request(keeper, 'PUT', url, { quirkBoardFan: 'on' })).statusCode).toBe(200);
+      const stored = await request(admin, 'PUT', url, { klipperConfigText: text });
+      expect(stored.statusCode).toBe(200);
+      expect(stored.json().klipperConfigText.value).toBe(text);
+      await request(admin, 'PUT', url, { klipperConfigText: null, quirkBoardFan: null });
+    }
+  });
+
+  it('refuses own Klipper text the farm cannot take, and says why', async () => {
+    const response = await request(admin, 'PUT', `/api/printers/${printerId}/settings`, {
+      klipperConfigText: '[fan]\npin: PB2\n[include laser-mouse.cfg]\n',
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      code: 'invalid_setting',
+      error: 'Invalid value for klipperConfigText: line 3 is an [include] section',
+    });
   });
 });

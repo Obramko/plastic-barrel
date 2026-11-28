@@ -1,4 +1,5 @@
 import type { FarmConfigFile, LiveVariable, SwitchSensorConfig } from './file.ts';
+import type { MergedKlipperConfig } from './overrides.ts';
 
 /** What the farm reads from a Klipper printer about its config file (F213 design 3.4). */
 export interface FarmConfigFacts {
@@ -11,6 +12,8 @@ export interface FarmConfigFacts {
   includeLine: boolean;
   /** The file on the printer now; null when there is none. */
   fileText: string | null;
+  /** Klipper's merged raw config (`configfile.config`), the farm's file included once loaded. */
+  config: MergedKlipperConfig;
 }
 
 /**

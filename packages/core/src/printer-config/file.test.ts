@@ -5,6 +5,7 @@ import {
   RUNOUT_MACRO,
   type SwitchSensorConfig,
 } from './file.ts';
+import { PRINTER_QUIRKS } from './quirks.ts';
 
 /** Whiskers' sensor as stock Klipper loads it: pauses at once, no G-code of its own. */
 const stock: SwitchSensorConfig = { name: 'runout', pauseOnRunout: true, runoutGcode: '' };
@@ -79,5 +80,60 @@ describe('farmConfigFile', () => {
     const a = farmConfigFile({ switchSensors: [stock, second], runoutExtraMm: 550 });
     const b = farmConfigFile({ switchSensors: [second, stock], runoutExtraMm: 550 });
     expect(a.text).toBe(b.text);
+  });
+
+  it('writes the same text and version as before when it holds no quirk and no own text', () => {
+    const file = farmConfigFile({ switchSensors: [stock], runoutExtraMm: 550 });
+    const withNothing = farmConfigFile({
+      switchSensors: [stock],
+      runoutExtraMm: 550,
+      quirks: [],
+      ownText: null,
+    });
+    expect(withNothing).toEqual(file);
+    // The version this file had before quirks existed: if it changed, every printer that carries the
+    // file would wait for a restart for nothing.
+    expect(file.version).toBe('6abcce4e5637');
+  });
+
+  it('puts the quirks after the sensor sections and the own text last', () => {
+    const file = farmConfigFile({
+      switchSensors: [stock],
+      runoutExtraMm: 550,
+      quirks: PRINTER_QUIRKS,
+      ownText: { text: '[fan_feedback]\nprint_delay_time: 2', from: 'printer' },
+    });
+    const sensor = file.text.indexOf('[filament_switch_sensor runout]');
+    const fix = file.text.indexOf(
+      '# Quirk: boardFan\n[multi_pin heater_fans]\npins: nozzle_mcu:PB5\n',
+    );
+    const own = file.text.indexOf(
+      '# Own Klipper config from the printer\n[fan_feedback]\nprint_delay_time: 2\n',
+    );
+    expect(sensor).toBeGreaterThan(0);
+    expect(fix).toBeGreaterThan(sensor);
+    expect(own).toBeGreaterThan(fix);
+    expect(file.text.endsWith('print_delay_time: 2\n')).toBe(true);
+  });
+
+  it('changes the version with a quirk or the own text', () => {
+    const plain = farmConfigFile({ switchSensors: [], runoutExtraMm: 0 });
+    const fixed = farmConfigFile({ switchSensors: [], runoutExtraMm: 0, quirks: PRINTER_QUIRKS });
+    const own = farmConfigFile({
+      switchSensors: [],
+      runoutExtraMm: 0,
+      ownText: { text: '[fan_feedback]\nprint_delay_time: 2\n', from: 'model' },
+    });
+    expect(new Set([plain.version, fixed.version, own.version]).size).toBe(3);
+  });
+
+  it('leaves out an own text that is only blank', () => {
+    const plain = farmConfigFile({ switchSensors: [], runoutExtraMm: 0 });
+    const blank = farmConfigFile({
+      switchSensors: [],
+      runoutExtraMm: 0,
+      ownText: { text: '  \n', from: 'model' },
+    });
+    expect(blank).toEqual(plain);
   });
 });

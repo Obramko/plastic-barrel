@@ -27,6 +27,7 @@ import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
 import { OwnerMaintenance } from '../settings/MaintenanceSettings.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import { QuirksSettings } from '../settings/QuirksSettings.tsx';
 import {
   ServiceFilesSettings,
   serviceSizesRefused,
@@ -351,6 +352,14 @@ function ProfileForm({
                     onChange={(key, value) => setOwn({ ...own, [key]: value })}
                   />
                 </div>
+              }
+              quirks={
+                <QuirksSettings
+                  level="profile"
+                  values={own}
+                  inherited={inheritedValues(levels, 'profile')}
+                  onChange={(key, value) => setOwn({ ...own, [key]: value })}
+                />
               }
               service={
                 <ServiceFilesSettings

@@ -1,6 +1,7 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
 import type { MacroBinding } from './control.ts';
+import { KLIPPER_TEXT_MAX, klipperConfigProblem } from './printer-config/text.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import { checkThumbnailList } from './printing/service-files.ts';
 
@@ -363,6 +364,22 @@ export interface Settings {
    * less a margin. A macro in the farm's `plastic-barrel.cfg` counts it.
    */
   runoutExtraMm: number;
+  /**
+   * Quirk "The mainboard fan stops with the nozzle fan" (Creality K1 with Helper Script; F213 design
+   * 7.1, 7.2): the farm's `plastic-barrel.cfg` keeps the fan running. On only when a person ticks it.
+   */
+  quirkBoardFan: OnOff;
+  /**
+   * Quirk "The screen prepares a print by itself" (Creality K1; F213 design 7.10): a repeat may go
+   * on over the heat of the printer's own preparation, and Klipper forgets a preparation no print
+   * used. On only when a person ticks it.
+   */
+  quirkScreenPrepares: OnOff;
+  /**
+   * Klipper config the farm puts last in `plastic-barrel.cfg` (F213 design 7.3), for a change no quirk
+   * covers. Changing it needs `printers.klipper_config`.
+   */
+  klipperConfigText: string;
   /** How many minutes a drop-in lasts when the person does not say (scheduler spec 4.2). */
   dropInMin: number;
   /**
@@ -657,6 +674,9 @@ export type PrinterSettingKey =
   | 'startMeshMin'
   | 'homeWhileHeating'
   | 'runoutExtraMm'
+  | 'quirkBoardFan'
+  | 'quirkScreenPrepares'
+  | 'klipperConfigText'
   | 'startCost'
   | 'lightAuto'
   | 'lightIdleMin'
@@ -1103,6 +1123,25 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   runoutExtraMm: {
     type: { kind: 'integer', minimum: 0, maximum: 5000 },
     default: 0,
+    scopes: ['model', 'profile', 'printer'],
+  },
+  quirkBoardFan: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['model', 'profile', 'printer'],
+  },
+  quirkScreenPrepares: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['model', 'profile', 'printer'],
+  },
+  klipperConfigText: {
+    type: {
+      kind: 'text',
+      maxLength: KLIPPER_TEXT_MAX,
+      check: (value) => klipperConfigProblem(value) === null,
+    },
+    default: '',
     scopes: ['model', 'profile', 'printer'],
   },
   startCost: {

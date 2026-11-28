@@ -12,6 +12,7 @@ const fresh: FarmConfigFacts = {
   loadedLive: {},
   includeLine: false,
   fileText: null,
+  config: {},
 };
 
 describe('farmConfigPlan', () => {

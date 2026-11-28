@@ -76,6 +76,7 @@ describe('permission registry', () => {
       'prints.pause',
     ]);
     expect(PERMISSION_KIOSK['printers.macros']).toBe(false);
+    expect(PERMISSION_KIOSK['printers.klipper_config']).toBe(false);
     expect([...BOARD_PERMISSIONS]).toEqual(['printers.view']);
   });
 
@@ -119,5 +120,12 @@ describe('permission registry', () => {
         'prints.pause',
       ],
     });
+  });
+
+  it('knows printers.klipper_config, which no built-in role but the admin holds', () => {
+    expect(isPermission('printers.klipper_config')).toBe(true);
+    for (const role of BUILTIN_ROLES) {
+      expect(role.permissions).not.toContain('printers.klipper_config');
+    }
   });
 });

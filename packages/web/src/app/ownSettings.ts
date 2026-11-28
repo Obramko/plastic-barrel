@@ -58,6 +58,13 @@ export const MAINTENANCE_SETTING_KEYS = [
   'screwsToleranceMm',
 ] as const satisfies readonly SettingKey[];
 export type MaintenanceSettingKey = (typeof MAINTENANCE_SETTING_KEYS)[number];
+/** The quirks of a printer and its own Klipper config (F213 design 7). */
+export const QUIRK_SETTING_KEYS = [
+  'quirkBoardFan',
+  'quirkScreenPrepares',
+  'klipperConfigText',
+] as const satisfies readonly SettingKey[];
+export type QuirkSettingKey = (typeof QUIRK_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */
 export type OwnSettingKey =
   | 'coolingMin'
@@ -83,7 +90,8 @@ export type OwnSettingKey =
   | LightSettingKey
   | 'cameraAccess'
   | ServiceSettingKey
-  | MaintenanceSettingKey;
+  | MaintenanceSettingKey
+  | QuirkSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 /** The levels a form sets its own values at. */
@@ -122,6 +130,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'cameraAccess',
   ...SERVICE_SETTING_KEYS,
   ...MAINTENANCE_SETTING_KEYS,
+  ...QUIRK_SETTING_KEYS,
 ];
 
 export function printerSettingsKey(id: string) {

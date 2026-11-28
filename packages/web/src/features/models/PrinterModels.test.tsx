@@ -10,6 +10,7 @@ import {
   type BedKey,
   bedLevels,
   fakeFetch,
+  klipperLevels,
   lightLevels,
   maintenanceLevels,
   me,
@@ -99,6 +100,7 @@ function serve(
           ...timingLevels({}, 'profile'),
           ...serviceLevels({}, 'profile'),
           ...maintenanceLevels({}, 'profile'),
+          ...klipperLevels({}, 'profile'),
           coolingMin: profileLevel('coolingMin', 0),
           offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
           leftOnWarnMin: profileLevel('leftOnWarnMin', 60),
@@ -120,6 +122,7 @@ function serve(
           ...timingLevels(),
           ...serviceLevels(),
           ...maintenanceLevels({}),
+          ...klipperLevels({}),
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
           leftOnWarnMin: level('leftOnWarnMin', 60),
@@ -508,7 +511,7 @@ describe('the printer models page', () => {
     ).toBeInTheDocument();
   });
 
-  it('splits an existing model over four tabs and opens on the first', async () => {
+  it('splits an existing model over five tabs and opens on the first', async () => {
     const { dialog } = await openModelDialog(serve());
     expect(dialog.parentElement).toHaveClass('max-w-[60rem]');
     const tabs = within(
@@ -517,6 +520,7 @@ describe('the printer models page', () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Model',
       'Maintenance',
+      'Quirks',
       'Service files',
       'Lights',
     ]);
@@ -546,6 +550,7 @@ describe('the printer models page', () => {
     expect(panels(dialog)).toEqual([
       ['main', true],
       ['maintenance', true],
+      ['quirks', true],
       ['service', true],
       ['lights', false],
     ]);
@@ -745,7 +750,7 @@ describe('the printer models page', () => {
       expect(dialog.parentElement).toHaveClass('max-w-[30rem]');
     });
 
-    it('splits an existing profile over four tabs and opens on the first', async () => {
+    it('splits an existing profile over five tabs and opens on the first', async () => {
       const { dialog } = await openProfile(serve());
       await within(dialog).findByRole('tablist');
       expect(dialog.parentElement).toHaveClass('max-w-[60rem]');
@@ -755,6 +760,7 @@ describe('the printer models page', () => {
       expect(tabs.map((tab) => tab.textContent)).toEqual([
         'Profile',
         'Maintenance',
+        'Quirks',
         'Service files',
         'Lights',
       ]);
@@ -785,6 +791,7 @@ describe('the printer models page', () => {
       expect(panels(dialog)).toEqual([
         ['main', true],
         ['maintenance', true],
+        ['quirks', true],
         ['service', true],
         ['lights', false],
       ]);

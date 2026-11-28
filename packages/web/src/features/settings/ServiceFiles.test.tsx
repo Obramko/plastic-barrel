@@ -6,6 +6,7 @@ import { activateLocale } from '../../i18n/i18n.ts';
 import {
   bedLevels,
   fakeFetch,
+  klipperLevels,
   lightLevels,
   maintenanceLevels,
   me,
@@ -109,6 +110,7 @@ function openProfile(
           ...timingLevels({}, 'profile'),
           ...serviceLevels(levels, 'profile'),
           ...maintenanceLevels({}, 'profile'),
+          ...klipperLevels({}, 'profile'),
           coolingMin: { value: 20, from: 'farm', farm: 20, model: null, profile: null },
           offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
           leftOnWarnMin: { value: 60, from: 'farm', farm: 60, model: null, profile: null },
@@ -163,6 +165,7 @@ function settingsAnswer(
     ...timingLevels(timing, answer),
     ...serviceLevels(levels, answer),
     ...maintenanceLevels({}, answer),
+    ...klipperLevels({}, answer),
     // Only a printer's answer has the plate choice, which goes by where the printer stands.
     coolingMin: level(20),
     offlineNotifyMin: level(5),

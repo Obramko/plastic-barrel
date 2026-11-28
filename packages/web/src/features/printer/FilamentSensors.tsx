@@ -48,46 +48,16 @@ export function FilamentSensorsPanel({ printer }: { printer: PrinterView }) {
 }
 
 /**
- * Where the farm's `plastic-barrel.cfg` stands while the printer's runout length needs it (F213
- * design 3.4): the line `printer.cfg` lacks, or the restart Klipper needs. The restart itself is the
- * header's "Restart after the print"; the farm never restarts a printer by itself.
+ * The switch sensors a runout length does not apply to, as they run G-code of their own (F213 design
+ * 4.3). Where the farm's file stands shows in the Klipper config panel.
  */
 function FarmConfigNote({ printer }: { printer: PrinterView }) {
   const { t } = useLingui();
   const config = printer.farmConfig ?? null;
-  if (config === null || (!config.needed && config.state !== 'restart_needed')) return null;
+  const runout = (config?.items ?? []).some((item) => item.kind === 'runout');
+  if (config === null || !runout || config.leftAlone.length === 0) return null;
   return (
     <div className="mt-3 flex flex-col gap-2 border-t border-rule pt-3 text-body">
-      {config.state === 'not_included' && (
-        <>
-          <StatusMark
-            icon={WarningAlt}
-            tone="text-check"
-            label={t`The printer does not print on after a runout yet.`}
-            truncate={false}
-          />
-          <p className="m-0 text-muted">
-            {t`Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:`}
-          </p>
-          <code className="mono [overflow-wrap:anywhere]">[include plastic-barrel.cfg]</code>
-        </>
-      )}
-      {config.state === 'restart_needed' && (
-        <StatusMark
-          icon={WarningAlt}
-          tone="text-check"
-          label={t`plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top.`}
-          truncate={false}
-        />
-      )}
-      {config.state === 'up_to_date' && (
-        <StatusMark
-          icon={CheckmarkOutline}
-          tone="text-done"
-          label={t`Prints on after a runout, then pauses.`}
-          truncate={false}
-        />
-      )}
       {config.leftAlone.map((name) => (
         <p key={name} className="m-0 text-muted">
           {t`${name} runs G-code of its own on a runout; the length does not apply to it.`}

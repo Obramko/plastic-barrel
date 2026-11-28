@@ -5,6 +5,8 @@ import {
   type FarmRuntime,
   isSettingKey,
   isValidSetting,
+  type KlipperTextReason,
+  klipperConfigProblem,
   PRINTER_SETTING_KEYS,
   type PrinterSettingKey,
   resolveSetting,
@@ -25,6 +27,7 @@ import type {
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type, { type TSchema } from 'typebox';
+import type { Principal } from '../auth/plugin.ts';
 import { type ErrorCode, fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
@@ -116,21 +119,46 @@ function changesBody(level: Level) {
   );
 }
 
+/** What a refused own Klipper text has on its line (F213 design 7.3). */
+const KLIPPER_TEXT_REASONS: Record<KlipperTextReason, string> = {
+  outside_section: 'comes before the first section',
+  not_an_option: 'is no option, comment or indented continuation',
+  include: 'is an [include] section',
+  save_config: 'is part of the SAVE_CONFIG block',
+  farm_macro: 'is a section of the farm’s own _PB_ macros',
+};
+
 /**
  * Why a body cannot be stored at the level, or null when it can. The schema checks bounds; this
- * refuses unknown keys and keys the level may not hold, which Fastify would otherwise drop.
+ * refuses unknown keys and keys the level may not hold, which Fastify would otherwise drop, and the
+ * own Klipper text from someone without `printers.klipper_config` (design 7.4).
  */
 function problem(
   body: Record<string, unknown>,
   level: OverrideLevel,
-): { error: string; code: ErrorCode } | null {
+  principal: Principal | null,
+): { status: 400 | 403; body: { error: string; code: ErrorCode } } | null {
+  const refuse = (status: 400 | 403, error: { error: string; code: ErrorCode }) => ({
+    status,
+    body: error,
+  });
   for (const [key, value] of Object.entries(body)) {
-    if (!isSettingKey(key)) return fail('unknown_setting', `Unknown setting ${key}`);
+    if (!isSettingKey(key)) return refuse(400, fail('unknown_setting', `Unknown setting ${key}`));
     if (!SETTINGS[key].scopes.includes(level)) {
-      return fail('not_overridable_setting', `${key} cannot be set for a ${level}`);
+      return refuse(400, fail('not_overridable_setting', `${key} cannot be set for a ${level}`));
+    }
+    if (
+      key === 'klipperConfigText' &&
+      principal?.permissions.has('printers.klipper_config') !== true
+    ) {
+      return refuse(403, fail('missing_permission', 'Missing permission printers.klipper_config'));
     }
     if (value !== null && !isValidSetting(key, value)) {
-      return fail('invalid_setting', `Invalid value for ${key}`);
+      const text = typeof value === 'string' && key === 'klipperConfigText';
+      const found = text ? klipperConfigProblem(value) : null;
+      const why =
+        found === null ? '' : `: line ${found.line} ${KLIPPER_TEXT_REASONS[found.reason]}`;
+      return refuse(400, fail('invalid_setting', `Invalid value for ${key}${why}`));
     }
   }
   return null;
@@ -228,12 +256,12 @@ export function settingOverrideRoutes(
           '(`not_overridable_setting`). The ranges are the farm setting’s.',
         params: IdParams,
         body: changesBody('printer'),
-        response: { 200: BODIES.printer, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: BODIES.printer, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const refused = problem(request.body, 'printer');
-      if (refused !== null) return reply.code(400).send(refused);
+      const refused = problem(request.body, 'printer', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
       const printer = await deps.printers.get(request.params.id);
       if (printer === null) return reply.code(404).send(PrinterNotFound);
       await deps.settings.setOverrides(
@@ -280,12 +308,12 @@ export function settingOverrideRoutes(
           'are refused (`not_overridable_setting`). The ranges are the farm setting’s.',
         params: IdParams,
         body: changesBody('model'),
-        response: { 200: BODIES.model, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: BODIES.model, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const refused = problem(request.body, 'model');
-      if (refused !== null) return reply.code(400).send(refused);
+      const refused = problem(request.body, 'model', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
       const model = await deps.models.getModel(request.params.id);
       if (model === null) return reply.code(404).send(ModelNotFound);
       await deps.settings.setOverrides('model', model.id, request.body as PrinterSettingChanges);
@@ -328,12 +356,12 @@ export function settingOverrideRoutes(
           'setting’s.',
         params: IdParams,
         body: changesBody('profile'),
-        response: { 200: BODIES.profile, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: BODIES.profile, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const refused = problem(request.body, 'profile');
-      if (refused !== null) return reply.code(400).send(refused);
+      const refused = problem(request.body, 'profile', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
       const profile = await deps.models.getProfile(request.params.id);
       if (profile === null) return reply.code(404).send(ProfileNotFound);
       await deps.settings.setOverrides(
@@ -380,12 +408,12 @@ export function settingOverrideRoutes(
           'ranges are the farm setting’s.',
         params: IdParams,
         body: changesBody('location'),
-        response: { 200: BODIES.location, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: BODIES.location, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const refused = problem(request.body, 'location');
-      if (refused !== null) return reply.code(400).send(refused);
+      const refused = problem(request.body, 'location', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
       const location = await deps.locations.get(request.params.id);
       if (location === null) return reply.code(404).send(LocationNotFound);
       await deps.settings.setOverrides(
@@ -430,12 +458,12 @@ export function settingOverrideRoutes(
           'settings are refused (`not_overridable_setting`). The ranges are the farm setting’s.',
         params: IdParams,
         body: changesBody('place'),
-        response: { 200: BODIES.place, 400: ErrorBody, 404: ErrorBody },
+        response: { 200: BODIES.place, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const refused = problem(request.body, 'place');
-      if (refused !== null) return reply.code(400).send(refused);
+      const refused = problem(request.body, 'place', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
       const place = await deps.places.get(request.params.id);
       if (place === null) return reply.code(404).send(PlaceNotFound);
       await deps.settings.setOverrides('place', place.id, request.body as PrinterSettingChanges);

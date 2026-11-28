@@ -20,36 +20,11 @@ function whiskers(farmConfig: NonNullable<PrinterView['farmConfig']>): PrinterVi
   };
 }
 
-describe('the farm’s config file under the filament sensors', async () => {
-  it('asks for the include line while a runout length waits for it', async () => {
+describe('the farm’s config file under the filament sensors', () => {
+  it('leaves the file’s state to the Klipper config panel', async () => {
     renderInApp(
       <FilamentSensorsPanel
-        printer={whiskers({ state: 'not_included', leftAlone: [], needed: true })}
-      />,
-      { clock },
-    );
-    expect(await screen.findByText('[include plastic-barrel.cfg]')).toBeInTheDocument();
-    expect(
-      await screen.findByText(/at the very end of printer\.cfg, before the SAVE_CONFIG block/),
-    ).toBeInTheDocument();
-  });
-
-  it('asks for a restart once the file changed', async () => {
-    renderInApp(
-      <FilamentSensorsPanel
-        printer={whiskers({ state: 'restart_needed', leftAlone: [], needed: true })}
-      />,
-      { clock },
-    );
-    expect(
-      await screen.findByText(/plastic-barrel\.cfg changed\. Restart Klipper/),
-    ).toBeInTheDocument();
-  });
-
-  it('says nothing of the file on a printer that does not need it', async () => {
-    renderInApp(
-      <FilamentSensorsPanel
-        printer={whiskers({ state: 'not_included', leftAlone: [], needed: false })}
+        printer={whiskers({ state: 'not_included', leftAlone: [], needed: true, items: [] })}
       />,
       { clock },
     );
@@ -60,7 +35,22 @@ describe('the farm’s config file under the filament sensors', async () => {
   it('names a sensor the length does not apply to', async () => {
     renderInApp(
       <FilamentSensorsPanel
-        printer={whiskers({ state: 'up_to_date', leftAlone: ['tower'], needed: true })}
+        printer={whiskers({
+          state: 'up_to_date',
+          leftAlone: ['tower'],
+          needed: true,
+          items: [
+            {
+              kind: 'runout',
+              id: '',
+              from: 'model',
+              state: 'applied',
+              overridden: [],
+              missing: [],
+              differs: [],
+            },
+          ],
+        })}
       />,
       { clock },
     );

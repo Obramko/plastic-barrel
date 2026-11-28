@@ -818,8 +818,65 @@ export const PrinterView = Type.Object({
               'The filament switch sensors a runout length does not apply to, as they run G-code of their own.',
           }),
           needed: Type.Boolean({
-            description: 'The printer’s settings need the file: its runout length is above 0.',
+            description:
+              'The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text.',
           }),
+          items: Type.Optional(
+            Type.Array(
+              Type.Object({
+                kind: Type.Union(
+                  [Type.Literal('runout'), Type.Literal('quirk'), Type.Literal('text')],
+                  {
+                    description:
+                      '`runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text.',
+                  },
+                ),
+                id: Type.String({
+                  description:
+                    'The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others.',
+                }),
+                from: Type.Union(
+                  [
+                    Type.Literal('farm'),
+                    Type.Literal('location'),
+                    Type.Literal('model'),
+                    Type.Literal('profile'),
+                    Type.Literal('printer'),
+                  ],
+                  { description: 'The level of the setting it comes from; `farm` is the default.' },
+                ),
+                state: Type.Union(
+                  [
+                    Type.Literal('applied'),
+                    Type.Literal('pending'),
+                    Type.Literal('overridden'),
+                    Type.Literal('held_back'),
+                  ],
+                  {
+                    description:
+                      '`applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`).',
+                  },
+                ),
+                overridden: Type.Array(
+                  Type.Object({ section: Type.String(), option: Type.String() }),
+                  { description: 'The options Klipper runs with another value.' },
+                ),
+                missing: Type.Array(Type.String(), {
+                  description: 'The config sections a held-back quirk needs and the printer lacks.',
+                }),
+                differs: Type.Optional(
+                  Type.Array(Type.String(), {
+                    description:
+                      'The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none.',
+                  }),
+                ),
+              }),
+              {
+                description:
+                  'What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none.',
+              },
+            ),
+          ),
         },
         {
           description:

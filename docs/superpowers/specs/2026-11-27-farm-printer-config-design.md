@@ -1,6 +1,7 @@
 # A Klipper config file the farm manages, and printing on after a runout: design
 
-Status: designed with the owner on 2026-11-27 (backlog F213). Not built.
+Status: sections 1 to 6 designed with the owner on 2026-11-27 (backlog F213) and built (#408, #409).
+Section 7 designed with the owner on 2026-11-28 (backlog F184, quirks). Not built.
 
 The farm writes one Klipper config file, `plastic-barrel.cfg`, into each printer's config folder, and
 keeps it up to date. The owner includes it in `printer.cfg` once; from then on the farm decides what is
@@ -173,3 +174,135 @@ itself. The runout advice and the start dialog of a repeat use the same forecast
   switch sensor it has.
 - A sensor's own `runout_gcode` run after the farm's (4.3 leaves such a sensor alone).
 - Writing any other config file, editing `printer.cfg`, or restarting a printer without a person.
+
+## 7. Quirks and own Klipper text for a printer model (F184)
+
+{7.1} Some printer models need a change to their stock Klipper config to work on a farm. The first case
+is a Creality K1C with Helper Script installed. Its stock `printer.cfg` drives the mainboard fan (pin
+`PB2`) together with the hotend fan, under `[multi_pin heater_fans]`, so the mainboard fan stops when
+the nozzle cools below 40 °C. Helper Script's `[temperature_fan soc_fan]` drives the same pin but
+never switches it back on. At the next start the nozzle heats faster than the fan check reports the
+fans running again. The screen software then records "mainboard fan abnormal" (fault 502) or "throat
+fan abnormal" (fault 109) and pauses the print a few minutes later. The fix that ended the pauses moves
+`PB2` to `soc_fan` alone and shortens the fan check's delays:
+
+```
+[multi_pin heater_fans]
+pins: nozzle_mcu:PB5
+
+[temperature_fan soc_fan]
+target_temp: 30.0
+
+[fan_feedback]
+print_delay_time: 1
+current_delay_time: 1
+```
+
+The farm carries such changes in `plastic-barrel.cfg` (section 3), so every printer of the model gets
+them and a new one gets them without hand work. Two kinds exist: quirks and own Klipper text.
+**[owner]**
+
+{7.2} **Quirks.** A quirk ("Примха" in Ukrainian) is something one kind of printer does that the farm
+has to know about. The farm knows a list of quirks, kept in the code and filled over time. **[owner]**
+
+- Each quirk has its own on/off setting, set on a printer model, a profile or a printer and resolved
+  the same way as other settings (the printer's value wins, then the profile's, then the model's); the
+  default is off. A profile or a printer can turn off a quirk its model has on. **[owner]**
+- A quirk is **only ever on because a person ticked it.** The farm never turns one on because it finds
+  a macro or a variable of a known name on a printer: another firmware can mean something else by the
+  same name, and a farm acting on it would move or heat a printer blind. Checks of the printer's
+  config (below) only hold a ticked quirk back; they never stand in for the tick. **[owner]**
+- A quirk can carry sections for `plastic-barrel.cfg`, change what the farm does, or both.
+- Each quirk belongs to a group with a free name: a vendor and series ("Creality K1"), a device ("Plate
+  ejector"), a home-made add-on ("DIY MMU"). **[owner]**
+- A quirk with sections lists the config sections it changes and needs to exist already, and may also
+  need a stock macro to read exactly as expected before the farm overrides it. The farm writes the
+  quirk's sections only to a printer whose Klipper config passes those checks, so a quirk ticked for
+  the wrong model never stops Klipper from starting. A quirk held back shows on the printer page with
+  what it misses. **[default]**
+
+The first quirk is `quirkBoardFan` in the group "Creality K1": "The mainboard fan stops with the
+nozzle fan", the three sections of 7.1. It needs `multi_pin heater_fans`, `temperature_fan soc_fan`
+and `fan_feedback`. A K1C without Helper Script has no Moonraker, so the farm never manages one and
+needs no variant for it. **[owner]** The second is "The screen prepares a print by itself" (7.10).
+
+{7.3} **Own Klipper text.** An extra setting, `klipperConfigText`, "Own Klipper config", holds Klipper
+config in its own syntax for a model, a profile or a printer, for a change no quirk covers yet. **[owner]**
+The nearest level wins whole, as with any other setting; the text of a profile does not add to the
+model's. **[default]** The farm checks its form and refuses, with the reason: text outside a section,
+a line that is not an option, a comment or an indented continuation, an `[include]` section, Klipper's
+`#*#` `SAVE_CONFIG` lines, and sections of the farm's own macros (names that start with `_PB_`). Up to
+20,000 characters. **[default]** It does not check what the sections mean: a wrong value can keep
+Klipper from starting after the next restart, which is why the text has its own permission (7.4).
+
+{7.4} **Who may change them.** Ticking a quirk needs `printers.manage`, like the other settings of a
+model, a profile or a printer: a quirk is tested code that cannot stop Klipper from starting (7.2). Changing the own text at any level needs a new permission, `printers.klipper_config`, that no
+built-in role holds; the admin has it as it has every permission, and a kiosk never does. A request
+that changes the text without it is refused (`missing_permission`). **[owner]**
+
+{7.5} **In the file.** The file holds, in this order: the stamp, the runout macro and sensor sections
+(section 4), the sections of each quirk that applies, in the order of the code, under a comment with
+its name, and last the own text under a comment that names the level it comes from. Klipper merges
+sections of the same name, so the later value wins and the own text can change what a quirk set. The version (3.2) covers all
+of it. **[default]** A printer gets the file once it has something for it: a runout length above 0, a
+quirk with sections that applies, or own text that is not empty (3.3 extended). Turning everything off writes the file
+without those parts; the file is never deleted (3.3). **[default]**
+
+{7.6} **Whether Klipper runs them.** The stamp says Klipper loaded the file, not that its values won: on
+18 November a hand-made include that sat too early in `printer.cfg` lost to a stock section further
+down. So once Klipper runs the file's version, the farm compares every single-line option the quirks
+and the own text set with the merged config Klipper reports (`configfile.config`): the same text, or
+the same number (`30` and `30.0` match). An option with another value is overridden by a section that
+comes later in `printer.cfg`. Options with multi-line values, such as a macro's G-code, are not
+compared. **[default]**
+
+{7.7} **On the printer page.** A panel "Klipper config from the farm" shows the file's state once (the
+line to add, the restart needed, or up to date; 3.4) and lists what the file carries, each with the
+level it comes from: the runout length, each quirk with sections and the own text. **[default]** Each
+of them shows one of:
+
+| State | When | What the page says |
+|---|---|---|
+| Applied | Klipper runs this version and every option compared holds | "Applied" |
+| Pending | Klipper does not run this version of the file yet: the include line is missing or a restart is needed | the file's state line of 3.4 |
+| Overridden | Klipper runs this version, but some option has another value | the options and "a section later in printer.cfg overrides it" |
+| Held back (quirks only) | the printer's config lacks a section the quirk needs, or a stock macro differs | what is missing |
+
+The panel appears only when the file carries something or waits for a restart. The filament sensor
+panel keeps the note on sensors the runout length does not apply to (4.3). **[default]**
+
+{7.8} **Moving printers off a hand-made file.** The farm has no code for a file someone made by hand,
+such as a `fan-overrides.cfg` with the same sections. The owner ticks the quirk on the model,
+replaces the hand-made include line in `printer.cfg` with `[include plastic-barrel.cfg]` and restarts
+Klipper through F208. If both lines stay, nothing breaks: the values are the same and Klipper merges
+them. The hand-made file stays on the printer until the owner deletes it; the farm never deletes or
+edits a file other than its own. **[owner]**
+
+{7.9} **No automatic resume.** F184 first proposed that the farm resume such a false pause by itself.
+It does not: a "mainboard fan" pause (502) and a "throat fan" pause (109) both reach Klipper as a plain
+`PAUSE` with no reason in its log, and a real throat fan failure can clog the hotend. The change in 7.1
+ended these pauses: six starts after it, cold nozzles included, and no new fault on either printer.
+**[owner]**
+
+{7.10} **The screen prepares a print by itself** (group "Creality K1", setting `quirkScreenPrepares`).
+After **Cleared, repeat** on its screen (F139) a K1-series printer runs the stock `PRINT_PREPARED`,
+which sets `START_PRINT`'s `prepare` variable to 1 and heats for the print. The next `START_PRINT`
+then skips its homing, nozzle wipe and bed mesh and sets `prepare` back to 0. With the quirk ticked:
+
+- The farm lets a repeat go on over that heat (PR #416's exception), and only then. On a printer
+  without the quirk a repeat over heat is refused as before. **[owner]**
+- Klipper forgets a preparation no print used, by itself: the quirk's sections override
+  `PRINT_PREPARED` with its two stock lines plus `UPDATE_DELAYED_GCODE ID=_PB_FORGET_PREPARATION
+  DURATION=180`, and `[delayed_gcode _PB_FORGET_PREPARATION]` runs the stock `PRINT_PREPARE_CLEAR`.
+  A print that starts within three minutes takes the preparation and clears the flag itself; a print
+  later does the full preparation. This holds when the farm is down and for a print started from
+  Fluidd, and it keeps model-specific code out of the farm's shared start. **[owner]**
+- The farm writes these sections only to a printer whose `START_PRINT` has `variable_prepare` and
+  whose `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read exactly as the stock K1-series macros (or as
+  the farm's own override), so the override never drops lines a firmware update added. **[default]**
+
+{7.11} **In the settings.** A model, a profile and a printer have a tab "Quirks" ("Примхи"). It lists
+every group, each with its quirks as checkboxes; a group with a ticked quirk is open, the others are
+folded. **[owner]** On a profile and a printer a checkbox shows what applies and, below, where it
+comes from ("from the model"); once changed, a button "As in the model" (or "As in the profile")
+clears the own value. **[owner]** The own Klipper text sits on the same tab, under the list. **[owner]**

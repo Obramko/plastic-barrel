@@ -72,6 +72,7 @@ async function reset(cat: Cat): Promise<void> {
   }
   // Heat a test set with nothing behind it, such as a printer's own preparation, goes off.
   cat.sim.setStatus({ heater_bed: { target: 0 }, extruder: { target: 0 } });
+  if (cat === pounce) cat.sim.setStatus({ 'gcode_macro START_PRINT': { prepare: 0 } });
   await until('the plate or idle', () => ['awaiting_clear', 'idle'].includes(view(cat.id).state));
   await farm.t.farm.clearNeedsCheck([cat.id], { userId: null, via: 'web' });
   if (view(cat.id).state === 'awaiting_clear')
@@ -144,6 +145,8 @@ function clearAndRepeat(cat: Cat, runId: string, session = operator) {
 
 let mittens: Cat;
 let whiskers: Cat;
+/** A cat with the stock K1-series macros that prepare a print at its screen (F139). */
+let pounce: Cat;
 /** The cats every test gets back free, whatever it left: see `afterEach`. */
 const cats: Cat[] = [];
 
@@ -162,7 +165,12 @@ beforeAll(async () => {
   clearer = await farm.t.login('socks', 'mew-mew-mew');
   mittens = await farm.addPrinter('Mittens');
   whiskers = await farm.addPrinter('Whiskers');
-  cats.push(mittens, whiskers);
+  pounce = await farm.addPrinter('Pounce', {}, undefined, (sim) => sim.addPrintPreparation());
+  cats.push(mittens, whiskers, pounce);
+  // Whiskers and Pounce prepare a print at their screens by themselves (F213 design 7.10).
+  for (const cat of [whiskers, pounce]) {
+    await send('PUT', `/api/printers/${cat.id}/settings`, admin, { quirkScreenPrepares: 'on' });
+  }
   // A repeat starts only on a spool the manager knows.
   for (const cat of cats) {
     await send('PUT', `/api/printers/${cat.id}/filament`, operator, LOADED);
@@ -339,6 +347,47 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     expect(await logged(whiskers.id, 'start_over_preparation_heat')).toHaveLength(1);
     expect(await logged(whiskers.id, 'start_over_heat')).toEqual([]);
     expect(await repeatNotifications(whiskers.id)).toHaveLength(told);
+  });
+
+  it('a repeat over the preparation uses it: that print skips the homing and the wipe done', async () => {
+    const runId = await printed(pounce);
+    pounce.sim.prepareAtScreen();
+    await until('the preparation', () => farm.t.farm.preparedAt(pounce.id) !== null);
+    await until('the heat', () =>
+      view(pounce.id).snapshot.heaters.some(({ target }) => target > 0),
+    );
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: pounce.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    const [repeat] = repeats;
+    if (repeat?.started !== true) throw new Error(`No repeat: ${JSON.stringify(repeats)}`);
+    await until('the repeat', async () => {
+      pounce.sim.tick(1000);
+      return (await farm.t.runs.get(repeat.runId))?.state === 'printing';
+    });
+    expect(pounce.sim.startPrintPreparations.at(-1)).toBe('skipped');
+    expect(pounce.sim.prepared).toBe(false);
+  });
+
+  it('without the quirk, the same preparation line proves nothing and its heat stops a repeat', async () => {
+    const quirk = (value: 'on' | 'off') =>
+      send('PUT', `/api/printers/${whiskers.id}/settings`, admin, { quirkScreenPrepares: value });
+    await quirk('off');
+    try {
+      const runId = await printed(whiskers);
+      await preparedAtScreen(whiskers);
+      const { repeats } = await farm.t.clearing.clear(
+        [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+        null,
+        'printer',
+      );
+      expect(repeats).toMatchObject([{ started: false, reasons: ['heating'] }]);
+      expect(await farm.t.runs.open(whiskers.id)).toBeNull();
+    } finally {
+      await quirk('on');
+    }
   });
 
   it('a preparation serves one print: the heat after the print it prepared is stray again', async () => {
@@ -739,6 +788,7 @@ describe('repeating a one-off file', { timeout: 20_000 }, () => {
   beforeAll(async () => {
     tiger = await farm.addPrinter('Tiger');
     cats.push(tiger);
+    await send('PUT', `/api/printers/${tiger.id}/settings`, admin, { quirkScreenPrepares: 'on' });
     await send('PUT', `/api/printers/${tiger.id}/filament`, operator, LOADED);
   });
 

@@ -207,6 +207,9 @@ describe('settings registry', () => {
       startMeshMin: 3,
       homeWhileHeating: 'off',
       runoutExtraMm: 0,
+      quirkBoardFan: 'off',
+      quirkScreenPrepares: 'off',
+      klipperConfigText: '',
       startCost: 1,
       dropInMin: 20,
       spoolChangeMaxS: 300,
@@ -496,6 +499,22 @@ describe('settings registry', () => {
     expect(isValidSetting('runoutExtraMm', -1)).toBe(false);
   });
 
+  it('the board fan fix is off until a model, a profile or a printer turns it on', () => {
+    expect(DEFAULT_SETTINGS.quirkBoardFan).toBe('off');
+    expect(SETTINGS.quirkBoardFan.scopes).toEqual(['model', 'profile', 'printer']);
+    expect(isValidSetting('quirkBoardFan', 'on')).toBe(true);
+    expect(isValidSetting('quirkBoardFan', 'yes')).toBe(false);
+  });
+
+  it('own Klipper config is empty text that the farm checks', () => {
+    expect(DEFAULT_SETTINGS.klipperConfigText).toBe('');
+    expect(SETTINGS.klipperConfigText.scopes).toEqual(['model', 'profile', 'printer']);
+    expect(isValidSetting('klipperConfigText', '[fan_feedback]\nprint_delay_time: 1\n')).toBe(true);
+    expect(isValidSetting('klipperConfigText', '[include laser-mouse.cfg]')).toBe(false);
+    expect(isValidSetting('klipperConfigText', `[fan]\n#${'x'.repeat(19_994)}`)).toBe(false);
+    expect(isValidSetting('klipperConfigText', `[fan]\n#${'x'.repeat(19_993)}`)).toBe(true);
+  });
+
   it('archiving an empty spool is a farm setting, off by default', () => {
     expect(DEFAULT_SETTINGS.spoolAutoArchive).toBe('off');
     expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
@@ -746,6 +765,9 @@ describe('settings registry', () => {
       'startMeshMin',
       'homeWhileHeating',
       'runoutExtraMm',
+      'quirkBoardFan',
+      'quirkScreenPrepares',
+      'klipperConfigText',
       'startCost',
       'lightAuto',
       'lightIdleMin',

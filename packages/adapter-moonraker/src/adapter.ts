@@ -221,6 +221,19 @@ function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
+/** Klipper's raw config (`configfile.config`): only text values, by section and option. */
+function rawConfig(value: unknown): Record<string, Record<string, string>> {
+  const result: Record<string, Record<string, string>> = {};
+  for (const [section, options] of Object.entries(record(value))) {
+    result[section] = Object.fromEntries(
+      Object.entries(record(options)).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
+  }
+  return result;
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
@@ -650,7 +663,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     const macros = [STAMP_MACRO, RUNOUT_MACRO].filter((macro) =>
       names.includes(`gcode_macro ${macro}`),
     );
-    const objects: Record<string, string[] | null> = { configfile: ['settings'] };
+    const objects: Record<string, string[] | null> = { configfile: ['settings', 'config'] };
     for (const macro of macros) objects[`gcode_macro ${macro}`] = null;
     const status = record(record(await this.#call('printer.objects.query', { objects })).status);
     const settings = record(record(status.configfile).settings);
@@ -680,6 +693,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       loadedLive,
       includeLine: printerCfg !== null && INCLUDE_LINE.test(printerCfg),
       fileText: await read(FARM_CONFIG_FILE),
+      config: rawConfig(record(status.configfile).config),
     };
   }
 

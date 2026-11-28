@@ -67,7 +67,7 @@ good filament. The manager can let such a printer print on for a set length and 
    ```
 
 3. Restart Klipper: **Restart after the print** in the menu at the top of the printer's page. The
-   **Filament sensor** panel says when the printer still needs the line or a restart.
+   **Klipper config from the farm** panel says when the printer still needs the line or a restart.
 
 Klipper counts the length itself, so the printer pauses in time even when the manager loses the
 connection. While it prints on, the tile and the printer's page say **spool out, pause in 312 mm**;

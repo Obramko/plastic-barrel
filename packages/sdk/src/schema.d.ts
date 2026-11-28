@@ -2541,7 +2541,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("blocks.manage" | "catalog.manage" | "catalog.view" | "channels.credentials" | "channels.link" | "clearing.hold" | "farm.backup" | "farm.restore" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.report" | "presence.view" | "printers.archive" | "printers.control" | "printers.delete" | "printers.macros" | "printers.maintain" | "printers.manage" | "printers.measure" | "printers.operate" | "printers.view" | "prints.cancel" | "prints.dispatch" | "prints.override" | "prints.pause" | "prints.reject" | "prints.start" | "queues.manage" | "queues.rows" | "queues.view" | "rejects.view" | "roles.manage" | "scheduler.decide" | "scheduler.mode" | "settings.manage" | "system.view" | "tokens.own" | "users.manage")[];
+                        permissions: ("blocks.manage" | "catalog.manage" | "catalog.view" | "channels.credentials" | "channels.link" | "clearing.hold" | "farm.backup" | "farm.restore" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.report" | "presence.view" | "printers.archive" | "printers.control" | "printers.delete" | "printers.klipper_config" | "printers.macros" | "printers.maintain" | "printers.manage" | "printers.measure" | "printers.operate" | "printers.view" | "prints.cancel" | "prints.dispatch" | "prints.override" | "prints.pause" | "prints.reject" | "prints.start" | "queues.manage" | "queues.rows" | "queues.view" | "rejects.view" | "roles.manage" | "scheduler.decide" | "scheduler.mode" | "settings.manage" | "system.view" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -4416,8 +4416,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -22124,8 +22144,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -22466,8 +22506,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -22801,8 +22861,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -29254,6 +29334,18 @@ export interface paths {
                                 homeWhileHeating: "on" | "off";
                                 /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                                 runoutExtraMm: number;
+                                /**
+                                 * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkBoardFan: "on" | "off";
+                                /**
+                                 * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkScreenPrepares: "on" | "off";
+                                /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                                klipperConfigText: string;
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -30793,6 +30885,18 @@ export interface paths {
                                 homeWhileHeating: "on" | "off";
                                 /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                                 runoutExtraMm: number;
+                                /**
+                                 * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkBoardFan: "on" | "off";
+                                /**
+                                 * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkScreenPrepares: "on" | "off";
+                                /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                                klipperConfigText: string;
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -32041,6 +32145,18 @@ export interface paths {
                                 homeWhileHeating: "on" | "off";
                                 /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                                 runoutExtraMm: number;
+                                /**
+                                 * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkBoardFan: "on" | "off";
+                                /**
+                                 * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                quirkScreenPrepares: "on" | "off";
+                                /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                                klipperConfigText: string;
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -33071,6 +33187,54 @@ export interface paths {
                                 profile: number | null;
                                 printer: number | null;
                             };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies to the printer. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
+                                printer: string | null;
+                            };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
                                 /** @description What applies to the printer. */
@@ -33778,6 +33942,18 @@ export interface paths {
                         homeWhileHeating?: "on" | "off" | null;
                         /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
                         runoutExtraMm?: number | null;
+                        /**
+                         * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkBoardFan?: "on" | "off" | null;
+                        /**
+                         * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkScreenPrepares?: "on" | "off" | null;
+                        /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
+                        klipperConfigText?: string | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -34249,6 +34425,54 @@ export interface paths {
                                 model: number | null;
                                 profile: number | null;
                                 printer: number | null;
+                            };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies to the printer. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
+                                printer: string | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -34878,6 +35102,23 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "print_writes_off" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result";
+                        };
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -35208,6 +35449,48 @@ export interface paths {
                                 /** @description The farm value, or the default. */
                                 farm: number;
                                 model: number | null;
+                            };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -35799,6 +36082,18 @@ export interface paths {
                         homeWhileHeating?: "on" | "off" | null;
                         /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
                         runoutExtraMm?: number | null;
+                        /**
+                         * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkBoardFan?: "on" | "off" | null;
+                        /**
+                         * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkScreenPrepares?: "on" | "off" | null;
+                        /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
+                        klipperConfigText?: string | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -36220,6 +36515,48 @@ export interface paths {
                                 /** @description The farm value, or the default. */
                                 farm: number;
                                 model: number | null;
+                            };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -36732,6 +37069,23 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "print_writes_off" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result";
+                        };
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -37087,6 +37441,51 @@ export interface paths {
                                 farm: number;
                                 model: number | null;
                                 profile: number | null;
+                            };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies to the profile. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -37736,6 +38135,18 @@ export interface paths {
                         homeWhileHeating?: "on" | "off" | null;
                         /** @description How many millimetres a printer prints on after its filament switch sensor sees the filament end, before it pauses; 0 pauses at once. The length from the sensor to the nozzle, less a margin. A macro in the farm’s `plastic-barrel.cfg` counts it, so the printer must include that file. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
                         runoutExtraMm?: number | null;
+                        /**
+                         * @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkBoardFan?: "on" | "off" | null;
+                        /**
+                         * @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        quirkScreenPrepares?: "on" | "off" | null;
+                        /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies. */
+                        klipperConfigText?: string | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -38182,6 +38593,51 @@ export interface paths {
                                 farm: number;
                                 model: number | null;
                                 profile: number | null;
+                            };
+                            /** @description Quirk “The mainboard fan stops with the nozzle fan” of a Creality K1-series printer with Helper Script: `on` or `off`, never on unless someone sets it. On, the farm’s `plastic-barrel.cfg` keeps the fan running, so the printer’s fan check pauses no print. The farm writes it only to a printer whose config has `[multi_pin heater_fans]`, `[temperature_fan soc_fan]` and `[fan_feedback]`. Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkBoardFan: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            quirkScreenPrepares: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Klipper config the farm puts last in `plastic-barrel.cfg`, in Klipper’s own syntax, for a change no quirk covers. Refused (`invalid_setting`): text outside a section, a line that is no option, comment or indented continuation, an `[include]` section, `#*#` lines and the farm’s own `_PB_` macros. Changing it at any level needs `printers.klipper_config` (`missing_permission`). Takes effect after a Klipper restart. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            klipperConfigText: {
+                                /** @description What applies to the profile. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -38752,6 +39208,23 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "print_writes_off" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result";
+                        };
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -38907,6 +39380,23 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "print_writes_off" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result";
+                        };
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -39006,6 +39496,23 @@ export interface paths {
                 };
                 /** @description Default Response */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "print_writes_off" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -40940,8 +41447,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -41228,8 +41755,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -41562,8 +42109,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -41929,8 +42496,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -42746,8 +43333,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -43103,8 +43710,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -43409,8 +44036,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -43718,8 +44365,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -44027,8 +44694,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -44334,8 +45021,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -44653,8 +45360,28 @@ export interface paths {
                                     state: "not_included" | "restart_needed" | "up_to_date";
                                     /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                     leftAlone: string[];
-                                    /** @description The printer’s settings need the file: its runout length is above 0. */
+                                    /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                     needed: boolean;
+                                    /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                    items?: {
+                                        /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                        kind: "runout" | "quirk" | "text";
+                                        /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                        id: string;
+                                        /** @description The level of the setting it comes from; `farm` is the default. */
+                                        from: "farm" | "location" | "model" | "profile" | "printer";
+                                        /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                        state: "applied" | "pending" | "overridden" | "held_back";
+                                        /** @description The options Klipper runs with another value. */
+                                        overridden: {
+                                            section: string;
+                                            option: string;
+                                        }[];
+                                        /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                        missing: string[];
+                                        /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                        differs?: string[];
+                                    }[];
                                 } | null;
                                 spoolRunout?: {
                                     /** Format: date-time */
@@ -45161,8 +45888,28 @@ export interface paths {
                                     state: "not_included" | "restart_needed" | "up_to_date";
                                     /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                     leftAlone: string[];
-                                    /** @description The printer’s settings need the file: its runout length is above 0. */
+                                    /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                     needed: boolean;
+                                    /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                    items?: {
+                                        /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                        kind: "runout" | "quirk" | "text";
+                                        /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                        id: string;
+                                        /** @description The level of the setting it comes from; `farm` is the default. */
+                                        from: "farm" | "location" | "model" | "profile" | "printer";
+                                        /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                        state: "applied" | "pending" | "overridden" | "held_back";
+                                        /** @description The options Klipper runs with another value. */
+                                        overridden: {
+                                            section: string;
+                                            option: string;
+                                        }[];
+                                        /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                        missing: string[];
+                                        /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                        differs?: string[];
+                                    }[];
                                 } | null;
                                 spoolRunout?: {
                                     /** Format: date-time */
@@ -45540,8 +46287,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -45904,8 +46671,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */
@@ -49797,8 +50584,28 @@ export interface paths {
                                 state: "not_included" | "restart_needed" | "up_to_date";
                                 /** @description The filament switch sensors a runout length does not apply to, as they run G-code of their own. */
                                 leftAlone: string[];
-                                /** @description The printer’s settings need the file: its runout length is above 0. */
+                                /** @description The printer’s settings need the file: a runout length above 0, a quirk with sections that applies or own Klipper text. */
                                 needed: boolean;
+                                /** @description What the file carries, and the quirks whose sections it holds back, in the file’s order. Missing reads as none. */
+                                items?: {
+                                    /** @description `runout`: printing on after a runout; `quirk`: the sections of a printer quirk the farm knows (`id`); `text`: the own Klipper text. */
+                                    kind: "runout" | "quirk" | "text";
+                                    /** @description The quirk, such as `boardFan` (setting `quirkBoardFan`); empty for the others. */
+                                    id: string;
+                                    /** @description The level of the setting it comes from; `farm` is the default. */
+                                    from: "farm" | "location" | "model" | "profile" | "printer";
+                                    /** @description `applied`: Klipper runs it; `pending`: Klipper does not run this version of the file yet; `overridden`: a section later in printer.cfg sets some of its options to other values (`overridden`); `held_back`: a quirk whose sections the file leaves out, as the printer’s config lacks sections it changes (`missing`) or a stock section reads otherwise than it expects (`differs`). */
+                                    state: "applied" | "pending" | "overridden" | "held_back";
+                                    /** @description The options Klipper runs with another value. */
+                                    overridden: {
+                                        section: string;
+                                        option: string;
+                                    }[];
+                                    /** @description The config sections a held-back quirk needs and the printer lacks. */
+                                    missing: string[];
+                                    /** @description The stock sections of a held-back quirk that read otherwise than it expects. Missing reads as none. */
+                                    differs?: string[];
+                                }[];
                             } | null;
                             spoolRunout?: {
                                 /** Format: date-time */

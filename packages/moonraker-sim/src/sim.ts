@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { isDeepStrictEqual } from 'node:util';
-import type { KlippyState } from '@plastic-barrel/core';
+import { K1_PREPARATION_MACROS, type KlippyState, parseKlipperConfig } from '@plastic-barrel/core';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { SimFiles } from './files.ts';
 import { type HeaterStatus, SimHeaters } from './heaters.ts';
@@ -61,6 +61,8 @@ const UPTIME_S = 3600;
 /** Methods the simulator answers. Anything else gets JSON-RPC error -32601. */
 /** How long a job runs in `tick` seconds when its file has no `estimated_time`. */
 const DEFAULT_JOB_LENGTH_S = 600;
+/** The object of the stock start macro of `addPrintPreparation`. */
+const START_PRINT = 'gcode_macro START_PRINT';
 const DEFAULT_MAX_TEMP_C = 300;
 const HISTORY_STATUS = { complete: 'completed', cancelled: 'cancelled', error: 'error' } as const;
 
@@ -383,6 +385,9 @@ const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 /** The simulated printer's one filament sensor, a switch that pauses a print on a runout. */
 const FILAMENT_SENSOR = 'filament_switch_sensor runout';
 
+/** Klipper's raw config: section, then option, then its text. */
+type RawConfig = Record<string, Record<string, string>>;
+
 /** A probed mesh: rows of Z offsets in millimetres, one row per Y position. */
 type MeshMatrix = number[][];
 
@@ -502,6 +507,7 @@ function defaultObjects(): ObjectState {
       },
     }),
     configfile: {
+      config: {},
       save_config_pending: false,
       save_config_pending_items: {},
       settings: {
@@ -558,6 +564,16 @@ export class MoonrakerSim {
   #failingConfigFiles = new Set<string>();
   #stallingConfigFiles = new Set<string>();
   #grownConfigFiles = new Map<string, string>();
+  /** Klipper's raw config from printer.cfg: the sections before and after the farm's include. */
+  #klipperSections: { before: RawConfig; after: RawConfig } = {
+    before: {
+      printer: { kinematics: 'corexy' },
+      [FILAMENT_SENSOR]: { switch_pin: '^PG12', pause_on_runout: 'True' },
+    },
+    after: {},
+  };
+  /** The farm's file as Klipper loaded it at its last start; null when it loaded none. */
+  #loadedFarmText: string | null = null;
   /** The files of the `gcodes` root. */
   readonly files: SimFiles;
   /** Every HTTP request, as `METHOD /path`. */
@@ -618,6 +634,14 @@ export class MoonrakerSim {
   #savedGcodeStates = new Map<string, boolean>();
   /** Every line that ran a macro of the printer, with its parameters, in order. */
   readonly macroRuns: string[] = [];
+  /**
+   * What the stock `START_PRINT` of `addPrintPreparation` did at each print start, oldest first:
+   * `full` homed, wiped the nozzle and measured the bed; `skipped` found `prepare` set by the
+   * printer's own preparation and did none of it.
+   */
+  readonly startPrintPreparations: Array<'full' | 'skipped'> = [];
+  /** When a delayed G-code of the loaded config runs `PRINT_PREPARE_CLEAR`, on the sim's clock. */
+  #forgetPreparationAtS: number | null = null;
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -634,6 +658,7 @@ export class MoonrakerSim {
     this.#apiKey = apiKey;
     this.files = files;
     files.configSink = (path, text) => this.#configFiles.set(path, text);
+    this.#mergeRawConfig();
   }
 
   static async start(
@@ -752,6 +777,12 @@ export class MoonrakerSim {
     if (Object.keys(patch).length > 0) this.#applyStatus(patch);
     this.#advanceJob(seconds);
     this.#advanceRestart(seconds);
+    if (this.#forgetPreparationAtS !== null && this.#clockS >= this.#forgetPreparationAtS) {
+      this.#forgetPreparationAtS = null;
+      if (this.#objects[START_PRINT] !== undefined) {
+        this.#applyStatus({ [START_PRINT]: { prepare: 0 } });
+      }
+    }
   }
 
   /** How fast one heater moves, in °C a second; `heater` as Klipper's `HEATER=` names it. */
@@ -915,6 +946,8 @@ export class MoonrakerSim {
       this.#configFiles.get('printer.cfg') ?? '',
     );
     const names = ['gcode_macro _PB_CONFIG', 'gcode_macro _PB_RUNOUT'];
+    this.#loadedFarmText = included ? text : null;
+    this.#mergeRawConfig();
     if (!included || text === null) {
       for (const name of names) delete this.#objects[name];
       if (this.#objectNames !== null) {
@@ -933,6 +966,41 @@ export class MoonrakerSim {
     settings[FILAMENT_SENSOR] = text.includes(`[${FILAMENT_SENSOR}]`)
       ? { switch_pin: '^PG12', pause_on_runout: false, runout_gcode: '_PB_RUNOUT' }
       : { switch_pin: '^PG12', pause_on_runout: true };
+  }
+
+  /**
+   * Klipper's merged raw config (`configfile.config`): printer.cfg's sections before the include,
+   * the farm's file as loaded, then the sections after it; a later option wins, as in Klipper.
+   */
+  #mergeRawConfig(): void {
+    const merged: RawConfig = {};
+    const add = (sections: RawConfig) => {
+      for (const [name, options] of Object.entries(sections)) {
+        merged[name] = { ...merged[name], ...options };
+      }
+    };
+    add(this.#klipperSections.before);
+    const parsed =
+      this.#loadedFarmText === null
+        ? null
+        : parseKlipperConfig(this.#loadedFarmText, { farmMacros: true });
+    if (parsed?.ok) {
+      for (const section of parsed.sections) {
+        add({ [section.name]: Object.fromEntries(section.options.map((o) => [o.name, o.value])) });
+      }
+    }
+    add(this.#klipperSections.after);
+    (this.#objects.configfile as { config: RawConfig }).config = merged;
+  }
+
+  /**
+   * Sets the sections of printer.cfg and its other includes, before and after the farm's include,
+   * as Klipper would report them after a restart: a K1C with Helper Script has
+   * `temperature_fan soc_fan`, and a stock section after the include overrides the farm's values.
+   */
+  setKlipperSections(before: RawConfig, after: RawConfig = {}): void {
+    this.#klipperSections = { before, after };
+    this.#mergeRawConfig();
   }
 
   /** The runout sensor runs the farm's runout macro instead of pausing (F213). */
@@ -1014,6 +1082,62 @@ export class MoonrakerSim {
       },
       virtual_sdcard: { progress: 0, is_active: true },
     });
+    const startPrint = this.#objects[START_PRINT] as { prepare?: number } | undefined;
+    if (startPrint?.prepare !== undefined) {
+      this.startPrintPreparations.push(startPrint.prepare === 0 ? 'full' : 'skipped');
+      this.#applyStatus({ [START_PRINT]: { prepare: 0 } });
+    }
+  }
+
+  /**
+   * Gives the printer the stock macros of a Creality K1-series printer that prepare a print from
+   * its screen (F139): `START_PRINT` with its `prepare` variable, `PRINT_PREPARED` and
+   * `PRINT_PREPARE_CLEAR`, in Klipper's objects and its raw config. `START_PRINT` runs at every
+   * print start: it homes, wipes the nozzle and measures the bed unless `prepare` is 1, and sets
+   * `prepare` to 0 either way (`startPrintPreparations`).
+   */
+  addPrintPreparation(): void {
+    this.addMacros({ START_PRINT: {}, PRINT_PREPARED: {}, PRINT_PREPARE_CLEAR: {} });
+    this.#objects[START_PRINT] = { prepare: 0 };
+    this.#klipperSections.before = {
+      ...this.#klipperSections.before,
+      [START_PRINT]: {
+        variable_prepare: K1_PREPARATION_MACROS.startPrintPrepare,
+        gcode: '\nG28',
+      },
+      'gcode_macro PRINT_PREPARED': { gcode: `\n${K1_PREPARATION_MACROS.printPrepared}` },
+      'gcode_macro PRINT_PREPARE_CLEAR': { gcode: `\n${K1_PREPARATION_MACROS.printPrepareClear}` },
+    };
+    this.#mergeRawConfig();
+  }
+
+  /** Whether the `prepare` variable of the stock `START_PRINT` of `addPrintPreparation` is set. */
+  get prepared(): boolean {
+    const startPrint = this.#objects[START_PRINT] as { prepare?: number } | undefined;
+    return (startPrint?.prepare ?? 0) !== 0;
+  }
+
+  /**
+   * The printer prepares a print by itself, as when a file starts on its screen: it heats the bed
+   * to 50 °C and the nozzle to 150 °C, its `PRINT_PREPARED` sets `prepare` to 1 and writes
+   * "print prepared". Where the loaded config's `PRINT_PREPARED` also starts a delayed G-code that
+   * runs `PRINT_PREPARE_CLEAR`, `prepare` goes back to 0 once `tick` passes its duration.
+   */
+  prepareAtScreen(): void {
+    this.setStatus({
+      heater_bed: { target: 50 },
+      extruder: { target: 150 },
+      [START_PRINT]: { prepare: 1 },
+    });
+    this.emitConsole('// print prepared');
+    const config = (this.#objects.configfile as { config: RawConfig }).config;
+    const timer = /UPDATE_DELAYED_GCODE ID=(\w+) DURATION=(\d+)/.exec(
+      config['gcode_macro PRINT_PREPARED']?.gcode ?? '',
+    );
+    const delayed = timer === null ? undefined : config[`delayed_gcode ${timer[1]}`]?.gcode;
+    if (timer !== null && delayed?.includes('PRINT_PREPARE_CLEAR')) {
+      this.#forgetPreparationAtS = this.#clockS + Number(timer[2]);
+    }
   }
 
   /** A running job pauses, as `PAUSE` does. */

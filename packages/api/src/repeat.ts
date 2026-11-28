@@ -121,9 +121,9 @@ const isObstacle = (reason: string): reason is RepeatObstacle =>
  * only when the runout advice is to change it first (notifications design 5.7), and never where
  * `repeatStopsOnShortSpool` is off. A power source with no free unit now does not stop it: the
  * repeat waits for power like any start. Nor does the heat of the printer's own preparation for a
- * print (`preparationHeat`, F139): a Creality printer that runs "Cleared, repeat" from its screen
- * heats and wipes the nozzle first and leaves that heat on, and the repeat is the print it
- * prepared for.
+ * print (`preparationHeat`, F139) on a printer with the quirk "The screen prepares a print by
+ * itself": a Creality printer that runs "Cleared, repeat" from its screen heats and wipes the
+ * nozzle first and leaves that heat on, and the repeat is the print it prepared for.
  */
 export class Repeats {
   readonly #deps: RepeatsDeps;
@@ -238,9 +238,14 @@ export class Repeats {
     return this.notStarted(printerId, null, reasons, by, source, uploadId);
   }
 
-  /** Whether the heat on the printer now is its own preparation for a print (F139). */
+  /**
+   * Whether the heat on the printer now is its own preparation for a print (F139). Only on a printer
+   * with the quirk "The screen prepares a print by itself" ticked (F213 design 7.10): elsewhere the
+   * same console line proves nothing, and the heat stops a repeat as any stray heat does.
+   */
   async #preparationHeat(view: PrinterView): Promise<boolean> {
     const { farm, runs, clock } = this.#deps;
+    if (farm.printerSettings(view.id)?.quirkScreenPrepares.value !== 'on') return false;
     const preparedAt = farm.preparedAt(view.id);
     if (preparedAt === null) return false;
     return preparationHeat(view, (await runs.open(view.id)) !== null, preparedAt, clock.now());

@@ -293,3 +293,61 @@ measurement reads "Bed screws measured by Bob", with the screws to turn and the 
 
 A printer model and a profile have the same section, for all their printers. Changing it needs
 `printers.manage`.
+
+## Printer quirks and your own Klipper config
+
+Some printers do things the farm has to know about, such as a stock Klipper config that needs a change
+before the printer runs well on a farm. The manager knows a list of such **quirks**. A quirk is on only
+where you tick it; the manager never turns one on because a printer looks like a model it knows. Where a
+quirk changes the Klipper config, the manager keeps the change in its own file, `plastic-barrel.cfg`, on
+every printer the quirk is ticked for, so a new printer of the same model gets it too.
+
+**Printer settings → Quirks** holds them. A printer model and a profile have the same tab, for all their
+printers.
+
+![The Quirks section of Tom's settings: the Creality K1 group with The mainboard fan stops with the nozzle fan ticked from the model, and Own Klipper config under it](../../screenshots/en/printer-quirks-settings.png)
+
+- The quirks come in groups, such as **Creality K1**. A group with a ticked quirk is open; click a group's
+  name to open the others.
+- On a model, tick a quirk for all its printers. On a profile or a printer the checkbox shows what applies
+  and says **From the model** while it follows the model; once you change it, **As in the model** goes
+  back.
+- **The mainboard fan stops with the nozzle fan** is for a Creality K1-series printer with Helper Script.
+  There the mainboard fan stops when the nozzle cools, and at the next start the printer's own fan check
+  pauses the print with a fan error. The quirk keeps the fan running whenever the printer is on. The
+  manager writes it only to a printer whose config has `[multi_pin heater_fans]`,
+  `[temperature_fan soc_fan]` and `[fan_feedback]`; on any other printer it stays out of the file.
+- **The screen prepares a print by itself** is for the same printers. After **Cleared, repeat** on its
+  screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its
+  homing, wipe and bed mesh. With the quirk the manager lets the repeat go on over that heat (see
+  [Clear a plate](clear-plates.md)), and Klipper forgets a preparation that no print used after three
+  minutes. The manager changes the printer's config only where its `START_PRINT`, `PRINT_PREPARED` and
+  `PRINT_PREPARE_CLEAR` are the stock ones; otherwise the panel says **Not written** and names the macro
+  that differs.
+- **Own Klipper config**, under the quirks, takes Klipper sections in Klipper's own syntax, for a change
+  no quirk covers. The manager puts them last in the file, so they win over the quirks. It refuses text
+  outside a section, an `[include]`, the `SAVE_CONFIG` block and the manager's own `_PB_` macros, and says
+  which line is wrong. It does not check what the values mean: a wrong one can keep Klipper from starting
+  after the next restart. An empty field follows the level above; a printer's text replaces its model's
+  whole, it does not add to it.
+
+Ticking a quirk needs `printers.manage`. Changing your own Klipper config needs
+`printers.klipper_config` as well, which only the admin has unless you give it to another role.
+
+Once the file carries something, the printer's page shows the **Klipper config from the farm** panel:
+
+![The Klipper config from the farm panel on Tom: printer.cfg does not include the farm's file yet, the line to add, and The mainboard fan stops with the nozzle fan from the model, not running yet](../../screenshots/en/printer-klipper-config.png)
+
+1. Add `[include plastic-barrel.cfg]` once, at the very end of `printer.cfg`, before the `SAVE_CONFIG`
+   block. Klipper takes the last value of a section it reads twice, so the line has to come after the stock
+   sections the quirks change.
+2. Restart Klipper: **Restart after the print** in the menu at the top. The manager never restarts a
+   printer for this by itself.
+3. Each line of the panel then says **Applied**, or **Overridden** with the option that a section later in
+   `printer.cfg` sets to another value. A quirk the printer's config lacks sections for says **Not written**
+   and names them.
+
+If you made such a change by hand before, in a file of your own that `printer.cfg` includes, replace that
+include line with `[include plastic-barrel.cfg]` and restart. Nothing breaks if both lines stay for a
+while: the values are the same. The manager never edits or deletes a file other than its own, so delete the
+old file in Fluidd or Mainsail when you no longer need it.

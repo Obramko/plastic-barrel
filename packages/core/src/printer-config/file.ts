@@ -1,3 +1,6 @@
+import type { ResolvedSetting } from '../settings.ts';
+import { type PrinterQuirk, quirkConfigText } from './quirks.ts';
+
 /**
  * The Klipper config file the farm writes and keeps on each printer (F213 design, sections 3 and 4).
  * The owner includes it once at the end of `printer.cfg`; the farm decides what is in it.
@@ -118,13 +121,23 @@ function hash(text: string): string {
   return value.toString(16).padStart(14, '0').slice(-12);
 }
 
+/** Own Klipper text and the level of the setting it comes from (design 7.3). */
+export interface OwnKlipperText {
+  text: string;
+  from: ResolvedSetting<unknown>['from'];
+}
+
 /**
- * The file for one printer from its switch sensors and its runout length (design 3 and 4). The text
- * is the same for the same facts; the version changes only when a section does, not with the length.
+ * The file for one printer from its switch sensors, its runout length, the quirks that apply and its
+ * own Klipper text (design 3, 4 and 7.5). The text is the same for the same facts; the version
+ * changes only when a section does, not with the length.
  */
 export function farmConfigFile(input: {
   switchSensors: readonly SwitchSensorConfig[];
   runoutExtraMm: number;
+  /** The quirks whose sections apply, in the registry's order. */
+  quirks?: readonly PrinterQuirk[];
+  ownText?: OwnKlipperText | null;
 }): FarmConfigFile {
   const extraMm = Math.max(0, Math.round(input.runoutExtraMm));
   const sensors = [...input.switchSensors].sort((a, b) => a.name.localeCompare(b.name));
@@ -138,7 +151,14 @@ export function farmConfigFile(input: {
   const overrides = sensors
     .filter((sensor) => takenOver.includes(sensor.name))
     .map((sensor) => sensorOverride(sensor.name));
-  const body = (length: string) => [runoutMacro(length), ...overrides].join('\n');
+  const quirks = (input.quirks ?? []).map(
+    (quirk) => `# Quirk: ${quirk.id}\n${quirkConfigText(quirk)}`,
+  );
+  const own = input.ownText?.text.trim() ?? '';
+  const ownPart =
+    own === '' ? [] : [`# Own Klipper config from the ${input.ownText?.from}\n${own}\n`];
+  const body = (length: string) =>
+    [runoutMacro(length), ...overrides, ...quirks, ...ownPart].join('\n');
   const version = hash(body('LIVE'));
   const stamp = `[gcode_macro ${STAMP_MACRO}]
 description: plastic-barrel: the version of this file Klipper loaded

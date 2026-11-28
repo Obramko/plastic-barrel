@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bedLevels,
   fakeFetch,
+  klipperLevels,
   lightLevels,
   maintenanceLevels,
   me,
@@ -55,6 +56,7 @@ function printerAnswer(timing: Parameters<typeof timingLevels>[0]) {
     ...timingLevels(timing, 'printer'),
     ...serviceLevels({}, 'printer'),
     ...maintenanceLevels({}, 'printer'),
+    ...klipperLevels({}, 'printer'),
     coolingMin: level(20),
     offlineNotifyMin: level(5),
     leftOnWarnMin: level(60),
