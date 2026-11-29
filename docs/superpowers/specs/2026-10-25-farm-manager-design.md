@@ -1802,6 +1802,15 @@ parts within a batch, balanced kits or part by part (4.3.7); print blocks with s
 their warnings; the power budget; spools through Spoolman ("spool replaced", runout advice and the
 runout setting); the settings cascade it needs (ADR 0013); the scheduler simulation on real history.
 
+{11.5} M4, "the first public release", as `2026-11-29-public-release-design.md` describes: a few people
+install the manager on their own Klipper farms, one of them with 50 or more printers. It brings a new
+public repository with a rewritten history, public images for amd64 and arm64 with versions, release
+notes and tested upgrades, the user documentation as a website, a README for strangers, the notification
+settings on one page with quiet hours and evening and morning reports, a load test with 60 simulated
+printers and its fixes, a walk through every feature never used on the real farm, documentation for agents
+(an architecture overview and `docs/history/`), and the backlog items the owner chose for it. The plan is
+`docs/superpowers/plans/2026-11-29-public-release.md`.
+
 ## 12. Backlog
 
 {12.1} Integrations: Google Chat; a camera bed-check guard; Bambu, OctoPrint, Prusa and Creality Print
