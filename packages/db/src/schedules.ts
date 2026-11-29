@@ -14,6 +14,14 @@ export interface SetBy {
   username: string;
 }
 
+/**
+ * A location's week: its working hours, their breaks and the ISO weekdays whose hours say only that
+ * someone may be there (location hours mode spec 2).
+ */
+export interface LocationWeekSchedule extends WeekSchedule {
+  assumedDays: number[];
+}
+
 /** A person's week with who changed it last and when; both null when not known. */
 export interface PersonWeekSchedule extends WeekSchedule {
   changedBy: SetBy | null;
@@ -108,26 +116,34 @@ export class ScheduleRepository {
       .execute();
   }
 
-  /** The staffed hours of a location with their breaks; empty when none are set. */
-  async locationWeek(locationId: string): Promise<WeekSchedule> {
+  /**
+   * The working hours of a location with their breaks and the days whose hours say only that
+   * someone may be there; empty when none are set.
+   */
+  async locationWeek(locationId: string): Promise<LocationWeekSchedule> {
     const row = await this.#db
       .selectFrom('location_hours')
-      .select(['weekly', 'breaks'])
+      .select(['weekly', 'breaks', 'assumed_days'])
       .where('location_id', '=', locationId)
       .executeTakeFirst();
-    return weekOf(row);
+    return { ...weekOf(row), assumedDays: (row?.assumed_days as number[] | undefined) ?? [] };
   }
 
-  /** Sets the staffed hours; without `breaks` the stored ones stay. */
+  /**
+   * Sets the working hours; without `breaks` the stored ones stay, and so do the stored
+   * `assumedDays` without them (location hours mode spec 4.1).
+   */
   async setLocationHours(
     locationId: string,
     weekly: WeeklyStretch[],
     now: Date,
     breaks?: WeeklyBreak[],
+    assumedDays?: number[],
   ): Promise<void> {
     const values = {
       weekly: JSON.stringify(weekly),
       ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
+      ...(assumedDays === undefined ? {} : { assumed_days: JSON.stringify(assumedDays) }),
       updated_at: now,
     };
     await this.#db

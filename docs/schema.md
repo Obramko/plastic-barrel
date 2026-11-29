@@ -289,6 +289,7 @@ erDiagram
     jsonb weekly
     timestamptz updated_at
     jsonb breaks
+    jsonb assumed_days
   }
   locations {
     uuid id PK
@@ -1693,7 +1694,7 @@ A light someone put in a manual mode (camera light spec, section 5). A light wit
 
 ## location_hours
 
-A location's staffed hours (scheduler spec 4.1a): when someone is there, without saying who.
+A location's working hours (scheduler spec 4.1a, location hours mode spec 2). On most days someone is always there during them, without saying who; on the days in assumed_days they only say that someone may be there.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1701,6 +1702,7 @@ A location's staffed hours (scheduler spec 4.1a): when someone is there, without
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches in the same shape as person_schedules.weekly. |
 | `updated_at` | `timestamp with time zone` | no |  | When the hours were last set. |
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
+| `assumed_days` | `jsonb` | no | `'[]'::jsonb` | Array of ISO weekdays (1 is Monday) whose hours are only an assumption: they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. Empty: someone is always there on every day. |
 
 - Primary key: `location_id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)

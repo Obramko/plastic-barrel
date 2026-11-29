@@ -93,6 +93,22 @@ const Weekly = Type.Object({
   breaks: Breaks,
 });
 
+const AssumedDays = Type.Array(Type.Integer({ minimum: 1, maximum: 7 }), {
+  maxItems: 7,
+  uniqueItems: true,
+  description:
+    'ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours ' +
+    'mode spec 2): they count while no operating person has hours that start that day, and once ' +
+    'anyone has, only people count for the whole day. On every other day someone is always there.',
+});
+
+/** A location's working hours as the API sends them. */
+const LocationWeekly = Type.Object({
+  weekly: Weekly.properties.weekly,
+  breaks: Breaks,
+  assumedDays: AssumedDays,
+});
+
 /** Who did something; `userId` is null once that account is deleted. */
 export const SetBySchema = Type.Object({
   userId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
@@ -113,10 +129,11 @@ const PersonWeekly = Type.Object({
   changedAt: Type.Union([DateTime, Type.Null()]),
 });
 
-/** A week as the API takes it: without `breaks`, the stored ones stay. */
-const WeeklyBody = Type.Object({
+/** A location's working hours as the API takes them. */
+const LocationWeeklyBody = Type.Object({
   weekly: Weekly.properties.weekly,
   breaks: Type.Optional(Breaks),
+  assumedDays: Type.Optional(AssumedDays),
 });
 
 /** A person's week as the API takes it. */
@@ -331,10 +348,11 @@ export function scheduleRoutes(
       schema: {
         tags,
         description:
-          'The staffed hours of a location: when someone is there, without saying who ' +
-          '(scheduler spec 4.1a). Empty when none are set.',
+          'The working hours of a location (scheduler spec 4.1a): when someone is there, without ' +
+          'saying who, or on the `assumedDays` when someone may be there (location hours mode ' +
+          'spec 2). Empty when none are set.',
         params: IdParams,
-        response: { 200: Weekly, 404: ErrorBody },
+        response: { 200: LocationWeekly, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -352,11 +370,11 @@ export function scheduleRoutes(
       schema: {
         tags,
         description:
-          'Sets the staffed hours of a location, replacing the old ones; without `breaks` the stored ' +
-          'ones stay.',
+          'Sets the working hours of a location, replacing the old ones; without `breaks` or ' +
+          '`assumedDays` the stored ones stay.',
         params: IdParams,
-        body: WeeklyBody,
-        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
+        body: LocationWeeklyBody,
+        response: { 200: LocationWeekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -369,6 +387,7 @@ export function scheduleRoutes(
         request.body.weekly,
         deps.clock.now(),
         request.body.breaks,
+        request.body.assumedDays?.toSorted((a, b) => a - b),
       );
       await announce(request.params.id);
       return await deps.schedules.locationWeek(request.params.id);

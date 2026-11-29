@@ -63,6 +63,7 @@ describe('ScheduleRepository', () => {
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: [],
       breaks: [],
+      assumedDays: [],
     });
     await schedules.setLocationHours(
       home.id,
@@ -100,13 +101,28 @@ describe('ScheduleRepository', () => {
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: [],
       breaks: [],
+      assumedDays: [],
     });
     await schedules.setLocationHours(home.id, week, at('08:00'), [lunch]);
     await schedules.setLocationHours(home.id, week, at('09:00'));
     expect(await schedules.locationWeek(home.id)).toEqual({
       weekly: week,
       breaks: [lunch],
+      assumedDays: [],
     });
+  });
+
+  it('keeps the days whose hours say only that someone may be there', async () => {
+    const home = await locations.create({ name: 'Attic', timeZone: null });
+    const week = [
+      { day: 5 as const, from: '09:00', to: '20:00' },
+      { day: 6 as const, from: '10:00', to: '18:00' },
+    ];
+    await schedules.setLocationHours(home.id, week, at('08:00'), [], [6]);
+    await schedules.setLocationHours(home.id, week, at('09:00'));
+    expect((await schedules.locationWeek(home.id)).assumedDays).toEqual([6]);
+    await schedules.setLocationHours(home.id, week, at('10:00'), undefined, []);
+    expect((await schedules.locationWeek(home.id)).assumedDays).toEqual([]);
   });
 
   it('lists exceptions in a date range and replaces the one of the same person and date', async () => {

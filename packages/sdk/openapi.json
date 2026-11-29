@@ -183135,7 +183135,7 @@
         "tags": [
           "schedules"
         ],
-        "description": "The staffed hours of a location: when someone is there, without saying who (scheduler spec 4.1a). Empty when none are set.",
+        "description": "The working hours of a location (scheduler spec 4.1a): when someone is there, without saying who, or on the `assumedDays` when someone may be there (location hours mode spec 2). Empty when none are set.",
         "parameters": [
           {
             "schema": {
@@ -183156,7 +183156,8 @@
                   "type": "object",
                   "required": [
                     "weekly",
-                    "breaks"
+                    "breaks",
+                    "assumedDays"
                   ],
                   "properties": {
                     "weekly": {
@@ -183226,6 +183227,17 @@
                       },
                       "maxItems": 28,
                       "description": "Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes."
+                    },
+                    "assumedDays": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                      },
+                      "maxItems": 7,
+                      "uniqueItems": true,
+                      "description": "ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there."
                     }
                   }
                 }
@@ -183561,7 +183573,7 @@
         "tags": [
           "schedules"
         ],
-        "description": "Sets the staffed hours of a location, replacing the old ones; without `breaks` the stored ones stay.",
+        "description": "Sets the working hours of a location, replacing the old ones; without `breaks` or `assumedDays` the stored ones stay.",
         "requestBody": {
           "required": true,
           "content": {
@@ -183639,6 +183651,17 @@
                     },
                     "maxItems": 28,
                     "description": "Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes."
+                  },
+                  "assumedDays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "maxItems": 7,
+                    "uniqueItems": true,
+                    "description": "ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there."
                   }
                 }
               }
@@ -183665,7 +183688,8 @@
                   "type": "object",
                   "required": [
                     "weekly",
-                    "breaks"
+                    "breaks",
+                    "assumedDays"
                   ],
                   "properties": {
                     "weekly": {
@@ -183735,6 +183759,17 @@
                       },
                       "maxItems": 28,
                       "description": "Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes."
+                    },
+                    "assumedDays": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                      },
+                      "maxItems": 7,
+                      "uniqueItems": true,
+                      "description": "ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there."
                     }
                   }
                 }

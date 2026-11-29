@@ -960,6 +960,7 @@ export interface LocationHoursTable {
   location_id: string;
   weekly: Json;
   breaks: JsonWithDefault;
+  assumed_days: JsonWithDefault;
   updated_at: Date;
 }
 

@@ -291,6 +291,7 @@ export {
 } from './scheduler-mode-changes.ts';
 export {
   type LocatedScheduleException,
+  type LocationWeekSchedule,
   type PersonWeekSchedule,
   type ScheduleChange,
   type ScheduleException,

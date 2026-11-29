@@ -183,6 +183,18 @@ describe('staffed hours', () => {
     expect((await call('PUT', tiger, url, { weekly, breaks })).statusCode).toBe(403);
     await call('PUT', admin, url, { weekly: [], breaks: [] });
   });
+
+  it('keep the days where someone may be there (location hours mode spec 4.1)', async () => {
+    const url = `/api/locations/${farmId}/hours`;
+    expect((await call('GET', admin, url)).json()).toMatchObject({ assumedDays: [] });
+    const put = await call('PUT', admin, url, { weekly, assumedDays: [6, 7] });
+    expect(put.json()).toMatchObject({ weekly, assumedDays: [6, 7] });
+    expect((await call('PUT', admin, url, { weekly })).json()).toMatchObject({
+      assumedDays: [6, 7],
+    });
+    expect((await call('PUT', admin, url, { weekly, assumedDays: [8] })).statusCode).toBe(400);
+    await call('PUT', admin, url, { weekly: [], breaks: [], assumedDays: [] });
+  });
 });
 
 describe('schedule exceptions', () => {

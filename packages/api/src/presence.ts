@@ -107,6 +107,7 @@ export async function presenceAndBreaksAt(
       zone,
       hours: hours.weekly,
       hoursBreaks: hours.breaks,
+      assumedDays: hours.assumedDays,
       people,
       exceptions: exceptions.map((e) => ({
         userId: e.userId,
