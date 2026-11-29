@@ -142,5 +142,6 @@ Create a token with `scheduler.decide`, then:
 PB_URL=http://127.0.0.1:18080 PB_TOKEN=pb_… node examples/longest-plate-first/src/main.ts
 ```
 
-Give a queue to **Longest plate first** under its menu, turn auto starts on, and watch the decision log.
+Give a queue to **Longest plate first** under its menu, switch its printers to **Auto** (a new printer
+starts in **Manual**), turn auto starts on, and watch the decision log.
 `packages/api/src/outside-scheduler.e2e.test.ts` drives the same steps against simulated printers.
