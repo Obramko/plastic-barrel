@@ -141,7 +141,7 @@ import * as m0135 from './migrations/0135-bed-measurement-failed-reason.ts';
 import * as m0136 from './migrations/0136-unread-fields.ts';
 import * as m0137 from './migrations/0137-row-rules-follow-order.ts';
 import * as m0138 from './migrations/0138-location-assumed-days.ts';
-import * as m0139 from './migrations/0139-heater-bed-measurement.ts';
+import * as m0140 from './migrations/0140-heater-bed-measurement.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -331,7 +331,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0136-unread-fields': m0136,
   '0137-row-rules-follow-order': m0137,
   '0138-location-assumed-days': m0138,
-  '0139-heater-bed-measurement': m0139,
+  '0140-heater-bed-measurement': m0140,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
