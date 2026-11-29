@@ -19,7 +19,10 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
   you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the
   **Farm** page, **Confirm start** included. While auto starts are on, a line says **Auto starts:
   on**. While a printer's start has begun but its bed does not heat yet, the counts add
-  **Waiting to start**.
+  **Waiting to start**. **Heating** counts only prints warming up: a printer that measures its bed
+  shows under **Measuring the bed**, and heat with no print behind it, such as a nozzle a person
+  heated to swap filament, under **Heaters on, no print**. These rows show only while a printer is in
+  them.
 - **Printers** shows the places and their printers. Tap a printer to open its page.
 - **Notifications** lists the farm's notifications.
 
