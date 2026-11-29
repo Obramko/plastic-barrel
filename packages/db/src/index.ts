@@ -306,6 +306,13 @@ export {
   secretKeyFromEnv,
 } from './secrets.ts';
 export {
+  SERVER_LOCK_KEY,
+  type ServerLock,
+  ServerLockHeldError,
+  type ServerLockOptions,
+  takeServerLock,
+} from './server-lock.ts';
+export {
   fillOverrides,
   type OverrideLevel,
   type PrinterSettingChanges,
