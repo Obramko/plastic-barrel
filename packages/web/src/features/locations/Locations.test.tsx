@@ -68,6 +68,7 @@ function farmFetch(extra: (method: string, path: string, body: unknown) => unkno
           breaks: path.includes(CAT_ROOM.id)
             ? [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }]
             : [],
+          assumedDays: [],
         },
       };
     }
@@ -99,7 +100,7 @@ describe('the locations tab', () => {
     expect(await screen.findByText(/still uses UTC/)).toBeInTheDocument();
   });
 
-  it('saves a stretch past midnight in the staffed hours', async () => {
+  it('saves a stretch past midnight in the working hours', async () => {
     const user = userEvent.setup();
     const fetch = farmFetch((method, path) =>
       method === 'PUT' && path.endsWith('/hours')
@@ -108,8 +109,8 @@ describe('the locations tab', () => {
     );
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
     const attic = await screen.findByRole('region', { name: 'Attic' });
-    await user.click(within(attic).getByRole('button', { name: 'Staffed hours' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Staffed hours: Attic' });
+    await user.click(within(attic).getByRole('button', { name: 'Working hours' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Working hours: Attic' });
     await user.click(within(dialog).getByRole('button', { name: 'Add hours on Friday' }));
     const from = within(dialog).getByLabelText('Friday, stretch 1, from');
     const to = within(dialog).getByLabelText('Friday, stretch 1, to');
@@ -122,12 +123,12 @@ describe('the locations tab', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/locations/${ATTIC.id}/hours`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [], assumedDays: [] },
       }),
     );
   });
 
-  it('saves a break with the staffed hours, on the days that have hours', async () => {
+  it('saves a break with the working hours, on the days that have hours', async () => {
     const user = userEvent.setup();
     const fetch = farmFetch((method, path) =>
       method === 'PUT' && path.endsWith('/hours')
@@ -136,8 +137,8 @@ describe('the locations tab', () => {
     );
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
     const attic = await screen.findByRole('region', { name: 'Attic' });
-    await user.click(within(attic).getByRole('button', { name: 'Staffed hours' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Staffed hours: Attic' });
+    await user.click(within(attic).getByRole('button', { name: 'Working hours' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Working hours: Attic' });
     await user.click(within(dialog).getByRole('button', { name: 'Add hours on Saturday' }));
     await user.click(within(dialog).getByRole('button', { name: 'Add a break' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -148,6 +149,47 @@ describe('the locations tab', () => {
         body: {
           weekly: [{ day: 6, from: '09:00', to: '17:00' }],
           breaks: [{ days: [6], from: '12:00', to: '13:00' }],
+          assumedDays: [],
+        },
+      }),
+    );
+  });
+
+  it('saves the days where someone may be there (location hours mode spec 5.2)', async () => {
+    const user = userEvent.setup();
+    const fetch = farmFetch((method, path) =>
+      method === 'PUT' && path.endsWith('/hours')
+        ? { status: 200, body: { weekly: [], breaks: [], assumedDays: [] } }
+        : null,
+    );
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const attic = await screen.findByRole('region', { name: 'Attic' });
+    await user.click(within(attic).getByRole('button', { name: 'Working hours' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Working hours: Attic' });
+    // A day without hours has no mode.
+    expect(within(dialog).queryByRole('radiogroup', { name: 'Saturday: who is there' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Add hours on Friday' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add hours on Saturday' }));
+    const saturday = within(dialog).getByRole('radiogroup', { name: 'Saturday: who is there' });
+    expect(within(saturday).getByRole('radio', { name: 'Someone is always there' })).toBeChecked();
+    await user.click(within(saturday).getByRole('radio', { name: 'Someone may be there' }));
+    const [explain] = within(dialog).getAllByRole('button', { name: 'What the modes mean' });
+    if (explain === undefined) throw new Error('No button explains the modes');
+    await user.click(explain);
+    expect(await screen.findByText(/only theirs count, for the whole day/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/locations/${ATTIC.id}/hours`,
+        body: {
+          weekly: [
+            { day: 5, from: '09:00', to: '17:00' },
+            { day: 6, from: '09:00', to: '17:00' },
+          ],
+          breaks: [],
+          assumedDays: [6],
         },
       }),
     );

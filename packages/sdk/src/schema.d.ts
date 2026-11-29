@@ -23487,7 +23487,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The staffed hours of a location: when someone is there, without saying who (scheduler spec 4.1a). Empty when none are set. */
+        /** @description The working hours of a location (scheduler spec 4.1a): when someone is there, without saying who, or on the `assumedDays` when someone may be there (location hours mode spec 2). Empty when none are set. */
         get: {
             parameters: {
                 query?: never;
@@ -23524,6 +23524,8 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there. */
+                            assumedDays: number[];
                         };
                     };
                 };
@@ -23546,7 +23548,7 @@ export interface paths {
                 };
             };
         };
-        /** @description Sets the staffed hours of a location, replacing the old ones; without `breaks` the stored ones stay. */
+        /** @description Sets the working hours of a location, replacing the old ones; without `breaks` or `assumedDays` the stored ones stay. */
         put: {
             parameters: {
                 query?: never;
@@ -23577,6 +23579,8 @@ export interface paths {
                             /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                             to: string;
                         }[];
+                        /** @description ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there. */
+                        assumedDays?: number[];
                     };
                 };
             };
@@ -23606,6 +23610,8 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description ISO weekdays (1 is Monday) whose hours say only that someone may be there (location hours mode spec 2): they count while no operating person has hours that start that day, and once anyone has, only people count for the whole day. On every other day someone is always there. */
+                            assumedDays: number[];
                         };
                     };
                 };

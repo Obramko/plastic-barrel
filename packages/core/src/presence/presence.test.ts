@@ -978,3 +978,109 @@ describe('other hours on a date (presence calendar spec 9.4)', () => {
     ).toEqual([`hours ${show(at('10:00'))}-${show(at('14:00'))} -`]);
   });
 });
+
+describe('working hours where someone may be there (location hours mode spec 2)', () => {
+  const SAT = '2026-11-07';
+  const sat = (hhmm: string) => at(hhmm, SAT);
+  const attic = (extra: Partial<ScheduleInput> = {}) =>
+    input({ hours: [{ day: 6, from: '10:00', to: '18:00' }], ...extra });
+  const murka = (from: string, to: string, day: 5 | 6 = 6) => ({
+    userId: 'murka',
+    mayOperate: true,
+    weekly: [{ day, from, to }],
+  });
+  const saturday = (data: ScheduleInput) =>
+    rows(presenceFor(data, at('00:00', SAT), at('00:00', '2026-11-08'), NOW));
+
+  it('without the mode, the hours and people add up as before', () => {
+    expect(saturday(attic({ people: [murka('10:00', '16:00')] }))).toEqual([
+      `murka ${show(sat('10:00'))} ${show(sat('16:00'))}`,
+      `hours ${show(sat('10:00'))} ${show(sat('18:00'))}`,
+    ]);
+  });
+
+  it('with nobody on that day, the location hours count', () => {
+    expect(saturday(attic({ assumedDays: [6] }))).toEqual([
+      `hours ${show(sat('10:00'))} ${show(sat('18:00'))}`,
+    ]);
+  });
+
+  it("anyone's hours on that day take the place of the whole day", () => {
+    expect(saturday(attic({ assumedDays: [6], people: [murka('12:00', '16:00')] }))).toEqual([
+      `murka ${show(sat('12:00'))} ${show(sat('16:00'))}`,
+    ]);
+    expect(saturday(attic({ assumedDays: [6], people: [murka('10:00', '19:00')] }))).toEqual([
+      `murka ${show(sat('10:00'))} ${show(sat('19:00'))}`,
+    ]);
+  });
+
+  it('a drop-in told to the bot takes the place of the day too', () => {
+    const coming: PresenceChange & { saidAt: Date } = {
+      kind: 'coming',
+      userId: 'barsik',
+      locationId: 'farm',
+      from: sat('13:00'),
+      to: sat('14:00'),
+      saidAt: sat('09:00'),
+    };
+    const barsik = { userId: 'barsik', mayOperate: true, weekly: [] };
+    expect(saturday(attic({ assumedDays: [6], people: [barsik], changes: [coming] }))).toEqual([
+      `barsik ${show(sat('13:00'))} ${show(sat('14:00'))}`,
+    ]);
+  });
+
+  it('when everyone on that day is not coming, the location hours come back', () => {
+    const off = attic({
+      assumedDays: [6],
+      people: [murka('12:00', '16:00')],
+      exceptions: [{ userId: 'murka', date: SAT, kind: 'off' }],
+    });
+    expect(saturday(off)).toEqual([`hours ${show(sat('10:00'))} ${show(sat('18:00'))}`]);
+    const said = attic({
+      assumedDays: [6],
+      people: [murka('12:00', '16:00')],
+      changes: [
+        {
+          kind: 'not_coming',
+          userId: 'murka',
+          locationId: 'farm',
+          from: sat('00:00'),
+          to: at('00:00', '2026-11-08'),
+          saidAt: at('20:00', '2026-11-06'),
+        },
+      ],
+    });
+    expect(saturday(said)).toEqual([`hours ${show(sat('10:00'))} ${show(sat('18:00'))}`]);
+  });
+
+  it('a stretch belongs to the day it starts on', () => {
+    const night = attic({ assumedDays: [6], people: [murka('22:00', '02:00', 5)] });
+    expect(saturday(night)).toEqual([
+      `murka ${show(at('22:00'))} ${show(sat('02:00'))}`,
+      `hours ${show(sat('10:00'))} ${show(sat('18:00'))}`,
+    ]);
+  });
+
+  it('someone who may not operate takes nothing away', () => {
+    const guest = { ...murka('12:00', '16:00'), mayOperate: false };
+    expect(saturday(attic({ assumedDays: [6], people: [guest] }))).toEqual([
+      `hours ${show(sat('10:00'))} ${show(sat('18:00'))}`,
+    ]);
+  });
+
+  it('other days keep someone always there', () => {
+    const week = input({
+      hours: [
+        { day: 5, from: '09:00', to: '20:00' },
+        { day: 6, from: '10:00', to: '18:00' },
+      ],
+      assumedDays: [6],
+      people: [murka('10:00', '16:00', 5)],
+    });
+    const friday = rows(presenceFor(week, at('00:00'), at('00:00', SAT), NOW));
+    expect(friday).toEqual([
+      `hours ${show(at('09:00'))} ${show(at('20:00'))}`,
+      `murka ${show(at('10:00'))} ${show(at('16:00'))}`,
+    ]);
+  });
+});

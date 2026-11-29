@@ -85,6 +85,24 @@ describe('GET /api/presence', () => {
     ]);
   });
 
+  it("counts people's hours alone on a day where someone may be there", async () => {
+    const hours = [{ day: 1 as const, from: '08:00', to: '20:00' }];
+    await t.schedules.setLocationHours(annexId, hours, t.clock.now(), [], [1]);
+    const nobody = await get(tiger, `locationId=${annexId}&${day}`);
+    expect(nobody.json()).toMatchObject([{ userId: null, from: '2026-10-26T07:00:00.000Z' }]);
+    await t.schedules.setPersonSchedule(nalaId, annexId, monday, t.clock.now());
+    expect((await get(tiger, `locationId=${annexId}&${day}`)).json()).toEqual([
+      {
+        userId: nalaId,
+        username: 'nala',
+        from: '2026-10-26T08:00:00.000Z',
+        to: '2026-10-26T16:00:00.000Z',
+      },
+    ]);
+    await t.schedules.setPersonSchedule(nalaId, annexId, [], t.clock.now());
+    await t.schedules.setLocationHours(annexId, [], t.clock.now(), [], []);
+  });
+
   it('shows the next 48 hours without a span, and refuses more than 14 days', async () => {
     const response = await get(tiger, `locationId=${farmId}`);
     expect(response.statusCode).toBe(200);

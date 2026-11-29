@@ -98,6 +98,28 @@ The latest time offered is midnight, or the start of your next hours at the farm
 A clear in the hour before your own hours begin asks nothing: that is the start of your day. A clear
 from the printer's own screen names nobody, so nobody is asked.
 
+## The location's working hours
+
+An admin sets them in **Farm settings → Locations → Working hours**; that needs `locations.manage`.
+Under each day, choose what its hours mean:
+
+- **Someone is always there**: someone is at the location during these hours, even when nobody set
+  their own. People's own hours add to them. A visit that only these hours cover names nobody and goes
+  to the group chat.
+- **Someone may be there**: the hours are what the farm expects on a day nobody set their own. It plans
+  on them until anyone has hours on that day; from then on only people count, for the whole day.
+
+![Working hours of a location: Monday to Friday 09:00 to 20:00 with Someone is always there, Saturday and Sunday with Someone may be there](../../screenshots/en/location-hours.png)
+
+Say the Cat house is open on Saturday from 10:00 to 18:00, and Saturday is **Someone may be there**.
+While nobody has Saturday hours, visits are planned until 18:00. Once Murka sets her Saturday from 12:00
+to 16:00, the farm expects nobody before 12:00 or after 16:00; with 10:00 to 19:00 it counts until
+19:00. **Dropping by…** and **Staying until…** count the same as a week or an exception. If Murka then
+takes that Saturday off and nobody else has hours, the day goes back to 10:00 to 18:00.
+
+Hours belong to the day they start on: a night from Friday 22:00 to Saturday 02:00 is Friday's and
+leaves Saturday as it is. The Calendar shows the location's hours only where they count.
+
 ## The Calendar
 
 Open **More**, then **Calendar**, to see who is at the farm and which visits are planned.

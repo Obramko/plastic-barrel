@@ -57,7 +57,7 @@ measuring its bed is "measuring the bed", and heat with no print behind it (set 
 job, a printer preparing a print from its own screen) is "heating with no print". `/status` ends with up
 to three visits of today and tomorrow: when, who is expected and which printers they clear. While auto
 starts are on, these include the visits for the plates the queue player will start. A visit in the
-staffed hours names nobody. In a group chat that follows one
+location's working hours names nobody. In a group chat that follows one
 location, the visits are that location's.
 
 ```text

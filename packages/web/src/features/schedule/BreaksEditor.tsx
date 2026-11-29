@@ -5,7 +5,7 @@ import { WeeklySpansEditor } from './WeeklySpansEditor.tsx';
 export { daysWithHours } from './WeeklySpansEditor.tsx';
 
 export interface BreaksEditorProps {
-  /** What the week is, for the labels of the controls: "Staffed hours", "My week". */
+  /** What the week is, for the labels of the controls: "Working hours", "My week". */
   label: string;
   value: WeeklyBreak[];
   onChange: (breaks: WeeklyBreak[]) => void;

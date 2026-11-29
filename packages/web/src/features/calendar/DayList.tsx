@@ -247,7 +247,7 @@ function HoursMenu({
   ];
   return (
     <MenuTrigger>
-      <Button variant="quiet" isPending={change.pending} aria-label={t`Change the staffed hours`}>
+      <Button variant="quiet" isPending={change.pending} aria-label={t`Change the working hours`}>
         <Edit size={16} aria-hidden="true" />
         <span aria-hidden="true">
           <Trans>Change</Trans>
@@ -330,11 +330,11 @@ function LocationPart({
       <div className="flex min-h-11 items-center justify-between gap-2">
         <p className="m-0 text-muted">
           {location.closed ? (
-            <Trans>The farm is closed: no staffed hours.</Trans>
+            <Trans>The farm is closed: no working hours.</Trans>
           ) : location.staffed.length > 0 ? (
-            <Trans>Staffed hours {staffed}</Trans>
+            <Trans>Working hours {staffed}</Trans>
           ) : (
-            <Trans>No staffed hours.</Trans>
+            <Trans>No working hours.</Trans>
           )}
         </p>
         {!past && rights.hours && <HoursMenu location={location} change={change} onOpen={onOpen} />}
@@ -454,7 +454,7 @@ export function DayList({ day, grouped, todayAt, rights, operators, weekOf }: Da
   const hoursTitle =
     opened?.kind === 'hours'
       ? opened.person === null
-        ? t`Staffed hours on this day`
+        ? t`Working hours on this day`
         : t`${name} on this day`
       : t`Add a person on this day`;
   const save = async (write: Parameters<DayChange['set']>[0]) => {
@@ -464,7 +464,7 @@ export function DayList({ day, grouped, todayAt, rights, operators, weekOf }: Da
     <div className="flex flex-col gap-4">
       {day.locations.length === 0 && (
         <p className="m-0 text-muted">
-          <Trans>Nobody will be there, and no location has staffed hours.</Trans>
+          <Trans>Nobody will be there, and no location has working hours.</Trans>
         </p>
       )}
       {day.locations.map((location) => (

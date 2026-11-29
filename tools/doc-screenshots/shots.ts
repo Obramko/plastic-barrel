@@ -828,6 +828,26 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Someone is always there on weekdays; at the weekend the hours only say someone may be there.
+    name: 'location-hours',
+    route: '/settings?tab=locations',
+    viewport: 'desktop',
+    crop: 'role=dialog',
+    height: 1500,
+    setUp: async (farm) => {
+      await farm.send('admin', 'PUT', `/api/locations/${farm.locationId}/hours`, {
+        weekly: [
+          ...[1, 2, 3, 4, 5].map((day) => ({ day, from: '09:00', to: '20:00' })),
+          { day: 6, from: '10:00', to: '18:00' },
+          { day: 7, from: '10:00', to: '16:00' },
+        ],
+        breaks: [],
+        assumedDays: [6, 7],
+      });
+    },
+    prepare: press(/^(Working hours|Робочі години)$/),
+  },
+  {
     name: 'calendar-month',
     route: '/calendar?view=month',
     viewport: 'phone',

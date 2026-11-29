@@ -68,7 +68,7 @@ farm.
 1. Add the bot to the group in Telegram.
 2. Get a link code on your account page, as above, and send `/link` and the code in the group.
 
-A group chat gets messages in the farm's language and time zone. Visits of the location's staffed hours,
+A group chat gets messages in the farm's language and time zone. Visits of the location's working hours,
 which name nobody, are announced in group chats only.
 
 The group appears under **Linked chats** of the person who linked it, with its own **Send notifications

@@ -1,5 +1,5 @@
 import type { WeeklyStretch } from '../local-time.ts';
-import { addDays, expandWeekly, localDate, localToInstant } from '../local-time.ts';
+import { addDays, expandWeekly, isoWeekday, localDate, localToInstant } from '../local-time.ts';
 import type { Presence, PresenceChange, WeeklyBreak } from './model.ts';
 
 const DAY_MS = 86_400_000;
@@ -15,6 +15,12 @@ export interface ScheduleInput {
   hours: WeeklyStretch[];
   /** Breaks in the staffed hours (spec 4.1b); none when left out. */
   hoursBreaks?: WeeklyBreak[];
+  /**
+   * ISO weekdays whose hours say only that someone may be there (location hours mode spec 2): on
+   * such a day the hours count until any operating person has a stretch that starts that day, and
+   * then only people count. Every other day has someone always there. None when left out.
+   */
+  assumedDays?: number[];
   /** Only people with `mayOperate` make presence (I13). */
   people: Array<{
     userId: string;
@@ -342,6 +348,7 @@ export function presenceWithBreaks(
         ),
     ];
   }
+  presence = withoutAssumedHours(input, presence);
   const breaks = owners.flatMap((owner) => {
     const own = merge(
       presence
@@ -365,6 +372,24 @@ export function presenceWithBreaks(
     presence: ordered(presence).filter((p) => p.to > from && p.from < to),
     breaks: ordered(breaks).filter((b) => b.to > from && b.from < to),
   };
+}
+
+/**
+ * `presence` without the location's stretches on days whose hours are only an assumption, where
+ * someone has hours of their own (location hours mode spec 2.1 to 2.4): a stretch belongs to the
+ * local date it starts on.
+ */
+function withoutAssumedHours(input: ScheduleInput, presence: Presence[]): Presence[] {
+  const assumed = new Set(input.assumedDays ?? []);
+  if (assumed.size === 0) return presence;
+  const here = (p: Presence) => p.locationId === input.locationId;
+  const dateOf = (p: Presence) => localDate(p.from, input.zone);
+  const peopleDays = new Set(presence.filter((p) => here(p) && p.userId !== null).map(dateOf));
+  return presence.filter((p) => {
+    if (p.userId !== null || !here(p)) return true;
+    const date = dateOf(p);
+    return !(assumed.has(isoWeekday(date)) && peopleDays.has(date));
+  });
 }
 
 /**
