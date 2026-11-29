@@ -14,9 +14,11 @@ export type WeeklyStretch =
 /** A break that repeats every week, such as lunch: ISO weekdays and two local times on one day. */
 export type WeeklyBreak =
   paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json']['breaks'][number];
-/** A week: its stretches and the breaks inside them. */
-export type WeekSchedule =
+/** A location's working hours: its week and the days where someone only may be there. */
+export type LocationHours =
   paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json'];
+/** A week: its stretches and the breaks inside them. */
+export type WeekSchedule = Omit<LocationHours, 'assumedDays'>;
 /** A date exception of a person or of a location's staffed hours. */
 export type ScheduleException =
   paths['/api/schedules/exceptions']['get']['responses'][200]['content']['application/json'][number];

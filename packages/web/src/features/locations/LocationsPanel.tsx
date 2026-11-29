@@ -11,7 +11,7 @@ import { placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { useWeekSummary } from '../schedule/WeeklyEditor.tsx';
+import { dayRuns, type IsoDay, useDayNames, useWeekSummary } from '../schedule/WeeklyEditor.tsx';
 import { LocationDialog } from './LocationDialog.tsx';
 import { StaffedHoursDialog } from './StaffedHoursDialog.tsx';
 
@@ -70,6 +70,7 @@ function LocationCard({
   const { t } = useLingui();
   const api = useApi();
   const summary = useWeekSummary();
+  const shortDays = useDayNames('short');
   const lastVisit = useLastVisit();
   const hours = useQuery(hoursQuery(api, location.id));
   const places = (useQuery(placesQuery(api)).data ?? []).filter(
@@ -122,12 +123,12 @@ function LocationCard({
         )}
       </div>
       <Row
-        label={t`Staffed hours`}
+        label={t`Working hours`}
         action={
           manage && (
             <Button onPress={onHours}>
               <Time size={16} aria-hidden="true" />
-              <Trans>Staffed hours</Trans>
+              <Trans>Working hours</Trans>
             </Button>
           )
         }
@@ -139,7 +140,15 @@ function LocationCard({
             <Trans>Not set. This location has no visits.</Trans>
           </span>
         ) : (
-          summary(hours.data.weekly, hours.data.breaks)
+          <>
+            {summary(hours.data.weekly, hours.data.breaks)}
+            {hours.data.assumedDays.length > 0 && (
+              <>
+                {' · '}
+                {t`someone may be there: ${dayRuns(hours.data.assumedDays as IsoDay[], shortDays)}`}
+              </>
+            )}
+          </>
         )}
       </Row>
       <Row label={t`Places and printers`}>

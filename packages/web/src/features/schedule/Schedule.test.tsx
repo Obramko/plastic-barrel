@@ -362,7 +362,7 @@ describe('the calendar’s People view', () => {
     expect(screen.queryByRole('button', { name: /Nobody tomorrow/ })).toBeNull();
   });
 
-  it('lists the staffed hours and each person’s week, with ways to change them', async () => {
+  it('lists the working hours and each person’s week, with ways to change them', async () => {
     const manager = me({
       ...TABBY,
       permissions: [...TABBY.permissions, 'presence.manage', 'locations.manage'],
@@ -376,7 +376,7 @@ describe('the calendar’s People view', () => {
     expect(within(people).getByText('Mon 13:00–21:30 · break Mon 17:00–17:30')).toBeInTheDocument();
     expect(within(people).getByText('Mon 08:00–18:00')).toBeInTheDocument();
     expect(
-      within(people).getByRole('button', { name: 'Change the staffed hours: Cat room' }),
+      within(people).getByRole('button', { name: 'Change the working hours: Cat room' }),
     ).toBeInTheDocument();
     expect(within(people).getByRole('button', { name: 'Change tabby’s week' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nobody tomorrow/ })).toBeInTheDocument();

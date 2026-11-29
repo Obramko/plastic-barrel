@@ -737,6 +737,10 @@ msgstr "{dayName}, stretch {number}, maybe until"
 msgid "{dayName}, stretch {number}, to"
 msgstr "{dayName}, stretch {number}, to"
 
+#: src/features/locations/DayModeField.tsx
+msgid "{dayName}: who is there"
+msgstr "{dayName}: who is there"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
@@ -1984,6 +1988,14 @@ msgstr "<0>{made}</0> made"
 #: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing"
 msgstr "<0>{printing}</0> printing"
+
+#: src/features/locations/DayModeField.tsx
+msgid "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."
+msgstr "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."
+
+#: src/features/locations/DayModeField.tsx
+msgid "<0>Someone may be there.</0> Visits are planned on these hours until someone sets when they will be here. Once anyone has their own hours on that day, only theirs count, for the whole day: someone until 16:00 means nobody after 16:00."
+msgstr "<0>Someone may be there.</0> Visits are planned on these hours until someone sets when they will be here. Once anyone has their own hours on that day, only theirs count, for the whole day: someone until 16:00 means nobody after 16:00."
 
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
@@ -4516,13 +4528,13 @@ msgid "Change the spool now."
 msgstr "Change the spool now."
 
 #: src/features/calendar/DayList.tsx
-msgid "Change the staffed hours"
-msgstr "Change the staffed hours"
+msgid "Change the working hours"
+msgstr "Change the working hours"
 
 #. placeholder {0}: location.name
 #: src/features/calendar/PeopleView.tsx
-msgid "Change the staffed hours: {0}"
-msgstr "Change the staffed hours: {0}"
+msgid "Change the working hours: {0}"
+msgstr "Change the working hours: {0}"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Change their week and their exceptions."
@@ -11674,10 +11686,6 @@ msgstr "No Spoolman filament fits this rule yet."
 msgid "No spools recorded on this printer yet."
 msgstr "No spools recorded on this printer yet."
 
-#: src/features/calendar/DayList.tsx
-msgid "No staffed hours."
-msgstr "No staffed hours."
-
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
@@ -11718,6 +11726,10 @@ msgstr "No visit is planned after it."
 #: src/features/schedule/PersonPresence.tsx
 msgid "No weekly hours"
 msgstr "No weekly hours"
+
+#: src/features/calendar/DayList.tsx
+msgid "No working hours."
+msgstr "No working hours."
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx
@@ -11771,8 +11783,8 @@ msgid "Nobody tomorrow…"
 msgstr "Nobody tomorrow…"
 
 #: src/features/calendar/DayList.tsx
-msgid "Nobody will be there, and no location has staffed hours."
-msgstr "Nobody will be there, and no location has staffed hours."
+msgid "Nobody will be there, and no location has working hours."
+msgstr "Nobody will be there, and no location has working hours."
 
 #: src/features/calendar/DayList.tsx
 msgid "Nobody will be there."
@@ -16344,9 +16356,9 @@ msgstr "Someone else already cleared a plate on this list, so nothing changed. L
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 msgstr "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
-msgstr "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
+#: src/features/locations/DayModeField.tsx
+msgid "Someone is always there"
+msgstr "Someone is always there"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "someone is here"
@@ -16363,6 +16375,15 @@ msgstr "Someone linked or discarded this file already."
 #: src/features/notifications/kinds.tsx
 msgid "someone looked at the version"
 msgstr "someone looked at the version"
+
+#: src/features/locations/DayModeField.tsx
+msgid "Someone may be there"
+msgstr "Someone may be there"
+
+#. placeholder {0}: dayRuns(hours.data.assumedDays as IsoDay[], shortDays)
+#: src/features/locations/LocationsPanel.tsx
+msgid "someone may be there: {0}"
+msgstr "someone may be there: {0}"
 
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
@@ -16582,28 +16603,6 @@ msgstr "Spoolman's http or https address."
 #: src/features/printer/SpoolHistory.tsx
 msgid "Spools"
 msgstr "Spools"
-
-#: src/features/calendar/PeopleView.tsx
-#: src/features/locations/LocationsPanel.tsx
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Staffed hours"
-msgstr "Staffed hours"
-
-#: src/features/calendar/DayList.tsx
-msgid "Staffed hours {staffed}"
-msgstr "Staffed hours {staffed}"
-
-#: src/features/calendar/DayList.tsx
-msgid "Staffed hours on this day"
-msgstr "Staffed hours on this day"
-
-#: src/features/locations/LocationDialog.tsx
-msgid "Staffed hours, schedules and visits of this location run on this clock."
-msgstr "Staffed hours, schedules and visits of this location run on this clock."
-
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Staffed hours: {name}"
-msgstr "Staffed hours: {name}"
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -17547,8 +17546,8 @@ msgid "The farm has not read it yet. The farm reads it directly."
 msgstr "The farm has not read it yet. The farm reads it directly."
 
 #: src/features/calendar/DayList.tsx
-msgid "The farm is closed: no staffed hours."
-msgstr "The farm is closed: no staffed hours."
+msgid "The farm is closed: no working hours."
+msgstr "The farm is closed: no working hours."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
@@ -21181,6 +21180,10 @@ msgstr "What its queues hold for it is paused."
 msgid "What made the printer wait for a check"
 msgstr "What made the printer wait for a check"
 
+#: src/features/locations/DayModeField.tsx
+msgid "What the modes mean"
+msgstr "What the modes mean"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "What the printer has: {own}"
@@ -21269,6 +21272,10 @@ msgstr "When someone says “I’m going”, or starts clearing without saying s
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
 msgstr "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
+
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "When the location works. Under each day, choose whether someone is always there during these hours or only may be."
+msgstr "When the location works. Under each day, choose whether someone is always there during these hours or only may be."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"
@@ -21494,6 +21501,28 @@ msgstr "WLED over HTTP"
 #: src/features/settings/LightFields.tsx
 msgid "WLED strip"
 msgstr "WLED strip"
+
+#: src/features/calendar/PeopleView.tsx
+#: src/features/locations/LocationsPanel.tsx
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "Working hours"
+msgstr "Working hours"
+
+#: src/features/calendar/DayList.tsx
+msgid "Working hours {staffed}"
+msgstr "Working hours {staffed}"
+
+#: src/features/calendar/DayList.tsx
+msgid "Working hours on this day"
+msgstr "Working hours on this day"
+
+#: src/features/locations/LocationDialog.tsx
+msgid "Working hours, schedules and visits of this location run on this clock."
+msgstr "Working hours, schedules and visits of this location run on this clock."
+
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "Working hours: {name}"
+msgstr "Working hours: {name}"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."

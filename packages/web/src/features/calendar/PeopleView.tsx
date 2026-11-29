@@ -312,7 +312,7 @@ export function PeopleView({
                 <ul className="m-0 flex list-none flex-col p-0">
                   <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-rule border-t py-2.5 desk:grid-cols-[11rem_minmax(0,1fr)_auto]">
                     <span className="font-semibold">
-                      <Trans>Staffed hours</Trans>
+                      <Trans>Working hours</Trans>
                     </span>
                     <span className="col-span-2 row-start-2 text-muted desk:col-span-1 desk:row-start-auto desk:text-text">
                       {staffed.length === 0 ? (
@@ -323,7 +323,7 @@ export function PeopleView({
                     </span>
                     {staffing ? (
                       <Button
-                        aria-label={t`Change the staffed hours: ${location.name}`}
+                        aria-label={t`Change the working hours: ${location.name}`}
                         onPress={() => setHours(location)}
                       >
                         <Edit size={16} aria-hidden="true" />

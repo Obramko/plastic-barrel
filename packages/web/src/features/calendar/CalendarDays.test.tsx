@@ -138,13 +138,13 @@ describe('the month', () => {
     const day = await screen.findByRole('dialog', { name: 'October 26, Monday' });
     expect(within(day).getByText('09:00–18:00, break 13:00–14:00')).toBeVisible();
     expect(within(day).getByText('14:00–21:00')).toBeVisible();
-    expect(within(day).getByText('Staffed hours 09:00–18:00')).toBeVisible();
+    expect(within(day).getByText('Working hours 09:00–18:00')).toBeVisible();
     expect(within(day).getByText('Planned visits')).toBeVisible();
     expect(within(day).getByText('murka, barsik · 3 printers')).toBeVisible();
     // Murka changes her own day only; nobody's staffed hours, nobody added.
     expect(within(day).getByRole('button', { name: 'Change the day: murka' })).toBeVisible();
     expect(within(day).queryByRole('button', { name: 'Change the day: barsik' })).toBeNull();
-    expect(within(day).queryByRole('button', { name: 'Change the staffed hours' })).toBeNull();
+    expect(within(day).queryByRole('button', { name: 'Change the working hours' })).toBeNull();
     expect(within(day).queryByRole('button', { name: /Add a person/ })).toBeNull();
   });
 
@@ -350,6 +350,6 @@ describe('on a phone', () => {
     expect(await screen.findByRole('heading', { name: 'October 26, Monday' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^Friday, October 30:/ }));
     expect(await screen.findByRole('heading', { name: 'October 30, Friday' })).toBeVisible();
-    expect(screen.getByText('The farm is closed: no staffed hours.')).toBeVisible();
+    expect(screen.getByText('The farm is closed: no working hours.')).toBeVisible();
   });
 });

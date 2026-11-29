@@ -1,7 +1,7 @@
 import { Add, Close, Copy, Time } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { readClockTime } from '@plastic-barrel/core';
-import { Fragment, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 
@@ -29,7 +29,7 @@ export function endsNextDay(stretch: Pick<WeeklyStretch, 'from' | 'to'>): boolea
 }
 
 /** "Mon–Fri", "Sat, Sun", "Mon, Wed": days in a row run together. */
-function dayRuns(days: readonly IsoDay[], short: Record<IsoDay, string>): string {
+export function dayRuns(days: readonly IsoDay[], short: Record<IsoDay, string>): string {
   const runs: string[] = [];
   let start = 0;
   while (start < days.length) {
@@ -138,7 +138,7 @@ function laterBy(hhmm: string, hours: number): string {
 }
 
 export interface WeeklyEditorProps {
-  /** What the rows are, for the labels of their controls: "Staffed hours", "My week". */
+  /** What the rows are, for the labels of their controls: "Working hours", "My week". */
   label: string;
   value: EditorStretch[];
   onChange: (weekly: EditorStretch[]) => void;
@@ -149,6 +149,8 @@ export interface WeeklyEditorProps {
    * (shift-end spec 2.3).
    */
   flexibleEnd?: boolean;
+  /** Under a day that has hours, such as what those hours mean; nothing by default. */
+  dayFooter?: (day: IsoDay, dayName: string) => ReactNode;
 }
 
 /**
@@ -162,6 +164,7 @@ export function WeeklyEditor({
   onChange,
   days = ISO_DAYS,
   flexibleEnd = false,
+  dayFooter,
 }: WeeklyEditorProps) {
   const { t } = useLingui();
   const names = useDayNames();
@@ -316,6 +319,11 @@ export function WeeklyEditor({
                 </Button>
               )}
             </div>
+            {dayFooter !== undefined && own.length > 0 && (
+              <div className="col-span-2 desk:col-span-2 desk:col-start-2">
+                {dayFooter(day, dayName)}
+              </div>
+            )}
           </li>
         );
       })}

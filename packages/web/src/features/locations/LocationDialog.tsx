@@ -166,7 +166,7 @@ function LocationForm({
             value={zone}
             onChange={setZone}
             now={now}
-            description={t`Staffed hours, schedules and visits of this location run on this clock.`}
+            description={t`Working hours, schedules and visits of this location run on this clock.`}
           />
         )}
       </div>

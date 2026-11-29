@@ -3,13 +3,19 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
-import { hoursKey, hoursQuery, type LocationView, type WeekSchedule } from '../../app/locations.ts';
+import {
+  hoursKey,
+  hoursQuery,
+  type LocationHours,
+  type LocationView,
+} from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { BreaksEditor } from '../schedule/BreaksEditor.tsx';
 import { ExceptionsList } from '../schedule/ExceptionsList.tsx';
-import { WeeklyEditor } from '../schedule/WeeklyEditor.tsx';
+import { type IsoDay, WeeklyEditor } from '../schedule/WeeklyEditor.tsx';
+import { DayModeField } from './DayModeField.tsx';
 
 function HoursForm({
   location,
@@ -19,7 +25,7 @@ function HoursForm({
 }: {
   location: LocationView;
   zone: string;
-  stored: WeekSchedule;
+  stored: LocationHours;
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -27,6 +33,7 @@ function HoursForm({
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(stored.weekly);
   const [breaks, setBreaks] = useState(stored.breaks);
+  const [assumed, setAssumed] = useState<number[]>(stored.assumedDays);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +43,12 @@ function HoursForm({
     try {
       const { data, error: refused } = await api.PUT('/api/locations/{id}/hours', {
         params: { path: { id: location.id } },
-        body: { weekly: draft, breaks },
+        body: {
+          weekly: draft,
+          breaks,
+          // A day without hours has no mode to keep.
+          assumedDays: assumed.filter((day) => draft.some((stretch) => stretch.day === day)),
+        },
       });
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the hours.`);
@@ -56,8 +68,8 @@ function HoursForm({
     <div className="flex flex-col gap-4">
       <p className="m-0 text-muted">
         <Trans>
-          Someone is at the farm during these hours, we do not say who. People’s own schedules add
-          to them.
+          When the location works. Under each day, choose whether someone is always there during
+          these hours or only may be.
         </Trans>
       </p>
       <Alert tone="info">
@@ -66,8 +78,25 @@ function HoursForm({
           <Trans>Hours are in the location’s time zone: {zone}.</Trans>
         </span>
       </Alert>
-      <WeeklyEditor label={t`Staffed hours`} value={draft} onChange={setDraft} />
-      <BreaksEditor label={t`Staffed hours`} value={breaks} onChange={setBreaks} weekly={draft} />
+      <WeeklyEditor
+        label={t`Working hours`}
+        value={draft}
+        onChange={setDraft}
+        dayFooter={(day: IsoDay, dayName) => (
+          <DayModeField
+            dayName={dayName}
+            value={assumed.includes(day) ? 'maybe' : 'always'}
+            onChange={(mode) =>
+              setAssumed((days) =>
+                mode === 'maybe'
+                  ? [...days.filter((d) => d !== day), day]
+                  : days.filter((d) => d !== day),
+              )
+            }
+          />
+        )}
+      />
+      <BreaksEditor label={t`Working hours`} value={breaks} onChange={setBreaks} weekly={draft} />
       <ExceptionsList locationId={location.id} zone={zone} owner={{ kind: 'hours' }} />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
@@ -88,7 +117,10 @@ export interface StaffedHoursDialogProps {
   onClose: () => void;
 }
 
-/** The staffed hours of a location (scheduler spec 4.1a): a weekly editor and the exceptions. */
+/**
+ * The working hours of a location (scheduler spec 4.1a): a weekly editor with each day's mode
+ * (location hours mode spec 5), the breaks and the exceptions.
+ */
 export function StaffedHoursDialog({ location, zone, onClose }: StaffedHoursDialogProps) {
   const { t } = useLingui();
   const api = useApi();
@@ -96,7 +128,7 @@ export function StaffedHoursDialog({ location, zone, onClose }: StaffedHoursDial
   const name = location?.name ?? '';
   return (
     <Modal
-      title={t`Staffed hours: ${name}`}
+      title={t`Working hours: ${name}`}
       wide
       isOpen={location !== null}
       onOpenChange={(open) => {

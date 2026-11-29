@@ -737,6 +737,10 @@ msgstr "{dayName}, проміжок {number}, можливо до"
 msgid "{dayName}, stretch {number}, to"
 msgstr "{dayName}, проміжок {number}, до"
 
+#: src/features/locations/DayModeField.tsx
+msgid "{dayName}: who is there"
+msgstr "{dayName}: хто там є"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
@@ -1984,6 +1988,14 @@ msgstr "<0>{made}</0> зроблено"
 #: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing"
 msgstr "<0>{printing}</0> друкується"
+
+#: src/features/locations/DayModeField.tsx
+msgid "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."
+msgstr "<0>Точно хтось є.</0> У ці години на локації завжди хтось є, навіть коли ніхто не вказав своїх годин. Години людей додаються до цих."
+
+#: src/features/locations/DayModeField.tsx
+msgid "<0>Someone may be there.</0> Visits are planned on these hours until someone sets when they will be here. Once anyone has their own hours on that day, only theirs count, for the whole day: someone until 16:00 means nobody after 16:00."
+msgstr "<0>Хтось може бути.</0> Обходи плануються на ці години, поки ніхто не вказав, коли буде. Щойно хтось має свої години на цей день, рахуються тільки вони, на весь день: хтось до 16:00 означає, що після 16:00 нікого."
 
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
@@ -4516,13 +4528,13 @@ msgid "Change the spool now."
 msgstr "Змініть котушку зараз."
 
 #: src/features/calendar/DayList.tsx
-msgid "Change the staffed hours"
-msgstr "Змінити години з людьми"
+msgid "Change the working hours"
+msgstr "Змінити робочі години"
 
 #. placeholder {0}: location.name
 #: src/features/calendar/PeopleView.tsx
-msgid "Change the staffed hours: {0}"
-msgstr "Змінити години з людьми: {0}"
+msgid "Change the working hours: {0}"
+msgstr "Змінити робочі години: {0}"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Change their week and their exceptions."
@@ -11674,10 +11686,6 @@ msgstr "Жоден філамент зі Spoolman поки не підходит
 msgid "No spools recorded on this printer yet."
 msgstr "На цьому принтері ще не записано жодної котушки."
 
-#: src/features/calendar/DayList.tsx
-msgid "No staffed hours."
-msgstr "Годин з людьми немає."
-
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
@@ -11718,6 +11726,10 @@ msgstr "Обходу після цього не заплановано."
 #: src/features/schedule/PersonPresence.tsx
 msgid "No weekly hours"
 msgstr "Без тижневих годин"
+
+#: src/features/calendar/DayList.tsx
+msgid "No working hours."
+msgstr "Робочих годин немає."
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx
@@ -11771,8 +11783,8 @@ msgid "Nobody tomorrow…"
 msgstr "Завтра нікого…"
 
 #: src/features/calendar/DayList.tsx
-msgid "Nobody will be there, and no location has staffed hours."
-msgstr "Нікого не буде, і жодна локація не має годин з людьми."
+msgid "Nobody will be there, and no location has working hours."
+msgstr "Нікого не буде, і жодна локація не має робочих годин."
 
 #: src/features/calendar/DayList.tsx
 msgid "Nobody will be there."
@@ -16344,9 +16356,9 @@ msgstr "Хтось інший уже зняв одну з плит у цьому
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 msgstr "Людина з указаного домену Google Workspace, що входить уперше, отримує акаунт без ролей. Ролі дає адміністратор на вкладці «Доступ»."
 
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
-msgstr "У ці години хтось є на фермі, ми не уточнюємо хто. Власні розклади людей додаються до них."
+#: src/features/locations/DayModeField.tsx
+msgid "Someone is always there"
+msgstr "Точно хтось є"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "someone is here"
@@ -16363,6 +16375,15 @@ msgstr "Хтось уже прив’язав або відкинув цей ф�
 #: src/features/notifications/kinds.tsx
 msgid "someone looked at the version"
 msgstr "версію переглянуто"
+
+#: src/features/locations/DayModeField.tsx
+msgid "Someone may be there"
+msgstr "Хтось може бути"
+
+#. placeholder {0}: dayRuns(hours.data.assumedDays as IsoDay[], shortDays)
+#: src/features/locations/LocationsPanel.tsx
+msgid "someone may be there: {0}"
+msgstr "хтось може бути: {0}"
 
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
@@ -16582,28 +16603,6 @@ msgstr "Адреса Spoolman, http або https."
 #: src/features/printer/SpoolHistory.tsx
 msgid "Spools"
 msgstr "Котушки"
-
-#: src/features/calendar/PeopleView.tsx
-#: src/features/locations/LocationsPanel.tsx
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Staffed hours"
-msgstr "Години з людьми"
-
-#: src/features/calendar/DayList.tsx
-msgid "Staffed hours {staffed}"
-msgstr "Години з людьми {staffed}"
-
-#: src/features/calendar/DayList.tsx
-msgid "Staffed hours on this day"
-msgstr "Години з людьми цього дня"
-
-#: src/features/locations/LocationDialog.tsx
-msgid "Staffed hours, schedules and visits of this location run on this clock."
-msgstr "Години з людьми, розклади й обходи цієї локації йдуть за цим часом."
-
-#: src/features/locations/StaffedHoursDialog.tsx
-msgid "Staffed hours: {name}"
-msgstr "Години з людьми: {name}"
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -17547,8 +17546,8 @@ msgid "The farm has not read it yet. The farm reads it directly."
 msgstr "Ферма ще його не читала. Ферма читає його напряму."
 
 #: src/features/calendar/DayList.tsx
-msgid "The farm is closed: no staffed hours."
-msgstr "Ферма зачинена: годин з людьми немає."
+msgid "The farm is closed: no working hours."
+msgstr "Ферма зачинена: робочих годин немає."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
@@ -21181,6 +21180,10 @@ msgstr "Те, що в його чергах для нього є, на пауз�
 msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
 
+#: src/features/locations/DayModeField.tsx
+msgid "What the modes mean"
+msgstr "Що означають режими"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "Що є на принтері: {own}"
@@ -21269,6 +21272,10 @@ msgstr "Коли хтось каже «Я йду» або починає зні�
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "When the filament sensor sees the end, the printer prints this much more before it pauses, so the filament in the tube is used. Set the length from the sensor to the nozzle, less a margin; 0 pauses at once. The printer needs the farm’s plastic-barrel.cfg included."
 msgstr "Коли датчик філаменту бачить кінець, принтер друкує ще стільки, перш ніж стати на паузу, щоб використати філамент у трубці. Вкажіть довжину від датчика до сопла мінус запас; 0 ставить паузу одразу. Принтер має підключати plastic-barrel.cfg від ферми."
+
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "When the location works. Under each day, choose whether someone is always there during these hours or only may be."
+msgstr "Коли локація працює. Під кожним днем оберіть, чи в ці години точно хтось є, чи тільки може бути."
 
 #: src/features/condition/columns.tsx
 msgid "When the newest bed measurement ran"
@@ -21494,6 +21501,28 @@ msgstr "WLED через HTTP"
 #: src/features/settings/LightFields.tsx
 msgid "WLED strip"
 msgstr "Стрічка WLED"
+
+#: src/features/calendar/PeopleView.tsx
+#: src/features/locations/LocationsPanel.tsx
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "Working hours"
+msgstr "Робочі години"
+
+#: src/features/calendar/DayList.tsx
+msgid "Working hours {staffed}"
+msgstr "Робочі години {staffed}"
+
+#: src/features/calendar/DayList.tsx
+msgid "Working hours on this day"
+msgstr "Робочі години цього дня"
+
+#: src/features/locations/LocationDialog.tsx
+msgid "Working hours, schedules and visits of this location run on this clock."
+msgstr "Робочі години, розклади й обходи цієї локації йдуть за цим часом."
+
+#: src/features/locations/StaffedHoursDialog.tsx
+msgid "Working hours: {name}"
+msgstr "Робочі години: {name}"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
