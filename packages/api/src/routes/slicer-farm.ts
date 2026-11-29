@@ -1027,7 +1027,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'Downloads the plastic-barrel plugin for OrcaSlicer 2.5, one Python file that OrcaSlicer installs from **Install local plugin**. 404 when this server has no plugin file.',
+          'Downloads the Plastic Barrel plugin for OrcaSlicer 2.5, one Python file that OrcaSlicer installs from **Install local plugin**. 404 when this server has no plugin file.',
         response: {
           200: {
             content: { 'text/x-python': { schema: { type: 'string' } } },

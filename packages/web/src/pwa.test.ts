@@ -33,8 +33,8 @@ describe('the web app manifest', () => {
   it('makes the app installable as a standalone app', async () => {
     const manifest = JSON.parse(await read('public/manifest.webmanifest'));
     expect(manifest).toMatchObject({
-      name: 'plastic-barrel',
-      short_name: 'plastic-barrel',
+      name: 'Plastic Barrel',
+      short_name: 'Plastic Barrel',
       start_url: '/',
       scope: '/',
       display: 'standalone',

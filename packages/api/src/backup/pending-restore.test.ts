@@ -57,7 +57,7 @@ describe('pending restore', () => {
       finishedAt: FINISHED,
       archiveCreatedAt: null,
       code: 'not_a_backup',
-      message: 'This is not a plastic-barrel backup',
+      message: 'This is not a Plastic Barrel backup',
     });
     expect(existsSync(pendingRestoreDir(location.filesDir))).toBe(false);
     expect(await runPendingRestore(location, { clock })).toBeNull();
