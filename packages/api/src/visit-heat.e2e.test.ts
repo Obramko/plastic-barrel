@@ -2,7 +2,6 @@ import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MoonrakerDispatcher } from './dispatcher.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
-import { PrintWritesOffError } from './printer-files.ts';
 
 /**
  * Preparation spec 4 on the simulator: Tiger's runout macro switches the nozzle off before it
@@ -156,13 +155,5 @@ describe('a paused nozzle heated for a visit', () => {
       'the warning to close',
       () => !(view()?.warnings ?? []).some((w) => w.condition === 'nozzle_reset_while_printing'),
     );
-  });
-
-  it('a printer outside PB_PRINT_WRITE_HOSTS is never heated', async () => {
-    const { dispatcher: closed } = farm.services(async () => false);
-    await expect(closed.setNozzle(tiger, 'extruder', 220)).rejects.toBeInstanceOf(
-      PrintWritesOffError,
-    );
-    expect(sim.sentScripts).toEqual([]);
   });
 });

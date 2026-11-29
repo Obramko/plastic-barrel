@@ -294,8 +294,6 @@ export interface AppDeps {
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
   runs: PrintRunRepository;
-  /** The printer hosts that may receive a file or a print command; null or left out means all (R1). */
-  printWriteHosts?: string[] | null;
   /** Whether the farm keeps `plastic-barrel.cfg` on its printers (F213); true when left out. */
   farmConfig?: boolean;
   /** The slicer endpoints of printer profiles (M2b spec 2.6). */
@@ -932,12 +930,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
   registerUploadParsers(app, GCODE_MEDIA_TYPES, { multipart: false });
   registerUploadParsers(app, PROJECT_MEDIA_TYPES, { multipart: false });
-  const printWriteHosts = deps.printWriteHosts ?? null;
-  const writesAllowed = async (id: string) => {
-    if (printWriteHosts === null) return true;
-    const printer = await deps.printers.get(id);
-    return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
-  };
   const farmConfig = new FarmConfigSync({
     hooks: deps.hooks,
     printer: (id) => {
@@ -952,7 +944,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       };
     },
     settings: (id) => deps.farm.printerSettings(id) ?? DEFAULT_FARM_CONFIG_SETTINGS,
-    writesAllowed,
     note: (id, view) => deps.farm.noteFarmConfig(id, view),
     onError: (error, printerId) =>
       app.log.warn({ err: error, printerId }, 'Could not keep plastic-barrel.cfg on the printer'),
@@ -972,7 +963,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const printerFileService = new PrinterFileService({
     ...deps,
     adapters: (id) => deps.farm.adapter(id),
-    writesAllowed,
     storage: printerStorage,
   });
   // Space a person or a timelapse took meanwhile (M2b spec 3.4).
@@ -999,7 +989,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printerFiles: printerFileService,
     schedule: printSchedule,
-    writesAllowed,
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'distribution step failed'),
   });
   const projects = new ProjectService(deps);
@@ -1350,7 +1339,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     files: printerFileService,
     schedule: printSchedule,
-    writesAllowed,
     heat,
     onHookError,
   });
@@ -1375,7 +1363,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const restartAfterPrint = new RestartAfterPrint({
     ...deps,
     printStarts,
-    writesAllowed,
     onHookError,
   });
   restartAfterPrint.start();
@@ -1391,7 +1378,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printStarts,
     power,
-    writesAllowed,
     settings: (printerId) => {
       const resolved = deps.farm.printerSettings(printerId);
       if (resolved === null) return null;
@@ -1419,7 +1405,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...deps,
       spoolman,
       blocks,
-      writesAllowed,
       holds: (printerId) => printStarts.holds(printerId),
     }),
     starts: printStarts,
@@ -1431,7 +1416,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   followPlayerTriggers(playerRuntime, { ...deps, schedulerInputs, blocks, schedulerMode });
   schedulerImagineRoutes(app, { outsideSchedulers: deps.outsideSchedulers, imagined, seen });
-  const versionChecks = startChecks({ ...deps, spoolman, writesAllowed });
+  const versionChecks = startChecks({ ...deps, spoolman });
   schedulerRequestRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
     outside: outsideRequests,
@@ -1451,7 +1436,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     player().stop();
     await player().idle();
   });
-  const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, writesAllowed, spoolman });
+  const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, spoolman });
   deps.onOneOffStarts?.(oneOffStarts);
   lateOneOffStarts = oneOffStarts;
   const runoutsOfStart: RepeatsDeps['startRunouts'] = (start) =>
@@ -1473,7 +1458,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     printStarts,
     oneOffStarts,
     blocks,
-    writesAllowed,
     spoolman,
     startRunouts: runoutsOfStart,
   });
@@ -1494,7 +1478,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     settings,
     files: printerFileService,
-    writesAllowed,
     schedule: printSchedule,
     onError: (error, printerId) =>
       app.log.warn({ err: error, printerId }, 'Could not bring the service files up to date'),
@@ -1524,7 +1507,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     repeats,
     power,
     blocks,
-    writesAllowed,
     spoolman,
     forecast: () =>
       currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings, starts: visitStarts }),
@@ -1534,7 +1516,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printStarts,
     heat,
-    writesAllowed,
     schedule: printSchedule,
     nozzlesSwitchedOff: (printerId, since) =>
       deps.heaterActions.nozzlesSwitchedOff(printerId, since),
@@ -1566,7 +1547,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onPrinterControl?.(printerControl);
   bedMeasurementRoutes(app, { ...deps, bedMeasure });
   printerControlRoutes(app, { ...deps, printerControl });
-  channelControlRoutes(app, { ...deps, printStarts, printerControl, writesAllowed });
+  channelControlRoutes(app, { ...deps, printStarts, printerControl });
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });

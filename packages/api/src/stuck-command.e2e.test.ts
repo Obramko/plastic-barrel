@@ -66,7 +66,7 @@ async function logged(id: string) {
 }
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   whiskers = (await farm.t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   operator = await farm.t.login('mittens', 'mew-mew-mew');

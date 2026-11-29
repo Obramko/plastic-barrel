@@ -817,33 +817,6 @@ const repeatNotifications = async (printerId: string) =>
     .where('kind', '=', 'repeat_not_started')
     .execute();
 
-describe('a server that may not write to the printer', () => {
-  it('puts no service file on it', async () => {
-    const guarded = await printFarm({ printWriteHosts: ['203.0.113.9'] });
-    try {
-      await guarded.t.createUser('whiskers', 'purr-purr', ['admin']);
-      const session = await guarded.t.login('whiskers', 'purr-purr');
-      const cat = await guarded.addPrinter('Luna');
-      const response = await guarded.t.app.inject({
-        method: 'PUT',
-        url: `/api/printers/${cat.id}/settings`,
-        cookies: { pb_session: session },
-        payload: { serviceFileCleared: 'on' },
-      });
-      expect(response.statusCode).toBe(200);
-      await guarded.t.serviceFiles.sync(cat.id);
-      await pause(200);
-      expect(cat.sim.files.all()).toEqual([]);
-      expect(cat.sim.files.uploads).toEqual([]);
-      // Nothing was put there, so no name is claimed: a file of that name is a person's print.
-      expect(guarded.t.serviceFiles.paths(cat.id).size).toBe(0);
-    } finally {
-      await guarded.close();
-    }
-    // A whole test server of its own: more than the default five seconds on a loaded machine.
-  }, 30_000);
-});
-
 describe('service files of a shared folder', () => {
   it('follow the folder owner’s UTF-8 setting', async () => {
     const fresh = await printFarm();

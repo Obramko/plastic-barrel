@@ -614,29 +614,6 @@ describe('a printer left heating after a failed job', () => {
     expect((await heatersOff(id, viewer)).statusCode).toBe(403);
   });
 
-  it('a server limited by PB_PRINT_WRITE_HOSTS refuses, and nothing goes out', {
-    timeout: 30_000,
-  }, async () => {
-    const limited = await printFarm({ printWriteHosts: ['192.0.2.1'] });
-    try {
-      await limited.t.createUser('whiskers', 'purr-purr', ['admin']);
-      const session = await limited.t.login('whiskers', 'purr-purr');
-      const { id, sim } = await limited.addPrinter('Garfield');
-      sim.setStatus({ heater_bed: { target: 70 } });
-      await until('the heat', () => limited.t.farm.view(id)?.state === 'heating');
-      const answer = await limited.t.app.inject({
-        method: 'POST',
-        url: `/api/printers/${id}/heaters-off`,
-        cookies: { pb_session: session },
-      });
-      expect(answer.statusCode).toBe(409);
-      expect(answer.json()).toMatchObject({ code: 'print_writes_off' });
-      expect(sim.sentScripts).toEqual([]);
-    } finally {
-      await limited.close();
-    }
-  });
-
   it('a real print keeps its heat', async () => {
     const { id, sim } = await farm.addPrinter('Felix');
     sim.setStatus({

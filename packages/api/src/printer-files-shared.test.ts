@@ -4,7 +4,7 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FilePrintingError, PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+import { FilePrintingError, PrinterFileService } from './printer-files.ts';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp } from './test-app.ts';
 
 let t: TestApp;
@@ -55,7 +55,6 @@ function createService(
   return new PrinterFileService({
     ...t,
     adapters: (id) => t.farm.adapter(id),
-    writesAllowed: async () => true,
     ...overrides,
   });
 }
@@ -215,20 +214,6 @@ describe('a folder two printers share', () => {
     whiskersSim.files.put('Adopted wand.gcode', new Uint8Array(WAND));
     await service.adopt({ printerId: felix, path: 'Adopted wand.gcode', versionId, sha256 });
     expect((await t.printerFiles.paths(whiskers)).has('Adopted wand.gcode')).toBe(true);
-  });
-
-  it('the detour takes no printer this server may not write to', async () => {
-    const { versionId } = await versionOf('Guarded detour wand', WAND);
-    const guarded = createService({ writesAllowed: async (id) => id === felix });
-    await expect(guarded.ensure(felix, versionId, NEVER)).rejects.toThrow();
-    expect(whiskersSim.files.get('Guarded detour wand.gcode')).toBeNull();
-  });
-
-  it('a printer this server may not write to gets nothing, whoever else shares the folder', async () => {
-    const { versionId } = await versionOf('Forbidden wand', WAND);
-    const guarded = createService({ writesAllowed: async (id) => id === whiskers });
-    await expect(guarded.ensure(tom, versionId, NEVER)).rejects.toBeInstanceOf(PrintWritesOffError);
-    expect(whiskersSim.files.get('Forbidden wand.gcode')).toBeNull();
   });
 
   it('a new version goes beside a file another printer of the folder prints', async () => {

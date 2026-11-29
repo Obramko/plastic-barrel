@@ -44,7 +44,6 @@ export type ControlRefusalCode =
   | ControlRefusal
   | Extract<StartConflictCode, 'action_in_progress' | 'action_waiting' | 'stop_in_progress'>
   | 'printer_not_found'
-  | 'print_writes_off'
   | 'not_supported'
   | 'unknown_heater'
   | 'not_a_step'
@@ -314,7 +313,6 @@ export interface PrinterControlDeps {
   /** The bed temperature of the printer's last print, in °C; null when unknown. */
   spoolBedTemp(printerId: string): Promise<number | null>;
   settings(printerId: string): ControlSettings | null;
-  writesAllowed(printerId: string): Promise<boolean>;
   clock: Clock;
   schedule: Scheduler;
   onHookError: (error: unknown, tap: string) => void;
@@ -403,16 +401,11 @@ export class PrinterControl {
     const adapter = this.#deps.farm.adapter(printerId);
     const settings = this.#deps.settings(printerId);
     const conflict = this.#deps.printStarts.conflict(printerId);
-    const writesOff = !(await this.#deps.writesAllowed(printerId));
     const state = controlState({ ...this.#controlView(view), startInProgress: conflict !== null });
     const actions = Object.fromEntries(
       Object.entries(state).map(([action, refusal]) => [
         action,
-        writesOff
-          ? 'print_writes_off'
-          : refusal === 'start_in_progress' && conflict !== null
-            ? lockRefusal(conflict)
-            : refusal,
+        refusal === 'start_in_progress' && conflict !== null ? lockRefusal(conflict) : refusal,
       ]),
     ) as Record<ControlAction, ControlRefusalCode | null>;
     const objects = await this.#objects(view, adapter);
@@ -957,9 +950,6 @@ export class PrinterControl {
     takeFromScheduler = true,
   ): Promise<T> {
     this.#view(printerId);
-    if (!(await this.#deps.writesAllowed(printerId))) {
-      throw new ControlRefused('print_writes_off', 'This server may not write to this printer');
-    }
     try {
       return await this.#deps.printStarts.withLock(
         printerId,

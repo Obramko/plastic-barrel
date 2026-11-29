@@ -70,7 +70,6 @@ export type DocsFarm = {
 export async function startDocsFarm(options: { host: string; webDist: string }): Promise<DocsFarm> {
   const t = await createTestApp({
     webDist: options.webDist,
-    printWriteHosts: ['127.0.0.1'],
     // The farm's plastic-barrel.cfg, which the Klipper config shot shows.
     farmConfig: true,
     schemaCompilation: 'at-start',

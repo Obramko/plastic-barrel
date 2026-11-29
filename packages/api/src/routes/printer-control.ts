@@ -47,8 +47,8 @@ const RefusalText =
   '`start_in_progress` (a start holds the printer), `action_in_progress` (another action does), ' +
   '`action_waiting` (a pause or a cancel waits for Klipper), `stop_in_progress` (an emergency stop ' +
   'or a restart is ending what it cut off), `needs_check`, `printing`, ' +
-  '`paused` or `no_print` (`GET /api/printers/{id}/control` tells them in advance), and ' +
-  '`print_writes_off` on a server that may not write to this printer. 502 `command_failed` when ' +
+  '`paused` or `no_print` (`GET /api/printers/{id}/control` tells them in advance). ' +
+  '502 `command_failed` when ' +
   'the printer refused the command or did not answer; `error` holds its answer and the printer log ' +
   'records it. The first control or maintenance action on an idle printer in auto switches it to ' +
   'manual (spec 3.1).';
@@ -345,7 +345,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       schema: {
         tags,
         description:
-          'Takes on a paused print, as Resume on the printer’s screen does. With `prints.pause` any pause; with `prints.start` alone only a pause at a filament change (M2b spec 6.1), else 409 `not_at_change`. A nozzle a person switched off during the pause is heated back to its target first, and the resume waits for it (printer control spec 4.6). Answers 204 once the printer took it, and the printer log names the person. 409 `not_paused` when the job is not paused, `offline` when Klipper cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `resume_failed` when the printer did not take it.',
+          'Takes on a paused print, as Resume on the printer’s screen does. With `prints.pause` any pause; with `prints.start` alone only a pause at a filament change (M2b spec 6.1), else 409 `not_at_change`. A nozzle a person switched off during the pause is heated back to its target first, and the resume waits for it (printer control spec 4.6). Answers 204 once the printer took it, and the printer log names the person. 409 `not_paused` when the job is not paused, `offline` when Klipper cannot be reached; 502 `resume_failed` when the printer did not take it.',
         params: IdParams,
         response: NoContent,
       },

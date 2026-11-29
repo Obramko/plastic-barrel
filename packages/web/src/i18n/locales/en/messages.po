@@ -14231,18 +14231,6 @@ msgstr "Printers’ own queues"
 msgid "Printing"
 msgstr "Printing"
 
-#: src/features/printing/refusals.ts
-msgid "Printing from the manager is off for {printerName} on this server."
-msgstr "Printing from the manager is off for {printerName} on this server."
-
-#: src/app/api.ts
-msgid "Printing from the manager is off for this printer on this server."
-msgstr "Printing from the manager is off for this printer on this server."
-
-#: src/features/printing/runText.ts
-msgid "printing from the manager is off on this server"
-msgstr "printing from the manager is off on this server"
-
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "printing now"
@@ -19304,10 +19292,6 @@ msgstr "The server restarts to restore the farm. This page waits for it."
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
 
-#: src/features/printing/PlatePicker.tsx
-msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
-msgstr "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
-
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "the service account key"
 msgstr "the service account key"
@@ -20022,23 +20006,6 @@ msgstr "This rule accepts"
 #: src/app/api.ts
 msgid "This screen is no longer connected. Reload the page."
 msgstr "This screen is no longer connected. Reload the page."
-
-#: src/features/files/DistributeDialog.tsx
-#: src/features/files/PrintersWithFiles.tsx
-msgid "This server may not write to it"
-msgstr "This server may not write to it"
-
-#: src/features/notifications/repeatReasons.ts
-msgid "this server may not write to the printer"
-msgstr "this server may not write to the printer"
-
-#: src/features/control/refusals.ts
-msgid "This server may not write to this printer, so it takes no action from here."
-msgstr "This server may not write to this printer, so it takes no action from here."
-
-#: src/features/printer/EmergencyStop.tsx
-msgid "This server may not write to this printer. Switch it off at the machine."
-msgstr "This server may not write to this printer. Switch it off at the machine."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."

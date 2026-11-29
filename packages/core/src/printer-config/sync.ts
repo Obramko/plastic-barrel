@@ -77,15 +77,13 @@ export interface FarmConfigSyncDeps {
   printer(printerId: string): FarmConfigPrinter | null;
   /** What applies to the printer of the settings the file holds. */
   settings(printerId: string): FarmConfigSettings;
-  /** Whether the farm may write to the printer (`PB_PRINT_WRITE_HOSTS`). */
-  writesAllowed(printerId: string): Promise<boolean>;
   /** Keeps where the file stands for the printer's view; null when the farm does not manage it. */
   note(printerId: string, view: FarmConfigView | null): Promise<void>;
   onError?: (error: unknown, printerId: string) => void;
 }
 
 /**
- * Keeps `plastic-barrel.cfg` on each Klipper printer the farm may write to (F213 design 3.3): when
+ * Keeps `plastic-barrel.cfg` on each Klipper printer (F213 design 3.3): when
  * Klipper becomes ready and when a setting the file holds changes, it writes the file if it
  * differs, sets the live values and notes where the file stands. A printer gets the file only once
  * it has something for it: a runout length above 0, a quirk with sections that applies or own Klipper text; a file
@@ -167,7 +165,7 @@ export class FarmConfigSync {
     this.#inputs.set(printerId, this.#inputsKey(printerId));
     try {
       const printer = deps.printer(printerId);
-      if (printer === null || !(await deps.writesAllowed(printerId))) {
+      if (printer === null) {
         await deps.note(printerId, null);
         return;
       }

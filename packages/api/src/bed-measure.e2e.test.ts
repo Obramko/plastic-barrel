@@ -44,7 +44,7 @@ async function mittens(name: string, warm = true): Promise<{ id: string; sim: Mo
 }
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   await farm.t.createUser('whiskers', 'purr-purr', ['admin']);
   await farm.t.createUser('socks', 'mew-mew-mew', ['operator']);
   await farm.t.createUser('tom', 'meow-meow-meow', ['viewer']);

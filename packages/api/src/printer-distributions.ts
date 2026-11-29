@@ -23,11 +23,7 @@ import type {
   StoredDistribution,
 } from '@plastic-barrel/db';
 import type { PrinterFileService } from './printer-files.ts';
-import {
-  PrintWritesOffError,
-  VersionFileDamagedError,
-  VersionFileMissingError,
-} from './printer-files.ts';
+import { VersionFileDamagedError, VersionFileMissingError } from './printer-files.ts';
 import { printedProfiles } from './start-checks.ts';
 
 const TAP = 'distributions';
@@ -39,7 +35,6 @@ export type DistributeRefusal =
   | 'no_marked_file'
   | 'wrong_profile'
   | 'no_space'
-  | 'print_writes_off'
   | 'printer_not_found';
 
 /** A distribution that cannot start; the code says why. */
@@ -85,8 +80,6 @@ export interface PrintersWithFiles {
     }>;
     /** Free space on its host as last reported; null when it never said. */
     freeBytes: number | null;
-    /** Whether this server may write to it (R1). */
-    writable: boolean;
   }>;
   /** What a person still has something to see of; null when nothing is left to do. */
   distribution: {
@@ -113,7 +106,6 @@ export interface DistributionDeps {
   clock: Clock;
   schedule: Scheduler;
   printerFiles: PrinterFileService;
-  writesAllowed: (printerId: string) => Promise<boolean>;
   onHookError: (error: unknown, tap: string) => void;
 }
 
@@ -194,12 +186,7 @@ export class PrinterDistributions {
       if (this.#short(printerId, sizeBytes)) {
         throw new DistributeRefused('no_space', `${printer.name} has too little free space`);
       }
-      // The file may go through any printer of the folder, so one that may be written to is enough.
       const folder = await this.#deps.printers.folderPrinters(printerId);
-      const allowed = await Promise.all(folder.map(({ id }) => this.#deps.writesAllowed(id)));
-      if (!allowed.includes(true)) {
-        throw new DistributeRefused('print_writes_off', `${printer.name} may not be written to`);
-      }
       folders.add(folder[0]?.id ?? printerId);
     }
     const id = await this.#deps.distributions.add(
@@ -233,7 +220,7 @@ export class PrinterDistributions {
       if (!printed(printer.profileId).includes(plate.printerProfileId)) continue;
       if (this.#deps.farm.view(printer.id)?.mode === 'out_of_service') continue;
       if (this.#short(printer.id, sizeBytes)) continue;
-      if (await this.#deps.writesAllowed(printer.id)) working.push(printer.id);
+      working.push(printer.id);
     }
     await this.distribute({ plateId, printerIds: working, by: null });
   }
@@ -322,7 +309,6 @@ export class PrinterDistributions {
           .map((file) => ({ ...file, number: numbers.get(file.versionId) ?? 0 }))
           .sort((a, b) => b.number - a.number),
         freeBytes: farm.hostInfo(printer.id)?.disk?.freeBytes ?? null,
-        writable: await this.#deps.writesAllowed(printer.id),
       });
     }
 
@@ -386,13 +372,12 @@ export class PrinterDistributions {
 
   /** A printer of the folder that may take a file now: online, not printing, not starting a print. */
   async #free(ownerId: string): Promise<string | null> {
-    const { printers, farm, runs, writesAllowed } = this.#deps;
+    const { printers, farm, runs } = this.#deps;
     for (const { id } of await printers.folderPrinters(ownerId)) {
       const snapshot = farm.view(id)?.snapshot;
       if (snapshot?.connection !== 'online') continue;
       if (snapshot.job?.state === 'printing' || snapshot.job?.state === 'paused') continue;
-      if ((await runs.open(id)) !== null) continue;
-      if (await writesAllowed(id)) return id;
+      if ((await runs.open(id)) === null) return id;
     }
     return null;
   }
@@ -631,7 +616,6 @@ export class PrinterDistributions {
 
 /** The code a failed upload is kept under; only `unavailable` is worth a second try. */
 function problemOf(error: unknown): string {
-  if (error instanceof PrintWritesOffError) return 'print_writes_off';
   if (error instanceof VersionFileDamagedError) return 'file_damaged';
   if (error instanceof VersionFileMissingError) return 'file_missing';
   if (error instanceof PrinterUploadError) return error.code;

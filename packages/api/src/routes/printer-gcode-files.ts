@@ -20,7 +20,6 @@ import {
   FilePrintingError,
   PrinterFileLookupError,
   type PrinterFileService,
-  PrintWritesOffError,
   VersionFileDamagedError,
   VersionFileMissingError,
 } from '../printer-files.ts';
@@ -324,11 +323,6 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
     }
     if (error instanceof FilePrintingError) {
       return reply.code(409).send(fail('file_printing', 'A printer prints this file now'));
-    }
-    if (error instanceof PrintWritesOffError) {
-      return reply
-        .code(409)
-        .send(fail('print_writes_off', 'This server may not write to this printer'));
     }
     if (error instanceof VersionFileDamagedError) {
       return reply.code(410).send(fail('file_damaged', error.message));

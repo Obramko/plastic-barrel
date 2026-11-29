@@ -28,7 +28,6 @@ export function channelControlRoutes(
     accounts: AccountRepository;
     printStarts: PrinterStarts;
     printerControl: PrinterControl;
-    writesAllowed: (printerId: string) => Promise<boolean>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -77,7 +76,7 @@ export function channelControlRoutes(
       schema: {
         tags: ['channels'],
         description:
-          'A channel extension switches off what a printer with no print left on, for a linked private chat (the button under a `left_on` warning, printer control spec 11.1): every heater when one has a target, the motors when they are powered. The printer’s mode stays. Answers 204, also when nothing was on. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`; 409 `printing`, `paused`, `start_in_progress`, `offline` or `print_writes_off` when the printer does not take it now; 502 `command_failed` when the printer refused.',
+          'A channel extension switches off what a printer with no print left on, for a linked private chat (the button under a `left_on` warning, printer control spec 11.1): every heater when one has a target, the motors when they are powered. The printer’s mode stays. Answers 204, also when nothing was on. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`; 409 `printing`, `paused`, `start_in_progress` or `offline` when the printer does not take it now; 502 `command_failed` when the printer refused.',
         params: PrinterParams,
         querystring: ActorQuery,
         response: {
@@ -102,11 +101,6 @@ export function channelControlRoutes(
       const view = deps.farm.view(printerId);
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(printerId))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
       }
       const heat = heatersOffRefusal(view, (await deps.runs.open(printerId)) !== null);
       if (heat !== null && heat !== 'not_heating') {

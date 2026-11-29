@@ -7,7 +7,7 @@ let plate: SchedulerPlate;
 let admin: string;
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   await farm.t.createUser('tabby', 'purr-purr-purr', ['admin']);
   admin = await farm.t.login('tabby', 'purr-purr-purr');
   plate = await farm.plateOf('Wand handles x4');

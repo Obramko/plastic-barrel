@@ -92,7 +92,6 @@ interface PrintStartDeps {
   queues: Pick<QueueRepository, 'row'>;
   runs: PrintRunRepository;
   clock: Clock;
-  writesAllowed: (printerId: string) => Promise<boolean>;
   products: ProductRepository;
   customers: CustomerRepository;
   settings: Pick<SettingsRepository, 'farm'>;
@@ -116,7 +115,7 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const Refusals = Type.Array(Type.String(), {
   description:
-    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `mode_mismatch`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
+    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `mode_mismatch`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`.',
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
@@ -516,11 +515,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     view: PrinterView,
     ignoreStrayHeat = false,
   ): Promise<StartRefusal[]> {
-    const [open, writesAllowed] = await Promise.all([
-      deps.runs.open(view.id),
-      deps.writesAllowed(view.id),
-    ]);
-    return fileStartRefusals({ view, openRun: open !== null, writesAllowed, ignoreStrayHeat });
+    const open = await deps.runs.open(view.id);
+    return fileStartRefusals({ view, openRun: open !== null, ignoreStrayHeat });
   }
 
   function blockOf(view: PrinterView) {
@@ -1051,7 +1047,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Halts the printer at once, as `M112` does, whatever it is doing, and leaves Klipper shut down until someone restarts its firmware (`POST /api/printers/:id/restart`). Answers 204 as soon as the printer took it: no start, action or cancel that holds the printer delays it, and one that waits for Klipper stops waiting. After the answer a start under way is cancelled and a run ends `error`, both with the reason `emergency_stop`, and no parts land; the printer needs a check, and the printer log names the person. Until that is written down, a few moments, other actions answer `stop_in_progress`. 409 `offline` when Klipper cannot be reached, `already_shut_down` when it is shut down already, `print_writes_off` on a server that may not write to this printer; 502 `emergency_stop_failed` when the printer did not take it, so it may still run; a start not yet at the printer is cancelled even then.',
+          'Halts the printer at once, as `M112` does, whatever it is doing, and leaves Klipper shut down until someone restarts its firmware (`POST /api/printers/:id/restart`). Answers 204 as soon as the printer took it: no start, action or cancel that holds the printer delays it, and one that waits for Klipper stops waiting. After the answer a start under way is cancelled and a run ends `error`, both with the reason `emergency_stop`, and no parts land; the printer needs a check, and the printer log names the person. Until that is written down, a few moments, other actions answer `stop_in_progress`. 409 `offline` when Klipper cannot be reached, `already_shut_down` when it is shut down already; 502 `emergency_stop_failed` when the printer did not take it, so it may still run; a start not yet at the printer is cancelled even then.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
       },
@@ -1061,11 +1057,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const view = deps.farm.view(id);
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(id))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
       }
       const refusal = emergencyStopRefusal(view.snapshot);
       if (refusal !== null) {
@@ -1090,7 +1081,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Restarts a Klipper in `shutdown` or `error`. `klipper` reloads the host program and its configuration and leaves the boards as they are, so boards that shut down bring it to `error`; `firmware` also resets the boards, and is what a shutdown needs. With `interrupt` a firmware restart also goes to a Klipper that is `ready` or in `startup`, for a printer stuck in a command: it ends whatever the printer does, so a client asks the person first. A start under way is then cancelled and a print ends `error` with the reason `firmware_restart`, and the printer needs a check. A Klipper restart never interrupts. Answers 204 as soon as the printer took it: nothing that holds the printer refuses or delays it. Klipper comes back by itself after that. A check the printer latched stays until a person settles it, and the printer log names the person. 409 `not_shut_down` when Klipper runs or is starting and the request may not interrupt it, `offline` when it cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `restart_failed` when the printer did not take it.',
+          'Restarts a Klipper in `shutdown` or `error`. `klipper` reloads the host program and its configuration and leaves the boards as they are, so boards that shut down bring it to `error`; `firmware` also resets the boards, and is what a shutdown needs. With `interrupt` a firmware restart also goes to a Klipper that is `ready` or in `startup`, for a printer stuck in a command: it ends whatever the printer does, so a client asks the person first. A start under way is then cancelled and a print ends `error` with the reason `firmware_restart`, and the printer needs a check. A Klipper restart never interrupts. Answers 204 as soon as the printer took it: nothing that holds the printer refuses or delays it. Klipper comes back by itself after that. A check the printer latched stays until a person settles it, and the printer log names the person. 409 `not_shut_down` when Klipper runs or is starting and the request may not interrupt it, `offline` when it cannot be reached; 502 `restart_failed` when the printer did not take it.',
         params: IdParams,
         body: Type.Object({
           kind: Type.Union([Type.Literal('klipper'), Type.Literal('firmware')]),
@@ -1109,11 +1100,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const view = deps.farm.view(id);
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(id))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
       }
       const restart = { kind: request.body.kind, interrupt: request.body.interrupt === true };
       const refusal = restartRefusal(view.snapshot, restart);
@@ -1154,7 +1140,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Restarts the printer once it is free, on a person’s word (F208): `klipper` reloads the host program and its configuration, `firmware` also resets the boards. A free printer, one whose Klipper runs with no print running or paused and that no start, upload, pre-heat or action holds, or whose Klipper is in `shutdown` or `error`, restarts at once and the answer says `restarted: true`; a client asks the person first, as for `POST /api/printers/:id/restart`. Otherwise the restart is armed and the answer says `restarted: false`: the printer’s view shows it in `restartAfterPrint`, every start answers 409 `restart_waiting` until it went through, and the farm restarts the printer as soon as it is free. The farm never arms a restart by itself. A second press replaces the kind. The printer log gets `restart_armed`, then `restart_after_print` when the restart went, or `failed` when the printer did not take it; starts go on either way. A restart at once logs `klipper_restart` or `firmware_restart`. 409 `print_writes_off` on a server that may not write to this printer; 502 `restart_failed` when the printer did not take a restart sent at once.',
+          'Restarts the printer once it is free, on a person’s word (F208): `klipper` reloads the host program and its configuration, `firmware` also resets the boards. A free printer, one whose Klipper runs with no print running or paused and that no start, upload, pre-heat or action holds, or whose Klipper is in `shutdown` or `error`, restarts at once and the answer says `restarted: true`; a client asks the person first, as for `POST /api/printers/:id/restart`. Otherwise the restart is armed and the answer says `restarted: false`: the printer’s view shows it in `restartAfterPrint`, every start answers 409 `restart_waiting` until it went through, and the farm restarts the printer as soon as it is free. The farm never arms a restart by itself. A second press replaces the kind. The printer log gets `restart_armed`, then `restart_after_print` when the restart went, or `failed` when the printer did not take it; starts go on either way. A restart at once logs `klipper_restart` or `firmware_restart`. 502 `restart_failed` when the printer did not take a restart sent at once.',
         params: IdParams,
         body: Type.Object({ kind: RestartKind }),
         response: {
@@ -1173,11 +1159,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const { id } = request.params;
       if (deps.farm.view(id) === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(id))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
       }
       try {
         return await deps.restartAfterPrint.arm(id, request.body.kind, presser(request));
@@ -1217,7 +1198,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Switches off every heater of the printer, extra bed zones included, whoever set it. Only for heat with nothing behind it: a target left after a failed job, or one set by hand. Answers 204 once the printer took it, and the printer log names the person. 409 `printing`, `paused` or `start_in_progress` when a job or a run needs the heat, `not_heating` when no heater has a target, `offline` when Klipper cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `heaters_off_failed` when the printer did not take it.',
+          'Switches off every heater of the printer, extra bed zones included, whoever set it. Only for heat with nothing behind it: a target left after a failed job, or one set by hand. Answers 204 once the printer took it, and the printer log names the person. 409 `printing`, `paused` or `start_in_progress` when a job or a run needs the heat, `not_heating` when no heater has a target, `offline` when Klipper cannot be reached; 502 `heaters_off_failed` when the printer did not take it.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
       },
@@ -1227,11 +1208,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const view = deps.farm.view(id);
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(id))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
       }
       const refusal = heatersOffRefusal(view, (await deps.runs.open(id)) !== null);
       if (refusal !== null) {

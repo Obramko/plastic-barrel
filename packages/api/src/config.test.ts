@@ -119,4 +119,12 @@ describe('loadConfig', () => {
         'Farm settings instead',
     ]);
   });
+
+  it('starts with the removed print write limit still set, ignores it and warns', () => {
+    const env = { ...base, PB_PRINT_WRITE_HOSTS: '127.0.0.1' };
+    expect(loadConfig(env)).not.toHaveProperty('printWriteHosts');
+    expect(replacedVariableWarnings(env)).toEqual([
+      'PB_PRINT_WRITE_HOSTS is no longer read: the server may write to every printer it manages',
+    ]);
+  });
 });

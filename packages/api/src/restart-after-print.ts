@@ -22,8 +22,6 @@ export interface RestartAfterPrintDeps {
   printStarts: Pick<PrinterStarts, 'restartFree'>;
   printerLog: Pick<PrinterLogRepository, 'addEvent'>;
   clock: Pick<Clock, 'now'>;
-  /** Whether this server may write to the printer; a restart waits while it may not. */
-  writesAllowed: (printerId: string) => Promise<boolean>;
   onHookError: (error: unknown, source: string) => void;
   checkMs?: number;
 }
@@ -124,7 +122,6 @@ export class RestartAfterPrint {
   async #restart(printerId: string, kind: KlipperRestartKind): Promise<void> {
     const { farm, printStarts, onHookError } = this.#deps;
     try {
-      if (!(await this.#deps.writesAllowed(printerId))) return;
       let failed = false;
       try {
         if ((await printStarts.restartFree(printerId, kind)) === 'busy') return;

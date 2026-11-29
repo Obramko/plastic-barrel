@@ -10,7 +10,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   PrinterFileLookupError,
   PrinterFileService,
-  PrintWritesOffError,
   VersionFileDamagedError,
 } from './printer-files.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
@@ -88,7 +87,6 @@ function createService(
   return new PrinterFileService({
     ...t,
     adapters: (id) => t.farm.adapter(id),
-    writesAllowed: async () => true,
     ...overrides,
   });
 }
@@ -332,17 +330,6 @@ describe('PrinterFileService', () => {
     expect(sim.files.get('Chewed wand.gcode')).toBeNull();
   });
 
-  it('a printer outside PB_PRINT_WRITE_HOSTS gets nothing', async () => {
-    const { versionId } = await versionOf('Forbidden wand', WAND);
-    const refused = createService({ writesAllowed: async () => false });
-    const count = other.httpRequests.length;
-    await expect(refused.ensure(tiger, versionId, NEVER)).rejects.toBeInstanceOf(
-      PrintWritesOffError,
-    );
-    expect(other.httpRequests.length).toBe(count);
-    expect(other.files.get('Forbidden wand.gcode')).toBeNull();
-  });
-
   it('previews the path of a printer with ASCII names and its own prefix', async () => {
     await t.settings.setOverrides(
       'printer',
@@ -434,14 +421,7 @@ describe('PrinterFileService', () => {
       });
     });
 
-    it('a printer outside PB_PRINT_WRITE_HOSTS gets nothing, and an unknown upload is refused', async () => {
-      const { uploadId } = await oneOffOf('Forbidden cat.gcode', WAND);
-      const refused = createService({ writesAllowed: async () => false });
-      const count = other.httpRequests.length;
-      await expect(refused.ensureUpload(tiger, uploadId, NEVER)).rejects.toBeInstanceOf(
-        PrintWritesOffError,
-      );
-      expect(other.httpRequests.length).toBe(count);
+    it('an unknown upload is refused', async () => {
       await expect(
         service.ensureUpload(luna, '00000000-0000-4000-8000-000000000000', NEVER),
       ).rejects.toBeInstanceOf(PrinterFileLookupError);

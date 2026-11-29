@@ -133,7 +133,7 @@ pnpm dev:sim
 ```
 
 ```bash
-PB_PRINT_WRITE_HOSTS=127.0.0.1 pnpm dev:server
+pnpm dev:server
 ```
 
 Create a token with `scheduler.decide`, then:

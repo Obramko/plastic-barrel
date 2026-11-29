@@ -115,7 +115,6 @@ beforeAll(async () => {
   service = new PrinterFileService({
     ...t,
     adapters: (id) => t.farm.adapter(id),
-    writesAllowed: async () => true,
   });
 });
 

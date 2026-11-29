@@ -14231,18 +14231,6 @@ msgstr "Власні черги принтерів"
 msgid "Printing"
 msgstr "Друкує"
 
-#: src/features/printing/refusals.ts
-msgid "Printing from the manager is off for {printerName} on this server."
-msgstr "Друк із менеджера вимкнено для {printerName} на цьому сервері."
-
-#: src/app/api.ts
-msgid "Printing from the manager is off for this printer on this server."
-msgstr "Друк із менеджера для цього принтера вимкнений на цьому сервері."
-
-#: src/features/printing/runText.ts
-msgid "printing from the manager is off on this server"
-msgstr "друк із менеджера вимкнено на цьому сервері"
-
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "друкується зараз"
@@ -19304,10 +19292,6 @@ msgstr "Сервер перезапускається, щоб відновити
 msgid "The server stopped unexpectedly"
 msgstr "Сервер несподівано зупинився"
 
-#: src/features/printing/PlatePicker.tsx
-msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
-msgstr "Змінна сервера PB_PRINT_WRITE_HOSTS його не містить. Надсилання файлів, нагрів і запуски відхиляються; усе інше працює."
-
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "the service account key"
 msgstr "ключ сервісного акаунта"
@@ -20022,23 +20006,6 @@ msgstr "Це правило приймає"
 #: src/app/api.ts
 msgid "This screen is no longer connected. Reload the page."
 msgstr "Цей екран уже не підключено. Перезавантажте сторінку."
-
-#: src/features/files/DistributeDialog.tsx
-#: src/features/files/PrintersWithFiles.tsx
-msgid "This server may not write to it"
-msgstr "Цей сервер не може на нього писати"
-
-#: src/features/notifications/repeatReasons.ts
-msgid "this server may not write to the printer"
-msgstr "цей сервер не має права писати на принтер"
-
-#: src/features/control/refusals.ts
-msgid "This server may not write to this printer, so it takes no action from here."
-msgstr "Цьому серверу не можна писати на цей принтер, тож звідси він нічого не приймає."
-
-#: src/features/printer/EmergencyStop.tsx
-msgid "This server may not write to this printer. Switch it off at the machine."
-msgstr "Цьому серверу не дозволено надсилати команди на цей принтер. Вимкніть його вручну."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."

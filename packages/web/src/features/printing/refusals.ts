@@ -22,7 +22,6 @@ export function useRefusalText(
     heating: t`${printerName} is heating for something else.`,
     out_of_service: t`${printerName} is out of service.`,
     start_in_progress: t`A start is under way on ${printerName}.`,
-    print_writes_off: t`Printing from the manager is off for ${printerName} on this server.`,
     print_blocked: t`A print block is in force on ${printerName}.`,
     needs_check: t`${printerName} needs a check.`,
     not_cleared: t`The plate of ${printerName} is not cleared.`,
