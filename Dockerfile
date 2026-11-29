@@ -27,6 +27,7 @@ RUN rm -rf tools packages/web packages/moonraker-sim packages/orca-plugin/tests
 
 FROM node:24-bookworm-slim AS runtime
 LABEL org.opencontainers.image.title="plastic-barrel" \
+      org.opencontainers.image.source="https://github.com/Obramko/plastic-barrel" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 # pg_dump and pg_restore for the backup command. They must be at least the database's major version,
 # PostgreSQL 18, which Debian bookworm does not have, so they come from the PostgreSQL apt repository.
