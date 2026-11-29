@@ -14,6 +14,7 @@ import {
   type LinkLossLimits,
   type LostSight,
   type NeedsCheckReason,
+  otherHeat,
   PREPARATION_HEAT_MS,
   type PrinterRuntime,
   type PrinterSnapshot,
@@ -1052,5 +1053,24 @@ describe('filament out after printing on (F213 design 4.5)', () => {
 
   it('a filament loaded by hand clears it', () => {
     expect(filamentLoaded(apply(connected, counting)).filamentOut).toBe(false);
+  });
+});
+
+describe('otherHeat', () => {
+  it('names a bed measurement while the printer heats or waits between its steps', () => {
+    expect(otherHeat('heating', true, true)).toBe('measuring_bed');
+    expect(otherHeat('idle', true, false)).toBe('measuring_bed');
+  });
+
+  it('names heat with nothing behind it apart from a print warming up', () => {
+    expect(otherHeat('heating', false, true)).toBe('stray_heat');
+    expect(otherHeat('heating', false, false)).toBeNull();
+  });
+
+  it('leaves every other state to its own word', () => {
+    expect(otherHeat('printing', true, false)).toBeNull();
+    expect(otherHeat('paused', false, true)).toBeNull();
+    expect(otherHeat('idle', false, true)).toBeNull();
+    expect(otherHeat('offline', true, true)).toBeNull();
   });
 });
