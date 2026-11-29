@@ -303,14 +303,14 @@ async function readManifest(tar: TarReader): Promise<Manifest> {
     if ((await tar.next())?.name !== MANIFEST) throw new Error('no manifest');
     value = JSON.parse((await tar.readBody()).toString('utf8'));
   } catch {
-    throw new BackupRefused('not_a_backup', 'This is not a plastic-barrel backup');
+    throw new BackupRefused('not_a_backup', 'This is not a Plastic Barrel backup');
   }
   return parseManifest(value);
 }
 
 /** The manifest of an archive, checked; a value read from elsewhere, such as a request, too. */
 export function parseManifest(value: unknown): Manifest {
-  const notBackup = new BackupRefused('not_a_backup', 'This is not a plastic-barrel backup');
+  const notBackup = new BackupRefused('not_a_backup', 'This is not a Plastic Barrel backup');
   if (typeof value !== 'object' || value === null) throw notBackup;
   const manifest = value as Record<string, unknown>;
   if (manifest.format !== FORMAT) throw notBackup;

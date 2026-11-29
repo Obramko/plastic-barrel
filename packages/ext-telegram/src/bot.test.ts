@@ -130,7 +130,7 @@ describe('bot commands', () => {
   });
 
   it('asks for the code after /link without one, and takes the next message as the code', async () => {
-    expect(await reply(522, '/link')).toBe('Send the link code from plastic-barrel.');
+    expect(await reply(522, '/link')).toBe('Send the link code from Plastic Barrel.');
     const code = await codeFor(viewerCookie);
     expect(await reply(522, code)).toMatch(/socks/);
     // The chat is linked now, so plain text gets its help, not another link.
@@ -185,7 +185,7 @@ describe('bot commands', () => {
     await reply(508, `/link ${code}`, 'en');
     expect(await reply(508, '/status', 'en')).toMatch(/^Автозапуск: вимкнено\nПринтери: /);
     expect(await reply(508, '/link CATNIP', 'en')).toMatch(/^Код невідомий/);
-    expect(await reply(508, '/link', 'en')).toBe("Надішліть код прив'язки з plastic-barrel.");
+    expect(await reply(508, '/link', 'en')).toBe("Надішліть код прив'язки з Plastic Barrel.");
   });
 
   it('confirms a link and gives help in the language of its user, not of the sender’s app', async () => {
@@ -342,7 +342,7 @@ describe('/unlink when plastic-barrel refuses it', () => {
     };
     try {
       await answer(`/link ${await codeFor(viewerCookie)}`);
-      expect(await answer('/unlink')).toBe('plastic-barrel did not answer. Try again later.');
+      expect(await answer('/unlink')).toBe('Plastic Barrel did not answer. Try again later.');
       const links = await t.channels.listLinks('telegram');
       expect(links.some((link) => link.address === '602')).toBe(true);
     } finally {
@@ -373,7 +373,7 @@ describe('bot commands while plastic-barrel cannot be reached', () => {
         answer = offline.sent.find((m) => m.chatId === 601)?.text;
         if (answer === undefined) await new Promise((resolve) => setTimeout(resolve, 10));
       }
-      expect(answer).toBe('plastic-barrel did not answer. Try again later.');
+      expect(answer).toBe('Plastic Barrel did not answer. Try again later.');
       expect(errors).toHaveLength(1);
     } finally {
       await lonely.stop();

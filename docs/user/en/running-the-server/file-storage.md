@@ -5,7 +5,7 @@ description: Where the manager keeps pictures, photos and configuration copies, 
 
 # Deploying file storage
 
-plastic-barrel stores pictures, printer photos and copies of printer configuration files as files, each
+Plastic Barrel stores pictures, printer photos and copies of printer configuration files as files, each
 addressed by the SHA-256 of its bytes. This page covers what to configure, how to let nginx send the
 files, and how to back them up. The design is in
 [ADR 0014](../../../adr/0014-file-storage-layer.md) and the

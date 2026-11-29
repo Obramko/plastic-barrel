@@ -1,11 +1,11 @@
 ---
-title: Using plastic-barrel
+title: Using Plastic Barrel
 description: The table of contents of the user documentation, from installing the manager to running the server.
 ---
 
-# Using plastic-barrel
+# Using Plastic Barrel
 
-These pages are for the people who run a farm with plastic-barrel: the owner who sets it up, and the
+These pages are for the people who run a farm with Plastic Barrel: the owner who sets it up, and the
 people who work with the printers every day. Read them in order the first time.
 
 [Українською](uk/README.md)

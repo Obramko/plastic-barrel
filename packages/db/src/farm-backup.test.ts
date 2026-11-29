@@ -116,7 +116,7 @@ describe('inspectFarm', () => {
     await sql`create table cats (name text)`.execute(test.db);
     expect(await inspectFarm(test.db)).toEqual({
       state: 'holds_data',
-      reason: 'tables that are not a plastic-barrel farm',
+      reason: 'tables that are not a Plastic Barrel farm',
     });
   });
 });

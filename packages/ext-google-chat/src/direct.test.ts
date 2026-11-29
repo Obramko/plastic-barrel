@@ -692,7 +692,7 @@ describe('commands in a direct message', () => {
   it('answers plain text with help', async () => {
     await say('hello');
     expect(last().text).toBe(
-      'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
+      'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
     );
   });
 });

@@ -85,10 +85,10 @@ const lastLevel = (calls: { level: BadgeLevel }[]) => calls.at(-1)?.level;
 describe('tabTitle', () => {
   it('adds a word for the two urgent levels only', () => {
     const words = { timeToGo: 'Time to go', trouble: 'Trouble' };
-    expect(tabTitle('quiet', words)).toBe('plastic-barrel');
-    expect(tabTitle('canGo', words)).toBe('plastic-barrel');
-    expect(tabTitle('timeToGo', words)).toBe('● Time to go · plastic-barrel');
-    expect(tabTitle('trouble', words)).toBe('▲ Trouble · plastic-barrel');
+    expect(tabTitle('quiet', words)).toBe('Plastic Barrel');
+    expect(tabTitle('canGo', words)).toBe('Plastic Barrel');
+    expect(tabTitle('timeToGo', words)).toBe('● Time to go · Plastic Barrel');
+    expect(tabTitle('trouble', words)).toBe('▲ Trouble · Plastic Barrel');
   });
 });
 
@@ -96,7 +96,7 @@ describe('TabBadge', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     clock = new FakeClock(TEST_NOW);
-    document.title = 'plastic-barrel';
+    document.title = 'Plastic Barrel';
   });
 
   afterEach(() => {
@@ -108,33 +108,33 @@ describe('TabBadge', () => {
   it('keeps the plain title and icon when nobody has to go', async () => {
     const { calls } = show();
     await waitFor(() => expect(calls.length).toBeGreaterThan(0));
-    expect(document.title).toBe('plastic-barrel');
+    expect(document.title).toBe('Plastic Barrel');
     expect(calls.at(-1)).toEqual({ level: 'quiet' });
   });
 
   it('shows the can-go level with the plain title', async () => {
     const { calls } = show({ plan: visitPlan({ next: visit(-60, 1200) }) });
     await waitFor(() => expect(lastLevel(calls)).toBe('canGo'));
-    expect(document.title).toBe('plastic-barrel');
+    expect(document.title).toBe('Plastic Barrel');
   });
 
   it('says Time to go in the title', async () => {
     const { calls } = show({ plan: visitPlan({ next: visit(-900, -300) }) });
     await waitFor(() => expect(lastLevel(calls)).toBe('timeToGo'));
-    expect(document.title).toBe('● Time to go · plastic-barrel');
+    expect(document.title).toBe('● Time to go · Plastic Barrel');
   });
 
   it('says Пора in the Ukrainian title', async () => {
     activateLocale('uk');
     const { calls } = show({ plan: visitPlan({ next: visit(-900, -300) }) });
     await waitFor(() => expect(lastLevel(calls)).toBe('timeToGo'));
-    expect(document.title).toBe('● Пора · plastic-barrel');
+    expect(document.title).toBe('● Пора · Plastic Barrel');
   });
 
   it('says Trouble in the title when a printer is in error', async () => {
     const { calls } = show({ printers: [printer({ name: 'Whiskers', state: 'error' })] });
     await waitFor(() => expect(lastLevel(calls)).toBe('trouble'));
-    expect(document.title).toBe('▲ Trouble · plastic-barrel');
+    expect(document.title).toBe('▲ Trouble · Plastic Barrel');
   });
 
   it('moves on to Time to go when the should-go time passes, without a new request', async () => {
@@ -142,7 +142,7 @@ describe('TabBadge', () => {
     await waitFor(() => expect(lastLevel(calls)).toBe('canGo'));
     await pass(130_000);
     await waitFor(() => expect(lastLevel(calls)).toBe('timeToGo'));
-    expect(document.title).toBe('● Time to go · plastic-barrel');
+    expect(document.title).toBe('● Time to go · Plastic Barrel');
     expect(fetch.calls.filter((call) => call.path === '/api/visit')).toHaveLength(1);
   });
 
@@ -164,7 +164,7 @@ describe('TabBadge', () => {
     const { calls, fetch } = show({ visitStatus: 403 });
     await waitFor(() => expect(fetch.calls.some((call) => call.path === '/api/visit')).toBe(true));
     await pass(1000);
-    expect(document.title).toBe('plastic-barrel');
+    expect(document.title).toBe('Plastic Barrel');
     expect(calls.every((call) => call.level === 'quiet')).toBe(true);
   });
 
@@ -175,7 +175,7 @@ describe('TabBadge', () => {
     });
     await waitFor(() => expect(painter.restores).toBeGreaterThan(0));
     await pass(2000);
-    expect(document.title).toBe('plastic-barrel');
+    expect(document.title).toBe('Plastic Barrel');
     expect(calls).toEqual([]);
   });
 
@@ -186,7 +186,7 @@ describe('TabBadge', () => {
     await waitFor(() => expect(lastLevel(calls)).toBe('timeToGo'));
     const restores = painter.restores;
     unmount();
-    expect(document.title).toBe('plastic-barrel');
+    expect(document.title).toBe('Plastic Barrel');
     expect(painter.restores).toBeGreaterThan(restores);
   });
 });

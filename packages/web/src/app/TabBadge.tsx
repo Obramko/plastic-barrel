@@ -8,7 +8,7 @@ import { printersQuery, visitQuery } from './printers.ts';
 import { useSettings } from './settings.ts';
 import { drawBadge } from './tabIcon.ts';
 
-const NAME = 'plastic-barrel';
+const NAME = 'Plastic Barrel';
 /** How often the clock is read to see whether a visit's time has come; the event stream is faster. */
 const TICK_MS = 10_000;
 const ICON_SIZE = 64;

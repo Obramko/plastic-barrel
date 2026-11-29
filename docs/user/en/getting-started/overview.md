@@ -1,11 +1,11 @@
 ---
 title: What the manager does
-description: What plastic-barrel is for, how a day on a farm goes with it, and the words the other pages use.
+description: What Plastic Barrel is for, how a day on a farm goes with it, and the words the other pages use.
 ---
 
 # What the manager does
 
-plastic-barrel is a manager for a farm of 3D printers that run Klipper with Moonraker. You run it on your
+Plastic Barrel is a manager for a farm of 3D printers that run Klipper with Moonraker. You run it on your
 own machine, and everyone on the farm opens it in a browser, on a computer or a phone.
 
 It is built for a small farm where the people who clear the printers also do other work. They come to the

@@ -65,7 +65,7 @@ function stubReducedMotion(reduce: boolean) {
 
 function sidebarLogo(): HTMLElement {
   const sidebar = screen.getByRole('complementary', { name: 'Main menu' });
-  return within(sidebar).getByRole('img', { name: 'plastic-barrel' });
+  return within(sidebar).getByRole('img', { name: 'Plastic Barrel' });
 }
 
 describe('the logo', () => {
@@ -80,7 +80,7 @@ describe('the logo', () => {
 
   it('loops on the sign-in page', async () => {
     renderAt('/', signedOut());
-    const logo = await screen.findByRole('img', { name: 'plastic-barrel' });
+    const logo = await screen.findByRole('img', { name: 'Plastic Barrel' });
     expect(logo).toHaveAttribute('data-animate', 'loop');
     expect(logo).toHaveClass('is-running');
     expect(document.documentElement).not.toHaveClass('motion-off');
@@ -115,15 +115,15 @@ describe('the logo', () => {
   it('keeps the sign-in logo still under reduced motion', async () => {
     stubReducedMotion(true);
     renderAt('/', signedOut());
-    const logo = await screen.findByRole('img', { name: 'plastic-barrel' });
+    const logo = await screen.findByRole('img', { name: 'Plastic Barrel' });
     expect(logo).not.toHaveClass('is-running');
     expect(document.documentElement).toHaveClass('motion-off');
   });
 
   it('keeps its name and hides the nozzle from assistive technology', async () => {
     renderAt('/', signedOut());
-    const logo = await screen.findByRole('img', { name: 'plastic-barrel' });
-    expect(logo).toHaveAttribute('aria-label', 'plastic-barrel');
+    const logo = await screen.findByRole('img', { name: 'Plastic Barrel' });
+    expect(logo).toHaveAttribute('aria-label', 'Plastic Barrel');
     expect(logo.querySelector('.logo-nozzle')).toHaveAttribute('aria-hidden', 'true');
   });
 });

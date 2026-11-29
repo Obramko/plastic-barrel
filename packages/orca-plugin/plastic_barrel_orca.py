@@ -3,16 +3,16 @@
 #
 # [tool.orcaslicer.plugin]
 # name = "plastic-barrel"
-# description = "Sends sliced plates to a plastic-barrel farm through your slicer address, compressed and in parts."
-# author = "plastic-barrel"
-# version = "1.4.0"
+# description = "Sends sliced plates to a Plastic Barrel farm through your slicer address, compressed and in parts."
+# author = "Plastic Barrel contributors"
+# version = "1.4.1"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
 # license = "AGPL-3.0-only"
 # checked-with-orcaslicer = "2.5.1"
 # ///
-"""A printer agent for OrcaSlicer 2.5 that sends a plate's gcode to a plastic-barrel farm.
+"""A printer agent for OrcaSlicer 2.5 that sends a plate's gcode to a Plastic Barrel farm.
 
 The printer profile keeps the address and key of the person's slicer address
 (``https://farm.example/slicer/<segment>``). Send and Print take the plate's gcode out of the
@@ -22,7 +22,7 @@ as a slicer without the plugin sends it.
 
 Only Python's standard library is used, so OrcaSlicer installs the file with no network.
 
-Copyright the plastic-barrel contributors. Licensed under the GNU Affero General Public License,
+Copyright the Plastic Barrel contributors. Licensed under the GNU Affero General Public License,
 version 3 only (AGPL-3.0-only).
 """
 
@@ -48,9 +48,9 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 AGENT_ID = "plastic-barrel"
-AGENT_NAME = "plastic-barrel"
+AGENT_NAME = "Plastic Barrel"
 
 # Status codes OrcaSlicer understands (bambu_networking.hpp).
 SUCCESS = 0
@@ -96,7 +96,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "already": "This is version {number} of {plate} already",
         "open_farm": "Open the farm",
         "newer_plugin": (
-            "The farm has a newer plastic-barrel plugin ({version}). "
+            "The farm has a newer Plastic Barrel plugin ({version}). "
             "Download it from the slicer address dialog."
         ),
         "old_farm": "This farm is older than the plugin: files go uncompressed and in one request.",
@@ -104,19 +104,19 @@ STRINGS: dict[str, dict[str, str]] = {
         "no_farm": "The farm does not answer at {address}: {reason}",
         "wrong_key": (
             "The farm refused the address or the key. "
-            "Check them in the plastic-barrel settings of the printer profile."
+            "Check them in the Plastic Barrel settings of the printer profile."
         ),
         "not_a_farm_address": (
             "The address in the printer profile is not a farm slicer address. "
             "Copy it from the farm's slicer address dialog."
         ),
-        "no_address": "Paste the farm address and key into the plastic-barrel settings of the printer profile.",
-        "no_key": "The farm key is missing. Paste it into the plastic-barrel settings of the printer profile.",
-        "device_no_address": "plastic-barrel: farm address not set",
-        "device_no_key": "plastic-barrel: farm key not set",
-        "device_not_a_farm_address": "plastic-barrel: not a farm slicer address",
-        "device_refused": "plastic-barrel: the farm refused the key",
-        "device_no_farm": "plastic-barrel: the farm does not answer",
+        "no_address": "Paste the farm address and key into the Plastic Barrel settings of the printer profile.",
+        "no_key": "The farm key is missing. Paste it into the Plastic Barrel settings of the printer profile.",
+        "device_no_address": "Plastic Barrel: farm address not set",
+        "device_no_key": "Plastic Barrel: farm key not set",
+        "device_not_a_farm_address": "Plastic Barrel: not a farm slicer address",
+        "device_refused": "Plastic Barrel: the farm refused the key",
+        "device_no_farm": "Plastic Barrel: the farm does not answer",
         "settings_intro": (
             "Copy the address and the key from the farm: Printer models, Show the address. "
             "Pasting the whole snippet into either field fills both."
@@ -180,7 +180,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "already": "Це вже версія {number} плити «{plate}»",
         "open_farm": "Відкрити ферму",
         "newer_plugin": (
-            "Ферма має новішу версію плагіна plastic-barrel ({version}). "
+            "Ферма має новішу версію плагіна Plastic Barrel ({version}). "
             "Завантажте її у вікні адреси для слайсера."
         ),
         "old_farm": "Ця ферма старша за плагін: файли йдуть нестиснутими й одним запитом.",
@@ -188,19 +188,19 @@ STRINGS: dict[str, dict[str, str]] = {
         "no_farm": "Ферма не відповідає за адресою {address}: {reason}",
         "wrong_key": (
             "Ферма не прийняла адресу або ключ. "
-            "Перевірте їх у налаштуваннях plastic-barrel профілю принтера."
+            "Перевірте їх у налаштуваннях Plastic Barrel профілю принтера."
         ),
         "not_a_farm_address": (
             "Адреса в профілі принтера не є адресою ферми для слайсера. "
             "Скопіюйте її з вікна адреси для слайсера на фермі."
         ),
-        "no_address": "Вставте адресу ферми й ключ у налаштування plastic-barrel профілю принтера.",
-        "no_key": "Немає ключа ферми. Вставте його в налаштування plastic-barrel профілю принтера.",
-        "device_no_address": "plastic-barrel: адресу ферми не задано",
-        "device_no_key": "plastic-barrel: ключ ферми не задано",
-        "device_not_a_farm_address": "plastic-barrel: це не адреса ферми для слайсера",
-        "device_refused": "plastic-barrel: ферма не прийняла ключ",
-        "device_no_farm": "plastic-barrel: ферма не відповідає",
+        "no_address": "Вставте адресу ферми й ключ у налаштування Plastic Barrel профілю принтера.",
+        "no_key": "Немає ключа ферми. Вставте його в налаштування Plastic Barrel профілю принтера.",
+        "device_no_address": "Plastic Barrel: адресу ферми не задано",
+        "device_no_key": "Plastic Barrel: ключ ферми не задано",
+        "device_not_a_farm_address": "Plastic Barrel: це не адреса ферми для слайсера",
+        "device_refused": "Plastic Barrel: ферма не прийняла ключ",
+        "device_no_farm": "Plastic Barrel: ферма не відповідає",
         "settings_intro": (
             "Скопіюйте адресу й ключ на фермі: «Моделі принтерів», «Показати адресу». "
             "Якщо вставити весь фрагмент у будь-яке поле, заповняться обидва."
@@ -1361,7 +1361,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
 
     def get_agent_info(self):
         return orca.printer_agent.AgentInfo(
-            AGENT_ID, AGENT_NAME, VERSION, "Sends sliced plates to a plastic-barrel farm"
+            AGENT_ID, AGENT_NAME, VERSION, "Sends sliced plates to a Plastic Barrel farm"
         )
 
     # ---- host callbacks ------------------------------------------------------------------------

@@ -336,7 +336,7 @@ describe('restore refuses', SLOW, () => {
   it('something that is not a farm archive', async () => {
     const target = await emptyFarm();
     const other = await withManifest(archive, () => ({ format: 'cat-photos' }));
-    await refusedWithNothingChanged(target, other, /not a plastic-barrel backup/);
+    await refusedWithNothingChanged(target, other, /not a Plastic Barrel backup/);
   });
 
   it('a format it does not know', async () => {

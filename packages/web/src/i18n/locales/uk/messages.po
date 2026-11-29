@@ -8637,8 +8637,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
-msgstr "У профілі принтера для {profileName} виберіть у полі «Printer agent» значення plastic-barrel. Натисніть «Configure» біля «Capabilities», вставте налаштування нижче в поле адреси, збережіть їх і збережіть профіль."
+msgid "In the printer profile for {profileName}, set Printer agent to Plastic Barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
+msgstr "У профілі принтера для {profileName} виберіть у полі «Printer agent» значення Plastic Barrel. Натисніть «Configure» біля «Capabilities», вставте налаштування нижче в поле адреси, збережіть їх і збережіть профіль."
 
 #: src/features/files/VersionProject.tsx
 msgid "In the project"
@@ -18276,8 +18276,8 @@ msgid "The place’s printers follow this location’s clock and people."
 msgstr "Принтери цього місця живуть за часом і людьми цієї локації."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "The plastic-barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
-msgstr "Плагін plastic-barrel надсилає файли стиснутими й частинами, тож великі теж доходять, і каже, що сталося з кожним."
+msgid "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
+msgstr "Плагін Plastic Barrel надсилає файли стиснутими й частинами, тож великі теж доходять, і каже, що сталося з кожним."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the plate changed"

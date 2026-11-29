@@ -22,11 +22,11 @@ export function Brand({ height, animate = 'never' }: { height: number; animate?:
       width={Math.round((height * 375) / 64)}
       height={height}
       role="img"
-      aria-label="plastic-barrel"
+      aria-label="Plastic Barrel"
       data-animate={animate}
       className={running ? 'block is-running' : 'block'}
     >
-      <title>plastic-barrel</title>
+      <title>Plastic Barrel</title>
       {/* The top layer prints: it grows from a dot to a full layer, and the nozzle rides its end. */}
       <rect className="logo-layer" x="18" y="8" width="17.4" height="7" rx="3.5" fill="#ECE9E2" />
       {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: the nozzle is decoration and cannot take focus */}
