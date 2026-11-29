@@ -292,6 +292,27 @@ sleep with the app open never answers. Then it closes the printers and records t
 
 Never run `docker compose down -v` on a farm: it deletes the database and the stored files.
 
+## One server per database
+
+Only one server may run against a database. At start, after a pending restore and before the
+migrations, the server takes the server lock, a PostgreSQL advisory lock in its database, and holds it
+until it stops. A second server started against the same database, such as a test copy pointed at the
+farm's database by mistake, stops at once with:
+
+```text
+Another server is running against this database: PostgreSQL process 4242 holds the server lock (PostgreSQL advisory lock 1936028278). Stop the other server before you start this one; two servers would drive the same printers.
+```
+
+Stop the other server, then start this one again. The number is the other server's PostgreSQL session;
+`select client_addr, backend_start from pg_stat_activity where pid = 4242` in the database shows where it
+connects from. With a restart policy Docker keeps starting the second server, and it keeps stopping,
+until the first one stops.
+
+A server that crashed or was killed holds nothing: PostgreSQL lets go of the lock when the connection
+ends, so the next start takes it. When the database restarts, the running server takes the lock again on
+a new connection. If another server took it in the meantime, the running one logs the same message and
+stops.
+
 ## Checking a change to the image or the compose file
 
 ```sh
