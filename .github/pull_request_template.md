@@ -1,8 +1,6 @@
 ## What and why
 
-<!-- What changes and why. For an agent-task issue: "Closes #N". Otherwise "Fixes #N" or "Refs #N". -->
-
-Closes #
+<!-- What changes and why. -->
 
 ## Decisions
 
@@ -29,11 +27,6 @@ files followed from main. "None" if there are none, or if there is no plan. -->
 - [ ] No AI tools were used for this change.
 - [ ] AI tools were used: <!-- tool and model, e.g. Claude Code (claude-opus-5-5) -->
 - [ ] A human has read and understood every line of this change.
-
-## Contributor licence agreement
-
-- [ ] I have signed the CLA in `CLA.md` in the pinned "CLA signatures" issue. <!-- The repository owner
-      does not sign it. -->
 
 <!--
 AI agents: keep the next line as it is and keep it last. Only a human who has reviewed this change may

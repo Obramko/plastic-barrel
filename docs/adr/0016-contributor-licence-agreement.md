@@ -1,6 +1,6 @@
 # 0016. Contributors sign a licence grant
 
-Status: Accepted · Date: 2026-10-31 · Spec: contributor agent workflow design, "Licence and attribution"
+Status: Superseded by 0022 · Date: 2026-10-31 · Spec: contributor agent workflow design, "Licence and attribution"
 
 ## Context
 

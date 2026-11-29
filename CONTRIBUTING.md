@@ -241,32 +241,6 @@ While the person is in a quiet stretch, the bot holds what it would send and, wh
 sends one message with the notifications still open for them (Google spec 7.7). The bot reports to the
 server when Google last called it, at most once a minute, for the Google page of Farm settings.
 
-## Taking an issue
-
-Tasks for contributors are issues labelled `agent-task`. Each one links a spec and a plan in
-`docs/superpowers/`, and most are built by the contributor's AI agent. For now only people the owner
-invited take part; pull requests and comments from anyone else are closed with a link to this file.
-
-1. The owner invites you as a collaborator. The repository belongs to a personal account, so GitHub gives
-   you write access. You use it only to assign issues and set labels: you never push to the owner's
-   repository, only to your fork.
-2. Read `CLA.md` and sign it before you take any issue: comment "I have read the CLA in `CLA.md` and
-   agree to it" in the pinned "CLA signatures" issue. You sign it yourself, not your agent. A pull
-   request from someone who has not signed is closed.
-3. Fork the repository. Your branches and pushes go to the fork.
-4. Start your agent with the prompt at the end of
-   [docs/contributing/agent-contributors.md](docs/contributing/agent-contributors.md). That file tells
-   the agent how to take an issue, build it, ask questions and open the pull request.
-
-An issue can be taken when it has the `ready` label and no assignee. Taking it means assigning it to
-yourself and removing `ready`. A draft pull request follows within 24 hours. The owner puts the issue back
-to `ready` when there is no draft 48 hours after it was taken, or no new commit for 7 days. Neither timer
-runs while the issue has `needs-decision`, which means a question waits for the owner. After a review
-that asks for changes you have 7 days.
-
-Contributor branches are named `type/<issue>-short-description`, for example
-`feat/42-change-own-password`.
-
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/). release-please builds the changelog
