@@ -7,10 +7,12 @@ import {
   InProgress,
   MisuseOutline,
   PauseOutline,
+  Ruler,
   TemperatureFrigid,
   TemperatureHot,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import { otherHeat } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
 import { useStrayHeat } from '../printing/useOpenRuns.ts';
 import { coolingEnd } from './attention.ts';
@@ -76,8 +78,9 @@ export function useCoolingLook(): (until: Date, now: Date) => StateLook {
 }
 
 /**
- * How a printer's state looks now: its technical state, or cooling while its plate cools. Heat with
- * no job or run behind it needs a look: it may be a failed job's, and is no start under way.
+ * How a printer's state looks now: its technical state, or cooling while its plate cools. A bed
+ * measurement says so, and heat with no job or run behind it needs a look: it may be a failed job's,
+ * and is no start under way. Neither is heating, which is a print warming up (`otherHeat`).
  */
 export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook {
   const { t } = useLingui();
@@ -87,7 +90,11 @@ export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook
   return (printer, now) => {
     const until = coolingEnd(printer, now);
     if (until !== null) return coolingLook(until, now);
-    if (printer.state === 'heating' && stray(printer)) {
+    const other = otherHeat(printer.state, printer.bedLevel.running !== null, stray(printer));
+    if (other === 'measuring_bed') {
+      return { label: t`Measuring the bed`, icon: Ruler, tone: 'text-busy' };
+    }
+    if (other === 'stray_heat') {
       return { label: t`Heaters on, no print`, icon: TemperatureHot, tone: 'text-check' };
     }
     return stateLook(printer.state);

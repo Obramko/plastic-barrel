@@ -7,12 +7,14 @@ import {
   InProgress,
   MisuseOutline,
   PauseOutline,
+  Ruler,
   TemperatureFrigid,
   TemperatureHot,
   Time,
   WarningAlt,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import { otherHeat } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
 import { runTitle, useCurrentRun, useRunStep, useStrayHeat } from '../printing/useOpenRuns.ts';
 import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
@@ -33,6 +35,7 @@ export const LEGEND_KEYS = [
   'printing',
   'heating',
   'stray_heat',
+  'measuring_bed',
   'cooling',
   'finished',
   'paused',
@@ -48,8 +51,9 @@ export const LEGEND_KEYS = [
 export type LegendKey = (typeof LEGEND_KEYS)[number];
 
 /**
- * `stray` says the printer's heat has no job and no run behind it (see `useStrayHeat`): such heat is
- * no heating of the farm's and gets a key of its own.
+ * `stray` says the printer's heat has no job and no run behind it (see `useStrayHeat`). Such heat and
+ * a bed measurement are no print warming up, so each gets a key of its own (`otherHeat`), as in
+ * `/status`.
  */
 export function legendKey(printer: PrinterView, now: Date, stray = false): LegendKey {
   if (printer.mode === 'out_of_service') return 'out_of_service';
@@ -58,7 +62,8 @@ export function legendKey(printer: PrinterView, now: Date, stray = false): Legen
   if (pausedWithoutFilament(printer)) return 'no_filament';
   if (pausedFilamentStuck(printer)) return 'filament_stuck';
   if (coolingEnd(printer, now) !== null) return 'cooling';
-  if (printer.state === 'heating' && stray) return 'stray_heat';
+  const other = otherHeat(printer.state, printer.bedLevel.running !== null, stray);
+  if (other !== null) return other;
   switch (printer.state) {
     case 'printing':
     case 'heating':
@@ -199,6 +204,7 @@ export function useLegendEntries(): LegendEntry[] {
     { key: 'printing', label: label('printing'), icons: one(InProgress, 'text-busy') },
     { key: 'heating', label: label('heating'), icons: one(TemperatureHot, 'text-busy') },
     { key: 'stray_heat', label: t`Heaters on, no print`, icons: one(TemperatureHot, 'text-check') },
+    { key: 'measuring_bed', label: t`Measuring the bed`, icons: one(Ruler, 'text-busy') },
     { key: 'cooling', label: t`Cooling`, icons: one(TemperatureFrigid, 'text-busy') },
     { key: 'finished', label: label('awaiting_clear'), icons: one(CheckmarkOutline, 'text-done') },
     { key: 'paused', label: label('paused'), icons: one(PauseOutline, 'text-pause') },
