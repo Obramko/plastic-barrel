@@ -70,6 +70,7 @@ function world(
   const steps: BedStep[] = [];
   const runs: Array<BedRunView | null> = [];
   const recorded: Array<Omit<BedMeasurement, 'id' | 'printerId'>> = [];
+  const heat: Array<{ printer: string; writes: unknown; purpose: string; by: unknown }> = [];
   let current = view;
   const claim = { release: () => {}, handOverToPreheat: () => {} } as PowerClaim;
   const service = new BedMeasureRuns({
@@ -145,12 +146,17 @@ function world(
     sleep: async () => {},
     onHookError: () => {},
     hooks,
+    heat: {
+      wrote: async (before, writes, purpose, by) => {
+        heat.push({ printer: before.id, writes, purpose, by });
+      },
+    },
   });
   const update = (change: (view: PrinterView) => PrinterView) => {
     current = change(current);
     return hooks.printerUpdated.promise(current);
   };
-  return { service, steps, runs, recorded, update, latches };
+  return { service, steps, runs, recorded, update, latches, heat };
 }
 
 async function refusal(promise: Promise<unknown>): Promise<string | null> {
@@ -255,6 +261,80 @@ describe('a manual bed measurement', () => {
     expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed'] });
     await update(back(60));
     expect(steps.filter((step) => step.kind === 'off')).toHaveLength(1);
+  });
+
+  it('writes the heat it sets and takes off to the heater records', async () => {
+    const { service, heat } = world();
+    await service.start('mittens', { confirmOutOfService: false });
+    await service.whenIdle();
+    expect(heat).toEqual([
+      {
+        printer: 'mittens',
+        writes: [{ heater: 'heater_bed', targetC: 60 }],
+        purpose: 'bed_measurement',
+        by: null,
+      },
+      {
+        printer: 'mittens',
+        writes: [{ heater: 'heater_bed', targetC: 0 }],
+        purpose: 'bed_measurement',
+        by: null,
+      },
+    ]);
+  });
+
+  it('records the nozzle it heats too, for a run the farm started by itself', async () => {
+    const { service, heat } = world(
+      mittens({
+        snapshot: {
+          ...mittens().snapshot,
+          heaters: [
+            ...mittens().snapshot.heaters,
+            { id: 'extruder', kind: 'extruder', temperature: 25, target: 0, power: 0, maxPower: 1 },
+          ],
+        } as PrinterView['snapshot'],
+      }),
+      { settings: { autoOn: true, nozzleTempC: 150 } },
+    );
+    await service.startAutomatic('mittens', { forced: true, plateBedC: 65 });
+    await service.whenIdle();
+    expect(heat.map(({ writes }) => writes)).toEqual([
+      [
+        { heater: 'heater_bed', targetC: 65 },
+        { heater: 'extruder', targetC: 150 },
+      ],
+      [
+        { heater: 'heater_bed', targetC: 0 },
+        { heater: 'extruder', targetC: 0 },
+      ],
+    ]);
+  });
+
+  it('records a step the printer refused as not sent', async () => {
+    const { service, heat } = world(mittens(), { refuseAt: 'heat' });
+    await service.start('mittens', { confirmOutOfService: false });
+    await service.whenIdle();
+    expect(heat).toEqual([]);
+  });
+
+  it('records the heat it owed once it switches it off', async () => {
+    const { service, heat, update } = world(mittens(), { failAt: 'park' });
+    await service.start('mittens', { confirmOutOfService: false });
+    await service.whenIdle();
+    await update((view) => ({
+      ...view,
+      snapshot: {
+        ...view.snapshot,
+        connection: 'online' as const,
+        heaters: [
+          { ...view.snapshot.heaters[0], target: 60 } as PrinterView['snapshot']['heaters'][0],
+        ],
+      },
+    }));
+    expect(heat.map(({ writes, purpose }) => ({ writes, purpose }))).toEqual([
+      { writes: [{ heater: 'heater_bed', targetC: 60 }], purpose: 'bed_measurement' },
+      { writes: [{ heater: 'heater_bed', targetC: 0 }], purpose: 'bed_measurement' },
+    ]);
   });
 
   it('leaves heat a person set since alone', async () => {

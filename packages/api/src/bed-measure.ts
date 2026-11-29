@@ -3,6 +3,7 @@ import {
   type BedLevelSettings,
   type BedRunRequest,
   type BedRunView,
+  type BedStep,
   type Clock,
   expectedDurationS,
   type FarmHooks,
@@ -16,6 +17,7 @@ import {
   runBedMeasurement,
 } from '@plastic-barrel/core';
 import type { BedMeasurementRepository } from '@plastic-barrel/db';
+import type { HeaterWrites } from './heat-watch.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { PrinterStarts } from './print-start.ts';
 
@@ -70,6 +72,8 @@ export interface BedMeasureDeps {
   bedMeasurements?: Pick<BedMeasurementRepository, 'latestMeshes' | 'recentDurationsS'>;
   /** Print blocks, for the guard of automatic runs; none forbid without them. */
   blocks?: Pick<PrintBlocks, 'schedule' | 'featureOn'>;
+  /** The heater records, for the heat a run sets and takes off; nothing is recorded without them. */
+  heat?: Pick<HeaterWrites, 'wrote'>;
 }
 
 /** Waits `ms`, or rejects with the signal's reason once it aborts. */
@@ -101,6 +105,13 @@ function runState(view: PrinterView) {
       plateCleared: view.state !== 'awaiting_clear',
     } as Parameters<typeof manualGuard>[0]['runtime'],
   };
+}
+
+/** The heater targets a step sets: the heat it turns on, or 0 for each heater it switches off. */
+function heaterWrites(step: BedStep): Array<{ heater: string; targetC: number }> {
+  if (step.kind === 'heat') return step.heaters.map(({ id, targetC }) => ({ heater: id, targetC }));
+  if (step.kind === 'off') return step.heaterIds.map((heater) => ({ heater, targetC: 0 }));
+  return [];
 }
 
 /** The middle of the bed by the printer's axis limits; null when they are not known. */
@@ -144,8 +155,30 @@ export class BedMeasureRuns {
       .filter((heater) => owed.get(heater.id) === heater.target && heater.target > 0)
       .map((heater) => heater.id);
     if (heaterIds.length === 0) return;
+    const adapter = this.#deps.farm.adapter(view.id);
+    if (adapter?.runBedStep === undefined) return;
     try {
-      await this.#deps.farm.adapter(view.id)?.runBedStep?.({ kind: 'off', heaterIds });
+      await this.#sent(view, { kind: 'off', heaterIds }, adapter.runBedStep.bind(adapter));
+    } catch (error) {
+      this.#deps.onHookError(error, 'bed-measure');
+    }
+  }
+
+  /**
+   * Sends one step of a run and records the heat it set in the heater records, like any other
+   * command to a heater; `before` is the printer as the farm saw it before the step. A record that
+   * fails never fails the step.
+   */
+  async #sent(
+    before: PrinterView | null,
+    step: BedStep,
+    send: (step: BedStep) => Promise<void>,
+  ): Promise<void> {
+    await send(step);
+    const writes = heaterWrites(step);
+    if (before === null || writes.length === 0 || this.#deps.heat === undefined) return;
+    try {
+      await this.#deps.heat.wrote(before, writes, 'bed_measurement', null);
     } catch (error) {
       this.#deps.onHookError(error, 'bed-measure');
     }
@@ -345,7 +378,10 @@ export class BedMeasureRuns {
             request,
             {
               printerId,
-              adapter,
+              adapter: {
+                runBedStep: (step) => this.#sent(farm.view(printerId), step, adapter.runBedStep),
+                bedMesh: adapter.bedMesh,
+              },
               state: () => {
                 const view = farm.view(printerId);
                 if (view === null) throw new Error('The printer is gone');
