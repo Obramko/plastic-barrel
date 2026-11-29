@@ -59,6 +59,12 @@ afterAll(async () => {
 });
 
 describe('HeaterActionRepository', () => {
+  it('records the heat of a controlled bed measurement under its own purpose', async () => {
+    const row = await actions.record(preheat({ purpose: 'bed_measurement', setAt: at('03:00') }));
+    expect(await actions.get(row.id)).toMatchObject({ purpose: 'bed_measurement', setC: 60 });
+    await actions.end(row.id, at('03:05'), 'reached');
+  });
+
   it('records a command with its numbers, and it is open until it ends', async () => {
     const row = await actions.record(preheat());
     expect(row).toMatchObject({
