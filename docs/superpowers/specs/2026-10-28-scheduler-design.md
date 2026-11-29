@@ -137,6 +137,9 @@ location with no staffed hours, no schedules and no announced changes has an unk
 no visits, and its reminders go to the group chats only (4.9). Staffed hours count as busy presence
 (17.4): someone is there, but may have no time to clear. Presence of either kind means someone who
 comes to the printers when called, and every call has a price (18.2).
+Since 29 November 2026 each weekday of the hours has a mode (`2026-11-29-location-hours-mode-design.md`):
+on a day marked "someone may be there" the hours count only while nobody has hours of their own that day,
+and once anyone has, only people count for the whole day. The screen calls the hours "working hours".
 
 {4.1b} A weekly schedule, a person's or the staffed hours', can hold breaks: pauses that repeat every
 week, such as lunch from 12:40 to 13:40 on weekdays. A break has local hours within one day and the
