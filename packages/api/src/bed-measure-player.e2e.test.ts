@@ -78,7 +78,11 @@ describe('a bed measurement the player places on a simulated printer (spec 10.6)
       async () => (await farm.t.runs.open(pounce.id)) !== null,
     );
     expect(pounce.sim.sentScripts).toContain('BED_MESH_CALIBRATE PROFILE=plastic_barrel');
-    const log = (await call('GET', `/api/scheduler/decision-log?printerId=${pounce.id}`)).json();
+    // The player writes its decision once the start has opened the run, a moment later.
+    const logged = async () =>
+      (await call('GET', `/api/scheduler/decision-log?printerId=${pounce.id}`)).json();
+    await until('the start in the decision log', async () => (await logged()).entries.length === 3);
+    const log = await logged();
     expect(
       log.entries.map((entry: { outcome: string; outcomeReason: string | null }) => [
         entry.outcome,
