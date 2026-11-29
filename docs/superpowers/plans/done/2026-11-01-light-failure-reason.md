@@ -18,7 +18,7 @@ small (contributor agent workflow design, "What can become an issue"). Backlog i
 
 **Spec:** this file. Background: the camera light design,
 `docs/superpowers/specs/2026-10-31-camera-light-design.md` (sections 7, 9 and 10), and the camera light
-tails plan, `docs/superpowers/plans/2026-10-31-camera-light-tails.md` (phase 3, issue #73).
+tails plan, `docs/superpowers/plans/done/2026-10-31-camera-light-tails.md` (phase 3, issue #73).
 
 **Checked against main at:** `48759fc`
 

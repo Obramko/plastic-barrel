@@ -20,13 +20,13 @@ stored job state is no longer paused. Design and plan share this file because th
 
 **Spec:** this file and {4.8.7} of `docs/superpowers/specs/2026-10-25-farm-manager-design.md` and
 section 1.3 of `docs/superpowers/specs/2026-10-30-notification-cleanup-design.md` (both amended with
-this plan). Background: spec 4.5.10 and `docs/superpowers/plans/2026-11-01-paused-runout.md` (where
+this plan). Background: spec 4.5.10 and `docs/superpowers/plans/done/2026-11-01-paused-runout.md` (where
 `job.pauseCause` comes from), spec 4.13.4 (the printer log), H10 in
-`docs/superpowers/plans/2026-10-30-m3-scheduler.md` (recipients).
+`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md` (recipients).
 
 **Checked against main at:** `58456d4`
 
-**Blocked by:** the issue of `docs/superpowers/plans/2026-11-03-group-chat-only-notifications.md`,
+**Blocked by:** the issue of `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`,
 which lets a notification stay out of private chats.
 
 ## Global Constraints

@@ -1,7 +1,7 @@
 # Archiving printers: design
 
 Status: designed with the owner on 2026-10-31. Backlog item {12.4ag} of the main design
-(`2026-10-25-farm-manager-design.md`). The plan is `docs/superpowers/plans/2026-10-31-printer-archive.md`.
+(`2026-10-25-farm-manager-design.md`). The plan is `docs/superpowers/plans/done/2026-10-31-printer-archive.md`.
 Built.
 
 Today `DELETE /api/printers/:id` removes a printer for good. The database cascades the deletion to its log,
@@ -129,7 +129,7 @@ removed them.
   only the "Archive" section. For a person who may delete (`printers.delete`), the section adds that a
   printer is deleted for good from its page in the archive, once it is archived. An active printer has
   no delete button anywhere: deleting stays the second step after archiving (rule 5). Owner, 3 November
-  2026; plan `docs/superpowers/plans/2026-11-03-archive-in-printer-settings.md`.
+  2026; plan `docs/superpowers/plans/done/2026-11-03-archive-in-printer-settings.md`.
 - Screens are designed through the `better-design` skill and its MCP (ADR 0010), checked against its review
   rules and shown on screen before they are handed over.
 

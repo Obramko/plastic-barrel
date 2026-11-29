@@ -16,7 +16,7 @@ agent workflow design, "What can become an issue").
 **Spec:** this file. Background: backlog item {12.4bc} in
 `docs/superpowers/specs/2026-10-25-farm-manager-design.md`, the notification cleanup design
 `docs/superpowers/specs/2026-10-30-notification-cleanup-design.md` (section 1.3) and its plan
-`docs/superpowers/plans/2026-10-31-notification-cleanup.md` (ruling R1, which this file replaces).
+`docs/superpowers/plans/done/2026-10-31-notification-cleanup.md` (ruling R1, which this file replaces).
 Print blocks: `docs/superpowers/specs/2026-10-28-scheduler-design.md`, section 5.
 
 **Checked against main at:** `48759fc`
@@ -316,7 +316,7 @@ it.
   "`print_block_set`, `print_block_changed` | the block is lifted or runs out | `block_ended`" after
   the hold row, and add `print_block_lifted` to the "never" row. In section 4, add `block_ended` to the
   closing reasons. In the main design, end {12.4bc} with "Designed in
-  `docs/superpowers/plans/2026-11-01-print-block-notifications-close.md`; built."
+  `docs/superpowers/plans/done/2026-11-01-print-block-notifications-close.md`; built."
 - [ ] **Step 6:** Commit: `docs: record that print block notifications close`.
 - [ ] **Step 7:** Run `pnpm check`. Expected: it passes.
 

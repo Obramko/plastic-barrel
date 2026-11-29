@@ -20,7 +20,7 @@ can become an issue"). It has no backlog number of its own: F55 and F70 need it.
 **Tech Stack:** TypeScript, Vitest, Kysely migrations, grammY test doubles in `ext-telegram`.
 
 **Spec:** this file and {4.8.8} of `docs/superpowers/specs/2026-10-25-farm-manager-design.md` (amended
-with this plan). Background: H10 in `docs/superpowers/plans/2026-10-30-m3-scheduler.md` (recipients
+with this plan). Background: H10 in `docs/superpowers/plans/done/2026-10-30-m3-scheduler.md` (recipients
 and group chats), backlog {12.4bg} (who gets these once a permission to control printers exists).
 
 **Checked against main at:** `58456d4`

@@ -16,7 +16,7 @@ can become an issue").
 **Tech Stack:** React 19, React Aria Components, Tailwind CSS 4, Lingui, vitest with Testing Library.
 
 **Spec:** this file. Background: the printer model screens of M2.1
-(`docs/superpowers/plans/2026-10-27-m2-1-printer-models.md`), ADR 0010 for the design process.
+(`docs/superpowers/plans/done/2026-10-27-m2-1-printer-models.md`), ADR 0010 for the design process.
 
 **Checked against main at:** `6ca171f`
 
@@ -48,7 +48,7 @@ can become an issue").
 - `packages/web/src/features/models/ProfileDialog.tsx`
 - `packages/web/src/features/models/PrinterModels.test.tsx`
 - `packages/web/src/i18n/locales/*/messages.po` (through `pnpm i18n:extract` only)
-- `docs/superpowers/plans/2026-11-03-wide-model-dialogs.md` (the "Rulings" section only)
+- `docs/superpowers/plans/done/2026-11-03-wide-model-dialogs.md` (the "Rulings" section only)
 
 ## What happens today
 

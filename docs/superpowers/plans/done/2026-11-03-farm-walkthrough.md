@@ -427,7 +427,7 @@ printers load: `<p role="status">` "Loading the printers…" (existing string). 
 
 ### Kiosks (phase F, later)
 
-Waits for kiosk mode (`docs/superpowers/plans/2026-10-29-kiosk-mode.md`) to be built. Then: the
+Waits for kiosk mode (`docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`) to be built. Then: the
 `kioskWalkTimers` setting and the board's "Screen" (kiosk spec section 12, amended), the touch screen's
 "Walk-through" button on the Printers tab, a board that starts the slideshow by itself, and the timers.
 Its plan is written when kiosk mode has landed; it is not an issue now.
@@ -490,7 +490,7 @@ B: settings ───────────────┘                    
 - D and E are blocked by C. Both add a few lines to `WalkScreen.tsx`; whichever merges second rebases.
   Otherwise they touch different files.
 - F is blocked by kiosk mode and is not posted as an issue now.
-- The web bundle plan (`docs/superpowers/plans/2026-11-03-web-bundle-size.md`, F49) changes
+- The web bundle plan (`docs/superpowers/plans/done/2026-11-03-web-bundle-size.md`, F49) changes
   `app/router.tsx`, `app/Root.tsx` and `app/Shell.tsx`. Phase A adds `validateSearch` to the `/` route
   and phase C adds the `/walk` route and the bare shell. Neither blocks the other; the second to merge
   rebases. If F49 phase 1 has merged, phase C's route follows its pattern (every page lazy). Phase C must

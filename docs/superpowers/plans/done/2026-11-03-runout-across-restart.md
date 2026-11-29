@@ -19,7 +19,7 @@ issue"). Backlog item F68.
 
 **Spec:** this file and {4.5.10} and {4.10.7} of
 `docs/superpowers/specs/2026-10-25-farm-manager-design.md` (amended with this plan). Background:
-`docs/superpowers/plans/2026-11-01-paused-runout.md` ("Known limit" and "Rulings": the owner accepted the
+`docs/superpowers/plans/done/2026-11-01-paused-runout.md` ("Known limit" and "Rulings": the owner accepted the
 loss on restart then and left storing it to a separate task, this one).
 
 **Checked against main at:** `6ca171f`

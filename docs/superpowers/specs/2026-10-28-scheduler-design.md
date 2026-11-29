@@ -824,7 +824,7 @@ location, its profile and the farm as the setting's levels allow. No decision co
 several printers, since every decision is about one printer. For example, with the farm's swap
 threshold at 120 minutes and the location "Cattery" at 60, Luna and Mittens in the Cattery take 60
 and Tiger in another location takes 120. Decided by the owner on 3 November 2026; plan
-`docs/superpowers/plans/2026-11-03-scheduler-settings-per-printer.md`.
+`docs/superpowers/plans/done/2026-11-03-scheduler-settings-per-printer.md`.
 
 {12.2} Settings the scheduler reads that exist already: the minimum interval, tolerance and idle
 allowance of the next visit, which are also the visit values (person scale, spec 9.4a, D2); the planner
@@ -918,7 +918,7 @@ not on shift gets none (4.9).
 {D7} The permission names `blocks.manage` and `presence.manage` (13.1).
 
 {D8} On 30 October 2026 the owner settled the open calls of the implementation plan
-(`docs/superpowers/plans/2026-10-30-m3-scheduler.md`, "Holes found"): staffed hours of a location
+(`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`, "Holes found"): staffed hours of a location
 (4.1a), the drop-in and spool change settings (4.2, 4.13), the farm block's zone (5.1), the frozen
 confirmation (5.4), the deadline margin (6.8), the settings of 12.1 added that day, the permissions of
 13.1, and the latch after any restart or reconnect (spec 4.1.4).

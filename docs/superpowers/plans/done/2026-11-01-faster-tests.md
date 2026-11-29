@@ -182,7 +182,7 @@ and keeps one only if it is clearly faster.
 **Delegate:** sonnet - runs commands and writes a table; needs judgment about machine load, no code.
 
 **Files:**
-- Modify: `docs/superpowers/plans/2026-11-01-faster-tests.md` (this file, "Rulings")
+- Modify: `docs/superpowers/plans/done/2026-11-01-faster-tests.md` (this file, "Rulings")
 
 - [ ] **Step 1:** Check the database and the machine:
   `docker ps | grep plastic-barrel-db` (start it with `pnpm db:up` if missing), `nproc`, `uptime`.
@@ -314,7 +314,7 @@ fairly.
 **Delegate:** haiku - runs the full check and writes a short summary.
 
 **Files:**
-- Modify: `docs/superpowers/plans/2026-11-01-faster-tests.md` ("Rulings")
+- Modify: `docs/superpowers/plans/done/2026-11-01-faster-tests.md` ("Rulings")
 
 - [ ] **Step 1:** Run `pnpm check`. Expected: it passes.
 - [ ] **Step 2:** Under "Rulings", add "Phase 1 result": baseline wall time, final wall time, and the

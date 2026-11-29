@@ -2,7 +2,7 @@
 
 Status: designed with the owner on 2026-10-29, built on 2026-10-30. It was backlog item {12.4p} of the
 main design (`2026-10-25-farm-manager-design.md`); the result is described in 6.2 to 6.2b there. The plan
-is `docs/superpowers/plans/2026-10-30-builtin-roles.md`.
+is `docs/superpowers/plans/done/2026-10-30-builtin-roles.md`.
 
 Before this was built, a fresh install created three roles (`admin`, `operator`, `viewer`). They could not
 be deleted, their names were their identity, and a new permission reached them only when a migration added

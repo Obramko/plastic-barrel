@@ -23,8 +23,8 @@ React with React Aria Components and Lingui, vitest, the Moonraker simulator.
 section numbers below are its sections). Braced numbers such as {4.6.4} are the main design,
 `docs/superpowers/specs/2026-10-25-farm-manager-design.md`. "F21" is the file storage design
 `docs/superpowers/specs/2026-10-30-file-storage-design.md`. "The M3 plan" is
-`docs/superpowers/plans/2026-10-30-m3-scheduler.md`; "the M2a plan" is
-`docs/superpowers/plans/2026-10-31-m2a-catalog.md`. "The frames" are `docs/design/m2b/`, the screens the
+`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`; "the M2a plan" is
+`docs/superpowers/plans/done/2026-10-31-m2a-catalog.md`. "The frames" are `docs/design/m2b/`, the screens the
 owner reviewed on 5 November 2026; its README ("the screens README") holds the decisions, numbered 1 to 12.
 
 **Where `main` stands (5 November 2026, `b7531601`):** M2a is merged (#115): parts, products,
@@ -1610,7 +1610,7 @@ change at a pause; a person confirms the start"), `packages/core/src/production/
 each order its oldest open batches that need the part and accept the loaded spool's filament, through
 `allocateRun` with the orders as preference; null when the lead order gets nothing),
 `packages/core/src/printing/run.ts` (`estimateEndsAt(run, version, settings: { preheatS; startMeshS }, now): Date`, 11.1 item 2),
-`docs/superpowers/plans/2026-10-30-m3-scheduler.md` (mark what M2b built in Tasks 6.3, 7.1 and 7.4),
+`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md` (mark what M2b built in Tasks 6.3, 7.1 and 7.4),
 tests.
 
 - [ ] Tests: `a reservation for two orders opens a run with a batch of each`, `a lead order that needs

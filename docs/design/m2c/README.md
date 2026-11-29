@@ -1,6 +1,6 @@
 # M2c screens
 
-Frames for the five screen groups of `docs/superpowers/plans/2026-11-07-m2c-queues.md`, drawn on 8 November 2026
+Frames for the five screen groups of `docs/superpowers/plans/done/2026-11-07-m2c-queues.md`, drawn on 8 November 2026
 to `docs/design/style-guide.md`. Each frame is `<id>.1440.png` and `<id>.375.png`, in Ukrainian. The owner was
 away when they were drawn, so the build followed the recommended option of each question below. The owner answered
 the five questions on 8 November and chose option A in each, so those answers are **[owner]**; the choices still

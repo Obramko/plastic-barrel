@@ -1,7 +1,7 @@
 # Camera light: design
 
 Status: designed with the owner on 2026-10-31 and built on 2026-10-31. It fills in {4.9.4} of the main design
-(`2026-10-25-farm-manager-design.md`) and is planned in `docs/superpowers/plans/2026-10-31-camera-light.md`.
+(`2026-10-25-farm-manager-design.md`) and is planned in `docs/superpowers/plans/done/2026-10-31-camera-light.md`.
 
 A camera shows little when the printer is dark. This design lets the farm switch the light that belongs to a
 camera while someone is looking at it, and switch it off again when nobody is. It is the first feature that
@@ -113,7 +113,7 @@ To keep people from forgetting a light on, the manual controls are hidden in a m
 control rather than shown as buttons, and while a light is in a manual mode a note by the camera says "Light
 switched on by hand" (or "off by hand"). Auto is the mode a light starts in. A light that is disabled or
 removed forgets its manual mode, so enabling it again starts it in auto rather than in an "on" set weeks
-before (answer 3 in the [tails plan](../plans/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
+before (answer 3 in the [tails plan](../plans/done/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
 
 Changing the mode needs `lights.control` (section 8).
 
@@ -207,7 +207,7 @@ web interface cannot.
 - A light that is "not responding" or "stuck on" says why: its view carries the most recent failure as a code
   (`not_found` when the device does not have the light, `failed` otherwise) with a detail, the missing name or
   the device's message, that only `lights.manage` sees. The screen shows it as one muted line under the mark
-  ([light failure reason plan](../plans/2026-11-01-light-failure-reason.md)).
+  ([light failure reason plan](../plans/done/2026-11-01-light-failure-reason.md)).
 - "Off": retried after 10 seconds, 30 seconds, 1 minute and then every minute until it works or someone takes
   the light into manual mode. After 3 minutes of failure the printer gets the warning "Could not switch the
   light off": one notification, also to chat extensions, cleared by itself when the light goes off.
@@ -216,7 +216,7 @@ web interface cannot.
   device says it has no such light, when a new light takes over the same device, or when the printer leaves the
   farm. After 3 minutes of failure the printer gets the same warning under the light's old name. The retries live
   in memory, so a server restart ends them (answers 1 and 2 in the
-  [tails plan](../plans/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
+  [tails plan](../plans/done/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
 - Moonraker refusing a power device that is `locked_while_printing`, a printer in the `error` or `shutdown`
   state, and a controller that is off the network all take these paths.
 - Every command to a light is written to the printer's event log with who or what held the lease, what was sent

@@ -20,7 +20,7 @@ visit. Design and plan share this file because the task is small (contributor ag
 scripts in `tools/`, Vitest.
 
 **Spec:** this file, and main design 7.6 (the PWA; amended with this plan) and
-`docs/superpowers/plans/2026-10-27-m1-tails.md` ("load rarely used pages on demand"), which split the
+`docs/superpowers/plans/done/2026-10-27-m1-tails.md` ("load rarely used pages on demand"), which split the
 rare pages and kept the farm and printer pages in the main chunk.
 
 **Checked against main at:** `58456d4`
@@ -164,7 +164,7 @@ becomes its own dynamic import below. The Ukrainian catalog, the larger one, cou
 
 ```json
 {
-  "$comment": "Gzipped JavaScript each page needs before it shows; checked by pnpm size:web. See docs/superpowers/plans/2026-11-03-web-bundle-size.md.",
+  "$comment": "Gzipped JavaScript each page needs before it shows; checked by pnpm size:web. See docs/superpowers/plans/done/2026-11-03-web-bundle-size.md.",
   "pages": {
     "sign-in": { "modules": ["index.html"], "maxKB": 334 },
     "farm": { "modules": ["index.html"], "maxKB": 334 },
@@ -270,7 +270,7 @@ settings `index.html`, `src/app/Shell.tsx`, `src/pages/FarmSettingsPage.tsx`. Ph
 ## Order and other issues
 
 - Phase 2 is blocked by phase 1: it lowers budgets phase 1 creates and adds catalog keys to its pages.
-- The farm walk-through plan (`docs/superpowers/plans/2026-11-03-farm-walkthrough.md`, F62) changes
+- The farm walk-through plan (`docs/superpowers/plans/done/2026-11-03-farm-walkthrough.md`, F62) changes
   `app/router.tsx` (phase A: the farm page's search; phase C: the `/walk` route) and `app/Shell.tsx`
   (phase C: no chrome on `/walk`). Neither blocks the other; whichever merges second rebases. A
   `/walk` route added after phase 1 is lazy like every other page, and walk-through code stays out of

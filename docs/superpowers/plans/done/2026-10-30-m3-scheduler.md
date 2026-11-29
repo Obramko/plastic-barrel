@@ -43,7 +43,7 @@ Phase 7 starts.**
 
 **Checked against M2a (31 October 2026).** The M2a spec
 (`docs/superpowers/specs/2026-10-31-m2a-catalog-design.md`, section 7) and its plan
-(`docs/superpowers/plans/2026-10-31-m2a-catalog.md`) change the catalog side of the contract: colour
+(`docs/superpowers/plans/done/2026-10-31-m2a-catalog.md`) change the catalog side of the contract: colour
 replaces `material` and `colour` on plates, per-part demand with colour rules replaces `remaining`,
 spools carry their Spoolman filament, and the engine's colour work moves into the M2a plan as Task
 7.0. "What M3 needs from M2" and Phase 7 below are corrected; what M2b and M2c still have to decide is
@@ -70,7 +70,7 @@ the wiring", lists what Task 7.1 and the screens of Phase 7 take over.
 
 **Checked against plates for several orders (2 November 2026).** One print may now serve several
 orders (spec {4.3.18}, scheduler spec 9.5 to 9.8, M2a spec 3.8). The engine change is its own plan,
-`docs/superpowers/plans/2026-11-02-multi-order-plates.md`: a candidate carries an allocation of the
+`docs/superpowers/plans/done/2026-11-02-multi-order-plates.md`: a candidate carries an allocation of the
 plate's parts to orders, a reservation keeps it, and ranking follows the owner's two rules. Below,
 `RunningPrint`, `Dispatcher.openRun`, the reservations table and Task 7.4's tests take the allocation
 where they took one order.
@@ -1059,7 +1059,7 @@ their `settings.ts`.
 
 ## Phase 3: Rounds and the round forecast
 
-*Amended on 5 November 2026.* Built as written, then replaced by `docs/superpowers/plans/2026-11-05-planned-visits.md`: rounds became planned visits (ADR 0017).
+*Amended on 5 November 2026.* Built as written, then replaced by `docs/superpowers/plans/done/2026-11-05-planned-visits.md`: rounds became planned visits (ADR 0017).
 
 ### Task 3.1: Rounds from presence
 
@@ -1714,7 +1714,7 @@ lists what the M2c spec settled.
 
 ### Task 7.0: Colour in the engine (built by the M2a plan)
 
-The M2a plan builds this as its Task 14 (`docs/superpowers/plans/2026-10-31-m2a-catalog.md`), because
+The M2a plan builds this as its Task 14 (`docs/superpowers/plans/done/2026-10-31-m2a-catalog.md`), because
 its catalog input is tested through the engine and the change needs nothing from M2b or M2c. It
 changes `model.ts` to the types of "What M3 needs from M2", `candidates.ts` (`colourFit`, demand per
 `PartDemand`, the material check, the wait reason `no_matching_colour`), `spools.ts` (a spare spool

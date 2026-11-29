@@ -18,7 +18,7 @@ fake scheduler in `packages/core/src` (`FakeClock`, `FakeScheduler`).
 
 **Spec:** this file. Background: the camera light design,
 `docs/superpowers/specs/2026-10-31-camera-light-design.md` (sections 4.5, 5, 6 and 9), its plan,
-`docs/superpowers/plans/2026-10-31-camera-light.md`, and ADR 0015, `docs/adr/0015-camera-light.md`.
+`docs/superpowers/plans/done/2026-10-31-camera-light.md`, and ADR 0015, `docs/adr/0015-camera-light.md`.
 
 **Checked against main at:** `4a33ee4`
 

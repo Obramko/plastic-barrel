@@ -1,6 +1,6 @@
 # Notification cleanup: design
 
-Status: designed with the owner on 2026-10-30, built from `docs/superpowers/plans/2026-10-31-notification-cleanup.md`; its rulings R1 to R11 settle what this design left open. It is in the backlog as {12.4ad} of the main
+Status: designed with the owner on 2026-10-30, built from `docs/superpowers/plans/done/2026-10-31-notification-cleanup.md`; its rulings R1 to R11 settle what this design left open. It is in the backlog as {12.4ad} of the main
 design (`2026-10-25-farm-manager-design.md`).
 
 Two small changes to notifications (spec 4.8):

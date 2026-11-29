@@ -13,7 +13,7 @@ title. Time comes from the app's `Clock`. No new endpoint.
 **Tech Stack:** TypeScript, React 19, TanStack Query, React Aria Components, Lingui, Vitest (jsdom).
 
 **Spec:** `docs/superpowers/specs/2026-10-29-favicon-badge-design.md` (main spec item {12.4z}). Kiosk
-context: `docs/superpowers/plans/2026-10-29-kiosk-mode.md` (not built yet).
+context: `docs/superpowers/plans/done/2026-10-29-kiosk-mode.md` (not built yet).
 
 ## Global Constraints
 

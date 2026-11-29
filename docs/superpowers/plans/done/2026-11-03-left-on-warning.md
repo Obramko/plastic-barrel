@@ -28,7 +28,7 @@ while that stepper is enabled).
 
 **Checked against main at:** `58456d4`
 
-**Blocked by:** the issue of `docs/superpowers/plans/2026-11-03-group-chat-only-notifications.md`,
+**Blocked by:** the issue of `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`,
 which lets a notification stay out of private chats.
 
 ## Global Constraints

@@ -40,7 +40,7 @@ interface".
 - `packages/web/src/features/printer/PrinterPage.test.tsx`
 - `packages/web/src/features/printer/PrinterSettings.test.tsx`
 - `packages/web/src/i18n/locales/*/messages.po` (through `pnpm i18n:extract`, plus the one `msgstr`)
-- `docs/superpowers/plans/2026-11-03-archive-in-printer-settings.md` (the "Rulings" section only)
+- `docs/superpowers/plans/done/2026-11-03-archive-in-printer-settings.md` (the "Rulings" section only)
 
 ## What happens today
 

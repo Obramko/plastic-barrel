@@ -945,7 +945,7 @@ follow.
 quiet hours and inline actions: plate cleared, reject, repeat, schedule overrides, spool replaced.
 
 {4.8.3a} Quiet hours. Each person sets when their phone should stay quiet. Decided with the owner on
-15 November 2026; planned in `docs/superpowers/plans/2026-11-15-quiet-hours.md`.
+15 November 2026; planned in `docs/superpowers/plans/done/2026-11-15-quiet-hours.md`.
 
 - A week of windows: each weekday has at most one, such as Monday 23:00 to 06:30 and Saturday 23:00 to
   10:00. A window that ends at or before its start ends the next day and belongs to the day it starts
@@ -1059,7 +1059,7 @@ cause, with the printer's runtime state: after a restart of the manager "Needs y
 wait from the pause. When the pause ends, the printer log gets one entry, "Paused: out of filament,
 from 14:20 to 14:35". A pause that ends while the manager is down is logged with the time the manager
 next saw the printer, and a print that resumed and paused again meanwhile counts as one pause. Planned
-in `docs/superpowers/plans/2026-11-03-pause-notification.md`.
+in `docs/superpowers/plans/done/2026-11-03-pause-notification.md`.
 
 {4.8.8} The app and the group chats only. A notification can stay out of private chats: everyone it is
 for still sees it in the app, its centre and its badge, and the group chats get it, but no bot writes
@@ -1067,7 +1067,7 @@ to anyone's own chat. The left-on warning (4.13.6) and the paused print (4.8.7) 
 matter to the people who look after the printers, not to an operator who now and then clears a plate
 and starts a print; whoever wants every event on their phone turns on the group chat's
 notifications. Once a permission to control printers online exists, these go to the people who hold
-it instead ({12.4bg}). Planned in `docs/superpowers/plans/2026-11-03-group-chat-only-notifications.md`.
+it instead ({12.4bg}). Planned in `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`.
 
 {4.8.9} Private chats follow shifts. A notification about a printer that names no one, such as "print
 finished", "needs check", "offline", "online", a warning, a filament change or a printer database
@@ -1283,7 +1283,7 @@ a profile.
 
 ### 4.13 Printer health
 
-Implemented after M1.5 (plan `docs/superpowers/plans/2026-10-27-printer-health.md`); this section
+Implemented after M1.5 (plan `docs/superpowers/plans/done/2026-10-27-printer-health.md`); this section
 replaces backlog item 12.4a.
 
 {4.13.1} Each printer page has a temperature chart in the spirit of Fluidd's: one line per heater and
@@ -1337,11 +1337,11 @@ warning already open stays open without a second notification. `leftOnWarnMin` i
 default, 0 to 1440, and 0 turns the check off; it has a farm value and overrides per model, profile
 and printer (9.4b). Klipper's own `idle_timeout` usually switches heaters and motors off after 10
 minutes, so this warns where that timeout is longer or does something else. Planned in
-`docs/superpowers/plans/2026-11-03-left-on-warning.md`.
+`docs/superpowers/plans/done/2026-11-03-left-on-warning.md`.
 
 ### 4.14 Host details and configuration files
 
-Implemented with printer health (plan `docs/superpowers/plans/2026-10-27-printer-health.md`, task 5).
+Implemented with printer health (plan `docs/superpowers/plans/done/2026-10-27-printer-health.md`, task 5).
 
 {4.14.1} Each printer page shows what the printer's host reports about itself, read-only: host name,
 operating system, Klipper and Moonraker versions, CPU model, cores and usage (overall and per core;
@@ -1361,7 +1361,7 @@ so a link opens it.
 
 ### 4.15 Configuration backups
 
-Implemented after M2.1 (plan `docs/superpowers/plans/2026-10-27-config-backups.md`); this section
+Implemented after M2.1 (plan `docs/superpowers/plans/done/2026-10-27-config-backups.md`); this section
 replaces backlog item 12.4j.
 
 {4.15.1} The farm keeps copies of each printer's configuration files. It backs a printer up when the
@@ -1405,7 +1405,7 @@ difference needs `printers.manage`, as in 4.14.2.
 ### 4.16 Kiosks
 
 Implemented in November 2026 (design `2026-10-29-kiosk-mode-design.md`, plan
-`docs/superpowers/plans/2026-10-29-kiosk-mode.md`); this section replaces backlog item 12.4o.
+`docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`); this section replaces backlog item 12.4o.
 
 {4.16.1} A kiosk is a shared screen at the farm: a touch screen by the printers, or a display board on a
 monitor or TV with nothing to press. It is a user with a row in `kiosks` and no usable password, made and
@@ -1656,7 +1656,7 @@ save each change at once, such as camera choices or role ticks, have nothing to 
 The sign-in page and the farm page load first, so they stay small: every other page, the signed-in
 frame, the messages of languages not in use and the seldom opened parts of a page load on demand, and
 `pnpm check` keeps each first load under its budget in `packages/web/bundle-budget.json`
-(`docs/superpowers/plans/2026-11-03-web-bundle-size.md`).
+(`docs/superpowers/plans/done/2026-11-03-web-bundle-size.md`).
 
 {7.7} Translations use Lingui with ICU messages, which handle the three Ukrainian plural forms. Strings
 are extracted automatically, and CI fails when a `uk` string is missing.
@@ -1833,7 +1833,7 @@ export and import, a backup button, a Helm chart, an Unraid template, a Home Ass
 printers, so the rest of the farm keeps working, is left for later.
 
 {12.4c} Printer models and profiles: moved into the design as 3.2a-3.2c and 4.12, built in M2.1
-(`docs/superpowers/plans/2026-10-27-m2-1-printer-models.md`).
+(`docs/superpowers/plans/done/2026-10-27-m2-1-printer-models.md`).
 
 {12.4d} Telegram linking from a photo: a person who cannot scan the deep-link QR code with their phone
 sends the bot a photo of it, and the bot reads the code from the picture. Until then the bot ignores
@@ -1852,11 +1852,11 @@ preferred window from 00:00 to 06:00, most of the 8 hours should land in the win
 power, for example) is the farm's business; the setting only names the hours.
 
 {12.4g} Cooling before clearing: moved into the design as 4.1.8, 2.1.8 and 4.8.6
-(`docs/superpowers/plans/2026-10-27-cooling.md`). The farm setting and its model and printer
+(`docs/superpowers/plans/done/2026-10-27-cooling.md`). The farm setting and its model and printer
 overrides (9.4b) are built; visits and the scheduler use them from M3.
 
 {12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
-(`docs/superpowers/plans/2026-10-27-on-my-way.md`).
+(`docs/superpowers/plans/done/2026-10-27-on-my-way.md`).
 
 {12.4i} Bed level check. A limit for the bed's deviation (the highest minus the lowest probed point),
 set for the farm, a model or a printer. The farm reads the mesh a printer probed for its current print
@@ -1872,7 +1872,7 @@ the read-only part (quick meshes, history, warning) is built.
 and how its bed deviation drifts.
 
 {12.4l} Clearing duration per printer as a range: moved into the design as 2.1.8, 4.3.4 and 9.4a
-(`docs/superpowers/plans/2026-10-27-clearing-time.md`). The next visit uses it; the scheduler's use of
+(`docs/superpowers/plans/done/2026-10-27-clearing-time.md`). The next visit uses it; the scheduler's use of
 the longest value comes with M3 (scheduler design 4.13).
 
 {12.4m} Roles and permissions matrix. There is no "manager" role between admin and operator for now.
@@ -1890,7 +1890,7 @@ screen saver) or a display board for a monitor or TV with nothing to press. Kios
 are managed on a "Kiosks" tab in the farm settings with a new permission, `kiosks.manage`. The same
 work brings the animated logo and an "Animations" setting for everyone. Designed in
 `2026-10-29-kiosk-mode-design.md`, with mockups in `docs/design/kiosk/` and the plan in
-`docs/superpowers/plans/2026-10-29-kiosk-mode.md`. Implemented, see 4.16.
+`docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`. Implemented, see 4.16.
 
 {12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
 an update that adds a feature adds its permissions to them. An owner can edit and delete them like any
@@ -2035,7 +2035,7 @@ or dropping files nobody printed for 90 days.
 {12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
 start such plates without a person confirming each one.
 
-{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do. Designed in `docs/superpowers/plans/2026-11-01-print-block-notifications-close.md`; built.
+{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do. Designed in `docs/superpowers/plans/done/2026-11-01-print-block-notifications-close.md`; built.
 
 {12.4bd} Farm walk-through (see 4.9.5): actions on a slide. The check and the cleared plate are in; start,
 stop, pause and "Print" wait for printer control and the start dialog. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of

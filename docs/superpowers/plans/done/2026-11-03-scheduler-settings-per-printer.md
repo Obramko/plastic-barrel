@@ -39,7 +39,7 @@ issue").
 
 - `packages/api/src/scheduler-input.ts`
 - `packages/api/src/scheduler-input.test.ts`
-- `docs/superpowers/plans/2026-11-03-scheduler-settings-per-printer.md` (the "Rulings" section only)
+- `docs/superpowers/plans/done/2026-11-03-scheduler-settings-per-printer.md` (the "Rulings" section only)
 
 ## What happens today
 

@@ -10,7 +10,7 @@ printer condition page, the Telegram bot and the kiosk. Phone screenshots come f
 batch 1.
 
 **Spec:** `docs/superpowers/specs/2026-11-15-user-docs-design.md` (sections 3, 4 and 6, batch 2). Batch 1
-plan: `docs/superpowers/plans/2026-11-15-user-docs.md`; its tools (`pnpm docs:user`,
+plan: `docs/superpowers/plans/done/2026-11-15-user-docs.md`; its tools (`pnpm docs:user`,
 `pnpm docs:screenshots`) are on `main`.
 
 **Where `main` stands (15 November 2026, `40fdee82`):** the presence calendar has replaced the schedules

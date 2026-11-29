@@ -1,7 +1,7 @@
 # M2a screens: the owner's decisions
 
 Decided with the owner on 2026-11-04, one question at a time (ten questions, screenshots for each). These
-are the screens M2a builds (plan `docs/superpowers/plans/2026-10-31-m2a-catalog.md`, Task 16).
+are the screens M2a builds (plan `docs/superpowers/plans/done/2026-10-31-m2a-catalog.md`, Task 16).
 Nothing here is built yet; no app code was written.
 
 Each screen state has an id, listed under "Frames". `<id>.1440.png` is its English screenshot at a computer

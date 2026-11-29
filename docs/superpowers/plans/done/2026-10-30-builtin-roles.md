@@ -18,7 +18,7 @@ the constant. The roles page is reworked around labels, a delete dialog with cou
 Aria Components, Lingui, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-29-builtin-roles-design.md` (main spec {12.4p}; it replaces the
-rule in 6.2). Also read `docs/api/permissions.md` and `docs/superpowers/plans/2026-10-29-kiosk-mode.md`
+rule in 6.2). Also read `docs/api/permissions.md` and `docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`
 (Task 2).
 
 ## Global Constraints
@@ -537,7 +537,7 @@ three small edits to other documents. Can start after Task 5.
 **Files:**
 - Modify: `docs/superpowers/specs/2026-10-25-farm-manager-design.md`, `docs/api/permissions.md`,
   `docs/api/errors.md` (check complete), `docs/superpowers/specs/2026-10-29-builtin-roles-design.md`,
-  `docs/superpowers/plans/2026-10-29-kiosk-mode.md`, `README.md` or the user docs if they list roles
+  `docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`, `README.md` or the user docs if they list roles
 
 - [ ] **Step 1: Main spec.** Rewrite `{6.2}`: built-in roles are a constant in the code; an upgrade only
   adds; all but `admin` can be edited and deleted; `admin` holds every permission by flag. Change `{12.4p}`

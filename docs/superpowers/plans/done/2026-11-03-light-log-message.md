@@ -18,7 +18,7 @@ issue"). Backlog item F67.
 
 **Spec:** this file and section 9 of `docs/superpowers/specs/2026-10-31-camera-light-design.md`
 (amended with this plan). Background: section 8 of the same spec (who sees addresses and device names)
-and `docs/superpowers/plans/2026-11-01-light-failure-reason.md`, question 2, which left the printer log
+and `docs/superpowers/plans/done/2026-11-01-light-failure-reason.md`, question 2, which left the printer log
 to a separate task.
 
 **Checked against main at:** `6ca171f`
