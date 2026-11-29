@@ -1,6 +1,6 @@
 ---
 title: The plugin for OrcaSlicer
-description: How to install the plastic-barrel plugin in OrcaSlicer 2.5, which sends files to your slicer address compressed and in parts, links each slicer plate to a farm plate and sends the project along.
+description: How to install the Plastic Barrel plugin in OrcaSlicer 2.5, which sends files to your slicer address compressed and in parts, links each slicer plate to a farm plate and sends the project along.
 ---
 
 # The plugin for OrcaSlicer
@@ -29,7 +29,7 @@ and OrcaSlicer before 2.5 keep sending through the address without a plugin.
    since it sends files on a thread of its own and reads the sliced file OrcaSlicer leaves there. If you
    say no, OrcaSlicer does not load the plugin.
 3. In **Preferences**, **Developer**, turn on **Use printer agents instead of print hosts**.
-4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "plastic-barrel" and save the profile.
+4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "Plastic Barrel" and save the profile.
    The field is in the advanced view of **Basic information**.
 5. In the same profile, press **Configure…** next to **Capabilities**. The window shows the plugin's
    settings: **Slicer address**, **Key** and **Send the project with each plate**. In the manager's address
@@ -221,14 +221,14 @@ uncompressed and in one request, as OrcaSlicer would without it, and says so onc
 When the plugin cannot reach the farm, its device says why instead of the profile's name, and picking it
 in the send window shows the full reason:
 
-- "plastic-barrel: farm address not set": the plugin's settings have no address, and the profile has no
+- "Plastic Barrel: farm address not set": the plugin's settings have no address, and the profile has no
   physical printer host either. Paste **Settings for the plugin** as in step 5.
-- "plastic-barrel: farm key not set": the address is there, the key is not. Type it into **Key**.
-- "plastic-barrel: not a farm slicer address": the address must be the whole one, with `/slicer/…` at the
+- "Plastic Barrel: farm key not set": the address is there, the key is not. Type it into **Key**.
+- "Plastic Barrel: not a farm slicer address": the address must be the whole one, with `/slicer/…` at the
   end, as the address dialog shows it.
-- "plastic-barrel: the farm refused the key": the key was replaced, or your account lost the
+- "Plastic Barrel: the farm refused the key": the key was replaced, or your account lost the
   `files.upload` permission. Put the current key into the plugin's settings.
-- "plastic-barrel: the farm does not answer": OrcaSlicer cannot reach the manager at that address.
+- "Plastic Barrel: the farm does not answer": OrcaSlicer cannot reach the manager at that address.
 
 OrcaSlicer writes what its plugins do to `log/python_*.log` in its configuration folder.
 

@@ -256,6 +256,9 @@ Pieces in this wave are independent of each other unless noted; run them in any 
 
 ## Wave 6: release mechanics
 
+- Display name (S, done early): people read "Plastic Barrel" in the page title, the installed app, the bot
+  replies, the OrcaSlicer plugin and `docs/user`; `plastic-barrel` stays where it is an identifier.
+
 ### P32. Public images, versions and release notes (M)
 
 - A workflow builds `plastic-barrel` and `plastic-barrel-nginx` for amd64 and arm64 on a `v*` tag and pushes

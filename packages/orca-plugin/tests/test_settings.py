@@ -71,10 +71,10 @@ class SettingsTest(unittest.TestCase):
         self.agent.start_discovery(True, False)
         [device] = self.devices(1)
         self.assertEqual(device["dev_id"], plugin.SETUP_DEVICE)
-        self.assertEqual(device["dev_name"], "plastic-barrel: farm address not set")
+        self.assertEqual(device["dev_name"], "Plastic Barrel: farm address not set")
         [(status, dev_id, message)] = self.connect(plugin.SETUP_DEVICE)
         self.assertEqual((status, dev_id), (1, plugin.SETUP_DEVICE))
-        self.assertIn("plastic-barrel settings of the printer profile", message)
+        self.assertIn("Plastic Barrel settings of the printer profile", message)
         self.assertEqual(self.farm.requests, [])
 
     def test_the_address_and_key_in_the_settings_find_the_farm(self):
@@ -112,13 +112,13 @@ class SettingsTest(unittest.TestCase):
         self.configure(address=self.farm.print_host)
         self.agent.start_discovery(True, False)
         [device] = self.devices(1)
-        self.assertEqual(device["dev_name"], "plastic-barrel: farm key not set")
+        self.assertEqual(device["dev_name"], "Plastic Barrel: farm key not set")
 
     def test_a_wrong_key_names_the_device_after_the_refusal(self):
         self.configure(address=self.farm.print_host, apiKey="not-the-key")
         self.agent.start_discovery(True, False)
         _, checked = self.devices(2)
-        self.assertEqual(checked["dev_name"], "plastic-barrel: the farm refused the key")
+        self.assertEqual(checked["dev_name"], "Plastic Barrel: the farm refused the key")
         [(status, _, message)] = self.connect(checked["dev_id"])
         self.assertEqual(status, 1)
         self.assertIn("refused the address or the key", message)
@@ -143,7 +143,7 @@ class SettingsTest(unittest.TestCase):
         orca.host.app_language = "uk_UA"
         self.agent.start_discovery(True, False)
         [device] = self.devices(1)
-        self.assertEqual(device["dev_name"], "plastic-barrel: адресу ферми не задано")
+        self.assertEqual(device["dev_name"], "Plastic Barrel: адресу ферми не задано")
         self.assertIn("Адреса для слайсера", self.agent.get_config_ui())
 
     def test_requests_name_the_host_so_one_grant_covers_every_route(self):

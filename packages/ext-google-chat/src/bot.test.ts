@@ -192,7 +192,7 @@ describe('linking a direct message', () => {
     const ginger = await person();
     const answer = await bot.handle(dm(ginger, say('/link NOTACODE')));
     expect(answer?.text).toBe(
-      'That code is unknown, used or expired. Create a new one in plastic-barrel.',
+      'That code is unknown, used or expired. Create a new one in Plastic Barrel.',
     );
     expect(await links.get(ginger.space)).toBeNull();
   });
@@ -236,7 +236,7 @@ describe('linking a direct message', () => {
     await bot.handle(dm(ginger, say(`/link ${await code(ginger.cookie)}`)));
     const answer = await bot.handle(dm(ginger, say('hello')));
     expect(answer?.text).toBe(
-      'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
+      'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
     );
   });
 });

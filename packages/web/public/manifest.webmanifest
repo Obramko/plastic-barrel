@@ -1,6 +1,6 @@
 {
-  "name": "plastic-barrel",
-  "short_name": "plastic-barrel",
+  "name": "Plastic Barrel",
+  "short_name": "Plastic Barrel",
   "description": "A manager for 3D-printer farms.",
   "start_url": "/",
   "scope": "/",

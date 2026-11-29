@@ -790,7 +790,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'plastic-barrel', version: '0.0.0' },
+      info: { title: 'Plastic Barrel', version: '0.0.0' },
       components: {
         securitySchemes: {
           session: { type: 'apiKey', in: 'cookie', name: 'pb_session' },

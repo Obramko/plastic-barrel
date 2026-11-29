@@ -8637,8 +8637,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "In the Print dialog this plate shows under “No product”."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
-msgstr "In the printer profile for {profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
+msgid "In the printer profile for {profileName}, set Printer agent to Plastic Barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
+msgstr "In the printer profile for {profileName}, set Printer agent to Plastic Barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile."
 
 #: src/features/files/VersionProject.tsx
 msgid "In the project"
@@ -18276,8 +18276,8 @@ msgid "The place’s printers follow this location’s clock and people."
 msgstr "The place’s printers follow this location’s clock and people."
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
-msgid "The plastic-barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
-msgstr "The plastic-barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
+msgid "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
+msgstr "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the plate changed"

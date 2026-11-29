@@ -103,7 +103,7 @@ class AgentTest(unittest.TestCase):
             "C:\\Temp/orcaslicer_model",
         )
         info = self.agent.get_agent_info()
-        self.assertEqual((info.id, info.name, info.version), ("plastic-barrel", "plastic-barrel", plugin.VERSION))
+        self.assertEqual((info.id, info.name, info.version), ("plastic-barrel", "Plastic Barrel", plugin.VERSION))
 
     def test_a_right_key_connects_one_device_named_after_the_profile(self):
         dev_id = self.connect()
@@ -218,7 +218,7 @@ class AgentTest(unittest.TestCase):
         [notice] = orca.host.ui.notifications
         self.assertEqual(
             notice["text"],
-            "The farm has a newer plastic-barrel plugin (9.1.0). Download it from the slicer address dialog.",
+            "The farm has a newer Plastic Barrel plugin (9.1.0). Download it from the slicer address dialog.",
         )
         self.assertEqual(notice["hyper_text"], "Open the farm")
 

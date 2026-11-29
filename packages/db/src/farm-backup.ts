@@ -45,7 +45,7 @@ export async function inspectFarm(db: Kysely<Database>): Promise<FarmContents> {
   );
   if (rows[0]?.n === 0) return { state: 'no_tables' };
   if (!(await tableExists(db, 'kysely_migration'))) {
-    return { state: 'holds_data', reason: 'tables that are not a plastic-barrel farm' };
+    return { state: 'holds_data', reason: 'tables that are not a Plastic Barrel farm' };
   }
   const users = await countRows(db, 'users');
   if (users > 1) return { state: 'holds_data', reason: `users: ${users}` };

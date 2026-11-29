@@ -87,17 +87,17 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
 
 const TEXT = {
   en: {
-    help: 'I send notifications from your plastic-barrel farm. Create a Telegram link code in plastic-barrel and send it here: /link CODE',
+    help: 'I send notifications from your Plastic Barrel farm. Create a Telegram link code in Plastic Barrel and send it here: /link CODE',
     linked: (username: string) => `Linked to ${username}. Notifications will arrive in this chat.`,
-    badCode: 'That code is unknown, used or expired. Create a new one in plastic-barrel.',
+    badCode: 'That code is unknown, used or expired. Create a new one in Plastic Barrel.',
     helpLinked: (commands: string[]) =>
       [
-        'I send notifications from your plastic-barrel farm to this chat. Commands:',
+        'I send notifications from your Plastic Barrel farm to this chat. Commands:',
         ...commands,
       ].join('\n'),
     unlinked: 'Unlinked. This chat gets no more notifications.',
     noPrinters: 'Your account cannot see printers.',
-    apiDown: 'plastic-barrel did not answer. Try again later.',
+    apiDown: 'Plastic Barrel did not answer. Try again later.',
     status: (parts: string[]) => `Printers: ${parts.length === 0 ? 'none' : parts.join(', ')}`,
     needsCheck: (count: number) => `${count} need a check`,
     group: (count: number) => `${count} notifications:`,
@@ -151,7 +151,7 @@ const TEXT = {
     spoolmanDown: 'Spoolman cannot be reached.',
     printerGone: 'That printer no longer exists.',
     linkYourOwnChat: 'Link your own chat with this bot first, then press the button again.',
-    notLinked: 'This chat is no longer linked. Link it again in plastic-barrel.',
+    notLinked: 'This chat is no longer linked. Link it again in Plastic Barrel.',
     presenceGroup:
       'Say this in your private chat with the bot: a presence change is about one person.',
     presenceUsage: (command: PresenceCommand, withLocation: boolean) =>
@@ -206,7 +206,7 @@ const TEXT = {
               ? 'Write when your break ends, for example 14:00.'
               : 'Write when you leave, for example 18:00.',
     questionExpired: 'This question has expired. Send the command again.',
-    linkPrompt: 'Send the link code from plastic-barrel.',
+    linkPrompt: 'Send the link code from Plastic Barrel.',
     confirmNone: 'No start waits for a confirmation.',
     confirmHeader: 'Starts that wait for a confirmation:',
     confirmLine: (printer: string, plate: string, heat: string) =>
@@ -232,14 +232,14 @@ const TEXT = {
       `There is no printer called “${name}”. Printers: ${names.join(', ')}.`,
   },
   uk: {
-    help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
+    help: 'Я надсилаю сповіщення з вашої ферми Plastic Barrel. Створіть у Plastic Barrel код для Telegram і надішліть його сюди: /link КОД',
     linked: (username: string) => `Прив'язано до ${username}. Сповіщення приходитимуть у цей чат.`,
-    badCode: 'Код невідомий, уже використаний або прострочений. Створіть новий у plastic-barrel.',
+    badCode: 'Код невідомий, уже використаний або прострочений. Створіть новий у Plastic Barrel.',
     helpLinked: (commands: string[]) =>
-      ['Я надсилаю сюди сповіщення з вашої ферми plastic-barrel. Команди:', ...commands].join('\n'),
+      ['Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Команди:', ...commands].join('\n'),
     unlinked: "Відв'язано. Сповіщення сюди більше не приходитимуть.",
     noPrinters: 'Вашому акаунту не можна дивитися принтери.',
-    apiDown: 'plastic-barrel не відповідає. Спробуйте пізніше.',
+    apiDown: 'Plastic Barrel не відповідає. Спробуйте пізніше.',
     status: (parts: string[]) => `Принтери: ${parts.length === 0 ? 'жодного' : parts.join(', ')}`,
     needsCheck: (count: number) => `потребують перевірки: ${count}`,
     group: (count: number) => `Сповіщень: ${count}`,
@@ -294,7 +294,7 @@ const TEXT = {
     printerGone: 'Цього принтера вже немає.',
     linkYourOwnChat:
       "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
-    notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в plastic-barrel.",
+    notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в Plastic Barrel.",
     presenceGroup:
       'Напишіть це в особистому чаті з ботом: зміна присутності стосується однієї людини.',
     presenceUsage: (command: PresenceCommand, withLocation: boolean) =>
@@ -349,7 +349,7 @@ const TEXT = {
               ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
               : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
-    linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
+    linkPrompt: "Надішліть код прив'язки з Plastic Barrel.",
     confirmNone: 'Жоден старт не чекає підтвердження.',
     confirmHeader: 'Чекають підтвердження старту:',
     confirmLine: (printer: string, plate: string, heat: string) =>
@@ -465,15 +465,15 @@ const CONNECT = {
     unknownPerson: 'I don’t know who you are on the farm yet.',
     connectButton: 'Connect to the farm',
     orCode:
-      'Or create a link code on your account page in plastic-barrel and send it here: /link CODE',
+      'Or create a link code on your account page in Plastic Barrel and send it here: /link CODE',
     noButton:
-      'The farm’s public address is not set, so I have no button to connect you. Create a link code on your account page in plastic-barrel and send it here: /link CODE',
+      'The farm’s public address is not set, so I have no button to connect you. Create a link code on your account page in Plastic Barrel and send it here: /link CODE',
     more: (count: number) => `${count} more`,
     linked: (printers: string[]) =>
       printers.length === 0
         ? 'Done. Notifications will come here.'
         : `Done. Notifications for ${namedPrinters('en', printers)} will come here.`,
-    help: 'I send notifications from your plastic-barrel farm to this chat. To stop them, send /unlink.',
+    help: 'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
     connectSpace: 'Connect this space to the farm.',
     connectSpaceButton: 'Connect',
     connectPresser: 'Connect your Google Chat to the farm, so the buttons here act for you.',
@@ -486,15 +486,15 @@ const CONNECT = {
     unknownPerson: 'Я ще не знаю, хто ви на фермі.',
     connectButton: 'Під’єднатися до ферми',
     orCode:
-      'Або створіть код прив’язки на сторінці свого облікового запису в plastic-barrel і надішліть його сюди: /link КОД',
+      'Або створіть код прив’язки на сторінці свого облікового запису в Plastic Barrel і надішліть його сюди: /link КОД',
     noButton:
-      'Публічну адресу ферми не задано, тому кнопки, щоб під’єднатися, немає. Створіть код прив’язки на сторінці свого облікового запису в plastic-barrel і надішліть його сюди: /link КОД',
+      'Публічну адресу ферми не задано, тому кнопки, щоб під’єднатися, немає. Створіть код прив’язки на сторінці свого облікового запису в Plastic Barrel і надішліть його сюди: /link КОД',
     more: (count: number) => `ще ${count}`,
     linked: (printers: string[]) =>
       printers.length === 0
         ? 'Готово. Сповіщення приходитимуть сюди.'
         : `Готово. Сповіщення щодо ${namedPrinters('uk', printers)} приходитимуть сюди.`,
-    help: 'Я надсилаю сюди сповіщення з вашої ферми plastic-barrel. Щоб вони більше не приходили, надішліть /unlink.',
+    help: 'Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Щоб вони більше не приходили, надішліть /unlink.',
     connectSpace: 'Під’єднайте цей простір до ферми.',
     connectSpaceButton: 'Під’єднати',
     connectPresser: 'Під’єднайте свій Google Chat до ферми, щоб кнопки тут діяли від вашого імені.',

@@ -30,7 +30,7 @@ export function OrcaPlugin({
         {t`OrcaSlicer 2.5 and newer`}
       </h3>
       <p className="m-0 max-w-prose">
-        {t`The plastic-barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each.`}
+        {t`The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each.`}
       </p>
       <a href={ORCA_PLUGIN_URL} download className={`${buttonClass('plain')} self-start`}>
         <Download size={16} aria-hidden="true" />
@@ -40,7 +40,7 @@ export function OrcaPlugin({
         <li>{t`In OrcaSlicer, open Plugins, choose Install local plugin, pick the downloaded file and restart OrcaSlicer.`}</li>
         <li>{t`In Preferences, Developer, turn on Use printer agents instead of print hosts.`}</li>
         <li>
-          {t`In the printer profile for ${profileName}, set Printer agent to plastic-barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile.`}
+          {t`In the printer profile for ${profileName}, set Printer agent to Plastic Barrel. Open Configure next to Capabilities, paste the settings below into the address field, save them and save the profile.`}
         </li>
         <li>
           {t`In Send, pick ${profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm.`}
