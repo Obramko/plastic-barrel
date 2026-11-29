@@ -1,8 +1,9 @@
 # plastic-barrel: farm manager design
 
-Draft for review, 25 October 2026.
+Draft for review, 25 October 2026. Kept up to date: it describes the farm manager as it is built. Concepts
+that were removed, and why, are in `docs/history/`.
 
-Every statement in this document has a number. Reply by number: "4.3.2 no", "C4 fine", "Q3 deadline wins".
+Every statement in this document has a number. Reply by number: "4.3.4 no", "C4 fine", "Q3 deadline wins".
 Items marked with a C number are calls the designer made without the owner's explicit approval; they are
 collected in section 14. Section 15 records where the owner's answers to questions Q1 to Q5 landed.
 
@@ -150,11 +151,15 @@ Each printer belongs to at most one power source and has a start cost in the sam
 source A has capacity 4 and six printers costing 1 each; source B has capacity 8 and three printers
 costing 1, 1 and 4.
 
-{3.4} **Queue.** A prioritised list of orders. Queues and printers are many-to-many: several printers
-serve a queue, and a printer may serve several queues. Typical queues follow a printer group or a
-customer.
+{3.4} **Queue.** An ordered list of rows on a location or a printer, with conditions (4.3.19). Every
+location and every printer has a Manual queue that comes first and cannot be deleted; a new location also
+gets Day, Night and The rest. A printer walks its own queues and its location's. (ADR 0021)
 
-{3.5} **Customer.** An optional label on products and queues. (C5)
+{3.4a} **Row.** One thing to print in a queue: one or more plate variants that make the same parts, a
+target in parts and a colour rule. Rows that share a number form a group of equal priority. A row may
+belong to an order.
+
+{3.5} **Customer.** An optional label on products and orders. (C5)
 
 {3.6} **Part.** A logical printable piece, for example "handle" or "feather clip A".
 
@@ -166,28 +171,25 @@ one feather clip A and one feather clip B. A BOM line may carry a spare margin, 
 a set of parts: one handle plus one of each clip, or six A clips. Slicer metadata fills in the
 requirements, and the user can adjust them. A plate maps the object names in its gcode
 (`EXCLUDE_OBJECT_DEFINE`) to parts. Several plates may produce the same part. A plate may yield parts of
-different products, and one print of it may serve several orders (4.3.18).
+different products, and one print of it may serve several orders (3.11).
 
-{3.9} **Order.** N products (or N loose parts) in a queue, with a priority, an optional deadline, a
-total quantity and a batch size. Example: 100 kits per box out of several thousand. An order turns into
-demand for parts, batch by batch.
+{3.9} **Order.** N products (or N loose parts) with an optional deadline, margins, colour rules and an
+optional customer. Example: 100 cat wand toys. Its progress is the parts made by the runs of its rows,
+counted per part; it is done when every part it needs is made (scheduler rethink design, section 9).
 
-{3.10} **Stock.** A per-part counter of good parts that no batch has consumed yet, plus a per-product
-counter of complete kits. Overproduction is acceptable: surplus goes to stock, and the next batch takes
-from stock before it asks for prints. Both counters can be corrected by hand ("there are 10 spare cat
-wands"). Where the items came from does not matter; the counter only tells the scheduler how much less
-to print.
+{3.10} Removed: stock, a counter of spare parts (`docs/history/dropped/stock.md`).
 
 {3.11} **Print run.** One plate printed on one printer. It has a lifecycle (4.2), its own clear token,
-an ETA, a good/rejected count per part and an allocation: how many of each part go to which batch, of
-one order or several. Parts it allocates to no batch go to stock (4.3.18).
+an ETA, a good/rejected count per part and an allocation: how many of each part it prints for which
+order, or for none. A run started from a queue row records the row and its order (scheduler rethink
+design, section 8).
 
 {3.12} **Planned visit.** A trip to the printers that the planner expects: when a person is called and
 which printers they find. The scheduler plans with the same visits (4.3.4).
 
 {3.13} **Operator schedule.** When each person is at a location: a weekly schedule, date exceptions and
 announced changes ("leaving now", "nobody tomorrow"). Together they give each person's stretches of
-presence, from which visits follow. A day can be flagged "avoid runouts".
+presence, from which visits follow.
 
 ## 4. Behaviour
 
@@ -475,29 +477,39 @@ history. A hold covers the whole farm; holding chosen printers only stays in the
 
 ### 4.3 Scheduling
 
-The M3 scheduler design (`2026-10-28-scheduler-design.md`) works out this section, 4.4 and 4.5.7 in
-detail, together with print blocks. Where they disagree, that document wins.
+A person lays out what to print in queues; a scheduler decides what a free printer in auto starts. The
+first scheduler is the queue player of ADR 0021, worked out in the scheduler rethink design
+(`2026-11-23-scheduler-rethink-design.md`); where they disagree, that document wins. Planned visits,
+presence and print blocks keep their parts of the M3 scheduler design (`2026-10-28-scheduler-design.md`).
 
-{4.3.1} Candidates. When a printer becomes available, the candidates are plates that yield a part an
-order with remaining demand in an open batch needs, where that order comes from a queue this printer
-serves, that match the printer's tags, nozzle and loaded filament, and pass every guard. Batches open and close as described in 4.3.13 to
-4.3.15.
+Statements 4.3.1 to 4.3.3, 4.3.5 to 4.3.10, 4.3.13 to 4.3.16 and 4.3.18 described the first scheduler,
+which ranked plates by idle cost and planned with stock and batch counts; they are in
+`docs/history/dropped/` (`first-scheduler.md`, `batches.md`, `stock.md`).
 
-{4.3.2} Idle cost. For each candidate the scheduler computes the expected idle time: from the plate's
-predicted end until the visit at which someone can clear it, plus the wait for a spool swap when the
-spool runs out mid-print, plus the idle time of the plate likely to follow (4.3.5). Waiting for power
-and time inside a print block do not count. A print that ends after the known visits idles until the
-next time someone is scheduled, never zero.
+{4.3.19} Queues. Each location and each printer has queues in an order a person sets, and each queue has
+conditions. A printer walks its own Manual queue, its location's Manual queue, its other queues, then its
+location's other queues; "only my own queues" stops it from taking anything from the location. A row
+counts parts, not plates: made, running and still needed come from its runs, and a plate may make more
+than the row still needs (rethink design, sections 4, 5 and 8).
 
-{4.3.3} Priority against idle time. Priority decides by default: queue priority first, then order
-priority. A lower-priority candidate may go first only if it saves at least N hours of idle time. N is
-a setting on the equipment scale (farm, location, place, printer; ADR 0013), with a default of 2 hours.
-Delay is measured at the visit that clears the higher-priority parts: a lower-priority plate may go
-first for free when they still reach the same visit. A second setting chooses whether each step down
-the list pays N on its own or the cheapest candidate that saves N against the top one wins. An order
-whose forecast misses its deadline moves above all priorities, and only another such order can replace
-it; otherwise a low-priority queue with an urgent deadline would never run. A plate that serves several
-orders ranks as 4.3.18 says.
+{4.3.20} Conditions look at when a print would end: "ends while someone is here", "ends without people",
+"spool lasts until people come", the days of the week and a window. A plate passes when it meets every
+condition of its queue, after the hard fits: profile and tags, the loaded spools against the row's
+colour rule, the printer in auto, idle, cleared and without a latch, and no print block (rethink design,
+section 6).
+
+{4.3.21} The player takes the first open queue, the first group in it with a row that still needs parts
+and a variant that fits, and among those variants the one that best lines up its end with a planned
+visit; printers ready together are given ends that fall into one visit. It decides only for printers
+that are ready now and reserves nothing ahead (rethink design, section 7).
+
+{4.3.22} Every decision explains itself in one sentence a person understands, including a decision to
+start nothing ("Nothing in Whiskers's queues fits its white PLA"). The decisions are kept and shown on
+the printer page (rethink design, section 12).
+
+{4.3.23} The farm switch turns auto starts on or off for the whole farm. A queue may be served by another
+scheduler outside the server, through the API with the same contract as the player: a snapshot in,
+decisions out (rethink design, section 11).
 
 {4.3.4} Planned visits. The scheduler plans with the grouping of the next visit (2.1.8), inside the
 stretches when people are at the farm, with the values of the people on shift. Visits are at least a
@@ -511,30 +523,8 @@ shortest value, so a person comes
 earlier and clears the waiting printers while the last print ends (2.1.8). The scheduler uses the
 longest value when it plans the start of the next printer in a visit, so it never promises a start
 too early; a faster person only starts it earlier, and the next run replans. The UI shows the total
-for a visit. Built so far: the range in settings and its use by the next visit; nothing reads the
-longest value until the scheduler exists. There are no fixed visit times.
-
-{4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last visit
-of the day. With closing at 23:00 and opening at 08:00, a 2-hour plate at 20:00 followed by a 10-hour
-plate at 22:00 beats a 3¼-hour plate that ends at 23:15 and then idles all night.
-
-{4.3.6} Overproduction. The scheduler prefers plates whose output fits the remaining demand of the
-orders they serve, and uses a larger plate when nothing else closes the gap. The surplus goes to stock.
-
-{4.3.7} Order of parts within a batch is a queue setting. "Balanced kits" prefers plates that move
-complete kits forward, so the farm does not print every clip before the first handle. "Part by part"
-finishes one part type first, for example several days of large parts and then half a day of small lids.
-New queues default to balanced kits. (C6)
-
-{4.3.8} Explanations. The scheduler records every decision with its reason, and the UI shows a wait
-reason on every waiting printer and order. Examples: "skipped order X (priority 1): would end at 23:15
-and idle 8 h 45 min", "waiting for a power slot in source A", "awaiting plate clear", "no loaded filament
-matches".
-
-{4.3.9} Strategy interface. The selection rule sits behind an interface, so a smarter optimiser can
-replace it later.
-
-{4.3.10} Out of scope for now: fair-share between queues and a starvation guard.
+for a visit. The visit's end (`doneAt` in `packages/core/src/visit.ts`) walks its printers with the
+longest value. There are no fixed visit times.
 
 {4.3.11} Operator availability comes from three things: each person's weekly schedule at a location,
 date exceptions, and quick overrides from the UI and bots ("leaving now", "staying until 01:00",
@@ -551,45 +541,11 @@ filament change, or its spool has nothing left. A print paused for any other rea
 printer did not report, is "see why it paused" (scheduler spec 4.13), for example "Visit at 14:30:
 Luna, Mittens (2 printers), change the spool on Tiger, see why Simba is paused".
 
-{4.3.13} Batches are not strictly sequential. When prints in progress already cover the rest of batch k,
-the scheduler starts on batch k+1, so printers do not idle at the end of each batch.
-
-{4.3.14} A batch closes on its own when the good count of every part reaches the required quantity. The
-margin is planned surplus: it gets printed, but the batch does not wait for it to close.
-
-{4.3.15} Stock is one pool per part, shared by all orders and queues. A batch reserves stock when it
-opens.
-
-{4.3.16} Printers that finish in the same visit should, where possible, print the same part, so the
-operator can drop everything into one box instead of sorting.
-
 {4.3.17} Print blocks. A print block is a window, one-off or weekly, in which no new print starts, set
 on the farm, a location, a place or a printer, with a note and a policy: how long a print may run on
 into it, whether pre-heat may begin before it ends, and whether prints start by themselves after it or
 wait for a person to confirm the start. The scheduler never stops a running print; it warns instead.
 The scheduler design covers blocks in its section 5.
-
-{4.3.18} Plates for several orders. People print in kits: one cat wand handle and one scratching post
-base on one bed, often for different products and orders. One print of such a plate serves every order
-that needs its parts. The owner settled this on 2 November 2026 (Q6).
-
-- When a print is created, its parts are allocated. Orders from the queues the printer serves come
-  first, then the other orders of the farm. Within each group, orders whose deadline is at risk come
-  first, then queue priority, order priority and the order's age, the order in which batches take
-  stock (4.3.15). A part may split: two of six A clips go to the cat wands, four to another order. An
-  order gets only the parts its colour rules accept (M2a design). Parts no order needs go to stock.
-- While the print runs, its allocation lowers the demand of every order in it, so no other printer
-  prints those parts again. The allocation is fixed when the run is created; when its parts land, a
-  finished batch passes them on as M2a 3.4 says.
-- Only orders from the printer's queues make a plate a candidate. A plate ranks by the highest
-  priority among those of them it serves.
-- When an order's forecast misses its deadline, a plate whose every part goes to orders at risk ranks
-  above a plate that spends part of its bed on other orders. So when a sliced plate with only the parts
-  the late order needs fits the printer, the scheduler takes it to make the deadline, and combined
-  plates rank lower. A combined plate that also serves the late order may still go first when it
-  saves the idle-time threshold of 4.3.3, like any step down in priority.
-
-The scheduler design works this out in its section 9.
 
 ### 4.4 Power budget
 
@@ -616,8 +572,7 @@ heat-up. Keeping prints started outside the manager within a source is up to the
 
 {4.4.5} Watts measured by smart plugs are a later, optional capability. Units stay the default.
 
-{4.4.6} The scheduler plans every candidate from the printer's earliest power slot, so a staggered start
-moves the print's end, its visit and its idle time (scheduler design, section 7).
+{4.4.6} Removed with the first scheduler (`docs/history/dropped/first-scheduler.md`).
 
 ### 4.5 Filament and spools
 
@@ -646,16 +601,13 @@ spool it has already handed to another printer.
 
 {4.5.7} Runout advice. On a runout the filament sensor pauses the print; the operator swaps the spool and
 resumes, so there is no stub, but the printer idles until someone arrives. At each visit the manager
-gives advice per printer using the idle model from 4.3.2. Examples: "runs out ~23:30, you leave at 23:00,
+gives advice per printer by how long it would stand idle until someone comes. Examples: "runs out ~23:30, you leave at 23:00,
 about 8.5 h idle: change it now" (this leaves a stub), and "runs out ~04:00, someone arrives at 08:00:
 leave it".
 
-{4.5.8} The maximum acceptable idle time after a runout is configurable. On days flagged "avoid runouts",
-the advice is to change the spool in advance. The operator decides; nothing is blocked. When the
-scheduler picks a plate, a farm setting decides how a predicted runout weighs: as idle time like any
-other (product first, the default), or as a last resort when nobody is there to swap the spool (spool
-timing first). A day flagged "avoid runouts" switches the second on for that day (scheduler design
-8.3).
+{4.5.8} The maximum acceptable idle time after a runout is configurable (`runoutIdleMaxMin`). The
+operator decides; nothing is blocked. A queue with the condition "spool lasts until people come" keeps
+plates whose spool would run out while nobody is there from starting (4.3.20).
 
 {4.5.9} Choosing plates on purpose to use up a spool is a later ranking plugin.
 
@@ -918,7 +870,7 @@ rejects". (C7)
 recovery, unless the printer is still on the job it had (4.1.4). The last step of a stop records it as
 clean in the database, so a stop that loses the database before that counts as unclean. The compose
 stack therefore stops the server before it recreates the database
-([docker-compose.md](../../deployment/docker-compose.md)).
+([docker-compose.md](../../user/en/running-the-server/docker-compose.md)).
 
 {4.7.5} When Moonraker restarts during a print, its history marks the job "interrupted" while Klipper
 keeps printing. The adapter must not treat that as a failure.
@@ -1230,10 +1182,9 @@ including vendor forks on Python 3.8.
 ### 4.11 Catalog management
 
 {4.11.1} The catalog has screens for parts, products and plates. A part has a name, an optional picture
-(taken from a plate thumbnail) and its stock counter with manual correction.
+(taken from a plate thumbnail).
 
-{4.11.2} A product has a name, an optional customer, BOM lines (part, quantity, margin) and a stock
-counter of complete kits with manual correction.
+{4.11.2} A product has a name, an optional customer and BOM lines (part, quantity, margin).
 
 {4.11.3} A plate is created by uploading a gcode file, which a person confirms (M2b design, 12.4av). The manager reads the object names and proposes an
 object-to-part mapping by matching names against existing parts; the user confirms it and can create new
@@ -1242,8 +1193,9 @@ parts on the spot.
 {4.11.4} Uploading a re-sliced file creates a new version of the plate. New work uses the new version;
 queued runs keep the version they were created with (4.6.1).
 
-{4.11.5} An order is created from a product or a part, with a quantity, a batch size, a queue, a
-priority and an optional deadline.
+{4.11.5} An order is created from a product or a part, with a quantity, margins, colour rules, an
+optional customer and an optional deadline. "Put into queue" on the order page turns the parts it
+still needs into rows of a queue (scheduler rethink design 9.3).
 
 {4.11.6} Parts, products and plates referenced by history are archived, never deleted.
 
@@ -1579,18 +1531,18 @@ has "Restore defaults", which replaces its permissions with the defaults and cle
 Restoring needs `roles.manage` and does not give the role back to the people who held it.
 
 {6.2c} Seeing production needs a permission of its own. `orders.view` shows orders, `queues.view`
-queues, `catalog.view` the catalog (parts, products, plates, filaments and customers), `stock.view`
-stock, `rejects.view` the "Needs details" list (print runs whose rejects wait for their numbers or for a
+queues, `catalog.view` the catalog (parts, products, plates, filaments and customers), `rejects.view` the
+"Needs details" list (print runs whose rejects wait for their numbers or for a
 check), and `presence.view` the schedules page with everyone's week. The permission that changes a thing
-also shows it: `orders.manage`, `queues.manage`, `catalog.manage`, `stock.adjust`, `prints.reject` and
-`presence.manage`. In the role editor the view box of such a role is ticked and locked, with a hint that
-the other permission includes it. The built-in `operator` has all six; `viewer` has all but
+also shows it: `orders.manage`, `queues.manage`, `catalog.manage`, `prints.reject` and `presence.manage`. In the role
+editor the view box of such a role is ticked and locked, with a hint that the other permission includes
+it. The built-in `operator` has all five; `viewer` has all but
 `presence.view`. Without the permission the menu has no link to the page, and its address shows the page
 title and the permission it needs.
 
-On the server, orders, stock, the "Needs details" list with its count, someone else's weekly schedule and
+On the server, orders, the "Needs details" list with its count, someone else's weekly schedule and
 everyone's week are refused without the permission. Queues and the catalog are different: the rest of the
-farm reads them as a dictionary. An order names its products, parts and queue, a spool its colour, a
+farm reads them as a dictionary. An order names its products and parts, a queue row its plates, a spool its colour, a
 printer the plate it prints. So the lists of parts, products, plates, named colours, filament profiles,
 customers and queues stay open to everyone signed in, and so does downloading a plate version's file,
 which the print dialog shows. `catalog.view` closes the catalog pages and what only they read: the page
@@ -1682,12 +1634,12 @@ printers"). It also powers the README demo, so nobody needs a printer to try the
 {8.4} Contract tests run against recorded real Moonraker traffic. Recordings are scrubbed before they are
 committed: names become cats and keys are removed.
 
-{8.5} A scheduler quality simulation replays a typical week and measures idle hours, the number of
-visits and the number of spool stubs. CI fails when these numbers get worse than the recorded
-thresholds.
+{8.5} Two player simulations run the real server on a test database with a fake clock and simulated
+printers: `tools/player-day` plays a day and a night of four printers and prints the starts, the idle time
+per printer and what each visit cleared; `tools/player-bench` times the player on generated farms of 10,
+50 and 100 printers. They run by hand and are not part of `pnpm check`.
 
-{8.6} The same simulation can replay the owner's real print history. That data stays in a gitignored
-directory and is never committed.
+{8.6} Removed with the first scheduler: a replay of the farm's real print history (`docs/history/dropped/first-scheduler.md`).
 
 {8.7} Playwright end-to-end tests run against the stack with the simulator. CI runs Postgres as a service
 container.
@@ -1785,22 +1737,22 @@ local accounts and RBAC; Telegram notifications; English and Ukrainian.
 {11.2} M1 builds the backend, adapter and simulator first. UI work starts after the owner has reviewed
 the mockups. (C4)
 
-{11.3} M2, "queue and clear": parts, products, plates and orders with batches, margins and stock; queues
-with priority; file upload, the slicer endpoint, analysis, markers and distribution; plate cleared from
+{11.3} M2, "queue and clear": parts, products, plates and orders with margins; queues; file upload, the slicer endpoint, analysis, markers and distribution; plate cleared from
 the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
 reconciliation and recovery. It is split into M2a catalog, M2b files and printing, and M2c queues and
 their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md` (12.4ar), files and
 printing in `2026-10-31-m2b-files-printing-design.md` (12.4av), queues and their consequences in
 `2026-11-07-m2c-queues-design.md`. M2c also brings runs that wait for the numbers of their rejects, a recount
 of a pile of parts, five service files with thumbnails drawn for each printer, the same outcomes in Telegram,
-and binding an external print to a plate.
+and binding an external print to a plate. Its stock, batches and queues of orders were replaced by the
+queue player on 23 November 2026 (ADR 0021).
 
 {11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
 schedules and presence with announced changes; visits and the visit forecast for the overview and the
-bots; the idle-versus-priority rule with lookahead, deadline forecast and explanations; the order of
-parts within a batch, balanced kits or part by part (4.3.7); print blocks with start confirmation and
-their warnings; the power budget; spools through Spoolman ("spool replaced", runout advice and the
-runout setting); the settings cascade it needs (ADR 0013); the scheduler simulation on real history.
+bots; a scheduler that ranked plates by idle time against priority; print blocks with start confirmation
+and their warnings; the power budget; spools through Spoolman ("spool replaced" and runout advice); the
+settings cascade it needs (ADR 0013). Its scheduler gave way to the queue player on 23 November 2026
+(ADR 0021, `docs/history/dropped/first-scheduler.md`).
 
 {11.5} M4, "the first public release", as `2026-11-29-public-release-design.md` describes: a few people
 install the manager on their own Klipper farms, one of them with 50 or more printers. It brings a new
@@ -1813,50 +1765,42 @@ printers and its fixes, a walk through every feature never used on the real farm
 
 ## 12. Backlog
 
-{12.1} Integrations: Google Chat; a camera bed-check guard; Bambu, OctoPrint, Prusa and Creality Print
+Items built since they were written down are described in the sections above and no longer listed: 12.4a
+(4.13), 12.4c (3.2a to 3.2c, 4.12), 12.4e (4.3.17), 12.4g (4.1.8), 12.4h (4.8.6a), 12.4j (4.15), 12.4l
+(2.1.8, 4.3.4), 12.4o (4.16), 12.4p (6.2), 12.4q (printer control,
+`2026-11-15-printer-control-design.md`), 12.4x (6.3a), 12.4z (`2026-10-29-favicon-badge-design.md`),
+12.4ad (`2026-10-30-notification-cleanup-design.md`), 12.4ag (`2026-10-31-printer-archive-design.md`),
+12.4aj (4.6), 12.4an (9.1, 9.2), 12.4ar (4.11, `2026-10-31-m2a-catalog-design.md`), 12.4av
+(`2026-10-31-m2b-files-printing-design.md`), 12.4bc, 12.4bl (`2026-11-07-gcode-compression-design.md`),
+12.4br (`2026-11-13-notifications-design.md`), 12.4bs (`2026-11-13-visit-preparation-design.md`), 12.4bu
+(`2026-11-15-orca-plugin-design.md`) and 12.4bw (`2026-11-16-bed-screws-design.md`). Their old text is in
+the history of this file. 12.5 was dropped (`docs/history/dropped/customer-portal.md`).
+
+{12.1} Integrations: a camera bed-check guard; Bambu, OctoPrint, Prusa and Creality Print
 adapters; an agent inside Moonraker that connects out to the manager; an inverter-state sidecar that switches power
 capacity.
 
 {12.2} Energy and metrics: smart-plug watts with kWh and cost per print; MQTT and Prometheus export.
 `/metrics` may come early.
 
-{12.3} Spools: analysis of Spoolman drift (density calibration is 4.5.12 and 4.5.12a); plate ranking that uses up spools; showing spool advice (4.5.7) on the printer's own
+{12.3} Spools: analysis of Spoolman drift (density calibration is 4.5.12 and 4.5.12a); a scheduler that picks plates to use up spools; showing spool advice (4.5.7) on the printer's own
 screen.
 
 {12.4} Platform: horizontal scaling beyond one instance (for farms past about 50 printers), maintenance
-log plugin, OIDC, per-location permissions, SQLite, 3MF, YAML config
-export and import, a backup button, a Helm chart, an Unraid template, a Home Assistant add-on.
-
-{12.4a} Printer health: implemented, see 4.13.
+log plugin, generic OIDC, per-location permissions, 3MF, YAML config export and import, a Helm chart, an
+Unraid template, a Home Assistant add-on.
 
 {12.4b} Clearing hold on chosen printers. The farm-wide hold is built (4.2.15); holding only some
 printers, so the rest of the farm keeps working, is left for later.
-
-{12.4c} Printer models and profiles: moved into the design as 3.2a-3.2c and 4.12, built in M2.1
-(`docs/superpowers/plans/done/2026-10-27-m2-1-printer-models.md`).
 
 {12.4d} Telegram linking from a photo: a person who cannot scan the deep-link QR code with their phone
 sends the bot a photo of it, and the bot reads the code from the picture. Until then the bot ignores
 photos (4.8.4b).
 
-{12.4e} Print block windows. A farm-wide period when no new print may start, set ahead of time (a
-planned power cut, a move, maintenance) or as a weekly pattern. Each window has a policy: whether a
-print may run on into the window and for how long (for example, finish if it ends within 30 minutes of
-the start, but start nothing new), whether beds may be heated, whether the scheduler may plan prints
-that would reach into it. When a window ends, the scheduler may start prints on its own. Moved into the
-design as 4.3.17 and section 5 of the scheduler design (`2026-10-28-scheduler-design.md`), for M3.
-
 {12.4f} Preferred print windows: the soft opposite of a block window. The scheduler tries to place as
 much printing as it can inside them. With a free stretch from 22:00 to 10:00, 8 hours of printing and a
 preferred window from 00:00 to 06:00, most of the 8 hours should land in the window. The reason (cheaper
 power, for example) is the farm's business; the setting only names the hours.
-
-{12.4g} Cooling before clearing: moved into the design as 4.1.8, 2.1.8 and 4.8.6
-(`docs/superpowers/plans/done/2026-10-27-cooling.md`). The farm setting and its model and printer
-overrides (9.4b) are built; visits and the scheduler use them from M3.
-
-{12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
-(`docs/superpowers/plans/done/2026-10-27-on-my-way.md`).
 
 {12.4i} Bed level check. A limit for the bed's deviation (the highest minus the lowest probed point),
 set for the farm, a model or a printer. The farm reads the mesh a printer probed for its current print
@@ -1866,40 +1810,14 @@ manager sends to a printer, so it needs its own opt-in. Designed in
 `2026-10-27-bed-level-check-design.md` and planned in `docs/superpowers/plans/2026-10-30-bed-level-check.md`;
 the read-only part (quick meshes, history, warning) is built.
 
-{12.4j} Printer configuration backups: implemented, see 4.15.
-
 {12.4k} Statistics per printer: prints, hours, failures, idle time, how long its bed measurement takes
 and how its bed deviation drifts.
-
-{12.4l} Clearing duration per printer as a range: moved into the design as 2.1.8, 4.3.4 and 9.4a
-(`docs/superpowers/plans/done/2026-10-27-clearing-time.md`). The next visit uses it; the scheduler's use of
-the longest value comes with M3 (scheduler design 4.13).
 
 {12.4m} Roles and permissions matrix. There is no "manager" role between admin and operator for now.
 Revisit the matrix of built-in roles once more permissions exist, such as the one for print blocks.
 
 {12.4n} Print speed-up. A control that lets an operator raise a running print's speed factor so it
-finishes earlier, for example when a print block or a deadline is near and the scheduler warns that a
-plate will not end in time.
-
-{12.4o} Kiosk mode. A shared screen at the farm signs in once without a keyboard, by a QR code that an
-administrator scans or an 8-digit code typed on an on-screen keypad, and stays signed in. A kiosk is a
-user whose permissions are capped to seeing printers, working with them and reading notifications. It
-is either a touch screen (overview, printers and notifications behind a bottom bar, big buttons, a
-screen saver) or a display board for a monitor or TV with nothing to press. Kiosks and their screens
-are managed on a "Kiosks" tab in the farm settings with a new permission, `kiosks.manage`. The same
-work brings the animated logo and an "Animations" setting for everyone. Designed in
-`2026-10-29-kiosk-mode-design.md`, with mockups in `docs/design/kiosk/` and the plan in
-`docs/superpowers/plans/done/2026-10-29-kiosk-mode.md`. Implemented, see 4.16.
-
-{12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
-an update that adds a feature adds its permissions to them. An owner can edit and delete them like any
-other role, except `admin`; deleting one asks first. Roles get a fixed machine name and labels in
-several languages, and permissions get labels too. Implemented, see 6.2; designed in
-`2026-10-29-builtin-roles-design.md`.
-
-{12.4q} Printer control on the printer page: load and unload filament, cold pull, motors and
-temperatures, in a "Control" tab beside the printer's status. The kiosk design leaves room for it.
+finishes earlier, for example when a print block or an order's deadline is near.
 
 {12.4r} A native kiosk app that can turn the screen's backlight off and on and wake the screen when
 something needs a person. A browser can only keep the screen on.
@@ -1916,22 +1834,8 @@ are recorded with a person's name instead of the screen's.
 {12.4w} Blocking users. An administrator can block a person without deleting them. The last user with
 the `admin` role cannot be blocked (see `2026-10-29-builtin-roles-design.md`).
 
-{12.4x} Changing your own password in the account page: moved to {6.3a} and built.
-
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.
-
-{12.4z} A badge on the browser tab's icon. A dot in the corner of the barrel and a word in the tab title
-say whether to go to the printers: green when you can go, orange (and "Пора") when it is time, red
-(and "Біда") when a printer is in error. It reuses the overview's data, has one setting with a farm
-value and a personal override, and is absent for people without `printers.view` and on kiosks.
-Designed in `2026-10-29-favicon-badge-design.md`; built.
-
-{12.4ad} Notification cleanup. Notifications about a state ("print finished, clear the plate", "needs a
-check", "went offline") close by themselves when the state ends: they stay in the history, dimmed, and
-leave the unread count. The grouping window `telegramGroupS` becomes `notificationGroupS`, a setting for
-every channel with a farm value and a personal override (a private chat uses its user's value, a group
-chat the farm's). Designed in `2026-10-30-notification-cleanup-design.md`; built.
 
 {12.4ae} Print history. A record of every print, separate from notifications and kept when they are
 deleted; an import of Moonraker's job history where a printer has it; the hours each printer has
@@ -1942,13 +1846,6 @@ Ideas: a mode where old messages remove themselves from the chat; a pinned messa
 the next visit today that is edited instead of sending a new one each time. The first step, a
 `closedMessages` setting, is in the notification cleanup design.
 
-{12.4ag} Archiving printers instead of deleting them. An archived printer is disconnected and off the
-farm, but keeps its log, bed measurements, configuration backups, photo and settings, and shows them on a
-read-only page in a separate archive list. It can be restored (it comes back without a place and needs a
-check). Only an archived printer can be deleted, with its own permissions: `printers.archive` and
-`printers.delete`. Names are unique among active printers. Designed in
-`2026-10-31-printer-archive-design.md`; built.
-
 {12.4ah} Quiet hours for the camera light. A time of day when auto mode does not switch lights, set with a
 checkbox in the settings, for a printer that stands near a neighbour's window. It needs the location's time
 zone and exceptions, like print blocks. Left out of `2026-10-31-camera-light-design.md` because the idle
@@ -1958,10 +1855,6 @@ limit, the lease timeout and the enforced mode cover the common cases.
 leases and states, holds and similar. Several instances in a cluster could then see the same state
 (ADR 0007 keeps one instance for now).
 
-{12.4aj} File storage: files stored once by hash in a backend (`disk` or `database`), with a table of
-who uses each file, deletion when nothing does, and delivery through nginx. Designed in
-`2026-10-30-file-storage-design.md`; it is the foundation for 4.6 and M2b.
-
 {12.4ak} Moving stored files from one backend to another, with a screen or an operation for it. It also
 covers moving a farm to S3 and back.
 
@@ -1969,16 +1862,11 @@ covers moving a farm to S3 and back.
 example an S3 address), so the bytes do not pass through a small machine such as a Raspberry Pi. To
 research: a command over SSH, or a Moonraker plugin (the agent in 12.1).
 
-{12.4am} Reading many objects by id in one request. The API gets a batch read for its objects
+{12.4am} Reading many objects by id in one request. The API gets one read for many of its objects
 (printers, models, users and the rest): a list of ids in, one response out. The web app collects the
-lookups a screen makes at the same moment and sends them as one batch, as DataLoader does. It came up
+lookups a screen makes at the same moment and sends them in one request, as DataLoader does. It came up
 with pictures: `/api/images/:id` checks on every request that a printer or a model uses the picture
 as its photo, so a screen with many printers sends as many requests and runs as many checks.
-
-{12.4an} The deployment image and `docker-compose.yml` from 9.1 and 9.2, needed before the first
-release. Neither exists yet: the repository has only the development compose. The file brings up the
-app, Postgres, a volume for `PB_FILES_DIR` and nginx in front, which sends stored files through
-`PB_FILES_ACCEL_PREFIX`. The example in `docs/deployment/file-storage.md` then becomes this file.
 
 {12.4ao} Dropping `images` and `config_blobs`, the read-only copies that the file storage release keeps
 of what it moved (12.4aj). A migration in a later release drops them after checking that every picture
@@ -1995,11 +1883,7 @@ than that. The simulation would then hold that the idle rule needs no more visit
 {12.4aq} Resolving several settings at once. `resolveSetting` takes one key; a caller that needs
 several walks the levels once per key. It could take a list of keys and walk the levels once. Look
 at the places that read settings one by one (`effectiveSettings`, `resolvePrinterSettings`, the
-scheduler's input) and move them to the batch form where it saves work.
-
-{12.4ar} The M2a catalog: parts with colour roles, products, plates sliced for a printer profile and
-filament profiles, orders with batches, margins and colour rules, and stock kept per filament. Designed
-in `2026-10-31-m2a-catalog-design.md`, which replaces the counter of complete kits in 3.10 and 4.11.2.
+scheduler's input) and move them to the form that takes many keys where it saves work.
 
 {12.4as} Order groups: several orders under one name, for example one customer's cat wands and laser
 mice, shown and changed together.
@@ -2009,11 +1893,6 @@ each ("100 cat wands by Monday, 1900 by the end of the month"), and the form cre
 date, in a group (12.4as) if the person wants.
 
 {12.4au} An integration with the Orca slicer's cloud, for example to read filament profiles from it.
-
-{12.4av} M2b files and printing: uploads that a person confirms, reading gcode from the PrusaSlicer
-family, plate versions with their files, slicer endpoints, files on printers under a path template,
-print runs with their filaments, and starting prints by hand with farm-side pre-heat and the power
-budget. Designed in `2026-10-31-m2b-files-printing-design.md`.
 
 {12.4aw} The manager as the Spoolman endpoint for the printers' Moonraker. Moonraker on every printer
 points at the manager, which passes the requests on to the farm's one Spoolman (5.4). A printer then
@@ -2034,8 +1913,6 @@ or dropping files nobody printed for 90 days.
 
 {12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
 start such plates without a person confirming each one.
-
-{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do. Designed in `docs/superpowers/plans/done/2026-11-01-print-block-notifications-close.md`; built.
 
 {12.4bd} Farm walk-through (see 4.9.5): actions on a slide. The check and the cleared plate are in; start,
 stop, pause and "Print" wait for printer control and the start dialog. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of
@@ -2080,9 +1957,6 @@ thumbnail beside it, for plates whose object names do not say what they are. M2b
 {12.4bk} Exporting a file that OrcaSlicer imports as a printer profile, with the slicer address and its
 key already filled in.
 
-{12.4bl} Compressing the gcode files the manager stores. Designed in
-`2026-11-07-gcode-compression-design.md`.
-
 {12.4bm} Keeping one copy of a plate version's gcode. Each version stores its original and a marked copy
 that differs by one line, so half of the gcode on a farm is duplicate bytes. The manager could keep the
 marked copy's hash alone and build the file from the original when it sends it, which halves what
@@ -2103,54 +1977,28 @@ archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore
 secrets that no longer decrypt, such as printer API keys, so the farm asks for them again instead of keeping
 bytes nobody can read. Raised by the owner on 8 November 2026.
 
-{12.4br} Notifications that follow the work. Channels speak about visits, as people work in visits: one
-message per visit with states, called earlier and in turn; a stopped or lost print goes to private chats
-at once with its reason; the person who starts prints is told of free printers; the first call of a shift
-carries what happened overnight; a person on no shift who acts at the printers is asked whether they are
-at the farm; every message sent and the channel of every action are recorded. Designed in
-`2026-11-13-notifications-design.md` with the owner on 12 and 13 November 2026 (ADR 0020).
-
-{12.4bs} Getting the farm ready for a visit. When a person says they are coming, or starts a visit, the
-lights of the printers that wait go on, and the nozzle is heated where a spool has to be changed, to the
-printing temperature read from the print's file. Designed in `2026-11-13-visit-preparation-design.md`;
-built after {12.4br}. Raised by the owner on 13 November 2026.
-
 {12.4bt} Human labels for slicer settings. The settings dialog of a plate version
 (`2026-11-14-plate-version-slicer-settings-design.md`) shows keys as the slicer writes them, such as
 `sparse_infill_density`. OrcaSlicer's labels and categories ("Sparse infill density", under "Strength") live
 in its C++ option definitions, not in its profile files, so the catalog import cannot read them today.
-
-{12.4bu} An OrcaSlicer plugin that sends the project with the gcode. OrcaSlicer 2.5.0 runs plugins written in
-Python, and a plugin can save the open project with its models and unsaved changes
-(`orca.host.plater().export_3mf_copy`). A plugin of ours would send the gcode to the person's slicer
-address and the project to the project routes of `2026-11-14-plate-version-project-design.md`, so nobody
-drags the project by hand. OrcaSlicer's plugin API is not final yet. Raised by the owner on 14 November 2026.
-Designed in `2026-11-15-orca-plugin-design.md`, in three releases: sending in parts and compressed, links
-between slicer plates and farm plates, then the project.
 
 {12.4bv} Slicing on the server. With the project of a version stored, the farm could slice it again with the
 OrcaSlicer command line, for example for another printer profile or another filament. The command line
 slices a project without a display in seconds; pictures need software OpenGL. Raised by the owner on 14
 November 2026 and set aside for later.
 
-{12.4bw} Bed screws. The farm measures a printer's bed screws with Klipper's `SCREWS_TILT_CALCULATE` and
-shows how far and which way to turn each one on a picture of the bed, until every screw is within
-tolerance. Raised by the owner on 16 November 2026 and designed the same day in
-`2026-11-16-bed-screws-design.md`. Left for later: the paper test for printers without a probe
-(`[bed_screws]`) and measuring several printers at once.
-
 {12.4bx} Service plates on a rule. A service plate (`2026-11-16-plain-printing-design.md`, section 9), such as
 a single layer that cleans the bed, started by the scheduler on a rule: after every N prints of a printer,
 or before its first print of the day. Raised by the owner on 16 November 2026; the design starts service
 plates by hand only.
 
-{12.5} Doubtful: a customer portal.
+{12.5} Removed: a customer portal (`docs/history/dropped/customer-portal.md`).
 
 ## 13. Left to the builder
 
 {13.1} Exact state machine names and transitions, as long as they cover 4.2.
 
-{13.2} Details of the idle cost function and the lookahead implementation, within the rules of 4.3.
+{13.2} Removed with the first scheduler (`docs/history/dropped/first-scheduler.md`).
 
 {13.3} Marker format and placement, within the constraints of 4.6.5.
 
@@ -2173,11 +2021,10 @@ units (4.4.3). Changed on 10 November 2026: before, printers heating outside the
 {C4} The designer produces UI mockups with a design MCP and the owner reviews them; M1 builds backend,
 adapter and simulator first (7.8, 11.2).
 
-{C5} Customer is an optional entity on products and queues; plates shared across customers go into a
+{C5} Customer is an optional entity on products and orders; plates shared across customers go into a
 configurable shared folder on printers (3.5, 4.6.7).
 
-{C6} The order of parts within a batch is a queue setting, "balanced kits" or "part by part"; new queues
-default to balanced kits (4.3.7).
+{C6} Removed with batches (`docs/history/dropped/batches.md`).
 
 {C7} Parts from runs reconstructed after downtime count as good and carry a "check rejects" flag
 (4.7.3).
@@ -2197,13 +2044,15 @@ part of the design.
 (reduced features without config access), 5.2.9 (supported stacks), 5.4 (external services, several
 Spoolman instances), 4.10 (findings from the printer survey).
 
-{Q2} Batches: 4.3.13 to 4.3.15.
+{Q2} Removed with ADR 0021 (`docs/history/dropped/batches.md`).
 
-{Q3} Deadlines: 4.3.3.
+{Q3} Deadlines: an order's deadline is information and a "Late" mark (scheduler rethink design 9.5
+and 9.5a); it changes no decision.
 
 {Q4} "Needs check" latch: 4.1.4 and 4.1.6.
 
 {Q5} Licence: 9.8.
 
-{Q6} Plates for several orders: 3.8, 3.11, 4.3.18. The owner answered on 2 November 2026 and accepted
+{Q6} Plates for several orders: 3.8, 3.11; the ranking of 4.3.18 left with the first scheduler. The owner
+answered on 2 November 2026 and accepted
 the designer's defaults that came with the question.
