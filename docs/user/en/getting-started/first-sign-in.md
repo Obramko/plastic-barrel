@@ -40,8 +40,9 @@ named "Farm", and every printer belongs to it until you add more. Open **Farm se
 
 - Press **Edit** to rename it, for example to "Cat house", or to give it its own time zone instead of the
   farm's.
-- Press **Staffed hours** to say when someone is at this location, for example on weekdays from 9 to 18.
-  The manager plans visits around these hours and around the schedules people set for themselves. A
+- Press **Working hours** to say when this location works, for example on weekdays from 9 to 18. Under
+  each day, choose **Someone is always there** or **Someone may be there** (see
+  [The location's working hours](../daily-work/presence.md#the-locations-working-hours)). The manager plans visits around these hours and around the schedules people set for themselves. A
   location with neither has no visits.
 - Press **Add location** only if the farm has a second site with its own printers and people.
 
