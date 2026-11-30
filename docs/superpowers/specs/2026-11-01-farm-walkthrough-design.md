@@ -2,7 +2,7 @@
 
 Status: designed with the owner on 2026-11-01, not built. It is backlog item {12.4bd} of the main design
 (`2026-10-25-farm-manager-design.md`). The implementation plan, in phases that each make one issue, is
-`docs/superpowers/plans/2026-11-03-farm-walkthrough.md`; mockups are in `docs/design/walkthrough/`. It builds on the camera light (`2026-10-31-camera-light-design.md`), the
+`docs/superpowers/plans/done/2026-11-03-farm-walkthrough.md`; mockups are in `docs/design/walkthrough/`. It builds on the camera light (`2026-10-31-camera-light-design.md`), the
 kiosk mode (`2026-10-29-kiosk-mode-design.md`) and printer archiving (`2026-10-31-printer-archive-design.md`).
 
 To look over the farm today, a person opens a printer, goes back to the dashboard, opens the next printer, goes

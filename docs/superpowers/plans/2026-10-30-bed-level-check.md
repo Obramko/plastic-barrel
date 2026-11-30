@@ -10,7 +10,7 @@
 
 **Changed since:** step 2 and part B follow the section "Changes after the scheduler rethink (27 November)" at the end of this plan where it differs from the tasks.
 
-**Spec:** `docs/superpowers/specs/2026-10-27-bed-level-check-design.md` (numbers like {5.4} below point into it); main spec item {12.4i}; scheduler design `docs/superpowers/specs/2026-10-28-scheduler-design.md` (sections 2.1, 3.1, 3.4, 5, 7, 11); settings cascade `docs/adr/0013-settings-cascade.md`; printer health plan `docs/superpowers/plans/2026-10-27-printer-health.md`.
+**Spec:** `docs/superpowers/specs/2026-10-27-bed-level-check-design.md` (numbers like {5.4} below point into it); main spec item {12.4i}; scheduler design `docs/superpowers/specs/2026-10-28-scheduler-design.md` (sections 2.1, 3.1, 3.4, 5, 7, 11); settings cascade `docs/adr/0013-settings-cascade.md`; printer health plan `docs/superpowers/plans/done/2026-10-27-printer-health.md`.
 
 ## Global Constraints
 
@@ -504,7 +504,7 @@ interface PrintBlocks {
 }
 ```
 
-**Names in the M3 plan** (`docs/superpowers/plans/2026-10-30-m3-scheduler.md`, branch `claude/plan-m3-scheduler-91f816`). The M3 plan fixed its own names after this section was drafted. Where they differ, the M3 names win and part B adapts; B1 is the single place that maps them.
+**Names in the M3 plan** (`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`, branch `claude/plan-m3-scheduler-91f816`). The M3 plan fixed its own names after this section was drafted. Where they differ, the M3 names win and part B adapts; B1 is the single place that maps them.
 
 | This plan | M3 plan |
 |---|---|

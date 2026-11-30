@@ -1,6 +1,6 @@
 # Favicon badge: design
 
-Status: designed with the owner on 2026-10-29, built (plan: `docs/superpowers/plans/2026-10-30-favicon-badge.md`). It is in the backlog as {12.4z} of the main
+Status: designed with the owner on 2026-10-29, built (plan: `docs/superpowers/plans/done/2026-10-30-favicon-badge.md`). It is in the backlog as {12.4z} of the main
 design (`2026-10-25-farm-manager-design.md`).
 
 The farm is usually open in a tab that nobody is looking at. This design puts a small coloured dot on the

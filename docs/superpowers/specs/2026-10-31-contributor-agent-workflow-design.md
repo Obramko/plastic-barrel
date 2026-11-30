@@ -113,7 +113,7 @@ the repository, where the pull request can update them.
 - **Goal**: one or two sentences, named by capability ("change your own password on the account page"),
   never by consumer.
 - **Spec and plan**: links to the files and sections, for example
-  `docs/superpowers/plans/2026-10-31-camera-light.md`, phase 2.
+  `docs/superpowers/plans/done/2026-10-31-camera-light.md`, phase 2.
 - **Checked against main at**: the commit on `main` at which the issue writer last checked the plan.
 - **Acceptance criteria**: what must be true when the pull request is done, including the tests the plan
   names.
