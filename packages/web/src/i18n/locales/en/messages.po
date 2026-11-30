@@ -19051,6 +19051,10 @@ msgstr "The screen was not renamed."
 msgid "The server cannot reach this camera."
 msgstr "The server cannot reach this camera."
 
+#: src/app/api.ts
+msgid "The server cannot send this together with other answers. Reload the page."
+msgstr "The server cannot send this together with other answers. Reload the page."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server could not be reached."
 msgstr "The server could not be reached."

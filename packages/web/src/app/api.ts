@@ -85,6 +85,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   wrong_code: msg`Wrong code. Ask for a new one in Settings → Kiosks.`,
   session_required: msg`This works only from a signed-in browser, not with an API token.`,
   not_found: msg`The server does not know this address. Reload the page.`,
+  not_read_in_batch: msg`The server cannot send this together with other answers. Reload the page.`,
   cross_origin: msg`The server refused a connection from another site.`,
   password_required: msg`Set a password before you unlink Google, or you will have no way to sign in.`,
   identity_not_linked: msg`No Google account is linked to your account.`,

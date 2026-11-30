@@ -19051,6 +19051,10 @@ msgstr "Екран не перейменовано."
 msgid "The server cannot reach this camera."
 msgstr "Сервер не може зв’язатися з цією камерою."
 
+#: src/app/api.ts
+msgid "The server cannot send this together with other answers. Reload the page."
+msgstr "Сервер не може надіслати це разом з іншими відповідями. Перезавантажте сторінку."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server could not be reached."
 msgstr "Не вдалося зв’язатися із сервером."
