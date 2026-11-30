@@ -94,6 +94,8 @@ export async function measurePhone(options: {
    * "N of M" its places heading shows. Empty for the whole farm.
    */
   search?: string;
+  /** The name of the printer whose tile the minute taps, so runs open the same page; the first tile without it. */
+  tap?: string;
   cpuSlowdown: number;
   containerName: string;
   /** Where a screenshot of the page goes when the measuring fails. */
@@ -186,7 +188,11 @@ export async function measurePhone(options: {
     await page.waitForTimeout(5_000);
     await page.mouse.wheel(0, -2_000);
     await page.waitForTimeout(5_000);
-    await tiles.first().tap();
+    const target =
+      options.tap === undefined || options.tap === ''
+        ? tiles.first()
+        : tiles.filter({ hasText: new RegExp(`^${options.tap}(?!\\d)`) }).first();
+    await target.tap();
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
     await page.waitForTimeout(5_000);
     await page.goBack();

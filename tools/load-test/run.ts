@@ -74,6 +74,7 @@ const { values: args } = parseArgs({
     'cpu-slowdown': { type: 'string' },
     'trouble-cycle-min': { type: 'string' },
     'phone-search': { type: 'string' },
+    'phone-tap': { type: 'string' },
   },
 });
 
@@ -652,6 +653,7 @@ try {
           sessionCookie: session,
           expectedTiles: PRINTERS,
           search: settings.phoneSearch,
+          tap: settings.phoneTap,
           cpuSlowdown: settings.cpuSlowdown,
           containerName: `${tag}-browser`,
           failureShot: join(outDir, `phone-failed-${minute}.png`),
