@@ -1033,6 +1033,7 @@ msgstr "{minutes, plural, one {Too many failed attempts. Try again in # minute.}
 
 #: src/features/farm/time.ts
 #: src/features/files/describe.tsx
+#: src/features/schedule/QuickChange.tsx
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
@@ -2047,6 +2048,10 @@ msgstr "0: no pre-heat inside the block."
 msgid "0: prints must end before the block."
 msgstr "0: prints must end before the block."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "1 h"
+msgstr "1 h"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "1 hour"
 msgstr "1 hour"
@@ -2333,7 +2338,6 @@ msgstr "A millimetre wider"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2346,7 +2350,6 @@ msgstr "A minute less"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -4167,6 +4170,10 @@ msgstr "by {day}"
 msgid "by hand"
 msgstr "by hand"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "By minutes"
+msgstr "By minutes"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
 msgstr "by name"
@@ -4716,6 +4723,10 @@ msgstr "Choose at least one plate."
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose colour {0}"
 msgstr "Choose colour {0}"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Choose for how long you drop by."
+msgstr "Choose for how long you drop by."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose the colour"
@@ -7502,8 +7513,8 @@ msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "For how long, min"
-msgstr "For how long, min"
+msgid "For how long"
+msgstr "For how long"
 
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
@@ -13471,6 +13482,10 @@ msgstr "Pick at least one day."
 msgid "Pick at least one printer."
 msgstr "Pick at least one printer."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Pick one so the visit has time to clear every plate."
+msgstr "Pick one so the visit has time to clear every plate."
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Pick the date."
 msgstr "Pick the date."
@@ -15534,12 +15549,12 @@ msgid "Say when {name} leaves; the visits and reminders follow it."
 msgstr "Say when {name} leaves; the visits and reminders follow it."
 
 #: src/features/schedule/PersonPresence.tsx
-msgid "Say when {name} will be there. A visit is planned for that time."
-msgstr "Say when {name} will be there. A visit is planned for that time."
+msgid "Say when {name} will be there and for how long. A visit is planned for that time."
+msgstr "Say when {name} will be there and for how long. A visit is planned for that time."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say when you will be there. A visit is planned for that time."
-msgstr "Say when you will be there. A visit is planned for that time."
+msgid "Say when you will be there and for how long. A visit is planned for that time."
+msgstr "Say when you will be there and for how long. A visit is planned for that time."
 
 #: src/features/settings/LightFields.tsx
 msgid "Say which LED it is."
@@ -17486,6 +17501,10 @@ msgstr "The default location cannot be deleted."
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
 msgstr "The end must be in the future."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "The end must differ from the start."
+msgstr "The end must differ from the start."
 
 #: src/app/api.ts
 #: src/features/settings/ExternalServices.tsx
@@ -20494,6 +20513,10 @@ msgstr "Until, date"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, time"
 msgstr "Until, time"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Until…"
+msgstr "Until…"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Up a folder"

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Logout,
   PauseOutline,
+  Reset,
   Roadmap,
   Time,
   UserFollow,
@@ -28,7 +29,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { NumberField } from '../../ui/NumberField.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { addDays, localDay } from './days.ts';
 import { ShiftEndQuestion } from './ShiftEndQuestion.tsx';
 import { clockIn, useChangeText, useSaidChanges } from './saidChanges.ts';
@@ -347,6 +348,21 @@ export function TimeDialog({
   );
 }
 
+/** What "For how long" offers, in minutes; "Until…" asks for the end instead. */
+const DROP_IN_MINUTES = [10, 20, 30, 45, 60] as const;
+const UNTIL = 'until';
+
+/** Minutes from one clock time to the next time the clock shows `end`; 0 when they are the same. */
+function minutesBetween(start: string, end: string): number {
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return (minutes(end) - minutes(start) + 24 * 60) % (24 * 60);
+}
+
+/**
+ * Asks when someone drops by and for how long (F47): the person picks a length or names the end,
+ * since a length nobody chose plans a visit that may not fit. The farm's usual drop-in is only a
+ * hint.
+ */
 export function DropInDialog({
   isOpen,
   defaultMin,
@@ -356,6 +372,7 @@ export function DropInDialog({
   onSay,
 }: {
   isOpen: boolean;
+  /** The farm's usual drop-in, shown as a hint when the end is named. */
   defaultMin: number;
   /** The dialog's title; "Dropping by" by default. */
   title?: string;
@@ -366,8 +383,18 @@ export function DropInDialog({
 }) {
   const { t } = useLingui();
   const [time, setTime] = useState('');
-  const [minutes, setMinutes] = useState<number | null>(null);
+  /** A length in minutes as text, `UNTIL` while the end is named, or '' before a choice. */
+  const [length, setLength] = useState('');
+  const [end, setEnd] = useState('');
+  const [missing, setMissing] = useState(false);
   const [pending, setPending] = useState(false);
+  const options = [
+    ...DROP_IN_MINUTES.map((minutes) => ({
+      id: String(minutes),
+      label: minutes === 60 ? t`1 h` : t`${minutes} min`,
+    })),
+    { id: UNTIL, label: t`Until…` },
+  ];
   return (
     <Modal
       title={title ?? t`Dropping by`}
@@ -378,8 +405,15 @@ export function DropInDialog({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
+          if (length === '') {
+            setMissing(true);
+            return;
+          }
+          const start = readClockTime(time) ?? time;
+          const minutes =
+            length === UNTIL ? minutesBetween(start, readClockTime(end) ?? end) : Number(length);
           setPending(true);
-          void onSay(readClockTime(time) ?? time, minutes ?? defaultMin).then((ok) => {
+          void onSay(start, minutes).then((ok) => {
             setPending(false);
             if (ok) onClose();
           });
@@ -387,10 +421,12 @@ export function DropInDialog({
       >
         <p className="m-0 text-muted">
           {explanation ?? (
-            <Trans>Say when you will be there. A visit is planned for that time.</Trans>
+            <Trans>
+              Say when you will be there and for how long. A visit is planned for that time.
+            </Trans>
           )}
         </p>
-        <div className="grid gap-4 desk:grid-cols-2">
+        <div className="w-40">
           <ClockTimeField
             label={t`Starting at`}
             isRequired
@@ -398,17 +434,48 @@ export function DropInDialog({
             value={time}
             onChange={setTime}
           />
-          <NumberField
-            label={t`For how long, min`}
-            value={minutes ?? defaultMin}
-            onChange={setMinutes}
-            minValue={1}
-            maxValue={720}
-            incrementLabel={t`A minute more`}
-            decrementLabel={t`A minute less`}
-            description={t`The farm’s usual drop-in is ${defaultMin} minutes.`}
-          />
         </div>
+        {length === UNTIL ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-40">
+                <ClockTimeField
+                  label={t`Until`}
+                  isRequired
+                  // It takes the place of the lengths just pressed, so focus moves into it.
+                  autoFocus
+                  value={end}
+                  onChange={setEnd}
+                  validate={(until) =>
+                    until !== '' && until === readClockTime(time)
+                      ? t`The end must differ from the start.`
+                      : null
+                  }
+                />
+              </div>
+              <Button variant="quiet" onPress={() => setLength('')}>
+                <Reset size={16} aria-hidden="true" />
+                <Trans>By minutes</Trans>
+              </Button>
+            </div>
+            <p className="m-0 text-meta text-muted">
+              {t`The farm’s usual drop-in is ${defaultMin} minutes.`}
+            </p>
+          </div>
+        ) : (
+          <SegmentedControl
+            label={t`For how long`}
+            layout="stacked"
+            options={options}
+            value={length}
+            onChange={(id) => {
+              setLength(id);
+              setMissing(false);
+            }}
+            description={t`Pick one so the visit has time to clear every plate.`}
+          />
+        )}
+        {missing && <Alert tone="error">{t`Choose for how long you drop by.`}</Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="quiet" onPress={onClose}>
             <Trans>Cancel</Trans>

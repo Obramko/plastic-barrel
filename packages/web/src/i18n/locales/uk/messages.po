@@ -1033,6 +1033,7 @@ msgstr "{minutes, plural, one {Забагато невдалих спроб. С�
 
 #: src/features/farm/time.ts
 #: src/features/files/describe.tsx
+#: src/features/schedule/QuickChange.tsx
 msgid "{minutes} min"
 msgstr "{minutes} хв"
 
@@ -2047,6 +2048,10 @@ msgstr "0: без нагріву всередині блокування."
 msgid "0: prints must end before the block."
 msgstr "0: друк має закінчитися до блокування."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "1 h"
+msgstr "1 год"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "1 hour"
 msgstr "1 година"
@@ -2333,7 +2338,6 @@ msgstr "На міліметр ширше"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2346,7 +2350,6 @@ msgstr "На хвилину менше"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -4167,6 +4170,10 @@ msgstr "до {day}"
 msgid "by hand"
 msgstr "вручну"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "By minutes"
+msgstr "Хвилинами"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
 msgstr "за назвою"
@@ -4716,6 +4723,10 @@ msgstr "Виберіть хоча б одну плиту."
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose colour {0}"
 msgstr "Вибрати колір {0}"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Choose for how long you drop by."
+msgstr "Оберіть, на скільки ви заскочите."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose the colour"
@@ -7502,8 +7513,8 @@ msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "For how long, min"
-msgstr "На скільки, хв"
+msgid "For how long"
+msgstr "На скільки"
 
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
@@ -13471,6 +13482,10 @@ msgstr "Виберіть хоча б один день."
 msgid "Pick at least one printer."
 msgstr "Оберіть хоча б один принтер."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Pick one so the visit has time to clear every plate."
+msgstr "Оберіть, щоб обхід устиг зняти всі плити."
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Pick the date."
 msgstr "Виберіть дату."
@@ -15534,12 +15549,12 @@ msgid "Say when {name} leaves; the visits and reminders follow it."
 msgstr "Скажіть, коли {name} іде з ферми; обходи й нагадування підлаштуються."
 
 #: src/features/schedule/PersonPresence.tsx
-msgid "Say when {name} will be there. A visit is planned for that time."
-msgstr "Скажіть, коли {name} буде на місці. На цей час заплануємо обхід."
+msgid "Say when {name} will be there and for how long. A visit is planned for that time."
+msgstr "Скажіть, коли {name} буде на місці і на скільки. На цей час заплануємо обхід."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say when you will be there. A visit is planned for that time."
-msgstr "Скажіть, коли будете на місці. На цей час заплануємо обхід."
+msgid "Say when you will be there and for how long. A visit is planned for that time."
+msgstr "Скажіть, коли будете на місці і на скільки. На цей час заплануємо обхід."
 
 #: src/features/settings/LightFields.tsx
 msgid "Say which LED it is."
@@ -17486,6 +17501,10 @@ msgstr "Типову локацію не можна видалити."
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
 msgstr "Завершення має бути в майбутньому."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "The end must differ from the start."
+msgstr "Кінець має відрізнятися від початку."
 
 #: src/app/api.ts
 #: src/features/settings/ExternalServices.tsx
@@ -20494,6 +20513,10 @@ msgstr "До, дата"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, time"
 msgstr "До, час"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Until…"
+msgstr "До…"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Up a folder"
