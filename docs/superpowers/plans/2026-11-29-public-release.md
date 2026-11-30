@@ -233,6 +233,7 @@ Pieces in this wave are independent of each other unless noted; run them in any 
 | P29 | 12.4ap: is "a price for a person's trip" left over from the old scheduler | S | Drop it if so, with a `docs/history/dropped/` entry |
 | P30 | F100 and F103/F108: partial files after a stopped upload; incomplete config backups | M | The owner checks F100 on a real printer; the session fixes both |
 | P30b | What is left of the UI promises audit of 27.11 | S | Check each item against `main`, fix or close |
+| P30c | One public address (owner, 30.11) | S | Today the Telegram bot reads `PB_WEB_URL` from its environment, while Google sign-in and the Google Chat bot read "Public address" from the farm settings; a new farm sets one and misses the other. Make it one address: the server reads it from its environment (`PB_WEB_URL` keeps working), and when it is set there, the settings page shows the value in a disabled field and says the server's environment sets it. Every bot and link uses the address the server reports. Update the Docker Compose and Google pages in `docs/user` |
 
 ## Wave 5: the walk
 
@@ -300,9 +301,9 @@ Pieces in this wave are independent of each other unless noted; run them in any 
 P1 → P2 → ┬─ P3, P4, P5, P6b, P17, P18           (wave 1, parallel by files)
           ├─ P7 → P8, P9, P10, P11                 (wave 2)
           ├─ P12 → P13 → P14; P12 → P15, P16       (wave 3)
-          ├─ P19 … P30b                            (wave 4, two at a time)
+          ├─ P19 … P30c                            (wave 4, two at a time)
           ├─ P31a, P31b, P31c                      (wave 5, after 3 and 4)
           └─ P32 → P33, P34 → P35 → P36            (wave 6; P32 may start right after P2)
 ```
 
-About 33 sessions, plus the owner's steps P2, P6a, P31c and P36.
+About 34 sessions, plus the owner's steps P2, P6a, P31c and P36.
