@@ -13,9 +13,11 @@
     "@plastic-barrel/db": "workspace:*",
     "@plastic-barrel/moonraker-sim": "workspace:*",
     "@types/pngjs": "6.0.5",
+    "@types/ws": "8.18.2",
     "kysely": "0.29.7",
     "pixelmatch": "8.0.0",
     "playwright-core": "1.63.0",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "ws": "8.22.0"
   }
 }
