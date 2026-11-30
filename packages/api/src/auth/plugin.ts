@@ -9,6 +9,12 @@ export const SESSION_COOKIE = 'pb_session';
 
 const DAY_MS = 24 * 3600 * 1000;
 
+/**
+ * How stale a token's last use may get before a request writes it again. A bot asks many times a
+ * minute; writing every request kept the database busy for nothing (load test of 30.11, finding 4).
+ */
+const TOKEN_TOUCH_MS = 60_000;
+
 /** A screen signed in as a kiosk (kiosk design, section 4). */
 export interface KioskPrincipal extends KioskIdentity {
   screenId: string;
@@ -114,7 +120,8 @@ async function resolvePrincipal(
     if (token === null) return null;
     const owner = await accounts.getUser(token.userId);
     if (owner === null) return null;
-    await accounts.touchToken(token.id, now);
+    if (token.lastUsedAt === null || now.getTime() - token.lastUsedAt.getTime() >= TOKEN_TOUCH_MS)
+      await accounts.touchToken(token.id, now);
     const ownerPermissions = new Set(owner.permissions);
     return {
       userId: owner.id,

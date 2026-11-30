@@ -115,7 +115,9 @@ export const Token = Type.Object({
   name: Type.String(),
   permissions: Type.Array(Type.String()),
   createdAt: DateTime,
-  lastUsedAt: Type.Union([DateTime, Type.Null()]),
+  lastUsedAt: Type.Union([DateTime, Type.Null()], {
+    description: 'When the token was last used, to within a minute; null when never.',
+  }),
 });
 
 export const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
