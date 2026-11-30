@@ -97,7 +97,7 @@ the walk moves on to the next one, as the walk-through design already says for a
 while the screen is open.
 
 {5.3} The printer page keeps its own printer in the list even when it no longer matches, in its place in the
-farm's order, so the previous and next buttons keep walking the filtered printers around it **[default]**.
+farm's order, so the previous and next buttons keep walking the filtered printers around it **[owner]**.
 This replaces the rule of the walk-through design (decisions 14 and 24) that a printer outside its context walks the
 whole farm: with a state filter that rule would switch the list under a person's hands every time a print
 ended. A filter that matches no printer at all still walks the whole farm.
