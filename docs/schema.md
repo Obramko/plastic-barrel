@@ -1551,7 +1551,7 @@ One command to one heater, from the farm or from a person (notifications plan R2
 | `run_id` | `uuid` | yes |  | The run open on the printer at the time, if any; null once the run is deleted. |
 | `heater` | `text` | no |  | Klipper's object name of the heater: extruder, extruder1, heater_bed. |
 | `heater_kind` | `text` | no |  | `nozzle`, `bed` or `other`. |
-| `purpose` | `text` | no |  | `preheat`, the bed before a print; `start_cancelled`, the farm’s heat taken off after a start that did not happen; `visit_prep`, a nozzle heated for the person on the way; `take_back`, the target found before `visit_prep` set again; `person`, a person’s command from the app or a channel, such as switching off every heater. |
+| `purpose` | `text` | no |  | `preheat`, the bed before a print; `start_cancelled`, the farm’s heat taken off after a start that did not happen; `visit_prep`, a nozzle heated for the person on the way; `take_back`, the target found before `visit_prep` set again; `person`, a person’s command from the app or a channel, such as switching off every heater. `bed_measurement`, the heat a controlled bed measurement set, and took off when it ended. |
 | `user_id` | `uuid` | yes |  | The person who gave the command; null for the farm’s own and once the account is deleted. |
 | `via` | `text` | yes |  | `web` or `bot` for a person’s command; null for the farm’s own. |
 | `found_c` | `numeric` | no |  | The heater’s target before the command, in °C. |
@@ -1568,7 +1568,7 @@ One command to one heater, from the farm or from a person (notifications plan R2
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((end_reason = ANY (ARRAY['reached'::text, 'changed'::text, 'print_started'::text, 'resumed'::text, 'spool_replaced'::text, 'taken_back'::text, 'offline'::text, 'gave_up'::text])))`
 - Check: `CHECK ((heater_kind = ANY (ARRAY['nozzle'::text, 'bed'::text, 'other'::text])))`
-- Check: `CHECK ((purpose = ANY (ARRAY['preheat'::text, 'start_cancelled'::text, 'visit_prep'::text, 'take_back'::text, 'person'::text])))`
+- Check: `CHECK ((purpose = ANY (ARRAY['preheat'::text, 'start_cancelled'::text, 'visit_prep'::text, 'take_back'::text, 'person'::text, 'bed_measurement'::text])))`
 - Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text])))`
 
 ## images

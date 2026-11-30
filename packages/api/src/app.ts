@@ -1389,6 +1389,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
     blocks,
     bedMeasurements: deps.bedMeasurements,
+    heat,
     onHookError,
   });
   bedMeasureRef = bedMeasure;

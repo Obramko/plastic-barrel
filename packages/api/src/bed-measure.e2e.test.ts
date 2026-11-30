@@ -90,6 +90,17 @@ describe('measuring a bed on request', () => {
     expect(sim.sentScripts).toContain('BED_MESH_PROFILE REMOVE=plastic_barrel');
     expect(sim.sentScripts).not.toContain('SAVE_CONFIG');
     expect(sim.sentScripts.at(-1)).toBe('M84');
+    // The heat it set and took off is in the heater records, like any other command to a heater.
+    const heat = await farm.t.database.db
+      .selectFrom('heater_actions')
+      .select(['heater', 'set_c', 'purpose', 'user_id'])
+      .where('printer_id', '=', id)
+      .orderBy('set_at')
+      .execute();
+    expect(heat.map((row) => ({ ...row, set_c: Number(row.set_c) }))).toEqual([
+      { heater: 'heater_bed', set_c: 60, purpose: 'bed_measurement', user_id: null },
+      { heater: 'heater_bed', set_c: 0, purpose: 'bed_measurement', user_id: null },
+    ]);
   });
 
   it('asks before measuring a printer out of service, and stops on a cancel', async () => {

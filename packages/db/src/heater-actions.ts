@@ -2,7 +2,13 @@ import type { Kysely, Selectable } from 'kysely';
 import type { Database, HeaterActionsTable } from './database.ts';
 
 /** What a command to a heater was for (notifications plan R24). */
-export type HeaterPurpose = 'preheat' | 'start_cancelled' | 'visit_prep' | 'take_back' | 'person';
+export type HeaterPurpose =
+  | 'preheat'
+  | 'start_cancelled'
+  | 'visit_prep'
+  | 'take_back'
+  | 'person'
+  | 'bed_measurement';
 
 /** Where a person's command came from; the farm's own commands have none. */
 export type HeaterVia = 'web' | 'bot';
