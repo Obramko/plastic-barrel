@@ -21,18 +21,20 @@ no `printer`, `scheduler` or other message that names one, visits planned from i
 block warnings for its own printers only, and no `visits` forecast. `printer_removed` still comes. When
 what the kiosk shows changes, the stream sends `me_changed` and the visits again.
 
-The server only sends; it ignores incoming messages. Every message is one JSON object with a `type`.
+Every message is one JSON object with a `type`. The one message a client may send is `watch`,
+described below; the server ignores anything else.
 
 | `type` | Sent to | Payload |
 |---|---|---|
-| `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
+| `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}`; sent when anything but its readings changed |
+| `printer_readings` | principals with `printers.view` | `printers`: the newest readings of the printers whose readings changed since the last batch, each `{ id, heaters, sensors, drivers, cpuTemperature, job: { progress, printDurationS, estimatedTotalS, filamentUsedMm }, remainingS, endsAt, spoolRunout }`; a client puts them over that printer's last view (see Readings) |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that left the farm, as when it was archived |
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
 | `blocks` | principals with `printers.view` | `blockId`: a print block was set, changed or lifted; the client fetches `GET /api/print-blocks` again |
 | `block_warnings` | principals with `printers.view` | `warnings`: the running prints that will not end before a print block's window plus its overrun, the same list as `warnings` in the answer of `POST /api/print-blocks` |
 | `on_my_way` | principals with `printers.view` | `locationId`, and `onMyWay`: who answered "I'm going" for that location or `null`, the same shape as `onMyWay` in a plan of `GET /api/visit` |
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit`; it follows a printer update, a presence change or a settings change that alters the plan, the client's note (`yours`) or the near misses |
-| `visits` | principals with `printers.view` | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast` |
+| `visits` | principals with `printers.view` whose `watch` asks for the forecast (all until a client sends one) | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast`; sent when what it says changes, at most once every 30 seconds per client |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, its health or the reason for it changed |
 | `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed, cancelled or finished, or a person corrected the parts it made |
 | `queue_changed` | every principal | `queueId`: the queue was created, renamed, given another parts order or customer, moved in the priority order, removed, or the printers that serve it changed; the client reads `GET /api/queues` again. Removing or reordering queues sends one for every queue it touched; removing a queue also sends `order_changed` for each order it moved |
@@ -57,6 +59,44 @@ On connect the server sends one `printer` message per printer, one `hold` messag
 `block_warnings` message, one `on_my_way` message per location, then one `visit` message per
 location and one `visits` message. After that, `printer` messages for one printer are throttled to at
 most one per 500 ms per client; when updates arrive faster, the client gets the latest state at the end of each window.
+
+### Readings
+
+A printing or heating printer reports new temperatures and progress every second or faster. These
+readings do not go as whole `printer` messages: a `printer` message goes when anything else of the
+view changes (its state, a heater's target, a warning, a check, a print's end appearing or going),
+and it carries the readings of that moment. A change of readings alone waits for the client's next
+`printer_readings` batch, which holds every printer whose readings changed since the last one:
+
+| The client | Readings of a printer |
+|---|---|
+| watches it live (`watch.live`) | at most once a second |
+| shows it (`watch.shown`, or every printer when the client never sent `watch`) | at most once every 10 seconds |
+| does neither | never; its `printer` messages still come |
+
+The readings fields of a view are `snapshot.heaters`, `snapshot.sensors`,
+`snapshot.health.drivers`, `snapshot.health.host.cpuTemperature`, the `progress`, `printDurationS`,
+`estimatedTotalS` and `filamentUsedMm` of `snapshot.job`, `remainingS`, `endsAt` and `spoolRunout`.
+A kiosk gets the readings of the printers it shows only.
+
+### Telling the server what the client shows
+
+A client may send `{ "type": "watch", "live": [ids], "shown": [ids] | null, "forecast": true | false }`
+whenever what it shows changes. `live` names printers whose readings it shows as they change (a
+printer page), `shown` the printers it shows otherwise (`null` for every printer), and `forecast`
+whether it shows the visit forecast. Missing fields read as `[]`, `null` and `true`. Printers it
+watches now and did not before get a `printer_readings` message at once, since the client's copy of
+their readings may be old; asking for the forecast again sends it at once. A malformed `watch` is
+ignored. Until the first `watch`, a client gets the readings of every printer every 10 seconds and the
+forecast.
+
+The web app sends the printers its farm page's filters leave, a printer page's printer as `live`, and
+`forecast: true` while a screen reads the forecast.
+
+### Compression
+
+The stream accepts permessage-deflate, which every browser offers; messages of 512 bytes and more go
+compressed. A message from a client may be at most 1 MiB.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
 time; `hold: null` means the hold is over. Hold messages are not throttled.
