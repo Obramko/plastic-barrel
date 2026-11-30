@@ -182,4 +182,37 @@ describe('what a kiosk shows', () => {
     expect(named).not.toContain(ids.Oreo);
     expect(named).not.toContain(ids.Ginger);
   });
+
+  it('the event stream sends no readings of a printer it does not show, even when asked', async () => {
+    const socket = new WebSocket(`${base}/api/events`, {
+      headers: { cookie: `pb_session=${narrow}` },
+    });
+    const messages: Array<{ type: string; printers?: Array<{ id: string }> }> = [];
+    socket.on('message', (data) => messages.push(JSON.parse(String(data))));
+    await new Promise<void>((resolve, reject) => {
+      socket.once('open', () => resolve());
+      socket.once('error', reject);
+    });
+    socket.send(
+      JSON.stringify({ type: 'watch', live: [ids.Oreo], shown: [ids.Mittens, ids.Ginger] }),
+    );
+    for (const name of ['Mittens', 'Oreo', 'Ginger']) {
+      const view = t.farm.view(ids[name] as string);
+      if (view === null) throw new Error(`${name} is not on the farm`);
+      // The first update gives the printer an end, a change of state; the second moves it.
+      await t.hooks.printerUpdated.promise({ ...view, remainingS: 4300 });
+      await t.hooks.printerUpdated.promise({ ...view, remainingS: 4242 });
+    }
+    const readings = () =>
+      messages.filter((m) => m.type === 'printer_readings').flatMap((m) => m.printers ?? []);
+    for (let i = 0; i < 100 && !readings().some((r) => r.id === ids.Mittens); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    socket.close();
+    expect(readings().map((r) => r.id)).toContain(ids.Mittens);
+    const named = JSON.stringify(messages);
+    expect(named).not.toContain(ids.Oreo);
+    expect(named).not.toContain(ids.Ginger);
+  });
 });

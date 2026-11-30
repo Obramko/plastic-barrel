@@ -84,6 +84,7 @@ import { FarmBackups } from './backup/farm-backups.ts';
 import type { RestoreOutcome } from './backup/pending-restore.ts';
 import type { AccessTokenMinter } from './channel-credentials.ts';
 import type { PlateClearing } from './clearing.ts';
+import type { EventsPace } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
 import type { OneOffStarts } from './one-off-start.ts';
@@ -224,6 +225,11 @@ export interface TestAppOptions {
   webDist?: string;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
+  /**
+   * How often event streams send readings and the forecast; by default readings every 50 ms and the
+   * forecast at the pace of other throttled messages, so tests see them quickly.
+   */
+  eventsPace?: EventsPace;
   /** How many holders of each role are kiosk accounts; none by default. */
   kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** Printer databases to import from; none by default. */
@@ -478,6 +484,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     cookieSecure: false,
     schemaCompilation: options.schemaCompilation ?? 'on-first-use',
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
+    eventsPace: options.eventsPace ?? { liveMs: 50, shownMs: 50, forecastMs: 500 },
     webDist: options.webDist ?? null,
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),

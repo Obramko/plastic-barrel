@@ -102,7 +102,7 @@ import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
-import { registerEvents } from './events.ts';
+import { type EventsPace, registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
@@ -384,6 +384,8 @@ export interface AppDeps {
   trustedProxies?: TrustedProxies;
   /** How often open event streams re-check their credentials; 30 s by default. */
   eventsRecheckMs?: number;
+  /** How often event streams send printer readings and the visit forecast; see `EventsPace`. */
+  eventsPace?: EventsPace;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
   /**
@@ -1666,6 +1668,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     outside: outsideRequests,
     imagined,
     debug: logBook,
+    ...(deps.eventsPace === undefined ? {} : { pace: deps.eventsPace }),
   });
   systemRoutes(app, {
     ...deps,
