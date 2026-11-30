@@ -120,7 +120,7 @@ Back room need a check", when the last of them came back, the first three names 
 "Show all 20", which lists every printer with a link to its page **[default]**.
 
 {6.3} Its one action is "Walk through 20": the walk-through filtered to the checks of that location
-(`/walk?state=check&place=<location>`), where each slide has "Checked, ready to run" **[owner: pending]**.
+(`/walk?state=check&place=<location>`), where each slide has "Checked, ready to run" **[owner]**.
 Closing the walk-through leaves the farm page with that filter, which the person clears with its chip.
 "Mark all as checked" above the group stays as it is.
 
