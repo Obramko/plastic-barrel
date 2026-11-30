@@ -10,6 +10,7 @@ import { locationsQuery } from '../../app/locations.ts';
 import { modelsQuery } from '../../app/models.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select, type SelectOption } from '../../ui/Select.tsx';
 import {
@@ -152,42 +153,45 @@ function Fields({
         options={[{ id: ALL, label: t`All` }, ...options]}
       />
     );
+  // The panel names what the fields filter, so their labels take the size of fields in a group.
   return (
-    <div className="flex flex-col gap-4">
-      {select('place', t`Place`, choices.place)}
-      {select('model', t`Model`, choices.model)}
-      <CheckboxGroup
-        value={stateList(search.state)}
-        onChange={(ticked) =>
-          onChange(
-            withValue(
-              search,
-              'state',
-              STATE_GROUPS.filter((group) => ticked.includes(group)).join(','),
-            ),
-          )
-        }
-        className="flex flex-col"
-      >
-        <Label className="pb-1 font-medium text-label">
-          <Trans>State</Trans>
-        </Label>
-        {STATE_GROUPS.map((group) => {
-          const entry = entries.find((one) => one.key === group);
-          const look = entry?.icons[0];
-          return (
-            <Checkbox key={group} value={group} className="w-full">
-              {look !== undefined && (
-                <look.icon size={16} aria-hidden="true" className={`shrink-0 ${look.tone}`} />
-              )}
-              <span className="min-w-0 flex-1">{entry?.label ?? group}</span>
-              <span className="mono text-muted">{counts.get(group) ?? 0}</span>
-            </Checkbox>
-          );
-        })}
-      </CheckboxGroup>
-      {select('tag', t`Tag`, choices.tag)}
-    </div>
+    <InGroupContext.Provider value={true}>
+      <div className="flex flex-col gap-4">
+        {select('place', t`Place`, choices.place)}
+        {select('model', t`Model`, choices.model)}
+        <CheckboxGroup
+          value={stateList(search.state)}
+          onChange={(ticked) =>
+            onChange(
+              withValue(
+                search,
+                'state',
+                STATE_GROUPS.filter((group) => ticked.includes(group)).join(','),
+              ),
+            )
+          }
+          className="flex flex-col"
+        >
+          <Label className="pb-1 font-semibold text-label">
+            <Trans>State</Trans>
+          </Label>
+          {STATE_GROUPS.map((group) => {
+            const entry = entries.find((one) => one.key === group);
+            const look = entry?.icons[0];
+            return (
+              <Checkbox key={group} value={group} className="w-full">
+                {look !== undefined && (
+                  <look.icon size={16} aria-hidden="true" className={`shrink-0 ${look.tone}`} />
+                )}
+                <span className="min-w-0 flex-1">{entry?.label ?? group}</span>
+                <span className="mono text-muted">{counts.get(group) ?? 0}</span>
+              </Checkbox>
+            );
+          })}
+        </CheckboxGroup>
+        {select('tag', t`Tag`, choices.tag)}
+      </div>
+    </InGroupContext.Provider>
   );
 }
 

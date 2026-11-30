@@ -2074,6 +2074,24 @@ describe('farm page: the tag in the address', () => {
     await waitFor(() => expect(history.location.search).toBe(''));
   });
 
+  it('opens the filters from the keyboard and Escape brings focus back', async () => {
+    openAt('/');
+    const user = userEvent.setup();
+    const button = await screen.findByRole('button', { name: /^Filters/ });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard(' ');
+    expect(document.activeElement).toBeChecked();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+    expect(button).toHaveFocus();
+  });
+
   it('says when no printer fits and clears the filters', async () => {
     const history = openAt('/?state=offline');
     const user = userEvent.setup();
