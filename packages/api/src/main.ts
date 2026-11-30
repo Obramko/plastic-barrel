@@ -62,12 +62,14 @@ import {
   refillFromOldPictures,
   ScheduleRepository,
   SchedulerModeChangeRepository,
+  ServerLockHeldError,
   SettingsRepository,
   ShiftEndQuestionRepository,
   SlicerEndpointRepository,
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
   SystemStateRepository,
+  takeServerLock,
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
@@ -95,6 +97,25 @@ const farmLocation = {
 const restoreOutcome = await runPendingRestore(farmLocation, { clock: systemClock });
 // The recent log (F74): the server's log lines and the debug entries of the categories that are on.
 const logBook = new LogBook({ clock: systemClock });
+// One server per database (spec 5.1.2): a second copy stops here, before it migrates the database or
+// talks to a printer. After the restore, which refuses a database that something else is connected to.
+// Until the server's log exists, what the lock reports goes to stderr.
+let lockLost = (error: ServerLockHeldError): void => {
+  console.error(error.message);
+  process.exit(1);
+};
+let lockRetaken = () => console.warn('Took the server lock again after its connection dropped');
+let lockRetryFailed = (error: Error) =>
+  console.warn(`Could not take the server lock again yet: ${error.message}`);
+const serverLock = await takeServerLock(config.databaseUrl, {
+  lost: (error) => lockLost(error),
+  retaken: () => lockRetaken(),
+  retryFailed: (error) => lockRetryFailed(error),
+}).catch((error: unknown) => {
+  if (!(error instanceof ServerLockHeldError)) throw error;
+  console.error(error.message);
+  process.exit(1);
+});
 // The server's log does not exist yet when the database first answers; stderr until it does.
 let warnLostConnection = (error: Error) =>
   console.warn(`Lost a database connection, connecting again: ${error.message}`);
@@ -290,6 +311,14 @@ const app = await buildApp({
 });
 warnLostConnection = (error) =>
   app.log.warn({ err: error }, 'Lost a database connection, connecting again');
+// Another server took the lock while this one's connection was down: this one must not go on.
+lockLost = (error) => {
+  app.log.error({ holderPid: error.holderPid }, error.message);
+  void shutdown('server lock lost');
+};
+lockRetaken = () => app.log.warn('Took the server lock again after its connection dropped');
+lockRetryFailed = (error) =>
+  app.log.warn({ err: error }, 'Could not take the server lock again yet, trying again');
 if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
 if (restoreOutcome?.state === 'restored') {
   app.log.info(
@@ -340,6 +369,8 @@ async function shutdown(signal: string): Promise<void> {
       ['requests', () => closeApp(app)],
       ['farm', () => farm.stop()],
       ['database', () => db.destroy()],
+      // Last: until the farm has stopped, no other server may take over the printers.
+      ['server lock', () => serverLock.release()],
     ],
     (step, error) => app.log.error({ err: error, step }, 'A step of the shutdown failed'),
   );
