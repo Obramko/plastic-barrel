@@ -35,7 +35,8 @@ settings, memory and habits while you work in this repository.
 | `pnpm docs:screenshots` | retake the screenshots in `docs/user/screenshots/` from the simulator; `--only <shot>` for some of them; needs Docker and `pnpm db:up` |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm docker:check` | build the image, start the compose stack under its own name and port and check it end to end; needs Docker, takes minutes, not part of `pnpm check` |
-| `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
+| `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble; `--printers 60` starts a busy farm's fleet from 17101 up instead, `--dark-at-min` takes it all off the network |
+| `pnpm load:test` | the server, the Google Chat bot and PostgreSQL capped to a small server's size against a simulated fleet with the scheduler on; records event loop delay, memory, CPU, stream traffic, database time per query kind, chat messages and the farm page on a throttled phone into `.local-data/load-test/`; needs Docker and `pnpm build:web`; run it under `nice -n 19`; `--preset sixty-printers` repeats the release baseline and `--save <file>` keeps its numbers to compare; see `docs/research/2026-11-30-load-test-60-printers.md` |
 | `pnpm dev:seed` | fill the development database with the cat wand and laser mouse catalog (parts, products, colours, plates); refuses a database that has plates |
 | `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`); a server an agent runs for itself uses its own database, so it sees only the simulator printers added to it |
 | `pnpm dev:web` | the web app on port 5173 with hot reload; `/api` goes to the server on 18080 |

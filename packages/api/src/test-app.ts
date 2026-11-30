@@ -215,6 +215,11 @@ export interface TestApp {
 }
 
 export interface TestAppOptions {
+  /**
+   * How long a printer's adapter waits before it reconnects, first and at most; 20 and 80 ms by
+   * default, so tests see a reconnect quickly. A test of reconnect load passes a server's own.
+   */
+  reconnect?: { initialMs: number; maxMs: number };
   /** A built web app directory to serve, as `PB_WEB_DIST` does for the server. */
   webDist?: string;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
@@ -350,8 +355,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
         { baseUrl: printer.baseUrl, apiKey: secret },
         {
           version: 'test',
-          backoffInitialMs: 20,
-          backoffMaxMs: 80,
+          backoffInitialMs: options.reconnect?.initialMs ?? 20,
+          backoffMaxMs: options.reconnect?.maxMs ?? 80,
           pollMs: 20,
           requestTimeoutMs: 1000,
           printStartTimeoutMs: 200,

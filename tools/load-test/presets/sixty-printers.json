@@ -1,0 +1,16 @@
+{
+  "minutes": 15,
+  "printers": 60,
+  "seed": 7,
+  "mix": { "printing": 0.6, "paused": 0.05, "fault": 0.03, "offline": 0.03, "troubled": 0.03 },
+  "darkAtMin": 6,
+  "darkForMin": 3,
+  "phoneAtMin": [4, 12],
+  "cpuSlowdown": 4,
+  "troubleCycleMin": 60,
+  "caps": {
+    "server": { "cpus": 2.5, "memory": "5632M" },
+    "bot": { "cpus": 0.5, "memory": "512M" },
+    "database": { "cpus": 1, "memory": "2g" }
+  }
+}

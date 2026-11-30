@@ -1,0 +1,216 @@
+/**
+ * The farm page on a phone: Chromium from the official Playwright image at 390 × 844 with its CPU
+ * slowed down, signed in with a session cookie. It measures how long the page takes until every
+ * printer tile is on screen, what it downloads, what the event stream sends in a minute, and how
+ * long the slowest tap takes to paint (the browser's Event Timing, the measure behind Interaction to
+ * Next Paint).
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { type Browser, chromium } from 'playwright-core';
+
+export interface PhoneResult {
+  cpuSlowdown: number;
+  /** From the start of the navigation until the head counts the printers. */
+  pageShownMs: number;
+  /** From the tap that opens the place with every printer until all their tiles are there. */
+  tilesShownMs: number;
+  tiles: number;
+  /** What the first load downloaded, compressed as sent. */
+  loadBytes: number;
+  /** What the event stream sent in the minute the page stayed open. */
+  streamBytesPerMinute: number;
+  streamMessagesPerMinute: number;
+  /** The longest main-thread tasks while the page stayed open, summed. */
+  longTasksMsPerMinute: number;
+  /** The slowest tap or key press, from input to the next paint. */
+  slowestInteractionMs: number;
+  interactions: Array<{ name: string; ms: number }>;
+}
+
+const VERSION: string = createRequire(import.meta.url)('playwright-core/package.json').version;
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      server.close(() =>
+        typeof address === 'object' && address !== null ? resolve(address.port) : reject(),
+      );
+    });
+  });
+}
+
+/** Starts Chromium in the Playwright image on the host network; returns it and the way to stop. */
+async function startBrowser(name: string): Promise<{ browser: Browser; stop: () => void }> {
+  const port = await freePort();
+  const image = `mcr.microsoft.com/playwright:v${VERSION}-noble`;
+  const child = spawn(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '--name',
+      name,
+      '--network',
+      'host',
+      '--cpus',
+      '2',
+      '--init',
+      image,
+      '/bin/sh',
+      '-c',
+      `npx -y playwright@${VERSION} run-server --port ${port} --host 127.0.0.1`,
+    ],
+    { stdio: 'ignore' },
+  );
+  const stop = () => {
+    try {
+      execFileSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
+    } catch {}
+    child.kill();
+  };
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    try {
+      const browser = await chromium.connect(`ws://127.0.0.1:${port}/`, { timeout: 5_000 });
+      return { browser, stop };
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+  }
+  stop();
+  throw new Error('The browser container did not start');
+}
+
+export async function measurePhone(options: {
+  baseUrl: string;
+  sessionCookie: string;
+  expectedTiles: number;
+  cpuSlowdown: number;
+  containerName: string;
+  /** Where a screenshot of the page goes when the measuring fails. */
+  failureShot: string;
+}): Promise<PhoneResult> {
+  const { browser, stop } = await startBrowser(options.containerName);
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      // The page's own CSP forbids the strings this script evaluates in it; it costs no speed.
+      bypassCSP: true,
+    });
+    const url = new URL(options.baseUrl);
+    await context.addCookies([
+      { name: 'pb_session', value: options.sessionCookie, domain: url.hostname, path: '/' },
+    ]);
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: options.cpuSlowdown });
+    await cdp.send('Network.enable');
+    let loadBytes = 0;
+    let streamBytes = 0;
+    let streamMessages = 0;
+    let counting = false;
+    cdp.on('Network.loadingFinished', (event) => {
+      if (!counting) loadBytes += event.encodedDataLength;
+    });
+    cdp.on('Network.webSocketFrameReceived', (event) => {
+      if (!counting) return;
+      streamBytes += event.response.payloadData.length;
+      streamMessages += 1;
+    });
+    // Browser code goes in as text: this file is typed for Node, not for the page.
+    await page.addInitScript({
+      content: `
+        window.__longTasks = 0;
+        window.__events = [];
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) window.__longTasks += entry.duration;
+        }).observe({ type: 'longtask', buffered: true });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) window.__events.push([entry.name, entry.duration]);
+        }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+      `,
+    });
+    // The head counts the printers once their views are in; other text may name the count too.
+    const headShown = `/\\b${options.expectedTiles} printers, \\d+ online/.test(document.body.innerText)`;
+    const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${options.expectedTiles}`;
+
+    const started = Date.now();
+    let pageShownMs = 0;
+    let tilesShownMs = 0;
+    try {
+      await page.goto(new URL('/', options.baseUrl).toString());
+      await page.waitForFunction(headShown, undefined, { timeout: 120_000 });
+      pageShownMs = Date.now() - started;
+      // On a phone the printers sit folded in their place; a person opens it.
+      const folded = page.getByRole('button', { name: /printers/ }).last();
+      if ((await page.locator('a[data-out-of-service]').count()) < options.expectedTiles) {
+        const tapped = Date.now();
+        await folded.tap();
+        await page.waitForFunction(allTiles, undefined, { timeout: 120_000 });
+        tilesShownMs = Date.now() - tapped;
+      }
+    } catch (error) {
+      await page.screenshot({ path: options.failureShot, fullPage: true }).catch(() => {});
+      const shown = await page
+        .locator('a[data-out-of-service]')
+        .count()
+        .catch(() => -1);
+      throw new Error(`${shown} tiles on ${page.url()}: ${String(error)}`);
+    }
+    const tiles = page.locator('a[data-out-of-service]');
+    const tileCount = await tiles.count();
+
+    // A minute on the page as the farm changes, with a scroll each way and a tap on a tile.
+    await page.evaluate('window.__longTasks = 0');
+    counting = true;
+    const minuteEnds = Date.now() + 60_000;
+    await page.waitForTimeout(15_000);
+    await page.mouse.wheel(0, 2_000);
+    await page.waitForTimeout(5_000);
+    await page.mouse.wheel(0, -2_000);
+    await page.waitForTimeout(5_000);
+    await tiles.first().tap();
+    await page.waitForURL(/\/printers\//, { timeout: 30_000 });
+    await page.waitForTimeout(5_000);
+    await page.goBack();
+    await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
+    if ((await tiles.count()) < options.expectedTiles) {
+      await page
+        .getByRole('button', { name: /printers/ })
+        .last()
+        .tap();
+    }
+    await page.waitForFunction(allTiles, undefined, { timeout: 60_000 });
+    await page.waitForTimeout(Math.max(0, minuteEnds - Date.now()));
+    counting = false;
+    const seen = (await page.evaluate(
+      '({ longTasks: window.__longTasks, events: window.__events })',
+    )) as { longTasks: number; events: Array<[string, number]> };
+    const interactions = seen.events
+      .filter(([name]) => ['pointerup', 'click', 'keydown', 'pointerdown'].includes(name))
+      .map(([name, ms]) => ({ name, ms: Math.round(ms) }));
+    await context.close();
+    return {
+      cpuSlowdown: options.cpuSlowdown,
+      pageShownMs,
+      tilesShownMs,
+      tiles: tileCount,
+      loadBytes,
+      streamBytesPerMinute: streamBytes,
+      streamMessagesPerMinute: streamMessages,
+      longTasksMsPerMinute: Math.round(seen.longTasks),
+      slowestInteractionMs: Math.max(0, ...interactions.map((entry) => entry.ms)),
+      interactions,
+    };
+  } finally {
+    await browser.close().catch(() => {});
+    stop();
+  }
+}
