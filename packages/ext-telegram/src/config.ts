@@ -1,4 +1,4 @@
-import { readApiConfig, readOptionalUrl } from '@plastic-barrel/channel-kit';
+import { readApiConfig } from '@plastic-barrel/channel-kit';
 
 export interface TelegramConfig {
   botToken: string;
@@ -8,11 +8,6 @@ export interface TelegramConfig {
   apiUrl: string;
   /** API token with `channels.link`, `notifications.view` and `printers.view`. */
   apiToken: string;
-  /**
-   * The address people open the app at, without a trailing slash; null when not set. Messages that
-   * send people to a page of the app, such as a repeat that did not start, link there.
-   */
-  webUrl: string | null;
 }
 
 /**
@@ -37,7 +32,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
     problems,
     'channels.link, notifications.view and printers.view',
   );
-  const webUrl = readOptionalUrl(env, 'PB_WEB_URL', problems);
 
   if (problems.length > 0) {
     throw new Error(
@@ -50,7 +44,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
     apiRoot: apiRoot === '' ? null : apiRoot,
     apiUrl,
     apiToken,
-    webUrl,
   };
 }
 
@@ -59,12 +52,21 @@ const REPLACED: Record<string, string> = {
   PB_TELEGRAM_GROUP_S: 'the grouping window (notificationGroupS)',
 };
 
+/** Variables earlier versions read that the server now reads, with where the bot takes them from. */
+const MOVED: Record<string, string> = {
+  PB_WEB_URL: 'set it for the server; the bot takes the farm’s public address from the server',
+};
+
 /**
- * One warning for each replaced variable that is still set, so an upgraded deployment learns why
- * its value no longer applies. The extension logs them once at startup.
+ * One warning for each replaced or moved variable that is still set, so an upgraded deployment
+ * learns why its value no longer applies. The extension logs them once at startup.
  */
 export function replacedVariableWarnings(env: NodeJS.ProcessEnv): string[] {
-  return Object.entries(REPLACED)
+  const replaced = Object.entries(REPLACED)
     .filter(([name]) => env[name] !== undefined)
     .map(([name, setting]) => `${name} is no longer read: set ${setting} in Farm settings instead`);
+  const moved = Object.entries(MOVED)
+    .filter(([name]) => (env[name] ?? '') !== '')
+    .map(([name, now]) => `${name} is no longer read by the bot: ${now}`);
+  return [...replaced, ...moved];
 }

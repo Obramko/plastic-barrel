@@ -1,4 +1,4 @@
-import { readApiConfig, readOptionalUrl } from '@plastic-barrel/channel-kit';
+import { farmPublicUrl, readApiConfig, readOptionalUrl } from '@plastic-barrel/channel-kit';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -69,9 +69,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): GoogleChatConfig {
 }
 
 /**
- * The farm's public address (Farm settings), read from the core and cached for `ttlMs`, and the
- * events address made from it: the audience Google signs the events' ID tokens for. Both are null
- * while the farm has no public address. `ms` tells time for the cache (`performance.now`).
+ * The farm's public address (the server's `PB_WEB_URL`, else Farm settings), read from the core
+ * and cached for `ttlMs`, and the events address made from it: the audience Google signs the
+ * events' ID tokens for. Both are null while the farm has no public address. `ms` tells time for the cache (`performance.now`).
  */
 export class EventAddress {
   readonly #client: Client;
@@ -88,10 +88,7 @@ export class EventAddress {
 
   async publicUrl(): Promise<string | null> {
     if (this.#ms() - this.#fetchedAt > this.#ttlMs) {
-      const { data } = await this.#client.GET('/api/settings');
-      if (data === undefined) throw new Error('Could not load settings');
-      const value = data.farm.publicUrl.replace(/\/+$/, '');
-      this.#publicUrl = value === '' ? null : value;
+      this.#publicUrl = await farmPublicUrl(this.#client);
       this.#fetchedAt = this.#ms();
     }
     return this.#publicUrl;

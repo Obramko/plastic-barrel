@@ -14,17 +14,7 @@ describe('loadConfig', () => {
       apiRoot: null,
       apiUrl: 'http://127.0.0.1:18080',
       apiToken: 'pb_laser-mouse',
-      webUrl: null,
     });
-  });
-
-  it('reads the address people open the app at, without a trailing slash', () => {
-    expect(loadConfig({ ...base, PB_WEB_URL: 'https://farm.example.cat/' }).webUrl).toBe(
-      'https://farm.example.cat',
-    );
-    expect(() => loadConfig({ ...base, PB_WEB_URL: 'farm.example.cat' })).toThrow(
-      /PB_WEB_URL must start with http:\/\/ or https:\/\//,
-    );
   });
 
   it('lists every missing variable at once', () => {
@@ -54,6 +44,16 @@ describe('loadConfig', () => {
     expect(replacedVariableWarnings({ ...base, PB_TELEGRAM_GROUP_S: '30' })).toEqual([
       'PB_TELEGRAM_GROUP_S is no longer read: set the grouping window (notificationGroupS) ' +
         'in Farm settings instead',
+    ]);
+  });
+
+  it('warns that the server reads the public address now', () => {
+    expect(replacedVariableWarnings({ ...base, PB_WEB_URL: '' })).toEqual([]);
+    expect(
+      replacedVariableWarnings({ ...base, PB_WEB_URL: 'https://farm.catfarm.example' }),
+    ).toEqual([
+      'PB_WEB_URL is no longer read by the bot: set it for the server; the bot takes the farm’s ' +
+        'public address from the server',
     ]);
   });
 });

@@ -4,6 +4,7 @@ import {
   DispatcherMessages,
   EventsClient,
   Farewells,
+  farmPublicUrl,
   Notifier,
   ShiftEndQuestionMessages,
   VisitMessages,
@@ -76,6 +77,11 @@ process.on('uncaughtException', (error) => {
 });
 
 const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
+// Links in messages go to the farm's public address as the server reports it when the bot starts.
+const webUrl = await farmPublicUrl(client).catch((error: unknown) => {
+  log('could not read the farm’s public address; messages go without links', error);
+  return null;
+});
 const links = new LinkCache(client, LINKS_TTL_MS);
 // Messages to a private chat in its user's quiet hours go out without a sound (spec 4.8.3a).
 const quiet = new QuietSends(links, systemClock);
@@ -114,7 +120,7 @@ const bot = createBot({
       (await notifier.finish(address, messageId, id, done)) ||
       visits.finish(address, messageId, id, done),
   },
-  ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
+  ...(webUrl === null ? {} : { webUrl }),
   record,
   quiet,
   onError: (error) => log('command failed', error),
@@ -147,7 +153,7 @@ const notifier = new Notifier({
   links,
   ...notifierOutbox(bot.api),
   waitingRuns: waitingRunsOf(client),
-  ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
+  ...(webUrl === null ? {} : { webUrl }),
   record,
   skips: (link, event) => replies.skipsNotification(link, event),
   onError: (error) => log('could not send a notification', error),
