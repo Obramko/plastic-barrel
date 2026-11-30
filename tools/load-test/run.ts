@@ -19,6 +19,11 @@
  * them against the plan's limits, lists the database time per query kind (`pg_stat_statements`), and
  * writes everything to `.local-data/load-test/<start time>/`. It stops by itself after `--minutes`
  * and removes its database, its files and its containers, also on Ctrl+C.
+ *
+ * `--preset sixty-printers` takes the settings of `presets/sixty-printers.json` (the fleet, its mix,
+ * the length, the dark minutes, the phone minutes and the caps); an option on the command line changes
+ * one of them for this run. `--save <file>` also writes the numbers (`result.json`) there, to compare
+ * a later run against: the release plan's piece P7 saved its run next to its report.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import {
@@ -53,33 +58,38 @@ import { type Fleet, planFleet, startFleet } from '@plastic-barrel/moonraker-sim
 import { sql } from 'kysely';
 import { FakeChat } from '../../packages/ext-google-chat/src/fake-chat.ts';
 import { measurePhone, type PhoneResult } from './phone.ts';
+import { type Preset, resolveSettings } from './settings.ts';
 import { type ChatMessageSeen, type Sample, summarise } from './summary.ts';
 
 const { values: args } = parseArgs({
   options: {
-    minutes: { type: 'string', default: '15' },
-    printers: { type: 'string', default: '60' },
-    seed: { type: 'string', default: '7' },
+    preset: { type: 'string' },
+    save: { type: 'string' },
+    minutes: { type: 'string' },
+    printers: { type: 'string' },
+    seed: { type: 'string' },
     'dark-at-min': { type: 'string' },
-    'dark-for-min': { type: 'string', default: '5' },
-    'phone-at-min': { type: 'string', multiple: true, default: [] },
-    'cpu-slowdown': { type: 'string', default: '4' },
-    'trouble-cycle-min': { type: 'string', default: '60' },
-    'server-cpus': { type: 'string', default: '2.5' },
-    'server-memory': { type: 'string', default: '5632M' },
-    'bot-cpus': { type: 'string', default: '0.5' },
-    'bot-memory': { type: 'string', default: '512M' },
-    'db-cpus': { type: 'string', default: '1' },
-    'db-memory': { type: 'string', default: '2g' },
+    'dark-for-min': { type: 'string' },
+    'phone-at-min': { type: 'string', multiple: true },
+    'cpu-slowdown': { type: 'string' },
+    'trouble-cycle-min': { type: 'string' },
   },
 });
 
-const MINUTES = Number(args.minutes);
-const PRINTERS = Number(args.printers);
+const repositoryRoot = join(import.meta.dirname, '..', '..');
+const presetPath =
+  args.preset === undefined
+    ? null
+    : args.preset.endsWith('.json')
+      ? args.preset
+      : join(import.meta.dirname, 'presets', `${args.preset}.json`);
+const preset: Preset = presetPath === null ? {} : JSON.parse(readFileSync(presetPath, 'utf8'));
+const settings = resolveSettings(preset, args);
+const MINUTES = settings.minutes;
+const PRINTERS = settings.printers;
 const RUN_MS = MINUTES * 60_000;
 const API_KEY = 'load-key';
 const ADMIN = { username: 'whiskers', password: 'load-test-only' };
-const repositoryRoot = join(import.meta.dirname, '..', '..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const outDir = join(repositoryRoot, '.local-data', 'load-test', runId);
 mkdirSync(outDir, { recursive: true });
@@ -214,9 +224,9 @@ execFileSync('docker', [
   '--name',
   dbName,
   '--cpus',
-  args['db-cpus'],
+  String(settings.caps.database.cpus),
   '--memory',
-  args['db-memory'],
+  settings.caps.database.memory,
   '-e',
   'POSTGRES_PASSWORD=load',
   '-p',
@@ -250,7 +260,7 @@ try {
     60_000,
   );
   log(
-    `PostgreSQL ${dbName} on ${dbPort}, capped to ${args['db-cpus']} CPU and ${args['db-memory']}`,
+    `PostgreSQL ${dbName} on ${dbPort}, capped to ${String(settings.caps.database.cpus)} CPU and ${settings.caps.database.memory}`,
   );
   await migrateToLatest(db, { filesDir });
   await sql`create extension if not exists pg_stat_statements`.execute(db);
@@ -272,12 +282,12 @@ try {
   const profileId = seeded.printerProfileId;
 
   // --- The fleet ---
-  const plan = planFleet(PRINTERS, { seed: Number(args.seed) });
+  const plan = planFleet(PRINTERS, { seed: settings.seed, mix: settings.mix });
   fleet = await startFleet(plan, {
     apiKey: API_KEY,
     now: new Date(),
-    seed: Number(args.seed),
-    troubleCycleS: Number(args['trouble-cycle-min']) * 60,
+    seed: settings.seed,
+    troubleCycleS: settings.troubleCycleMin * 60,
   });
   const theFleet = fleet;
   cleanups.push(() => theFleet.stop());
@@ -302,7 +312,7 @@ try {
       PB_ORCA_PROFILES_DIR: orcaDir,
       PB_WEB_DIST: join(repositoryRoot, 'packages/web/dist'),
     },
-    { cpus: Number(args['server-cpus']), memory: args['server-memory'] },
+    settings.caps.server,
   );
   await until(
     'the server',
@@ -312,7 +322,7 @@ try {
   const serverPid = server.pid ?? 0;
   const serverGroup = groupOf(serverPid);
   log(
-    `Server on ${baseUrl}, pid ${serverPid}, capped to ${args['server-cpus']} CPU and ${args['server-memory']}`,
+    `Server on ${baseUrl}, pid ${serverPid}, capped to ${settings.caps.server.cpus} CPU and ${settings.caps.server.memory}`,
   );
 
   // --- Signing in and setting the farm up over the API ---
@@ -451,7 +461,7 @@ try {
       GOOGLE_CHAT_CERTS_URL: chat.certsUrl,
       GOOGLE_CHAT_FAKE_TOKEN: 'fake-load',
     },
-    { cpus: Number(args['bot-cpus']), memory: args['bot-memory'] },
+    settings.caps.bot,
   );
   const botGroup = groupOf(bot.pid ?? 0);
   const botUrl = `http://127.0.0.1:${botPort}/ext/google-chat/events`;
@@ -553,12 +563,12 @@ try {
   const farmPageBytes = (await firstPage.arrayBuffer()).byteLength;
   log(`Measuring for ${MINUTES} minutes; /api/printers is ${Math.round(farmPageBytes / 1024)} KiB`);
 
-  const samples: Sample[] = [];
+  const samples: Array<Sample & Record<string, unknown>> = [];
   const markers: Array<{ atMs: number; what: string }> = [];
   const phone: Array<PhoneResult & { atMin: number }> = [];
-  const darkAtMin = args['dark-at-min'] === undefined ? null : Number(args['dark-at-min']);
-  const darkForMin = Number(args['dark-for-min']);
-  const phoneAt = new Set(args['phone-at-min'].map(Number));
+  const darkAtMin = settings.darkAtMin;
+  const darkForMin = settings.darkForMin;
+  const phoneAt = new Set(settings.phoneAtMin);
   let lastStreamBytes = 0;
   let lastStreamMessages = 0;
   let lastVisitCheck = 0;
@@ -632,7 +642,7 @@ try {
           baseUrl,
           sessionCookie: session,
           expectedTiles: PRINTERS,
-          cpuSlowdown: Number(args['cpu-slowdown']),
+          cpuSlowdown: settings.cpuSlowdown,
           containerName: `${tag}-browser`,
           failureShot: join(outDir, `phone-failed-${minute}.png`),
         });
@@ -684,21 +694,41 @@ try {
     isDay,
     phoneInteractionMs: slowestTap,
   });
+  // Stream traffic by message type, a minute on average over the minutes the fleet was online.
+  const onlineSamples = samples.filter((sample) => (sample.online as number) > 0);
+  const streamByType: Record<string, { messagesPerMinute: number; bytesPerMinute: number }> = {};
+  for (const sample of onlineSamples) {
+    for (const [type, value] of Object.entries(
+      sample.streamTypes as Record<string, { messages: number; bytes: number }>,
+    )) {
+      const entry = streamByType[type] ?? { messagesPerMinute: 0, bytesPerMinute: 0 };
+      entry.messagesPerMinute += value.messages / onlineSamples.length;
+      entry.bytesPerMinute += value.bytes / onlineSamples.length;
+      streamByType[type] = entry;
+    }
+  }
+  for (const entry of Object.values(streamByType)) {
+    entry.messagesPerMinute = Math.round(entry.messagesPerMinute);
+    entry.bytesPerMinute = Math.round(entry.bytesPerMinute);
+  }
+  // Everything a later run is compared against; `format` changes when the shape does.
   const result = {
+    format: 1,
     runId,
-    minutes: MINUTES,
-    printers: PRINTERS,
-    mix: roleCounts(plan.map((printer) => printer.role)),
+    commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot }).toString().trim(),
+    command: `pnpm load:test ${process.argv.slice(2).join(' ')}`.trim(),
+    preset: args.preset ?? null,
+    settings,
+    roles: roleCounts(plan.map((printer) => printer.role)),
     timeZone,
-    caps: {
-      server: { cpus: Number(args['server-cpus']), memory: args['server-memory'] },
-      bot: { cpus: Number(args['bot-cpus']), memory: args['bot-memory'] },
-      database: { cpus: Number(args['db-cpus']), memory: args['db-memory'] },
-    },
+    streamByType,
     farmPageBytes,
     summary,
     phone,
-    markers,
+    markers: markers.map((marker) => ({
+      atMin: Math.round(((marker.atMs - startMs) / 60_000) * 10) / 10,
+      what: marker.what,
+    })),
     runs: runs.rows,
     decisions: [...decisions].sort((a, b) => b[1] - a[1]).slice(0, 20),
     notices: notices.rows,
@@ -709,8 +739,16 @@ try {
       rows: Number(query.rows),
       query: query.query.replace(/\s+/g, ' ').slice(0, 240),
     })),
+    samples: samples.map((sample) => ({
+      ...sample,
+      atMin: Math.round(((sample.atMs - startMs) / 60_000) * 10) / 10,
+    })),
   };
   writeFileSync(join(outDir, 'result.json'), JSON.stringify(result, null, 2));
+  if (args.save !== undefined) {
+    writeFileSync(args.save, `${JSON.stringify(result, null, 2)}\n`);
+    log(`Saved the numbers to ${args.save}`);
+  }
   for (const limit of summary.limits) {
     const verdict = limit.passed === null ? 'not measured' : limit.passed ? 'within' : 'OVER';
     log(`${verdict}: ${limit.name}: ${limit.measured}`);
