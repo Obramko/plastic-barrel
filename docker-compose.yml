@@ -32,6 +32,8 @@ services:
       PB_ALLOW_PUBLIC_LIGHT_ADDRESSES: ${PB_ALLOW_PUBLIC_LIGHT_ADDRESSES:-false}
       # The proxies whose X-Forwarded-For names the client: nginx, and the tunnel when it runs.
       PB_TRUSTED_PROXIES: ${PB_TRUSTED_PROXIES:-nginx,cloudflared}
+      # The farm's public address; the bots read it from the server.
+      PB_WEB_URL: ${PB_WEB_URL:-}
     volumes:
       - files:/data/files
     depends_on:
@@ -113,7 +115,6 @@ services:
       PB_API_TOKEN: ${PB_API_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_API_ROOT: ${TELEGRAM_API_ROOT:-}
-      PB_WEB_URL: ${PB_WEB_URL:-}
     depends_on:
       app: { condition: service_healthy }
 

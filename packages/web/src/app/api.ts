@@ -346,6 +346,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   command_failed: msg`The printer refused the command.`,
   unknown_fan: msg`The printer has no such fan to set.`,
   no_result: msg`The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE.`,
+  set_by_environment: msg`The server’s environment sets this value. Change it there and restart the server.`,
   printer_has_run: msg`The printer has a print that has not ended.`,
   version_without_file: msg`This version has no file for printers.`,
   printer_file_in_use: msg`The printer has this file loaded, so it stays as it is.`,

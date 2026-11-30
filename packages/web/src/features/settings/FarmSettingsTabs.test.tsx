@@ -78,9 +78,14 @@ const LISTS = new Set([
   '/api/schedules/exceptions',
 ]);
 
-function serve() {
-  let farm: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  const settings = () => ({ farm, mine: {}, effective: farm });
+function serve(fromEnvironment: Record<string, unknown> = {}) {
+  let farm: Record<string, unknown> = { ...DEFAULT_SETTINGS, ...fromEnvironment };
+  const settings = () => ({
+    farm,
+    mine: {},
+    effective: farm,
+    fromEnvironment: Object.keys(fromEnvironment),
+  });
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: admin };
     if (path === '/api/settings') return { status: 200, body: settings() };
@@ -190,6 +195,21 @@ describe('the farm settings tabs', () => {
       expect(await tab.shows()).toBeVisible();
     }, 15_000);
   }
+
+  it('shows a public address the server’s environment sets, and saving leaves it alone', async () => {
+    const fetch = renderAt('/settings', serve({ publicUrl: 'https://farm.catfarm.example' }));
+    const user = userEvent.setup();
+    const address = await screen.findByRole('textbox', { name: 'Public address' });
+    expect(address).toHaveValue('https://farm.catfarm.example');
+    expect(address).toBeDisabled();
+    expect(screen.getByText(/The server’s environment sets this address/)).toBeInTheDocument();
+    const offline = screen.getByRole('textbox', { name: /Report a lost connection after/ });
+    await user.clear(offline);
+    await user.type(offline, '7');
+    await user.click(screen.getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() => expect(farmPuts(fetch)).toHaveLength(1));
+    expect(farmPuts(fetch)[0]?.body).not.toHaveProperty('publicUrl');
+  }, 15_000);
 
   it('saves only the Scheduler tab’s values from it', async () => {
     const fetch = renderAt('/settings?tab=scheduler');

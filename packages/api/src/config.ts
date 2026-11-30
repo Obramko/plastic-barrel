@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path';
+import { isPublicUrl } from '@plastic-barrel/core';
 import { secretKeyFromEnv } from '@plastic-barrel/db';
 import { parseTrustedProxies } from './trusted-proxies.ts';
 
@@ -43,6 +44,11 @@ export interface ServerConfig {
    * view and the log export; null when not given.
    */
   commit: string | null;
+  /**
+   * The address people open the farm at (`PB_WEB_URL`), without a trailing slash; null when unset.
+   * When set it is the farm's public address, and the "Public address" setting cannot change it.
+   */
+  publicUrl: string | null;
 }
 
 /** How long a start waits for another copy's migrations when `PB_MIGRATION_LOCK_WAIT_MIN` is unset. */
@@ -101,6 +107,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     );
   }
 
+  const publicUrl = (env.PB_WEB_URL ?? '').trim().replace(/\/+$/, '');
+  if (!isPublicUrl(publicUrl)) {
+    problems.push(
+      `PB_WEB_URL must be a whole address with http:// or https://, such as https://farm.catfarm.example, got ${publicUrl}`,
+    );
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
@@ -122,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     trustedProxies: trustedProxies.entries,
     migrationLockWaitMin,
     commit: (env.PB_COMMIT ?? '').trim() || null,
+    publicUrl: publicUrl === '' ? null : publicUrl,
   };
 }
 

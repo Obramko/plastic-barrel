@@ -30,6 +30,11 @@ The farm makes the addresses Google needs from its public address.
    `https://` and no slash at the end, such as `https://farm.catfarm.example`.
 2. Press **Save farm settings**.
 
+If the field is greyed out and says the server's environment sets it, the address is already set as
+`PB_WEB_URL` for the server ([Public address](../running-the-server/docker-compose.md#public-address)).
+Check that it is the address people open the farm at; to change it, change `PB_WEB_URL` and restart the
+server.
+
 While the public address is empty, sign-in with Google stays off.
 
 ## 2. Copy the redirect address

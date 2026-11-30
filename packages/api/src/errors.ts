@@ -337,6 +337,8 @@ export const ERROR_CODES = [
   'unknown_fan',
   // Bed screws (bed screws spec 2.4)
   'no_result',
+  // A farm setting the server's environment sets (PB_WEB_URL)
+  'set_by_environment',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -165,8 +165,9 @@ permissions: `POST /api/channel-links/{channel}/{address}/runs/{runId}/clear` an
 the buttons go from every copy of the notification and its line says who did what; a button for a plate
 that was cleared meanwhile answers "already cleared". The bot reads the run waiting on each plate with
 `GET /api/print-runs?waiting=true`. If the repeat cannot start, the person who pressed gets the
-reason as a notification; set `PB_WEB_URL` to the address people open the app at (for example
-`https://farm.example.cat`) and it links to the printer's page. After a restart the bot has forgotten
+reason as a notification. It links to the printer's page when the farm has a public address: the
+server's `PB_WEB_URL` (for example `https://farm.catfarm.example`) or, without it, "Public address" in
+Farm settings. The bot reads it from the server when it starts. After a restart the bot has forgotten
 the messages it sent: a press still works, but takes every button off the message and appends the note.
 
 In a private chat, people tell the scheduler about their own presence (scheduler spec 4.2). The bot

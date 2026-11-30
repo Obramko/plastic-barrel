@@ -305,6 +305,7 @@ const app = await buildApp({
   logStream: logBook.stream(process.stdout),
   logBook,
   commit: config.commit,
+  publicUrl: config.publicUrl,
   trustedProxies,
   webDist: webBuilt ? webDist : null,
 });

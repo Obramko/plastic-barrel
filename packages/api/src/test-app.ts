@@ -231,6 +231,8 @@ export interface TestAppOptions {
   farmConfig?: boolean;
   /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
   googleIssuer?: OidcIssuer;
+  /** The public address the server's environment sets (`PB_WEB_URL`); none by default. */
+  publicUrl?: string;
   /** What exchanges the Chat app's key for a token: a fake one, as no test reaches Google. */
   googleTokenMinter?: AccessTokenMinter;
   /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
@@ -451,6 +453,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     identities,
     ...(options.googleIssuer === undefined ? {} : { googleIssuer: options.googleIssuer }),
+    ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
     // No test reaches Google: without a fake, minting a token fails at once.
     googleTokenMinter:
       options.googleTokenMinter ??

@@ -26,8 +26,10 @@ own:
 - **Language**: English or Українська. Group chats in the Telegram bot use it too.
 - **Time zone**: the zone times are shown in. Until you set it, the farm runs on UTC, and the manager
   reminds you on the **Locations** tab.
-- **Public address**: the address people open the farm at, such as `https://farm.catfarm.example`. Only
-  sign-in with Google needs it ([Set up Google](google.md)); leave it empty until then.
+- **Public address**: the address people open the farm at, such as `https://farm.catfarm.example`.
+  Sign-in with Google ([Set up Google](google.md)), Google Chat and the links in bot messages need it;
+  leave it empty until then. When the server's `PB_WEB_URL` sets it, the field shows that address greyed
+  out.
 
 Press **Save farm settings**. Each person can choose their own language and time zone later under **Your
 account**. Changing farm settings needs the `settings.manage` permission; admins have it.

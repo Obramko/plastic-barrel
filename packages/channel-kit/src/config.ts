@@ -48,3 +48,19 @@ export function readOptionalUrl(
     problems.push(`${name} must start with http:// or https://, got ${value}`);
   return value;
 }
+
+/** The part of the core's client `farmPublicUrl` needs. */
+interface SettingsReader {
+  GET(path: '/api/settings'): Promise<{ data?: { farm: { publicUrl: string } } | undefined }>;
+}
+
+/**
+ * The farm's public address as the server reports it (its `PB_WEB_URL`, else the "Public address"
+ * farm setting), without a trailing slash; null while the farm has none. Links in messages go there.
+ */
+export async function farmPublicUrl(client: SettingsReader): Promise<string | null> {
+  const { data } = await client.GET('/api/settings');
+  if (data === undefined) throw new Error('Could not load settings');
+  const value = data.farm.publicUrl.replace(/\/+$/, '');
+  return value === '' ? null : value;
+}
