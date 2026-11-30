@@ -215,7 +215,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_printer` | 400 | A request names a printer that does not exist, such as one a queue is to be served by. An archived printer may be listed; it keeps its place. |
 | `order_not_found` | 404 | No order with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
-| `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
 | `bed_measurement_refused` | 409 | A bed measurement cannot start on that printer now; `reason` says why: `unavailable`, `not_ready`, `awaiting_clear`, `busy`, `running` or `out_of_service_unconfirmed`. Nothing was sent to the printer. |
 | `no_marked_file` | 409 | The plate's newest version has no file for printers. |
 | `wrong_profile` | 409 | A named printer has another profile than the plate. |

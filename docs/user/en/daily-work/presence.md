@@ -56,6 +56,10 @@ On a computer the same choices sit beside **I'm going**.
 | **Dropping by…** | you come for a short while at that time; a visit is planned for it |
 | **My schedule…** | opens the Schedule tab |
 
+**Dropping by…** asks when you come and for how long: press **10 min** up to **1 h**, or **Until…** to type
+when you leave, such as from 20:00 until 20:45. **By minutes** brings the lengths back. Nothing is chosen
+at first, so the visit is planned for the time you really have.
+
 A time already past today means tomorrow. Above the choices the card shows where you stand, such as
 **You are here until 12:40**. When an admin said something for you, the card says that too.
 

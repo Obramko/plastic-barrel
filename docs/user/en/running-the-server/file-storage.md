@@ -42,8 +42,8 @@ Stored files have no extension. The same bytes are stored once, however many pri
 compressed gcode file is a standard zstd frame under the same path, so `zstd -d` reads it.
 
 `tmp/` only holds half-finished uploads. The server empties it at every start, so do not keep anything
-else there. It belongs to one running server. The core runs as a single instance (ADR 0007), so this
-needs no extra care today.
+else there. It belongs to one running server, and a second server on the same database refuses to start
+([one server per database](docker-compose.md#one-server-per-database)), so this needs no extra care.
 
 ## Volume marker
 

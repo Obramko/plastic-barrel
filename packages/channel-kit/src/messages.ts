@@ -1,4 +1,4 @@
-import { endSentence } from '@plastic-barrel/core';
+import { endSentence, otherHeat } from '@plastic-barrel/core';
 import type { BedNotice, UploadNotice } from './events-client.ts';
 
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
@@ -769,16 +769,14 @@ export function statusText(
     .sort((a, b) => Date.parse(a) - Date.parse(b));
   const counts = new Map<string, number>();
   for (const printer of printers) {
+    const other = otherHeat(printer.state, printer.measuring === true, printer.strayHeat === true);
     const state =
       printer.mode === 'out_of_service'
         ? 'out_of_service'
-        : printer.measuring === true && (printer.state === 'heating' || printer.state === 'idle')
-          ? 'measuring_bed'
-          : printer.state === 'heating' && printer.strayHeat === true
-            ? 'stray_heat'
-            : printer.state === 'idle' && printer.waitsToStart === true
-              ? 'waiting_to_start'
-              : printer.state;
+        : (other ??
+          (printer.state === 'idle' && printer.waitsToStart === true
+            ? 'waiting_to_start'
+            : printer.state));
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;
@@ -1221,7 +1219,6 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     heating: 'the printer is heating',
     out_of_service: 'the printer is out of service',
     start_in_progress: 'a start is under way',
-    print_writes_off: 'this server may not write to the printer',
     not_linked: 'the loaded filament is not linked to the plate’s filament',
     colour_refused: 'the loaded filament does not suit an order',
     may_run_short: 'the spool may run short',
@@ -1254,7 +1251,6 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     heating: 'принтер нагрівається',
     out_of_service: 'принтер не працює',
     start_in_progress: 'старт уже триває',
-    print_writes_off: 'цей сервер не має права писати на принтер',
     not_linked: 'завантажений філамент не пов’язано з філаментом плити',
     colour_refused: 'завантажений філамент не підходить для замовлення',
     may_run_short: 'котушки може не вистачити',

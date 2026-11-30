@@ -369,6 +369,24 @@ describe('edit farm: places', () => {
     expect(await within(rack).findByText('Heaters on, no print')).toBeInTheDocument();
   });
 
+  it('names the heat of a bed measurement as the measurement, as /status does', async () => {
+    const heater = { id: 'heater_bed', kind: 'bed', temperature: 48, target: 60 };
+    const measuring = {
+      ...luna,
+      state: 'heating',
+      snapshot: { ...luna.snapshot, heaters: [heater] },
+      bedLevel: {
+        ...luna.bedLevel,
+        running: { trigger: 'manual', phase: 'heating', startedAt: '2026-11-29T09:00:00.000Z' },
+      },
+    } as PrinterView;
+    const fetch = serve(manager, { printers: [measuring, oreo, ginger] });
+    renderEdit(fetch);
+    const rack = await placeRegion('Cat tower');
+    expect(await within(rack).findByText('Measuring the bed')).toBeInTheDocument();
+    expect(within(rack).queryByText('Heaters on, no print')).toBeNull();
+  });
+
   it('is closed to whoever cannot manage printers', async () => {
     const fetch = serve(me());
     renderEdit(fetch);

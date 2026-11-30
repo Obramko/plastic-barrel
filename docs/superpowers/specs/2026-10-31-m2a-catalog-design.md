@@ -661,7 +661,7 @@ travels with the reservation to the dispatch job, which turns it into batches (3
 
 What Phase 7 of M3 changes in code: `model.ts` takes the types above; `candidates.ts` (`fits`,
 `consume`, `surplus`, and the allocation of the engine plan for plates that serve several orders,
-`docs/superpowers/plans/2026-11-02-multi-order-plates.md`) matches spools against slots and role rules
+`docs/superpowers/plans/done/2026-11-02-multi-order-plates.md`) matches spools against slots and role rules
 and counts demand per `PartDemand`, materials included;
 the runout advice of Phase 6 reads `mixing`; the explanations gain "no loaded filament matches the
 order's colours" and "filament profile has no compatible filaments yet".

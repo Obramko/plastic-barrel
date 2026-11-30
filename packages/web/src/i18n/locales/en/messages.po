@@ -1033,6 +1033,7 @@ msgstr "{minutes, plural, one {Too many failed attempts. Try again in # minute.}
 
 #: src/features/farm/time.ts
 #: src/features/files/describe.tsx
+#: src/features/schedule/QuickChange.tsx
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
@@ -2047,6 +2048,10 @@ msgstr "0: no pre-heat inside the block."
 msgid "0: prints must end before the block."
 msgstr "0: prints must end before the block."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "1 h"
+msgstr "1 h"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "1 hour"
 msgstr "1 hour"
@@ -2333,7 +2338,6 @@ msgstr "A millimetre wider"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2346,7 +2350,6 @@ msgstr "A minute less"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
-#: src/features/schedule/QuickChange.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -4167,6 +4170,10 @@ msgstr "by {day}"
 msgid "by hand"
 msgstr "by hand"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "By minutes"
+msgstr "By minutes"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
 msgstr "by name"
@@ -4716,6 +4723,10 @@ msgstr "Choose at least one plate."
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose colour {0}"
 msgstr "Choose colour {0}"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Choose for how long you drop by."
+msgstr "Choose for how long you drop by."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose the colour"
@@ -7502,8 +7513,8 @@ msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "For how long, min"
-msgstr "For how long, min"
+msgid "For how long"
+msgstr "For how long"
 
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
@@ -10413,6 +10424,12 @@ msgstr "Measurement temperature"
 #: src/features/printer/MeasureBed.tsx
 msgid "Measuring"
 msgstr "Measuring"
+
+#: src/features/farm/states.tsx
+#: src/features/farm/status.ts
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Measuring the bed"
+msgstr "Measuring the bed"
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measuring: screw {screw}"
@@ -13471,6 +13488,10 @@ msgstr "Pick at least one day."
 msgid "Pick at least one printer."
 msgstr "Pick at least one printer."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Pick one so the visit has time to clear every plate."
+msgstr "Pick one so the visit has time to clear every plate."
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Pick the date."
 msgstr "Pick the date."
@@ -14230,18 +14251,6 @@ msgstr "Printers’ own queues"
 #: src/features/production/OrderDetail.tsx
 msgid "Printing"
 msgstr "Printing"
-
-#: src/features/printing/refusals.ts
-msgid "Printing from the manager is off for {printerName} on this server."
-msgstr "Printing from the manager is off for {printerName} on this server."
-
-#: src/app/api.ts
-msgid "Printing from the manager is off for this printer on this server."
-msgstr "Printing from the manager is off for this printer on this server."
-
-#: src/features/printing/runText.ts
-msgid "printing from the manager is off on this server"
-msgstr "printing from the manager is off on this server"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
@@ -15546,12 +15555,12 @@ msgid "Say when {name} leaves; the visits and reminders follow it."
 msgstr "Say when {name} leaves; the visits and reminders follow it."
 
 #: src/features/schedule/PersonPresence.tsx
-msgid "Say when {name} will be there. A visit is planned for that time."
-msgstr "Say when {name} will be there. A visit is planned for that time."
+msgid "Say when {name} will be there and for how long. A visit is planned for that time."
+msgstr "Say when {name} will be there and for how long. A visit is planned for that time."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say when you will be there. A visit is planned for that time."
-msgstr "Say when you will be there. A visit is planned for that time."
+msgid "Say when you will be there and for how long. A visit is planned for that time."
+msgstr "Say when you will be there and for how long. A visit is planned for that time."
 
 #: src/features/settings/LightFields.tsx
 msgid "Say which LED it is."
@@ -17499,6 +17508,10 @@ msgstr "The default location cannot be deleted."
 msgid "The end must be in the future."
 msgstr "The end must be in the future."
 
+#: src/features/schedule/QuickChange.tsx
+msgid "The end must differ from the start."
+msgstr "The end must differ from the start."
+
 #: src/app/api.ts
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
@@ -19304,10 +19317,6 @@ msgstr "The server restarts to restore the farm. This page waits for it."
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
 
-#: src/features/printing/PlatePicker.tsx
-msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
-msgstr "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
-
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "the service account key"
 msgstr "the service account key"
@@ -20023,23 +20032,6 @@ msgstr "This rule accepts"
 msgid "This screen is no longer connected. Reload the page."
 msgstr "This screen is no longer connected. Reload the page."
 
-#: src/features/files/DistributeDialog.tsx
-#: src/features/files/PrintersWithFiles.tsx
-msgid "This server may not write to it"
-msgstr "This server may not write to it"
-
-#: src/features/notifications/repeatReasons.ts
-msgid "this server may not write to the printer"
-msgstr "this server may not write to the printer"
-
-#: src/features/control/refusals.ts
-msgid "This server may not write to this printer, so it takes no action from here."
-msgstr "This server may not write to this printer, so it takes no action from here."
-
-#: src/features/printer/EmergencyStop.tsx
-msgid "This server may not write to this printer. Switch it off at the machine."
-msgstr "This server may not write to this printer. Switch it off at the machine."
-
 #: src/features/settings/FilesSettings.tsx
 msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
 msgstr "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
@@ -20527,6 +20519,10 @@ msgstr "Until, date"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, time"
 msgstr "Until, time"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Until…"
+msgstr "Until…"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Up a folder"

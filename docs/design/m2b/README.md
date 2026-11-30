@@ -2,7 +2,7 @@
 
 Decided with the owner on 2026-11-05, one question at a time (twelve questions and one the owner raised,
 screenshots for each). These are the screens of Part 1 of the M2b plan
-(`docs/superpowers/plans/2026-11-05-m2b-files-printing.md`, section "Mockups", screens M1 to M10 and M17).
+(`docs/superpowers/plans/done/2026-11-05-m2b-files-printing.md`, section "Mockups", screens M1 to M10 and M17).
 Part 2's screens are here too, in their own sections below: M15, and M11 to M14 with M16. No app code was
 written for Part 1's frames.
 

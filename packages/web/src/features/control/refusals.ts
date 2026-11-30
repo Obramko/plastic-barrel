@@ -12,7 +12,6 @@ export const PRINTER_REFUSALS: ReadonlySet<string> = new Set([
   'action_in_progress',
   'action_waiting',
   'stop_in_progress',
-  'print_writes_off',
 ]);
 
 /** Why the whole printer takes no action now, as one sentence; null for any other code. */
@@ -32,8 +31,6 @@ export function usePrinterRefusalText(): (code: string | null | undefined) => st
         return t`Klipper is still running a command, and a pause or cancel waits for it. The controls wait until it ends.`;
       case 'stop_in_progress':
         return t`An emergency stop or a restart is finishing. The controls come back in a moment.`;
-      case 'print_writes_off':
-        return t`This server may not write to this printer, so it takes no action from here.`;
       default:
         return null;
     }

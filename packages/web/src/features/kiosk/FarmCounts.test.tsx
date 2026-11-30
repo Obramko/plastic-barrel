@@ -43,6 +43,31 @@ describe('the kiosk’s counts', () => {
     expect(within(row('Heating') as HTMLElement).getByText('1')).toBeInTheDocument();
   });
 
+  it('counts a bed measurement apart from heating and from heat with no print', async () => {
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs') return { status: 200, body: [] };
+      return { status: 404 };
+    });
+    const whiskers = hot('Whiskers', 'standby');
+    const measuring = {
+      ...whiskers,
+      bedLevel: {
+        ...whiskers.bedLevel,
+        running: { trigger: 'automatic', phase: 'soaking', startedAt: TEST_NOW.toISOString() },
+      },
+    } as PrinterView;
+    renderInApp(<FarmCounts printers={[measuring]} needYou={0} now={TEST_NOW} />, {
+      fetch,
+      clock: new FakeClock(TEST_NOW),
+    });
+    const row = (name: string) =>
+      screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith(name));
+    await waitFor(() => expect(row('Measuring the bed')).toHaveTextContent('1'));
+    expect(row('Heaters on, no print')).toBeUndefined();
+    expect(within(row('Heating') as HTMLElement).getByText('0')).toBeInTheDocument();
+  });
+
   it('counts a printer whose start sends its file apart from idle ones', async () => {
     const luna = printer({ id: 'p-luna', name: 'Luna' });
     const tom = printer({ id: 'p-tom', name: 'Tom' });

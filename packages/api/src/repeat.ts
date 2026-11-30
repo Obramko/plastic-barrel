@@ -75,7 +75,6 @@ export interface RepeatsDeps {
   oneOffStarts: Pick<OneOffStarts, 'start'>;
   blocks: PrintBlocks;
   clock: Clock;
-  writesAllowed: (printerId: string) => Promise<boolean>;
   /** When each spool of a start runs out and whether to use it up or change it first (4.5.14). */
   startRunouts: (start: {
     view: PrinterView;

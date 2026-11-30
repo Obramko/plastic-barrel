@@ -7,7 +7,7 @@ Status: designed with the owner on 2026-11-16 (backlog F176). Not built. It puts
 the farm page as a switch with two positions, gives that switch a permission of its own, records who
 switched, and marks on every printer who starts its next print. The modes themselves are those of the
 scheduler design (`2026-10-28-scheduler-design.md`, "the scheduler design" below) as the M3 plan built
-them (`docs/superpowers/plans/2026-10-30-m3-scheduler.md`, Task 7.3).
+them (`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`, Task 7.3).
 
 Decisions the owner made are marked **[owner]**. Values he did not rule on are marked **[default]** and
 listed in section 12.

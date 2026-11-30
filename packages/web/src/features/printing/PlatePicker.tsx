@@ -394,7 +394,6 @@ export function PlatePicker({
   const needs = data?.needs ?? [];
   const visits = data?.visits ?? [];
   const refusals = data?.refusals ?? [];
-  const writesOff = refusals.includes('print_writes_off');
   const tab = chosenTab ?? (needs.length > 0 ? 'need' : 'products');
   const sort = chosenSort ?? (visits.length > 0 ? 'visit' : 'longest');
   const filterCount =
@@ -712,15 +711,6 @@ export function PlatePicker({
         {refusals.map((refusal) => (
           <Alert key={refusal} tone="warning">
             {refusal === 'heating' ? heatingText(stray) : refusalText(refusal)}
-            {refusal === 'print_writes_off' && (
-              <>
-                {' '}
-                <Trans>
-                  The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts
-                  are refused; everything else works.
-                </Trans>
-              </>
-            )}
           </Alert>
         ))}
         {filesOpen ? (
@@ -737,7 +727,7 @@ export function PlatePicker({
               mode="pick"
               onChoosePlate={onPickPlate}
               onLinked={onLinked}
-              {...(writesOff ? {} : { onPrintOnce })}
+              onPrintOnce={onPrintOnce}
             />
           </>
         ) : (

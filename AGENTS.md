@@ -2,9 +2,10 @@
 
 Guidance for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) working in this repository.
 
-plastic-barrel is a self-hosted manager for 3D-printer farms, Klipper first. The design is in
-`docs/superpowers/specs/2026-10-25-farm-manager-design.md`; read the parts that touch your task before
-changing behaviour.
+plastic-barrel is a self-hosted manager for 3D-printer farms, Klipper first. Start with
+`docs/architecture.md`: the packages and what each owns, how data flows, the glossary and where each
+feature lives. The full design is in `docs/superpowers/specs/2026-10-25-farm-manager-design.md`; read the
+parts that touch your task before changing behaviour.
 
 ## Project rules come first
 
@@ -36,7 +37,7 @@ settings, memory and habits while you work in this repository.
 | `pnpm docker:check` | build the image, start the compose stack under its own name and port and check it end to end; needs Docker, takes minutes, not part of `pnpm check` |
 | `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
 | `pnpm dev:seed` | fill the development database with the cat wand and laser mouse catalog (parts, products, colours, plates); refuses a database that has plates |
-| `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`); a server an agent runs for itself sets `PB_PRINT_WRITE_HOSTS=127.0.0.1`, so it can write only to the simulator |
+| `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`); a server an agent runs for itself uses its own database, so it sees only the simulator printers added to it |
 | `pnpm dev:web` | the web app on port 5173 with hot reload; `/api` goes to the server on 18080 |
 | `pnpm build:web` | build the web app into `packages/web/dist`, which the server then serves at `/` |
 | `pnpm i18n:extract` | update the message catalogs in `packages/web/src/i18n/locales` from the source |
@@ -51,12 +52,33 @@ settings, memory and habits while you work in this repository.
 |---|---|
 | `packages/` | product packages (`@plastic-barrel/*`); `core` holds the domain |
 | `tools/` | repository tooling: Biome plugin, private terms and raw colour checkers |
+| `docs/architecture.md` | the architecture overview; read it first |
+| `docs/history/` | what was dropped and why, and lessons from mistakes |
 | `docs/superpowers/specs/` | design specs |
-| `docs/superpowers/plans/` | implementation plans |
+| `docs/superpowers/plans/` | implementation plans in progress; finished ones are in `plans/done/` |
 | `docs/adr/` | architecture decision records; do not reopen an accepted decision without a new ADR |
 | `docs/research/` | protocol and competitor research |
 | `docs/design/` | the original design interview log |
 | `docs/user/` | documentation for farm owners and workers, in English (`en/`) and Ukrainian (`uk/`) |
+
+## History and plans
+
+- Before you propose a new concept, a feature or a change of approach, check `docs/history/README.md`. If
+  it was tried or dropped, say so and say what is different now.
+- You do not need the finished plans in `docs/superpowers/plans/done/` to start a task. When you debug or
+  extend a feature, read the plan that built it: it explains why the code has its shape.
+
+## How we work
+
+The recommended way, for people and agents alike:
+
+- A coordinator session holds the plan and briefs side sessions, one piece of work each, one branch and
+  one pull request per session.
+- Design starts with brainstorming and a grilling: one question at a time, with a recommendation and a
+  concrete example, until the open questions are settled. The result is a spec in
+  `docs/superpowers/specs/`.
+- A plan in `docs/superpowers/plans/` comes before code, and the code follows it test first.
+- A pull request is reviewed before it is merged.
 
 ## Checks while you work
 

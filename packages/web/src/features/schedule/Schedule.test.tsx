@@ -340,12 +340,70 @@ describe('quick changes', () => {
     expect(await screen.findByText('You are on a break until 00:30.')).toBeInTheDocument();
   });
 
-  it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
+  it('a drop-in waits until the person says how long, then plans that long', async () => {
     const user = userEvent.setup();
-    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
     await user.click(await screen.findByRole('button', { name: 'Dropping by…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Dropping by' });
-    expect(await within(dialog).findByRole('textbox', { name: /For how long/ })).toHaveValue('20');
+    await user.type(within(dialog).getByRole('textbox', { name: /Starting at/ }), '20.00');
+    const howLong = within(dialog).getByRole('radiogroup', { name: /For how long/ });
+    expect(within(howLong).queryByRole('radio', { checked: true })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    expect(await within(dialog).findByText('Choose for how long you drop by.')).toBeInTheDocument();
+    expect(fetch.calls.some((call) => call.method === 'POST')).toBe(false);
+    await user.click(within(howLong).getByRole('radio', { name: '30 min' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: {
+          kind: 'coming',
+          locationId: CAT_ROOM.id,
+          from: '2026-10-27T20:00:00.000Z',
+          to: '2026-10-27T20:30:00.000Z',
+        },
+      }),
+    );
+  });
+
+  it('a drop-in may name its end instead, and go back to minutes', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Dropping by…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Dropping by' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Until…' }));
+    expect(within(dialog).queryByRole('radiogroup', { name: /For how long/ })).toBeNull();
+    expect(within(dialog).getByText('The farm’s usual drop-in is 20 minutes.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'By minutes' }));
+    expect(within(dialog).queryByRole('textbox', { name: /^Until/ })).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Until…' }));
+    // It is 23:43: 23:50 is tonight, and 00:20 ends after midnight, half an hour later.
+    await user.type(within(dialog).getByRole('textbox', { name: /Starting at/ }), '23.50');
+    await user.type(within(dialog).getByRole('textbox', { name: /^Until/ }), '0.20');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: {
+          kind: 'coming',
+          locationId: CAT_ROOM.id,
+          from: '2026-10-26T23:50:00.000Z',
+          to: '2026-10-27T00:20:00.000Z',
+        },
+      }),
+    );
   });
 });
 

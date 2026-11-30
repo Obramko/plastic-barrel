@@ -186,11 +186,6 @@ export function bedMeasurementRoutes(
       } catch (error) {
         if (!(error instanceof BedMeasurementRefused)) throw error;
         if (error.reason === 'printer_not_found') return reply.code(404).send(NotFound);
-        if (error.reason === 'print_writes_off') {
-          return reply
-            .code(409)
-            .send(fail('print_writes_off', 'This server may not write to this printer'));
-        }
         return reply.code(409).send({
           ...fail('bed_measurement_refused', `The bed measurement was refused: ${error.reason}`),
           reason: error.reason,

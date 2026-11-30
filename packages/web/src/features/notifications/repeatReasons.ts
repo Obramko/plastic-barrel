@@ -29,7 +29,6 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     heating: t`the printer is heating`,
     out_of_service: t`the printer is out of service`,
     start_in_progress: t`a start is under way`,
-    print_writes_off: t`this server may not write to the printer`,
     not_linked: t`the loaded filament is not linked to the plate’s filament`,
     colour_refused: t`the loaded filament does not suit an order`,
     may_run_short: t`the spool may run short`,

@@ -2,7 +2,7 @@
  * Checks how much gzipped JavaScript and translated messages each page of the web app needs before
  * it shows, in each language, against the budgets in `packages/web/bundle-budget.json`. Builds into a temporary folder, never into
  * `packages/web/dist`, which the server serves. The method is in
- * `docs/superpowers/plans/2026-11-03-web-bundle-size.md`, "Measuring".
+ * `docs/superpowers/plans/done/2026-11-03-web-bundle-size.md`, "Measuring".
  *
  * Usage:
  *   node tools/bundle-size/check.ts

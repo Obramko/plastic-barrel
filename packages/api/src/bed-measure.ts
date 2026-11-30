@@ -27,7 +27,6 @@ const DEFAULT_POINTS = 25;
 /** Why the farm refused to start a manual bed measurement (bed level 5.9). */
 export type BedMeasureRefusal =
   | 'printer_not_found'
-  | 'print_writes_off'
   | 'unavailable'
   | 'not_ready'
   | 'awaiting_clear'
@@ -62,7 +61,6 @@ export interface BedMeasureDeps {
   /** The printer's lock: a person's action, a start and a measurement never overlap. */
   printStarts: Pick<PrinterStarts, 'withLock' | 'conflict'>;
   power: PowerGate;
-  writesAllowed(printerId: string): Promise<boolean>;
   clock: Clock;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
   onHookError(error: unknown, tap: string): void;
@@ -298,9 +296,6 @@ export class BedMeasureRuns {
     const settings = this.#deps.settings(printerId);
     if (view === null || adapter === null || settings === null) {
       throw new BedMeasurementRefused('printer_not_found');
-    }
-    if (!(await this.#deps.writesAllowed(printerId))) {
-      throw new BedMeasurementRefused('print_writes_off');
     }
     if (!view.bedLevel.enabled || view.bedLevel.availability !== 'available') {
       throw new BedMeasurementRefused('unavailable');

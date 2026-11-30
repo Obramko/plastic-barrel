@@ -38,9 +38,8 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    Printer models are imported from Orca Slicer's latest release on GitHub; `PB_ORCA_PROFILES_DIR`
    points the server at a local Orca `resources/profiles` folder instead, for a farm without internet
    access.
-   `PB_PRINT_WRITE_HOSTS` is a comma-separated list of printer hosts that may receive a file, a heater
-   command or a print start; a printer elsewhere refuses them with `print_writes_off`. Left unset, every
-   printer may. Any server you run only to check your work sets it to `127.0.0.1`.
+   A server you run only to check your work uses its own database, so it knows only the simulator
+   printers you add to it.
    `PB_FILES_ACCEL_PREFIX` (such as `/_files/`) lets a front nginx send stored files; leave it unset locally.
    `PB_COMMIT` names the commit the server was built from; the image build sets it from the build
    argument of the same name, and the health view and the log export show it.

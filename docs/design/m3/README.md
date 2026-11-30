@@ -2,7 +2,7 @@
 
 Decided with the owner on 2026-11-03 and 2026-11-04, one question at a time. These are the screens M3
 phases 0 to 6 built without a UI. The plan required this review before any screen is built
-(`docs/superpowers/plans/2026-10-30-m3-scheduler.md`, tasks 0.4, 1.2, 1.3, 2.6, 3.3, 4.6, 6.1, 6.4).
+(`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`, tasks 0.4, 1.2, 1.3, 2.6, 3.3, 4.6, 6.1, 6.4).
 
 Each screen state has an id, written in backticks below. `<id>.1440.png` is its English screenshot at a
 computer width and `<id>.375.png` at a phone width; the layout is responsive, so both are the same page.

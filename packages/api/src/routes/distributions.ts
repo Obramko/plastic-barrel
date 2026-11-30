@@ -54,7 +54,6 @@ const Overview = Type.Object({
       }),
       holds: Type.Array(Holding),
       freeBytes: Type.Union([Type.Number(), Type.Null()]),
-      writable: Type.Boolean({ description: 'Whether this server may write to it.' }),
     }),
   ),
   distribution: Type.Union([
@@ -129,7 +128,7 @@ export function distributionRoutes(app: FastifyInstance, deps: DistributionRoute
         tags,
         summary: 'Send a plate’s newest version to printers',
         description:
-          'Each printer gets the file now, after its print or when it is back online. A folder several printers share gets it once. Refused with `no_space` for a printer short of space, `wrong_profile`, `print_writes_off` and `no_marked_file`.',
+          'Each printer gets the file now, after its print or when it is back online. A folder several printers share gets it once. Refused with `no_space` for a printer short of space, `wrong_profile` and `no_marked_file`.',
         params: IdParams,
         body: Type.Object({ printerIds: Type.Array(Type.String(), { maxItems: 500 }) }),
         response: {

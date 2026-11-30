@@ -5,7 +5,7 @@ plates on locations and printers replace these queues of orders.
 
 Status: designed with the owner and approved on 7 November 2026. Nothing here is built. M2c comes after M2a catalog
 (`2026-10-31-m2a-catalog-design.md`) and M2b files and printing (`2026-10-31-m2b-files-printing-design.md`), both
-merged. It answers the list "Open for M2c" in the M3 plan (`docs/superpowers/plans/2026-10-30-m3-scheduler.md`).
+merged. It answers the list "Open for M2c" in the M3 plan (`docs/superpowers/plans/done/2026-10-30-m3-scheduler.md`).
 Braces such as {4.2.10} point into the main design, `2026-10-25-farm-manager-design.md`.
 
 Marks: **[owner]** the owner decided it in this design; **[default]** the designer's choice, open to change.

@@ -1,7 +1,7 @@
 # Farm walk-through mockups
 
 Screenshots for `docs/superpowers/specs/2026-11-01-farm-walkthrough-design.md` and its plan
-`docs/superpowers/plans/2026-11-03-farm-walkthrough.md`, in English. The farm is the spec's example:
+`docs/superpowers/plans/done/2026-11-03-farm-walkthrough.md`, in English. The farm is the spec's example:
 "Cat tower" holds Mittens (A1), Whiskers (A2) and Fluffy (B1), "Window rack" holds Tigger (A1) and
 Snowball (A2). The camera pictures are grey placeholders; the real screen shows the printer's camera.
 

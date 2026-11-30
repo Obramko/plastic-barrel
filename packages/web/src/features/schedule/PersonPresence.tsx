@@ -486,7 +486,7 @@ export function PersonPresence({
         isOpen={dialog === 'dropin'}
         defaultMin={dropInMin}
         title={t({ message: 'Dropping by', context: 'another person' })}
-        explanation={t`Say when ${name} will be there. A visit is planned for that time.`}
+        explanation={t`Say when ${name} will be there and for how long. A visit is planned for that time.`}
         onClose={() => setDialog(null)}
         onSay={(time, min) => {
           const day = time >= clockIn(now, zone) ? today : addDays(today, 1);

@@ -67,6 +67,9 @@ The **Mode** switch on the printer's page says what the printer is open to:
 - **Manual**: the printer works as usual, and the scheduler leaves it alone.
 - **Out of service**: broken or being repaired. Nothing starts on it.
 
+A new printer starts in **Manual**, so the farm starts nothing on it by itself. When Luna is ready to
+take plates from its queues, open its page and switch **Mode** to **Auto**.
+
 Changing the mode needs `printers.operate`; operators and admins have it.
 
 ## 5. Confirm the first check

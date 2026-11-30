@@ -1,5 +1,5 @@
 {
-  "$comment": "Gzipped JavaScript and translated messages each page needs before it shows, in each language; checked by pnpm size:web. See docs/superpowers/plans/2026-11-03-web-bundle-size.md.",
+  "$comment": "Gzipped JavaScript and translated messages each page needs before it shows, in each language; checked by pnpm size:web. See docs/superpowers/plans/done/2026-11-03-web-bundle-size.md.",
   "pages": {
     "sign-in": { "modules": ["index.html"], "maxKB": 289 },
     "farm": {

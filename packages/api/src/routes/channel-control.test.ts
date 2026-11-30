@@ -66,6 +66,7 @@ afterAll(async () => {
 
 describe('printer control from a chat', () => {
   it('switches off the heaters and motors a printer with no print left on, and keeps its mode', async () => {
+    await farm.t.farm.setMode(tiger.id, 'auto');
     tiger.sim.setSteppersEnabled(true);
     tiger.sim.setStatus({ extruder: { temperature: 180, target: 200, power: 0.5 } });
     await until('left on', () => view()?.snapshot.steppersEnabled === true);

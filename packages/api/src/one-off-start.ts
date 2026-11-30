@@ -32,7 +32,6 @@ export interface OneOffStartsDeps {
   printStarts: PrinterStarts;
   blocks: PrintBlocks;
   clock: Clock;
-  writesAllowed: (printerId: string) => Promise<boolean>;
 }
 
 /** A start of a one-off file with nobody at the start dialog, and the person or channel it names. */
@@ -151,13 +150,10 @@ export class OneOffStarts {
   async printerRefusals(printerId: string): Promise<string[]> {
     const view = this.#deps.farm.view(printerId);
     if (view === null) return ['printer_not_found'];
-    const [open, writesAllowed] = await Promise.all([
-      this.#deps.runs.open(printerId),
-      this.#deps.writesAllowed(printerId),
-    ]);
+    const open = await this.#deps.runs.open(printerId);
     const reasons: string[] = [
       ...startHurdles(view),
-      ...fileStartRefusals({ view, openRun: open !== null, writesAllowed }),
+      ...fileStartRefusals({ view, openRun: open !== null }),
     ];
     if (this.#blocked(printerId)) reasons.push('print_blocked');
     return reasons;

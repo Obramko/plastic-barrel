@@ -370,7 +370,7 @@ export interface PrinterRuntime {
 }
 
 export const initialRuntime: PrinterRuntime = {
-  mode: 'auto',
+  mode: 'manual',
   needsCheck: null,
   everConnected: false,
   plateCleared: true,
@@ -731,6 +731,22 @@ export function heatersOffRefusal(
  */
 export function strayHeat(view: HeatView, openRun: boolean): boolean {
   return heatersOffRefusal(view, openRun) === null;
+}
+
+/**
+ * What a printer in reach is busy with when it is not a print, so that "heating" counts only a print
+ * warming up wherever printers are counted by state (F96). `measuring` says a controlled bed
+ * measurement runs on the printer: it is `measuring_bed` while it heats and between its steps, when
+ * nothing heats. Otherwise heat with no job and no run behind it (`strayHeat`) is `stray_heat`. Null
+ * leaves the technical state to say it.
+ */
+export function otherHeat(
+  state: string,
+  measuring: boolean,
+  stray: boolean,
+): 'measuring_bed' | 'stray_heat' | null {
+  if (measuring && (state === 'heating' || state === 'idle')) return 'measuring_bed';
+  return state === 'heating' && stray ? 'stray_heat' : null;
 }
 
 /** The console line a printer's own print preparation ends with, after Klipper's `//` if any. */

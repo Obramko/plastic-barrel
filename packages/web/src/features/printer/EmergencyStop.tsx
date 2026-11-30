@@ -52,9 +52,6 @@ export function EmergencyStop({
       params: { path: { id: printer.id } },
     });
     if (response.ok || error?.code === 'already_shut_down') return null;
-    if (error?.code === 'print_writes_off') {
-      return t`This server may not write to this printer. Switch it off at the machine.`;
-    }
     if (error?.code === 'offline') {
       return t`The manager cannot reach the printer. Switch it off at the machine.`;
     }

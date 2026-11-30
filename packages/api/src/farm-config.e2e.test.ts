@@ -39,7 +39,7 @@ function setLength(printerId: string, runoutExtraMm: number) {
 }
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'], farmConfig: true });
+  farm = await printFarm({ farmConfig: true });
   await farm.t.createUser('mittens', 'mew-mew-mew', ['admin']);
   admin = await farm.t.login('mittens', 'mew-mew-mew');
 }, 30_000);

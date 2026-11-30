@@ -227,8 +227,6 @@ export interface TestAppOptions {
   allowPublicLightAddresses?: boolean;
   /** The driver for WLED over HTTP; by default a fake that never calls an address. */
   wledDriver?: (address: string) => LightDriver;
-  /** The printer hosts that may be written to, as `PB_PRINT_WRITE_HOSTS` does; every host by default. */
-  printWriteHosts?: string[];
   /** Keeps `plastic-barrel.cfg` on the simulated printers (F213); off by default, as it writes to them. */
   farmConfig?: boolean;
   /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
@@ -473,7 +471,6 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     schemaCompilation: options.schemaCompilation ?? 'on-first-use',
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
-    printWriteHosts: options.printWriteHosts ?? null,
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined

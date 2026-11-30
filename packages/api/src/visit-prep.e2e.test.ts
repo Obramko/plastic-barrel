@@ -58,7 +58,7 @@ async function advance(ms: number, step = 5_000): Promise<void> {
 }
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   const { t } = farm;
   ({ id: tiger, sim } = await farm.addPrinter(
     'Tiger',

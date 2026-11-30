@@ -69,7 +69,7 @@ describe('PrinterRepository', () => {
     expect(own.map((queue) => queue.preset)).toEqual(['manual']);
   });
 
-  it('stores a printer without exposing its key', async () => {
+  it('stores a new printer in manual mode without exposing its key', async () => {
     const rack = await new PlaceRepository(test.db).create({
       name: 'Cat tower',
       kind: 'rack',
@@ -90,7 +90,7 @@ describe('PrinterRepository', () => {
       baseUrl: 'http://mittens.local:7125',
       tags: ['small'],
       place: { id: rack.id, name: 'Cat tower', row: 2, column: 1 },
-      mode: 'auto',
+      mode: 'manual',
       needsCheck: null,
       everConnected: false,
       plateCleared: true,

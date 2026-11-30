@@ -70,7 +70,6 @@ export type DocsFarm = {
 export async function startDocsFarm(options: { host: string; webDist: string }): Promise<DocsFarm> {
   const t = await createTestApp({
     webDist: options.webDist,
-    printWriteHosts: ['127.0.0.1'],
     // The farm's plastic-barrel.cfg, which the Klipper config shot shows.
     farmConfig: true,
     schemaCompilation: 'at-start',
@@ -186,6 +185,8 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       await until(`${name} ready`, () => t.farm.view(id)?.snapshot.klippy === 'ready');
       // Smudge keeps the check of its first connection, as a printer just added does.
       if (name !== 'Smudge') await t.farm.clearNeedsCheck([id], { userId: null, via: 'web' });
+      // A new printer starts in manual mode; the docs show a farm at work, its printers in auto.
+      await t.farm.setMode(id, 'auto');
       printerIds[name] = id;
     }
 

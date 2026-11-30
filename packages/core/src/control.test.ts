@@ -213,23 +213,24 @@ describe('the macros a person may run', () => {
 describe('taking a printer from the scheduler for control', () => {
   const at = new Date('2026-11-15T14:10:00Z');
   const bob = { userId: 'u-bob', name: 'Bob', via: 'web' as const };
+  const auto = { ...initialRuntime, mode: 'auto' as const };
 
   it('an auto printer with no job turns manual and keeps who did it', () => {
-    const next = takeForControl(initialRuntime, 'standby', bob, 'home', at);
+    const next = takeForControl(auto, 'standby', bob, 'home', at);
     expect(next.mode).toBe('manual');
     expect(next.manualBy).toEqual({ ...bob, action: 'home', since: at, reminded: false });
     expect(next.lastControlAt).toEqual(at);
   });
 
   it('a printer waiting for a check turns manual too', () => {
-    const waiting = { ...initialRuntime, needsCheck: { reason: 'print_failed' as const } };
+    const waiting = { ...auto, needsCheck: { reason: 'print_failed' as const } };
     expect(takeForControl(waiting, 'error', bob, 'set_heater', at).mode).toBe('manual');
   });
 
   it('a print action or a print that runs or is paused leaves the mode alone', () => {
-    expect(takeForControl(initialRuntime, 'standby', bob, 'cancel', at)).toBe(initialRuntime);
-    expect(takeForControl(initialRuntime, 'printing', bob, 'babystep', at)).toBe(initialRuntime);
-    expect(takeForControl(initialRuntime, 'paused', bob, 'load_filament', at)).toBe(initialRuntime);
+    expect(takeForControl(auto, 'standby', bob, 'cancel', at)).toBe(auto);
+    expect(takeForControl(auto, 'printing', bob, 'babystep', at)).toBe(auto);
+    expect(takeForControl(auto, 'paused', bob, 'load_filament', at)).toBe(auto);
   });
 
   it('out of service and a manual printer keep their mode', () => {
@@ -240,7 +241,7 @@ describe('taking a printer from the scheduler for control', () => {
   });
 
   it('a printer switched by control remembers the last action', () => {
-    const switched = takeForControl(initialRuntime, 'standby', bob, 'home', at);
+    const switched = takeForControl(auto, 'standby', bob, 'home', at);
     const later = new Date('2026-11-15T14:25:00Z');
     const next = takeForControl(switched, 'standby', { ...bob, name: 'Alice' }, 'move', later);
     expect(next.manualBy?.name).toBe('Bob');
@@ -248,7 +249,7 @@ describe('taking a printer from the scheduler for control', () => {
   });
 
   it("a person's mode change forgets the switch", () => {
-    const switched = takeForControl(initialRuntime, 'standby', bob, 'home', at);
+    const switched = takeForControl(auto, 'standby', bob, 'home', at);
     const back = setMode(switched, 'auto');
     expect(back.manualBy).toBeNull();
     expect(back.lastControlAt).toBeNull();
