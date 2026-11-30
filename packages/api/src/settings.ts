@@ -104,6 +104,11 @@ export class SettingsService {
     return this.#repository.valuesFor(context);
   }
 
+  /** What `valuesFor` gives for each of `contexts`, in their order, from one read of the database. */
+  valuesForMany(contexts: readonly SettingContext[]): Promise<SettingValues[]> {
+    return this.#repository.valuesForMany(contexts);
+  }
+
   async setOverrides(
     level: OverrideLevel,
     targetId: string,
