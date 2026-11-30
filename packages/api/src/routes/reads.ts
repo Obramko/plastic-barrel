@@ -50,7 +50,7 @@ export function readRoutes(app: FastifyInstance): void {
   api.post(
     '/api/reads',
     {
-      config: { permission: 'authenticated', kiosk: true },
+      config: { permission: 'authenticated' },
       schema: {
         tags: ['reads'],
         description:
