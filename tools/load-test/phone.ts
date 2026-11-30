@@ -137,6 +137,8 @@ export async function measurePhone(options: {
         }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
       `,
     });
+    // The head counts the printers once their views are in; other text may name the count too.
+    const headShown = `/\\b${options.expectedTiles} printers, \\d+ online/.test(document.body.innerText)`;
     const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${options.expectedTiles}`;
 
     const started = Date.now();
@@ -144,11 +146,7 @@ export async function measurePhone(options: {
     let tilesShownMs = 0;
     try {
       await page.goto(new URL('/', options.baseUrl).toString());
-      // The head counts the printers once their views are in.
-      await page
-        .getByText(new RegExp(`${options.expectedTiles} printers`))
-        .first()
-        .waitFor({ timeout: 120_000 });
+      await page.waitForFunction(headShown, undefined, { timeout: 120_000 });
       pageShownMs = Date.now() - started;
       // On a phone the printers sit folded in their place; a person opens it.
       const folded = page.getByRole('button', { name: /printers/ }).last();
@@ -182,10 +180,7 @@ export async function measurePhone(options: {
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
     await page.waitForTimeout(5_000);
     await page.goBack();
-    await page
-      .getByText(new RegExp(`${options.expectedTiles} printers`))
-      .first()
-      .waitFor({ timeout: 60_000 });
+    await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
     if ((await tiles.count()) < options.expectedTiles) {
       await page
         .getByRole('button', { name: /printers/ })
