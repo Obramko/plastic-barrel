@@ -1,5 +1,5 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
@@ -182,6 +182,61 @@ describe('camera leases', () => {
       cookies: { pb_session: operator },
       payload: { lightAuto: null },
     });
+  });
+
+  it('renewals read no settings from the database while nothing changes', async () => {
+    const id = (await open(viewer)).json().id as string;
+    await renew(viewer, id);
+    const reads = [
+      vi.spyOn(t.settings, 'farm'),
+      vi.spyOn(t.settings, 'user'),
+      vi.spyOn(t.settings, 'valuesFor'),
+    ];
+    try {
+      for (let i = 0; i < 20; i++) {
+        expect((await renew(viewer, id)).json()).toEqual({ alive: true, active: true });
+      }
+      expect(reads.map((read) => read.mock.calls.length)).toEqual([0, 0, 0]);
+    } finally {
+      for (const read of reads) read.mockRestore();
+      await release(viewer, id);
+    }
+    await advance(10_000);
+    await until('the light off', () => pin() === 0);
+  });
+
+  it('a lit light follows a farm, a printer and an own value at the next renewal', async () => {
+    const id = (await open(viewer)).json().id as string;
+    await until('the light on', () => pin() === 1);
+    expect((await renew(viewer, id)).json()).toEqual({ alive: true, active: true });
+    const changes = [
+      { url: '/api/settings/farm', session: admin },
+      { url: `/api/printers/${printerId}/settings`, session: admin },
+      { url: '/api/settings/mine', session: viewer },
+    ];
+    for (const { url, session } of changes) {
+      const off = await t.app.inject({
+        method: 'PUT',
+        url,
+        cookies: { pb_session: session },
+        payload: { lightAuto: 'off' },
+      });
+      expect(off.statusCode).toBe(200);
+      expect((await renew(viewer, id)).json()).toEqual({ alive: true, active: false });
+      await advance(10_000);
+      await until(`the light off after ${url}`, () => pin() === 0);
+      await t.app.inject({
+        method: 'PUT',
+        url,
+        cookies: { pb_session: session },
+        payload: { lightAuto: url === '/api/settings/farm' ? 'on' : null },
+      });
+      expect((await renew(viewer, id)).json()).toEqual({ alive: true, active: true });
+      await until(`the light on again after ${url}`, () => pin() === 1);
+    }
+    await release(viewer, id);
+    await advance(10_000);
+    await until('the light off', () => pin() === 0);
   });
 
   it("another user's lease id answers 404", async () => {

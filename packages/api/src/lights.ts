@@ -8,6 +8,8 @@ import {
   type LightLogEvent,
   LightService,
   type Scheduler,
+  type SettingContext,
+  type SettingValues,
 } from '@plastic-barrel/core';
 import type {
   LightRepository,
@@ -50,6 +52,39 @@ export function lightLogEntry(name: string, event: LightLogEvent): PrinterLogEve
 }
 
 /**
+ * The setting values light leases read, kept until a setting changes. Every watched camera renews
+ * its lease every 15 s, and each renewal asks for the values again; without this each one would
+ * query the database. `forget` drops them all, and a read that started before it is not kept.
+ */
+export class LightSettingValues {
+  readonly #settings: SettingsService;
+  readonly #kept = new Map<string, SettingValues>();
+  #generation = 0;
+
+  constructor(settings: SettingsService) {
+    this.#settings = settings;
+  }
+
+  async read(context: SettingContext): Promise<SettingValues> {
+    const key = JSON.stringify(Object.entries(context).sort());
+    const kept = this.#kept.get(key);
+    if (kept !== undefined) return kept;
+    const generation = this.#generation;
+    const values = await this.#settings.valuesFor(context);
+    if (context.user !== undefined) {
+      values.user = { [context.user]: await this.#settings.mine(context.user) };
+    }
+    if (generation === this.#generation) this.#kept.set(key, values);
+    return values;
+  }
+
+  forget(): void {
+    this.#generation += 1;
+    this.#kept.clear();
+  }
+}
+
+/**
  * Starts the farm's lights (camera light spec): the service, its store, the WLED driver with the
  * network limits, and the printer log of every command. Lights follow every settings change.
  */
@@ -74,6 +109,7 @@ export async function startLights(
 ): Promise<LightService> {
   const debug = deps.debug ?? NO_DEBUG_LOG;
   const names = new Map<string, string>();
+  const values = new LightSettingValues(settings);
   const service: LightService = new LightService({
     store: {
       descriptors: () => deps.lights.descriptors(),
@@ -88,13 +124,7 @@ export async function startLights(
     hooks: deps.hooks,
     clock: deps.clock,
     schedule: deps.schedule,
-    settingValues: async (context) => {
-      const values = await settings.valuesFor(context);
-      if (context.user !== undefined) {
-        values.user = { [context.user]: await settings.mine(context.user) };
-      }
-      return values;
-    },
+    settingValues: (context) => values.read(context),
     wledDriver:
       deps.wledDriver ??
       ((address) =>
@@ -118,11 +148,14 @@ export async function startLights(
     },
   });
   await service.start();
-  // A person's own values only matter to their leases, which read them on every renewal.
+  // Every change reaches the next renewal of a lease. A person's own values only matter to their
+  // leases, so only the farm's and the overrides make the lights resolve again.
   const stopSettings = settings.onChange((change) => {
+    values.forget();
     if (change.userId === null) void service.reload();
   });
   const stopOverrides = settings.onOverridesChange(() => {
+    values.forget();
     void service.reload();
   });
   app.addHook('onClose', async () => {
