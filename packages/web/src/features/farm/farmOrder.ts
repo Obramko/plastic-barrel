@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import type { Place, PrinterView } from '../../app/api.ts';
+import { activeFilters, type FilterFacts, matches, type PrinterListSearch } from './farmFilters.ts';
 
 /** What a place block needs: its name, kind and size. */
 export type PlaceGrid = Pick<Place, 'id' | 'name' | 'kind' | 'rows' | 'columns'>;
@@ -35,19 +36,10 @@ export function inCellOrder(printers: PrinterView[]): PrinterView[] {
   );
 }
 
-/** The page context that narrows the walk: today the tag; later dashboard filters join it (spec 2). */
-export interface PrinterListSearch {
-  tag?: string;
-}
+export { type PrinterListSearch, walkSearch } from './farmFilters.ts';
 
 /** The context of the page a printer link sits on, so the link can carry it. */
 export const ListSearchContext = createContext<PrinterListSearch>({});
-
-/** Keeps the context out of an address: a `tag` that is a sensible string, and nothing else. */
-export function walkSearch(search: Record<string, unknown>): PrinterListSearch {
-  const { tag } = search;
-  return typeof tag === 'string' && tag.length > 0 && tag.length <= 100 ? { tag } : {};
-}
 
 /** Every printer in the dashboard's order: places in their order, each by cell row by row, then the unplaced by name. */
 export function farmOrder(printers: PrinterView[], places: Place[]): PrinterView[] {
@@ -64,22 +56,22 @@ export function farmOrder(printers: PrinterView[], places: Place[]): PrinterView
 }
 
 /**
- * The printers a page walks: `farmOrder` narrowed by the context. A tag no printer has narrows nothing,
- * as on the dashboard. A current printer outside the narrowed list walks the whole list (spec 12.14).
+ * The printers a page walks: `farmOrder` narrowed by the filters. Filters no printer passes narrow
+ * nothing, as on the farm page. A current printer that no longer passes keeps its place in the farm's
+ * order, so its neighbours stay the filtered ones (farm filters spec {5.3}).
  */
 export function walkList(
   printers: PrinterView[],
   places: Place[],
   search: PrinterListSearch,
+  facts: FilterFacts,
   current?: string,
 ): PrinterView[] {
   const all = farmOrder(printers, places);
-  const { tag } = search;
-  if (tag === undefined) return all;
-  const narrowed = all.filter((printer) => printer.tags.includes(tag));
+  if (activeFilters(search) === 0) return all;
+  const narrowed = all.filter((printer) => matches(printer, search, facts));
   if (narrowed.length === 0) return all;
-  if (current !== undefined && !narrowed.some((printer) => printer.id === current)) return all;
-  return narrowed;
+  return all.filter((printer) => printer.id === current || matches(printer, search, facts));
 }
 
 /**

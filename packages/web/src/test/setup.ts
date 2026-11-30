@@ -32,5 +32,7 @@ activateLocale('en');
 
 afterEach(() => {
   cleanup();
+  // The farm page remembers its filters per browser; each test starts without any.
+  localStorage.removeItem('pb.farm.filters');
   activateLocale('en');
 });

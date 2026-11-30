@@ -41,8 +41,9 @@ Each state is a checkbox. Several ticked means any of them **[owner]**: "Idle" a
 the printers that can take a plate soon. Each group shows its count, counted with the other three filters
 applied **[default]**.
 
-{2.3} A filter that would offer fewer than two options is not shown, for example the model filter on a farm
-with one model **[default]**. With no filter shown, there is no "Filters" button.
+{2.3} A filter that cannot narrow the list is not shown, for example the model filter on a farm with one
+model, or the tag filter when every printer has the one tag **[default]**. A filter in use always stays.
+The state filter is always shown, so the "Filters" button is there whenever the farm has printers.
 
 {2.4} A filter narrows the places section only. The next visit and "Needs you" always show the whole farm,
 as the tag does today.
