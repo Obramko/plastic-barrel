@@ -13,6 +13,7 @@ let t: TestApp;
 let fake: FakeTelegram;
 let api: Api;
 let client: ReturnType<typeof createPlasticBarrelClient>;
+let baseUrl: string;
 let admin: string;
 let token: string;
 let gingerId: string;
@@ -99,7 +100,7 @@ beforeAll(async () => {
   );
   await link(GINGER, 'private', await t.login('ginger', 'meow-meow'));
   await setFarm({ notificationGroupS: 0 });
-  const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   client = createPlasticBarrelClient(baseUrl, { token });
   fake = await FakeTelegram.start();
   fake.now = () => t.clock.now().getTime();
@@ -299,5 +300,28 @@ describe('the day thread of a Telegram group', () => {
     t.clock.set(new Date('2026-10-26T09:01:00Z'));
     await day.poll();
     expect(sentTo(FIRST)).toHaveLength(1);
+  });
+  it('reads the farm in one request at each look', async () => {
+    const asked: string[] = [];
+    const counting = createPlasticBarrelClient(baseUrl, {
+      token,
+      fetch: (input) => {
+        const request = input as Request;
+        asked.push(`${request.method} ${new URL(request.url).pathname}`);
+        return fetch(input);
+      },
+    });
+    const day = new DayThreads({
+      client: counting,
+      links: new LinkCache(client, 0),
+      api,
+      botId: () => 1,
+      clock: t.clock,
+      onError: (error) => errors.push(error),
+    });
+    running.push(day);
+    await day.poll();
+    expect(sentTo(GROUP).length).toBeGreaterThan(0);
+    expect(asked).toEqual(['POST /api/reads']);
   });
 });

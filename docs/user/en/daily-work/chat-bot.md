@@ -334,7 +334,8 @@ again.
 
 When the team's space is linked to the farm ([Set up Google](../getting-started/google.md#add-the-bot-to-the-teams-space)),
 the bot keeps one thread a day there. Each morning at 07:00 it starts the day's thread with a first
-message that it keeps up to date all day. Changes to that message make no sound. Top to bottom it shows:
+message that it keeps up to date all day. A change shows on it within half a minute, danger to the
+hardware at once. Changes to that message make no sound. Top to bottom it shows:
 
 - **When to go**: the next visit, such as "Next visit at 14:00", what to do there ("Luna, Mittens: clear
   the plate · Tiger: load a spool") and who is going, with **I'm going** and **Not going**. When no visit

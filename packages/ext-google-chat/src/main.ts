@@ -9,6 +9,7 @@ import {
   EventsClient,
   Farewells,
   inQuietStretch,
+  isDanger,
   LinkCache,
   Notifier,
   reportBot,
@@ -241,7 +242,9 @@ const events = new EventsClient({
   onNotification: (event) => {
     notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
     void replies.notification(event);
-    void dayThreads.refresh();
+    // A danger shows on the day thread's head at once; anything else at its next look, at most
+    // 30 seconds away: the head reads the whole farm each time (load test of 30.11, finding 3).
+    if (isDanger(event)) void dayThreads.refresh();
   },
   // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
   onClosed: ({ id, closedReason, closedAt }) => {
@@ -261,7 +264,8 @@ const events = new EventsClient({
   },
   onVisits: () => {
     void visits.refresh();
-    void dayThreads.refresh();
+    // The day thread's head follows the forecast at its next look: on a busy farm the forecast
+    // changes many times a minute.
   },
   onError: (error) => log('event stream problem', error),
 });

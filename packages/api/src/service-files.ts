@@ -8,7 +8,7 @@ import {
   PlateInUseError,
   PrinterUploadError,
   type PrinterView,
-  resolveSetting,
+  resolveSettings,
   type Scheduler,
   SERVICE_ACTIONS,
   type ServiceAction,
@@ -17,7 +17,6 @@ import {
   serviceFileCommands,
   serviceFileName,
   serviceThumbnailLabel,
-  settingDefinition,
 } from '@plastic-barrel/core';
 import type {
   PrinterFileRepository,
@@ -46,14 +45,14 @@ const IN_USE_RETRY_MS = 5_000;
 const CHECK_MS = 10 * 60_000;
 
 /** The switch of each service file. */
-const SWITCHES: Record<ServiceAction, SettingKey> = {
+const SWITCHES = {
   cleared: 'serviceFileCleared',
   cleared_all_rejected: 'serviceFileAllRejected',
   cleared_some_rejected: 'serviceFileSomeRejected',
   cleared_repeat: 'serviceFileRepeat',
   spool_replaced: 'serviceFileSpoolReplaced',
   repair: 'serviceFileRepair',
-};
+} as const satisfies Record<ServiceAction, SettingKey>;
 
 /** What each clearing action tells the plate (M2c spec 5.1). */
 const OUTCOMES: Record<Exclude<ServiceAction, 'spool_replaced' | 'repair'>, ClearOutcome> = {
@@ -334,7 +333,14 @@ export class ServiceFiles {
       if (profile !== undefined) context.model = profile.modelId;
     }
     const values = await settings.valuesFor(context);
-    const get = (key: SettingKey) => resolveSetting(settingDefinition(key), values, context).value;
+    const keys = [
+      ...Object.values(SWITCHES),
+      'printerFileNamesUtf8',
+      'serviceThumbnails',
+      'serviceThumbnailStyle',
+    ] as const;
+    const resolved = resolveSettings(keys, values, context);
+    const get = (key: (typeof keys)[number]) => resolved[key].value;
     return {
       actions: SERVICE_ACTIONS.filter((action) => (get(SWITCHES[action]) as OnOff) === 'on'),
       language: effectiveSettings(await settings.farm(), {}).language,

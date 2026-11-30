@@ -78,6 +78,8 @@ describe('kiosk sessions', () => {
       ['GET', '/api/users', undefined],
       ['GET', '/api/printers/receiving', undefined],
       ['POST', `/api/printers/${UNKNOWN}/restart`, {}],
+      // Batch reads are for bots and the like; a screen reads what it shows one GET at a time.
+      ['POST', '/api/reads', { reads: ['/api/printers'] }],
     ] as const) {
       const response = await request(cookie, method, url, payload);
       expect(response.statusCode, `${method} ${url}`).toBe(403);

@@ -260,6 +260,37 @@ describe('location, place and order values', () => {
     await sql`delete from setting_values where target_id = ${place}`.execute(test.db);
     await models.deleteModel(model.id);
   });
+
+  it('gathers the values of many contexts in one go, as each would alone', async () => {
+    const models = new PrinterModelRepository(test.db, storage.files);
+    const model = await models.createModel({
+      vendor: 'Whiskers Works',
+      name: 'Mittens 220',
+      bed: { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 220 },
+    });
+    await settings.setOverrides('model', model.id, { coolingMin: 25 }, now);
+    await settings.setOverrides('printer', whiskers, { preheatMin: 4 }, now);
+    const contexts = [
+      { model: model.id, printer: whiskers },
+      { model: model.id },
+      {},
+      { printer: '6f1c2b9e-0a3d-4c5e-8f7a-1b2c3d4e5f63' },
+    ];
+    const queries: string[] = [];
+    const counted = test.db.withPlugin({
+      transformQuery: (args) => {
+        queries.push(args.node.kind);
+        return args.node;
+      },
+      transformResult: async (args) => args.result,
+    });
+    const many = await new SettingsRepository(counted).valuesForMany(contexts);
+    expect(queries).toHaveLength(2);
+    expect(many).toEqual(await Promise.all(contexts.map((context) => settings.valuesFor(context))));
+    expect(await new SettingsRepository(counted).valuesForMany([])).toEqual([]);
+    await settings.setOverrides('printer', whiskers, { preheatMin: null }, now);
+    await models.deleteModel(model.id);
+  });
 });
 
 describe('migration 0025', () => {

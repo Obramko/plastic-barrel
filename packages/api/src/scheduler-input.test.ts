@@ -662,7 +662,7 @@ describe("the scheduler input with each printer's own settings", () => {
 
   it('reads the levels again at once after a level’s own value changed', async () => {
     const { settings, inputs } = await fresh();
-    const valuesFor = vi.spyOn(settings, 'valuesFor');
+    const valuesFor = vi.spyOn(settings, 'valuesForMany');
     try {
       await inputs.visitInput();
       const afterFirst = valuesFor.mock.calls.length;
@@ -680,12 +680,10 @@ describe("the scheduler input with each printer's own settings", () => {
 
   it('reads the values again after a printer moved', async () => {
     const { settings, inputs } = await fresh();
-    const valuesFor = vi.spyOn(settings, 'valuesFor');
-    const movedTiger = expect.objectContaining({
-      printer: ids.Tiger,
-      place: placeId,
-      location: cattery,
-    });
+    const valuesFor = vi.spyOn(settings, 'valuesForMany');
+    const movedTiger = expect.arrayContaining([
+      expect.objectContaining({ printer: ids.Tiger, place: placeId, location: cattery }),
+    ]);
     try {
       await inputs.visitInput();
       expect(valuesFor).not.toHaveBeenCalledWith(movedTiger);
@@ -700,9 +698,23 @@ describe("the scheduler input with each printer's own settings", () => {
     }
   });
 
+  it('reads the values of every printer in one go', async () => {
+    const { settings, inputs } = await fresh();
+    const one = vi.spyOn(settings, 'valuesFor');
+    const many = vi.spyOn(settings, 'valuesForMany');
+    try {
+      const input = await inputs.visitInput();
+      expect(one).not.toHaveBeenCalled();
+      expect(many).toHaveBeenCalledOnce();
+      expect(many.mock.calls[0]?.[0]).toHaveLength(input.printers.length);
+    } finally {
+      inputs.close();
+    }
+  });
+
   it('keeps one read while nothing changed', async () => {
     const { settings, inputs } = await fresh();
-    const valuesFor = vi.spyOn(settings, 'valuesFor');
+    const valuesFor = vi.spyOn(settings, 'valuesForMany');
     try {
       await inputs.visitInput();
       const afterFirst = valuesFor.mock.calls.length;

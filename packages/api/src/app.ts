@@ -198,6 +198,7 @@ import { productRoutes } from './routes/products.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
+import { readRoutes, refuseReadsWithoutJson } from './routes/reads.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
@@ -810,6 +811,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(cookie);
   registerErrorHandler(app);
   registerSecurityHeaders(app);
+  refuseReadsWithoutJson(app);
   registerAuth(app, deps.accounts, deps.clock, {
     cookieSecure: deps.cookieSecure,
     kiosks: {
@@ -819,6 +821,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       touchScreen: (hash, now, expiresAt) => deps.kiosks.touchScreen(hash, now, expiresAt),
     },
   });
+  readRoutes(app);
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {

@@ -12,16 +12,14 @@ import {
   type RunningPrint,
   type RunState,
   type RunVersion,
-  resolveSetting,
+  resolveSettings,
   type SchedulerInput,
   type SchedulerOrder,
   type SchedulerPrinter,
   type SchedulerPrinterState,
   type SettingContext,
-  type SettingKey,
   type SettingValues,
   type Span,
-  settingDefinition,
   type VisitValues,
   waitingReadyAt,
   waitsForPerson,
@@ -88,9 +86,12 @@ export function settingContextOf(view: PrinterView): SettingContext {
  * stored values its context reaches, along the levels the setting may be stored at.
  */
 export function schedulerSettingsOf(values: SettingValues, context: SettingContext): PrinterValues {
-  const resolve = <K extends SettingKey>(key: K) =>
-    resolveSetting(settingDefinition(key), values, context).value;
-  const seconds = (key: SettingKey & `${string}Min`) => (resolve(key) as number) * 60;
+  const resolved = resolveSettings(
+    ['preheatMin', 'startMeshMin', 'runoutIdleMaxMin'],
+    values,
+    context,
+  );
+  const seconds = (key: keyof typeof resolved) => resolved[key].value * 60;
   return {
     preheatS: seconds('preheatMin'),
     startMeshS: seconds('startMeshMin'),
@@ -434,15 +435,15 @@ export class SchedulerInputs {
 
   async #load(now: Date, presence: StoredPresence, views: PrinterView[]): Promise<Stored> {
     const { settings } = this.#deps;
-    // One printer after another: a farm has tens of them, and this read runs a few times an hour.
-    const printerValues: Stored['printerValues'] = new Map();
-    for (const view of views) {
-      const context = settingContextOf(view);
-      printerValues.set(view.id, {
-        context: JSON.stringify(context),
-        values: await settings.valuesFor(context),
-      });
-    }
+    // Every printer's levels in one read of the database, not one read for each printer.
+    const contexts = views.map(settingContextOf);
+    const values = await settings.valuesForMany(contexts);
+    const printerValues: Stored['printerValues'] = new Map(
+      views.map((view, i) => [
+        view.id,
+        { context: JSON.stringify(contexts[i]), values: values[i] ?? {} },
+      ]),
+    );
     return {
       presence,
       builtAt: now,

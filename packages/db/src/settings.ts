@@ -118,32 +118,51 @@ export class SettingsRepository {
    * under `FARM_TARGET`, and one entry for each level the context names, empty when it holds none.
    */
   async valuesFor(context: SettingContext): Promise<SettingValues> {
-    const wanted = OVERRIDE_LEVELS.flatMap((level) => {
-      const target = context[level];
-      return target === undefined ? [] : [{ level, target }];
-    });
-    const values: SettingValues = { farm: { [FARM_TARGET]: await this.farm() } };
-    if (wanted.length === 0) return values;
-    const rows = await this.#db
-      .selectFrom('setting_values')
-      .select(['level', 'target_id', 'key', 'value'])
-      .where((eb) =>
-        eb.or(
-          wanted.map(({ level, target }) =>
-            eb.and([eb('level', '=', level), eb('target_id', '=', target)]),
-          ),
-        ),
-      )
-      .execute();
-    for (const { level, target } of wanted) {
-      const stored = Object.fromEntries(
-        rows
-          .filter((row) => row.level === level && row.target_id === target)
-          .map((row) => [row.key, row.value]),
-      );
-      values[level] = { [target]: readSettings(stored, level) };
+    const [values] = await this.valuesForMany([context]);
+    return values ?? {};
+  }
+
+  /**
+   * What `valuesFor` gives for each of `contexts`, in their order, from two queries however many
+   * there are: the farm's values and every level the contexts name.
+   */
+  async valuesForMany(contexts: readonly SettingContext[]): Promise<SettingValues[]> {
+    if (contexts.length === 0) return [];
+    const wantedOf = (context: SettingContext) =>
+      OVERRIDE_LEVELS.flatMap((level) => {
+        const target = context[level];
+        return target === undefined ? [] : [{ level, target }];
+      });
+    const wanted = new Map(
+      contexts.flatMap(wantedOf).map((one) => [`${one.level}|${one.target}`, one]),
+    );
+    const farm = await this.farm();
+    const rows =
+      wanted.size === 0
+        ? []
+        : await this.#db
+            .selectFrom('setting_values')
+            .select(['level', 'target_id', 'key', 'value'])
+            .where((eb) =>
+              eb.or(
+                [...wanted.values()].map(({ level, target }) =>
+                  eb.and([eb('level', '=', level), eb('target_id', '=', target)]),
+                ),
+              ),
+            )
+            .execute();
+    const stored = new Map<string, Record<string, unknown>>();
+    for (const row of rows) {
+      const key = `${row.level}|${row.target_id}`;
+      stored.set(key, { ...stored.get(key), [row.key]: row.value });
     }
-    return values;
+    return contexts.map((context) => {
+      const values: SettingValues = { farm: { [FARM_TARGET]: { ...farm } } };
+      for (const { level, target } of wantedOf(context)) {
+        values[level] = { [target]: readSettings(stored.get(`${level}|${target}`) ?? {}, level) };
+      }
+      return values;
+    });
   }
 
   /** A model's, a profile's or a printer's own values, filtered like every other layer. */

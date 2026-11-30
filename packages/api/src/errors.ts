@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   'kiosk_forbidden',
   'session_required',
   'not_found',
+  'not_read_in_batch',
   'cross_origin',
   'password_required',
   'identity_not_linked',

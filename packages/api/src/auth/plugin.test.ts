@@ -133,3 +133,65 @@ describe('route access', () => {
     });
   });
 });
+
+describe('the time a token was last used', () => {
+  /** One token, `whiskers`, whose last use the stub keeps; counts the writes of it. */
+  function tokenAccounts() {
+    const state = { lastUsedAt: null as Date | null, writes: 0 };
+    const accounts = {
+      async findToken(hash: string) {
+        if (hash !== hashToken('whiskers')) return null;
+        return {
+          id: 'token-whiskers',
+          userId: 'whiskers',
+          name: 'cat flap',
+          permissions: ['printers.view'],
+          createdAt: new Date(0),
+          lastUsedAt: state.lastUsedAt,
+        };
+      },
+      async getUser(id: string) {
+        return id === 'whiskers'
+          ? { id, username: id, roles: [], permissions: ['printers.view'], createdAt: new Date(0) }
+          : null;
+      },
+      async touchToken(_id: string, now: Date) {
+        state.lastUsedAt = now;
+        state.writes += 1;
+      },
+    } as unknown as AccountRepository;
+    return { accounts, state };
+  }
+
+  it('is written at most once a minute however often the token is used', async () => {
+    const { accounts, state } = tokenAccounts();
+    const clock = new FakeClock(new Date('2026-10-30T03:00:00Z'));
+    app = Fastify();
+    await app.register(cookie);
+    registerAuth(app, accounts, clock);
+    app.get('/test/view', { config: { permission: 'printers.view' } }, async () => ({ ok: true }));
+    await app.ready();
+    const use = async () => {
+      const response = await app?.inject({
+        method: 'GET',
+        url: '/test/view',
+        headers: { authorization: 'Bearer whiskers' },
+      });
+      expect(response?.statusCode).toBe(200);
+    };
+
+    // A bot that asks thirty times in a minute, every two seconds.
+    for (let i = 0; i < 30; i++) {
+      await use();
+      clock.advance(2_000);
+    }
+    expect(state.writes).toBe(1);
+    expect(state.lastUsedAt).toEqual(new Date('2026-10-30T03:00:00Z'));
+
+    // A minute after the last write, the next use writes again.
+    clock.set(new Date('2026-10-30T03:01:00Z'));
+    await use();
+    expect(state.writes).toBe(2);
+    expect(state.lastUsedAt).toEqual(new Date('2026-10-30T03:01:00Z'));
+  });
+});

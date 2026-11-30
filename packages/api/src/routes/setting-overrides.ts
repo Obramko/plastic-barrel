@@ -9,12 +9,11 @@ import {
   klipperConfigProblem,
   PRINTER_SETTING_KEYS,
   type PrinterSettingKey,
-  resolveSetting,
+  resolveSettings,
   SETTINGS,
   type SettingContext,
   type SettingScope,
   type Settings,
-  settingDefinition,
 } from '@plastic-barrel/core';
 import type {
   LocationRepository,
@@ -196,8 +195,10 @@ export function settingOverrideRoutes(
     // The farm layer with the defaults filled in, so the farm always has a value to show.
     values.farm = { [FARM_TARGET]: effectiveSettings(await deps.settings.farm(), {}) };
     const farm = values.farm[FARM_TARGET] as Settings;
+    const keys = keysOf(level);
+    const resolved = resolveSettings(keys, values, context);
     const result: Record<string, unknown> = {};
-    for (const key of keysOf(level)) {
+    for (const key of keys) {
       const own: Record<string, unknown> = {};
       for (const scope of shown(level, key)) {
         if (scope === 'farm') continue;
@@ -205,7 +206,7 @@ export function settingOverrideRoutes(
         own[scope] = target === undefined ? null : (values[scope]?.[target]?.[key] ?? null);
       }
       result[key] = {
-        ...resolveSetting(settingDefinition(key), values, context),
+        ...resolved[key],
         farm: farm[key],
         ...own,
       };

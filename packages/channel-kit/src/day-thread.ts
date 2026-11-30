@@ -1,5 +1,10 @@
 import { type Clock, localDate, localToInstant, ringsInQuiet } from '@plastic-barrel/core';
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import {
+  type createPlasticBarrelClient,
+  type paths,
+  type ReadAnswer,
+  readMany,
+} from '@plastic-barrel/sdk';
 import type { FarmEvent, VisitForecast } from './events-client.ts';
 import type { ChannelLink, GroupSettings, LinkCache } from './links.ts';
 import type { Language, PrinterStatus } from './messages.ts';
@@ -7,6 +12,8 @@ import { printerStatuses } from './status.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Reply = GroupSettings['replies'][number];
+type PresenceCalendar =
+  paths['/api/presence/calendar']['get']['responses'][200]['content']['application/json'];
 
 /** A printer as the head message reads it from `GET /api/printers`. */
 export interface DayPrinter extends PrinterStatus {
@@ -135,19 +142,38 @@ export class DayFarm {
     this.#options = options;
   }
 
-  /** The farm now, for one look at every group. */
+  /**
+   * The farm now, for one look at every group, in one request: the presence calendar of the day
+   * of each time zone the linked chats live in comes with it (load test of 30.11, finding 3).
+   */
   async read(): Promise<FarmNow> {
     const { client } = this.#options;
-    const [locations, forecast, visit, printers, runs, links] = await Promise.all([
-      client.GET('/api/locations'),
-      client.GET('/api/visits/forecast'),
-      client.GET('/api/visit'),
-      client.GET('/api/printers'),
-      client.GET('/api/print-runs', { params: { query: { open: true } } }),
-      this.#options.links.all(),
-    ]);
+    const links = await this.#options.links.all();
+    const now = this.#options.clock.now();
+    const dates = [...new Set(links.map((link) => localDate(now, link.timeZone)))];
+    const calendars = Object.fromEntries(
+      dates.map((date) => [
+        `calendar ${date}`,
+        { path: '/api/presence/calendar', query: { from: date, to: date } } as const,
+      ]),
+    );
+    const read = await readMany(client, {
+      locations: { path: '/api/locations' },
+      forecast: { path: '/api/visits/forecast' },
+      visit: { path: '/api/visit' },
+      printers: { path: '/api/printers' },
+      runs: { path: '/api/print-runs', query: { open: true } },
+      ...calendars,
+    });
+    const { locations, forecast, visit, printers, runs } = read;
     if (locations.data === undefined || printers.data === undefined) {
       throw new Error('Could not read the locations and printers for the day threads');
+    }
+    const answers: Record<string, ReadAnswer<unknown>> = read;
+    const presence: FarmNow['presence'] = new Map();
+    for (const date of dates) {
+      const calendar = answers[`calendar ${date}`]?.data as PresenceCalendar | undefined;
+      if (calendar !== undefined) presence.set(date, calendarPeople(calendar, date));
     }
     return {
       locations: locations.data,
@@ -169,7 +195,7 @@ export class DayFarm {
           link.chatKind === 'private' && link.actor !== null ? [[link.userId, link.actor]] : [],
         ),
       ),
-      presence: new Map(),
+      presence,
     };
   }
 
@@ -242,21 +268,7 @@ export class DayFarm {
     const { data } = await this.#options.client.GET('/api/presence/calendar', {
       params: { query: { from: date, to: date } },
     });
-    if (data === undefined) return null;
-    return new Map(
-      data.locations.map((location) => {
-        const names = new Map(location.people.map((person) => [person.userId, person.username]));
-        const day = location.days.find((one) => one.date === date);
-        const people = (day?.people ?? []).map((person) => ({
-          userId: person.userId,
-          username: names.get(person.userId) ?? '?',
-          stretches: person.stretches.map(({ from, to }) => ({ from, to })),
-          breaks: person.breaks,
-          away: person.away !== null,
-        }));
-        return [location.locationId, people];
-      }),
-    );
+    return data === undefined ? null : calendarPeople(data, date);
   }
 
   /**
@@ -348,4 +360,22 @@ function mergePeople(people: DayPerson[]): DayPerson[] {
     if (person.stretches.length > 0) person.away = false;
   }
   return [...merged.values()];
+}
+
+/** Who works at each location on `date`, by location id, from the presence calendar of that day. */
+function calendarPeople(calendar: PresenceCalendar, date: string): Map<string, DayPerson[]> {
+  return new Map(
+    calendar.locations.map((location) => {
+      const names = new Map(location.people.map((person) => [person.userId, person.username]));
+      const day = location.days.find((one) => one.date === date);
+      const people = (day?.people ?? []).map((person) => ({
+        userId: person.userId,
+        username: names.get(person.userId) ?? '?',
+        stretches: person.stretches.map(({ from, to }) => ({ from, to })),
+        breaks: person.breaks,
+        away: person.away !== null,
+      }));
+      return [location.locationId, people];
+    }),
+  );
 }
