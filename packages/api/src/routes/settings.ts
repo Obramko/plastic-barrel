@@ -1253,6 +1253,11 @@ const SettingsBody = Type.Object({
   farm: FarmSettings,
   mine: Overrides,
   effective: AllSettings,
+  fromEnvironment: Type.Array(Type.Unsafe<SettingKey>({ type: 'string' }), {
+    description:
+      'The farm settings the server’s environment sets, such as `publicUrl` from `PB_WEB_URL`. ' +
+      'Their farm value is the environment’s, and a change of one is refused (`set_by_environment`).',
+  }),
 });
 
 const AllChanges = Type.Object({
@@ -1479,7 +1484,12 @@ export function settingsRoutes(
   async function answer(userId: string) {
     const farm = await deps.settings.farm();
     const mine = await deps.settings.mine(userId);
-    return { farm: farmValues(farm), mine, effective: effectiveSettings(farm, mine) };
+    return {
+      farm: farmValues(farm),
+      mine,
+      effective: effectiveSettings(farm, mine),
+      fromEnvironment: deps.settings.fromEnvironment(),
+    };
   }
 
   api.get(
@@ -1524,7 +1534,7 @@ export function settingsRoutes(
         tags,
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
-          'so null is refused, and so is a setting that only a person holds (`personal_setting`) or only a printer model, profile or printer holds (`printer_only_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
+          'so null is refused, and so is a setting the server’s environment sets (`set_by_environment`), a setting that only a person holds (`personal_setting`) or only a printer model, profile or printer holds (`printer_only_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
           'clearing time above the longest is refused (`clearing_range_inverted`). A person ' +
           'whose own value it inverts keeps theirs, and ' +
           'the other end moves to it in their effective settings.',
@@ -1535,6 +1545,14 @@ export function settingsRoutes(
     async (request, reply) => {
       const refused = problem(request.body, 'farm');
       if (refused !== null) return reply.code(400).send(refused);
+      const fixed = deps.settings.fromEnvironment().find((key) => key in request.body);
+      if (fixed !== undefined) {
+        return reply
+          .code(400)
+          .send(
+            fail('set_by_environment', `${fixed} is set by the server’s environment (PB_WEB_URL)`),
+          );
+      }
       if (
         touchesClearingRange(request.body) &&
         clearingRangeInverted(withChanges(await deps.settings.farm(), request.body), {})

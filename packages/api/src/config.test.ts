@@ -24,7 +24,21 @@ describe('loadConfig', () => {
       trustedProxies: [],
       migrationLockWaitMin: 10,
       commit: null,
+      publicUrl: null,
     });
+  });
+
+  it('reads the public address without its trailing slash', () => {
+    expect(loadConfig({ ...base, PB_WEB_URL: 'https://farm.catfarm.example/' }).publicUrl).toBe(
+      'https://farm.catfarm.example',
+    );
+    expect(loadConfig({ ...base, PB_WEB_URL: ' ' }).publicUrl).toBeNull();
+  });
+
+  it('refuses a public address that is not one', () => {
+    expect(() => loadConfig({ ...base, PB_WEB_URL: 'farm.catfarm.example' })).toThrow(
+      /PB_WEB_URL must be/,
+    );
   });
 
   it('reads the commit the image was built from', () => {

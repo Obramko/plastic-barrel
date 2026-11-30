@@ -4,6 +4,7 @@ import {
   type KioskOwnSettings,
   type PrinterSettings,
   type SettingContext,
+  type SettingKey,
   type Settings,
   type SettingValues,
   type UserSettings,
@@ -32,16 +33,32 @@ export class SettingsService {
   #usersGeneration = 0;
   readonly #listeners = new Set<(change: SettingsChange) => void>();
   readonly #overrideListeners = new Set<() => void>();
+  readonly #fromEnvironment: Partial<Settings>;
 
-  constructor(repository: SettingsRepository, clock: Clock) {
+  /**
+   * `fromEnvironment` holds the farm values the server's environment sets, such as the public
+   * address from `PB_WEB_URL`. They win over what is stored, and the settings routes refuse to
+   * change them.
+   */
+  constructor(
+    repository: SettingsRepository,
+    clock: Clock,
+    fromEnvironment: Partial<Settings> = {},
+  ) {
     this.#repository = repository;
     this.#clock = clock;
+    this.#fromEnvironment = fromEnvironment;
+  }
+
+  /** The farm settings whose value comes from the server's environment. */
+  fromEnvironment(): SettingKey[] {
+    return Object.keys(this.#fromEnvironment) as SettingKey[];
   }
 
   async farm(): Promise<Partial<Settings>> {
     if (this.#farm !== null) return this.#farm;
     const generation = this.#farmGeneration;
-    const stored = await this.#repository.farm();
+    const stored = { ...(await this.#repository.farm()), ...this.#fromEnvironment };
     // A change made while this read was on its way makes it stale: answer it, but do not keep it.
     if (generation === this.#farmGeneration) this.#farm = stored;
     return stored;

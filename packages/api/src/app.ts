@@ -366,6 +366,11 @@ export interface AppDeps {
   /** The commit the image was built from (`PB_COMMIT`), for the health view and the log export. */
   commit?: string | null;
   /**
+   * The farm's public address from the server's environment (`PB_WEB_URL`); null or left out when
+   * the "Public address" farm setting holds it.
+   */
+  publicUrl?: string | null;
+  /**
    * When the routes' schemas compile: all of them while the server starts (the default), so a
    * schema that does not compile stops the start, or each on its route's first use, which starts
    * a server that answers only a few routes much faster.
@@ -746,7 +751,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           : 'Locked password checks for an account from an address after too many failures',
       ),
   });
-  const settings = new SettingsService(deps.settings, deps.clock);
+  const settings = new SettingsService(
+    deps.settings,
+    deps.clock,
+    deps.publicUrl == null ? {} : { publicUrl: deps.publicUrl },
+  );
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
   // An import or a first file fills in the profile's thumbnail sizes, which the service files follow.

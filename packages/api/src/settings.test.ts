@@ -37,11 +37,12 @@ class SlowRepository {
   }
 }
 
-function service() {
+function service(fromEnvironment: Partial<Settings> = {}) {
   const repository = new SlowRepository();
   const settings = new SettingsService(
     repository as unknown as SettingsRepository,
     new FakeClock(new Date('2026-10-26T03:00:00Z')),
+    fromEnvironment,
   );
   return { repository, settings };
 }
@@ -69,5 +70,17 @@ describe('SettingsService', () => {
     const next = settings.mine('mittens');
     repository.finishReads();
     expect(await next).toEqual({ visitIntervalMin: 60 });
+  });
+
+  it('answers a value the environment sets over the stored one', async () => {
+    const { repository, settings } = service({ publicUrl: 'https://farm.catfarm.example' });
+    repository.farmValue = { publicUrl: 'https://old.catfarm.example', visitToleranceMin: 45 };
+    const read = settings.farm();
+    repository.finishReads();
+    expect(await read).toEqual({
+      publicUrl: 'https://farm.catfarm.example',
+      visitToleranceMin: 45,
+    });
+    expect(settings.fromEnvironment()).toEqual(['publicUrl']);
   });
 });

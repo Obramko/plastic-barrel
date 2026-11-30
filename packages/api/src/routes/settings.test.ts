@@ -180,7 +180,12 @@ describe('settings API', () => {
   it('answers the defaults on an empty database', async () => {
     const response = await get(viewer);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ farm: DEFAULTS, mine: {}, effective: EFFECTIVE_DEFAULTS });
+    expect(response.json()).toEqual({
+      farm: DEFAULTS,
+      mine: {},
+      effective: EFFECTIVE_DEFAULTS,
+      fromEnvironment: [],
+    });
   });
 
   it('lets settings.manage change farm values for everyone', async () => {
@@ -641,6 +646,56 @@ describe('settings API', () => {
       const response = await put(viewer, 'mine', { visitToleranceMin: 25 });
       expect(response.statusCode).toBe(200);
       expect((await put(viewer, 'mine', { clearMinS: null })).statusCode).toBe(200);
+    });
+  });
+});
+
+describe('a public address the server environment sets', () => {
+  let env: TestApp;
+  let owner: string;
+
+  beforeAll(async () => {
+    env = await createTestApp({ publicUrl: 'https://farm.catfarm.example' });
+    await env.createUser('whiskers', 'purr-purr', ['admin']);
+    owner = await env.login('whiskers', 'purr-purr');
+  });
+
+  afterAll(async () => {
+    await env?.close();
+  });
+
+  const read = (url: string) =>
+    env.app.inject({ method: 'GET', url, cookies: { pb_session: owner } });
+
+  it('is the farm value, and the answer says the environment sets it', async () => {
+    const response = await read('/api/settings');
+    expect(response.json()).toMatchObject({
+      farm: { publicUrl: 'https://farm.catfarm.example' },
+      effective: { publicUrl: 'https://farm.catfarm.example' },
+      fromEnvironment: ['publicUrl'],
+    });
+  });
+
+  it('gives the Google addresses with no farm setting stored', async () => {
+    expect((await read('/api/settings/google')).json()).toMatchObject({
+      redirectUrl: 'https://farm.catfarm.example/api/auth/google/callback',
+      eventUrl: 'https://farm.catfarm.example/ext/google-chat/events',
+    });
+  });
+
+  it('refuses a change of it and keeps the other changes out too', async () => {
+    const response = await env.app.inject({
+      method: 'PUT',
+      url: '/api/settings/farm',
+      cookies: { pb_session: owner },
+      payload: { publicUrl: 'https://other.catfarm.example', visitToleranceMin: 30 },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('set_by_environment');
+    const after = (await read('/api/settings')).json();
+    expect(after.farm).toMatchObject({
+      publicUrl: 'https://farm.catfarm.example',
+      visitToleranceMin: 20,
     });
   });
 });
