@@ -28,7 +28,23 @@ export interface PhoneResult {
   longTasksMsPerMinute: number;
   /** The slowest tap or key press, from input to the next paint. */
   slowestInteractionMs: number;
-  interactions: Array<{ name: string; ms: number }>;
+  interactions: Array<{ name: string; ms: number; atMs: number }>;
+  /**
+   * The long animation frames of each tap that took 150 ms or more: how long
+   * each took, how much of it was script and how much style and layout, and its longest scripts
+   * (what started them, the function and the file). It shows what a slow tap spent its time on.
+   */
+  tapFrames: TapFrame[];
+}
+
+export interface TapFrame {
+  atMs: number;
+  durationMs: number;
+  /** From the frame's start to its rendering: scripts, mostly. */
+  scriptMs: number;
+  /** Style and layout of the rendering at the end of the frame. */
+  layoutMs: number;
+  scripts: Array<{ invoker: string; fn: string; source: string; ms: number }>;
 }
 
 const VERSION: string = createRequire(import.meta.url)('playwright-core/package.json').version;
@@ -142,8 +158,29 @@ export async function measurePhone(options: {
           for (const entry of list.getEntries()) window.__longTasks += entry.duration;
         }).observe({ type: 'longtask', buffered: true });
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) window.__events.push([entry.name, entry.duration]);
+          for (const entry of list.getEntries()) window.__events.push([entry.name, entry.duration, entry.startTime]);
         }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+        window.__frames = [];
+        new PerformanceObserver((list) => {
+          for (const f of list.getEntries()) {
+            const end = f.startTime + f.duration;
+            window.__frames.push({
+              atMs: Math.round(f.startTime),
+              durationMs: Math.round(f.duration),
+              scriptMs: Math.round((f.renderStart || end) - f.startTime),
+              layoutMs: f.styleAndLayoutStart ? Math.round(end - f.styleAndLayoutStart) : 0,
+              scripts: [...f.scripts]
+                .sort((a, b) => b.duration - a.duration)
+                .slice(0, 5)
+                .map((s) => ({
+                  invoker: s.invoker,
+                  fn: s.sourceFunctionName,
+                  source: (s.sourceURL || '').split('/').pop() + ':' + s.sourceCharPosition,
+                  ms: Math.round(s.duration),
+                })),
+            });
+          }
+        }).observe({ type: 'long-animation-frame', buffered: true });
       `,
     });
     // The head counts the printers once their views are in; other text may name the count too.
@@ -210,11 +247,20 @@ export async function measurePhone(options: {
     await page.waitForTimeout(Math.max(0, minuteEnds - Date.now()));
     counting = false;
     const seen = (await page.evaluate(
-      '({ longTasks: window.__longTasks, events: window.__events })',
-    )) as { longTasks: number; events: Array<[string, number]> };
+      '({ longTasks: window.__longTasks, events: window.__events, frames: window.__frames })',
+    )) as { longTasks: number; events: Array<[string, number, number]>; frames: TapFrame[] };
     const interactions = seen.events
       .filter(([name]) => ['pointerup', 'click', 'keydown', 'pointerdown'].includes(name))
-      .map(([name, ms]) => ({ name, ms: Math.round(ms) }));
+      .map(([name, ms, at]) => ({ name, ms: Math.round(ms), atMs: Math.round(at) }));
+    // The long frames a slow tap ran into, so a run tells what the tap spent its time on.
+    const tapFrames = seen.frames.filter((frame) =>
+      interactions.some(
+        (tap) =>
+          tap.ms >= 150 &&
+          frame.atMs + frame.durationMs >= tap.atMs &&
+          frame.atMs <= tap.atMs + tap.ms,
+      ),
+    );
     await context.close();
     return {
       cpuSlowdown: options.cpuSlowdown,
@@ -228,6 +274,7 @@ export async function measurePhone(options: {
       longTasksMsPerMinute: Math.round(seen.longTasks),
       slowestInteractionMs: Math.max(0, ...interactions.map((entry) => entry.ms)),
       interactions,
+      tapFrames,
     };
   } finally {
     await browser.close().catch(() => {});
