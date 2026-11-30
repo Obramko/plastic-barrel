@@ -146,14 +146,17 @@ async function until<T>(what: string, check: () => Promise<T | null>, ms: number
 
 /** The memory and CPU time of the control group a process runs in, read from cgroup v2. */
 function groupOf(pid: number): { cpuSeconds: () => number; memoryBytes: () => number } {
-  const line = readFileSync(`/proc/${pid}/cgroup`, 'utf8').trim().split('\n').at(-1) ?? '';
-  const dir = join('/sys/fs/cgroup', line.split('::')[1] ?? '');
+  // Read each time: right after the start the process may not have moved into its scope yet.
+  const dir = () => {
+    const line = readFileSync(`/proc/${pid}/cgroup`, 'utf8').trim().split('\n').at(-1) ?? '';
+    return join('/sys/fs/cgroup', line.split('::')[1] ?? '');
+  };
   return {
     cpuSeconds: () => {
-      const usage = /usage_usec (\d+)/.exec(readFileSync(join(dir, 'cpu.stat'), 'utf8'));
+      const usage = /usage_usec (\d+)/.exec(readFileSync(join(dir(), 'cpu.stat'), 'utf8'));
       return Number(usage?.[1] ?? 0) / 1e6;
     },
-    memoryBytes: () => Number(readFileSync(join(dir, 'memory.current'), 'utf8')),
+    memoryBytes: () => Number(readFileSync(join(dir(), 'memory.current'), 'utf8')),
   };
 }
 
@@ -523,9 +526,17 @@ try {
   const stream = new WebSocket(`${baseUrl.replace('http', 'ws')}/api/events`, {
     headers: { cookie: `pb_session=${session}` },
   } as unknown as string[]);
+  let streamTypes = new Map<string, { messages: number; bytes: number }>();
   stream.addEventListener('message', (event) => {
-    streamBytes += typeof event.data === 'string' ? Buffer.byteLength(event.data) : 0;
+    const text = typeof event.data === 'string' ? event.data : '';
+    const bytes = Buffer.byteLength(text);
+    streamBytes += bytes;
     streamMessages += 1;
+    const type = /^\{"type":"([a-z_]+)"/.exec(text)?.[1] ?? 'other';
+    const entry = streamTypes.get(type) ?? { messages: 0, bytes: 0 };
+    entry.messages += 1;
+    entry.bytes += bytes;
+    streamTypes.set(type, entry);
   });
   cleanups.push(() => stream.close());
 
@@ -585,6 +596,7 @@ try {
       botMemoryBytes: botGroup.memoryBytes(),
       streamBytes: streamBytes - lastStreamBytes,
       streamMessages: streamMessages - lastStreamMessages,
+      streamTypes: Object.fromEntries(streamTypes),
       printerEventsPerMinute: (health.printers as Array<{ eventsLastMinute: number }>).reduce(
         (sum, printer) => sum + printer.eventsLastMinute,
         0,
@@ -602,6 +614,7 @@ try {
         0,
       ),
     };
+    streamTypes = new Map();
     lastStreamBytes = streamBytes;
     lastStreamMessages = streamMessages;
     samples.push(sample);
