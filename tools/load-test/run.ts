@@ -73,6 +73,8 @@ const { values: args } = parseArgs({
     'phone-at-min': { type: 'string', multiple: true },
     'cpu-slowdown': { type: 'string' },
     'trouble-cycle-min': { type: 'string' },
+    'phone-search': { type: 'string' },
+    'phone-tap': { type: 'string' },
   },
 });
 
@@ -650,13 +652,15 @@ try {
           baseUrl,
           sessionCookie: session,
           expectedTiles: PRINTERS,
+          search: settings.phoneSearch,
+          tap: settings.phoneTap,
           cpuSlowdown: settings.cpuSlowdown,
           containerName: `${tag}-browser`,
           failureShot: join(outDir, `phone-failed-${minute}.png`),
         });
         phone.push({ ...result, atMin: minute });
         log(
-          `phone: page in ${result.pageShownMs} ms, ${result.tiles} tiles ${result.tilesShownMs} ms after the tap, slowest tap ${result.slowestInteractionMs} ms, stream ${Math.round(result.streamBytesPerMinute / 1024)} KiB/min, long tasks ${result.longTasksMsPerMinute} ms/min`,
+          `phone: page in ${result.pageShownMs} ms, ${result.pageHeightPx} px tall, ${result.tiles} tiles ${result.tilesShownMs} ms after the tap, slowest tap ${result.slowestInteractionMs} ms, stream ${Math.round(result.streamBytesPerMinute / 1024)} KiB/min, long tasks ${result.longTasksMsPerMinute} ms/min`,
         );
       } catch (error) {
         log(`phone failed: ${error instanceof Error ? error.message : String(error)}`);

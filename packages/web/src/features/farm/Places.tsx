@@ -9,11 +9,12 @@ import {
 } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties, Fragment, type ReactNode, useId, useState } from 'react';
-import { Button, Heading } from 'react-aria-components';
+import { Button as AriaButton, Heading } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import type { Device } from '../../app/device.ts';
 import { locationsQuery } from '../../app/locations.ts';
 import { modelsQuery, profilesQuery } from '../../app/models.ts';
+import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
@@ -341,7 +342,7 @@ function PlaceBlock(props: BlockProps) {
     >
       {device === 'computer' ? (
         <Heading level={props.nested ? 4 : 3} className="m-0 font-semibold text-label">
-          <Button
+          <AriaButton
             aria-expanded={open}
             aria-controls={bodyId}
             onPress={toggle}
@@ -362,10 +363,10 @@ function PlaceBlock(props: BlockProps) {
             ) : (
               <span>{summary}</span>
             )}
-          </Button>
+          </AriaButton>
         </Heading>
       ) : (
-        <Button
+        <AriaButton
           aria-expanded={open}
           aria-controls={bodyId}
           onPress={toggle}
@@ -377,7 +378,7 @@ function PlaceBlock(props: BlockProps) {
             aria-hidden="true"
             className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`}
           />
-        </Button>
+        </AriaButton>
       )}
       <div id={bodyId} hidden={!open}>
         {open && body}
@@ -434,6 +435,21 @@ export interface PlacesProps {
   onStyleChange?: (style: DisplayStyle) => void;
   /** The person sorted the one table by another column or direction; without it the sort stays. */
   onSortChange?: (sort: TableSort) => void;
+  /** The farm page's filters; without them the places show every printer they are given. */
+  filters?: PlacesFilters | undefined;
+}
+
+/** What the places section shows of the farm page's filters (farm filters spec 3). */
+export interface PlacesFilters {
+  /** The "Filters" button, beside the style menu. */
+  button: ReactNode;
+  /** The filters in use, under the heading. */
+  chips: ReactNode;
+  /** Whether any filter is in use: places without a printer then stay out. */
+  active: boolean;
+  /** Every printer of the farm, for "Places 6 of 60". */
+  total: number;
+  onClear: () => void;
 }
 
 /**
@@ -448,6 +464,7 @@ export function Places({
   display,
   onStyleChange,
   onSortChange,
+  filters,
 }: PlacesProps) {
   const { t } = useLingui();
   const { style, device } = display;
@@ -456,7 +473,11 @@ export function Places({
   const unplaced = printers
     .filter((printer) => printer.place === null)
     .sort((a, b) => a.name.localeCompare(b.name));
-  const grids = placeGrids(places, placed);
+  const filtering = filters?.active === true;
+  // While a filter is on, a place with no printer that passes it is left out (spec {3.5}).
+  const grids = placeGrids(places, placed).filter(
+    (grid) => !filtering || placed.some((printer) => printer.place?.id === grid.id),
+  );
   const unplacedText = t`Unplaced`;
   const locations = useQuery(locationsQuery(useApi())).data ?? [];
 
@@ -567,20 +588,51 @@ export function Places({
     }
   }
 
+  const aside =
+    filters === undefined && onStyleChange === undefined ? undefined : (
+      <div className="flex flex-wrap items-center gap-2">
+        {filters?.button}
+        {onStyleChange !== undefined && (
+          <StyleMenu style={style} device={device} onChange={onStyleChange} />
+        )}
+      </div>
+    );
   return (
     <Section
-      title={t`Places`}
-      aside={
-        onStyleChange === undefined ? undefined : (
-          <StyleMenu style={style} device={device} onChange={onStyleChange} />
+      title={
+        filtering ? (
+          <span className="inline-flex flex-wrap items-baseline gap-x-2">
+            {t`Places`}
+            <span className="font-normal text-body text-muted">
+              {t({
+                context: 'printers shown of all',
+                message: `${printers.length} of ${filters.total}`,
+              })}
+            </span>
+          </span>
+        ) : (
+          t`Places`
         )
       }
+      aside={aside}
     >
-      {style === 'small' && <Legend printers={printers} now={now} />}
-      {style === 'table' || style === 'tallTable' ? (
-        <div data-style={style}>{content}</div>
+      {filters?.chips}
+      {filtering && printers.length === 0 ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="m-0 text-muted">{t`No printer fits these filters.`}</p>
+          <Button variant="plain" onPress={filters.onClear}>
+            {t`Clear filters`}
+          </Button>
+        </div>
       ) : (
-        content
+        <>
+          {style === 'small' && <Legend printers={printers} now={now} />}
+          {style === 'table' || style === 'tallTable' ? (
+            <div data-style={style}>{content}</div>
+          ) : (
+            content
+          )}
+        </>
       )}
     </Section>
   );

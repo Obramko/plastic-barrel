@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { cell, place, printer } from '../../test/fixtures.ts';
+import type { FilterFacts } from './farmFilters.ts';
 import { around, farmOrder, successor, walkList, walkSearch } from './farmOrder.ts';
+
+const facts: FilterFacts = { modelOf: () => null, groupOf: () => 'idle' };
 
 const WINDOW_RACK = '00000000-0000-4000-8000-0000000000c2';
 const catTower = place({ rows: 2, columns: 2 });
@@ -31,15 +34,22 @@ describe('farmOrder', () => {
 
 describe('walkList', () => {
   it('narrows the list by the tag', () => {
-    expect(names(walkList(shuffled, places, { tag: 'tall' }))).toEqual(['Whiskers', 'Tigger']);
+    expect(names(walkList(shuffled, places, { tag: 'tall' }, facts))).toEqual([
+      'Whiskers',
+      'Tigger',
+    ]);
   });
 
   it('ignores a tag no printer has', () => {
-    expect(names(walkList(shuffled, places, { tag: 'round' }))).toEqual(ALL);
+    expect(names(walkList(shuffled, places, { tag: 'round' }, facts))).toEqual(ALL);
   });
 
-  it('walks the whole list for a printer outside the tag', () => {
-    expect(names(walkList(shuffled, places, { tag: 'tall' }, 'Mittens'))).toEqual(ALL);
+  it('keeps a printer outside the tag in its place among the tagged ones', () => {
+    expect(names(walkList(shuffled, places, { tag: 'tall' }, facts, 'Mittens'))).toEqual([
+      'Mittens',
+      'Whiskers',
+      'Tigger',
+    ]);
   });
 });
 

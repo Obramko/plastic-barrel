@@ -272,6 +272,13 @@ msgstr "{0} mm at X {1}, Y {2}"
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
+#. placeholder {0}: printers.length
+#. placeholder {1}: filters.total
+#: src/features/farm/Places.tsx
+msgctxt "printers shown of all"
+msgid "{0} of {1}"
+msgstr "{0} of {1}"
+
 #. placeholder {0}: last.out
 #. placeholder {1}: last.of
 #: src/features/control/ScrewsDialog.tsx
@@ -540,6 +547,10 @@ msgstr "{count, plural, one {# file needs attention} other {# files need attenti
 msgid "{count, plural, one {# good} other {# good}}"
 msgstr "{count, plural, one {# good} other {# good}}"
 
+#: src/features/farm/FarmFilters.tsx
+msgid "{count, plural, one {# in use} other {# in use}}"
+msgstr "{count, plural, one {# in use} other {# in use}}"
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# minute} other {# minutes}}"
@@ -569,6 +580,14 @@ msgstr "{count, plural, one {# print for this order} other {# prints for this or
 #: src/features/printing/NeedsDetailsBadge.tsx
 msgid "{count, plural, one {# print needs details} other {# prints need details}}"
 msgstr "{count, plural, one {# print needs details} other {# prints need details}}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "{count, plural, one {# printer in {name}} other {# printers in {name}}}"
+msgstr "{count, plural, one {# printer in {name}} other {# printers in {name}}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {# printer in {place} needs a check} other {# printers in {place} need a check}}"
+msgstr "{count, plural, one {# printer in {place} needs a check} other {# printers in {place} need a check}}"
 
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -667,6 +686,10 @@ msgstr "{count, plural, one {Send to # printer} other {Send to # printers}}"
 msgid "{count, plural, one {Show all # lines} other {Show all # lines}}"
 msgstr "{count, plural, one {Show all # lines} other {Show all # lines}}"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Show the printer} other {Show all #}}"
+msgstr "{count, plural, one {Show the printer} other {Show all #}}"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
 msgstr "{count, plural, one {Start on # printer} other {Start on # printers}}"
@@ -674,6 +697,10 @@ msgstr "{count, plural, one {Start on # printer} other {Start on # printers}}"
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Walk through #} other {Walk through #}}"
+msgstr "{count, plural, one {Walk through #} other {Walk through #}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count} × {part} rejected: skipped during the print"
@@ -1053,6 +1080,10 @@ msgstr "{mixed} turns"
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
+msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
@@ -1700,6 +1731,10 @@ msgstr "{sent} / {total} MB"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
+
+#: src/features/farm/FarmFilters.tsx
+msgid "{shown, plural, one {Show #} other {Show #}}"
+msgstr "{shown, plural, one {Show #} other {Show #}}"
 
 #: src/features/condition/columns.tsx
 msgid "{shown} mm"
@@ -3203,6 +3238,7 @@ msgid "all"
 msgstr "all"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -3239,6 +3275,11 @@ msgstr "All in one product"
 msgid "All materials"
 msgstr "All materials"
 
+#. placeholder {0}: location.name
+#: src/features/farm/FarmFilters.tsx
+msgid "All of {0}"
+msgstr "All of {0}"
+
 #: src/features/farm/display.ts
 msgid "All open"
 msgstr "All open"
@@ -3247,7 +3288,6 @@ msgstr "All open"
 msgid "All places"
 msgstr "All places"
 
-#: src/features/farm/FarmOverview.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "All printers"
 msgstr "All printers"
@@ -3803,6 +3843,11 @@ msgstr "Back from out of service"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Back in service, the printer needs a check before it runs again."
+
+#. placeholder {0}: time.clock(batch.since, now)
+#: src/features/farm/NeedsYou.tsx
+msgid "Back in sight at <0>{0}</0>"
+msgstr "Back in sight at <0>{0}</0>"
 
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a bed screw"
@@ -4632,6 +4677,10 @@ msgstr "Check rejects of {printerName}, {when}"
 msgid "Check the printer"
 msgstr "Check the printer"
 
+#: src/features/farm/NextVisit.tsx
+msgid "Check the printers"
+msgstr "Check the printers"
+
 #: src/features/notifications/kinds.tsx
 msgid "checked"
 msgstr "checked"
@@ -4761,13 +4810,23 @@ msgstr "Chosen in the slicer or linked to its plate. New prints use version {nex
 msgid "Chosen ones"
 msgstr "Chosen ones"
 
+#: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "Clear all"
 msgstr "Clear all"
 
+#: src/features/farm/Places.tsx
+msgid "Clear filters"
+msgstr "Clear filters"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "Clear the bot"
 msgstr "Clear the bot"
+
+#. placeholder {0}: chip.text
+#: src/features/farm/FarmFilters.tsx
+msgid "Clear the filter {0}"
+msgstr "Clear the filter {0}"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/NextVisit.tsx
@@ -7314,6 +7373,7 @@ msgstr "Files the manager keeps on each printer. Start one from the printer’s 
 msgid "Files volume"
 msgstr "Files volume"
 
+#: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters"
 msgstr "Filters"
@@ -7321,6 +7381,10 @@ msgstr "Filters"
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters {filterCount}"
 msgstr "Filters {filterCount}"
+
+#: src/features/farm/FarmFilters.tsx
+msgid "Filters in use"
+msgstr "Filters in use"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Find a key or a value"
@@ -10542,9 +10606,15 @@ msgstr "Mode"
 msgid "model"
 msgstr "model"
 
+#: src/features/farm/FarmFilters.tsx
 #: src/features/models/ModelDialog.tsx
 msgid "Model"
 msgstr "Model"
+
+#. placeholder {0}: name(choices.model, search.model)
+#: src/features/farm/FarmFilters.tsx
+msgid "Model: {0}"
+msgstr "Model: {0}"
 
 #: src/features/access/permissions.ts
 msgid "modes, checks"
@@ -11374,6 +11444,10 @@ msgstr "No measurements yet. They appear after the next quick mesh or controlled
 msgid "No mesh yet. It appears after the next quick mesh or controlled measurement."
 msgstr "No mesh yet. It appears after the next quick mesh or controlled measurement."
 
+#: src/features/farm/FarmFilters.tsx
+msgid "No model"
+msgstr "No model"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "No models of {vendor} match."
 msgstr "No models of {vendor} match."
@@ -11551,6 +11625,10 @@ msgstr "No print since the printer connected."
 #: src/features/printer/warningText.ts
 msgid "No print, but a heater or the motors are on"
 msgstr "No print, but a heater or the motors are on"
+
+#: src/features/farm/Places.tsx
+msgid "No printer fits these filters."
+msgstr "No printer fits these filters."
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "No printer has this file’s profile."
@@ -13566,8 +13644,14 @@ msgstr "pink"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
+#: src/features/farm/FarmFilters.tsx
 msgid "Place"
 msgstr "Place"
+
+#. placeholder {0}: name(choices.place, search.place)
+#: src/features/farm/FarmFilters.tsx
+msgid "Place: {0}"
+msgstr "Place: {0}"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
@@ -16778,6 +16862,7 @@ msgstr "starts by itself after"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
+#: src/features/farm/FarmFilters.tsx
 #: src/features/printer/panels.tsx
 msgid "State"
 msgstr "State"
@@ -16786,6 +16871,10 @@ msgstr "State"
 msgctxt "condition columns"
 msgid "State"
 msgstr "State"
+
+#: src/features/farm/FarmFilters.tsx
+msgid "State: {states}"
+msgstr "State: {states}"
 
 #: src/features/condition/ConditionPage.tsx
 msgid "State: worst first"
@@ -16980,9 +17069,14 @@ msgstr "Table by place"
 msgid "Table columns"
 msgstr "Table columns"
 
-#: src/features/farm/FarmOverview.tsx
+#: src/features/farm/FarmFilters.tsx
 msgid "Tag"
 msgstr "Tag"
+
+#. placeholder {0}: search.tag
+#: src/features/farm/FarmFilters.tsx
+msgid "Tag: {0}"
+msgstr "Tag: {0}"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -20469,6 +20563,7 @@ msgid "Unpacking takes {needed} more disk."
 msgstr "Unpacking takes {needed} more disk."
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/farm/FarmFilters.tsx
 #: src/features/farm/Places.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Unplaced"

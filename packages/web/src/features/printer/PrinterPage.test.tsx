@@ -1159,9 +1159,9 @@ describe('printer page: other printers', () => {
     expect(history.location.search).toBe('?tag=tall');
   });
 
-  it('a printer outside the tag walks the whole farm', async () => {
+  it('a printer outside the tag keeps its place among the tagged ones', async () => {
     open(`/printers/${mittens.id}?tag=tall`);
-    expect(await link('Previous printer: Socks')).toBeInTheDocument();
+    expect(await link('Previous printer: Tigger')).toBeInTheDocument();
     expect(await link('Next printer: Whiskers')).toBeInTheDocument();
   });
 

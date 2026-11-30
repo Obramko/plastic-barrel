@@ -532,6 +532,12 @@ function press(name: RegExp): NonNullable<Shot['prepare']> {
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
+    name: 'farm-filters',
+    route: '/?state=printing',
+    viewport: 'desktop',
+    prepare: press(/^(Filters|Фільтри)/),
+  },
+  {
     name: 'access-add-user',
     route: '/access',
     viewport: 'desktop',

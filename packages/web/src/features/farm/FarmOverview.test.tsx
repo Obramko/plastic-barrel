@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
@@ -1517,16 +1517,47 @@ describe('farm page: what needs you', () => {
     expect(row).toHaveTextContent('Past estimate by 20 min');
   });
 
+  it('shows the checks of a location that lost sight of its printers as one task', async () => {
+    const lost = (id: string, name: string, minutes: number) =>
+      printer({
+        id: `00000000-0000-4000-8000-0000000009${id}`,
+        name,
+        needsCheck: { reason: 'reconnected' },
+        waitingSince: ago(minutes),
+      });
+    openFarm(
+      serve(operator, [
+        lost('01', 'Mittens', 3),
+        lost('02', 'Whiskers', 2),
+        lost('03', 'Tigger', 2),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    const list = await needsYou();
+    const task = await within(list).findByText('3 printers in Farm need a check');
+    const row = task.closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Mittens, Tigger, Whiskers');
+    expect(within(list).queryByRole('button', { name: 'Mark Mittens as checked' })).toBeNull();
+    const walk = within(row).getByRole('link', { name: 'Walk through 3' });
+    expect(walk.getAttribute('href')).toContain('state=check');
+    expect(walk.getAttribute('href')).toContain(`place=${FARM_LOCATION.id}`);
+
+    await user.click(within(row).getByRole('button', { name: 'Show all 3' }));
+    expect(within(row).getByRole('link', { name: 'Tigger' })).toBeInTheDocument();
+  });
+
   it('keeps every printer in Needs you while a tag narrows the places', async () => {
     const tagged = { ...luna, tags: ['cat-wand'] };
     openFarm(serve(operator, [tagged, oreo, patches]));
     const user = userEvent.setup();
 
     const list = await needsYou();
+    await user.click(await screen.findByRole('button', { name: /^Filters/ }));
     await user.click(await screen.findByRole('button', { name: /Tag/ }));
     await user.click(await screen.findByRole('option', { name: 'cat-wand' }));
 
-    const places = screen.getByRole('region', { name: 'Places' });
+    const places = screen.getByRole('region', { name: /^Places/ });
     await waitFor(() => expect(within(places).queryByText('Patches')).toBeNull());
     expect(within(list).getByText('Luna')).toBeInTheDocument();
     expect(within(list).getByText('Oreo')).toBeInTheDocument();
@@ -2043,19 +2074,79 @@ describe('farm page: the tag in the address', () => {
     const history = openAt('/');
     const user = userEvent.setup();
 
+    await user.click(await screen.findByRole('button', { name: /^Filters/ }));
     await user.click(await screen.findByRole('button', { name: /Tag/ }));
     await user.click(await screen.findByRole('option', { name: 'tall' }));
     await waitFor(() => expect(history.location.search).toBe('?tag=tall'));
 
-    await user.click(await screen.findByRole('button', { name: /Tag/ }));
-    await user.click(await screen.findByRole('option', { name: 'All printers' }));
+    const filters = screen.getByRole('dialog', { name: 'Filters' });
+    await user.click(within(filters).getByRole('button', { name: /Tag/ }));
+    await user.click(await screen.findByRole('option', { name: 'All' }));
     await waitFor(() => expect(history.location.search).toBe(''));
+  });
+
+  it('ticks several states, counts them and shows them as one chip', async () => {
+    const history = openAt('/');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Filters/ }));
+    const idle = await screen.findByRole('checkbox', { name: /Idle/ });
+    expect(idle.closest('label')).toHaveTextContent(/Idle\s*2/);
+    await user.click(idle);
+    await user.click(screen.getByRole('checkbox', { name: /Needs a check/ }));
+    await waitFor(() => expect(history.location.search).toBe('?state=idle%2Ccheck'));
+    await user.keyboard('{Escape}');
+
+    const places = screen.getByRole('region', { name: /Places/ });
+    expect(within(places).getByRole('heading', { name: /Places\s*3 of 3/ })).toBeInTheDocument();
+    const chip = within(places).getByRole('button', { name: /State: Idle, Needs a check/ });
+    await user.click(chip);
+    await waitFor(() => expect(history.location.search).toBe(''));
+  });
+
+  it('opens the filters from the keyboard and Escape brings focus back', async () => {
+    openAt('/');
+    const user = userEvent.setup();
+    const button = await screen.findByRole('button', { name: /^Filters/ });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard(' ');
+    expect(document.activeElement).toBeChecked();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+    expect(button).toHaveFocus();
+  });
+
+  it('says when no printer fits and clears the filters', async () => {
+    const history = openAt('/?state=offline');
+    const user = userEvent.setup();
+    const places = await screen.findByRole('region', { name: /Places/ });
+
+    expect(await within(places).findByText('No printer fits these filters.')).toBeInTheDocument();
+    await user.click(within(places).getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(history.location.search).toBe(''));
+    expect(await within(places).findByText('Fluffy')).toBeInTheDocument();
+  });
+
+  it('remembers the filters and brings them back on the next visit', async () => {
+    const first = openAt('/?tag=tall');
+    await screen.findByRole('region', { name: /Places/ });
+    expect(first.location.search).toBe('?tag=tall');
+    cleanup();
+
+    const again = openAt('/');
+    await waitFor(() => expect(again.location.search).toBe('?tag=tall'));
   });
 
   it('a tag in the address filters the places', async () => {
     openAt('/?tag=tall');
     const list = await needsYou();
-    const places = screen.getByRole('region', { name: 'Places' });
+    const places = screen.getByRole('region', { name: /^Places/ });
 
     expect(within(places).getByText('Whiskers')).toBeInTheDocument();
     expect(within(places).getByText('Tigger')).toBeInTheDocument();
@@ -2066,7 +2157,7 @@ describe('farm page: the tag in the address', () => {
   it('a printer opened from a filtered farm keeps the tag', async () => {
     const history = openAt('/?tag=tall');
     const user = userEvent.setup();
-    const places = await screen.findByRole('region', { name: 'Places' });
+    const places = await screen.findByRole('region', { name: /^Places/ });
 
     await user.click(await within(places).findByRole('link', { name: 'Whiskers' }));
 

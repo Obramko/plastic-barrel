@@ -33,6 +33,23 @@ From top to bottom the page shows:
    your phone, from **Cards** to **One table**. The choice is yours alone, and your computer keeps its
    own.
 
+### Filter the places
+
+**Filters** beside **Places** narrows the places to the printers you want: one **Place** or a whole
+location, one **Model**, one **Tag**, and any number of states, such as **Idle** and **Finished, clear
+the plate** together for the printers that can take a plate soon. Each state shows how many printers are in it. On
+a computer the page follows each change at once; on a phone press **Show** with the number to see them.
+
+![The Farm page with the Filters popover open: Printing is ticked, and the places show 2 of 4 printers](../../screenshots/en/farm-filters.png)
+
+The heading then says how many printers are shown, such as **6 of 60**, and each filter in use sits under
+it with a cross that clears it. Places without a matching printer are hidden. **Next visit** and **Needs
+you** always show the whole farm.
+
+Your browser remembers the filters: the **Farm** page opens with the ones you used last, until you clear
+them. A printer opened from a filtered page keeps them, so its previous and next buttons and
+**Walk-through** go through the filtered printers only.
+
 ## Next visit
 
 A visit is one trip to the printers. The manager puts printers that are ready close together into one

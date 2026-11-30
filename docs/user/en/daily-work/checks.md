@@ -56,6 +56,19 @@ Confirming a check does not clear a plate and does not change the printer's mode
 failed print needs both: press **Cleared** as well (see [Clear a plate](clear-plates.md)). Confirming a
 check counts as a visit, just like clearing a plate.
 
+## After a network loss or a server restart
+
+When a location loses its network, or the server restarts, every printer there that was not printing
+comes back asking for a check, each for the same reason. Three or more such printers of one location
+show as one task under **Check**, such as **20 printers in Back room need a check**, with the time they
+came back and the first names. **Show all** lists every printer with a link to its page, and **Next
+visit** has one line for them too.
+
+**Walk through** with the number opens the walk-through of the location's printers that need a check:
+look at each one's camera and bed, and press **Checked, ready to run** on its slide. When you close the
+walk-through, the **Farm** page keeps that filter until you clear it. **Mark all** with the number, above the
+group, still confirms every check at once.
+
 ## Restart a stopped Klipper
 
 After an emergency stop or a firmware error, the printer's page says **Klipper is shut down.** or that

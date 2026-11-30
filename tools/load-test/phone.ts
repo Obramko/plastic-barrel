@@ -17,6 +17,8 @@ export interface PhoneResult {
   /** From the tap that opens the place with every printer until all their tiles are there. */
   tilesShownMs: number;
   tiles: number;
+  /** How tall the farm page is once its tiles are open, in CSS pixels. */
+  pageHeightPx: number;
   /** What the first load downloaded, compressed as sent. */
   loadBytes: number;
   /** What the event stream sent in the minute the page stayed open. */
@@ -89,6 +91,13 @@ export async function measurePhone(options: {
   baseUrl: string;
   sessionCookie: string;
   expectedTiles: number;
+  /**
+   * Filters in the farm page's address, such as `state=idle`; the tiles to wait for are then the
+   * "N of M" its places heading shows. Empty for the whole farm.
+   */
+  search?: string;
+  /** The name of the printer whose tile the minute taps, so runs open the same page; the first tile without it. */
+  tap?: string;
   cpuSlowdown: number;
   containerName: string;
   /** Where a screenshot of the page goes when the measuring fails. */
@@ -139,18 +148,23 @@ export async function measurePhone(options: {
     });
     // The head counts the printers once their views are in; other text may name the count too.
     const headShown = `/\\b${options.expectedTiles} printers, \\d+ online/.test(document.body.innerText)`;
-    const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${options.expectedTiles}`;
+    const filtered = options.search !== undefined && options.search !== '';
+    // A filtered page shows "6 of 60" beside its places heading; the count changes as printers do.
+    const wanted = filtered
+      ? `Number(/(\\d+) of ${options.expectedTiles}/.exec(document.body.innerText)?.[1] ?? 1)`
+      : `${options.expectedTiles}`;
+    const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${wanted}`;
 
     const started = Date.now();
     let pageShownMs = 0;
     let tilesShownMs = 0;
     try {
-      await page.goto(new URL('/', options.baseUrl).toString());
+      await page.goto(new URL(filtered ? `/?${options.search}` : '/', options.baseUrl).toString());
       await page.waitForFunction(headShown, undefined, { timeout: 120_000 });
       pageShownMs = Date.now() - started;
       // On a phone the printers sit folded in their place; a person opens it.
       const folded = page.getByRole('button', { name: /printers/ }).last();
-      if ((await page.locator('a[data-out-of-service]').count()) < options.expectedTiles) {
+      if (!(await page.evaluate(allTiles))) {
         const tapped = Date.now();
         await folded.tap();
         await page.waitForFunction(allTiles, undefined, { timeout: 120_000 });
@@ -166,6 +180,7 @@ export async function measurePhone(options: {
     }
     const tiles = page.locator('a[data-out-of-service]');
     const tileCount = await tiles.count();
+    const pageHeightPx = (await page.evaluate('document.documentElement.scrollHeight')) as number;
 
     // A minute on the page as the farm changes, with a scroll each way and a tap on a tile.
     await page.evaluate('window.__longTasks = 0');
@@ -176,12 +191,16 @@ export async function measurePhone(options: {
     await page.waitForTimeout(5_000);
     await page.mouse.wheel(0, -2_000);
     await page.waitForTimeout(5_000);
-    await tiles.first().tap();
+    const target =
+      options.tap === undefined || options.tap === ''
+        ? tiles.first()
+        : tiles.filter({ hasText: new RegExp(`^${options.tap}(?!\\d)`) }).first();
+    await target.tap();
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
     await page.waitForTimeout(5_000);
     await page.goBack();
     await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
-    if ((await tiles.count()) < options.expectedTiles) {
+    if (!(await page.evaluate(allTiles))) {
       await page
         .getByRole('button', { name: /printers/ })
         .last()
@@ -202,6 +221,7 @@ export async function measurePhone(options: {
       pageShownMs,
       tilesShownMs,
       tiles: tileCount,
+      pageHeightPx,
       loadBytes,
       streamBytesPerMinute: streamBytes,
       streamMessagesPerMinute: streamMessages,

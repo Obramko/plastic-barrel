@@ -26,6 +26,10 @@ export interface LoadSettings {
   cpuSlowdown: number;
   /** How often a troubled printer runs through its hardware trouble. */
   troubleCycleMin: number;
+  /** Filters the phone opens the farm page with, as an address query such as `state=idle`; empty for none. */
+  phoneSearch: string;
+  /** The printer whose tile the phone taps, by name; empty for the first tile. */
+  phoneTap: string;
   caps: { server: Cap; bot: Cap; database: Cap };
 }
 
@@ -39,6 +43,8 @@ export const DEFAULT_SETTINGS: LoadSettings = {
   phoneAtMin: [],
   cpuSlowdown: 4,
   troubleCycleMin: 60,
+  phoneSearch: '',
+  phoneTap: '',
   // A server of 4 cores and 8 GB for everything.
   caps: {
     server: { cpus: 2.5, memory: '5632M' },
@@ -61,6 +67,8 @@ export interface LoadArgs {
   'phone-at-min'?: string[] | undefined;
   'cpu-slowdown'?: string | undefined;
   'trouble-cycle-min'?: string | undefined;
+  'phone-search'?: string | undefined;
+  'phone-tap'?: string | undefined;
 }
 
 export function resolveSettings(preset: Preset, args: LoadArgs): LoadSettings {
@@ -87,5 +95,7 @@ export function resolveSettings(preset: Preset, args: LoadArgs): LoadSettings {
         : args['phone-at-min'].map(Number),
     cpuSlowdown: number(args['cpu-slowdown'], merged.cpuSlowdown),
     troubleCycleMin: number(args['trouble-cycle-min'], merged.troubleCycleMin),
+    phoneSearch: args['phone-search'] ?? merged.phoneSearch,
+    phoneTap: args['phone-tap'] ?? merged.phoneTap,
   };
 }

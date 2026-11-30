@@ -13,6 +13,7 @@ import { lazy, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { useDevice } from '../../app/device.ts';
 import { useHold } from '../../app/hold.ts';
 import { LastKnown } from '../../app/LastKnown.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -21,21 +22,21 @@ import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
-import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
+import { FilterChips, FiltersButton } from './FarmFilters.tsx';
+import { activeFilters, liveSearch, matches, type PrinterListSearch } from './farmFilters.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
 import { NoPrinterAccess } from './NoPrinterAccess.tsx';
 import { Places } from './Places.tsx';
 import { SchedulerSwitch } from './SchedulerSwitch.tsx';
-
-const ALL = '';
+import { useFilterFacts } from './useFilterFacts.ts';
 
 /** The hold dialogs load when the farm menu first opens: few people set a hold. */
 const loadHoldDialogs = () => import('./HoldDialog.tsx');
@@ -138,12 +139,12 @@ function FarmMenu({ canManage, canHold }: { canManage: boolean; canHold: boolean
  * the places with every printer where it stands. Nothing here sets the farm up; that lives behind "Edit farm".
  */
 export interface FarmOverviewProps {
-  /** The tag that narrows the places; the page keeps it in its address. */
-  tag?: string | undefined;
-  onTagChange?: (tag: string | undefined) => void;
+  /** The filters that narrow the places; the page keeps them in its address. */
+  search?: PrinterListSearch;
+  onSearchChange?: (search: PrinterListSearch) => void;
 }
 
-export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
+export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const canView = me != null && can(me, 'printers.view');
@@ -164,10 +165,14 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
   const canManage = me != null && can(me, 'printers.manage');
   const canHold = me != null && can(me, 'clearing.hold');
 
+  const device = useDevice();
+  const facts = useFilterFacts(now, canView);
   const all = printers.data ?? [];
-  const tags = [...new Set(all.flatMap((printer) => printer.tags))].sort();
-  const activeTag = tags.includes(tag) ? tag : ALL;
-  const shown = activeTag === ALL ? all : all.filter((printer) => printer.tags.includes(activeTag));
+  const placeList = places.data ?? [];
+  const live = liveSearch(search, all, placeList, facts);
+  const filtering = activeFilters(live) > 0;
+  const shown = filtering ? all.filter((printer) => matches(printer, live, facts)) : all;
+  const changeSearch = (next: PrinterListSearch) => onSearchChange?.(next);
   if (!canView || isForbidden(printers.error)) {
     return (
       <>
@@ -177,9 +182,8 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
     );
   }
 
-  // The tag narrows the places only: what needs you is never hidden behind a filter.
+  // The filters narrow the places only: what needs you is never hidden behind a filter.
   const attention = attentionList(all, now, atChange);
-  const placeList = places.data ?? [];
 
   return (
     <>
@@ -190,25 +194,10 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
           // The scheduler switch first: a row of its own on a phone (scheduler switch spec 5.2).
           <div className="flex w-full flex-wrap items-start gap-2 desk:w-auto">
             <SchedulerSwitch />
-            {(all.length > 0 || tags.length > 0 || canManage || canHold || archived > 0) && (
+            {(all.length > 0 || canManage || canHold || archived > 0) && (
               <div className="flex flex-wrap items-center gap-2">
-                {tags.length > 0 && (
-                  <Select
-                    label={t`Tag`}
-                    value={activeTag}
-                    onChange={(next) => onTagChange?.(next === ALL ? undefined : next)}
-                    options={[
-                      { id: ALL, label: t`All printers` },
-                      ...tags.map((name) => ({ id: name, label: name })),
-                    ]}
-                  />
-                )}
                 {all.length > 0 && (
-                  <Link
-                    to="/walk"
-                    search={activeTag === ALL ? {} : { tag: activeTag }}
-                    className={buttonClass('plain', 'md')}
-                  >
+                  <Link to="/walk" search={live} className={buttonClass('plain', 'md')}>
                     <CarouselHorizontal size={16} aria-hidden="true" />
                     {t({ context: 'walk-through button', message: 'Walk-through' })}
                   </Link>
@@ -265,8 +254,37 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
             order={settings?.attentionGroupOrder}
             printers={all}
           />
-          <ListSearchContext value={activeTag === ALL ? {} : { tag: activeTag }}>
+          <ListSearchContext value={live}>
             <Places
+              filters={
+                onSearchChange === undefined
+                  ? undefined
+                  : {
+                      button: (
+                        <FiltersButton
+                          printers={all}
+                          places={placeList}
+                          facts={facts}
+                          search={live}
+                          onChange={changeSearch}
+                          device={device}
+                          shown={shown.length}
+                        />
+                      ),
+                      chips: (
+                        <FilterChips
+                          printers={all}
+                          places={placeList}
+                          facts={facts}
+                          search={live}
+                          onChange={changeSearch}
+                        />
+                      ),
+                      active: filtering,
+                      total: all.length,
+                      onClear: () => changeSearch({}),
+                    }
+              }
               printers={shown}
               places={placeList}
               now={now}

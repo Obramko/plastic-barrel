@@ -2,9 +2,12 @@ import { CarouselHorizontal, ChevronLeft, ChevronRight } from '@carbon/icons-rea
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import type { Place, PrinterView } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { useDevice } from '../../app/device.ts';
 import { buttonClass } from '../../ui/Button.tsx';
+import { matches } from '../farm/farmFilters.ts';
 import { around, type PrinterListSearch, walkList } from '../farm/farmOrder.ts';
+import { useFilterFacts } from '../farm/useFilterFacts.ts';
 import type { PrinterTab } from './printerTabs.ts';
 
 interface NeighbourLinkProps {
@@ -55,12 +58,16 @@ export interface OtherPrintersProps {
  */
 export function OtherPrinters({ printerId, printers, places, search, tab }: OtherPrintersProps) {
   const { t } = useLingui();
-  const list = walkList(printers, places, search, printerId);
+  const facts = useFilterFacts(useNow(), search.model !== undefined);
+  const list = walkList(printers, places, search, facts, printerId);
   const { before, after } = around(list, printerId, 1);
   const [previous] = before;
   const [next] = after;
   const phone = useDevice() === 'phone';
-  const narrowed = list.length < printers.length;
+  // A printer outside the filters starts a walk of the whole farm: the walk keeps only those that pass.
+  const self = printers.find((printer) => printer.id === printerId);
+  const narrowed =
+    list.length < printers.length && self !== undefined && matches(self, search, facts);
   const walkTitle = t({ context: 'walk-through button', message: 'Walk-through' });
   return (
     <nav aria-label={t`Other printers`} className="flex items-center gap-1 desk:gap-2">
