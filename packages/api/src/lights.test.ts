@@ -1,6 +1,7 @@
-import type { LightLogEvent } from '@plastic-barrel/core';
+import type { LightLogEvent, SettingValues } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { lightLogEntry } from './lights.ts';
+import { LightSettingValues, lightLogEntry } from './lights.ts';
+import type { SettingsService } from './settings.ts';
 
 const USER = '0b6e1f2a-7f3a-4c9d-8e21-5a6b7c8d9e0f';
 
@@ -47,5 +48,60 @@ describe('a light command in the printer log', () => {
       event({ action: 'off', level: null, reason: 'idle', holders: [] }),
     );
     expect(entry.subject).toBe('Head off (idle; held by nobody): done');
+  });
+});
+
+describe('the setting values light leases read', () => {
+  /** Settings whose reads wait until the test lets them finish, and that count them. */
+  function slowSettings() {
+    let auto: 'on' | 'off' = 'on';
+    let reads = 0;
+    const waiting: (() => void)[] = [];
+    const settings = {
+      valuesFor: () => {
+        reads += 1;
+        const values: SettingValues = { farm: { farm: { lightAuto: auto } } };
+        return new Promise<SettingValues>((resolve) => waiting.push(() => resolve(values)));
+      },
+      mine: async () => ({}),
+    } as unknown as SettingsService;
+    return {
+      settings,
+      reads: () => reads,
+      setAuto: (value: 'on' | 'off') => {
+        auto = value;
+      },
+      finishReads: () => {
+        for (const finish of waiting.splice(0)) finish();
+      },
+    };
+  }
+
+  it('keeps the values of a context until forget', async () => {
+    const slow = slowSettings();
+    const values = new LightSettingValues(slow.settings);
+    const first = values.read({ printer: 'mittens' });
+    slow.finishReads();
+    await first;
+    await values.read({ printer: 'mittens' });
+    expect(slow.reads()).toBe(1);
+    values.forget();
+    const again = values.read({ printer: 'mittens' });
+    slow.finishReads();
+    await again;
+    expect(slow.reads()).toBe(2);
+  });
+
+  it('does not keep a read that started before forget', async () => {
+    const slow = slowSettings();
+    const values = new LightSettingValues(slow.settings);
+    const early = values.read({ printer: 'mittens' });
+    slow.setAuto('off');
+    values.forget();
+    slow.finishReads();
+    await early;
+    const next = values.read({ printer: 'mittens' });
+    slow.finishReads();
+    expect((await next).farm?.farm?.lightAuto).toBe('off');
   });
 });
