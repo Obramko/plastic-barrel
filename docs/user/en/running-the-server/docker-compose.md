@@ -78,6 +78,21 @@ and no certificate of its own.
 Cloudflare's free plan takes request bodies up to 100 MB, so a larger gcode does not upload through the
 tunnel. Upload it from the local network, or put it on the printer and import it from there.
 
+## Public address
+
+The public address is the address people open the farm at, such as `https://farm.catfarm.example`.
+Sign-in with Google, the Google Chat bot and the links in the Telegram bot's messages use it. Set it once,
+in `.env`:
+
+```sh
+PB_WEB_URL=https://farm.catfarm.example
+```
+
+Write the whole address with `https://` and no slash at the end, then apply it with
+`docker compose up -d --wait`. The server reads it at start, and both bots read it from the server when
+they start, so restart a bot that is already running. **Public address** in **Farm settings** then shows
+this address and cannot be changed there. With `PB_WEB_URL` empty, that field holds the address instead.
+
 ## Failed sign-ins and client addresses
 
 The server limits wrong passwords, at the sign-in page and as the current password of a password change:
@@ -122,6 +137,9 @@ visitor's, not the tunnel container's.
    ```sh
    docker compose up -d
    ```
+
+Messages that send people to a page of the farm link there only when the farm has a
+[public address](#public-address).
 
 [Set up the Telegram bot](../getting-started/telegram-bot.md) describes what the bot does and how a
 chat is linked. `docker compose logs telegram` names
