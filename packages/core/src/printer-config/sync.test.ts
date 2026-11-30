@@ -61,7 +61,7 @@ const K1C_CONFIG = {
   fan_feedback: {},
 };
 
-function setup(options: { length?: number; writes?: boolean } = {}) {
+function setup(options: { length?: number } = {}) {
   const hooks = createFarmHooks();
   const printer = new FakeWhiskers();
   const notes: Array<FarmConfigView | null> = [];
@@ -79,7 +79,6 @@ function setup(options: { length?: number; writes?: boolean } = {}) {
     hooks,
     printer: () => printer,
     settings,
-    writesAllowed: async () => options.writes ?? true,
     note: async (_id, note) => {
       notes.push(note);
     },
@@ -165,14 +164,6 @@ describe('FarmConfigSync', () => {
     await hooks.printerUpdated.promise(view('ready'));
     await sync.whenIdle();
     expect(printer.written).toHaveLength(2);
-  });
-
-  it('writes nothing to a printer the farm may not write to, and says nothing of its file', async () => {
-    const { hooks, printer, notes, sync } = setup({ writes: false });
-    await hooks.printerUpdated.promise(view('ready'));
-    await sync.whenIdle();
-    expect(printer.written).toEqual([]);
-    expect(notes).toEqual([null]);
   });
 
   it('sets a changed length live and rewrites the file', async () => {

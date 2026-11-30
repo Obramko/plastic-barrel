@@ -140,7 +140,6 @@ function world(
       withLock: (_id, work) => work({ halt: new AbortController().signal, waiting: () => {} }),
     },
     power: { acquire: async () => claim },
-    writesAllowed: async () => options.writes ?? true,
     clock: { now: () => new Date('2026-11-27T22:00:00Z') },
     sleep: async () => {},
     onHookError: () => {},
@@ -220,13 +219,6 @@ describe('a manual bed measurement', () => {
     await manual.service.start('mittens', { confirmOutOfService: false });
     await manual.service.whenIdle();
     expect(manual.recorded).toHaveLength(1);
-  });
-
-  it('refuses on a server that may not write to the printer', async () => {
-    const { service } = world(mittens(), { writes: false });
-    expect(await refusal(service.start('mittens', { confirmOutOfService: false }))).toBe(
-      'print_writes_off',
-    );
   });
 
   it('ends interrupted when the person cancels', async () => {

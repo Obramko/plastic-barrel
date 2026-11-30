@@ -24,7 +24,7 @@ import {
   type PrintRunRepository,
 } from '@plastic-barrel/db';
 import { BED_TOLERANCE_C, type HeaterActor, type HeaterWrites } from './heat-watch.ts';
-import { type PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+import type { PrinterFileService } from './printer-files.ts';
 
 const TAP = 'dispatcher';
 const UPLOAD_REPORT_MS = 1000;
@@ -60,8 +60,6 @@ export interface DispatcherDeps {
   files: PrinterFileService;
   clock: Clock;
   schedule: Scheduler;
-  /** Whether this server may write to the printer (M2b plan R1). */
-  writesAllowed: (printerId: string) => Promise<boolean>;
   /** Where every command to a heater is recorded (notifications plan R24); nothing without it. */
   heat?: HeaterWrites;
   onHookError: (error: unknown, tap: string) => void;
@@ -591,9 +589,6 @@ export class MoonrakerDispatcher implements Dispatcher {
   }
 
   async #writer(printerId: string): Promise<PrinterAdapter> {
-    if (!(await this.#deps.writesAllowed(printerId))) {
-      throw new PrintWritesOffError(`Printing from the manager is off for ${printerId}`);
-    }
     const adapter = this.#deps.farm.adapter(printerId);
     if (adapter === null) throw new PrinterAwayError(`Unknown printer ${printerId}`);
     return adapter;

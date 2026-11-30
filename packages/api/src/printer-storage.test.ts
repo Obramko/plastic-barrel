@@ -66,9 +66,7 @@ async function printerWithDisk(name: string, totalMiB: number, otherMiB: number)
   return { id: printer.id, sim };
 }
 
-function setup(
-  options: { queued?: Set<string>; writesAllowed?: (printerId: string) => Promise<boolean> } = {},
-) {
+function setup(options: { queued?: Set<string> } = {}) {
   const errors: unknown[] = [];
   const storage = new PrinterStorage({
     ...t,
@@ -78,7 +76,6 @@ function setup(
   const service = new PrinterFileService({
     ...t,
     adapters: (id) => t.farm.adapter(id),
-    writesAllowed: options.writesAllowed ?? (async () => true),
     storage,
   });
   return { service, errors };
@@ -274,18 +271,6 @@ describe('keeping space free on a printer', () => {
     }
     tiger.sim.setStatus({ print_stats: { state: 'standby', filename: '' } });
     tiger.sim.files.inUse = null;
-  });
-
-  it('a printer this server may not write to is not touched', async () => {
-    const luna = await printerWithDisk('Luna', 4, 3);
-    luna.sim.files.put('Person’s wand.gcode', new Uint8Array(MiB / 2), 1_790_000_000);
-    await t.settings.setFarm(
-      { printerKeepFreeMiB: 2, printerDeleteOthersFiles: 'on' },
-      t.clock.now(),
-    );
-    const { service } = setup({ writesAllowed: async () => false });
-    await service.keepFree(luna.id);
-    expect(luna.sim.files.get('Person’s wand.gcode')).not.toBeNull();
   });
 
   it('a percentage of the storage counts when it is the larger target', async () => {

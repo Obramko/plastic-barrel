@@ -33,7 +33,6 @@ export interface StartCheckDeps {
   models: PrinterModelRepository;
   runs: PrintRunRepository;
   spoolman: SpoolmanDirectory;
-  writesAllowed: (printerId: string) => Promise<boolean>;
 }
 
 /**
@@ -202,12 +201,11 @@ export function startChecks(deps: StartCheckDeps) {
     const version = await deps.plates.version(versionId);
     const plate = version === null ? null : await deps.plates.get(version.plateId);
     if (version === null || plate === null) return noVersion('no_file');
-    const [objects, upload, profile, open, writesAllowed] = await Promise.all([
+    const [objects, upload, profile, open] = await Promise.all([
       deps.plateFiles.objects(versionId),
       deps.uploads.byVersion(versionId),
       profileOf(deps, view),
       deps.runs.open(view.id),
-      deps.writesAllowed(view.id),
     ]);
     const refusals = startRefusals({
       view,
@@ -220,7 +218,6 @@ export function startChecks(deps: StartCheckDeps) {
         idexMode: upload?.analysis.idexMode ?? null,
       },
       openRun: open !== null,
-      writesAllowed,
       ignoreStrayHeat,
     });
     const overrun =
@@ -241,11 +238,7 @@ export function startChecks(deps: StartCheckDeps) {
     ignoreStrayHeat = false,
   ): Promise<{ refusals: StartRefusal[]; bedOverrun: BedOverrun | null }> {
     const { analysis, proposal } = upload;
-    const [profile, open, writesAllowed] = await Promise.all([
-      profileOf(deps, view),
-      deps.runs.open(view.id),
-      deps.writesAllowed(view.id),
-    ]);
+    const [profile, open] = await Promise.all([profileOf(deps, view), deps.runs.open(view.id)]);
     const refusals = uploadStartRefusals({
       view,
       profile,
@@ -257,7 +250,6 @@ export function startChecks(deps: StartCheckDeps) {
         pauseChanges: analysis.pauseChanges,
       },
       openRun: open !== null,
-      writesAllowed,
       ignoreStrayHeat,
     });
     const overrun =

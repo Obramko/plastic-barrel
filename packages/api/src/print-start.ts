@@ -31,7 +31,6 @@ import {
 import type { MoonrakerDispatcher } from './dispatcher.ts';
 import type { HeaterActor } from './heat-watch.ts';
 import type { PrintBlocks } from './print-blocks.ts';
-import { PrintWritesOffError } from './printer-files.ts';
 
 /**
  * What a start prints: a plate version, a file already on the printer, or a one-off upload the farm
@@ -772,10 +771,9 @@ export class PrinterStarts {
       return { failed: failed.signal, done: Promise.resolve() };
     }
     const done = dispatcher.home(printerId).catch((error: unknown) => {
-      const failure =
-        error instanceof PrintWritesOffError
-          ? error
-          : new HomingFailed(`homing failed: ${error instanceof Error ? error.message : error}`);
+      const failure = new HomingFailed(
+        `homing failed: ${error instanceof Error ? error.message : error}`,
+      );
       failed.abort(failure);
       throw failure;
     });
@@ -894,7 +892,6 @@ export class PrinterStarts {
   }
 
   #reasonOf(error: unknown): string {
-    if (error instanceof PrintWritesOffError) return 'print_writes_off';
     return error instanceof Error ? error.message : String(error);
   }
 

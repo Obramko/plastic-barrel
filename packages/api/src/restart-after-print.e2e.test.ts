@@ -49,7 +49,7 @@ const conditions = async (id: string) =>
   (await farm.t.printerLog.list(id, { limit: 20 })).map(({ condition }) => condition);
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   await farm.t.createUser('tom', 'meow-meow-meow', ['viewer']);
   operator = await farm.t.login('mittens', 'mew-mew-mew');

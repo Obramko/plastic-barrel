@@ -83,7 +83,11 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
     expect(run?.rowId).toBe(row.id);
     expect(run?.startedBy).toBeNull();
 
-    const log = (await get(`/api/scheduler/decision-log?printerId=${whiskers.id}`)).json();
+    // The player writes its decision once the start has opened the run, a moment later.
+    const logged = async () =>
+      (await get(`/api/scheduler/decision-log?printerId=${whiskers.id}`)).json();
+    await until('the start in the decision log', async () => (await logged()).entries.length === 2);
+    const log = await logged();
     expect(log.entries.map((entry: { outcome: string }) => entry.outcome)).toEqual([
       'started',
       'waiting',

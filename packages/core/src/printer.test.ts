@@ -76,7 +76,13 @@ function apply(runtime: PrinterRuntime, ...snapshots: PrinterSnapshot[]): Printe
   return snapshots.reduce((folded, next) => applySnapshot(folded, next), runtime);
 }
 
-const connected = clearNeedsCheck(apply(initialRuntime, snapshot()));
+const connected = clearNeedsCheck(apply({ ...initialRuntime, mode: 'auto' }, snapshot()));
+
+describe('initialRuntime', () => {
+  it('starts a new printer in manual mode, so nothing prints on it by itself', () => {
+    expect(initialRuntime.mode).toBe('manual');
+  });
+});
 
 /** The farm's default limits: a minute for an idle printer, ten minutes for a printing one. */
 const DEFAULT_LIMITS: LinkLossLimits = { idleMs: 60_000, printingMs: 10 * 60_000 };

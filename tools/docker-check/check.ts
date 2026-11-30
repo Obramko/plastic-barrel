@@ -118,7 +118,6 @@ async function writeEnvFile(): Promise<void> {
     `PB_BOOTSTRAP_ADMIN=${ADMIN}`,
     `PB_BOOTSTRAP_PASSWORD=${PASSWORD}`,
     `PB_HTTP_PORT=${PORT}`,
-    'PB_PRINT_WRITE_HOSTS=127.0.0.1',
     'PB_IMAGE_TAG=check',
   ];
   writeFileSync(envFile, `${lines.join('\n')}\n`, { mode: 0o600 });

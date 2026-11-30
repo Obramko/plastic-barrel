@@ -25,8 +25,7 @@ export type StartRefusal =
   | 'paused'
   | 'heating'
   | 'out_of_service'
-  | 'start_in_progress'
-  | 'print_writes_off';
+  | 'start_in_progress';
 
 /** What a person settles first, in the check window of spec 5.4. */
 export type StartHurdle = 'needs_check' | 'not_cleared' | 'restart_waiting' | 'no_filament';
@@ -122,13 +121,12 @@ export function printerBed(bed: BedGeometry, limits: AxisLimits | null): BedGeom
 interface PrinterRefusalInput {
   view: PrinterView;
   openRun: boolean;
-  writesAllowed: boolean;
   /** A person's word to start over stray heat (spec 5.6); other heating refuses all the same. */
   ignoreStrayHeat?: boolean;
 }
 
 function printerRefusals(input: PrinterRefusalInput): StartRefusal[] {
-  const { view, openRun, writesAllowed, ignoreStrayHeat = false } = input;
+  const { view, openRun, ignoreStrayHeat = false } = input;
   const refusals: StartRefusal[] = [];
   if (view.mode === 'out_of_service') refusals.push('out_of_service');
   if (view.state === 'offline' || view.state === 'error') refusals.push('offline');
@@ -141,7 +139,6 @@ function printerRefusals(input: PrinterRefusalInput): StartRefusal[] {
     else if (!openRun && !(ignoreStrayHeat && strayHeat(view, openRun))) refusals.push('heating');
   }
   if (openRun) refusals.push('start_in_progress');
-  if (!writesAllowed) refusals.push('print_writes_off');
   return refusals;
 }
 

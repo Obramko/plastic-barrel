@@ -172,7 +172,6 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
       ...t,
       printerFiles: files,
       schedule: t.lightSchedule,
-      writesAllowed: async () => true,
       onHookError: (error) => {
         throw error;
       },
@@ -590,34 +589,6 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
       owner.id,
     ]);
     owner.sim.finishPrint('complete');
-  });
-
-  it('a printer outside PB_PRINT_WRITE_HOSTS is skipped', async () => {
-    const closed = await printFarm({ printWriteHosts: ['printer.example'] });
-    try {
-      await closed.t.createUser('tabby', 'purr-purr', ['admin']);
-      const session = await closed.t.login('tabby', 'purr-purr');
-      const plate = await closed.plateOf('Closed wand', WAND);
-      const luna = await closed.addPrinter('Luna closed');
-
-      const seen = await closed.t.app.inject({
-        method: 'GET',
-        url: `/api/plates/${plate.id}/printers-with-files`,
-        cookies: { pb_session: session },
-      });
-      expect(seen.json().printers[0]).toMatchObject({ id: luna.id, writable: false });
-
-      const sent = await closed.t.app.inject({
-        method: 'POST',
-        url: `/api/plates/${plate.id}/distribute`,
-        cookies: { pb_session: session },
-        payload: { printerIds: [luna.id] },
-      });
-      expect(sent.statusCode).toBe(409);
-      expect(sent.json().code).toBe('print_writes_off');
-    } finally {
-      await closed.close();
-    }
   });
 
   it('needs files.distribute to send, not to look', async () => {

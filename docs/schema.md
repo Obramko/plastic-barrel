@@ -2578,7 +2578,7 @@ A printer the farm manages, reached through one adapter.
 | `base_url` | `text` | no |  | Address of the printer API, for example the Moonraker URL. |
 | `api_key_encrypted` | `text` | yes |  | Printer API key encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
 | `tags` | `text[]` | no | `'{}'::text[]` | Free-form tags used to match plates and queues to printers. |
-| `mode` | `text` | no | `'auto'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. |
+| `mode` | `text` | no | `'manual'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. A new printer starts in `manual`. |
 | `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). `preheat_timeout`: the bed did not reach the farm's target within three times the pre-heat time of a start (M2b spec 5.7). `homing_failed`: the homing a start sent while the bed heated failed (M2b spec 5.7). `bed_measurement_failed`: a bed measurement the farm started by itself failed (bed level 5.8). |
 | `ever_connected` | `boolean` | no | `false` | Whether the manager has ever reached the printer; the first connection sets a check. |
 | `plate_cleared` | `boolean` | no | `true` | Whether the bed is known to be empty and ready for the next print. |

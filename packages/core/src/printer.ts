@@ -370,7 +370,7 @@ export interface PrinterRuntime {
 }
 
 export const initialRuntime: PrinterRuntime = {
-  mode: 'auto',
+  mode: 'manual',
   needsCheck: null,
   everConnected: false,
   plateCleared: true,

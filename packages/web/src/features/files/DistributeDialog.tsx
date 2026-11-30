@@ -59,9 +59,8 @@ function useRows(overview: PrintersWithFiles, sizeBytes: number, now: Date): Row
       const free = group.some((view) => online(view) && !printingNow(view));
       const anyOnline = group.some(online);
       const short = first.freeBytes !== null && first.freeBytes < sizeBytes;
-      const writable = folder.some((printer) => printer.writable);
       const printing = group.find(printingNow);
-      const blocked = short || !writable;
+      const blocked = short;
       const needed = size(sizeBytes);
       const freeSpace = first.freeBytes === null ? '' : size(first.freeBytes);
       const held = older === null ? t`No file of this plate` : t`Has version ${older}`;
@@ -79,17 +78,6 @@ function useRows(overview: PrintersWithFiles, sizeBytes: number, now: Date): Row
           shared,
           what: t`Only ${freeSpace} free`,
           when: t`The file needs ${needed}`,
-          timing: 'never' as const,
-          ticked: false,
-          blocked,
-        };
-      }
-      if (!writable) {
-        return {
-          ...row,
-          shared,
-          what: held,
-          when: t`This server may not write to it`,
           timing: 'never' as const,
           ticked: false,
           blocked,

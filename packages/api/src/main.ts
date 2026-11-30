@@ -268,7 +268,6 @@ const app = await buildApp({
   printerFiles: new PrinterFileRepository(db),
   distributions: new DistributionRepository(db),
   runs,
-  printWriteHosts: config.printWriteHosts,
   slicerEndpoints: new SlicerEndpointRepository(db),
   orders: new OrderRepository(db, systemClock),
   catalogInputs: new CatalogInputRepository(db, files),

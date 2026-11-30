@@ -111,8 +111,8 @@ describe('notificationLine', () => {
     expect(notificationLine('en', 'print_start_failed', 'Tiger', 'The printer answered 500')).toBe(
       'Tiger: the print did not start',
     );
-    expect(notificationLine('uk', 'print_start_failed', 'Tiger', 'print_writes_off')).toBe(
-      'Tiger: друк не почався: цей сервер не має права писати на принтер',
+    expect(notificationLine('uk', 'print_start_failed', 'Tiger', 'offline')).toBe(
+      'Tiger: друк не почався: принтер не на зв’язку',
     );
   });
 

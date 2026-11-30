@@ -3,7 +3,6 @@ import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { type MoonrakerDispatcher, PrinterAwayError } from './dispatcher.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
-import { PrintWritesOffError } from './printer-files.ts';
 
 let farm: PrintFarm;
 let luna: string;
@@ -225,16 +224,5 @@ describe('MoonrakerDispatcher', () => {
   it('openRun is refused while another run is open', async () => {
     expect(await dispatcher.openRun(luna, plate, opening())).not.toBeNull();
     expect(await dispatcher.openRun(luna, plate, opening())).toBeNull();
-  });
-
-  it('a printer outside PB_PRINT_WRITE_HOSTS refuses every write with print_writes_off', async () => {
-    const { dispatcher: closed } = farm.services(async () => false);
-    await closed.openRun(luna, plate, opening());
-    await expect(closed.uploadPlate(luna, plate, NEVER)).rejects.toBeInstanceOf(
-      PrintWritesOffError,
-    );
-    await expect(closed.preheat(luna, 60, NEVER)).rejects.toBeInstanceOf(PrintWritesOffError);
-    await expect(closed.startPrint(luna, plate)).rejects.toBeInstanceOf(PrintWritesOffError);
-    expect(sim.sentScripts).not.toContain('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=999');
   });
 });

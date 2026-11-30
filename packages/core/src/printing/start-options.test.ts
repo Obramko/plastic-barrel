@@ -50,7 +50,6 @@ const refusals = (versionChange = {}, change = {}) =>
     profile: CAT_TOWER,
     version: version(versionChange),
     openRun: false,
-    writesAllowed: true,
     ...change,
   });
 
@@ -245,10 +244,6 @@ describe('startRefusals', () => {
   it('an open run is refused as a start in progress', () => {
     expect(refusals({}, { openRun: true })).toEqual(['start_in_progress']);
   });
-
-  it('a printer this server may not write to is refused', () => {
-    expect(refusals({}, { writesAllowed: false })).toEqual(['print_writes_off']);
-  });
 });
 
 describe('stray heat', () => {
@@ -265,7 +260,7 @@ describe('stray heat', () => {
       },
     } as unknown as Partial<PrinterView>);
   const refused = (printer: PrinterView, openRun = false, ignoreStrayHeat = true) =>
-    fileStartRefusals({ view: printer, openRun, writesAllowed: true, ignoreStrayHeat });
+    fileStartRefusals({ view: printer, openRun, ignoreStrayHeat });
 
   it('is refused until a person ignores it', () => {
     expect(refused(hot('error'), false, false)).toEqual(['heating']);
@@ -444,7 +439,6 @@ describe('a one-off print', () => {
     const answer = fileStartRefusals({
       view: view({ state: 'printing' }),
       openRun: false,
-      writesAllowed: true,
     });
     expect(answer).toEqual(['printing']);
   });
@@ -472,7 +466,6 @@ describe('a one-off upload', () => {
       profile: CAT_TOWER,
       upload: upload(uploadChange),
       openRun: false,
-      writesAllowed: true,
       ...change,
     });
 
@@ -502,7 +495,6 @@ describe('a one-off upload', () => {
   it('is refused when the printer is, with the same words as any start', () => {
     expect(refused({}, { view: view({ state: 'printing' }) })).toEqual(['printing']);
     expect(refused({}, { openRun: true })).toEqual(['start_in_progress']);
-    expect(refused({}, { writesAllowed: false })).toEqual(['print_writes_off']);
     expect(refused({}, { profile: null })).toEqual(['other_profile']);
   });
 

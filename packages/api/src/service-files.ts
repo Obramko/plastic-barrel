@@ -26,7 +26,7 @@ import type {
   PrintRunRepository,
 } from '@plastic-barrel/db';
 import { ClearError, type PlateClearing } from './clearing.ts';
-import { type PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+import type { PrinterFileService } from './printer-files.ts';
 import {
   drawThumbnail,
   encodeThumbnail,
@@ -157,8 +157,6 @@ export interface ServiceFilesDeps {
   models: PrinterModelRepository;
   settings: SettingsService;
   files: Pick<PrinterFileService, 'putServiceFile' | 'removeServiceFile'>;
-  /** Whether this server may write to the printer (R1); a printer it may not write to has no service files to claim names for. */
-  writesAllowed: (printerId: string) => Promise<boolean>;
   /** Tries again later with a file a job of it holds; the real timers by default. */
   schedule: Scheduler;
   onError: (error: unknown, printerId: string) => void;
@@ -267,8 +265,7 @@ export class ServiceFiles {
   /**
    * Brings the printer's service files to what the settings say: puts the files that are on,
    * takes the manager's own files that are off, and puts a file again when its name or its
-   * thumbnails changed. Nothing happens to a printer this server may not write to, or that is
-   * offline; the next time it comes online it is done.
+   * thumbnails changed. Nothing happens to a printer that is offline; the next time it comes online it is done.
    */
   sync(printerId: string): Promise<void> {
     return this.#queue(printerId, () => this.#sync(printerId, true));
@@ -348,11 +345,9 @@ export class ServiceFiles {
   }
 
   async #sync(printerId: string, force: boolean): Promise<void> {
-    const { farm, files, printerFiles, writesAllowed } = this.#deps;
+    const { farm, files, printerFiles } = this.#deps;
     const view = farm.view(printerId);
     if (view === null || !isOnline(view)) return;
-    // Nothing is put there, so no name is claimed: a file of that name stays a person's print.
-    if (!(await writesAllowed(printerId))) return;
     // The folder's owner leads: the sizes, the style and UTF-8 in the names are its, as the paths of
     // prints follow the owner's; a file stays while any printer of the folder wants it.
     const folder = await this.#folder(printerId);
@@ -392,8 +387,6 @@ export class ServiceFiles {
           if (placed === 'busy') held = true;
         }
       } catch (error) {
-        // This server may not write to the printer: nothing to do there, and nothing to complain of.
-        if (error instanceof PrintWritesOffError) return;
         // A job of the file holds it for a second; that is no failure, it is tried again soon.
         if (error instanceof PrinterUploadError && error.code === 'in_use') held = true;
         else failure ??= error;

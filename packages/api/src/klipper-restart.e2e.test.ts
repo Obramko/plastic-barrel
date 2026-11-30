@@ -1,5 +1,5 @@
 import type { PrinterView } from '@plastic-barrel/core';
-import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -38,7 +38,7 @@ const restarts = (sim: MoonrakerSim) =>
     .filter((method) => method === 'printer.restart' || method === 'printer.firmware_restart');
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   await farm.t.createUser('tom', 'meow-meow-meow', ['viewer']);
   operator = await farm.t.login('mittens', 'mew-mew-mew');
@@ -198,29 +198,6 @@ describe('POST /api/printers/:id/restart', { timeout: 20_000 }, () => {
     const { id, sim } = await farm.addPrinter('Cleo');
     await shutDown(id);
     expect((await press(id, 'host')).statusCode).toBe(400);
-    expect(restarts(sim)).toEqual([]);
-  });
-});
-
-describe('a server limited by PB_PRINT_WRITE_HOSTS', { timeout: 20_000 }, () => {
-  it('refuses a printer elsewhere with `print_writes_off`', async () => {
-    const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
-    farm.sims.push(sim);
-    const { id } = await farm.t.printers.create({
-      name: 'Elsewhere',
-      adapter: 'moonraker',
-      baseUrl: sim.url.replace('127.0.0.1', 'localhost'),
-      apiKey: 'cat-key',
-    });
-    await farm.t.farm.reload(id);
-    await until('Elsewhere ready', () => view(id).snapshot.klippy === 'ready');
-    sim.setKlippy('shutdown', 'Lost communication with MCU');
-    await until('the shutdown', () => view(id).snapshot.klippy === 'shutdown');
-
-    const answer = await press(id, 'firmware');
-
-    expect(answer.statusCode).toBe(409);
-    expect(answer.json().code).toBe('print_writes_off');
     expect(restarts(sim)).toEqual([]);
   });
 });

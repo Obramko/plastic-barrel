@@ -1,5 +1,5 @@
 import type { PrinterView, SchedulerPlate } from '@plastic-barrel/core';
-import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -64,7 +64,7 @@ const stopped = (sim: MoonrakerSim) =>
   sim.received.filter(({ method }) => method === 'printer.emergency_stop').length;
 
 beforeAll(async () => {
-  farm = await printFarm({ printWriteHosts: ['127.0.0.1'] });
+  farm = await printFarm();
   whiskers = (await farm.t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   await farm.t.createUser('tom', 'meow-meow-meow', ['viewer']);
@@ -336,26 +336,5 @@ describe('a start under way', { timeout: 20_000 }, () => {
       outcome: 'error',
       reason: 'emergency_stop',
     });
-  });
-});
-
-describe('a server limited by PB_PRINT_WRITE_HOSTS', () => {
-  it('refuses a printer elsewhere with `print_writes_off`', async () => {
-    const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
-    farm.sims.push(sim);
-    const { id } = await farm.t.printers.create({
-      name: 'Elsewhere',
-      adapter: 'moonraker',
-      baseUrl: sim.url.replace('127.0.0.1', 'localhost'),
-      apiKey: 'cat-key',
-    });
-    await farm.t.farm.reload(id);
-    await until('Elsewhere ready', () => view(id).snapshot.klippy === 'ready');
-
-    const answer = await press(id);
-
-    expect(answer.statusCode).toBe(409);
-    expect(answer.json().code).toBe('print_writes_off');
-    expect(stopped(sim)).toBe(0);
   });
 });

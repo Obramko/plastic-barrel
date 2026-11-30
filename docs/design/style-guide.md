@@ -310,8 +310,8 @@ fixed, or written into the hand-over with the reason.
 
 ### Render
 
-Run your own stand: `pnpm build:web`, your own database and port, `pnpm dev:sim`, and
-`PB_PRINT_WRITE_HOSTS=127.0.0.1`. Then take a real screenshot of every screen you changed, in both languages,
+Run your own stand: `pnpm build:web`, your own database and port, and `pnpm dev:sim` for the printers.
+Then take a real screenshot of every screen you changed, in both languages,
 at widths 1728, 1440, 390 and 375. Look at each one. Code that was not rendered is not reviewed.
 
 Render each state the change can reach: loading, empty, error, disabled, long names. Use a long Ukrainian

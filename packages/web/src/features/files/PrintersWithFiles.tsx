@@ -71,7 +71,6 @@ function useProblemText(): (problem: string | null) => string {
   return (problem) => {
     if (problem === 'checksum') return t`The file arrived damaged, twice`;
     if (problem === 'in_use') return t`The printer has this file in use`;
-    if (problem === 'print_writes_off') return t`This server may not write to it`;
     if (problem === 'file_missing') return t`The farm no longer has this file`;
     if (problem === 'file_damaged') return t`The stored file is damaged; upload it again`;
     return t`The printer stopped answering, twice`;

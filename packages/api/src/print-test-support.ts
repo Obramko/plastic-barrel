@@ -64,7 +64,7 @@ export interface PrintFarm {
    * heard the change.
    */
   published(printerId: string, check: (view: PrinterView) => boolean): Promise<void>;
-  services(writesAllowed?: (printerId: string) => Promise<boolean>): {
+  services(): {
     files: PrinterFileService;
     dispatcher: MoonrakerDispatcher;
     /** Records and follows the dispatcher's heater commands. */
@@ -220,11 +220,10 @@ export async function printFarm(
       await t.distributionService.versionAdded(version.id);
       return version.id;
     },
-    services(writesAllowed = async () => true) {
+    services() {
       const files = new PrinterFileService({
         ...t,
         adapters: (id) => t.farm.adapter(id),
-        writesAllowed,
       });
       const onHookError = (error: unknown) => {
         throw error;
@@ -234,7 +233,6 @@ export async function printFarm(
       const dispatcher = new MoonrakerDispatcher({
         ...t,
         files,
-        writesAllowed,
         schedule: t.lightSchedule,
         heat,
         onHookError,

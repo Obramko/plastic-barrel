@@ -79,7 +79,6 @@ const row = (
     since: '2026-10-25T14:10:00.000Z',
   })),
   freeBytes: over.freeBytes ?? 24_800_000_000,
-  writable: true,
 });
 
 const OVERVIEW = {
