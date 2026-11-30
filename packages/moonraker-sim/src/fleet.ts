@@ -115,8 +115,7 @@ export interface Fleet {
   /**
    * Moves every printer `seconds` on: prints progress and end, heaters settle, and a hot nozzle or
    * bed wavers by a few tenths of a degree, as a real one does, so each printing printer reports
-   * changes all the time. The troubled printers run through their hardware trouble on a ten-minute
-   * cycle.
+   * changes all the time. The troubled printers run through their hardware trouble once a cycle.
    */
   step(seconds: number): void;
   /** Takes every printer off the network at once, or brings every one back but the unplugged. */
@@ -133,7 +132,14 @@ const BED_C = 60;
  */
 export async function startFleet(
   plan: FleetPrinter[],
-  options: { apiKey: string; basePort?: number; now: Date; seed?: number },
+  options: {
+    apiKey: string;
+    basePort?: number;
+    now: Date;
+    seed?: number;
+    /** How often a troubled printer runs through its trouble; an hour by default. */
+    troubleCycleS?: number;
+  },
 ): Promise<Fleet> {
   const printers: FleetMember[] = [];
   const next = random(options.seed ?? 11);
@@ -160,7 +166,7 @@ export async function startFleet(
     step(seconds) {
       elapsedS += seconds;
       for (const { plan: entry, sim } of printers) {
-        if (entry.role === 'troubled') trouble(sim, elapsedS);
+        if (entry.role === 'troubled') trouble(sim, elapsedS, options.troubleCycleS ?? 3600);
         sim.tick(seconds);
         if (!dark) waver(sim, next);
         sim.sampleTemperatures(seconds);
@@ -200,14 +206,18 @@ function prepare(sim: MoonrakerSim, entry: FleetPrinter): void {
   }
 }
 
-/** A ten-minute cycle: the host heats up, then a stepper driver overheats, then the voltage dips. */
-function trouble(sim: MoonrakerSim, elapsedS: number): void {
-  const phase = Math.floor(elapsedS) % 600;
+/**
+ * One cycle of hardware trouble: the host heats up for the first fifth, a stepper driver overheats
+ * in the second tenth after that, and the voltage dips in the second half's first tenth.
+ */
+function trouble(sim: MoonrakerSim, elapsedS: number, cycleS: number): void {
+  const at = (Math.floor(elapsedS) % cycleS) / cycleS;
   sim.setHost({
-    cpuTemp: phase < 120 ? 50 + phase / 3 : 50,
-    throttledBits: phase >= 300 && phase < 360 ? 0x50005 : elapsedS >= 300 ? 0x50000 : 0,
+    cpuTemp: at < 0.2 ? 50 + (at / 0.2) * 40 : 50,
+    // A Raspberry Pi keeps the "since boot" bits after the dip.
+    throttledBits: at >= 0.5 && at < 0.6 ? 0x50005 : elapsedS >= cycleS / 2 ? 0x50000 : 0,
   });
-  sim.setDriverStatus('stepper_x', phase >= 180 && phase < 240 ? { otpw: 1 } : {});
+  sim.setDriverStatus('stepper_x', at >= 0.3 && at < 0.4 ? { otpw: 1 } : {});
 }
 
 /**

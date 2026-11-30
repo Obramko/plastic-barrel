@@ -12,7 +12,9 @@ import { type Browser, chromium } from 'playwright-core';
 
 export interface PhoneResult {
   cpuSlowdown: number;
-  /** From the start of the navigation until every printer tile is on screen. */
+  /** From the start of the navigation until the head counts the printers. */
+  pageShownMs: number;
+  /** From the tap that opens the place with every printer until all their tiles are there. */
   tilesShownMs: number;
   tiles: number;
   /** What the first load downloaded, compressed as sent. */
@@ -89,6 +91,8 @@ export async function measurePhone(options: {
   expectedTiles: number;
   cpuSlowdown: number;
   containerName: string;
+  /** Where a screenshot of the page goes when the measuring fails. */
+  failureShot: string;
 }): Promise<PhoneResult> {
   const { browser, stop } = await startBrowser(options.containerName);
   try {
@@ -97,6 +101,8 @@ export async function measurePhone(options: {
       deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
+      // The page's own CSP forbids the strings this script evaluates in it; it costs no speed.
+      bypassCSP: true,
     });
     const url = new URL(options.baseUrl);
     await context.addCookies([
@@ -134,10 +140,33 @@ export async function measurePhone(options: {
     const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${options.expectedTiles}`;
 
     const started = Date.now();
-    await page.goto(new URL('/', options.baseUrl).toString());
+    let pageShownMs = 0;
+    let tilesShownMs = 0;
+    try {
+      await page.goto(new URL('/', options.baseUrl).toString());
+      // The head counts the printers once their views are in.
+      await page
+        .getByText(new RegExp(`${options.expectedTiles} printers`))
+        .first()
+        .waitFor({ timeout: 120_000 });
+      pageShownMs = Date.now() - started;
+      // On a phone the printers sit folded in their place; a person opens it.
+      const folded = page.getByRole('button', { name: /printers/ }).last();
+      if ((await page.locator('a[data-out-of-service]').count()) < options.expectedTiles) {
+        const tapped = Date.now();
+        await folded.tap();
+        await page.waitForFunction(allTiles, undefined, { timeout: 120_000 });
+        tilesShownMs = Date.now() - tapped;
+      }
+    } catch (error) {
+      await page.screenshot({ path: options.failureShot, fullPage: true }).catch(() => {});
+      const shown = await page
+        .locator('a[data-out-of-service]')
+        .count()
+        .catch(() => -1);
+      throw new Error(`${shown} tiles on ${page.url()}: ${String(error)}`);
+    }
     const tiles = page.locator('a[data-out-of-service]');
-    await page.waitForFunction(allTiles, undefined, { timeout: 120_000 });
-    const tilesShownMs = Date.now() - started;
     const tileCount = await tiles.count();
 
     // A minute on the page as the farm changes, with a scroll each way and a tap on a tile.
@@ -153,6 +182,16 @@ export async function measurePhone(options: {
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
     await page.waitForTimeout(5_000);
     await page.goBack();
+    await page
+      .getByText(new RegExp(`${options.expectedTiles} printers`))
+      .first()
+      .waitFor({ timeout: 60_000 });
+    if ((await tiles.count()) < options.expectedTiles) {
+      await page
+        .getByRole('button', { name: /printers/ })
+        .last()
+        .tap();
+    }
     await page.waitForFunction(allTiles, undefined, { timeout: 60_000 });
     await page.waitForTimeout(Math.max(0, minuteEnds - Date.now()));
     counting = false;
@@ -165,6 +204,7 @@ export async function measurePhone(options: {
     await context.close();
     return {
       cpuSlowdown: options.cpuSlowdown,
+      pageShownMs,
       tilesShownMs,
       tiles: tileCount,
       loadBytes,

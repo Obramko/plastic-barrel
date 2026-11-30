@@ -78,7 +78,7 @@ describe('summarise', () => {
       { name: 'farm page interaction under 200 ms on a phone', measured: '150 ms', passed: true },
       {
         name: 'no chat over 30 messages an hour by day',
-        measured: '31 in the busiest hour (Cat room)',
+        measured: '31 new messages in the busiest hour (Cat room)',
         passed: false,
       },
     ]);
@@ -93,6 +93,28 @@ describe('summarise', () => {
       phoneInteractionMs: null,
     });
     expect(summary.limits.map((limit) => limit.passed)).toEqual([true, true, null, true]);
-    expect(summary.limits[3]?.measured).toBe('0 in the busiest hour');
+    expect(summary.limits[3]?.measured).toBe('no new messages by day');
+  });
+
+  it('scales a run shorter than an hour to an hour, and counts new messages only', () => {
+    const summary = summarise({
+      samples: [sample(0), sample(15)],
+      chat: [
+        ...Array.from({ length: 9 }, (_, i) => ({
+          chat: 'Cat room',
+          atMs: START + i * minute,
+          kind: 'post' as const,
+        })),
+        { chat: 'Cat room', atMs: START, kind: 'edit' },
+      ],
+      startMs: START,
+      isDay: () => true,
+      phoneInteractionMs: null,
+    });
+    expect(summary.limits[3]).toEqual({
+      name: 'no chat over 30 messages an hour by day',
+      measured: '36 new messages in the busiest hour (Cat room), from 9 in 15 minutes',
+      passed: false,
+    });
   });
 });

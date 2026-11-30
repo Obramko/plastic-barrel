@@ -64,6 +64,7 @@ const { values: args } = parseArgs({
     'dark-for-min': { type: 'string', default: '5' },
     'phone-at-min': { type: 'string', multiple: true, default: [] },
     'cpu-slowdown': { type: 'string', default: '4' },
+    'trouble-cycle-min': { type: 'string', default: '60' },
     'server-cpus': { type: 'string', default: '2.5' },
     'server-memory': { type: 'string', default: '5632M' },
     'bot-cpus': { type: 'string', default: '0.5' },
@@ -266,7 +267,12 @@ try {
 
   // --- The fleet ---
   const plan = planFleet(PRINTERS, { seed: Number(args.seed) });
-  fleet = await startFleet(plan, { apiKey: API_KEY, now: new Date(), seed: Number(args.seed) });
+  fleet = await startFleet(plan, {
+    apiKey: API_KEY,
+    now: new Date(),
+    seed: Number(args.seed),
+    troubleCycleS: Number(args['trouble-cycle-min']) * 60,
+  });
   const theFleet = fleet;
   cleanups.push(() => theFleet.stop());
   const tick = setInterval(() => theFleet.step(1), 1000);
@@ -612,10 +618,11 @@ try {
           expectedTiles: PRINTERS,
           cpuSlowdown: Number(args['cpu-slowdown']),
           containerName: `${tag}-browser`,
+          failureShot: join(outDir, `phone-failed-${minute}.png`),
         });
         phone.push({ ...result, atMin: minute });
         log(
-          `phone: tiles in ${result.tilesShownMs} ms, slowest tap ${result.slowestInteractionMs} ms`,
+          `phone: page in ${result.pageShownMs} ms, ${result.tiles} tiles ${result.tilesShownMs} ms after the tap, slowest tap ${result.slowestInteractionMs} ms, stream ${Math.round(result.streamBytesPerMinute / 1024)} KiB/min, long tasks ${result.longTasksMsPerMinute} ms/min`,
         );
       } catch (error) {
         log(`phone failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -638,11 +645,9 @@ try {
      order by total_exec_time desc limit 40`.execute(db);
 
   const runs = await sql<{ state: string; count: string }>`
-    select state, count(*) from print_runs where created_at >= to_timestamp(${startMs / 1000})
-    group by state`.execute(db);
+    select state, count(*) from print_runs group by state`.execute(db);
   const notices = await sql<{ kind: string; count: string }>`
-    select kind, count(*) from notifications where created_at >= to_timestamp(${startMs / 1000})
-    group by kind order by count(*) desc`.execute(db);
+    select kind, count(*) from notifications group by kind order by count(*) desc`.execute(db);
 
   // Why the scheduler started what it did, or nothing: its decisions, counted by outcome and reason.
   const decisions = new Map<string, number>();

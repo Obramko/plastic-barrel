@@ -67,6 +67,38 @@ export function chatHours(messages: readonly ChatMessageSeen[], startMs: number)
   return [...byKey.values()].sort((a, b) => a.chat.localeCompare(b.chat) || a.hour - b.hour);
 }
 
+/**
+ * The chat that got the most messages in any sixty minutes of the run, and how many. A run shorter
+ * than an hour counts its whole length and scales it to an hour.
+ */
+export function busiestHour(
+  messages: readonly ChatMessageSeen[],
+  spanMs: number,
+): { chat: string; count: number; perHour: number; extrapolated: boolean } | null {
+  const byChat = new Map<string, number[]>();
+  for (const message of messages) {
+    byChat.set(message.chat, [...(byChat.get(message.chat) ?? []), message.atMs]);
+  }
+  let top: { chat: string; count: number; perHour: number; extrapolated: boolean } | null = null;
+  for (const [chat, times] of byChat) {
+    times.sort((a, b) => a - b);
+    let count = 0;
+    if (spanMs < 3_600_000) {
+      count = times.length;
+    } else {
+      let from = 0;
+      for (let to = 0; to < times.length; to++) {
+        while ((times[to] ?? 0) - (times[from] ?? 0) >= 3_600_000) from += 1;
+        count = Math.max(count, to - from + 1);
+      }
+    }
+    const extrapolated = spanMs < 3_600_000;
+    const perHour = extrapolated ? Math.round((count * 3_600_000) / spanMs) : count;
+    if (top === null || perHour > top.perHour) top = { chat, count, perHour, extrapolated };
+  }
+  return top;
+}
+
 export function summarise(input: {
   samples: readonly Sample[];
   chat: readonly ChatMessageSeen[];
@@ -86,13 +118,11 @@ export function summarise(input: {
   const cpuS = first !== undefined && last !== undefined ? last.cpuSeconds - first.cpuSeconds : 0;
   const maxRssBytes = Math.max(0, ...samples.map((sample) => sample.rssBytes));
 
-  const dayMessages = input.chat.filter((message) => input.isDay(message.atMs));
-  const hours = chatHours(dayMessages, input.startMs);
-  const busiest = hours.reduce<ChatHour | null>(
-    (top, hour) => (top === null || hour.posts + hour.edits > top.posts + top.edits ? hour : top),
-    null,
+  const spanMs = Math.max(60_000, (last?.atMs ?? input.startMs) - input.startMs);
+  const busiest = busiestHour(
+    input.chat.filter((message) => message.kind === 'post' && input.isDay(message.atMs)),
+    spanMs,
   );
-  const busiestCount = busiest === null ? 0 : busiest.posts + busiest.edits;
   const mib = (bytes: number) => Math.round(bytes / 2 ** 20);
 
   const limits: Limit[] = [
@@ -118,9 +148,9 @@ export function summarise(input: {
       name: 'no chat over 30 messages an hour by day',
       measured:
         busiest === null
-          ? '0 in the busiest hour'
-          : `${busiestCount} in the busiest hour (${busiest.chat})`,
-      passed: busiestCount <= CHAT_LIMIT_PER_HOUR,
+          ? 'no new messages by day'
+          : `${busiest.perHour} new messages in the busiest hour (${busiest.chat})${busiest.extrapolated ? `, from ${busiest.count} in ${Math.round(spanMs / 60_000)} minutes` : ''}`,
+      passed: (busiest?.perHour ?? 0) <= CHAT_LIMIT_PER_HOUR,
     },
   ];
 
