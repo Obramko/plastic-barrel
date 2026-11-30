@@ -105,7 +105,29 @@ ended. A filter that matches no printer at all still walks the whole farm.
 
 {5.4} A kiosk's "Shows" limit still applies first, on the server. The filters narrow what is left.
 
-## 6. Not in this piece
+## 6. Checks after a lost sight
+
+Fix list item 9 of the load test report, added to this piece by the owner on 2026-11-30. After a location
+loses its network for longer than the link-loss limit, every printer there that was not printing asks for a
+check, and the farm page listed each of them twice, in the next visit and under "Needs you".
+
+{6.1} The checks whose reason only says the manager lost sight of the printer (back after a lost
+connection, a server restart, an unexpected server stop) fold into one task per location once a location
+has three or more of them **[default]**. Other checks stay one row each.
+
+{6.2} Under "Needs you" the task is one row in the "Check" group, before the other checks: "20 printers in
+Back room need a check", when the last of them came back, the first three names and "and 17 more", and
+"Show all 20", which lists every printer with a link to its page **[default]**.
+
+{6.3} Its one action is "Walk through 20": the walk-through filtered to the checks of that location
+(`/walk?state=check&place=<location>`), where each slide has "Checked, ready to run" **[owner: pending]**.
+Closing the walk-through leaves the farm page with that filter, which the person clears with its chip.
+"Mark all as checked" above the group stays as it is.
+
+{6.4} The next visit shows the same printers as one line, "20 printers in Back room · Check the printers",
+where the first of them stood **[default]**.
+
+## 7. Not in this piece
 
 - Several places or several models at once. One of each covers the cases above, and a chip stays short.
 - Saved, named views ("Garage, free Tabby 300").
