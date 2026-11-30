@@ -233,6 +233,9 @@ cleanups.push(() => {
 });
 const filesDir = mkdtempSync(join(tmpdir(), `${tag}-files-`));
 cleanups.push(() => rmSync(filesDir, { recursive: true, force: true }));
+// An empty printer model folder, so the server never asks GitHub for Orca Slicer's models.
+const orcaDir = mkdtempSync(join(tmpdir(), `${tag}-orca-`));
+cleanups.push(() => rmSync(orcaDir, { recursive: true, force: true }));
 
 let fleet: Fleet | null = null;
 try {
@@ -296,7 +299,7 @@ try {
       PB_BOOTSTRAP_ADMIN: ADMIN.username,
       PB_BOOTSTRAP_PASSWORD: ADMIN.password,
       PB_FILES_DIR: filesDir,
-      PB_ORCA_PROFILES_DIR: mkdtempSync(join(tmpdir(), `${tag}-orca-`)),
+      PB_ORCA_PROFILES_DIR: orcaDir,
       PB_WEB_DIST: join(repositoryRoot, 'packages/web/dist'),
     },
     { cpus: Number(args['server-cpus']), memory: args['server-memory'] },
