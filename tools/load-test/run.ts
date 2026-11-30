@@ -554,6 +554,14 @@ try {
   cleanups.push(() => stream.close());
 
   // --- Measuring from here on ---
+  // How big each table is, to see what grows over a run.
+  const tableSizes = async () =>
+    (
+      await sql<{ name: string; rows: string; bytes: string }>`
+        select relname as name, n_live_tup as rows, pg_total_relation_size(relid) as bytes
+        from pg_stat_user_tables`.execute(db)
+    ).rows;
+  const tablesAtStart = await tableSizes();
   await sql`select pg_stat_statements_reset()`.execute(db);
   let measuring = true;
   const startMs = Date.now();
@@ -659,6 +667,20 @@ try {
   measuring = false;
 
   // --- Database time per query kind ---
+  const tablesAtEnd = await tableSizes();
+  const tables = tablesAtEnd
+    .map((end) => {
+      const start = tablesAtStart.find((table) => table.name === end.name);
+      return {
+        name: end.name,
+        rowsStart: Number(start?.rows ?? 0),
+        rowsEnd: Number(end.rows),
+        bytesStart: Number(start?.bytes ?? 0),
+        bytesEnd: Number(end.bytes),
+      };
+    })
+    .filter((table) => table.rowsEnd !== table.rowsStart || table.bytesEnd !== table.bytesStart)
+    .sort((a, b) => b.bytesEnd - b.bytesStart - (a.bytesEnd - a.bytesStart));
   const { rows: queries } = await sql<{
     query: string;
     calls: string;
@@ -739,6 +761,7 @@ try {
       rows: Number(query.rows),
       query: query.query.replace(/\s+/g, ' ').slice(0, 240),
     })),
+    tables,
     samples: samples.map((sample) => ({
       ...sample,
       atMin: Math.round(((sample.atMs - startMs) / 60_000) * 10) / 10,
