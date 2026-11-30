@@ -167,6 +167,19 @@ describe('messages split along the chunks of a build', () => {
     expect(fetcher).not.toHaveBeenCalledWith(mittens.en);
   });
 
+  it('adds the messages of a chunk loaded later without redrawing what is on screen', async () => {
+    const fresh = await built(whiskers);
+    await fresh.switchLocale('uk');
+    const changes = vi.fn();
+    const stop = fresh.i18n.on('change', changes);
+    await chunkArrives(mittens);
+    stop();
+    // Nothing on screen shows the new chunk's messages yet; a change would redraw every one of them.
+    expect(changes).not.toHaveBeenCalled();
+    expect(fresh.i18n._('pbMouse')).toBe('Лазерна миша');
+    expect(fresh.i18n._('pbCat')).toBe('Кіт');
+  });
+
   it('loads the messages of every chunk loaded so far when the language switches', async () => {
     const fresh = await built(whiskers);
     await fresh.switchLocale('uk');
