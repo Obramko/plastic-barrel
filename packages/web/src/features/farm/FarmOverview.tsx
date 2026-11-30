@@ -20,6 +20,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
+import { useWatchPrinters } from '../../app/watch.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
@@ -172,6 +173,8 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
   const live = liveSearch(search, all, placeList, facts);
   const filtering = activeFilters(live) > 0;
   const shown = filtering ? all.filter((printer) => matches(printer, live, facts)) : all;
+  // Temperatures and progress come only for the printers the filters leave.
+  useWatchPrinters({ shown: filtering ? shown.map((printer) => printer.id) : 'all' });
   const changeSearch = (next: PrinterListSearch) => onSearchChange?.(next);
   if (!canView || isForbidden(printers.error)) {
     return (

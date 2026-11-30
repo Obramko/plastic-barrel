@@ -11,6 +11,7 @@ import { imageUrl } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useWatchPrinters } from '../../app/watch.ts';
 import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
@@ -192,6 +193,8 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
+  // The page shows the printer's temperatures as they change.
+  useWatchPrinters({ live: [printerId] });
   const printer = printers.data?.find((view) => view.id === printerId);
 
   const places = useQuery({ ...placesQuery(api), enabled: canView }).data ?? [];

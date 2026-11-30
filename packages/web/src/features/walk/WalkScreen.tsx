@@ -11,6 +11,7 @@ import { useDevice } from '../../app/device.ts';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
+import { useWatchPrinters } from '../../app/watch.ts';
 import { Button } from '../../ui/Button.tsx';
 import { around, successor, walkList } from '../farm/farmOrder.ts';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
@@ -120,6 +121,7 @@ export function WalkScreen({ search }: { search: WalkScreenSearch }) {
   const me = useMe().data;
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
+  useWatchPrinters({ shown: 'all' });
   const placesAnswer = useQuery({ ...placesQuery(api), enabled: canView });
   const places = placesAnswer.data ?? [];
   const settings = useSettings().data?.effective ?? DEFAULT_SETTINGS;

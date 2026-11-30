@@ -7,6 +7,7 @@ import { useNow } from '../../app/clock.ts';
 import { LastKnown } from '../../app/LastKnown.tsx';
 import { placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useWatchPrinters } from '../../app/watch.ts';
 import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { PrintActions } from '../control/PrintActions.tsx';
@@ -44,6 +45,8 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
   const me = useMe().data;
   const now = useNow();
   const printers = useQuery(printersQuery(api));
+  // The kiosk's printer page shows the printer's temperatures as they change.
+  useWatchPrinters({ live: [printerId] });
   const places = useQuery(placesQuery(api)).data ?? [];
   const printer = printers.data?.find((item) => item.id === printerId) ?? null;
   const canOperate = me != null && can(me, 'printers.operate');
