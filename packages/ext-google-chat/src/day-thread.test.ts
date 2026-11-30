@@ -13,6 +13,7 @@ import { presenceButtons } from './space-presence.ts';
 let t: TestApp;
 let fake: FakeChat;
 let client: ReturnType<typeof createPlasticBarrelClient>;
+let baseUrl: string;
 let admin: string;
 let token: string;
 let gingerId: string;
@@ -112,7 +113,7 @@ beforeAll(async () => {
     },
   });
   await setFarm({ notificationGroupS: 0 });
-  const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   client = createPlasticBarrelClient(baseUrl, { token });
   fake = await FakeChat.start();
 }, 30_000);
@@ -308,5 +309,33 @@ describe('the day thread of a space', () => {
     await day.poll();
     expect(fake.messagesIn(FIRST)).toHaveLength(1);
     expect(fake.messagesIn(OFF)).toEqual([]);
+  });
+});
+
+describe('the farm a day thread reads', () => {
+  it('comes in one request at each look', async () => {
+    const asked: string[] = [];
+    const counting = createPlasticBarrelClient(baseUrl, {
+      token,
+      fetch: (input) => {
+        const request = input as Request;
+        asked.push(`${request.method} ${new URL(request.url).pathname}`);
+        return fetch(input);
+      },
+    });
+    const day = new DayThreads({
+      client: counting,
+      links: new LinkCache(client, 0, 'google-chat'),
+      chat: new ChatApi({
+        root: fake.url,
+        tokens: { get: async () => 'ya29.test', invalidate: () => {} },
+        gapMs: 0,
+      }),
+      clock: t.clock,
+      onError: (error) => errors.push(error),
+    });
+    running.push(day);
+    await day.poll();
+    expect(asked).toEqual(['POST /api/reads']);
   });
 });
