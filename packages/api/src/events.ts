@@ -74,10 +74,16 @@ export const DEFAULT_EVENTS_PACE: EventsPace = {
  * a watch of a thousand printers is under 100 KiB.
  */
 const MAX_CLIENT_MESSAGE_BYTES = 1024 * 1024;
+/**
+ * Messages from this size on go compressed when the client offers permessage-deflate, as browsers
+ * do: printer views and readings are repetitive JSON. Smaller ones are not worth the work.
+ */
+const DEFLATE_FROM_BYTES = 512;
 /** `ws` 8.22 takes `closeTimeout`; `@types/ws` 8.18.2 does not declare it yet. */
 const STREAM_OPTIONS: WebsocketPluginOptions['options'] & { closeTimeout: number } = {
   closeTimeout: CLOSE_TIMEOUT_MS,
   maxPayload: MAX_CLIENT_MESSAGE_BYTES,
+  perMessageDeflate: { threshold: DEFLATE_FROM_BYTES },
 };
 
 /** What a client said it shows (docs/api/events.md, `watch`). */
