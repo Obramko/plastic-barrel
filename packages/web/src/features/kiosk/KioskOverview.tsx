@@ -150,6 +150,7 @@ type CountKey =
   | 'printing'
   | 'heating'
   | 'stray_heat'
+  | 'measuring_bed'
   | 'starting'
   | 'needYou'
   | 'idle'
@@ -163,12 +164,20 @@ const COUNT_OF: Partial<Record<LegendKey, CountKey>> = {
   overrun: 'printing',
   heating: 'heating',
   stray_heat: 'stray_heat',
+  measuring_bed: 'measuring_bed',
   cooling: 'heating',
   idle: 'idle',
   finished: 'idle',
   offline: 'offline',
   out_of_service: 'out_of_service',
 };
+
+/** The rows of the counts that show only while some printer is in them. */
+const SHOWN_WHEN_COUNTED: ReadonlySet<CountKey> = new Set([
+  'stray_heat',
+  'measuring_bed',
+  'starting',
+]);
 
 /**
  * "On the farm now" (kiosk design, section 6): how many printers are in each state, an icon and a
@@ -194,6 +203,7 @@ export function FarmCounts({
     printing: 0,
     heating: 0,
     stray_heat: 0,
+    measuring_bed: 0,
     starting: 0,
     needYou,
     idle: 0,
@@ -215,6 +225,7 @@ export function FarmCounts({
     { key: 'printing', label: t`Printing`, ...iconOf(look('printing')) },
     { key: 'heating', label: t`Heating`, ...iconOf(look('heating')) },
     { key: 'stray_heat', label: t`Heaters on, no print`, ...iconOf(look('stray_heat')) },
+    { key: 'measuring_bed', label: t`Measuring the bed`, ...iconOf(look('measuring_bed')) },
     { key: 'starting', label: t`Waiting to start`, icon: Time, tone: 'text-busy' },
     { key: 'needYou', label: t`Need you`, icon: WarningAlt, tone: 'text-check' },
     { key: 'idle', label: t`Idle`, ...iconOf(look('idle')) },
@@ -227,10 +238,10 @@ export function FarmCounts({
         <Trans>On the farm now</Trans>
       </h2>
       <ul className="m-0 list-none border-rule border-t p-0">
-        {/* Heat nobody started a print for is rare, and starts wait only on Auto: their rows show
-            only while some printer is in them. */}
+        {/* Heat nobody started a print for and bed measurements are rare, and starts wait only on
+            Auto: their rows show only while some printer is in them. */}
         {rows
-          .filter(({ key }) => (key !== 'stray_heat' && key !== 'starting') || counts[key] > 0)
+          .filter(({ key }) => !SHOWN_WHEN_COUNTED.has(key) || counts[key] > 0)
           .map(({ key, label, icon: Icon, tone }) => (
             <li
               key={key}

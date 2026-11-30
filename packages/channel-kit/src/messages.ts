@@ -1,4 +1,4 @@
-import { endSentence } from '@plastic-barrel/core';
+import { endSentence, otherHeat } from '@plastic-barrel/core';
 import type { BedNotice, UploadNotice } from './events-client.ts';
 
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
@@ -769,16 +769,14 @@ export function statusText(
     .sort((a, b) => Date.parse(a) - Date.parse(b));
   const counts = new Map<string, number>();
   for (const printer of printers) {
+    const other = otherHeat(printer.state, printer.measuring === true, printer.strayHeat === true);
     const state =
       printer.mode === 'out_of_service'
         ? 'out_of_service'
-        : printer.measuring === true && (printer.state === 'heating' || printer.state === 'idle')
-          ? 'measuring_bed'
-          : printer.state === 'heating' && printer.strayHeat === true
-            ? 'stray_heat'
-            : printer.state === 'idle' && printer.waitsToStart === true
-              ? 'waiting_to_start'
-              : printer.state;
+        : (other ??
+          (printer.state === 'idle' && printer.waitsToStart === true
+            ? 'waiting_to_start'
+            : printer.state));
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;

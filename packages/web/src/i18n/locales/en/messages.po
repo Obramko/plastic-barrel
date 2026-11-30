@@ -10425,6 +10425,12 @@ msgstr "Measurement temperature"
 msgid "Measuring"
 msgstr "Measuring"
 
+#: src/features/farm/states.tsx
+#: src/features/farm/status.ts
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Measuring the bed"
+msgstr "Measuring the bed"
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measuring: screw {screw}"
 msgstr "Measuring: screw {screw}"
