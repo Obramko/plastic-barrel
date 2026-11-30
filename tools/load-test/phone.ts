@@ -17,6 +17,8 @@ export interface PhoneResult {
   /** From the tap that opens the place with every printer until all their tiles are there. */
   tilesShownMs: number;
   tiles: number;
+  /** How tall the farm page is once its tiles are open, in CSS pixels. */
+  pageHeightPx: number;
   /** What the first load downloaded, compressed as sent. */
   loadBytes: number;
   /** What the event stream sent in the minute the page stayed open. */
@@ -178,6 +180,7 @@ export async function measurePhone(options: {
     }
     const tiles = page.locator('a[data-out-of-service]');
     const tileCount = await tiles.count();
+    const pageHeightPx = (await page.evaluate('document.documentElement.scrollHeight')) as number;
 
     // A minute on the page as the farm changes, with a scroll each way and a tap on a tile.
     await page.evaluate('window.__longTasks = 0');
@@ -218,6 +221,7 @@ export async function measurePhone(options: {
       pageShownMs,
       tilesShownMs,
       tiles: tileCount,
+      pageHeightPx,
       loadBytes,
       streamBytesPerMinute: streamBytes,
       streamMessagesPerMinute: streamMessages,
