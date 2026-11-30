@@ -551,6 +551,8 @@ export class MoonrakerSim {
   #ignored = new Set<string>();
   #delays = new Map<string, number>();
   #frozen = false;
+  #offline = false;
+  #offlineAttempts = 0;
   #onSubscribe: ObjectState | null = null;
   #afterSubscribe: ObjectState | null = null;
   #lenientIdentify = false;
@@ -693,6 +695,11 @@ export class MoonrakerSim {
       };
     }
     if (options.lights !== undefined) sim.#addLights(options.lights);
+    server.on('connection', (socket) => {
+      if (!sim.#offline) return;
+      sim.#offlineAttempts += 1;
+      socket.destroy();
+    });
     server.on('upgrade', (req, socket, head) => {
       if (req.url !== '/websocket') {
         socket.destroy();
@@ -703,6 +710,11 @@ export class MoonrakerSim {
     });
     await new Promise<void>((resolve) => server.listen(options.port ?? 0, '127.0.0.1', resolve));
     return sim;
+  }
+
+  /** Klipper's objects as they stand now, to read and never to change. */
+  status(): Readonly<Record<string, Readonly<Record<string, unknown>>>> {
+    return this.#objects;
   }
 
   get url(): string {
@@ -1632,6 +1644,21 @@ export class MoonrakerSim {
    */
   queueStatusAfterSubscribe(patch: ObjectState): void {
     this.#afterSubscribe = patch;
+  }
+
+  /**
+   * Takes the printer off the network, as a power cut or a dead router at its location would: every
+   * client connection drops and every new one is cut at once, until `setOffline(false)`. The printer
+   * keeps its state, so it comes back as it was.
+   */
+  setOffline(offline: boolean): void {
+    this.#offline = offline;
+    if (offline) this.dropConnections();
+  }
+
+  /** How many connections arrived while the printer was off the network. */
+  get offlineAttempts(): number {
+    return this.#offlineAttempts;
   }
 
   /** Closes every client connection, as a Moonraker restart would. */

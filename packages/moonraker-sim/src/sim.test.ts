@@ -53,6 +53,23 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('goes off the network: drops its clients, cuts every new connection and counts them', async () => {
+    const { sim, client } = await setup();
+    const closed = new Promise<void>((resolve) => client.onClose(resolve));
+    sim.setOffline(true);
+    await closed;
+    await expect(TestClient.open(sim)).rejects.toThrow();
+    await expect(fetch(`${sim.url}/server/info`)).rejects.toThrow();
+    expect(sim.offlineAttempts).toBe(2);
+    sim.setOffline(false);
+    const back = await TestClient.open(sim);
+    clients.push(back);
+    expect(
+      (await back.call('server.connection.identify', { api_key: 'cat-key' })).error,
+    ).toBeUndefined();
+    expect(sim.offlineAttempts).toBe(2);
+  });
+
   it('switches every stepper on and off together', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

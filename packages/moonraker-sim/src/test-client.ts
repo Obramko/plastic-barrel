@@ -50,6 +50,11 @@ export class TestClient {
     await this.call('server.info');
   }
 
+  /** Calls `handler` once the simulator closes the connection. */
+  onClose(handler: () => void): void {
+    this.#socket.once('close', handler);
+  }
+
   close(): void {
     this.#socket.close();
   }

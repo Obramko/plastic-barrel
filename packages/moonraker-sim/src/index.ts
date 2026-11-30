@@ -1,5 +1,15 @@
 export { SimFiles, type SimUpload } from './files.ts';
 export {
+  BUSY_FARM_MIX,
+  type Fleet,
+  type FleetMember,
+  type FleetMix,
+  type FleetPrinter,
+  type FleetRole,
+  planFleet,
+  startFleet,
+} from './fleet.ts';
+export {
   MoonrakerSim,
   type SimHistoryJob,
   type SimHost,
