@@ -182,7 +182,7 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
     );
   }
 
-  // The tag narrows the places only: what needs you is never hidden behind a filter.
+  // The filters narrow the places only: what needs you is never hidden behind a filter.
   const attention = attentionList(all, now, atChange);
 
   return (
