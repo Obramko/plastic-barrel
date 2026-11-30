@@ -143,6 +143,7 @@ import * as m0137 from './migrations/0137-row-rules-follow-order.ts';
 import * as m0138 from './migrations/0138-location-assumed-days.ts';
 import * as m0139 from './migrations/0139-new-printers-manual.ts';
 import * as m0140 from './migrations/0140-heater-bed-measurement.ts';
+import * as m0141 from './migrations/0141-notification-routing.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -334,6 +335,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0138-location-assumed-days': m0138,
   '0139-new-printers-manual': m0139,
   '0140-heater-bed-measurement': m0140,
+  '0141-notification-routing': m0141,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

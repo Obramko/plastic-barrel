@@ -393,11 +393,6 @@ export interface NotificationAudiences {
   dispatchers: () => Promise<string[]>;
   /** The people who asked to be woken by a failure at night (`wakeOnFailure`). */
   wakeOnFailure: () => Promise<string[]>;
-  /**
-   * The people who still want "print finished" in their chats (`printFinishedInChat`); the visit
-   * message tells everyone else. Everyone on site when left out.
-   */
-  printFinishedInChat?: () => Promise<string[]>;
 }
 
 /** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
@@ -3830,12 +3825,8 @@ export class FarmRuntime {
       if (route.shelf === 'now' && onSite.length === 0 && !route.atNight) {
         return { privateChatIds: await this.#peopleOf('wakeOnFailure'), held: true };
       }
-      // The visit message tells of finished prints; only those who asked still get them (5.9).
-      const wanted =
-        route.shelf === 'visit' && this.#audiences?.printFinishedInChat !== undefined
-          ? new Set(await this.#peopleOf('printFinishedInChat'))
-          : null;
-      for (const id of onSite) if (wanted === null || wanted.has(id)) people.add(id);
+      // Whether a chat takes the shelf, such as "print finished", is its own routing's call.
+      for (const id of onSite) people.add(id);
     }
     if (route.dispatchers) for (const id of await this.#peopleOf('dispatchers')) people.add(id);
     if (route.actor && actorId !== null) people.add(actorId);

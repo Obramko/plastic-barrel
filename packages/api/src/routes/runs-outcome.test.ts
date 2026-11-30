@@ -201,9 +201,10 @@ describe('changing the rejects of a settled run', () => {
       expect.arrayContaining([ids.get('whiskers'), ids.get('mittens'), ids.get('luna')]),
     );
     expect(notice[0]?.recipientIds).not.toContain(ids.get('stray'));
-    // The person who cleared hears of it in their chat, and no group chat does (notifications
-    // design section 9).
-    expect(notice[0]?.toGroupChats).toBe(false);
+    // The person who cleared hears of it in their chat (notifications design section 9). A group
+    // chat may take its shelf, the dispatcher's, only when its own routing asks for it.
+    expect(notice[0]?.shelf).toBe('dispatcher');
+    expect(notice[0]?.toGroupChats).toBe(true);
     expect(notice[0]?.privateChatIds).toEqual([ids.get('mittens')]);
     const count = await send('GET', '/api/print-runs/details-count', viewer);
     expect(count.json().count).toBeGreaterThanOrEqual(1);

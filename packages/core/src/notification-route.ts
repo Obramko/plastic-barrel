@@ -172,9 +172,10 @@ function warningRoute(condition: string | null): Route {
 }
 
 /**
- * Whether group chats get a notification of a shelf (plan R8): what stands still. The visit
- * message tells them about visits, so the notifications of the visit shelf stay out.
+ * Whether group chats may get a notification of a shelf: every shelf but the log. Each group's own
+ * routing then decides (release spec 5.4); by default a group gets only what stands still, as the
+ * visit message tells it about visits (plan R8).
  */
 export function groupChatsGet(shelf: Shelf): boolean {
-  return shelf === 'now';
+  return shelf !== 'log';
 }
