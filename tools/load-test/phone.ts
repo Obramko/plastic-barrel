@@ -89,6 +89,11 @@ export async function measurePhone(options: {
   baseUrl: string;
   sessionCookie: string;
   expectedTiles: number;
+  /**
+   * Filters in the farm page's address, such as `state=idle`; the tiles to wait for are then the
+   * "N of M" its places heading shows. Empty for the whole farm.
+   */
+  search?: string;
   cpuSlowdown: number;
   containerName: string;
   /** Where a screenshot of the page goes when the measuring fails. */
@@ -139,18 +144,23 @@ export async function measurePhone(options: {
     });
     // The head counts the printers once their views are in; other text may name the count too.
     const headShown = `/\\b${options.expectedTiles} printers, \\d+ online/.test(document.body.innerText)`;
-    const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${options.expectedTiles}`;
+    const filtered = options.search !== undefined && options.search !== '';
+    // A filtered page shows "6 of 60" beside its places heading; the count changes as printers do.
+    const wanted = filtered
+      ? `Number(/(\\d+) of ${options.expectedTiles}/.exec(document.body.innerText)?.[1] ?? 1)`
+      : `${options.expectedTiles}`;
+    const allTiles = `document.querySelectorAll('a[data-out-of-service]').length >= ${wanted}`;
 
     const started = Date.now();
     let pageShownMs = 0;
     let tilesShownMs = 0;
     try {
-      await page.goto(new URL('/', options.baseUrl).toString());
+      await page.goto(new URL(filtered ? `/?${options.search}` : '/', options.baseUrl).toString());
       await page.waitForFunction(headShown, undefined, { timeout: 120_000 });
       pageShownMs = Date.now() - started;
       // On a phone the printers sit folded in their place; a person opens it.
       const folded = page.getByRole('button', { name: /printers/ }).last();
-      if ((await page.locator('a[data-out-of-service]').count()) < options.expectedTiles) {
+      if (!(await page.evaluate(allTiles))) {
         const tapped = Date.now();
         await folded.tap();
         await page.waitForFunction(allTiles, undefined, { timeout: 120_000 });
@@ -181,7 +191,7 @@ export async function measurePhone(options: {
     await page.waitForTimeout(5_000);
     await page.goBack();
     await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
-    if ((await tiles.count()) < options.expectedTiles) {
+    if (!(await page.evaluate(allTiles))) {
       await page
         .getByRole('button', { name: /printers/ })
         .last()

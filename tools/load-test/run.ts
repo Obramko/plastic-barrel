@@ -73,6 +73,7 @@ const { values: args } = parseArgs({
     'phone-at-min': { type: 'string', multiple: true },
     'cpu-slowdown': { type: 'string' },
     'trouble-cycle-min': { type: 'string' },
+    'phone-search': { type: 'string' },
   },
 });
 
@@ -650,6 +651,7 @@ try {
           baseUrl,
           sessionCookie: session,
           expectedTiles: PRINTERS,
+          search: settings.phoneSearch,
           cpuSlowdown: settings.cpuSlowdown,
           containerName: `${tag}-browser`,
           failureShot: join(outDir, `phone-failed-${minute}.png`),
