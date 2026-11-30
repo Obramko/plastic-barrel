@@ -113,7 +113,14 @@ function changed(
   return changes as FarmSettingsChanges;
 }
 
-function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
+function FarmSettingsForm({
+  farm,
+  fromEnvironment,
+}: {
+  farm: FarmSettings;
+  /** The settings the server's environment sets: shown, not changed here. */
+  fromEnvironment: readonly string[];
+}) {
   const { t } = useLingui();
   const texts = useSettingTexts();
   const save = useSaveSettings();
@@ -131,7 +138,12 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
     setState('idle');
   }
 
-  const changes = changed(draft, farm, (key) => !ELSEWHERE.has(key));
+  const changes = changed(
+    draft,
+    farm,
+    (key) => !ELSEWHERE.has(key) && !fromEnvironment.includes(key),
+  );
+  const publicUrlFixed = fromEnvironment.includes('publicUrl');
 
   async function submit(): Promise<boolean> {
     setState('pending');
@@ -168,7 +180,12 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.publicUrl}
         onChange={(value) => set('publicUrl', value.trim())}
         maxLength={200}
-        description={t`The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google and Google Chat need it.`}
+        isDisabled={publicUrlFixed}
+        description={
+          publicUrlFixed
+            ? t`The server’s environment sets this address (PB_WEB_URL). To change it, change PB_WEB_URL and restart the server.`
+            : t`The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it.`
+        }
         labelAside={<SettingLevels setting="publicUrl" editing="farm" />}
         validate={(value) =>
           isPublicUrl(value.trim())
@@ -504,7 +521,11 @@ export function FarmSettingsView({
           {farmWide && (
             <>
               <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
-                <FarmSettingsForm farm={settings.data.farm} />
+                <FarmSettingsForm
+                  farm={settings.data.farm}
+                  // A server older than the page answers without it while an upgrade rolls out.
+                  fromEnvironment={settings.data.fromEnvironment ?? []}
+                />
                 <FarmFeaturesForm farm={settings.data.farm} />
               </TabPanel>
               <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
