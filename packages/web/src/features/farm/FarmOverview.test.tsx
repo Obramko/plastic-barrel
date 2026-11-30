@@ -1517,6 +1517,36 @@ describe('farm page: what needs you', () => {
     expect(row).toHaveTextContent('Past estimate by 20 min');
   });
 
+  it('shows the checks of a location that lost sight of its printers as one task', async () => {
+    const lost = (id: string, name: string, minutes: number) =>
+      printer({
+        id: `00000000-0000-4000-8000-0000000009${id}`,
+        name,
+        needsCheck: { reason: 'reconnected' },
+        waitingSince: ago(minutes),
+      });
+    openFarm(
+      serve(operator, [
+        lost('01', 'Mittens', 3),
+        lost('02', 'Whiskers', 2),
+        lost('03', 'Tigger', 2),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    const list = await needsYou();
+    const task = await within(list).findByText('3 printers in Farm need a check');
+    const row = task.closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Mittens, Tigger, Whiskers');
+    expect(within(list).queryByRole('button', { name: 'Mark Mittens as checked' })).toBeNull();
+    const walk = within(row).getByRole('link', { name: 'Walk through 3' });
+    expect(walk.getAttribute('href')).toContain('state=check');
+    expect(walk.getAttribute('href')).toContain(`place=${FARM_LOCATION.id}`);
+
+    await user.click(within(row).getByRole('button', { name: 'Show all 3' }));
+    expect(within(row).getByRole('link', { name: 'Tigger' })).toBeInTheDocument();
+  });
+
   it('keeps every printer in Needs you while a tag narrows the places', async () => {
     const tagged = { ...luna, tags: ['cat-wand'] };
     openFarm(serve(operator, [tagged, oreo, patches]));

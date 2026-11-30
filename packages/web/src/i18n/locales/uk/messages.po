@@ -581,6 +581,14 @@ msgstr "{count, plural, one {# друк для цього замовлення} 
 msgid "{count, plural, one {# print needs details} other {# prints need details}}"
 msgstr "{count, plural, one {# друк потребує уточнення} few {# друки потребують уточнення} many {# друків потребують уточнення} other {# друку потребують уточнення}}"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{count, plural, one {# printer in {name}} other {# printers in {name}}}"
+msgstr "{count, plural, one {{name}: # принтер} few {{name}: # принтери} many {{name}: # принтерів} other {{name}: # принтера}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {# printer in {place} needs a check} other {# printers in {place} need a check}}"
+msgstr "{count, plural, one {{place}: # принтер чекає на перевірку} few {{place}: # принтери чекають на перевірку} many {{place}: # принтерів чекають на перевірку} other {{place}: # принтера чекають на перевірку}}"
+
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
 msgstr "{count, plural, one {# принтер потребує уваги} few {# принтери потребують уваги} many {# принтерів потребують уваги} other {# принтера потребують уваги}}"
@@ -678,6 +686,10 @@ msgstr "{count, plural, one {Надіслати на # принтер} few {На
 msgid "{count, plural, one {Show all # lines} other {Show all # lines}}"
 msgstr "{count, plural, one {Показати всі # рядок} few {Показати всі # рядки} many {Показати всі # рядків} other {Показати всі # рядка}}"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Show the printer} other {Show all #}}"
+msgstr "{count, plural, one {Показати принтер} few {Показати всі #} many {Показати всі #} other {Показати всі #}}"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
 msgstr "{count, plural, one {Запустити на # принтері} few {Запустити на # принтерах} many {Запустити на # принтерах} other {Запустити на # принтерах}}"
@@ -685,6 +697,10 @@ msgstr "{count, plural, one {Запустити на # принтері} few {З
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Використовує # принтер} few {Використовують # принтери} many {Використовують # принтерів} other {Використовують # принтера}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Walk through #} other {Walk through #}}"
+msgstr "{count, plural, one {Обійти #} few {Обійти #} many {Обійти #} other {Обійти #}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count} × {part} rejected: skipped during the print"
@@ -1064,6 +1080,10 @@ msgstr "{mixed} оберта"
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
+msgstr "{more, plural, one {{shown} і ще #} few {{shown} і ще #} many {{shown} і ще #} other {{shown} і ще #}}"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
@@ -3824,6 +3844,11 @@ msgstr "Повернуто в роботу"
 msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Після повернення в роботу принтер треба перевірити, перш ніж він знову запрацює."
 
+#. placeholder {0}: time.clock(batch.since, now)
+#: src/features/farm/NeedsYou.tsx
+msgid "Back in sight at <0>{0}</0>"
+msgstr "Знову на зв'язку з <0>{0}</0>"
+
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a bed screw"
 msgid "Back left"
@@ -4651,6 +4676,10 @@ msgstr "Перевірити брак друку на {printerName}, {when}"
 #: src/features/farm/NextVisit.tsx
 msgid "Check the printer"
 msgstr "Перевірити принтер"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Check the printers"
+msgstr "Перевірити принтери"
 
 #: src/features/notifications/kinds.tsx
 msgid "checked"

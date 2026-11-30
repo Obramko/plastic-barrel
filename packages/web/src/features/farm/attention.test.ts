@@ -9,6 +9,7 @@ import {
   pausedFilamentStuck,
   pausedWithoutFilament,
   printProgress,
+  sightBatches,
 } from './attention.ts';
 
 const MIN = 60_000;
@@ -475,5 +476,60 @@ describe('printProgress', () => {
 
   it('stays full once the print runs past the time from finished prints', () => {
     expect(printProgress(printing({ historyTotalS: 3000 }))).toBe(1);
+  });
+});
+
+describe('sightBatches', () => {
+  const backRoom = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Back room' };
+  const lost = (
+    name: string,
+    reason: 'reconnected' | 'restart' | 'print_failed',
+    minutes: number,
+  ) =>
+    printer({
+      id: name,
+      name,
+      location: backRoom,
+      needsCheck: { reason },
+      waitingSince: ago(minutes),
+    });
+
+  it('folds three or more printers of one location that lost sight into one batch', () => {
+    const items = attentionList(
+      [
+        lost('Mittens', 'reconnected', 5),
+        lost('Whiskers', 'reconnected', 4),
+        lost('Tigger', 'restart', 6),
+        lost('Socks', 'print_failed', 9),
+        printer({
+          id: 'Luna',
+          name: 'Luna',
+          needsCheck: { reason: 'reconnected' },
+          waitingSince: ago(5),
+        }),
+      ],
+      TEST_NOW,
+    );
+    const { batches, rest } = sightBatches(items);
+    expect(batches).toHaveLength(1);
+    const [batch] = batches;
+    expect(batch?.location).toEqual(backRoom);
+    expect(batch?.items.map((item) => item.printer.name)).toEqual([
+      'Tigger',
+      'Mittens',
+      'Whiskers',
+    ]);
+    expect(batch?.since).toEqual(new Date(ago(4)));
+    expect(rest.map((item) => item.printer.name)).toEqual(['Socks', 'Luna']);
+  });
+
+  it('leaves two such printers as they are', () => {
+    const items = attentionList(
+      [lost('Mittens', 'reconnected', 5), lost('Whiskers', 'reconnected', 4)],
+      TEST_NOW,
+    );
+    const { batches, rest } = sightBatches(items);
+    expect(batches).toEqual([]);
+    expect(rest).toHaveLength(2);
   });
 });

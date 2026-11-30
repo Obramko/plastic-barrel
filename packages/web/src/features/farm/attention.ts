@@ -219,3 +219,50 @@ export function attentionGroups(
     .map((group) => ({ group, items: items.filter((item) => GROUP_OF[item.reason] === group) }))
     .filter(({ items: inGroup }) => inGroup.length > 0);
 }
+
+/** Checks that only say the manager lost sight of the printer: nothing is known to be wrong (spec 4.1.4). */
+const SIGHT_LOST: ReadonlySet<string> = new Set(['reconnected', 'restart', 'unclean_shutdown']);
+
+/** Below this many printers of one location, checks after a lost sight stay one row each. */
+export const SIGHT_BATCH_MIN = 3;
+
+/** The printers of one location that ask for a check after the manager lost sight of them. */
+export interface SightBatch {
+  location: PrinterView['location'];
+  /** In the list's order: whoever has waited longest first. */
+  items: AttentionItem[];
+  /** When the last of them came back into sight. */
+  since: Date | null;
+}
+
+/**
+ * Folds the checks of a location that lost its network, or of a manager restart, into one batch per
+ * location once there are `SIGHT_BATCH_MIN` of them (load test finding 6): a person back from a power
+ * cut sees one task for one cause. Every other item stays in `rest`, in its order.
+ */
+export function sightBatches(items: readonly AttentionItem[]): {
+  batches: SightBatch[];
+  rest: AttentionItem[];
+} {
+  const byLocation = new Map<string, AttentionItem[]>();
+  for (const item of items) {
+    const reason = item.printer.needsCheck?.reason;
+    if (item.reason !== 'check' || reason === undefined || !SIGHT_LOST.has(reason)) continue;
+    const list = byLocation.get(item.printer.location.id) ?? [];
+    list.push(item);
+    byLocation.set(item.printer.location.id, list);
+  }
+  const batches: SightBatch[] = [];
+  const folded = new Set<AttentionItem>();
+  for (const list of byLocation.values()) {
+    if (list.length < SIGHT_BATCH_MIN) continue;
+    const times = list.flatMap((item) => (item.since === null ? [] : [item.since.getTime()]));
+    batches.push({
+      location: (list[0] as AttentionItem).printer.location,
+      items: list,
+      since: times.length === 0 ? null : new Date(Math.max(...times)),
+    });
+    for (const item of list) folded.add(item);
+  }
+  return { batches, rest: items.filter((item) => !folded.has(item)) };
+}

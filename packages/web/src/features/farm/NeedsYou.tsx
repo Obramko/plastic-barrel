@@ -1,4 +1,10 @@
-import { CheckmarkOutline, ChevronRight, MisuseOutline, PlayOutline } from '@carbon/icons-react';
+import {
+  CarouselHorizontal,
+  CheckmarkOutline,
+  ChevronRight,
+  MisuseOutline,
+  PlayOutline,
+} from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { endSentence } from '@plastic-barrel/core';
@@ -11,7 +17,7 @@ import { mergePrinter } from '../../app/events.ts';
 import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
-import { Button } from '../../ui/Button.tsx';
+import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
@@ -30,6 +36,8 @@ import {
   type AttentionItem,
   type AttentionReason,
   attentionGroups,
+  type SightBatch,
+  sightBatches,
 } from './attention.ts';
 import { type GroupLook, useGroupLook } from './groupLooks.ts';
 import { placeText } from './position.ts';
@@ -377,6 +385,88 @@ function AttentionRow({
   );
 }
 
+/**
+ * The printers of one location that ask for a check after the manager lost sight of them, as one
+ * task (load test finding 6): how many and where, their names behind a disclosure, and a walk-through
+ * of the location's checks, which shows each printer's camera and its "Checked, ready to run".
+ */
+function SightBatchRow({ batch, now }: { batch: SightBatch; now: Date }) {
+  const { t } = useLingui();
+  const time = useTimeText();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const count = batch.items.length;
+  const place = batch.location.name;
+  const names = batch.items.map((item) => item.printer.name);
+  const shown = names.slice(0, 3).join(', ');
+  const more = count - 3;
+  return (
+    <li className="flex flex-col gap-3 border-rule border-t py-3 desk:flex-row desk:items-start desk:gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-semibold text-label">
+          {t({
+            message: plural(count, {
+              one: `# printer in ${place} needs a check`,
+              other: `# printers in ${place} need a check`,
+            }),
+          })}
+        </span>
+        <span className="text-meta text-muted">
+          {batch.since !== null && (
+            <>
+              <Trans>
+                Back in sight at <span className="mono">{time.clock(batch.since, now)}</span>
+              </Trans>
+              {' · '}
+            </>
+          )}
+          {more > 0
+            ? t({
+                message: plural(more, { one: `${shown} and # more`, other: `${shown} and # more` }),
+              })
+            : shown}
+        </span>
+        <Button
+          variant="quiet"
+          className="-ml-4 self-start"
+          aria-expanded={open}
+          aria-controls={listId}
+          onPress={() => setOpen((was) => !was)}
+        >
+          <ChevronRight
+            size={16}
+            aria-hidden="true"
+            className={`transition-transform ${open ? 'rotate-90' : ''}`}
+          />
+          {t({ message: plural(count, { one: 'Show the printer', other: 'Show all #' }) })}
+        </Button>
+        <ul id={listId} hidden={!open} className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+          {open &&
+            batch.items.map(({ printer }) => (
+              <li key={printer.id}>
+                <Link
+                  to="/printers/$printerId"
+                  params={{ printerId: printer.id }}
+                  className="inline-flex min-h-11 items-center text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+                >
+                  {printer.name}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </div>
+      <Link
+        to="/walk"
+        search={{ state: 'check', place: batch.location.id }}
+        className={`${buttonClass('brass', 'md')} w-full desk:w-auto`}
+      >
+        <CarouselHorizontal size={16} aria-hidden="true" />
+        {t({ message: plural(count, { one: 'Walk through #', other: 'Walk through #' }) })}
+      </Link>
+    </li>
+  );
+}
+
 export interface NeedsYouProps {
   items: AttentionItem[];
   places: Place[];
@@ -455,6 +545,9 @@ export function NeedsYou({
   const showHold = hold !== null && canOperate && held > 0;
   const total = items.length + awaiting.length;
   const groups = attentionGroups(items, order);
+  // After a location lost its network, its printers' checks are one task (load test finding 6).
+  const { batches } = sightBatches(items);
+  const batched = new Set(batches.flatMap((batch) => batch.items));
   // The starts to confirm come right after the plates to clear, wherever the order puts those.
   const clearAt = order.indexOf('clear');
   const confirmAt = groups.filter(({ group }) => order.indexOf(group) <= clearAt).length;
@@ -521,22 +614,28 @@ export function NeedsYou({
                     )))
                 }
               >
-                {rows.map((item) => (
-                  <AttentionRow
-                    key={item.printer.id}
-                    item={item}
-                    places={places}
-                    now={now}
-                    canOperate={canOperate}
-                    pending={pending.has(item.printer.id)}
-                    heldBy={showHold ? holdNoteId : null}
-                    onCheck={(id) => {
-                      setProblem(null);
-                      void clear([id]).then(setProblem);
-                    }}
-                    onProblem={setProblem}
-                  />
-                ))}
+                {group === 'check' &&
+                  batches.map((batch) => (
+                    <SightBatchRow key={batch.location.id} batch={batch} now={now} />
+                  ))}
+                {(group === 'check' ? rows.filter((item) => !batched.has(item)) : rows).map(
+                  (item) => (
+                    <AttentionRow
+                      key={item.printer.id}
+                      item={item}
+                      places={places}
+                      now={now}
+                      canOperate={canOperate}
+                      pending={pending.has(item.printer.id)}
+                      heldBy={showHold ? holdNoteId : null}
+                      onCheck={(id) => {
+                        setProblem(null);
+                        void clear([id]).then(setProblem);
+                      }}
+                      onProblem={setProblem}
+                    />
+                  ),
+                )}
               </Group>
               {index === confirmAt - 1 && confirmGroup}
             </Fragment>

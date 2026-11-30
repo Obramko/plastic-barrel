@@ -22,6 +22,7 @@ import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { QuickChange } from '../schedule/QuickChange.tsx';
+import { attentionList, type SightBatch, sightBatches } from './attention.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
 type Stretch = { username: string | null; from: string; to: string };
@@ -149,12 +150,61 @@ function ActionLabel({ action }: { action: Visit['printers'][number]['action'] }
   return <Trans>Clear the plate</Trans>;
 }
 
-/** The printers of a visit in the order they become ready: what each needs and since when. */
-function WalkList({ visit, now }: { visit: Visit; now: Date }) {
+/** One line for the printers of a location that ask for a check after the manager lost sight of them. */
+function BatchLine({ batch, now }: { batch: SightBatch; now: Date }) {
+  const { t } = useLingui();
   const time = useTimeText();
+  const count = batch.items.length;
+  const { name } = batch.location;
+  const clock = batch.since === null ? null : time.clock(batch.since, now);
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 desk:grid-cols-[minmax(6rem,1fr)_minmax(8rem,1fr)_9rem]">
+      <span className="font-semibold text-label">
+        {t({
+          message: plural(count, { one: `# printer in ${name}`, other: `# printers in ${name}` }),
+        })}
+      </span>
+      <span className="col-start-1 row-start-2 text-muted desk:col-start-auto desk:row-start-auto">
+        <Trans>Check the printers</Trans>
+      </span>
+      {clock !== null && (
+        <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-muted desk:col-start-auto desk:row-start-auto">
+          <Trans>
+            waiting since <span className="mono">{clock}</span>
+          </Trans>
+        </span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The printers of a visit in the order they become ready: what each needs and since when. The checks
+ * of a location that lost sight of its printers are one line, where the first of them stands.
+ */
+function WalkList({
+  visit,
+  now,
+  batches,
+}: {
+  visit: Visit;
+  now: Date;
+  batches: readonly SightBatch[];
+}) {
+  const time = useTimeText();
+  const batchOf = new Map(
+    batches.flatMap((batch) => batch.items.map((item) => [item.printer.id, batch] as const)),
+  );
+  const drawn = new Set<SightBatch>();
   return (
     <ol className="m-0 flex min-w-0 list-none flex-col p-0">
       {visit.printers.map((printer) => {
+        const batch = printer.action === 'check' ? batchOf.get(printer.id) : undefined;
+        if (batch !== undefined) {
+          if (drawn.has(batch)) return null;
+          drawn.add(batch);
+          return <BatchLine key={`batch:${batch.location.id}`} batch={batch} now={now} />;
+        }
         const ready = new Date(printer.readyAt);
         const clock = time.clock(ready, now);
         return (
@@ -432,6 +482,7 @@ function LocationBlock({
   const titleId = useId();
   const locations = useQuery(locationsQuery(useApi())).data ?? [];
   const farmZone = useSettings().data?.farm.timeZone ?? 'UTC';
+  const batches = sightBatches(attentionList(printers, now)).batches;
   const next = entry?.plan.next;
   let body: ReactNode;
   if (entry === null || next === undefined) {
@@ -514,7 +565,7 @@ function LocationBlock({
             )}
             <OnShift locationId={entry.location.id} at={wait > 0 ? canGoAt : now} now={now} />
           </div>
-          <WalkList visit={next} now={now} />
+          <WalkList visit={next} now={now} batches={batches} />
         </div>
         {plan.nearMisses.map((miss) => (
           <NearMissLine key={miss.id} miss={miss} clearMinS={plan.inForce.clearMinS} now={now} />

@@ -581,6 +581,14 @@ msgstr "{count, plural, one {# print for this order} other {# prints for this or
 msgid "{count, plural, one {# print needs details} other {# prints need details}}"
 msgstr "{count, plural, one {# print needs details} other {# prints need details}}"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{count, plural, one {# printer in {name}} other {# printers in {name}}}"
+msgstr "{count, plural, one {# printer in {name}} other {# printers in {name}}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {# printer in {place} needs a check} other {# printers in {place} need a check}}"
+msgstr "{count, plural, one {# printer in {place} needs a check} other {# printers in {place} need a check}}"
+
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
 msgstr "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -678,6 +686,10 @@ msgstr "{count, plural, one {Send to # printer} other {Send to # printers}}"
 msgid "{count, plural, one {Show all # lines} other {Show all # lines}}"
 msgstr "{count, plural, one {Show all # lines} other {Show all # lines}}"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Show the printer} other {Show all #}}"
+msgstr "{count, plural, one {Show the printer} other {Show all #}}"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
 msgstr "{count, plural, one {Start on # printer} other {Start on # printers}}"
@@ -685,6 +697,10 @@ msgstr "{count, plural, one {Start on # printer} other {Start on # printers}}"
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Walk through #} other {Walk through #}}"
+msgstr "{count, plural, one {Walk through #} other {Walk through #}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count} × {part} rejected: skipped during the print"
@@ -1064,6 +1080,10 @@ msgstr "{mixed} turns"
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
+msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
@@ -3824,6 +3844,11 @@ msgstr "Back from out of service"
 msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Back in service, the printer needs a check before it runs again."
 
+#. placeholder {0}: time.clock(batch.since, now)
+#: src/features/farm/NeedsYou.tsx
+msgid "Back in sight at <0>{0}</0>"
+msgstr "Back in sight at <0>{0}</0>"
+
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a bed screw"
 msgid "Back left"
@@ -4651,6 +4676,10 @@ msgstr "Check rejects of {printerName}, {when}"
 #: src/features/farm/NextVisit.tsx
 msgid "Check the printer"
 msgstr "Check the printer"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Check the printers"
+msgstr "Check the printers"
 
 #: src/features/notifications/kinds.tsx
 msgid "checked"
