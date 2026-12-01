@@ -7255,6 +7255,10 @@ msgstr "filament {0}"
 msgid "Filament {id}"
 msgstr "Filament {id}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament change"
+msgstr "filament change"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "filament change at a pause"
@@ -7305,6 +7309,10 @@ msgstr "Filament profile"
 msgid "Filament profiles"
 msgstr "Filament profiles"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament ran out"
+msgstr "filament ran out"
+
 #: src/features/condition/columns.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -7319,6 +7327,10 @@ msgstr "Filament sensors"
 #: src/features/production/PlateDetail.tsx
 msgid "Filament slots"
 msgstr "Filament slots"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament stuck"
+msgstr "filament stuck"
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
@@ -13547,7 +13559,7 @@ msgid "Paused"
 msgstr "Paused"
 
 #. placeholder {0}: time(pause.from)
-#. placeholder {1}: time(pause.to)
+#. placeholder {1}: time(to)
 #: src/features/queues/bars/TimeBars.tsx
 msgid "paused {0}–{1}"
 msgstr "paused {0}–{1}"

@@ -240,6 +240,11 @@ export function TimeBars({
   const zone = data.zone;
   const format = (at: Date, options: Intl.DateTimeFormatOptions) =>
     i18n.date(at, { ...options, timeZone: zone });
+  const pauseCauses = {
+    runout: t`filament ran out`,
+    jam: t`filament stuck`,
+    filament_change: t`filament change`,
+  };
   const time = (at: Date | string) =>
     format(new Date(at), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const days = dayStarts(from, new Date(data.until), zone);
@@ -716,13 +721,19 @@ export function TimeBars({
                         : 1;
                       const row = run.rowId === null ? undefined : rowOf.get(run.rowId);
                       const queue = row === undefined ? undefined : queueOf.get(row.queueId);
-                      const paused = run.pauses.map((pause) => ({
-                        from: pause.from,
-                        to: pause.to ?? (run.ended ? ends : data.now),
-                      }));
+                      const paused = run.pauses.map((pause) => {
+                        const to = pause.to ?? (run.ended ? ends : data.now);
+                        const span = t`paused ${time(pause.from)}–${time(to)}`;
+                        const why = pause.cause === null ? null : pauseCauses[pause.cause];
+                        return {
+                          from: pause.from,
+                          to,
+                          label: why === null ? span : `${span}: ${why}`,
+                        };
+                      });
                       const label = [
                         `${run.plateName}, ${time(run.startedAt)}–${time(ends)}`,
-                        ...paused.map((pause) => t`paused ${time(pause.from)}–${time(pause.to)}`),
+                        ...paused.map((pause) => pause.label),
                       ].join(', ');
                       return (
                         <span
@@ -744,6 +755,7 @@ export function TimeBars({
                             <span
                               key={pause.from}
                               aria-hidden="true"
+                              title={pause.label}
                               className="absolute inset-y-0 bg-pause/40"
                               style={{
                                 left: x(pause.from) - x(run.startedAt),

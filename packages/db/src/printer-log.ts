@@ -1,6 +1,7 @@
 import type {
   ControlVia,
   OpenWarning,
+  PauseCause,
   PrinterLogCondition,
   PrinterLogEvent,
   PrinterLogSeverity,
@@ -235,17 +236,17 @@ export class PrinterLogRepository {
   }
 
   /**
-   * The pauses of the printers that ended at or after `since`, oldest first. A pause is written when
-   * it ends, so the one going on is not among them.
+   * The pauses of the printers that ended at or after `since`, oldest first, with their cause when
+   * the printer said it. A pause is written when it ends, so the one going on is not among them.
    */
   async pauses(
     printerIds: string[],
     since: Date,
-  ): Promise<Array<{ printerId: string; from: Date; to: Date }>> {
+  ): Promise<Array<{ printerId: string; from: Date; to: Date; cause: PauseCause | null }>> {
     if (printerIds.length === 0) return [];
     const rows = await this.#db
       .selectFrom('printer_log')
-      .select(['printer_id', 'raised_at', 'cleared_at'])
+      .select(['printer_id', 'raised_at', 'cleared_at', 'subject'])
       .where('printer_id', 'in', printerIds)
       .where('condition', '=', 'paused')
       .where('cleared_at', '>=', since)
@@ -256,6 +257,7 @@ export class PrinterLogRepository {
       printerId: row.printer_id,
       from: row.raised_at,
       to: row.cleared_at ?? row.raised_at,
+      cause: row.subject === 'runout' || row.subject === 'jam' ? row.subject : null,
     }));
   }
 

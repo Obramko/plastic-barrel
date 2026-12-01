@@ -126569,7 +126569,8 @@
                               "type": "object",
                               "required": [
                                 "from",
-                                "to"
+                                "to",
+                                "cause"
                               ],
                               "properties": {
                                 "from": {
@@ -126586,6 +126587,32 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cause": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament_change"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Why it paused, when the printer said: runout (no filament), jam (the filament stopped moving) or filament_change (a planned change of filament)."
                                 }
                               }
                             },

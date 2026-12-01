@@ -4,6 +4,7 @@ import {
   type Forecast,
   localDate,
   localToInstant,
+  type PauseCause,
   type PlannedMeasurement,
   type PlannedStart,
   type Presence,
@@ -58,8 +59,8 @@ export interface TimeBarsRun {
   rowId: string | null;
   /** When it first printed: a resume after a pause does not move it. */
   startedAt: Date;
-  /** Its pauses in time order; the one going on has no end. */
-  pauses: Array<{ from: Date; to: Date | null }>;
+  /** Its pauses in time order, with their cause when the printer said it; the one going on has no end. */
+  pauses: RunPause[];
   /** When it ended, or for a print going on when the printer expects to end; null when unknown. */
   endsAt: Date | null;
   ended: boolean;
@@ -70,6 +71,12 @@ export interface TimeBarsRun {
    * printer's last run while it prints or waits; null for any other run or when no visit is known.
    */
   clearedAt: Date | null;
+}
+
+export interface RunPause {
+  from: Date;
+  to: Date | null;
+  cause: PauseCause | 'filament_change' | null;
 }
 
 /** What the time bars of a location draw (scheduler rethink spec 14.2). */
@@ -125,32 +132,30 @@ function endOf(run: PrintRun): Date | null {
   return run.state === 'ended' ? (run.reachedAt.ended ?? null) : null;
 }
 
-/**
- * When a run first printed. Before 01.12 a resume overwrote `printing`, so a run whose pause comes
- * before its `printing` was resumed and lost its start: it begins when it was sent instead.
- */
-export function startOf(run: PrintRun): Date {
-  const { printing, paused, starting } = run.reachedAt;
-  if (printing === undefined) return run.createdAt;
-  if (paused !== undefined && paused < printing) return starting ?? run.createdAt;
-  return printing;
+/** When a run first printed: a resume does not move `printing` (migration 0143 fixed older runs). */
+function startOf(run: PrintRun): Date {
+  return run.reachedAt.printing ?? run.createdAt;
 }
 
-/** The pauses inside a run: the ended ones the printer's log holds and the one going on. */
+/**
+ * The pauses inside a run: the ended ones the printer's log holds and the one going on, with the
+ * cause the printer gives for it now.
+ */
 function pausesOf(
   run: PrintRun,
-  logged: Array<{ printerId: string; from: Date; to: Date }>,
+  logged: Array<{ printerId: string; from: Date; to: Date; cause: PauseCause | null }>,
   now: Date,
-): Array<{ from: Date; to: Date | null }> {
+  causeNow: RunPause['cause'],
+): RunPause[] {
   const from = startOf(run);
   const until = endOf(run) ?? now;
-  const pauses: Array<{ from: Date; to: Date | null }> = logged
+  const pauses: RunPause[] = logged
     .filter(
       (pause) => pause.printerId === run.printerId && pause.from >= from && pause.from < until,
     )
-    .map((pause) => ({ from: pause.from, to: pause.to }));
+    .map((pause) => ({ from: pause.from, to: pause.to, cause: pause.cause }));
   const going = run.state === 'paused' ? run.reachedAt.paused : undefined;
-  return going === undefined ? pauses : [...pauses, { from: going, to: null }];
+  return going === undefined ? pauses : [...pauses, { from: going, to: null, cause: causeNow }];
 }
 
 /**
@@ -207,6 +212,7 @@ export async function timeBars(
           deps.imagine,
         );
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
+  const causes = new Map(views.map((view) => [view.id, view.pauseCause]));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
   const last = new Map<string, PrintRun>();
   for (const run of runs) {
@@ -242,7 +248,7 @@ export async function timeBars(
             '',
           rowId: run.rowId ?? null,
           startedAt: startOf(run),
-          pauses: pausesOf(run, pauses, now),
+          pauses: pausesOf(run, pauses, now, causes.get(run.printerId) ?? null),
           endsAt: ended ?? endsAt.get(run.printerId) ?? null,
           ended: ended !== null,
           settledAt: run.settledAt,
