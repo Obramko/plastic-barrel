@@ -28,6 +28,11 @@ export interface PhoneResult {
   longTasksMsPerMinute: number;
   /** The slowest tap or key press, from input to the next paint. */
   slowestInteractionMs: number;
+  /**
+   * From the tap on a tile until the printer page's frame with the printer's name in its heading.
+   * A tap can paint early and the page come later; this is the wait a person sees.
+   */
+  printerPageAfterTapMs: number;
   interactions: Array<{ name: string; ms: number; atMs: number }>;
   /**
    * The long animation frames of each tap that took 150 ms or more: how long
@@ -232,8 +237,22 @@ export async function measurePhone(options: {
       options.tap === undefined || options.tap === ''
         ? tiles.first()
         : tiles.filter({ hasText: new RegExp(`^${options.tap}(?!\\d)`) }).first();
+    const nameId = (await target.getAttribute('aria-labelledby')) ?? '';
+    const printerName = (await page.evaluate(
+      `document.getElementById(${JSON.stringify(nameId)})?.textContent ?? ''`,
+    )) as string;
+    const tapAt = (await page.evaluate('performance.now()')) as number;
     await target.tap();
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
+    // Checked in each frame, so the time is that of the first frame that draws the page.
+    const pageAt = (await (
+      await page.waitForFunction(
+        `location.pathname.startsWith('/printers/') && document.querySelector('h1')?.textContent?.includes(${JSON.stringify(printerName)}) && performance.now()`,
+        undefined,
+        { polling: 'raf', timeout: 30_000 },
+      )
+    ).jsonValue()) as number;
+    const printerPageAfterTapMs = Math.round(pageAt - tapAt);
     await page.waitForTimeout(5_000);
     await page.goBack();
     await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
@@ -273,6 +292,7 @@ export async function measurePhone(options: {
       streamMessagesPerMinute: streamMessages,
       longTasksMsPerMinute: Math.round(seen.longTasks),
       slowestInteractionMs: Math.max(0, ...interactions.map((entry) => entry.ms)),
+      printerPageAfterTapMs,
       interactions,
       tapFrames,
     };

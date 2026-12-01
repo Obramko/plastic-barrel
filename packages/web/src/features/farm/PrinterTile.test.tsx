@@ -42,6 +42,27 @@ async function tile(view: PrinterView, now = TEST_NOW) {
 }
 
 describe('PrinterTile', () => {
+  it('shows the tap on the tile first and opens the printer page on the next frame', async () => {
+    const view = printer();
+    const { router } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });
+    const link = await screen.findByRole('link', { name: view.name });
+    fireEvent.click(link);
+    // The click itself only marks the tile, so the phone paints the tap before the page renders.
+    expect(router.state.location.pathname).toBe('/');
+    expect(link).toHaveAttribute('data-opening', 'true');
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/printers/${view.id}`));
+  });
+
+  it('leaves a click with a modifier key to the browser', async () => {
+    const view = printer();
+    const { router } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });
+    const link = await screen.findByRole('link', { name: view.name });
+    fireEvent.click(link, { ctrlKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(router.state.location.pathname).toBe('/');
+    expect(link).not.toHaveAttribute('data-opening', 'true');
+  });
+
   it('stays idle while a file comes from a distribution, and shows the percent', async () => {
     const view = printer();
     const fetch = fakeFetch((_method, path) => {

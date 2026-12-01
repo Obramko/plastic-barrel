@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
+import { useNavigateAfterPaint } from '../../app/navigate-after-paint.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
@@ -254,15 +255,19 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const stateId = useId();
   const box = useTileBox(printer);
   const outOfService = printer.mode === 'out_of_service';
+  // The printer page takes a while to render on a phone: the tile shows the tap first.
+  const open = useNavigateAfterPaint();
   return (
     <Link
       to="/printers/$printerId"
       params={{ printerId: printer.id }}
       search={search}
+      onClick={open.onClick}
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex min-w-0 gap-3 ${box} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      data-opening={open.opening}
+      className={`surface flex min-w-0 gap-3 ${box} no-underline outline-brass-hi hover:bg-surface-hover data-[opening=true]:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       <TileBody printer={printer} now={now} nameId={nameId} stateId={stateId} />
     </Link>
