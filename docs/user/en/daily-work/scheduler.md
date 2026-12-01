@@ -142,7 +142,8 @@ stand on it, from today 00:00 to the end of the forecast.
 - A plate of the forecast has a dashed edge. A plate that prints now fills with colour as it goes. A
   plate printed earlier is grey.
 - A pause shows as a lilac stretch inside its plate: a print that paused for a filament runout and went
-  on is still one plate from its first start.
+  on is still one plate from its first start. Hover over the pause, or tap the plate, for its time and
+  why the print paused, when the printer said: the filament ran out or got stuck, or a planned change.
 - A coloured stripe on the left of a plate names its queue, in the queue's colour.
 - A dotted line after a plate is the time it waits to be cleared.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
