@@ -29,6 +29,7 @@ const FAST = {
   uploadIdleMs: 1000,
   livenessMs: 1000,
   printStartTimeoutMs: 100,
+  spoolRetryMs: 20,
 };
 
 let sim: MoonrakerSim | undefined;
@@ -1194,6 +1195,53 @@ describe('Moonraker adapter host details and config files', () => {
       sim.setActiveSpool(7);
       await until(() => spoolEvents(events).length === 2, 'the spool again');
       expect(spoolEvents(events)[1]).toMatchObject({ id: '7' });
+    });
+
+    it('reads the spool again when the first read fails, as after a restart', async () => {
+      const { sim, events, waitFor } = await connect(
+        'cat-key',
+        (s) => s.setSpoolmanDown(true),
+        SPOOLMAN,
+      );
+      await waitFor(online, 'online');
+      await until(
+        () => sim.received.some((r) => r.method === 'server.spoolman.get_spool_id'),
+        'a failed read',
+      );
+      expect(spoolEvents(events)).toEqual([]);
+      sim.setSpoolmanDown(false);
+      await until(() => spoolEvents(events).length > 0, 'the spool on a later read');
+      expect(spoolEvents(events)).toMatchObject([{ id: '7' }]);
+    });
+
+    it('takes the spool a later read finds, set while Spoolman was down', async () => {
+      const { sim, events, waitFor } = await connect(
+        'cat-key',
+        (s) => s.setSpoolmanDown(true),
+        SPOOLMAN,
+      );
+      await waitFor(online, 'online');
+      const reads = () =>
+        sim.received.filter((r) => r.method === 'server.spoolman.get_spool_id').length;
+      await until(() => reads() > 0, 'a failed read');
+      const before = reads();
+      // The read the change sets off fails too: only a later one can find spool 8.
+      sim.setActiveSpool(8);
+      await until(() => reads() > before, 'another failed read');
+      sim.setSpoolmanDown(false);
+      await until(() => spoolEvents(events).length > 0, 'the spool on a later read');
+      expect(spoolEvents(events)).toMatchObject([{ id: '8' }]);
+    });
+
+    it('reports no spool when a later read finds none', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', (s) => s.setSpoolmanDown(true), {
+        ...SPOOLMAN,
+        activeId: null,
+      });
+      await waitFor(online, 'online');
+      sim.setSpoolmanDown(false);
+      await until(() => spoolEvents(events).length > 0, 'the answer on a later read');
+      expect(spoolEvents(events)).toEqual([null]);
     });
 
     it('setSpool sends post_spool_id and nothing else', async () => {

@@ -218,8 +218,14 @@ heaters go off. The measurement lands in the bed level history as done, failed w
 or interrupted. A controlled value over the limit opens the bed warning; one within it closes it. A
 failed measurement on request sets no check: you are there and see the error.
 
-The manager stops at once and sends nothing more when a print starts from the printer's screen. When the
-printer drops off the network during a measurement, the manager switches the heat off once it is back and
+The manager stops at once and sends nothing more when a print starts from the printer's screen.
+
+When the printer drops off the network or Klipper is not ready for a moment, the manager waits up to 90
+seconds and carries on; the soak time keeps counting, since the printer holds the heat by itself. When the
+printer is still out of reach after that, the measurement stops as interrupted, and the bed level history
+lists it under **Runs that did not finish** with the reason, such as "Ginger is offline; the farm waited
+90 s for it to come back". It stops without measuring, too, when the printer comes back with its heaters
+off, as after a Klipper restart. Heat it could not switch off goes off once the printer is back and
 idle, unless someone set the heater to another temperature meanwhile.
 
 ### Measurements the farm runs by itself

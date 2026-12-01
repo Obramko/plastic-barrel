@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BedStep } from './adapter.ts';
+import { manualGuard } from './bed-guard.ts';
 import type { BedLevelSettings } from './bed-level-settings.ts';
 import { type BedRunDeps, type BedRunPhase, runBedMeasurement } from './bed-measurement.ts';
 import type { PowerClaim } from './power-budget.ts';
@@ -31,10 +32,18 @@ const SETTINGS: BedLevelSettings = {
 function mittens(
   options: {
     profile?: string | null;
+    /** The mesh profiles the printer has saved; `default` unless given. */
+    saved?: string[];
     failProbe?: string;
+    failRestore?: string;
     coldBed?: boolean;
     onStep?: (step: BedStep, printer: { job: JobState; online: boolean }) => void;
     power?: Promise<void>;
+    /**
+     * The link drops `atMs` after the run starts and comes back `forMs` later (never without it);
+     * with `restart`, Klipper restarted meanwhile: heaters off, motors off.
+     */
+    blip?: { atMs: number; forMs?: number; restart?: boolean };
   } = {},
 ) {
   const steps: BedStep[] = [];
@@ -44,8 +53,24 @@ function mittens(
     { id: 'extruder', kind: 'extruder', temperature: 21, target: 0, power: 0, maxPower: 1 },
   ];
   const printer = { job: 'standby' as JobState, online: true };
-  let nowMs = Date.UTC(2026, 10, 27, 22, 0);
+  const startMs = Date.UTC(2026, 10, 27, 22, 0);
+  let nowMs = startMs;
   let released = 0;
+  let steppers = true;
+  let restarted = false;
+  /** Whether the link is down now, by the blip; a restart takes effect as the link drops. */
+  const lost = () => {
+    const { blip } = options;
+    if (blip === undefined) return false;
+    const since = nowMs - startMs - blip.atMs;
+    const down = since >= 0 && (blip.forMs === undefined || since < blip.forMs);
+    if (down && blip.restart === true && !restarted) {
+      restarted = true;
+      steppers = false;
+      for (const heater of heaters) heater.target = 0;
+    }
+    return down;
+  };
   const claim: PowerClaim = {
     printerId: 'mittens',
     purpose: 'bed_measurement',
@@ -61,6 +86,7 @@ function mittens(
     printerId: 'mittens',
     adapter: {
       async runBedStep(step) {
+        if (lost()) throw new Error('Not connected');
         steps.push(step);
         options.onStep?.(step, printer);
         if (step.kind === 'heat') {
@@ -70,6 +96,9 @@ function mittens(
             heater.target = targetC;
             if (!(options.coldBed === true && id === 'heater_bed')) heater.temperature = targetC;
           }
+        }
+        if (step.kind === 'restore' && options.failRestore !== undefined) {
+          throw new Error(options.failRestore);
         }
         if (step.kind === 'probe' && options.failProbe !== undefined) {
           throw new Error(options.failProbe);
@@ -82,20 +111,26 @@ function mittens(
           min: probed ? [10, 10] : null,
           max: probed ? [210, 210] : null,
           profileName: probed ? 'plastic_barrel' : (options.profile ?? null),
-          savedProfiles: {},
+          savedProfiles: Object.fromEntries(
+            (options.saved ?? ['default']).map((name) => [name, MESH]),
+          ),
         };
       },
     },
-    state: () => ({
-      snapshot: {
-        connection: printer.online ? 'online' : 'unreachable',
-        klippy: 'ready',
-        job: { state: printer.job },
-        heaters,
-      } as unknown as PrinterSnapshot,
-      runtime: { mode: 'auto', needsCheck: null, plateCleared: true } as PrinterRuntime,
-    }),
-    guard: () => ({ ok: true }),
+    state: () => {
+      const online = printer.online && !lost();
+      return {
+        snapshot: {
+          connection: online ? 'online' : 'unreachable',
+          klippy: online ? 'ready' : null,
+          job: { state: printer.job },
+          heaters,
+          steppersEnabled: steppers,
+        } as unknown as PrinterSnapshot,
+        runtime: { mode: 'auto', needsCheck: null, plateCleared: true } as PrinterRuntime,
+      };
+    },
+    guard: (state) => manualGuard(state, 'Mittens'),
     power: {
       async acquire() {
         await options.power;
@@ -179,6 +214,28 @@ describe('a controlled bed measurement', () => {
     expect(steps).toContainEqual({ kind: 'restore', profile: null });
     expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed', 'extruder'] });
     expect(measurement.nozzleTemperatureC).toBe(150);
+  });
+
+  it('clears the mesh after a print’s adaptive mesh, which no saved profile holds', async () => {
+    const { deps, steps } = mittens({ profile: 'adaptive-0001' });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement.outcome).toBe('done');
+    expect(steps).toContainEqual({ kind: 'restore', profile: null });
+  });
+
+  it('records a mesh it could not put back, the measurement still done', async () => {
+    const { deps, steps } = mittens({
+      profile: 'default',
+      failRestore: 'The printer holds no mesh profile default',
+    });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement).toMatchObject({
+      outcome: 'done',
+      deviationMm: 0.42,
+      error:
+        'The mesh could not be put back, plastic_barrel stays active: The printer holds no mesh profile default',
+    });
+    expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed'] });
   });
 
   it('records a failed probe with the printer’s words and still puts the printer back', async () => {
@@ -282,5 +339,143 @@ describe('a controlled bed measurement', () => {
     expect(steps).toEqual([]);
     grant();
     expect((await run).measurement.outcome).toBe('done');
+  });
+
+  describe('when the link to the printer drops', () => {
+    /** Five minutes into the soak: the runner sends nothing in between, so it only waits. */
+    const SOAKING = 5 * 60_000;
+
+    it('waits out a 4-second blip during the soak and finishes, the soak counted', async () => {
+      const { deps, steps } = mittens({ blip: { atMs: SOAKING, forMs: 4_000 } });
+      const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+      expect(measurement).toMatchObject({ outcome: 'done', error: null });
+      expect(steps.map((step) => step.kind)).toEqual([
+        'home',
+        'heat',
+        'park',
+        'probe',
+        'restore',
+        'off',
+      ]);
+      // The soak goes on through the blip: it ends after its 20 minutes, not 20 more.
+      expect(measurement.durationS).toBe(20 * 60);
+    });
+
+    it('waits out Klipper being not ready for a moment, as after a reconnect', async () => {
+      const { deps } = mittens();
+      const state = deps.state;
+      let calls = 0;
+      deps.state = () => {
+        calls += 1;
+        const now = state();
+        return calls === 20 ? { ...now, snapshot: { ...now.snapshot, klippy: 'startup' } } : now;
+      };
+      const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+      expect(measurement.outcome).toBe('done');
+    });
+
+    it('stops after the grace period, with the reason and how long it waited', async () => {
+      const { deps, steps } = mittens({ blip: { atMs: SOAKING, forMs: 5 * 60_000 } });
+      const { measurement, offOwed } = await runBedMeasurement(
+        REQUEST,
+        deps,
+        new AbortController().signal,
+      );
+      expect(measurement).toMatchObject({
+        outcome: 'interrupted',
+        error: 'Mittens is offline; the farm waited 90 s for it to come back',
+      });
+      expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park']);
+      // Out of reach, the heat goes off once the printer is back (bed level 5.8).
+      expect(offOwed).toEqual(['heater_bed']);
+    });
+
+    it('stops without probing when Klipper restarted while the link was down', async () => {
+      const { deps, steps } = mittens({ blip: { atMs: SOAKING, forMs: 20_000, restart: true } });
+      const { measurement, offOwed } = await runBedMeasurement(
+        REQUEST,
+        deps,
+        new AbortController().signal,
+      );
+      expect(measurement).toMatchObject({
+        outcome: 'interrupted',
+        error: 'Klipper restarted while the link was down: the heaters and the motors are off',
+      });
+      expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park', 'off']);
+      expect(offOwed).toEqual([]);
+    });
+
+    it('does not probe when the heat went off between two looks, naming both causes', async () => {
+      const { deps, steps } = mittens();
+      const sleep = deps.sleep;
+      let slept = 0;
+      deps.sleep = async (ms, signal) => {
+        slept += ms;
+        // A restart quicker than the runner's look: only the cold heater tells.
+        if (slept === SOAKING) {
+          for (const heater of deps.state().snapshot.heaters) heater.target = 0;
+        }
+        return sleep(ms, signal);
+      };
+      const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+      expect(measurement).toMatchObject({
+        outcome: 'interrupted',
+        error:
+          'The heaters went off before the probe: Klipper restarted or its idle timeout ran out',
+      });
+      expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park', 'off']);
+    });
+
+    it('sends a step again once the link is back when it failed while the link was down', async () => {
+      const { deps, steps } = mittens({ blip: { atMs: 0, forMs: 10_000 } });
+      const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+      expect(measurement.outcome).toBe('done');
+      expect(steps.map((step) => step.kind)).toEqual([
+        'home',
+        'heat',
+        'park',
+        'probe',
+        'restore',
+        'off',
+      ]);
+    });
+
+    it('stops when a step fails and the link stays down past the grace period', async () => {
+      const { deps, steps } = mittens({
+        onStep: (step, state) => {
+          if (step.kind === 'park') {
+            state.online = false;
+            throw new Error('Not connected');
+          }
+        },
+      });
+      const { measurement, offOwed } = await runBedMeasurement(
+        REQUEST,
+        deps,
+        new AbortController().signal,
+      );
+      expect(measurement).toMatchObject({
+        outcome: 'interrupted',
+        error: 'Mittens is offline; the farm waited 90 s for it to come back',
+      });
+      expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park']);
+      expect(offOwed).toEqual(['heater_bed']);
+    });
+
+    it('stops at once on a cancel while it waits for the link', async () => {
+      const { deps, steps } = mittens({ blip: { atMs: SOAKING } });
+      const cancel = new AbortController();
+      const sleep = deps.sleep;
+      let slept = 0;
+      deps.sleep = async (ms, signal) => {
+        slept += ms;
+        if (slept > SOAKING + 10_000) cancel.abort(new Error('Cancelled'));
+        return sleep(ms, signal);
+      };
+      const { measurement } = await runBedMeasurement(REQUEST, deps, cancel.signal);
+      expect(measurement).toMatchObject({ outcome: 'interrupted', error: 'Cancelled' });
+      expect(measurement.durationS).toBeLessThan(SOAKING / 1000 + 30);
+      expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park']);
+    });
   });
 });

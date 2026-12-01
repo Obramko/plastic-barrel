@@ -462,7 +462,12 @@ function fakeAdapter(adapters: Map<string, FakeAdapter>, id: string): FakeAdapte
   return adapter;
 }
 
-async function setup(printers: StoredPrinter[], configure?: (store: MemoryStore) => void) {
+async function setup(
+  printers: StoredPrinter[],
+  configure?: (store: MemoryStore) => void,
+  /** What the server sets up before the farm starts, such as its Spoolman. */
+  beforeStart?: (farm: FarmRuntime) => void,
+) {
   const store = new MemoryStore();
   store.printers = printers;
   configure?.(store);
@@ -479,6 +484,7 @@ async function setup(printers: StoredPrinter[], configure?: (store: MemoryStore)
       return adapter;
     },
   });
+  beforeStart?.(farm);
   await farm.start();
   return { store, adapters, hooks, farm, clock };
 }
@@ -5170,6 +5176,66 @@ describe('spools', () => {
     adapters.get('a')?.emit({ type: 'spool', spool });
     await farm.whenIdle();
     expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+  });
+
+  describe('after a restart, before the printer reports its spool', () => {
+    /** The farm's Spoolman, listing spool 7 of an orange PLA. */
+    const farmSpoolman: SpoolmanDirectory = {
+      status: () => 'available',
+      filaments: async () => [
+        {
+          id: '3',
+          name: 'Tabby orange',
+          vendor: null,
+          material: 'PLA',
+          colourHex: '#ff8800',
+          multiColourHexes: null,
+          multiColourKind: null,
+        },
+      ],
+      spools: async () => [
+        { id: '7', filamentId: '3', remainingG: 40, usedG: 710, registeredAt: null },
+      ],
+    };
+    const restart = () =>
+      setup([printer('a', { spoolmanSpoolId: '7' })], undefined, (farm) =>
+        farm.setSpoolman(farmSpoolman),
+      );
+
+    it('shows the spool it had, and the printer’s report confirms it', async () => {
+      const { adapters, farm, store } = await restart();
+      await farm.whenIdle();
+      // The printer's read of its spool timed out: it has said nothing yet.
+      expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+      adapters.get('a')?.emit({ type: 'spool', spool });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+      expect(store.spoolmanSpools.get('a')).toBeUndefined();
+    });
+
+    it('takes the other spool the printer reports', async () => {
+      const { adapters, farm, store } = await restart();
+      adapters.get('a')?.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool?.id).toBe('12');
+      expect(store.spoolmanSpools.get('a')).toBe('12');
+    });
+
+    it('clears it when the printer reports no spool', async () => {
+      const { adapters, farm, store } = await restart();
+      adapters.get('a')?.emit({ type: 'spool', spool: null });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toBeNull();
+      expect(store.spoolmanSpools.get('a')).toBeNull();
+    });
+
+    it('shows none when the farm’s Spoolman does not list it', async () => {
+      const { farm } = await setup([printer('a', { spoolmanSpoolId: '99' })], undefined, (one) =>
+        one.setSpoolman(farmSpoolman),
+      );
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toBeNull();
+    });
   });
 
   it('a manual filament makes the printer a candidate without Spoolman', async () => {
