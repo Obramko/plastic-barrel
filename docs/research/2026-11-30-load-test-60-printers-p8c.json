@@ -1,0 +1,976 @@
+{
+  "format": 2,
+  "runId": "2026-12-01T14-08-00-403Z",
+  "commit": "8a0cda4c43d2bd2f2695bf80cb4815ee317c3974",
+  "command": "pnpm load:test --preset sixty-printers --minutes 8 --phone-at-min 3 --save docs/research/2026-11-30-load-test-60-printers-p8c.json",
+  "preset": "sixty-printers",
+  "settings": {
+    "minutes": 8,
+    "printers": 60,
+    "seed": 7,
+    "mix": {
+      "printing": 0.6,
+      "paused": 0.05,
+      "fault": 0.03,
+      "offline": 0.03,
+      "troubled": 0.03
+    },
+    "darkAtMin": 6,
+    "darkForMin": 3,
+    "phoneAtMin": [3],
+    "cpuSlowdown": 4,
+    "troubleCycleMin": 60,
+    "phoneSearch": "",
+    "phoneTap": "",
+    "caps": {
+      "server": {
+        "cpus": 2.5,
+        "memory": "5632M"
+      },
+      "bot": {
+        "cpus": 0.5,
+        "memory": "512M"
+      },
+      "database": {
+        "cpus": 1,
+        "memory": "2g"
+      }
+    }
+  },
+  "roles": "36 printing, 2 troubled, 15 idle, 3 paused, 2 offline, 2 fault",
+  "timeZone": "UTC",
+  "streamByType": {
+    "printer": {
+      "messagesPerMinute": 21,
+      "bytesPerMinute": 42268
+    },
+    "hold": {
+      "messagesPerMinute": 0,
+      "bytesPerMinute": 5
+    },
+    "block_warnings": {
+      "messagesPerMinute": 0,
+      "bytesPerMinute": 8
+    },
+    "on_my_way": {
+      "messagesPerMinute": 0,
+      "bytesPerMinute": 17
+    },
+    "visit": {
+      "messagesPerMinute": 0,
+      "bytesPerMinute": 309
+    },
+    "visits": {
+      "messagesPerMinute": 0,
+      "bytesPerMinute": 21055
+    },
+    "printer_readings": {
+      "messagesPerMinute": 6,
+      "bytesPerMinute": 200770
+    },
+    "run_changed": {
+      "messagesPerMinute": 9,
+      "bytesPerMinute": 1080
+    }
+  },
+  "streamWireBytesPerMinute": 21990,
+  "farmPageBytes": 116539,
+  "summary": {
+    "loop": {
+      "worstMinuteMs": 7.9,
+      "minutesOver": 0,
+      "medianMinuteMs": 5.8,
+      "maxMs": 1106.7
+    },
+    "cpu": {
+      "meanCores": 0.05050258618432485
+    },
+    "memory": {
+      "maxRssBytes": 573378560,
+      "lastRssBytes": 419872768,
+      "maxHeapUsedBytes": 272033560,
+      "maxGroupBytes": 518598656
+    },
+    "chat": [
+      {
+        "chat": "Cat room (group)",
+        "hour": 0,
+        "posts": 2,
+        "edits": 2
+      },
+      {
+        "chat": "Whiskers (direct)",
+        "hour": 0,
+        "posts": 1,
+        "edits": 0
+      }
+    ],
+    "limits": [
+      {
+        "name": "event loop delay p99 under 100 ms",
+        "measured": "7.9 ms in the worst minute, 0 of 8 minutes over",
+        "passed": true
+      },
+      {
+        "name": "server memory under 1 GB",
+        "measured": "547 MiB at most",
+        "passed": true
+      },
+      {
+        "name": "farm page interaction under 200 ms on a phone",
+        "measured": "40 ms",
+        "passed": true
+      },
+      {
+        "name": "no chat over 30 messages an hour by day",
+        "measured": "15 new messages in the busiest hour (Cat room (group)), from 2 in 8 minutes",
+        "passed": true
+      }
+    ]
+  },
+  "phone": [
+    {
+      "cpuSlowdown": 4,
+      "pageShownMs": 1348,
+      "tilesShownMs": 431,
+      "tiles": 60,
+      "pageHeightPx": 8309,
+      "loadBytes": 1411562,
+      "streamBytesPerMinute": 275154,
+      "streamMessagesPerMinute": 12,
+      "longTasksMsPerMinute": 1007,
+      "slowestInteractionMs": 40,
+      "printerPageAfterTapMs": 205,
+      "tapReachedPageMs": 89,
+      "printerPageFullAfterTapMs": 381,
+      "interactions": [
+        {
+          "name": "pointerdown",
+          "ms": 40,
+          "atMs": 1567
+        },
+        {
+          "name": "pointerup",
+          "ms": 40,
+          "atMs": 1567
+        },
+        {
+          "name": "click",
+          "ms": 40,
+          "atMs": 1567
+        },
+        {
+          "name": "pointerdown",
+          "ms": 16,
+          "atMs": 27142
+        },
+        {
+          "name": "pointerup",
+          "ms": 16,
+          "atMs": 27142
+        },
+        {
+          "name": "click",
+          "ms": 40,
+          "atMs": 27142
+        },
+        {
+          "name": "pointerdown",
+          "ms": 32,
+          "atMs": 32623
+        },
+        {
+          "name": "pointerup",
+          "ms": 32,
+          "atMs": 32623
+        },
+        {
+          "name": "click",
+          "ms": 32,
+          "atMs": 32623
+        }
+      ],
+      "tapFrames": [],
+      "printerPageFrames": [
+        {
+          "atMs": 27179,
+          "durationMs": 68,
+          "scriptMs": 64,
+          "layoutMs": 0,
+          "scripts": [
+            {
+              "invoker": "TimerHandler:setTimeout",
+              "fn": "",
+              "source": "PrinterTile-C9rLpk_U.js:1643",
+              "ms": 62
+            }
+          ]
+        }
+      ],
+      "atMin": 3
+    }
+  ],
+  "markers": [
+    {
+      "atMin": 6,
+      "what": "the whole fleet goes off the network"
+    }
+  ],
+  "runs": [
+    {
+      "state": "paused",
+      "count": "3"
+    },
+    {
+      "state": "printing",
+      "count": "53"
+    }
+  ],
+  "decisions": [
+    [
+      "started: <printer> takes Feather clips x24 from Day: it ends at 16:06 with <printer>, in the visit at 16:15.",
+      15
+    ]
+  ],
+  "notices": [
+    {
+      "kind": "needs_check",
+      "count": "58"
+    },
+    {
+      "kind": "print_paused",
+      "count": "3"
+    },
+    {
+      "kind": "printer_warning",
+      "count": "2"
+    },
+    {
+      "kind": "scheduler_mode_changed",
+      "count": "1"
+    }
+  ],
+  "queries": [
+    {
+      "calls": 15,
+      "totalMs": 95,
+      "meanMs": 6.32,
+      "rows": 15,
+      "query": "update \"locations\" set \"last_print_start_at\" = $1 where \"id\" = $2"
+    },
+    {
+      "calls": 8,
+      "totalMs": 72,
+      "meanMs": 9.03,
+      "rows": 40,
+      "query": "select c.relname as name, pg_total_relation_size(c.oid) as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = $2 and n.nspname = current_schema() order by pg_total_relation_size(c.oid) desc, c.relname limi"
+    },
+    {
+      "calls": 45,
+      "totalMs": 45,
+      "meanMs": 1.01,
+      "rows": 45,
+      "query": "update \"print_runs\" set \"state\" = $1, \"reached_at\" = reached_at || $2::jsonb where \"id\" = $3 and \"state\" <> $4 returning \"id\""
+    },
+    {
+      "calls": 568,
+      "totalMs": 36,
+      "meanMs": 0.06,
+      "rows": 8520,
+      "query": "select print_runs.row_id as key, print_runs.id as run_id, print_runs.state, print_runs.outcome, print_runs.rejects, lines.part_id, sum(lines.count)::int as count from print_runs join print_run_allocations as lines on lines.run_id = print_ru"
+    },
+    {
+      "calls": 636,
+      "totalMs": 28,
+      "meanMs": 0.04,
+      "rows": 636,
+      "query": "select \"roles\".\"name\", \"roles\".\"permissions\", \"roles\".\"is_admin\" from \"user_roles\" inner join \"roles\" on \"roles\".\"name\" = \"user_roles\".\"role\" where \"user_roles\".\"user_id\" = $1 order by \"roles\".\"name\""
+    },
+    {
+      "calls": 8,
+      "totalMs": 24,
+      "meanMs": 2.96,
+      "rows": 8,
+      "query": "select pg_database_size(current_database()) as bytes"
+    },
+    {
+      "calls": 90,
+      "totalMs": 17,
+      "meanMs": 0.19,
+      "rows": 90,
+      "query": "update \"print_runs\" set \"filament_curve\" = coalesce(filament_curve, $3::jsonb) || jsonb_build_array($1::jsonb) where \"id\" = $2"
+    },
+    {
+      "calls": 568,
+      "totalMs": 13,
+      "meanMs": 0.02,
+      "rows": 2272,
+      "query": "select * from \"queues\" where \"location_id\" = $1 order by \"position\""
+    },
+    {
+      "calls": 1,
+      "totalMs": 11,
+      "meanMs": 11.32,
+      "rows": 98,
+      "query": "select relname as name, n_live_tup as rows, pg_total_relation_size(relid) as bytes from pg_stat_user_tables"
+    },
+    {
+      "calls": 568,
+      "totalMs": 11,
+      "meanMs": 0.02,
+      "rows": 568,
+      "query": "select coalesce(places.location_id, (select id from locations where is_default)) as location_id from printers left join places on places.id = printers.place_id where printers.id = $1"
+    },
+    {
+      "calls": 568,
+      "totalMs": 11,
+      "meanMs": 0.02,
+      "rows": 568,
+      "query": "select * from \"queues\" where \"printer_id\" = $1 order by \"position\""
+    },
+    {
+      "calls": 31,
+      "totalMs": 10,
+      "meanMs": 0.33,
+      "rows": 1736,
+      "query": "select * from \"print_runs\" where \"state\" <> $1 order by \"created_at\""
+    },
+    {
+      "calls": 568,
+      "totalMs": 9,
+      "meanMs": 0.02,
+      "rows": 2272,
+      "query": "select * from \"queue_rows\" where \"queue_id\" in ($1 /*, ... */) order by \"group_no\", \"position\""
+    },
+    {
+      "calls": 636,
+      "totalMs": 9,
+      "meanMs": 0.01,
+      "rows": 636,
+      "query": "select \"id\", \"username\", \"created_at\", \"awaiting_role_since\" from \"users\" where \"id\" = $1"
+    },
+    {
+      "calls": 568,
+      "totalMs": 9,
+      "meanMs": 0.02,
+      "rows": 0,
+      "query": "select \"queue_row_colour_rules\".* from \"queue_row_colour_rules\" inner join \"part_roles\" on \"part_roles\".\"id\" = \"queue_row_colour_rules\".\"role_id\" where \"queue_row_colour_rules\".\"row_id\" in ($1 /*, ... */) order by \"part_roles\".\"position\""
+    },
+    {
+      "calls": 568,
+      "totalMs": 9,
+      "meanMs": 0.02,
+      "rows": 2272,
+      "query": "select * from \"queue_row_variants\" where \"row_id\" in ($1 /*, ... */) order by \"position\""
+    },
+    {
+      "calls": 568,
+      "totalMs": 7,
+      "meanMs": 0.01,
+      "rows": 2272,
+      "query": "select * from \"queue_row_targets\" where \"row_id\" in ($1 /*, ... */)"
+    },
+    {
+      "calls": 568,
+      "totalMs": 7,
+      "meanMs": 0.01,
+      "rows": 568,
+      "query": "select \"own_queues_only\" from \"printers\" where \"id\" = $1"
+    },
+    {
+      "calls": 238,
+      "totalMs": 6,
+      "meanMs": 0.03,
+      "rows": 238,
+      "query": "select * from \"api_tokens\" where \"token_hash\" = $1"
+    },
+    {
+      "calls": 290,
+      "totalMs": 5,
+      "meanMs": 0.02,
+      "rows": 290,
+      "query": "select \"user_id\" from \"sessions\" where \"id\" = $1 and \"expires_at\" > $2"
+    },
+    {
+      "calls": 568,
+      "totalMs": 4,
+      "meanMs": 0.01,
+      "rows": 0,
+      "query": "select * from \"queue_rows\" where \"queue_id\" in ($1) order by \"group_no\", \"position\""
+    },
+    {
+      "calls": 277,
+      "totalMs": 3,
+      "meanMs": 0.01,
+      "rows": 225,
+      "query": "select * from \"print_run_allocations\" where \"run_id\" in ($1) order by \"position\""
+    },
+    {
+      "calls": 208,
+      "totalMs": 3,
+      "meanMs": 0.02,
+      "rows": 206,
+      "query": "select * from \"print_runs\" where \"printer_id\" = $1 and \"state\" <> $2"
+    },
+    {
+      "calls": 277,
+      "totalMs": 3,
+      "meanMs": 0.01,
+      "rows": 277,
+      "query": "select * from \"print_run_slots\" where \"run_id\" in ($1) order by \"slot\""
+    },
+    {
+      "calls": 29,
+      "totalMs": 3,
+      "meanMs": 0.11,
+      "rows": 928,
+      "query": "select * from \"farm_actions\" where \"location_id\" = $1 and \"at\" >= $2 order by \"at\", \"id\""
+    },
+    {
+      "calls": 15,
+      "totalMs": 3,
+      "meanMs": 0.2,
+      "rows": 15,
+      "query": "update \"printers\" set \"mode\" = $1, \"needs_check_reason\" = $2, \"ever_connected\" = $3, \"plate_cleared\" = $4, \"last_job_state\" = $5, \"last_job_file\" = $6, \"last_klippy\" = $7, \"finished_at\" = $8, \"paused_at\" = $9, \"pause_cause\" = $10, \"pause_fi"
+    },
+    {
+      "calls": 290,
+      "totalMs": 3,
+      "meanMs": 0.01,
+      "rows": 0,
+      "query": "select \"sessions\".\"screen_id\", \"sessions\".\"screen_name\", \"kiosks\".\"user_id\", \"kiosks\".\"name\", \"kiosks\".\"kind\", \"kiosks\".\"shows_all\" from \"sessions\" inner join \"kiosks\" on \"kiosks\".\"user_id\" = \"sessions\".\"user_id\" where \"sessions\".\"id\" = $1 "
+    },
+    {
+      "calls": 24,
+      "totalMs": 3,
+      "meanMs": 0.1,
+      "rows": 48,
+      "query": "select \"order_colour_rules\".* from \"order_colour_rules\" inner join \"part_roles\" on \"part_roles\".\"id\" = \"order_colour_rules\".\"role_id\" where \"order_colour_rules\".\"order_id\" in ($1 /*, ... */) order by \"part_roles\".\"position\""
+    },
+    {
+      "calls": 69,
+      "totalMs": 2,
+      "meanMs": 0.04,
+      "rows": 138,
+      "query": "select \"channel\", \"address\", \"user_id\", \"users\".\"username\", \"locale\", \"chat_kind\", \"channel_links\".\"created_at\", \"notify\", \"actor\", \"title\", \"settings\" from \"channel_links\" inner join \"users\" on \"users\".\"id\" = \"channel_links\".\"user_id\" wher"
+    },
+    {
+      "calls": 12,
+      "totalMs": 2,
+      "meanMs": 0.19,
+      "rows": 84,
+      "query": "select * from \"plates\" where \"archived_at\" is null order by lower(name), \"id\""
+    },
+    {
+      "calls": 12,
+      "totalMs": 2,
+      "meanMs": 0.19,
+      "rows": 96,
+      "query": "select * from \"parts\" order by lower(name), \"id\""
+    },
+    {
+      "calls": 24,
+      "totalMs": 2,
+      "meanMs": 0.08,
+      "rows": 48,
+      "query": "select * from \"orders\" order by \"created_at\""
+    },
+    {
+      "calls": 277,
+      "totalMs": 2,
+      "meanMs": 0.01,
+      "rows": 0,
+      "query": "select * from \"print_run_spool_changes\" where \"run_id\" in ($1) order by \"position\""
+    },
+    {
+      "calls": 31,
+      "totalMs": 2,
+      "meanMs": 0.06,
+      "rows": 465,
+      "query": "select * from \"print_run_allocations\" where \"run_id\" in ($1 /*, ... */) order by \"position\""
+    },
+    {
+      "calls": 31,
+      "totalMs": 2,
+      "meanMs": 0.06,
+      "rows": 1736,
+      "query": "select * from \"print_run_slots\" where \"run_id\" in ($1 /*, ... */) order by \"slot\""
+    },
+    {
+      "calls": 3,
+      "totalMs": 2,
+      "meanMs": 0.57,
+      "rows": 3,
+      "query": "insert into \"channel_messages\" (\"channel\", \"address\", \"chat_kind\", \"user_id\", \"shelf\", \"state\", \"location_id\", \"printer_ids\", \"notification_ids\", \"rang\", \"ref\", \"sent_at\") values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning"
+    },
+    {
+      "calls": 48,
+      "totalMs": 2,
+      "meanMs": 0.04,
+      "rows": 192,
+      "query": "select * from \"bom_lines\" where \"product_id\" in ($1 /*, ... */) order by \"part_id\""
+    },
+    {
+      "calls": 13,
+      "totalMs": 2,
+      "meanMs": 0.12,
+      "rows": 52,
+      "query": "select \"id\", \"name\", \"hex\" from \"named_colours\" order by lower(name), \"id\""
+    },
+    {
+      "calls": 15,
+      "totalMs": 2,
+      "meanMs": 0.1,
+      "rows": 15,
+      "query": "update \"heater_actions\" set \"reached_at\" = $1 where \"id\" = $2 and \"reached_at\" is null"
+    },
+    {
+      "calls": 8,
+      "totalMs": 1,
+      "meanMs": 0.18,
+      "rows": 16,
+      "query": "select u.consumer, count(*) as files, sum(f.stored_bytes) as bytes from (select distinct consumer, sha256 from file_usage) u join stored_files f on f.sha256 = u.sha256 group by u.consumer order by u.consumer"
+    }
+  ],
+  "tables": [
+    {
+      "name": "channel_messages",
+      "rowsStart": 0,
+      "rowsEnd": 3,
+      "bytesStart": 40960,
+      "bytesEnd": 81920
+    },
+    {
+      "name": "locations",
+      "rowsStart": 1,
+      "rowsEnd": 1,
+      "bytesStart": 49152,
+      "bytesEnd": 81920
+    },
+    {
+      "name": "print_runs",
+      "rowsStart": 54,
+      "rowsEnd": 56,
+      "bytesStart": 196608,
+      "bytesEnd": 204800
+    },
+    {
+      "name": "printers",
+      "rowsStart": 60,
+      "rowsEnd": 60,
+      "bytesStart": 147456,
+      "bytesEnd": 155648
+    },
+    {
+      "name": "notifications",
+      "rowsStart": 64,
+      "rowsEnd": 64,
+      "bytesStart": 139264,
+      "bytesEnd": 147456
+    },
+    {
+      "name": "print_run_allocations",
+      "rowsStart": 13,
+      "rowsEnd": 15,
+      "bytesStart": 24576,
+      "bytesEnd": 24576
+    },
+    {
+      "name": "plates",
+      "rowsStart": 3,
+      "rowsEnd": 7,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "channel_links",
+      "rowsStart": 0,
+      "rowsEnd": 2,
+      "bytesStart": 49152,
+      "bytesEnd": 49152
+    },
+    {
+      "name": "plate_versions",
+      "rowsStart": 5,
+      "rowsEnd": 9,
+      "bytesStart": 49152,
+      "bytesEnd": 49152
+    },
+    {
+      "name": "queue_rows",
+      "rowsStart": 0,
+      "rowsEnd": 4,
+      "bytesStart": 57344,
+      "bytesEnd": 57344
+    },
+    {
+      "name": "plate_version_slots",
+      "rowsStart": 6,
+      "rowsEnd": 10,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "plate_version_roles",
+      "rowsStart": 8,
+      "rowsEnd": 12,
+      "bytesStart": 24576,
+      "bytesEnd": 24576
+    },
+    {
+      "name": "print_run_slots",
+      "rowsStart": 54,
+      "rowsEnd": 56,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "queue_row_variants",
+      "rowsStart": 0,
+      "rowsEnd": 4,
+      "bytesStart": 57344,
+      "bytesEnd": 57344
+    },
+    {
+      "name": "orders",
+      "rowsStart": 1,
+      "rowsEnd": 2,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "channel_link_codes",
+      "rowsStart": 2,
+      "rowsEnd": 3,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "part_roles",
+      "rowsStart": 5,
+      "rowsEnd": 9,
+      "bytesStart": 49152,
+      "bytesEnd": 49152
+    },
+    {
+      "name": "channel_bots",
+      "rowsStart": 0,
+      "rowsEnd": 1,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "printer_files",
+      "rowsStart": 349,
+      "rowsEnd": 351,
+      "bytesStart": 204800,
+      "bytesEnd": 204800
+    },
+    {
+      "name": "queue_row_targets",
+      "rowsStart": 0,
+      "rowsEnd": 4,
+      "bytesStart": 24576,
+      "bytesEnd": 24576
+    },
+    {
+      "name": "plate_version_files",
+      "rowsStart": 8,
+      "rowsEnd": 12,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "heater_actions",
+      "rowsStart": 14,
+      "rowsEnd": 15,
+      "bytesStart": 65536,
+      "bytesEnd": 65536
+    },
+    {
+      "name": "filament_profile_filaments",
+      "rowsStart": 0,
+      "rowsEnd": 1,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "parts",
+      "rowsStart": 4,
+      "rowsEnd": 8,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    },
+    {
+      "name": "file_usage",
+      "rowsStart": 66,
+      "rowsEnd": 70,
+      "bytesStart": 139264,
+      "bytesEnd": 139264
+    },
+    {
+      "name": "plate_version_parts",
+      "rowsStart": 7,
+      "rowsEnd": 11,
+      "bytesStart": 24576,
+      "bytesEnd": 24576
+    },
+    {
+      "name": "stored_files",
+      "rowsStart": 9,
+      "rowsEnd": 10,
+      "bytesStart": 32768,
+      "bytesEnd": 32768
+    }
+  ],
+  "samples": [
+    {
+      "atMs": 1796134151056,
+      "loopP99Ms": 7.2,
+      "loopMaxMs": 1106.7,
+      "rssBytes": 573378560,
+      "heapUsedBytes": 272033560,
+      "cpuSeconds": 12.172292,
+      "groupMemoryBytes": 518598656,
+      "botCpuSeconds": 0.903548,
+      "botMemoryBytes": 65040384,
+      "streamBytes": 524831,
+      "streamWireBytes": 34755,
+      "streamMessages": 161,
+      "streamTypes": {
+        "printer": {
+          "messages": 105,
+          "bytes": 211338
+        },
+        "hold": {
+          "messages": 1,
+          "bytes": 27
+        },
+        "block_warnings": {
+          "messages": 1,
+          "bytes": 39
+        },
+        "on_my_way": {
+          "messages": 1,
+          "bytes": 87
+        },
+        "visit": {
+          "messages": 1,
+          "bytes": 1545
+        },
+        "visits": {
+          "messages": 1,
+          "bytes": 105277
+        },
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 201118
+        },
+        "run_changed": {
+          "messages": 45,
+          "bytes": 5400
+        }
+      },
+      "printerEventsPerMinute": 8453,
+      "maxEventWaitMs": 88,
+      "online": 58,
+      "openNotifications": 6,
+      "offlineAttempts": 14,
+      "atMin": 1
+    },
+    {
+      "atMs": 1796134211114,
+      "loopP99Ms": 6.9,
+      "loopMaxMs": 23.5,
+      "rssBytes": 443092992,
+      "heapUsedBytes": 145157880,
+      "cpuSeconds": 16.244453,
+      "groupMemoryBytes": 384438272,
+      "botCpuSeconds": 0.96333,
+      "botMemoryBytes": 70889472,
+      "streamBytes": 200473,
+      "streamWireBytes": 18712,
+      "streamMessages": 6,
+      "streamTypes": {
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 200473
+        }
+      },
+      "printerEventsPerMinute": 8631,
+      "maxEventWaitMs": 88,
+      "online": 58,
+      "openNotifications": 6,
+      "offlineAttempts": 18,
+      "atMin": 2
+    },
+    {
+      "atMs": 1796134271164,
+      "loopP99Ms": 6.1,
+      "loopMaxMs": 25.9,
+      "rssBytes": 497643520,
+      "heapUsedBytes": 145812032,
+      "cpuSeconds": 19.488505,
+      "groupMemoryBytes": 440012800,
+      "botCpuSeconds": 1.019778,
+      "botMemoryBytes": 75145216,
+      "streamBytes": 200757,
+      "streamWireBytes": 18777,
+      "streamMessages": 6,
+      "streamTypes": {
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 200757
+        }
+      },
+      "printerEventsPerMinute": 8629,
+      "maxEventWaitMs": 88,
+      "online": 58,
+      "openNotifications": 6,
+      "offlineAttempts": 22,
+      "atMin": 3
+    },
+    {
+      "atMs": 1796134336591,
+      "loopP99Ms": 4.7,
+      "loopMaxMs": 44.7,
+      "rssBytes": 504303616,
+      "heapUsedBytes": 152318552,
+      "cpuSeconds": 23.471181,
+      "groupMemoryBytes": 445480960,
+      "botCpuSeconds": 1.058927,
+      "botMemoryBytes": 79327232,
+      "streamBytes": 200746,
+      "streamWireBytes": 18782,
+      "streamMessages": 6,
+      "streamTypes": {
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 200746
+        }
+      },
+      "printerEventsPerMinute": 9474,
+      "maxEventWaitMs": 88,
+      "online": 58,
+      "openNotifications": 6,
+      "offlineAttempts": 26,
+      "atMin": 4.1
+    },
+    {
+      "atMs": 1796134392720,
+      "loopP99Ms": 7.9,
+      "loopMaxMs": 74.1,
+      "rssBytes": 384708608,
+      "heapUsedBytes": 127938688,
+      "cpuSeconds": 27.841544,
+      "groupMemoryBytes": 321720320,
+      "botCpuSeconds": 1.13225,
+      "botMemoryBytes": 84267008,
+      "streamBytes": 200756,
+      "streamWireBytes": 18923,
+      "streamMessages": 6,
+      "streamTypes": {
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 200756
+        }
+      },
+      "printerEventsPerMinute": 8798,
+      "maxEventWaitMs": 53,
+      "online": 58,
+      "openNotifications": 6,
+      "offlineAttempts": 30,
+      "atMin": 5
+    },
+    {
+      "atMs": 1796134452865,
+      "loopP99Ms": 5.8,
+      "loopMaxMs": 22.5,
+      "rssBytes": 418988032,
+      "heapUsedBytes": 149229744,
+      "cpuSeconds": 31.199515,
+      "groupMemoryBytes": 358072320,
+      "botCpuSeconds": 1.191207,
+      "botMemoryBytes": 90488832,
+      "streamBytes": 312704,
+      "streamWireBytes": 25836,
+      "streamMessages": 64,
+      "streamTypes": {
+        "printer_readings": {
+          "messages": 6,
+          "bytes": 200762
+        },
+        "printer": {
+          "messages": 58,
+          "bytes": 111942
+        }
+      },
+      "printerEventsPerMinute": 8854,
+      "maxEventWaitMs": 53,
+      "online": 0,
+      "openNotifications": 6,
+      "offlineAttempts": 34,
+      "atMin": 6
+    },
+    {
+      "atMs": 1796134511023,
+      "loopP99Ms": 1.6,
+      "loopMaxMs": 12.4,
+      "rssBytes": 419909632,
+      "heapUsedBytes": 125166824,
+      "cpuSeconds": 32.424355,
+      "groupMemoryBytes": 359165952,
+      "botCpuSeconds": 1.238108,
+      "botMemoryBytes": 90759168,
+      "streamBytes": 106779,
+      "streamWireBytes": 10712,
+      "streamMessages": 8,
+      "streamTypes": {
+        "visit": {
+          "messages": 5,
+          "bytes": 6435
+        },
+        "printer_readings": {
+          "messages": 3,
+          "bytes": 100344
+        }
+      },
+      "printerEventsPerMinute": 120,
+      "maxEventWaitMs": 35,
+      "online": 0,
+      "openNotifications": 6,
+      "offlineAttempts": 328,
+      "atMin": 7
+    },
+    {
+      "atMs": 1796134571173,
+      "loopP99Ms": 1.6,
+      "loopMaxMs": 4.9,
+      "rssBytes": 419872768,
+      "heapUsedBytes": 129154624,
+      "cpuSeconds": 33.389287,
+      "groupMemoryBytes": 358318080,
+      "botCpuSeconds": 1.272017,
+      "botMemoryBytes": 91443200,
+      "streamBytes": 72708,
+      "streamWireBytes": 6936,
+      "streamMessages": 6,
+      "streamTypes": {
+        "visit": {
+          "messages": 4,
+          "bytes": 5148
+        },
+        "printer_readings": {
+          "messages": 2,
+          "bytes": 67560
+        }
+      },
+      "printerEventsPerMinute": 62,
+      "maxEventWaitMs": 35,
+      "online": 0,
+      "openNotifications": 6,
+      "offlineAttempts": 448,
+      "atMin": 8
+    }
+  ]
+}

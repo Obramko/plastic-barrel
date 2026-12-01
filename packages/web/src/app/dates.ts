@@ -2,15 +2,26 @@ import { useLingui } from '@lingui/react';
 import { useMemo } from 'react';
 import { useTimeZone } from './settings.ts';
 
+/**
+ * What `formats` found per zone. Every component that shows a time asks; building a date format is
+ * slow enough on a phone that a page of them paid for it in every one.
+ */
+const knownZones = new Map<string, boolean>();
+
 /** Whether this browser can format times in `zone`. */
 function formats(zone: string): boolean {
+  const known = knownZones.get(zone);
+  if (known !== undefined) return known;
+  let result: boolean;
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
-    return true;
+    result = true;
   } catch (error) {
-    if (error instanceof RangeError) return false;
-    throw error;
+    if (!(error instanceof RangeError)) throw error;
+    result = false;
   }
+  knownZones.set(zone, result);
+  return result;
 }
 
 /** A calendar day as "2026-10-26", for grouping by day. */
