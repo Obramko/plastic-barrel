@@ -330,6 +330,20 @@ first. The Google Chat bot shows you, and only you, "Connect your Google Chat to
 **Connect**; if you have never written to the app, it asks you to write to it first and press the button
 again.
 
+### Warnings that come together
+
+A group chat gets the warnings of one minute as one message. When Mittens, Socks and eight more printers
+on one shelf overheat within that minute, the first warning goes out with a sound and the other nine are
+added to the same message, which then starts with "10 notifications:". Adding them makes no sound. In a
+day thread this is one reply; without a day thread, one message.
+
+A warning that ends and comes back within ten minutes, such as a sensor on Mittens that flickers, is not
+sent again. In a day thread the first reply stays as it is; without a day thread the warning is added to
+the message that first told of it. A warning about something new, or one that comes back later, is a new
+message.
+
+Private chats work as before: there, only warnings of the same kind within a minute share a message.
+
 ## The day thread in a Google Chat space
 
 When the team's space is linked to the farm ([Set up Google](../getting-started/google.md#add-the-bot-to-the-teams-space)),
