@@ -30,10 +30,16 @@ export interface PhoneResult {
   /** The slowest tap or key press, from input to the next paint. */
   slowestInteractionMs: number;
   /**
-   * From the tap on a tile until the printer page's frame with the printer's name in its heading.
-   * A tap can paint early and the page come later; this is the wait a person sees.
+   * From the script's tap on a tile until the printer page's frame with the printer's name in its
+   * heading. A tap can paint early and the page come later; this is the wait a person sees, with
+   * `tapReachedPageMs` of the automation's own before it.
    */
   printerPageAfterTapMs: number;
+  /**
+   * The part of `printerPageAfterTapMs` before the touch reaches the page: the browser automation
+   * scrolls the tile into view and waits for it to stand still first, which a finger does not.
+   */
+  tapReachedPageMs: number;
   /** From the same tap until the frame that also draws the page's tabs, the rest of the page. */
   printerPageFullAfterTapMs: number;
   interactions: Array<{ name: string; ms: number; atMs: number }>;
@@ -43,6 +49,8 @@ export interface PhoneResult {
    * (what started them, the function and the file). It shows what a slow tap spent its time on.
    */
   tapFrames: TapFrame[];
+  /** The long animation frames from the touch on the tile until the printer page's first frame. */
+  printerPageFrames: TapFrame[];
 }
 
 export interface TapFrame {
@@ -167,6 +175,8 @@ export async function measurePhone(options: {
       content: `
         window.__longTasks = 0;
         window.__events = [];
+        window.__touchedAt = null;
+        addEventListener('pointerdown', (event) => { window.__touchedAt = event.timeStamp; }, true);
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) window.__longTasks += entry.duration;
         }).observe({ type: 'longtask', buffered: true });
@@ -254,7 +264,7 @@ export async function measurePhone(options: {
       await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
       await cdp.send('Profiler.start');
     }
-    const tapAt = (await page.evaluate('performance.now()')) as number;
+    const tapAt = (await page.evaluate('window.__touchedAt = null; performance.now()')) as number;
     await target.tap();
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
     // Checked in each frame, so the time is that of the first frame that draws the page.
@@ -266,6 +276,11 @@ export async function measurePhone(options: {
       )
     ).jsonValue()) as number;
     const printerPageAfterTapMs = Math.round(pageAt - tapAt);
+    const touchedAt = (await page.evaluate('window.__touchedAt')) as number | null;
+    const printerPageFrames = ((await page.evaluate('window.__frames')) as TapFrame[]).filter(
+      (frame) => frame.atMs + frame.durationMs >= (touchedAt ?? tapAt) && frame.atMs <= pageAt,
+    );
+    const tapReachedPageMs = touchedAt === null ? 0 : Math.round(touchedAt - tapAt);
     const fullAt = (await (
       await page.waitForFunction(
         `document.querySelector('[role=tablist]') !== null && performance.now()`,
@@ -318,9 +333,11 @@ export async function measurePhone(options: {
       longTasksMsPerMinute: Math.round(seen.longTasks),
       slowestInteractionMs: Math.max(0, ...interactions.map((entry) => entry.ms)),
       printerPageAfterTapMs,
+      tapReachedPageMs,
       printerPageFullAfterTapMs,
       interactions,
       tapFrames,
+      printerPageFrames,
     };
   } finally {
     await browser.close().catch(() => {});
