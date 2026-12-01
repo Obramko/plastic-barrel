@@ -21,6 +21,7 @@ export * from './quiet.ts';
 export * from './record.ts';
 export * from './reminders.ts';
 export * from './report.ts';
+export * from './reports.ts';
 export {
   answerShiftEnd,
   SHIFT_END_DATA,

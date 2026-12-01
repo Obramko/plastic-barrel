@@ -12,6 +12,7 @@ import {
   isDanger,
   LinkCache,
   Notifier,
+  QuietReports,
   reportBot,
   ShiftEndQuestionMessages,
   VisitMessages,
@@ -20,6 +21,7 @@ import {
 import { systemClock } from '@plastic-barrel/core';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { CHANNEL, GoogleChatBot } from './bot.ts';
+import { messageOf } from './cards.ts';
 import { AccessTokens, ChatApi, credentialsOf } from './chat-api.ts';
 import { EventAddress, type GoogleChatConfig, loadConfig } from './config.ts';
 import { DayReplies } from './day-replies.ts';
@@ -205,6 +207,16 @@ const quietDigest = new QuietDigest({
   clock: systemClock,
   onError: failed('could not send what waited through quiet hours'),
 });
+// The evening and morning reports of quiet hours; a space with an open day thread gets them there.
+// Chat cannot send without a sound, so they go out at once rather than wait out the quiet.
+const quietReports = new QuietReports({
+  client,
+  links,
+  channel: CHANNEL,
+  send: (link, text) => outbox.send(link.address, messageOf(text), true),
+  clock: systemClock,
+  onError: failed('could not send a report of quiet hours'),
+});
 // The presence buttons of a day thread act for whoever pressed them; the head follows.
 const spacePresence = new SpacePresence({
   client,
@@ -315,6 +327,7 @@ async function shutdown(reason: string): Promise<void> {
     ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
     ['quiet hours', () => quietDigest.stop()],
+    ['reports', () => quietReports.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
   ] as const) {
@@ -348,3 +361,4 @@ await shiftEndQuestions.start();
 await dispatcherMessages.start();
 await dayThreads.start();
 await quietDigest.start();
+await quietReports.start();
