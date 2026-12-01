@@ -46,15 +46,15 @@ The bot runs as the `telegram` service of the Compose stack from [Install the ma
 
 Each person links their own chats, and a chat gets what that person may see.
 
-1. Open **Your account**, then the **Notifications** tab.
+1. Open **Notification settings** (the gear on the **Notifications** page), then **My channels**.
 2. Under **Telegram**, press **Get a link code**.
 3. Scan the QR code with your phone, or open the link, then press **Start** in Telegram. You can also
    send `/link` and the code to the bot. The code works once, for 10 minutes.
 
-![The Telegram section of the Notifications tab, with the farm's bot, the Get a link code button and a linked chat with its Send notifications here switch](../../screenshots/en/telegram-link.png)
+![The Telegram section of My channels, with the farm's bot, the Get a link code button and a linked chat with its Send notifications here switch](../../screenshots/en/telegram-link.png)
 
 The chat appears under **Linked chats**. A private chat gets messages in your language and time zone.
-To stop them, send `/unlink` to the bot or press **Unlink** on the same tab.
+To stop them, send `/unlink` to the bot or press **Unlink** in the same place.
 
 To keep a chat linked but quiet, turn off **Send notifications here** under it. The chat then gets no
 notifications, visit reminders or questions until you turn it on again, while its commands and the
@@ -66,7 +66,7 @@ A group chat lets the people of the farm see the same messages, for example the 
 farm.
 
 1. Add the bot to the group in Telegram.
-2. Get a link code on your account page, as above, and send `/link` and the code in the group.
+2. Get a link code under **My channels**, as above, and send `/link` and the code in the group.
 
 A group chat gets messages in the farm's language and time zone. Visits of the location's working hours,
 which name nobody, are announced in group chats only.
@@ -108,13 +108,13 @@ Quiet hours keep your phone quiet at night. The bot still writes to your private
 sound, so in the morning everything is there and its buttons work. Group chats and the web app are not
 affected.
 
-1. Open **Your account**, then the **Notifications** tab.
+1. Open **Notification settings**, then **What and when**.
 2. Under **Quiet hours**, tick the days and set when quiet starts and ends. A window that ends earlier
    than it starts runs into the next day: Friday 23:00 to 10:00 lasts until Saturday morning.
    **Same as Monday on every day** copies Monday to the whole week.
 3. Press **Save quiet hours**.
 
-![The Quiet hours section of the Notifications tab, with a window every night](../../screenshots/en/quiet-hours.png)
+![The Quiet hours section of What and when, with a window every night](../../screenshots/en/quiet-hours.png)
 
 Times follow the time zone of your account. Warnings about danger to the hardware still ring: heaters
 left on without a print, a long pause with a hot nozzle, an overheating host, board or stepper driver, a
@@ -132,10 +132,14 @@ without a sound.
 ## Wake me when a print stops at night
 
 While nobody is on shift, a paused, failed or lost print waits for the morning. If you want to hear of it
-at once, turn on **Wake me when a print stops at night** in **Notification settings** on the same tab and
-press **Save my settings**. Your quiet hours still apply to it.
+at once, turn on **Wake me when a print stops at night** under **What and when** and press **Save my
+settings**. Your quiet hours still apply to it.
 
-![Notification settings with the switch Wake me when a print stops at night](../../screenshots/en/notification-settings.png)
+## Choose what comes, and how
+
+Which notifications reach your chat, and with or without a sound, is up to you. An admin chooses the same
+for each group chat. [Choose what reaches your chats](../daily-work/notification-settings.md) shows the
+table.
 
 ## Next
 

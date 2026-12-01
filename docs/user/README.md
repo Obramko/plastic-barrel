@@ -57,7 +57,9 @@ For the people who work with the printers.
 11. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
    filament, a cold pull and the allowed macros.
 12. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
-13. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+13. [Choose what reaches your chats](en/daily-work/notification-settings.md): the shelf table, single
+   kinds, group chats and the farm's defaults.
+14. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
 
 ## Running the server
 
