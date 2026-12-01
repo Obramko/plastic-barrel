@@ -114,7 +114,9 @@ const BARS = {
       plateName: 'Wand handles x10',
       rowId: null,
       startedAt: '2026-10-26T19:30:00.000Z',
-      pauses: [{ from: '2026-10-26T20:10:00.000Z', to: '2026-10-26T20:30:00.000Z' }],
+      pauses: [
+        { from: '2026-10-26T20:10:00.000Z', to: '2026-10-26T20:30:00.000Z', cause: 'runout' },
+      ],
       endsAt: '2026-10-26T23:50:00.000Z',
       ended: false,
       settledAt: null,
@@ -216,7 +218,7 @@ describe('the print schedule', () => {
     const bars = await screen.findByRole('region', { name: 'Time bars' });
     expect(
       within(bars).getByRole('img', {
-        name: /^Printing: Wand handles x10, .*, paused \d+:10–\d+:30$/,
+        name: /^Printing: Wand handles x10, .*, paused \d+:10–\d+:30: filament ran out$/,
       }),
     ).toBeInTheDocument();
   });

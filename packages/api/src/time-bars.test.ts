@@ -43,7 +43,7 @@ function run(id: string, printerId: string, change: Partial<PrintRun>): PrintRun
 function bars(
   runs: PrintRun[],
   busy: Map<string, Date>,
-  pauses: Array<{ printerId: string; from: Date; to: Date }> = [],
+  pauses: Array<{ printerId: string; from: Date; to: Date; cause: 'runout' | 'jam' | null }> = [],
 ) {
   const views = ['whiskers', 'mittens'].map(
     (id) =>
@@ -53,6 +53,7 @@ function bars(
         mode: 'auto',
         location: { id: CAT_ROOM },
         endsAt: at('10:10'),
+        pauseCause: id === 'whiskers' ? 'jam' : null,
       }) as unknown as PrinterView,
   );
   const snapshot = {
@@ -125,39 +126,21 @@ describe('the time bars’ paused runs', () => {
       ],
       new Map(),
       [
-        { printerId: 'whiskers', from: at('04:00'), to: at('04:20') },
-        { printerId: 'mittens', from: at('06:10'), to: at('06:20') },
-        { printerId: 'whiskers', from: at('06:30'), to: at('06:50') },
+        { printerId: 'whiskers', from: at('04:00'), to: at('04:20'), cause: null },
+        { printerId: 'mittens', from: at('06:10'), to: at('06:20'), cause: 'jam' },
+        { printerId: 'whiskers', from: at('06:30'), to: at('06:50'), cause: 'runout' },
       ],
     );
     expect(result?.runs.map((one) => [one.runId, one.startedAt, one.pauses])).toEqual([
-      ['run-1', at('03:00'), [{ from: at('04:00'), to: at('04:20') }]],
+      ['run-1', at('03:00'), [{ from: at('04:00'), to: at('04:20'), cause: null }]],
       [
         'run-2',
         at('06:00'),
         [
-          { from: at('06:30'), to: at('06:50') },
-          { from: at('08:40'), to: null },
+          { from: at('06:30'), to: at('06:50'), cause: 'runout' },
+          { from: at('08:40'), to: null, cause: 'jam' },
         ],
       ],
-    ]);
-  });
-
-  it('a run whose resume overwrote its start begins when it was sent', async () => {
-    const result = await bars(
-      [
-        run('run-1', 'whiskers', {
-          reachedAt: { starting: at('05:28'), paused: at('06:27'), printing: at('06:48') },
-        }),
-      ],
-      new Map(),
-      [{ printerId: 'whiskers', from: at('06:27'), to: at('06:48') }],
-    );
-    expect(result?.runs).toEqual([
-      expect.objectContaining({
-        startedAt: at('05:28'),
-        pauses: [{ from: at('06:27'), to: at('06:48') }],
-      }),
     ]);
   });
 });

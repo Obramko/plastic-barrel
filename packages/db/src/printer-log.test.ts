@@ -174,8 +174,8 @@ describe('PrinterLogRepository', () => {
     );
     await log.addEvent(mittens, { condition: 'homed', subject: null }, day('06:30'));
     expect(await log.pauses([mittens, socks], day('06:00'))).toEqual([
-      { printerId: mittens, from: day('06:27'), to: day('06:48') },
-      { printerId: socks, from: day('07:00'), to: day('07:15') },
+      { printerId: mittens, from: day('06:27'), to: day('06:48'), cause: 'runout' },
+      { printerId: socks, from: day('07:00'), to: day('07:15'), cause: 'jam' },
     ]);
     expect(await log.pauses([], day('06:00'))).toEqual([]);
   });
