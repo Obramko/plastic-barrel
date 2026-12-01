@@ -2,6 +2,7 @@ import {
   type Delivery as ChatDelivery,
   type Clock,
   chatDelivery,
+  GROUP_RETURN_HOLD_S,
   NOW_JOIN_S,
   ringsInQuiet,
   routeOf,
@@ -130,6 +131,8 @@ interface Sent<Ref extends MessageRef> {
   address: string;
   messageId: Ref;
   sentAt: number;
+  /** When it was sent by the clock, which the folding of a group chat goes by. */
+  toldAt: number;
   /** The reasons of the notifications in it that closed, by notification id. */
   closed: Map<string, string>;
   /** What a person did with the buttons of a notification in it, by notification id. */
@@ -214,6 +217,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   readonly #closed = new Map<string, { reason: string; at: number }>();
   /** Notifications that wait for their `deliverAt`, by id. */
   readonly #delayed = new Map<string, ReturnType<typeof setTimeout>>();
+  /** The Now messages of the last `GROUP_RETURN_HOLD_S`, by chat address, for group folding. */
+  readonly #nowMessages = new Map<string, Sent<Ref>[]>();
   /** Sends and joins of Now and Dispatcher messages, one at a time per chat, by address. */
   readonly #immediate = new Map<string, Promise<void>>();
   readonly #clock: Clock;
@@ -305,7 +310,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const sending = previous
       .then(async () => {
         if (this.#closed.has(event.id)) return;
-        const joined = event.shelf === 'now' ? this.#joinable(link.address, event) : undefined;
+        const joined =
+          event.shelf !== 'now'
+            ? undefined
+            : link.chatKind === 'group'
+              ? this.#groupJoinable(link.address, event)
+              : this.#joinable(link.address, event);
         if (joined !== undefined) {
           joined.events.push(event);
           joined.named = true;
@@ -329,6 +339,30 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       this.#sending.delete(sending);
       if (this.#immediate.get(link.address) === sending) this.#immediate.delete(link.address);
     });
+  }
+
+  /**
+   * The Now message a group chat's notification joins (load test of 30.11, fix 8): the last one
+   * sent within `NOW_JOIN_S`, whatever it is about, so a burst of warnings is one message; else one
+   * within `GROUP_RETURN_HOLD_S` that told of the same printer, kind and reason, so a warning that
+   * cleared and came back is not news again.
+   */
+  #groupJoinable(address: string, event: FarmEvent): Sent<Ref> | undefined {
+    const now = this.#clock.now().getTime();
+    const told = (this.#nowMessages.get(address) ?? []).filter(
+      (message) => now - message.toldAt < GROUP_RETURN_HOLD_S * 1000,
+    );
+    this.#nowMessages.set(address, told);
+    const last = told.at(-1);
+    if (last !== undefined && now - last.toldAt < NOW_JOIN_S * 1000) return last;
+    return told.findLast((message) =>
+      message.events.some(
+        (other) =>
+          other.printerId === event.printerId &&
+          other.kind === event.kind &&
+          (other.reason ?? null) === (event.reason ?? null),
+      ),
+    );
   }
 
   /** A Now message sent to the chat within `NOW_JOIN_S` that `event` belongs with, if any. */
@@ -451,6 +485,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         messageId: this.#options.refOf?.(recorded.ref) ?? (Number(recorded.ref) as Ref),
         // Too old to join: a Now notification after a restart gets a message of its own.
         sentAt: performance.now() - NOW_JOIN_S * 1000,
+        toldAt: 0,
         closed: new Map(),
         done: new Map(),
         render: (closed, done) =>
@@ -711,6 +746,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       address,
       messageId: 0 as Ref,
       sentAt: 0,
+      toldAt: 0,
       closed: new Map(),
       done: new Map(),
       render,
@@ -742,6 +778,14 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     }
     message.messageId = messageId;
     message.sentAt = now;
+    message.toldAt = this.#clock.now().getTime();
+    if (delivery.shelf === 'now') {
+      const told = this.#nowMessages.get(address) ?? [];
+      this.#nowMessages.set(address, [
+        ...told.filter((other) => message.toldAt - other.toldAt < GROUP_RETURN_HOLD_S * 1000),
+        message,
+      ]);
+    }
     this.#options.record?.sent(address, messageId, {
       ...aboutOf(events),
       ...(delivery.silent ? { rang: false } : {}),

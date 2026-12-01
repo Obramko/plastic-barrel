@@ -929,3 +929,49 @@ describe('Notifier routing by shelf (release spec 5.2 to 5.4)', () => {
     ]);
   });
 });
+
+describe('Notifier folding in a group chat (load test of 30.11, fix 8)', () => {
+  it('folds a burst of warnings into one message and joins one that returns', async () => {
+    const group = await linkedChat({ chatKind: 'group' });
+    let now = Date.parse('2026-10-26T10:00:00Z');
+    const sent: string[] = [];
+    const edits: string[] = [];
+    const n = new Notifier({
+      links: new LinkCache(client, 0),
+      clock: { now: () => new Date(now) },
+      send: async (address, text) => {
+        if (address === String(group.chatId)) sent.push(text);
+        return { message_id: sent.length };
+      },
+      edit: async (address, _id, text) => {
+        if (address === String(group.chatId)) edits.push(text);
+      },
+    });
+    const cats = ['Mittens', 'Socks', 'Luna', 'Ginger', 'Patches', 'Oreo', 'Pumpkin', 'Smokey'];
+    const warn = (name: string, reason: string): FarmEvent => ({
+      ...event(name, 'printer_warning'),
+      printerId: `shelf-b-${name}`,
+      reason,
+      shelf: 'now',
+    });
+    // Ten printers on "Shelf B" warn within a minute, for two causes: one message.
+    for (const [index, name] of [...cats, 'Salem', 'Nala'].entries()) {
+      now = Date.parse('2026-10-26T10:00:00Z') + index * 5_000;
+      await n.push(warn(name, index % 2 === 0 ? 'driver_overheating' : 'host_overheating'));
+    }
+    await n.stop();
+    expect(sent).toHaveLength(1);
+    expect(edits.at(-1)?.split('\n')[0]).toBe('10 notifications:');
+
+    // Mittens warns again five minutes later: it joins the message, nothing new rings.
+    now = Date.parse('2026-10-26T10:05:00Z');
+    await n.push(warn('Mittens', 'driver_overheating'));
+    await n.stop();
+    expect(sent).toHaveLength(1);
+
+    // Socks warns of something new: that is news.
+    await n.push(warn('Socks', 'mcu_overheating'));
+    await n.stop();
+    expect(sent).toHaveLength(2);
+  });
+});

@@ -182,8 +182,67 @@ describe('replies in the day thread', () => {
     await replies.notification(danger());
     expect(latest()?.text).toMatch(/<users\/1001> <users\/1003>$/);
     await settings({ mentionOnDanger: 'nobody' });
-    await replies.notification(danger());
-    expect(latest()?.text).not.toContain('<users/');
+    // Later than a warning that returns is held back.
+    t.clock.set(new Date('2026-10-26T10:15:00Z'));
+    try {
+      await replies.notification(danger());
+      expect(latest()?.text).not.toContain('<users/');
+    } finally {
+      t.clock.set(new Date('2026-10-26T10:00:00Z'));
+    }
+  });
+
+  it('folds a burst of warnings into one message and holds back one that returns', async () => {
+    const cats = [
+      'Mittens',
+      'Socks',
+      'Luna',
+      'Ginger',
+      'Patches',
+      'Oreo',
+      'Pumpkin',
+      'Smokey',
+      'Salem',
+      'Nala',
+    ];
+    const warn = (name: string): FarmEvent => ({
+      ...danger(),
+      printerId: `shelf-b-${name}`,
+      printerName: name,
+      reason: 'driver_overheating',
+    });
+    const before = fake.messagesIn(SPACE).length;
+    try {
+      // Ten printers on "Shelf B" warn within a minute: the group gets one message.
+      for (const [index, name] of cats.entries()) {
+        t.clock.set(new Date(Date.parse('2026-10-26T10:00:00Z') + index * 5_000));
+        await replies.notification(warn(name));
+      }
+      expect(fake.messagesIn(SPACE)).toHaveLength(before + 1);
+      const folded = latest()?.text ?? '';
+      expect(folded.split('\n')[0]).toBe('10 notifications:');
+      for (const name of cats) expect(folded).toContain(`${name}: `);
+      expect(folded).toContain('<users/1001>');
+
+      // Mittens clears and warns again three minutes later: nothing new.
+      t.clock.set(new Date('2026-10-26T10:03:00Z'));
+      await replies.notification(warn('Mittens'));
+      expect(fake.messagesIn(SPACE)).toHaveLength(before + 1);
+
+      // Back after a quarter of an hour, it is news again.
+      t.clock.set(new Date('2026-10-26T10:15:00Z'));
+      await replies.notification(warn('Mittens'));
+      expect(fake.messagesIn(SPACE)).toHaveLength(before + 2);
+    } finally {
+      t.clock.set(new Date('2026-10-26T10:00:00Z'));
+    }
+  });
+
+  it('keeps the danger out of a group whose Now row is off', async () => {
+    await settings({ shelves: { now: 'off' } });
+    const before = fake.messagesIn(SPACE).length;
+    await replies.notification({ ...danger(), shelf: 'now' });
+    expect(fake.messagesIn(SPACE)).toHaveLength(before);
   });
 
   it('keeps ordinary notifications out of the thread unless the space adds them', async () => {

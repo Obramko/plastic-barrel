@@ -54,6 +54,11 @@ export class DayReplies extends ChannelDayReplies<string> {
         const line = mentions.length === 0 ? reply.text : `${reply.text} ${mentions.join(' ')}`;
         return deps.outbox.send(address, messageOf(line), true);
       },
+      edit: (address, ref, reply) => {
+        const mentions = reply.mentions.map((one) => mentionOf(one.actor));
+        const line = mentions.length === 0 ? reply.text : `${reply.text} ${mentions.join(' ')}`;
+        return deps.outbox.edit(address, ref, messageOf(line));
+      },
     });
     this.#links = deps.links;
   }

@@ -32,7 +32,7 @@ export class LeftOut extends Error {
 export interface DayRepliesDeps {
   client: Client;
   links: LinkCache;
-  api: Pick<Api, 'sendMessage'>;
+  api: Pick<Api, 'sendMessage' | 'editMessageText'>;
   threads: Pick<DayThreads, 'headOf' | 'peopleToday' | 'nextVisitAt'>;
   clock: Clock;
   record?: ChannelRecord;
@@ -76,6 +76,12 @@ export class DayReplies extends ChannelDayReplies<number> {
       ...deps,
       reply: (address, said) =>
         sendToGroup(deps, address, withMentions(said.text, said.mentions, ' '), [], said.ring),
+      edit: async (address, ref, said) => {
+        const marked = withMentions(said.text, said.mentions, ' ');
+        await deps.api.editMessageText(address, ref, marked.text, {
+          ...(marked.entities.length === 0 ? {} : { entities: marked.entities }),
+        });
+      },
     });
     this.#deps = deps;
   }
