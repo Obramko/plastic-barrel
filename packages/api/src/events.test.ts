@@ -799,3 +799,12 @@ describe('event stream', () => {
     socket.close();
   });
 });
+
+describe('event stream compression', () => {
+  it('compresses messages when the client offers permessage-deflate, as browsers do', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const { socket } = await open({ cookie: `pb_session=${cookie}` });
+    expect(socket.extensions).toContain('permessage-deflate');
+    socket.close();
+  });
+});

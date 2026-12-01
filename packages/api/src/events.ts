@@ -21,6 +21,7 @@ import type { OutsideRequests } from './outside-requests.ts';
 import type { PlayerRuntime } from './player-runtime.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import type { PrintBlocks } from './print-blocks.ts';
+import { readingsOf, stateKey } from './printer-readings.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
 import { type SchedulerModeOut, schedulerModeOut } from './routes/scheduler-mode.ts';
 import {
@@ -52,10 +53,75 @@ const DEFAULT_RECHECK_MS = 30_000;
  * itself as clean (spec 4.7.4).
  */
 const CLOSE_TIMEOUT_MS = 1_000;
+/**
+ * How often what moves all the time goes out: the readings of printers a client watches live (a
+ * printer page), of printers it shows (the farm page, the walk, a kiosk, or every printer for a
+ * client that never said), and the visit forecast. A change of a printer's state does not wait for
+ * these; it goes at `THROTTLE_MS`.
+ */
+export interface EventsPace {
+  liveMs: number;
+  shownMs: number;
+  forecastMs: number;
+}
+export const DEFAULT_EVENTS_PACE: EventsPace = {
+  liveMs: 1_000,
+  shownMs: 10_000,
+  forecastMs: 30_000,
+};
+/**
+ * The largest message a client may send (a `watch` naming printers). The `ws` default is 100 MiB;
+ * a watch of a thousand printers is under 100 KiB.
+ */
+const MAX_CLIENT_MESSAGE_BYTES = 1024 * 1024;
+/**
+ * Messages from this size on go compressed when the client offers permessage-deflate, as browsers
+ * do: printer views and readings are repetitive JSON. Smaller ones are not worth the work.
+ */
+const DEFLATE_FROM_BYTES = 512;
 /** `ws` 8.22 takes `closeTimeout`; `@types/ws` 8.18.2 does not declare it yet. */
 const STREAM_OPTIONS: WebsocketPluginOptions['options'] & { closeTimeout: number } = {
   closeTimeout: CLOSE_TIMEOUT_MS,
+  maxPayload: MAX_CLIENT_MESSAGE_BYTES,
+  perMessageDeflate: { threshold: DEFLATE_FROM_BYTES },
 };
+
+/** What a client said it shows (docs/api/events.md, `watch`). */
+interface Watch {
+  live: Set<string>;
+  /** Null for every printer. */
+  shown: Set<string> | null;
+  forecast: boolean;
+}
+
+type Pace = 'live' | 'shown';
+
+/** Reads a `watch` message; null for anything else or a malformed one. */
+function parseWatch(data: unknown): Watch | null {
+  let message: unknown;
+  try {
+    message = JSON.parse(String(data));
+  } catch {
+    return null;
+  }
+  const m = message as { type?: unknown; live?: unknown; shown?: unknown; forecast?: unknown };
+  if (m === null || typeof m !== 'object' || m.type !== 'watch') return null;
+  const ids = (value: unknown) =>
+    Array.isArray(value) && value.every((id) => typeof id === 'string')
+      ? new Set<string>(value)
+      : null;
+  const live = m.live === undefined ? new Set<string>() : ids(m.live);
+  const shown = m.shown === null || m.shown === undefined ? null : ids(m.shown);
+  if (live === null || (m.shown != null && shown === null)) return null;
+  if (m.forecast !== undefined && typeof m.forecast !== 'boolean') return null;
+  return { live, shown, forecast: m.forecast ?? true };
+}
+
+function paceOf(watch: Watch, printerId: string): Pace | null {
+  if (watch.live.has(printerId)) return 'live';
+  if (watch.shown === null || watch.shown.has(printerId)) return 'shown';
+  return null;
+}
 type Message =
   | { type: 'printer'; printer: PrinterView }
   | { type: 'block_warnings'; warnings: BlockWarning[] }
@@ -123,6 +189,12 @@ interface Client {
   warningsKey: string | null;
   /** How many credential re-checks have started; only the latest one's answer is applied. */
   rechecks: number;
+  /** What the client shows; every printer and the forecast until it says otherwise. */
+  watch: Watch;
+  /** The state key of the last whole view sent or held back per printer id. */
+  stateKeys: Map<string, string>;
+  /** Printers whose readings changed since their last batch, per pace, and the batch's timer. */
+  due: Record<Pace, { ids: Set<string>; timer: ReturnType<typeof setTimeout> | null }>;
   /** A printer as the farm has it now, so a kiosk's stream can leave out what it does not show. */
   lookup: (printerId: string) => ShownPrinter | null;
 }
@@ -199,7 +271,12 @@ function accessChanged(before: Principal, after: Principal): boolean {
 }
 
 /** Sends at once, then at most once per window for `key`, always with the latest message. */
-function sendThrottled(client: Client, key: string, message: Message): void {
+function sendThrottled(
+  client: Client,
+  key: string,
+  message: Message,
+  windowMs: number = THROTTLE_MS,
+): void {
   const slot = client.pending.get(key) ?? { timer: null, latest: null };
   client.pending.set(key, slot);
   if (slot.timer !== null) {
@@ -215,8 +292,21 @@ function sendThrottled(client: Client, key: string, message: Message): void {
       return;
     }
     send(client, latest);
-    slot.timer = setTimeout(flush, THROTTLE_MS);
-  }, THROTTLE_MS);
+    slot.timer = setTimeout(flush, windowMs);
+  }, windowMs);
+}
+
+/** Forgets the readings a client has not been sent yet, of one printer or of all. */
+function dropDue(client: Client, printerId?: string): void {
+  for (const due of Object.values(client.due)) {
+    if (printerId !== undefined) {
+      due.ids.delete(printerId);
+      continue;
+    }
+    due.ids.clear();
+    if (due.timer !== null) clearTimeout(due.timer);
+    due.timer = null;
+  }
 }
 
 /**
@@ -258,12 +348,75 @@ export async function registerEvents(
     imagined?: Pick<Imagined, 'onBatch'>;
     /** Where streams opening and closing go when the `notifications` category is on. */
     debug?: DebugLog;
+    /** How often readings and the forecast go out; `DEFAULT_EVENTS_PACE` when not given. */
+    pace?: EventsPace;
   },
 ): Promise<{ streams: () => { clients: number; tokens: number } }> {
   const debug = deps.debug ?? NO_DEBUG_LOG;
   const recheckMs = deps.eventsRecheckMs ?? DEFAULT_RECHECK_MS;
+  const pace = deps.pace ?? DEFAULT_EVENTS_PACE;
   await app.register(websocket, { options: STREAM_OPTIONS });
   const clients = new Set<Client>();
+  /** The newest view of each printer, whose readings a batch carries. */
+  const latestViews = new Map<string, PrinterView>();
+
+  /** Sends the readings of these printers in one message, those the client may see. */
+  function sendReadings(client: Client, printerIds: Iterable<string>): void {
+    const printers = [];
+    for (const id of printerIds) {
+      const view = latestViews.get(id) ?? deps.farm.view(id);
+      if (view === null || hidden(client, { printerId: id })) continue;
+      printers.push(readingsOf(view));
+    }
+    if (printers.length > 0) send(client, { type: 'printer_readings', printers });
+  }
+
+  /** Puts a printer's changed readings into the client's next batch at the pace it watches it. */
+  function queueReadings(client: Client, printerId: string): void {
+    const which = paceOf(client.watch, printerId);
+    if (which === null) return;
+    const due = client.due[which];
+    due.ids.add(printerId);
+    if (due.timer !== null) return;
+    due.timer = setTimeout(
+      () => {
+        due.timer = null;
+        const ids = [...due.ids];
+        due.ids.clear();
+        sendReadings(client, ids);
+      },
+      which === 'live' ? pace.liveMs : pace.shownMs,
+    );
+  }
+
+  /**
+   * Applies a client's `watch`: printers it watches now and did not before get their readings at
+   * once, since the client's copy of them may be old; readings of printers it stopped watching are
+   * dropped. Asking for the forecast again sends it at once.
+   */
+  async function applyWatch(client: Client, watch: Watch): Promise<void> {
+    const before = client.watch;
+    client.watch = watch;
+    for (const due of Object.values(client.due)) {
+      for (const id of due.ids) if (paceOf(watch, id) === null) due.ids.delete(id);
+    }
+    if (!client.principal.permissions.has('printers.view')) return;
+    const known =
+      watch.shown === null || [...watch.live].some((id) => !watch.shown?.has(id))
+        ? [...new Set([...latestViews.keys(), ...deps.farm.views().map((view) => view.id)])]
+        : [...watch.shown];
+    const fresh = known.filter((id) => {
+      const now = paceOf(watch, id);
+      const then = paceOf(before, id);
+      return now !== null && (then === null || (now === 'live' && then !== 'live'));
+    });
+    sendReadings(client, fresh);
+    if (watch.forecast !== before.forecast) {
+      dropThrottled(client, 'visits');
+      client.forecastKey = null;
+      if (watch.forecast) await offerForecast([client]);
+    }
+  }
 
   /**
    * Plans each location's visit, with the note for each client's settings, and sends the plans
@@ -313,8 +466,8 @@ export async function registerEvents(
    * that says the same as the last one sent is not sent again, whatever time it was made.
    */
   async function offerForecast(targets: Iterable<Client>): Promise<void> {
-    const viewers = [...targets].filter((client) =>
-      client.principal.permissions.has('printers.view'),
+    const viewers = [...targets].filter(
+      (client) => client.principal.permissions.has('printers.view') && client.watch.forecast,
     );
     if (viewers.length === 0) return;
     const forecast = await currentForecast(deps);
@@ -322,7 +475,7 @@ export async function registerEvents(
     for (const client of viewers) {
       if (key === client.forecastKey) continue;
       client.forecastKey = key;
-      sendThrottled(client, 'visits', { type: 'visits', forecast });
+      sendThrottled(client, 'visits', { type: 'visits', forecast }, pace.forecastMs);
     }
   }
 
@@ -446,16 +599,34 @@ export async function registerEvents(
     await offerForecast(clients);
   }
 
+  // A change of state goes whole and at once; a change of readings alone waits for the client's
+  // next batch, or rides on a whole view that is being held back anyway.
   deps.hooks.printerUpdated.tapPromise(TAP, async (printer) => {
+    latestViews.set(printer.id, printer);
+    const key = stateKey(printer);
+    const message: Message = { type: 'printer', printer };
     for (const client of clients) {
       if (!client.principal.permissions.has('printers.view')) continue;
-      sendThrottled(client, `printer:${printer.id}`, { type: 'printer', printer });
+      const slotKey = `printer:${printer.id}`;
+      const held = client.pending.get(slotKey);
+      if (client.stateKeys.get(printer.id) !== key) {
+        client.stateKeys.set(printer.id, key);
+        dropDue(client, printer.id);
+        sendThrottled(client, slotKey, message);
+      } else if (held !== undefined && held.latest !== null) {
+        held.latest = message;
+      } else {
+        queueReadings(client, printer.id);
+      }
     }
     await offerAfterUpdate();
   });
   deps.hooks.printerRemoved.tapPromise(TAP, async ({ id }) => {
+    latestViews.delete(id);
     for (const client of clients) {
       dropThrottled(client, `printer:${id}`);
+      dropDue(client, id);
+      client.stateKeys.delete(id);
       if (!client.principal.permissions.has('printers.view')) continue;
       send(client, { type: 'printer_removed', printerId: id });
     }
@@ -486,6 +657,8 @@ export async function registerEvents(
     client.warningsKey = null;
     if (!fresh.permissions.has('printers.view')) {
       for (const key of client.pending.keys()) dropThrottled(client, key);
+      dropDue(client);
+      client.stateKeys.clear();
       // Should printers.view come back, the visits go out again even if they have not changed.
       client.visitKeys.clear();
       client.forecastKey = null;
@@ -714,6 +887,9 @@ export async function registerEvents(
         forecastKey: null,
         warningsKey: null,
         rechecks: 0,
+        watch: { live: new Set(), shown: null, forecast: true },
+        stateKeys: new Map(),
+        due: { live: { ids: new Set(), timer: null }, shown: { ids: new Set(), timer: null } },
         lookup: (printerId) => deps.farm.view(printerId),
       };
       clients.add(client);
@@ -738,9 +914,20 @@ export async function registerEvents(
         });
         for (const slot of client.pending.values())
           if (slot.timer !== null) clearTimeout(slot.timer);
+        dropDue(client);
+      });
+      socket.on('message', (data) => {
+        const watch = parseWatch(data);
+        if (watch === null) return;
+        applyWatch(client, watch).catch((error: unknown) =>
+          request.log.warn({ error }, 'Could not apply what an event stream watches'),
+        );
       });
       if (principal.permissions.has('printers.view')) {
-        for (const printer of deps.farm.views()) send(client, { type: 'printer', printer });
+        for (const printer of deps.farm.views()) {
+          client.stateKeys.set(printer.id, stateKey(printer));
+          send(client, { type: 'printer', printer });
+        }
         send(client, holdMessage(deps.farm));
         offerWarnings([client]);
         for (const location of deps.farm.locations()) {

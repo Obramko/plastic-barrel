@@ -47,6 +47,7 @@ import {
 } from './printers.ts';
 import { ME_KEY } from './session.ts';
 import { VISIT_FORECAST_KEY, type VisitForecast } from './visits.ts';
+import { type WatchRegistry, watchRegistry } from './watch.ts';
 
 /**
  * `connecting`: an attempt is under way and nothing says the stream is down yet: the first one, or the
@@ -70,10 +71,30 @@ export interface EventSocket {
   onmessage: ((event: MessageEvent) => void) | null;
   onclose: ((event: CloseEvent) => void) | null;
   close(code?: number, reason?: string): void;
+  send(data: string): void;
+}
+
+type Snapshot = PrinterView['snapshot'];
+
+/**
+ * What moves all the time on a printer: its temperatures, the print's progress and the time it has
+ * left (docs/api/events.md, `printer_readings`). They come in batches over the printer's last view.
+ */
+export interface PrinterReadings {
+  id: string;
+  heaters: Snapshot['heaters'];
+  sensors: Snapshot['sensors'];
+  drivers: Snapshot['health']['drivers'];
+  cpuTemperature: number | null;
+  job: Pick<Snapshot['job'], 'progress' | 'printDurationS' | 'estimatedTotalS' | 'filamentUsedMm'>;
+  remainingS: PrinterView['remainingS'];
+  endsAt: PrinterView['endsAt'];
+  spoolRunout: NonNullable<PrinterView['spoolRunout']> | null;
 }
 
 export type EventMessage =
   | { type: 'printer'; printer: PrinterView }
+  | { type: 'printer_readings'; printers: PrinterReadings[] }
   | { type: 'printer_removed'; printerId: string }
   | { type: 'visit'; locationId: string; visit: VisitPlan }
   | { type: 'on_my_way'; locationId: string; onMyWay: VisitPlan['onMyWay'] }
@@ -114,6 +135,7 @@ export type EventMessage =
 
 const TYPES = new Set<unknown>([
   'printer',
+  'printer_readings',
   'printer_removed',
   'visit',
   'on_my_way',
@@ -137,6 +159,12 @@ const TYPES = new Set<unknown>([
   'scheduler',
   'scheduler_mode',
 ]);
+
+/**
+ * How long a change of what the screens show waits before the stream hears it, so a screen giving
+ * way to another sends one `watch` rather than one per step.
+ */
+const WATCH_SETTLE_MS = 50;
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
 const OFFLINE_AFTER = 3;
@@ -175,6 +203,47 @@ export function mergePrinter(
   const index = list.findIndex((existing) => existing.id === printer.id);
   if (index === -1) return [...list, printer];
   return list.map((existing, i) => (i === index ? printer : existing));
+}
+
+/** A printer's view with newer readings in place of its own. */
+export function withReadings(view: PrinterView, readings: PrinterReadings): PrinterView {
+  const { snapshot } = view;
+  return {
+    ...view,
+    remainingS: readings.remainingS,
+    endsAt: readings.endsAt,
+    spoolRunout: readings.spoolRunout,
+    snapshot: {
+      ...snapshot,
+      heaters: readings.heaters,
+      sensors: readings.sensors,
+      job: { ...snapshot.job, ...readings.job },
+      health: {
+        ...snapshot.health,
+        drivers: readings.drivers,
+        host:
+          snapshot.health.host === null
+            ? null
+            : { ...snapshot.health.host, cpuTemperature: readings.cpuTemperature },
+      },
+    },
+  };
+}
+
+/**
+ * Puts a batch of readings into the printer list in one change: one render of the screens that show
+ * printers, however many printers moved. Printers the list does not have are left out.
+ */
+export function mergeReadings(
+  list: PrinterView[] | undefined,
+  batch: PrinterReadings[],
+): PrinterView[] | undefined {
+  if (list === undefined) return undefined;
+  const byId = new Map(batch.map((readings) => [readings.id, readings]));
+  return list.map((view) => {
+    const readings = byId.get(view.id);
+    return readings === undefined ? view : withReadings(view, readings);
+  });
 }
 
 /**
@@ -218,6 +287,8 @@ function eventsUrl(): string {
 export interface UseEventsOptions {
   connect?: (url: string) => EventSocket;
   clock?: Clock;
+  /** Where screens say what they show; the app's own by default. */
+  registry?: WatchRegistry;
 }
 
 /**
@@ -253,6 +324,7 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
   };
   const connect = options.connect ?? ((url: string) => new WebSocket(url));
   const clock = options.clock ?? systemClock;
+  const registry = options.registry ?? watchRegistry;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the stream opens once per mount
   useEffect(() => {
@@ -262,6 +334,10 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
     let opening: ReturnType<typeof setTimeout> | null = null;
     /** Ends the quiet time after a return; set while it runs. */
     let resuming: ReturnType<typeof setTimeout> | null = null;
+    /** The stream while it is open, which hears what the screens show. */
+    let live: EventSocket | null = null;
+    /** Sends a changed `watch` once changes settle; set while it waits. */
+    let watching: ReturnType<typeof setTimeout> | null = null;
     let failures = 0;
     let opened = false;
     let stopped = false;
@@ -280,8 +356,15 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
       resuming = null;
     };
 
+    const sendWatch = () => {
+      if (watching !== null) clearTimeout(watching);
+      watching = null;
+      live?.send(JSON.stringify(registry.message()));
+    };
+
     /** Lets go of a stream: nothing it does from now on reaches the state. */
     const forget = (current: EventSocket) => {
+      if (live === current) live = null;
       stopOpening();
       current.onopen = null;
       current.onmessage = null;
@@ -291,6 +374,7 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
 
     const fail = () => {
       socket = null;
+      live = null;
       failures += 1;
       // After a return the drop is not shown until the quiet time is over, unless the device is offline.
       if (resuming === null || navigator.onLine === false) {
@@ -323,6 +407,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
         }
         opened = true;
+        live = current;
+        sendWatch();
       };
       current.onmessage = (event) => {
         const message = parse(event.data);
@@ -337,7 +423,11 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         ) {
           show({ status: 'live', lastMessageAt: now });
         }
-        if (message.type === 'printer') {
+        if (message.type === 'printer_readings') {
+          queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
+            mergeReadings(list, message.printers),
+          );
+        } else if (message.type === 'printer') {
           // A printer the list does not have yet may be one that was just restored.
           const listed = queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY);
           if (listed !== undefined && !listed.some((known) => known.id === message.printer.id)) {
@@ -493,12 +583,33 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
       if (event.persisted) resume();
     };
 
+    // A screen that shows the visit forecast reads its query; the stream sends it while one does.
+    const forecastShown = () =>
+      registry.setForecast(
+        (queryClient
+          .getQueryCache()
+          .find({ queryKey: VISIT_FORECAST_KEY, exact: true })
+          ?.getObserversCount() ?? 0) > 0,
+      );
+    forecastShown();
+    const stopForecast = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== 'observerAdded' && event.type !== 'observerRemoved') return;
+      if (event.query.queryHash === JSON.stringify(VISIT_FORECAST_KEY)) forecastShown();
+    });
+    const stopWatch = registry.subscribe(() => {
+      if (live === null || watching !== null) return;
+      watching = setTimeout(sendWatch, WATCH_SETTLE_MS);
+    });
+
     open();
     window.addEventListener('online', retryNow);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
     return () => {
       stopped = true;
+      stopForecast();
+      stopWatch();
+      if (watching !== null) clearTimeout(watching);
       window.removeEventListener('online', retryNow);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);

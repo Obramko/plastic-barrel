@@ -103,6 +103,22 @@ export async function initialLocale(
 /** Messages files loading or loaded, by address. */
 const partLoads = new Map<string, Promise<void>>();
 
+/**
+ * Adds a chunk's messages without the change event `i18n.load` sends. Nothing on screen shows them
+ * yet: the chunk waits for them before its code runs. The event would redraw every translated text
+ * of the page at once, which on a phone held up the tap that opens a printer for a third of a
+ * second. A switch of language still redraws: `i18n.activate` sends its own event.
+ */
+function addMessages(locale: Locale, messages: Messages): void {
+  const emit = i18n.emit;
+  i18n.emit = () => {};
+  try {
+    i18n.load(locale, messages);
+  } finally {
+    i18n.emit = emit;
+  }
+}
+
 /** Loads one messages file of a chunk once; a failed one is tried again on the next request. */
 function loadPart(locale: Locale, url: string): Promise<void> {
   let pending = partLoads.get(url);
@@ -111,7 +127,7 @@ function loadPart(locale: Locale, url: string): Promise<void> {
       .then(async (response) => {
         if (!response.ok) throw new Error(`${url} answered ${response.status}`);
         const { messages } = (await response.json()) as { messages: Messages };
-        i18n.load(locale, messages);
+        addMessages(locale, messages);
       })
       .catch((error: unknown) => {
         partLoads.delete(url);

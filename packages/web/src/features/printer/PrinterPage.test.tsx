@@ -286,8 +286,8 @@ describe('printer page', () => {
     expect(print).toHaveTextContent('1 h 12 min left');
     expect(print).toHaveTextContent('1 h 00 min of 2 h 12 min');
     expect(within(print).getByRole('progressbar')).toHaveAttribute('data-size', 'large');
-    // The print comes before everything else on the page.
-    const heaters = screen.getByRole('region', { name: 'Heaters' });
+    // The print comes before everything else on the page; the rest follows a moment later.
+    const heaters = await screen.findByRole('region', { name: 'Heaters' });
     expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -754,7 +754,7 @@ describe('printer page', () => {
     const user = userEvent.setup();
     const overview = await screen.findByRole('tab', { name: 'Overview' });
     expect(overview).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('region', { name: 'Heaters' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Heaters' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Printer log' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Host' })).toBeNull();
 

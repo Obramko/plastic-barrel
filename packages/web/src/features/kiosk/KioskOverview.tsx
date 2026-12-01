@@ -7,6 +7,7 @@ import { useNow } from '../../app/clock.ts';
 import { placesQuery, printersQuery, visitQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
+import { useWatchPrinters } from '../../app/watch.ts';
 import { attentionList } from '../farm/attention.ts';
 import { NeedsYou } from '../farm/NeedsYou.tsx';
 import { SchedulerSwitch } from '../farm/SchedulerSwitch.tsx';
@@ -18,6 +19,7 @@ import { startUnderWay, useOpenRuns, useStrayHeat } from '../printing/useOpenRun
 export function useKioskFarm() {
   const api = useApi();
   const printers = useQuery(printersQuery(api));
+  useWatchPrinters({ shown: 'all' });
   const now = useNow();
   const openRuns = useOpenRuns();
   const atChange = new Set(

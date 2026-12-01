@@ -8,7 +8,14 @@ import {
   type TableSortColumn,
 } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
-import { type CSSProperties, Fragment, type ReactNode, useId, useState } from 'react';
+import {
+  type CSSProperties,
+  Fragment,
+  type ReactNode,
+  useDeferredValue,
+  useId,
+  useState,
+} from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import type { Device } from '../../app/device.ts';
@@ -287,6 +294,9 @@ function PlaceBlock(props: BlockProps) {
   const { title, printers, needsYou, style, device, now } = props;
   const bodyId = useId();
   const [open, setOpen] = useState(props.initiallyOpen);
+  // The heading turns at once; the printers follow in a render that a tap or a scroll can
+  // interrupt. Sixty tiles drawn in the tap's own frame kept a phone from answering for 400 ms.
+  const bodyShown = useDeferredValue(open);
   const count = printers.length;
   const waiting = printers.filter((printer) => needsYou.has(printer.id)).length;
   const printersText = t({ message: plural(count, { one: '# printer', other: '# printers' }) });
@@ -381,7 +391,7 @@ function PlaceBlock(props: BlockProps) {
         </AriaButton>
       )}
       <div id={bodyId} hidden={!open}>
-        {open && body}
+        {open && bodyShown && body}
       </div>
     </section>
   );

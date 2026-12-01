@@ -56,6 +56,7 @@ import {
 import { seedDevelopment } from '@plastic-barrel/db/testing';
 import { type Fleet, planFleet, startFleet } from '@plastic-barrel/moonraker-sim';
 import { sql } from 'kysely';
+import WsSocket from 'ws';
 import { FakeChat } from '../../packages/ext-google-chat/src/fake-chat.ts';
 import { measurePhone, type PhoneResult } from './phone.ts';
 import { type Preset, resolveSettings } from './settings.ts';
@@ -536,14 +537,24 @@ try {
   };
 
   // --- The event stream, as the farm page gets it ---
+  // A browser offers permessage-deflate and the farm page watches every printer and leaves out the
+  // visit forecast; `ws` offers the extension too, and tells what came over the wire.
   let streamBytes = 0;
   let streamMessages = 0;
-  const stream = new WebSocket(`${baseUrl.replace('http', 'ws')}/api/events`, {
+  const stream = new WsSocket(`${baseUrl.replace('http', 'ws')}/api/events`, {
     headers: { cookie: `pb_session=${session}` },
-  } as unknown as string[]);
+  });
+  await new Promise<void>((resolve, reject) => {
+    stream.once('open', () => resolve());
+    stream.once('error', reject);
+  });
+  stream.send(JSON.stringify({ type: 'watch', live: [], shown: null, forecast: false }));
+  /** What the stream's connection has read, compressed as sent, frames and upgrade included. */
+  const streamWireBytes = () =>
+    (stream as unknown as { _socket: { bytesRead: number } })._socket.bytesRead;
   let streamTypes = new Map<string, { messages: number; bytes: number }>();
-  stream.addEventListener('message', (event) => {
-    const text = typeof event.data === 'string' ? event.data : '';
+  stream.on('message', (data) => {
+    const text = String(data);
     const bytes = Buffer.byteLength(text);
     streamBytes += bytes;
     streamMessages += 1;
@@ -580,6 +591,7 @@ try {
   const darkForMin = settings.darkForMin;
   const phoneAt = new Set(settings.phoneAtMin);
   let lastStreamBytes = 0;
+  let lastStreamWireBytes = streamWireBytes();
   let lastStreamMessages = 0;
   let lastVisitCheck = 0;
 
@@ -618,6 +630,7 @@ try {
       botCpuSeconds: botGroup.cpuSeconds(),
       botMemoryBytes: botGroup.memoryBytes(),
       streamBytes: streamBytes - lastStreamBytes,
+      streamWireBytes: streamWireBytes() - lastStreamWireBytes,
       streamMessages: streamMessages - lastStreamMessages,
       streamTypes: Object.fromEntries(streamTypes),
       printerEventsPerMinute: (health.printers as Array<{ eventsLastMinute: number }>).reduce(
@@ -639,12 +652,13 @@ try {
     };
     streamTypes = new Map();
     lastStreamBytes = streamBytes;
+    lastStreamWireBytes = streamWireBytes();
     lastStreamMessages = streamMessages;
     samples.push(sample);
     appendFileSync(join(outDir, 'samples.jsonl'), `${JSON.stringify(sample)}\n`);
     log(
       `min ${minute}: loop p99 ${sample.loopP99Ms} ms (max ${sample.loopMaxMs}), rss ${Math.round(sample.rssBytes / 2 ** 20)} MiB, ` +
-        `stream ${Math.round((sample.streamBytes as number) / 1024)} KiB/${sample.streamMessages} msgs, online ${sample.online}, chat ${chatSeen.length}`,
+        `stream ${Math.round((sample.streamBytes as number) / 1024)} KiB (${Math.round((sample.streamWireBytes as number) / 1024)} KiB sent)/${sample.streamMessages} msgs, online ${sample.online}, chat ${chatSeen.length}`,
     );
     if (phoneAt.has(minute)) {
       try {
@@ -737,9 +751,14 @@ try {
     entry.messagesPerMinute = Math.round(entry.messagesPerMinute);
     entry.bytesPerMinute = Math.round(entry.bytesPerMinute);
   }
+  // The same minutes as sent over the network: compressed, all types together.
+  const streamWireBytesPerMinute = Math.round(
+    onlineSamples.reduce((sum, sample) => sum + (sample.streamWireBytes as number), 0) /
+      Math.max(1, onlineSamples.length),
+  );
   // Everything a later run is compared against; `format` changes when the shape does.
   const result = {
-    format: 1,
+    format: 2,
     runId,
     commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot }).toString().trim(),
     command: `pnpm load:test ${process.argv.slice(2).join(' ')}`.trim(),
@@ -748,6 +767,7 @@ try {
     roles: roleCounts(plan.map((printer) => printer.role)),
     timeZone,
     streamByType,
+    streamWireBytesPerMinute,
     farmPageBytes,
     summary,
     phone,

@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ import {
   VISIT_KEY,
 } from './printers.ts';
 import { VISIT_FORECAST_KEY } from './visits.ts';
+import { WatchRegistry } from './watch.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -64,7 +65,15 @@ class FakeSocket implements EventSocket {
     this.onopen?.(new Event('open'));
   }
 
-  send(message: unknown): void {
+  /** What the hook sent to the server. */
+  sent: unknown[] = [];
+
+  send(data: string): void {
+    this.sent.push(JSON.parse(data));
+  }
+
+  /** A message from the server. */
+  deliver(message: unknown): void {
     this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
   }
 
@@ -88,7 +97,7 @@ describe('useEvents', () => {
     vi.useRealTimers();
   });
 
-  function mountHook() {
+  function mountHook(options: { registry?: WatchRegistry } = {}) {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -96,6 +105,7 @@ describe('useEvents', () => {
       () =>
         useEvents({
           clock,
+          registry: options.registry ?? new WatchRegistry(),
           connect: (url) => {
             const socket = new FakeSocket(url);
             sockets.push(socket);
@@ -116,7 +126,7 @@ describe('useEvents', () => {
     act(() => sockets[0]?.open());
     expect(result.current).toEqual({ status: 'live', lastMessageAt: clock.now() });
 
-    act(() => sockets[0]?.send({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
+    act(() => sockets[0]?.deliver({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)?.[0]?.state).toBe('printing');
   });
 
@@ -124,7 +134,7 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     const status = { state: 'running', pending: { files: 3 }, run: null };
-    act(() => sockets[0]?.send({ type: 'file_repack_changed', status }));
+    act(() => sockets[0]?.deliver({ type: 'file_repack_changed', status }));
     expect(queryClient.getQueryData(REPACK_KEY)).toEqual(status);
   });
 
@@ -135,7 +145,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(connectionKey(mittens.id), { adapter: 'moonraker' });
     mountHook();
     act(() => sockets[0]?.open());
-    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    act(() => sockets[0]?.deliver({ type: 'printer_removed', printerId: mittens.id }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)).toEqual([socks]);
     expect(queryClient.getQueryData(connectionKey(mittens.id))).toBeUndefined();
@@ -151,7 +161,7 @@ describe('useEvents', () => {
     const fetching = queryClient
       .fetchQuery({ queryKey: PRINTERS_KEY, queryFn: () => oldList })
       .catch(() => undefined);
-    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    act(() => sockets[0]?.deliver({ type: 'printer_removed', printerId: mittens.id }));
     answer([mittens, socks]);
     await act(async () => {
       await fetching;
@@ -170,7 +180,7 @@ describe('useEvents', () => {
     // Opening refetches the printers; only the message may make the fresh archive list stale.
     queryClient.setQueryData(ARCHIVE_PRINTERS_KEY, []);
     expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(false);
-    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    act(() => sockets[0]?.deliver({ type: 'printer_removed', printerId: mittens.id }));
     expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(true);
   });
 
@@ -180,11 +190,11 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     queryClient.setQueryData(ARCHIVE_PRINTERS_KEY, []);
-    act(() => sockets[0]?.send({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
+    act(() => sockets[0]?.deliver({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
     expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(false);
     // A restored printer reaches the stream before it is in the list.
     const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
-    act(() => sockets[0]?.send({ type: 'printer', printer: socks }));
+    act(() => sockets[0]?.deliver({ type: 'printer', printer: socks }));
     expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(true);
   });
 
@@ -206,7 +216,7 @@ describe('useEvents', () => {
     });
     mountHook();
     act(() => sockets[0]?.open());
-    act(() => sockets[0]?.send({ type: 'visit', locationId: yard.id, visit: sooner }));
+    act(() => sockets[0]?.deliver({ type: 'visit', locationId: yard.id, visit: sooner }));
     expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual({
       locations: [
         { location: FARM_LOCATION, plan: visitPlan() },
@@ -227,7 +237,7 @@ describe('useEvents', () => {
       until: '2026-10-27T00:10:00.000Z',
       setBy: null,
     };
-    act(() => sockets[0]?.send({ type: 'on_my_way', locationId: FARM_LOCATION.id, onMyWay }));
+    act(() => sockets[0]?.deliver({ type: 'on_my_way', locationId: FARM_LOCATION.id, onMyWay }));
     expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual(
       visitResponse(visitPlan({ onMyWay })),
     );
@@ -237,7 +247,7 @@ describe('useEvents', () => {
     queryClient.setQueryData<VisitResponse>(VISIT_KEY, visitResponse());
     mountHook();
     act(() => sockets[0]?.open());
-    act(() => sockets[0]?.send({ type: 'visit', locationId: yard.id, visit: sooner }));
+    act(() => sockets[0]?.deliver({ type: 'visit', locationId: yard.id, visit: sooner }));
     expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual(visitResponse());
     expect(queryClient.getQueryState(VISIT_KEY)?.isInvalidated).toBe(true);
   });
@@ -252,9 +262,9 @@ describe('useEvents', () => {
       startedAt: '2026-10-26T23:00:00.000Z',
       endsAt: null,
     };
-    act(() => sockets[0]?.send({ type: 'hold', hold }));
+    act(() => sockets[0]?.deliver({ type: 'hold', hold }));
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold });
-    act(() => sockets[0]?.send({ type: 'hold', hold: null }));
+    act(() => sockets[0]?.deliver({ type: 'hold', hold: null }));
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold: null });
   });
 
@@ -263,7 +273,7 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     const state = { mode: 'off', changedAt: '2026-11-16T19:30:00.000Z', changedBy: 'tiger' };
-    act(() => sockets[0]?.send({ type: 'scheduler_mode', state }));
+    act(() => sockets[0]?.deliver({ type: 'scheduler_mode', state }));
     expect(queryClient.getQueryData(SCHEDULER_MODE_KEY)).toEqual(state);
     expect(queryClient.getQueryState(SCHEDULER_DECISIONS_KEY)?.isInvalidated).toBe(true);
   });
@@ -277,7 +287,7 @@ describe('useEvents', () => {
       onHold: false,
       computedAt: '2026-10-26T23:43:00.000Z',
     };
-    act(() => sockets[0]?.send({ type: 'visits', forecast }));
+    act(() => sockets[0]?.deliver({ type: 'visits', forecast }));
     expect(queryClient.getQueryData(VISIT_FORECAST_KEY)).toEqual(forecast);
   });
 
@@ -288,7 +298,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(farm, []);
     mountHook();
     act(() => sockets[0]?.open());
-    act(() => sockets[0]?.send({ type: 'presence', locationId: 'yard' }));
+    act(() => sockets[0]?.deliver({ type: 'presence', locationId: 'yard' }));
     expect(queryClient.getQueryState(yard)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(farm)?.isInvalidated).toBe(false);
   });
@@ -304,7 +314,7 @@ describe('useEvents', () => {
       onHold: false,
       computedAt: '2026-10-26T23:43:00.000Z',
     };
-    act(() => sockets[0]?.send({ type: 'visits', forecast }));
+    act(() => sockets[0]?.deliver({ type: 'visits', forecast }));
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
   });
 
@@ -313,7 +323,10 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     act(() =>
-      sockets[0]?.send({ type: 'notification', notification: { id: 'n1', kind: 'needs_check' } }),
+      sockets[0]?.deliver({
+        type: 'notification',
+        notification: { id: 'n1', kind: 'needs_check' },
+      }),
     );
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
   });
@@ -324,7 +337,7 @@ describe('useEvents', () => {
     // Opening refetches everything; only the message may make the fresh data stale again.
     queryClient.setQueryData(['notifications'], []);
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
-    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    act(() => sockets[0]?.deliver({ type: 'notifications_changed' }));
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
   });
 
@@ -335,7 +348,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(['notifications'], []);
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
     act(() =>
-      sockets[0]?.send({
+      sockets[0]?.deliver({
         type: 'notification_closed',
         id: 'n1',
         closedAt: '2026-10-26T23:50:00.000Z',
@@ -350,7 +363,7 @@ describe('useEvents', () => {
     act(() => sockets[0]?.open());
     queryClient.setQueryData(['queues'], []);
     queryClient.setQueryData(['parts'], []);
-    act(() => sockets[0]?.send({ type: 'queue_changed', queueId: 'queue-1' }));
+    act(() => sockets[0]?.deliver({ type: 'queue_changed', queueId: 'queue-1' }));
     expect(queryClient.getQueryState(['queues'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
     // A queue change is not a notification.
@@ -362,7 +375,7 @@ describe('useEvents', () => {
     act(() => sockets[0]?.open());
     queryClient.setQueryData(SCHEDULER_DECISIONS_KEY, { mode: 'on', decisions: [] });
     queryClient.setQueryData(['parts'], []);
-    act(() => sockets[0]?.send({ type: 'scheduler', printerId: 'printer-1', decision: null }));
+    act(() => sockets[0]?.deliver({ type: 'scheduler', printerId: 'printer-1', decision: null }));
     expect(queryClient.getQueryState(SCHEDULER_DECISIONS_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
@@ -374,7 +387,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(DETAILS_KEY, []);
     queryClient.setQueryData(DETAILS_COUNT_KEY, { count: 0 });
     queryClient.setQueryData(['parts'], []);
-    act(() => sockets[0]?.send({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
+    act(() => sockets[0]?.deliver({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
     expect(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(DETAILS_COUNT_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
@@ -384,10 +397,10 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     queryClient.setQueryData(ONE_OFF_KEY, []);
-    act(() => sockets[0]?.send({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
+    act(() => sockets[0]?.deliver({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
     expect(queryClient.getQueryState(ONE_OFF_KEY)?.isInvalidated).toBe(true);
     queryClient.setQueryData(ONE_OFF_KEY, []);
-    act(() => sockets[0]?.send({ type: 'upload_changed', waiting: 0 }));
+    act(() => sockets[0]?.deliver({ type: 'upload_changed', waiting: 0 }));
     expect(queryClient.getQueryState(ONE_OFF_KEY)?.isInvalidated).toBe(true);
   });
 
@@ -395,7 +408,7 @@ describe('useEvents', () => {
     mountHook();
     act(() => sockets[0]?.open());
     queryClient.setQueryData([...PRINT_RUNS_KEY, 'printer-1'], []);
-    act(() => sockets[0]?.send({ type: 'upload_changed', waiting: 0 }));
+    act(() => sockets[0]?.deliver({ type: 'upload_changed', waiting: 0 }));
     expect(queryClient.getQueryState([...PRINT_RUNS_KEY, 'printer-1'])?.isInvalidated).toBe(true);
   });
 
@@ -406,7 +419,7 @@ describe('useEvents', () => {
     queryClient.setQueryData(lightsKey('p2'), []);
     queryClient.setQueryData(lightsKey('p3'), []);
     act(() =>
-      sockets[0]?.send({ type: 'light.changed', lightId: 'p1:Frame', printerIds: ['p1', 'p2'] }),
+      sockets[0]?.deliver({ type: 'light.changed', lightId: 'p1:Frame', printerIds: ['p1', 'p2'] }),
     );
     expect(queryClient.getQueryState(lightsKey('p1'))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(lightsKey('p2'))?.isInvalidated).toBe(true);
@@ -437,18 +450,18 @@ describe('useEvents', () => {
     const afterOpen = renders;
     for (let i = 0; i < 10; i++) {
       start.advance(1000);
-      act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+      act(() => sockets[0]?.deliver({ type: 'notifications_changed' }));
     }
     expect(renders).toBe(afterOpen);
     expect(result.current.lastMessageAt).toEqual(new Date('2026-10-26T23:43:00Z'));
 
     start.advance(50_000);
-    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    act(() => sockets[0]?.deliver({ type: 'notifications_changed' }));
     expect(renders).toBe(afterOpen + 1);
     expect(result.current.lastMessageAt).toEqual(start.now());
 
     start.advance(5000);
-    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    act(() => sockets[0]?.deliver({ type: 'notifications_changed' }));
     const last = start.now();
     start.advance(20_000);
     act(() => sockets[0]?.drop());
@@ -629,6 +642,113 @@ describe('useEvents', () => {
       away(60_000);
       expect(sockets).toHaveLength(1);
     });
+  });
+
+  it('puts readings over the printers they name and leaves the rest of each view', () => {
+    const mittens = printer({ state: 'printing', remainingS: 600 });
+    const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens, socks]);
+    mountHook();
+    act(() => sockets[0]?.open());
+    const heaters = [
+      {
+        id: 'extruder',
+        kind: 'extruder',
+        temperature: 214.6,
+        target: 215,
+        power: 0.4,
+        maxPower: 1,
+      },
+    ];
+    act(() =>
+      sockets[0]?.deliver({
+        type: 'printer_readings',
+        printers: [
+          {
+            id: mittens.id,
+            heaters,
+            sensors: [],
+            drivers: [],
+            cpuTemperature: 51,
+            job: {
+              progress: 0.5,
+              printDurationS: 1200,
+              estimatedTotalS: 2400,
+              filamentUsedMm: 900,
+            },
+            remainingS: 599,
+            endsAt: '2026-10-27T00:00:00.000Z',
+            spoolRunout: null,
+          },
+        ],
+      }),
+    );
+    const [merged, untouched] = queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY) ?? [];
+    expect(untouched).toBe(socks);
+    expect(merged).toMatchObject({
+      name: mittens.name,
+      state: 'printing',
+      remainingS: 599,
+      endsAt: '2026-10-27T00:00:00.000Z',
+      snapshot: {
+        heaters,
+        job: {
+          ...mittens.snapshot.job,
+          progress: 0.5,
+          printDurationS: 1200,
+          estimatedTotalS: 2400,
+          filamentUsedMm: 900,
+        },
+      },
+    });
+  });
+
+  it('tells the stream what the screens show when it opens and when that changes', () => {
+    const registry = new WatchRegistry();
+    const remove = registry.add({ shown: 'all' });
+    mountHook({ registry });
+    act(() => sockets[0]?.open());
+    expect(sockets[0]?.sent).toEqual([{ type: 'watch', live: [], shown: null, forecast: false }]);
+
+    act(() => {
+      remove();
+      registry.add({ live: ['mittens'] });
+      registry.add({ shown: ['socks', 'luna'] });
+      vi.advanceTimersByTime(100);
+    });
+    // A screen that gives way to another sends one message, not one per step.
+    expect(sockets[0]?.sent).toEqual([
+      { type: 'watch', live: [], shown: null, forecast: false },
+      { type: 'watch', live: ['mittens'], shown: ['luna', 'socks'], forecast: false },
+    ]);
+
+    act(() => sockets[0]?.drop());
+    act(() => vi.advanceTimersByTime(backoffMs(1)));
+    act(() => sockets[1]?.open());
+    expect(sockets[1]?.sent).toEqual([
+      { type: 'watch', live: ['mittens'], shown: ['luna', 'socks'], forecast: false },
+    ]);
+  });
+
+  it('asks for the visit forecast while a screen reads it', () => {
+    const registry = new WatchRegistry();
+    mountHook({ registry });
+    act(() => sockets[0]?.open());
+    const observer = new QueryObserver(queryClient, {
+      queryKey: VISIT_FORECAST_KEY,
+      queryFn: () => new Promise(() => {}),
+    });
+    let stop = () => {};
+    act(() => {
+      stop = observer.subscribe(() => {});
+      vi.advanceTimersByTime(100);
+    });
+    expect(sockets[0]?.sent.at(-1)).toMatchObject({ forecast: true });
+    act(() => {
+      stop();
+      vi.advanceTimersByTime(100);
+    });
+    expect(sockets[0]?.sent.at(-1)).toMatchObject({ forecast: false });
   });
 
   it('closes the stream when unmounted and does not reconnect', () => {
