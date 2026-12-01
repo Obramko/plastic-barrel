@@ -69,6 +69,13 @@ const AT_TARGET_C = 2;
 const HEAT_TIMEOUT_MS = 30 * 60_000;
 /** How often the runner looks at the printer while it waits for heat or soaks. */
 const POLL_MS = 5_000;
+/**
+ * How long a run waits for a printer that is offline or whose Klipper is not ready before it stops.
+ * The Moonraker adapter retries a lost socket after 1, 3, 7, 15, 31 and 61 seconds, so 90 seconds
+ * outlast a network outage of up to a minute and the resubscribe after it. Klipper holds the heat by
+ * itself meanwhile, so the soak goes on.
+ */
+export const LINK_GRACE_MS = 90_000;
 
 /** Why a run stops early; `busy` means a print started, so nothing more may be sent. */
 class Stop extends Error {
@@ -84,6 +91,11 @@ class Stop extends Error {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The printer cannot take commands now: the link is down or Klipper is not ready. */
+function linkDown(state: BedRunState): boolean {
+  return state.snapshot.connection !== 'online' || state.snapshot.klippy !== 'ready';
 }
 
 /**
@@ -102,6 +114,12 @@ export async function runBedMeasurement(
   const nozzleC = settings.nozzleTempC;
   let startedAt = deps.clock.now();
   const turnedOn: string[] = [];
+  /** The heat the run set, by heater, and the heaters the printer has shown at it since. */
+  const setC = new Map<string, number>();
+  const shownSet = new Set<string>();
+  let homed = false;
+  /** Since when the printer has been out of reach, while the run waits for it. */
+  let lostAt: number | null = null;
   let probeSent = false;
   let profileBefore: string | null = null;
   let claim: PowerClaim | null = null;
@@ -115,7 +133,29 @@ export async function runBedMeasurement(
     claim?.release();
     claim = null;
   };
-  const check = () => {
+  /**
+   * The heat the run set went off or the motors lost their position: Klipper restarted, or its idle
+   * timeout ran out. Probing then would measure a bed that is not soaked, or not move at all.
+   * `afterLoss` says the printer was just out of reach, which names the cause.
+   */
+  const restarted = (state: BedRunState, afterLoss: boolean): string | null => {
+    const { heaters, steppersEnabled } = state.snapshot;
+    // Only a heater the printer showed at its target: the first report after a step may lag.
+    const cold = [...shownSet].some(
+      (id) => heaters.find((heater) => heater.id === id)?.target === 0,
+    );
+    const loose = homed && steppersEnabled === false;
+    if (!cold && !loose) return null;
+    const what = cold && loose ? 'the heaters and the motors' : cold ? 'the heaters' : 'the motors';
+    return afterLoss
+      ? `Klipper restarted while the link was down: ${what} are off`
+      : `${what[0]?.toUpperCase()}${what.slice(1)} went off before the probe: Klipper restarted or its idle timeout ran out`;
+  };
+  /**
+   * The checks before a command and between waits. Answers `false` while the printer is out of reach
+   * within `LINK_GRACE_MS`: the run then waits. A print, a cancel and every other guard stop it at once.
+   */
+  const check = (): boolean => {
     const state = deps.state();
     const job = state.snapshot.job.state;
     if (job === 'printing' || job === 'paused') {
@@ -123,31 +163,67 @@ export async function runBedMeasurement(
     }
     if (signal.aborted) throw new Stop('interrupted', messageOf(signal.reason ?? 'Cancelled'));
     const verdict = deps.guard(state);
+    if (linkDown(state)) {
+      const now = deps.clock.now().getTime();
+      lostAt ??= now;
+      if (now - lostAt < LINK_GRACE_MS) return false;
+      const reason = verdict.ok ? 'The printer is out of reach' : verdict.reason;
+      throw new Stop(
+        'interrupted',
+        `${reason}; the farm waited ${Math.round((now - lostAt) / 1000)} s for it to come back`,
+      );
+    }
+    for (const heater of state.snapshot.heaters) {
+      if (setC.get(heater.id) === heater.target) shownSet.add(heater.id);
+    }
+    if (lostAt !== null) {
+      lostAt = null;
+      const why = restarted(state, true);
+      if (why !== null) throw new Stop('interrupted', why);
+    }
     if (!verdict.ok) throw new Stop('interrupted', verdict.reason);
+    return true;
   };
-  const send = async (step: BedStep) => {
-    check();
+  /** Sleeps one poll, checking again after a cancel so it ends the run. */
+  const nap = async (ms: number) => {
     try {
-      await deps.adapter.runBedStep(step);
-    } catch (error) {
-      if (deps.state().snapshot.connection !== 'online') {
-        throw new Stop('interrupted', messageOf(error));
-      }
-      throw new Stop('failed', messageOf(error));
+      await deps.sleep(ms, signal);
+    } catch {
+      check();
     }
   };
-  /** Waits `ms` in steps, checking the printer between them. */
+  /** Waits until the printer may take a command, or stops the run. */
+  const reachable = async () => {
+    while (!check()) await nap(POLL_MS);
+  };
+  /**
+   * Sends one step. A step that fails while the link is down waits for it within the grace period
+   * and goes again; the probe does not, since the printer may have probed meanwhile.
+   */
+  const send = async (step: BedStep) => {
+    for (;;) {
+      await reachable();
+      try {
+        await deps.adapter.runBedStep(step);
+        return;
+      } catch (error) {
+        if (!linkDown(deps.state())) throw new Stop('failed', messageOf(error));
+        if (step.kind === 'probe') {
+          throw new Stop(
+            'interrupted',
+            `The link dropped while the printer probed: ${messageOf(error)}`,
+          );
+        }
+      }
+    }
+  };
+  /** Waits `ms` in steps, checking the printer between them; time without a link counts. */
   const wait = async (ms: number, until?: () => boolean) => {
     for (let left = ms; left > 0; left -= POLL_MS) {
-      check();
-      if (until?.() === true) return true;
-      try {
-        await deps.sleep(Math.min(POLL_MS, left), signal);
-      } catch {
-        check();
-      }
+      if (check() && until?.() === true) return true;
+      await nap(Math.min(POLL_MS, left));
     }
-    check();
+    await reachable();
     return until?.() ?? true;
   };
 
@@ -163,6 +239,7 @@ export async function runBedMeasurement(
 
     deps.onPhase('homing');
     await send({ kind: 'home' });
+    homed = true;
     const active = (await deps.adapter.bedMesh())?.profileName ?? null;
     profileBefore = active === '' || active === BED_PROFILE ? null : active;
 
@@ -176,6 +253,7 @@ export async function runBedMeasurement(
     ];
     await send({ kind: 'heat', heaters: targets });
     turnedOn.push(...targets.map(({ id }) => id));
+    for (const { id, targetC } of targets) setC.set(id, targetC);
     await send({
       kind: 'park',
       x: request.centre.x,
@@ -195,6 +273,10 @@ export async function runBedMeasurement(
     await wait(settings.soakMin * 60_000);
 
     deps.onPhase('measuring');
+    // A restart between two looks leaves no trace but cold heaters and loose motors.
+    await reachable();
+    const why = restarted(deps.state(), false);
+    if (why !== null) throw new Stop('interrupted', why);
     probeSent = true;
     await send({ kind: 'probe', lines: settings.command });
     const mesh = await deps.adapter.bedMesh();
@@ -212,10 +294,10 @@ export async function runBedMeasurement(
   let offOwed: string[] = [];
   const busy = outcome instanceof Stop && outcome.busy;
   if (!busy) {
-    const reachable = () => deps.state().snapshot.connection === 'online';
+    const online = () => deps.state().snapshot.connection === 'online';
     const after = async (step: BedStep) => {
       const job = deps.state().snapshot.job.state;
-      if (job === 'printing' || job === 'paused' || !reachable()) return false;
+      if (job === 'printing' || job === 'paused' || !online()) return false;
       try {
         await deps.adapter.runBedStep(step);
         return true;
@@ -231,7 +313,7 @@ export async function runBedMeasurement(
     const off = request.handOver === true && outcome.outcome === 'done' ? [] : turnedOn;
     if (turnedOn.length > 0 || outcome.outcome === 'done') {
       if (!(await after({ kind: 'off', heaterIds: off }))) {
-        offOwed = reachable() ? [] : off;
+        offOwed = online() ? [] : off;
       }
     }
   }

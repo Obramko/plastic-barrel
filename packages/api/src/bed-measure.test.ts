@@ -63,8 +63,18 @@ function world(
     settings?: Partial<BedLevelSettings>;
     lastDone?: Date | null;
     blocked?: boolean;
+    /** The link drops `atMs` after the start and comes back `forMs` later. */
+    blip?: { atMs: number; forMs: number };
   } = {},
 ) {
+  const startMs = Date.parse('2026-11-27T22:00:00Z');
+  let nowMs = startMs;
+  /** The printer as the farm sees it now, without its link during the blip. */
+  const seen = (view: PrinterView): PrinterView => {
+    const since = nowMs - startMs - (options.blip?.atMs ?? 0);
+    if (options.blip === undefined || since < 0 || since >= options.blip.forMs) return view;
+    return { ...view, snapshot: { ...view.snapshot, connection: 'unreachable', klippy: null } };
+  };
   const latches: string[] = [];
   const hooks = createFarmHooks();
   const steps: BedStep[] = [];
@@ -75,7 +85,7 @@ function world(
   const claim = { release: () => {}, handOverToPreheat: () => {} } as PowerClaim;
   const service = new BedMeasureRuns({
     farm: {
-      view: (id) => (id === 'mittens' ? current : null),
+      view: (id) => (id === 'mittens' ? seen(current) : null),
       adapter: () => ({
         runBedStep: async (step: BedStep) => {
           steps.push(step);
@@ -141,8 +151,10 @@ function world(
       withLock: (_id, work) => work({ halt: new AbortController().signal, waiting: () => {} }),
     },
     power: { acquire: async () => claim },
-    clock: { now: () => new Date('2026-11-27T22:00:00Z') },
-    sleep: async () => {},
+    clock: { now: () => new Date(nowMs) },
+    sleep: async (ms) => {
+      nowMs += ms;
+    },
     onHookError: () => {},
     hooks,
     heat: {
@@ -233,6 +245,34 @@ describe('a manual bed measurement', () => {
     service.cancel('mittens');
     await service.whenIdle();
     expect(recorded).toMatchObject([{ outcome: 'interrupted' }]);
+  });
+
+  it('finishes through a 4-second blip in the soak and records it as done', async () => {
+    const { service, steps, recorded } = world(mittens(), {
+      settings: { soakMin: 20 },
+      blip: { atMs: 5 * 60_000, forMs: 4_000 },
+    });
+    await service.start('mittens', { confirmOutOfService: false });
+    await service.whenIdle();
+    expect(recorded).toMatchObject([{ outcome: 'done', error: null, durationS: 20 * 60 }]);
+    expect(steps.map((step) => step.kind)).toContain('probe');
+  });
+
+  it('records why a run stopped when the printer stayed offline past the grace period', async () => {
+    const { service, steps, recorded } = world(mittens(), {
+      settings: { soakMin: 20 },
+      blip: { atMs: 5 * 60_000, forMs: 5 * 60_000 },
+    });
+    await service.start('mittens', { confirmOutOfService: false });
+    await service.whenIdle();
+    expect(recorded).toMatchObject([
+      {
+        outcome: 'interrupted',
+        trigger: 'manual',
+        error: 'Mittens is offline; the farm waited 90 s for it to come back',
+      },
+    ]);
+    expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park']);
   });
 
   it('switches off the heat it owes once the printer is back, ready and idle', async () => {
@@ -385,6 +425,29 @@ describe('a manual bed measurement', () => {
     await manual.service.whenIdle();
     expect(manual.recorded[0]?.outcome).toBe('failed');
     expect(manual.latches).toEqual([]);
+  });
+
+  it('treats a blip in an automatic run as a manual one: waits, and no needs-check', async () => {
+    const short = world(mittens(), {
+      settings: { autoOn: true, soakMin: 20 },
+      blip: { atMs: 5 * 60_000, forMs: 4_000 },
+    });
+    await short.service.startAutomatic('mittens', { forced: false, plateBedC: null });
+    await short.service.whenIdle();
+    expect(short.recorded).toMatchObject([{ outcome: 'done', trigger: 'automatic' }]);
+    const long = world(mittens(), {
+      settings: { autoOn: true, soakMin: 20 },
+      blip: { atMs: 5 * 60_000, forMs: 5 * 60_000 },
+    });
+    await long.service.startAutomatic('mittens', { forced: false, plateBedC: null });
+    await long.service.whenIdle();
+    expect(long.recorded).toMatchObject([
+      {
+        outcome: 'interrupted',
+        error: 'Mittens is offline; the farm waited 90 s for it to come back',
+      },
+    ]);
+    expect(long.latches).toEqual([]);
   });
 
   it('stops an automatic run under a block that forbids measurements', async () => {
