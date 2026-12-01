@@ -1421,18 +1421,18 @@ describe('FarmRuntime', () => {
       ]);
     });
 
-    it('print_finished reaches only people with printFinishedInChat, and no group chat', async () => {
+    it('print_finished is for everyone on site; each chat’s Visit row decides', async () => {
       const { store, adapters, farm } = await routed(['u-ann', 'u-bob']);
-      farm.setAudiences({
-        dispatchers: async () => ['u-boss'],
-        wakeOnFailure: async () => [],
-        printFinishedInChat: async () => ['u-bob'],
-      });
       fakeAdapter(adapters, 'a').push(online('printing'));
       fakeAdapter(adapters, 'a').push(online('complete'));
       await farm.whenIdle();
       expect(store.notifications).toMatchObject([
-        { kind: 'print_finished', shelf: 'visit', privateChatIds: ['u-bob'], toGroupChats: false },
+        {
+          kind: 'print_finished',
+          shelf: 'visit',
+          privateChatIds: ['u-ann', 'u-bob'],
+          toGroupChats: true,
+        },
       ]);
     });
 
@@ -1552,7 +1552,8 @@ describe('FarmRuntime', () => {
       await farm.closeAbout('run_needs_details', 'a', 'details_entered');
       await farm.announceOnce('run_needs_details', cat, null, audience);
       expect(store.notifications).toMatchObject([
-        { shelf: 'dispatcher', privateChatIds: ['u-bob'], toGroupChats: false },
+        // A group chat takes it only when its own Dispatcher row asks for it.
+        { shelf: 'dispatcher', privateChatIds: ['u-bob'], toGroupChats: true },
         { shelf: 'dispatcher', privateChatIds: null },
       ]);
     });

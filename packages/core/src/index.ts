@@ -42,6 +42,7 @@ export * from './light/settings.ts';
 export * from './local-time.ts';
 export * from './location.ts';
 export * from './notification-closing.ts';
+export * from './notification-delivery.ts';
 export * from './notification-route.ts';
 export * from './on-my-way.ts';
 export * from './pause.ts';

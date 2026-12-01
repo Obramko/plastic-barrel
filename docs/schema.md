@@ -1248,7 +1248,7 @@ Chats or spaces of a messaging channel linked to a user.
 | `notify` | `boolean` | no | `true` | Whether new notifications, visit announcements and reminders go to the chat (Google spec 6.1). Off, the chat stays linked and its commands and buttons keep working. |
 | `actor` | `text` | yes |  | The person’s own id in the channel, for a private chat only: the Telegram user id, or `users/{id}` in Google Chat. A press in a group chat finds its person by it (Google spec 6.3); null for a group. |
 | `title` | `text` | yes |  | The chat’s name as the channel reported it when it was linked; null when it has none. |
-| `settings` | `jsonb` | no | `'{}'::jsonb` | Settings of a group chat that only some channels use, such as the Google Chat day thread (Google spec 6.6 and 8.7). Empty means every default. |
+| `settings` | `jsonb` | no | `'{}'::jsonb` | Settings of a group chat that only some channels use, such as the Google Chat day thread (Google spec 6.6 and 8.7), and what the group gets of each shelf and kind of notifications (release spec 5.4). Empty means every default. |
 
 - Primary key: `channel`, `address`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)

@@ -211,10 +211,10 @@ describe('routeOf', () => {
     }
   });
 
-  it('group chats get the Now shelf only; the visit message tells them of visits', () => {
+  it('group chats may get every shelf but the log; their own routing decides', () => {
     expect(groupChatsGet('now')).toBe(true);
-    expect(groupChatsGet('visit')).toBe(false);
-    expect(groupChatsGet('dispatcher')).toBe(false);
+    expect(groupChatsGet('visit')).toBe(true);
+    expect(groupChatsGet('dispatcher')).toBe(true);
     expect(groupChatsGet('log')).toBe(false);
   });
 

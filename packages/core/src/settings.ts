@@ -1,6 +1,13 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
 import type { MacroBinding } from './control.ts';
+import {
+  DELIVERIES,
+  type Delivery,
+  isKindOverrides,
+  PERSON_SHELVES,
+  type ShelfSettingKey,
+} from './notification-delivery.ts';
 import { KLIPPER_TEXT_MAX, klipperConfigProblem } from './printer-config/text.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import { checkThumbnailList } from './printing/service-files.ts';
@@ -208,10 +215,22 @@ export interface Settings {
    */
   freePrintersNoticeMin: number;
   /**
-   * Whether "print finished" still reaches the person's chats on its own (notifications design 5.9);
-   * `off` leaves it to the visit message. A person's own, with no farm value.
+   * How a chat in Telegram or Google Chat gets each shelf of notifications (release spec 5.2): with
+   * a sound, silent or off. The farm's values are the defaults for people; a person may change each.
+   * "Print finished" on its own is the Visit shelf (notifications design 5.9).
    */
-  printFinishedInChat: OnOff;
+  notifyNowTelegram: Delivery;
+  notifyVisitTelegram: Delivery;
+  notifyDispatcherTelegram: Delivery;
+  notifyNowGoogleChat: Delivery;
+  notifyVisitGoogleChat: Delivery;
+  notifyDispatcherGoogleChat: Delivery;
+  /**
+   * Single kinds a chat gets apart from their shelf (release spec 5.2), as
+   * `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`.
+   * The farm's and the person's add up; the person's wins for the same kind and channel.
+   */
+  notifyKinds: string;
   /**
    * Whether the farm lights the printers that wait for a person once they answer "I'm going" or
    * start a visit (preparation spec 3); the person's own value, else the farm's.
@@ -622,7 +641,8 @@ export type UserSettingKey =
   | 'visitNoticeDelayMin'
   | 'visitCallGatherMin'
   | 'visitNextNearMin'
-  | 'printFinishedInChat'
+  | ShelfSettingKey
+  | 'notifyKinds'
   | 'visitLights'
   | 'shiftEndAskLeadMin'
   | 'spoolChangeMaxS'
@@ -780,6 +800,8 @@ export interface SettingDefinition<K extends SettingKey> {
 }
 
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
+/** How a chat gets a shelf of notifications: with a sound, silent or off. */
+const DELIVERY = { kind: 'choice', values: DELIVERIES } as const;
 /** A person's setting that a kiosk holds for itself as well (kiosk design, section 12). */
 const BOTH_AND_KIOSK: readonly SettingScope[] = ['farm', 'user', 'kiosk'];
 /** Set for the farm and for each kiosk, never by a person (kiosk design, section 12). */
@@ -861,10 +883,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 5,
     scopes: ['farm'],
   },
-  printFinishedInChat: {
-    type: { kind: 'choice', values: ON_OFF },
-    default: 'off',
-    scopes: PERSONAL,
+  notifyNowTelegram: { type: DELIVERY, default: PERSON_SHELVES.now, scopes: BOTH },
+  notifyVisitTelegram: { type: DELIVERY, default: PERSON_SHELVES.visit, scopes: BOTH },
+  notifyDispatcherTelegram: { type: DELIVERY, default: PERSON_SHELVES.dispatcher, scopes: BOTH },
+  notifyNowGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.now, scopes: BOTH },
+  notifyVisitGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.visit, scopes: BOTH },
+  notifyDispatcherGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.dispatcher, scopes: BOTH },
+  notifyKinds: {
+    type: { kind: 'text', maxLength: 2000, check: isKindOverrides },
+    default: '',
+    scopes: BOTH,
   },
   visitLights: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: BOTH },
   hostTemperatureLimitC: {

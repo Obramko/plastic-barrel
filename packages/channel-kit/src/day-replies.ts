@@ -1,4 +1,4 @@
-import type { Clock } from '@plastic-barrel/core';
+import { type Clock, chatDelivery, GROUP_RETURN_HOLD_S, NOW_JOIN_S } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import {
   type DayPerson,
@@ -10,7 +10,7 @@ import {
 } from './day-thread.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
-import { dayText, endTime, notificationLine } from './messages.ts';
+import { dayText, endTime, notificationLine, text } from './messages.ts';
 import { type ParsedPresence, type PresenceChange, presenceTrace } from './presence.ts';
 import type { ChannelRecord, MessageRef } from './record.ts';
 
@@ -52,6 +52,11 @@ export interface DayRepliesOptions<Ref extends MessageRef> {
   record?: ChannelRecord;
   /** Sends a reply into the group's day thread, or as a message of its own before it opens. */
   reply: (address: string, reply: DayReply) => Promise<Ref>;
+  /**
+   * Rewrites a reply the bot sent, which rings nobody. Without it every danger is a reply of its
+   * own, as before warnings were folded.
+   */
+  edit?: (address: string, ref: Ref, reply: DayReply) => Promise<void>;
   onError?: (error: unknown) => void;
 }
 
@@ -67,8 +72,24 @@ export interface DayRepliesOptions<Ref extends MessageRef> {
  * Ordinary printer notifications reach the group only when its settings add them
  * (`skipsNotification`). A group with the day thread off gets everything as before.
  */
+/** A warning that cleared and came back this soon after the group heard of it is not told again. */
+const RETURN_HOLD_MS = GROUP_RETURN_HOLD_S * 1000;
+
+/** A danger reply a group got, kept so that what follows soon joins it or is held back. */
+interface Told<Ref> {
+  ref: Ref;
+  /** When it was sent, by the clock. */
+  at: number;
+  lines: string[];
+  mentions: Mention[];
+  /** The printer, kind and reason of each danger in it. */
+  causes: string[];
+}
+
 export class DayReplies<Ref extends MessageRef> {
   readonly #options: DayRepliesOptions<Ref>;
+  /** The danger replies of the last `RETURN_HOLD_MS`, by group address. */
+  readonly #told = new Map<string, Told<Ref>[]>();
 
   constructor(options: DayRepliesOptions<Ref>) {
     this.#options = options;
@@ -84,7 +105,12 @@ export class DayReplies<Ref extends MessageRef> {
     return !wantsReply(link, 'printer_notifications');
   }
 
-  /** A reply about danger in each group that asks for one, with the chosen mentions. */
+  /**
+   * A reply about danger in each group that asks for one and whose Now row is not off, with the
+   * chosen mentions. Dangers within `NOW_JOIN_S` of a reply join it, by an edit that rings nobody;
+   * one the group heard of from the same printer within `RETURN_HOLD_MS`, a warning that cleared
+   * and came back, is held back (load test of 30.11, fix 8).
+   */
   async notification(event: FarmEvent): Promise<void> {
     if (!isDanger(event) || event.toGroupChats === false) return;
     const spaces = (await this.#options.links.all()).filter(
@@ -97,6 +123,15 @@ export class DayReplies<Ref extends MessageRef> {
     for (const space of spaces) {
       const own = space.settings?.locationId ?? null;
       if (own !== null && locationId !== null && own !== locationId) continue;
+      const delivery = chatDelivery(space.routing, { kind: event.kind, shelf: 'now' }, true);
+      if (delivery === 'off') continue;
+      const now = this.#options.clock.now().getTime();
+      const told = (this.#told.get(space.address) ?? []).filter(
+        (reply) => now - reply.at < RETURN_HOLD_MS,
+      );
+      this.#told.set(space.address, told);
+      const cause = `${event.printerId ?? ''}|${event.kind}|${event.reason ?? ''}`;
+      if (told.some((reply) => reply.causes.includes(cause))) continue;
       try {
         const line = notificationLine(
           space.language,
@@ -106,9 +141,28 @@ export class DayReplies<Ref extends MessageRef> {
           event.bed ?? null,
           event.upload ?? null,
         );
+        const joined = told.at(-1);
+        const edit = this.#options.edit;
+        if (edit !== undefined && joined !== undefined && now - joined.at < NOW_JOIN_S * 1000) {
+          joined.lines.push(line);
+          joined.causes.push(cause);
+          const lines = [text(space.language).group(joined.lines.length), ...joined.lines];
+          await edit(space.address, joined.ref, {
+            text: lines.join('\n'),
+            mentions: joined.mentions,
+            ring: false,
+          });
+          this.#options.record?.edited(space.address, joined.ref);
+          continue;
+        }
         const who = space.settings?.mentionOnDanger ?? 'on_shift';
         const mentions = who === 'nobody' ? [] : await this.mentions(space, who, own);
-        const ref = await this.#options.reply(space.address, { text: line, mentions, ring: true });
+        const ref = await this.#options.reply(space.address, {
+          text: line,
+          mentions,
+          ring: delivery === 'ring',
+        });
+        told.push({ ref, at: now, lines: [line], mentions, causes: [cause] });
         this.#options.record?.sent(space.address, ref, {
           shelf: 'now',
           notificationIds: [event.id],

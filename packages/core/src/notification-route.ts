@@ -37,6 +37,11 @@ export interface Route {
 
 /** Notifications of the same kind and reason that arrive this close together share one Now message. */
 export const NOW_JOIN_S = 60;
+/**
+ * A warning a group chat heard of, which cleared and came back this soon, is not news again: it
+ * joins the message that told it (load test of 30.11, fix 8).
+ */
+export const GROUP_RETURN_HOLD_S = 600;
 /** A Now notification still open this long after it was raised, with someone on site, is sent again. */
 export const NOW_REPEAT_S = 900;
 /** How long a slow warning must last before the dispatcher hears of it. */
@@ -172,9 +177,10 @@ function warningRoute(condition: string | null): Route {
 }
 
 /**
- * Whether group chats get a notification of a shelf (plan R8): what stands still. The visit
- * message tells them about visits, so the notifications of the visit shelf stay out.
+ * Whether group chats may get a notification of a shelf: every shelf but the log. Each group's own
+ * routing then decides (release spec 5.4); by default a group gets only what stands still, as the
+ * visit message tells it about visits (plan R8).
  */
 export function groupChatsGet(shelf: Shelf): boolean {
-  return shelf === 'now';
+  return shelf !== 'log';
 }

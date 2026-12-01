@@ -33,7 +33,8 @@ const NOTIFICATION_KEYS: UserSettingKey[] = [
   'closedMessages',
   'visitNoticeDelayMin',
   'wakeOnFailure',
-  'printFinishedInChat',
+  'notifyVisitTelegram',
+  'notifyVisitGoogleChat',
   'shiftEndAskLeadMin',
 ];
 const VISIT_KEYS: UserSettingKey[] = [
@@ -394,13 +395,19 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Switch
-            isSelected={draft.printFinishedInChat === 'on'}
-            onChange={(on) => set('printFinishedInChat', on ? 'on' : null)}
+            isSelected={
+              draft.notifyVisitTelegram === 'ring' || draft.notifyVisitGoogleChat === 'ring'
+            }
+            onChange={(on) => {
+              // "Print finished" on its own is the Visit row of the person's chats, in every channel.
+              set('notifyVisitTelegram', on ? 'ring' : null);
+              set('notifyVisitGoogleChat', on ? 'ring' : null);
+            }}
             aria-describedby={finishedHelpId}
           >
             {texts.printFinishedLabel}
           </Switch>
-          <SettingLevels setting="printFinishedInChat" editing="user" />
+          <SettingLevels setting="notifyVisitTelegram" editing="user" />
         </div>
         <p id={finishedHelpId} className="m-0 max-w-prose text-meta text-muted">
           {texts.printFinishedHelp}

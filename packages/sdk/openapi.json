@@ -211783,6 +211783,281 @@
         }
       }
     },
+    "/api/notification-routing": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "description": "What notification routing is made of (release spec 5.2): the channels a chat can be in, the shelves a chat can get, the deliveries of a cell, the kinds that may be set apart from their shelf with the shelf each lands on, and what a person and a group get when nobody set anything. The farm and person values live in the settings (`notifyNowTelegram` and the like, `notifyKinds`), a group chat’s in its settings (`shelves`, `kinds`).",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "channels",
+                    "shelves",
+                    "deliveries",
+                    "kinds",
+                    "personDefaults",
+                    "groupDefaults"
+                  ],
+                  "properties": {
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "shelves": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "now"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "visit"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "dispatcher"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "shelf"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "shelf": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "now"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "visit"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dispatcher"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "personDefaults": {
+                      "type": "object",
+                      "required": [
+                        "now",
+                        "visit",
+                        "dispatcher"
+                      ],
+                      "properties": {
+                        "now": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "visit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "dispatcher": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "groupDefaults": {
+                      "type": "object",
+                      "required": [
+                        "now",
+                        "visit",
+                        "dispatcher"
+                      ],
+                      "properties": {
+                        "now": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "visit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "dispatcher": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications/unread-count": {
       "get": {
         "tags": [
@@ -214656,7 +214931,8 @@
                           "groupS",
                           "closedMessages",
                           "quiet",
-                          "settings"
+                          "settings",
+                          "routing"
                         ],
                         "properties": {
                           "permissions": {
@@ -214734,7 +215010,9 @@
                                   "replies",
                                   "mentionOnDanger",
                                   "headParts",
-                                  "locationId"
+                                  "locationId",
+                                  "shelves",
+                                  "kinds"
                                 ],
                                 "properties": {
                                   "dayThread": {
@@ -214849,6 +215127,109 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "shelves": {
+                                    "type": "object",
+                                    "required": [
+                                      "now",
+                                      "visit",
+                                      "dispatcher"
+                                    ],
+                                    "properties": {
+                                      "now": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "ring"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "silent"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "off"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "visit": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "ring"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "silent"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "off"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "dispatcher": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "ring"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "silent"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "off"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "kinds": {
+                                    "type": "object",
+                                    "description": "Single kinds the group gets apart from their shelf, by kind, such as `{\"printer_offline\": \"silent\"}`; `GET /api/notification-routing` lists the kinds.",
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "ring"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "silent"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "off"
+                                          ]
+                                        }
+                                      ]
+                                    }
                                   }
                                 }
                               },
@@ -214857,6 +215238,117 @@
                               }
                             ],
                             "description": "The settings of a group chat with every default filled (Google spec 6.6, `GET /api/channel-links/{channel}/{address}/settings`); null for a private chat."
+                          },
+                          "routing": {
+                            "type": "object",
+                            "required": [
+                              "shelves",
+                              "kinds"
+                            ],
+                            "properties": {
+                              "shelves": {
+                                "type": "object",
+                                "required": [
+                                  "now",
+                                  "visit",
+                                  "dispatcher"
+                                ],
+                                "properties": {
+                                  "now": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "ring"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "silent"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "off"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "visit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "ring"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "silent"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "off"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "dispatcher": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "ring"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "silent"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "off"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "kinds": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "ring"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "silent"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "off"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "description": "What the chat gets of each shelf of notifications and of single kinds, resolved: a private chat from its person’s values, else the farm’s, a group chat from its own settings (release spec 5.2 to 5.4). `ring` sends with a sound where the kind rings, a kind set to `ring` always rings; `silent` sends without one; `off` sends nothing."
                           }
                         }
                       }
@@ -216665,7 +217157,9 @@
                     "replies",
                     "mentionOnDanger",
                     "headParts",
-                    "locationId"
+                    "locationId",
+                    "shelves",
+                    "kinds"
                   ],
                   "properties": {
                     "dayThread": {
@@ -216780,6 +217274,109 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "shelves": {
+                      "type": "object",
+                      "required": [
+                        "now",
+                        "visit",
+                        "dispatcher"
+                      ],
+                      "properties": {
+                        "now": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "visit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "dispatcher": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "kinds": {
+                      "type": "object",
+                      "description": "Single kinds the group gets apart from their shelf, by kind, such as `{\"printer_offline\": \"silent\"}`; `GET /api/notification-routing` lists the kinds.",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      }
                     }
                   }
                 }
@@ -217580,6 +218177,104 @@
                       }
                     ],
                     "description": "The location the group follows; null for the whole farm, the default."
+                  },
+                  "shelves": {
+                    "type": "object",
+                    "properties": {
+                      "now": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      },
+                      "visit": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      },
+                      "dispatcher": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "description": "How the group gets each shelf of notifications (release spec 5.4): `ring` with a sound where the kind rings, `silent`, or `off`. A shelf left out takes its default: `now` rings, `visit` and `dispatcher` are off."
+                  },
+                  "kinds": {
+                    "type": "object",
+                    "description": "Single kinds the group gets apart from their shelf, by kind, such as `{\"printer_offline\": \"silent\"}`; `GET /api/notification-routing` lists the kinds.",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ring"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "silent"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "off"
+                          ]
+                        }
+                      ]
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -217621,7 +218316,9 @@
                     "replies",
                     "mentionOnDanger",
                     "headParts",
-                    "locationId"
+                    "locationId",
+                    "shelves",
+                    "kinds"
                   ],
                   "properties": {
                     "dayThread": {
@@ -217736,6 +218433,109 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "shelves": {
+                      "type": "object",
+                      "required": [
+                        "now",
+                        "visit",
+                        "dispatcher"
+                      ],
+                      "properties": {
+                        "now": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "visit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        },
+                        "dispatcher": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ring"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "silent"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "kinds": {
+                      "type": "object",
+                      "description": "Single kinds the group gets apart from their shelf, by kind, such as `{\"printer_offline\": \"silent\"}`; `GET /api/notification-routing` lists the kinds.",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ring"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "silent"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "off"
+                            ]
+                          }
+                        ]
+                      }
                     }
                   }
                 }
@@ -222341,6 +223141,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -222569,6 +223376,65 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
+                        },
+                        "notifyNowTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -223537,13 +224403,64 @@
                           "maximum": 120,
                           "description": "How soon after a call another printer must become ready for the call to offer \"I'll go on the next one\", in minutes; 0 never offers it."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -223868,7 +224785,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
-                        "printFinishedInChat",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -224110,13 +225033,64 @@
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -225381,6 +226355,92 @@
                     "minimum": 0,
                     "maximum": 120,
                     "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
+                  },
+                  "notifyNowTelegram": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyVisitTelegram": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyDispatcherTelegram": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyNowGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyVisitGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyDispatcherGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyKinds": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000,
+                    "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                   },
                   "visitLights": {
                     "type": [
@@ -226649,6 +227709,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -226877,6 +227944,65 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
+                        },
+                        "notifyNowTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -227845,13 +228971,64 @@
                           "maximum": 120,
                           "description": "How soon after a call another printer must become ready for the call to offer \"I'll go on the next one\", in minutes; 0 never offers it."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -228176,7 +229353,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
-                        "printFinishedInChat",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -228418,13 +229601,64 @@
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -229928,17 +231162,91 @@
                     "maximum": 120,
                     "description": "How soon after a call another printer must become ready for the call to offer \"I'll go on the next one\", in minutes; 0 never offers it."
                   },
-                  "printFinishedInChat": {
+                  "notifyNowTelegram": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                    "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                     "enum": [
-                      "on",
+                      "ring",
+                      "silent",
                       "off",
                       null
                     ]
+                  },
+                  "notifyVisitTelegram": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyDispatcherTelegram": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyNowGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyVisitGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyDispatcherGoogleChat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                    "enum": [
+                      "ring",
+                      "silent",
+                      "off",
+                      null
+                    ]
+                  },
+                  "notifyKinds": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000,
+                    "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                   },
                   "visitLights": {
                     "type": [
@@ -230375,6 +231683,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -230603,6 +231918,65 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
+                        },
+                        "notifyNowTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -231571,13 +232945,64 @@
                           "maximum": 120,
                           "description": "How soon after a call another printer must become ready for the call to offer \"I'll go on the next one\", in minutes; 0 never offers it."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",
@@ -231902,7 +233327,13 @@
                         "visitNextNearMin",
                         "visitCallTurnMin",
                         "freePrintersNoticeMin",
-                        "printFinishedInChat",
+                        "notifyNowTelegram",
+                        "notifyVisitTelegram",
+                        "notifyDispatcherTelegram",
+                        "notifyNowGoogleChat",
+                        "notifyVisitGoogleChat",
+                        "notifyDispatcherGoogleChat",
+                        "notifyKinds",
                         "visitLights",
                         "shiftEndAskLeadMin",
                         "configBackupIntervalH",
@@ -232144,13 +233575,64 @@
                           "maximum": 120,
                           "description": "How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only."
                         },
-                        "printFinishedInChat": {
+                        "notifyNowTelegram": {
                           "type": "string",
-                          "description": "Whether \"print finished\" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.",
+                          "description": "How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
                           "enum": [
-                            "on",
+                            "ring",
+                            "silent",
                             "off"
                           ]
+                        },
+                        "notifyVisitTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherTelegram": {
+                          "type": "string",
+                          "description": "How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyNowGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyVisitGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Visit shelf of notifications (\"print finished\" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyDispatcherGoogleChat": {
+                          "type": "string",
+                          "description": "How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.",
+                          "enum": [
+                            "ring",
+                            "silent",
+                            "off"
+                          ]
+                        },
+                        "notifyKinds": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "description": "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel."
                         },
                         "visitLights": {
                           "type": "string",

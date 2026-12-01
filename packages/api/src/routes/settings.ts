@@ -137,11 +137,47 @@ const USER_FIELDS = {
     description:
       'How soon after a call another printer must become ready for the call to offer "I\'ll go on the next one", in minutes; 0 never offers it.',
   },
-  printFinishedInChat: {
+  notifyNowTelegram: {
     type: 'string',
-    enum: choices('printFinishedInChat'),
+    enum: choices('notifyNowTelegram'),
     description:
-      'Whether "print finished" still reaches the person\'s chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person\'s own; the farm has no value.',
+      'How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyVisitTelegram: {
+    type: 'string',
+    enum: choices('notifyVisitTelegram'),
+    description:
+      'How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyDispatcherTelegram: {
+    type: 'string',
+    enum: choices('notifyDispatcherTelegram'),
+    description:
+      'How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyNowGoogleChat: {
+    type: 'string',
+    enum: choices('notifyNowGoogleChat'),
+    description:
+      'How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyVisitGoogleChat: {
+    type: 'string',
+    enum: choices('notifyVisitGoogleChat'),
+    description:
+      'How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyDispatcherGoogleChat: {
+    type: 'string',
+    enum: choices('notifyDispatcherGoogleChat'),
+    description:
+      'How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyKinds: {
+    type: 'string',
+    maxLength: 2000,
+    description:
+      "Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel.",
   },
   visitLights: {
     type: 'string',
@@ -997,7 +1033,13 @@ const AllSettings = Type.Object({
   visitNextNearMin: field('visitNextNearMin'),
   visitCallTurnMin: field('visitCallTurnMin'),
   freePrintersNoticeMin: field('freePrintersNoticeMin'),
-  printFinishedInChat: field('printFinishedInChat'),
+  notifyNowTelegram: field('notifyNowTelegram'),
+  notifyVisitTelegram: field('notifyVisitTelegram'),
+  notifyDispatcherTelegram: field('notifyDispatcherTelegram'),
+  notifyNowGoogleChat: field('notifyNowGoogleChat'),
+  notifyVisitGoogleChat: field('notifyVisitGoogleChat'),
+  notifyDispatcherGoogleChat: field('notifyDispatcherGoogleChat'),
+  notifyKinds: field('notifyKinds'),
   visitLights: field('visitLights'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
@@ -1232,7 +1274,6 @@ const PERSONAL = [
   'displaySortPhone',
   'bedMeshView',
   'wakeOnFailure',
-  'printFinishedInChat',
   'conditionColumns',
   'conditionSort',
 ] as const satisfies readonly SettingKey[];
@@ -1280,7 +1321,13 @@ const AllChanges = Type.Object({
   visitNextNearMin: nullable('visitNextNearMin'),
   visitCallTurnMin: nullable('visitCallTurnMin'),
   freePrintersNoticeMin: nullable('freePrintersNoticeMin'),
-  printFinishedInChat: nullable('printFinishedInChat'),
+  notifyNowTelegram: nullable('notifyNowTelegram'),
+  notifyVisitTelegram: nullable('notifyVisitTelegram'),
+  notifyDispatcherTelegram: nullable('notifyDispatcherTelegram'),
+  notifyNowGoogleChat: nullable('notifyNowGoogleChat'),
+  notifyVisitGoogleChat: nullable('notifyVisitGoogleChat'),
+  notifyDispatcherGoogleChat: nullable('notifyDispatcherGoogleChat'),
+  notifyKinds: nullable('notifyKinds'),
   visitLights: nullable('visitLights'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),

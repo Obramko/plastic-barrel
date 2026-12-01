@@ -1,4 +1,36 @@
+import { GROUP_SHELVES } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
+
+const Delivery = Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]);
+const Shelves = Type.Object(
+  { now: Delivery, visit: Delivery, dispatcher: Delivery },
+  { additionalProperties: false },
+);
+/**
+ * What one chat gets of the notifications (release spec 5.2): a delivery per shelf, and single
+ * kinds apart from their shelf.
+ */
+export const ChatRouting = Type.Object(
+  {
+    shelves: Type.Object({
+      now: Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]),
+      visit: Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]),
+      dispatcher: Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]),
+    }),
+    kinds: Type.Record(
+      Type.String(),
+      Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]),
+    ),
+  },
+  {
+    description:
+      'What the chat gets of each shelf of notifications and of single kinds, resolved: a private chat from its person’s values, else the farm’s, a group chat from its own settings (release spec 5.2 to 5.4). `ring` sends with a sound where the kind rings, a kind set to `ring` always rings; `silent` sends without one; `off` sends nothing.',
+  },
+);
+const Kinds = Type.Record(Type.String({ pattern: '^[a-z_]+$' }), Delivery, {
+  description:
+    'Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds.',
+});
 
 const Reply = Type.Union([
   Type.Literal('time_to_go'),
@@ -62,6 +94,13 @@ export const GroupChatSettingsInput = Type.Object(
         description: 'The location the group follows; null for the whole farm, the default.',
       }),
     ),
+    shelves: Type.Optional(
+      Type.Partial(Shelves, {
+        description:
+          'How the group gets each shelf of notifications (release spec 5.4): `ring` with a sound where the kind rings, `silent`, or `off`. A shelf left out takes its default: `now` rings, `visit` and `dispatcher` are off.',
+      }),
+    ),
+    kinds: Type.Optional(Kinds),
   },
   { additionalProperties: false },
 );
@@ -78,6 +117,8 @@ export const GroupChatSettings = Type.Object({
   ]),
   headParts: Type.Array(HeadPart),
   locationId: Type.Union([Type.String(), Type.Null()]),
+  shelves: Shelves,
+  kinds: Kinds,
 });
 
 export type GroupChatSettingsValue = Static<typeof GroupChatSettings>;
@@ -89,9 +130,17 @@ export const DEFAULT_GROUP_CHAT_SETTINGS: GroupChatSettingsValue = {
   mentionOnDanger: 'on_shift',
   headParts: ['when_to_go', 'visits_today', 'who_will_be_there', 'farm_now'],
   locationId: null,
+  shelves: { ...GROUP_SHELVES },
+  kinds: {},
 };
 
 /** What is stored, with a default for whatever it leaves out. */
 export function groupChatSettings(stored: Record<string, unknown>): GroupChatSettingsValue {
-  return { ...DEFAULT_GROUP_CHAT_SETTINGS, ...(stored as Partial<GroupChatSettingsValue>) };
+  const own = stored as Partial<GroupChatSettingsValue>;
+  return {
+    ...DEFAULT_GROUP_CHAT_SETTINGS,
+    ...own,
+    shelves: { ...GROUP_SHELVES, ...own.shelves },
+    kinds: { ...own.kinds },
+  };
 }

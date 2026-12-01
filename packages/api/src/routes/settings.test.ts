@@ -135,6 +135,13 @@ const DEFAULTS = {
   googleClientId: '',
   googleNewUsers: 'off',
   googleDomains: '',
+  notifyNowTelegram: 'ring',
+  notifyVisitTelegram: 'off',
+  notifyDispatcherTelegram: 'ring',
+  notifyNowGoogleChat: 'ring',
+  notifyVisitGoogleChat: 'off',
+  notifyDispatcherGoogleChat: 'ring',
+  notifyKinds: '',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -143,7 +150,6 @@ const EFFECTIVE_DEFAULTS = {
   displaySortPhone: 'name:asc',
   bedMeshView: '2d',
   wakeOnFailure: 'off',
-  printFinishedInChat: 'off',
   conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
   conditionSort: 'state:asc',
   printerFileNamesUtf8: 'on',

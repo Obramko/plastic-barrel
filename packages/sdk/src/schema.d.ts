@@ -26998,6 +26998,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notification-routing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What notification routing is made of (release spec 5.2): the channels a chat can be in, the shelves a chat can get, the deliveries of a cell, the kinds that may be set apart from their shelf with the shelf each lands on, and what a person and a group get when nobody set anything. The farm and person values live in the settings (`notifyNowTelegram` and the like, `notifyKinds`), a group chat’s in its settings (`shelves`, `kinds`). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channels: string[];
+                            shelves: ("now" | "visit" | "dispatcher")[];
+                            deliveries: ("ring" | "silent" | "off")[];
+                            kinds: {
+                                kind: string;
+                                shelf: "now" | "visit" | "dispatcher";
+                            }[];
+                            personDefaults: {
+                                now: "ring" | "silent" | "off";
+                                visit: "ring" | "silent" | "off";
+                                dispatcher: "ring" | "silent" | "off";
+                            };
+                            groupDefaults: {
+                                now: "ring" | "silent" | "off";
+                                visit: "ring" | "silent" | "off";
+                                dispatcher: "ring" | "silent" | "off";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/unread-count": {
         parameters: {
             query?: never;
@@ -27519,7 +27573,27 @@ export interface paths {
                                 mentionOnDanger: "on_shift" | "coming_today" | "nobody";
                                 headParts: ("when_to_go" | "visits_today" | "who_will_be_there" | "farm_now")[];
                                 locationId: string | null;
+                                shelves: {
+                                    now: "ring" | "silent" | "off";
+                                    visit: "ring" | "silent" | "off";
+                                    dispatcher: "ring" | "silent" | "off";
+                                };
+                                /** @description Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds. */
+                                kinds: {
+                                    [key: string]: "ring" | "silent" | "off";
+                                };
                             } | null;
+                            /** @description What the chat gets of each shelf of notifications and of single kinds, resolved: a private chat from its person’s values, else the farm’s, a group chat from its own settings (release spec 5.2 to 5.4). `ring` sends with a sound where the kind rings, a kind set to `ring` always rings; `silent` sends without one; `off` sends nothing. */
+                            routing: {
+                                shelves: {
+                                    now: "ring" | "silent" | "off";
+                                    visit: "ring" | "silent" | "off";
+                                    dispatcher: "ring" | "silent" | "off";
+                                };
+                                kinds: {
+                                    [key: string]: "ring" | "silent" | "off";
+                                };
+                            };
                         })[];
                     };
                 };
@@ -27926,6 +28000,15 @@ export interface paths {
                             mentionOnDanger: "on_shift" | "coming_today" | "nobody";
                             headParts: ("when_to_go" | "visits_today" | "who_will_be_there" | "farm_now")[];
                             locationId: string | null;
+                            shelves: {
+                                now: "ring" | "silent" | "off";
+                                visit: "ring" | "silent" | "off";
+                                dispatcher: "ring" | "silent" | "off";
+                            };
+                            /** @description Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds. */
+                            kinds: {
+                                [key: string]: "ring" | "silent" | "off";
+                            };
                         };
                     };
                 };
@@ -27991,6 +28074,16 @@ export interface paths {
                         headParts?: ("when_to_go" | "visits_today" | "who_will_be_there" | "farm_now")[];
                         /** @description The location the group follows; null for the whole farm, the default. */
                         locationId?: string | null;
+                        /** @description How the group gets each shelf of notifications (release spec 5.4): `ring` with a sound where the kind rings, `silent`, or `off`. A shelf left out takes its default: `now` rings, `visit` and `dispatcher` are off. */
+                        shelves?: {
+                            now?: "ring" | "silent" | "off";
+                            visit?: "ring" | "silent" | "off";
+                            dispatcher?: "ring" | "silent" | "off";
+                        };
+                        /** @description Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds. */
+                        kinds?: {
+                            [key: string]: "ring" | "silent" | "off";
+                        };
                     };
                 };
             };
@@ -28008,6 +28101,15 @@ export interface paths {
                             mentionOnDanger: "on_shift" | "coming_today" | "nobody";
                             headParts: ("when_to_go" | "visits_today" | "who_will_be_there" | "farm_now")[];
                             locationId: string | null;
+                            shelves: {
+                                now: "ring" | "silent" | "off";
+                                visit: "ring" | "silent" | "off";
+                                dispatcher: "ring" | "silent" | "off";
+                            };
+                            /** @description Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds. */
+                            kinds: {
+                                [key: string]: "ring" | "silent" | "off";
+                            };
                         };
                     };
                 };
@@ -28760,6 +28862,38 @@ export interface paths {
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
                                 /**
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
+                                /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
                                  */
@@ -29170,10 +29304,37 @@ export interface paths {
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
                                 visitNextNearMin?: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat?: "on" | "off";
+                                notifyNowTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat?: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds?: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -29336,10 +29497,37 @@ export interface paths {
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat: "on" | "off";
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -29886,6 +30074,38 @@ export interface paths {
                         /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                         freePrintersNoticeMin?: number | null;
                         /**
+                         * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyNowTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyVisitTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyDispatcherTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyNowGoogleChat?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyVisitGoogleChat?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyDispatcherGoogleChat?: "ring" | "silent" | "off" | null;
+                        /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                        notifyKinds?: string | null;
+                        /**
                          * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                          * @enum {string|null}
                          */
@@ -30313,6 +30533,38 @@ export interface paths {
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
                                 /**
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
+                                /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
                                  */
@@ -30723,10 +30975,37 @@ export interface paths {
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
                                 visitNextNearMin?: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat?: "on" | "off";
+                                notifyNowTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat?: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds?: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -30889,10 +31168,37 @@ export interface paths {
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat: "on" | "off";
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -31404,10 +31710,37 @@ export interface paths {
                         /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
                         visitNextNearMin?: number | null;
                         /**
-                         * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                         * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                          * @enum {string|null}
                          */
-                        printFinishedInChat?: "on" | "off" | null;
+                        notifyNowTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyVisitTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyDispatcherTelegram?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyNowGoogleChat?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyVisitGoogleChat?: "ring" | "silent" | "off" | null;
+                        /**
+                         * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                         * @enum {string|null}
+                         */
+                        notifyDispatcherGoogleChat?: "ring" | "silent" | "off" | null;
+                        /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                        notifyKinds?: string | null;
                         /**
                          * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                          * @enum {string|null}
@@ -31574,6 +31907,38 @@ export interface paths {
                                 visitCallTurnMin: number;
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
+                                /**
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -31985,10 +32350,37 @@ export interface paths {
                                 /** @description How soon after a call another printer must become ready for the call to offer "I'll go on the next one", in minutes; 0 never offers it. */
                                 visitNextNearMin?: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat?: "on" | "off";
+                                notifyNowTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat?: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat?: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds?: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}
@@ -32151,10 +32543,37 @@ export interface paths {
                                 /** @description How long after its plate was cleared a printer that waits for a print is named to the dispatchers, in minutes; 0 names none. The farm's only. */
                                 freePrintersNoticeMin: number;
                                 /**
-                                 * @description Whether "print finished" still reaches the person's chats on its own (`on`), or only as a line of the visit message (`off`, the default). A person's own; the farm has no value.
+                                 * @description How a chat in Telegram gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
                                  * @enum {string}
                                  */
-                                printFinishedInChat: "on" | "off";
+                                notifyNowTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Telegram gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherTelegram: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Now shelf of notifications (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyNowGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Visit shelf of notifications ("print finished" on its own, apart from the visit message): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyVisitGoogleChat: "ring" | "silent" | "off";
+                                /**
+                                 * @description How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.
+                                 * @enum {string}
+                                 */
+                                notifyDispatcherGoogleChat: "ring" | "silent" | "off";
+                                /** @description Single kinds of notifications a chat gets apart from their shelf, as `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`; `GET /api/notification-routing` lists the kinds and channels. The farm's entries and the person's add up; the person's wins for the same kind and channel. */
+                                notifyKinds: string;
                                 /**
                                  * @description Whether the farm lights the printers that wait for a person once someone answers "I'm going" or begins a visit, and puts each light out two minutes after its printer is done. The value of the person on the way counts, else the farm's.
                                  * @enum {string}

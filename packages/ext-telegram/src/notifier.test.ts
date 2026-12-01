@@ -850,3 +850,128 @@ describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => 
     expect(sentTo(chatId).map((m) => m.text)).toEqual(['Luna: print paused, out of filament']);
   });
 });
+
+describe('Notifier routing by shelf (release spec 5.2 to 5.4)', () => {
+  function routed(sent: Array<{ address: string; text: string; silent: boolean }>): Notifier {
+    return new Notifier({
+      links: new LinkCache(client, 0),
+      send: async (address, text, _rows, _ring, silent) => {
+        sent.push({ address, text, silent: silent === true });
+        return { message_id: sent.length };
+      },
+      edit: async () => undefined,
+    });
+  }
+  const onShelf = (name: string, kind: string, shelf: string): FarmEvent => ({
+    ...event(name, kind),
+    shelf,
+  });
+
+  it('sends "print finished" only to a person whose Visit row asks for it', async () => {
+    const asked = await linkedChat();
+    const quiet = await linkedChat();
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: asked.cookie },
+      payload: { notifyVisitTelegram: 'ring' },
+    });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Mittens', 'print_finished', 'visit'));
+    await n.stop();
+    expect(sent.map((message) => message.address)).toEqual([String(asked.chatId)]);
+    expect(sent[0]?.silent).toBe(false);
+    expect(sent.some((message) => message.address === String(quiet.chatId))).toBe(false);
+  });
+
+  it('keeps the dispatcher shelf out of a group chat unless the group asks for it', async () => {
+    const group = await linkedChat({ chatKind: 'group' });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Socks', 'visit_declined', 'dispatcher'));
+    await n.stop();
+    expect(sent.filter((message) => message.address === String(group.chatId))).toEqual([]);
+
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/channel-links/telegram/${group.chatId}/settings`,
+      cookies: { pb_session: group.cookie },
+      payload: { dayThread: 'off', shelves: { dispatcher: 'silent' } },
+    });
+    await n.push(onShelf('Socks', 'visit_declined', 'dispatcher'));
+    await n.stop();
+    expect(sent.filter((message) => message.address === String(group.chatId))).toMatchObject([
+      { silent: true },
+    ]);
+  });
+
+  it('lets a single kind ring apart from its silent shelf', async () => {
+    const { chatId, cookie } = await linkedChat();
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: cookie },
+      payload: { notifyNowTelegram: 'silent', notifyKinds: 'print_failed:telegram=ring' },
+    });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Tiger', 'print_paused', 'now'));
+    await n.push(onShelf('Ginger', 'print_failed', 'now'));
+    await n.stop();
+    expect(
+      sent
+        .filter((message) => message.address === String(chatId))
+        .map((message) => [message.text, message.silent]),
+    ).toEqual([
+      ['Tiger: print paused', true],
+      ['Ginger: print failed', false],
+    ]);
+  });
+});
+
+describe('Notifier folding in a group chat (load test of 30.11, fix 8)', () => {
+  it('folds a burst of warnings into one message and joins one that returns', async () => {
+    const group = await linkedChat({ chatKind: 'group' });
+    let now = Date.parse('2026-10-26T10:00:00Z');
+    const sent: string[] = [];
+    const edits: string[] = [];
+    const n = new Notifier({
+      links: new LinkCache(client, 0),
+      clock: { now: () => new Date(now) },
+      send: async (address, text) => {
+        if (address === String(group.chatId)) sent.push(text);
+        return { message_id: sent.length };
+      },
+      edit: async (address, _id, text) => {
+        if (address === String(group.chatId)) edits.push(text);
+      },
+    });
+    const cats = ['Mittens', 'Socks', 'Luna', 'Ginger', 'Patches', 'Oreo', 'Pumpkin', 'Smokey'];
+    const warn = (name: string, reason: string): FarmEvent => ({
+      ...event(name, 'printer_warning'),
+      printerId: `shelf-b-${name}`,
+      reason,
+      shelf: 'now',
+    });
+    // Ten printers on "Shelf B" warn within a minute, for two causes: one message.
+    for (const [index, name] of [...cats, 'Salem', 'Nala'].entries()) {
+      now = Date.parse('2026-10-26T10:00:00Z') + index * 5_000;
+      await n.push(warn(name, index % 2 === 0 ? 'driver_overheating' : 'host_overheating'));
+    }
+    await n.stop();
+    expect(sent).toHaveLength(1);
+    expect(edits.at(-1)?.split('\n')[0]).toBe('10 notifications:');
+
+    // Mittens warns again five minutes later: it joins the message, nothing new rings.
+    now = Date.parse('2026-10-26T10:05:00Z');
+    await n.push(warn('Mittens', 'driver_overheating'));
+    await n.stop();
+    expect(sent).toHaveLength(1);
+
+    // Socks warns of something new: that is news.
+    await n.push(warn('Socks', 'mcu_overheating'));
+    await n.stop();
+    expect(sent).toHaveLength(2);
+  });
+});
