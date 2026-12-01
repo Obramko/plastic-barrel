@@ -96,14 +96,6 @@ export function notificationAudiences(deps: {
       }
       return woken;
     },
-    printFinishedInChat: async () => {
-      const wanting: string[] = [];
-      for (const user of await viewers()) {
-        const { printFinishedInChat } = await deps.settings.effective(user.id);
-        if (printFinishedInChat === 'on') wanting.push(user.id);
-      }
-      return wanting;
-    },
   };
 }
 

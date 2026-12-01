@@ -22,7 +22,7 @@ export const CHAT_CHANNELS: readonly ChatChannel[] = ['telegram', 'google-chat']
 /** What one chat gets: a delivery per shelf, and the kinds that override their shelf. */
 export interface ChatRouting {
   shelves: Record<ChatShelf, Delivery>;
-  kinds: Partial<Record<string, Delivery>>;
+  kinds: Record<string, Delivery>;
 }
 
 /**
@@ -131,7 +131,7 @@ export function personRouting(
     const key = shelfSettingKey(shelf, channel);
     shelves[shelf] = own[key] ?? farm[key] ?? shelves[shelf];
   }
-  const kinds: Partial<Record<string, Delivery>> = {};
+  const kinds: Record<string, Delivery> = {};
   for (const values of [farm, own]) {
     for (const override of parseKindOverrides(values.notifyKinds ?? '') ?? []) {
       if (override.channel === channel) kinds[override.kind] = override.delivery;
@@ -143,7 +143,7 @@ export function personRouting(
 /** What a group chat stores of its routing: shelves and kinds, any left out. */
 export interface GroupRoutingValues {
   shelves?: Partial<Record<ChatShelf, Delivery>>;
-  kinds?: Partial<Record<string, Delivery>>;
+  kinds?: Record<string, Delivery>;
 }
 
 /** What a group chat gets (release spec 5.4): its own values, else `GROUP_SHELVES`. */

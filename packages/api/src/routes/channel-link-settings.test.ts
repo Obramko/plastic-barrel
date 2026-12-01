@@ -15,6 +15,8 @@ const DEFAULTS = {
   mentionOnDanger: 'on_shift',
   headParts: ['when_to_go', 'visits_today', 'who_will_be_there', 'farm_now'],
   locationId: null,
+  shelves: { now: 'ring', visit: 'off', dispatcher: 'off' },
+  kinds: {},
 };
 
 beforeAll(async () => {
@@ -102,6 +104,56 @@ describe('settings of a group chat', () => {
     );
     expect(settings['spaces/cat-farm']).toMatchObject({ openAt: 'first_on_shift' });
     expect(settings['spaces/dm-whiskers']).toBeNull();
+  });
+
+  it('gives each chat its routing: a group its own, a person theirs over the farm’s', async () => {
+    await write(whiskers, {
+      shelves: { dispatcher: 'silent' },
+      kinds: { printer_offline: 'off' },
+    });
+    const farm = await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/farm',
+      cookies: { pb_session: admin },
+      payload: { notifyDispatcherGoogleChat: 'silent', notifyKinds: 'needs_check:google-chat=off' },
+    });
+    expect(farm.statusCode).toBe(200);
+    const mine = await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: whiskers },
+      payload: { notifyVisitGoogleChat: 'ring', notifyKinds: 'needs_check:google-chat=ring' },
+    });
+    expect(mine.statusCode).toBe(200);
+    const list = await t.app.inject({
+      method: 'GET',
+      url: '/api/channel-links?channel=google-chat',
+      headers: extension,
+    });
+    const routing = Object.fromEntries(
+      list
+        .json()
+        .map((link: { address: string; routing: unknown }) => [link.address, link.routing]),
+    );
+    expect(routing['spaces/cat-farm']).toEqual({
+      shelves: { now: 'ring', visit: 'off', dispatcher: 'silent' },
+      kinds: { printer_offline: 'off' },
+    });
+    expect(routing['spaces/dm-whiskers']).toEqual({
+      shelves: { now: 'ring', visit: 'ring', dispatcher: 'silent' },
+      kinds: { needs_check: 'ring' },
+    });
+    await write(whiskers, {});
+  });
+
+  it('refuses kind overrides that are not kind:channel=delivery', async () => {
+    const bad = await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: whiskers },
+      payload: { notifyKinds: 'needs_check:carrier-pigeon=loud' },
+    });
+    expect(bad.statusCode).toBe(400);
   });
 
   it('lets an admin change them, and nobody else', async () => {

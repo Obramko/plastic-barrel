@@ -1,12 +1,16 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  CHAT_CHANNELS,
+  type ChatChannel,
   CLOSED_MESSAGES,
   type Clock,
   type ClosedMessages,
   effectiveSettings,
+  groupRouting,
   LANGUAGES,
   type Language,
+  personRouting,
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
@@ -22,7 +26,12 @@ import type { QuietHoursService } from '../quiet-hours.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { Actor, LINK_NOT_FOUND } from './chat-person.ts';
-import { GroupChatSettings, GroupChatSettingsInput, groupChatSettings } from './chat-settings.ts';
+import {
+  ChatRouting,
+  GroupChatSettings,
+  GroupChatSettingsInput,
+  groupChatSettings,
+} from './chat-settings.ts';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
@@ -366,6 +375,7 @@ export function channelRoutes(
                   description:
                     'The settings of a group chat with every default filled (Google spec 6.6, `GET /api/channel-links/{channel}/{address}/settings`); null for a private chat.',
                 }),
+                routing: ChatRouting,
               }),
             ]),
           ),
@@ -374,15 +384,20 @@ export function channelRoutes(
     },
     async (request) => {
       const links = await deps.channels.listLinks(request.query.channel);
-      const farm = effectiveSettings(await deps.settings.farm(), {});
+      const farmValues = await deps.settings.farm();
+      const farm = effectiveSettings(farmValues, {});
       const quiet = await deps.quiet.ahead(
         links.filter((link) => link.chatKind === 'private').map((link) => link.userId),
         QUIET_AHEAD_MS,
       );
       return Promise.all(
         links.map(async (link) => {
-          const settings =
-            link.chatKind === 'group' ? farm : await deps.settings.effective(link.userId);
+          const group = link.chatKind === 'group' ? groupChatSettings(link.settings) : null;
+          const mine = group === null ? await deps.settings.mine(link.userId) : {};
+          const settings = group === null ? effectiveSettings(farmValues, mine) : farm;
+          const channel = (CHAT_CHANNELS as readonly string[]).includes(link.channel)
+            ? (link.channel as ChatChannel)
+            : null;
           return {
             ...link,
             permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
@@ -394,7 +409,11 @@ export function channelRoutes(
               link.chatKind === 'group'
                 ? { stretches: [], dangerRings: true }
                 : (quiet.get(link.userId) ?? { stretches: [], dangerRings: true }),
-            settings: link.chatKind === 'group' ? groupChatSettings(link.settings) : null,
+            settings: group,
+            routing:
+              group !== null
+                ? groupRouting(group)
+                : personRouting(channel ?? 'telegram', channel === null ? {} : farmValues, mine),
           };
         }),
       );

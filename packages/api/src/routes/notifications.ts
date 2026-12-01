@@ -1,5 +1,15 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { CLOSE_REASONS, type Clock, type CloseReason } from '@plastic-barrel/core';
+import {
+  CHAT_CHANNELS,
+  CHAT_KINDS,
+  CHAT_SHELVES,
+  CLOSE_REASONS,
+  type Clock,
+  type CloseReason,
+  DELIVERIES,
+  GROUP_SHELVES,
+  PERSON_SHELVES,
+} from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -71,6 +81,43 @@ export function notificationRoutes(
         closedReason: closeReason(record.closedReason),
       }));
     },
+  );
+
+  const Shelf = Type.Union([
+    Type.Literal('now'),
+    Type.Literal('visit'),
+    Type.Literal('dispatcher'),
+  ]);
+  const Delivery = Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]);
+  const Defaults = Type.Object({ now: Delivery, visit: Delivery, dispatcher: Delivery });
+  api.get(
+    '/api/notification-routing',
+    {
+      config,
+      schema: {
+        tags,
+        description:
+          'What notification routing is made of (release spec 5.2): the channels a chat can be in, the shelves a chat can get, the deliveries of a cell, the kinds that may be set apart from their shelf with the shelf each lands on, and what a person and a group get when nobody set anything. The farm and person values live in the settings (`notifyNowTelegram` and the like, `notifyKinds`), a group chat’s in its settings (`shelves`, `kinds`).',
+        response: {
+          200: Type.Object({
+            channels: Type.Array(Type.String()),
+            shelves: Type.Array(Shelf),
+            deliveries: Type.Array(Delivery),
+            kinds: Type.Array(Type.Object({ kind: Type.String(), shelf: Shelf })),
+            personDefaults: Defaults,
+            groupDefaults: Defaults,
+          }),
+        },
+      },
+    },
+    async () => ({
+      channels: [...CHAT_CHANNELS],
+      shelves: [...CHAT_SHELVES],
+      deliveries: [...DELIVERIES],
+      kinds: CHAT_KINDS.map(({ kind, shelf }) => ({ kind, shelf })),
+      personDefaults: { ...PERSON_SHELVES },
+      groupDefaults: { ...GROUP_SHELVES },
+    }),
   );
 
   api.get(
