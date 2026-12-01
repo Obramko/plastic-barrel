@@ -52,5 +52,5 @@ export function renderInApp(ui: ReactNode, options: RenderOptions) {
       </QueryClientProvider>
     </I18nProvider>,
   );
-  return { ...result, queryClient };
+  return { ...result, queryClient, router };
 }
