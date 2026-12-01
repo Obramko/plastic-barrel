@@ -1,4 +1,4 @@
-import { GROUP_SHELVES } from '@plastic-barrel/core';
+import { DEFAULT_QUIET_MODES, GROUP_SHELVES, quietModesOf } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
 
 const Delivery = Type.Union([Type.Literal('ring'), Type.Literal('silent'), Type.Literal('off')]);
@@ -27,6 +27,46 @@ export const ChatRouting = Type.Object(
       'What the chat gets of each shelf of notifications and of single kinds, resolved: a private chat from its person’s values, else the farm’s, a group chat from its own settings (release spec 5.2 to 5.4). `ring` sends with a sound where the kind rings, a kind set to `ring` always rings; `silent` sends without one; `off` sends nothing.',
   },
 );
+const Mode = Type.Union([Type.Literal('as_day'), Type.Literal('silent'), Type.Literal('report')]);
+export const QuietModesBody = Type.Object(
+  { now: Mode, visit: Mode, dispatcher: Mode },
+  {
+    description:
+      'What each shelf does inside quiet hours (release spec 5.5): `as_day` goes out as by day, `silent` without a sound, `report` sends nothing and goes into the morning report.',
+  },
+);
+const QuietHhmm = Type.String({ pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' });
+/** A group chat's quiet hours (release spec 5.4, 5.5). */
+export const GroupQuiet = Type.Object(
+  {
+    weekly: Type.Array(
+      Type.Object({
+        day: Type.Integer({ minimum: 1, maximum: 7, description: 'ISO weekday, 1 is Monday.' }),
+        from: QuietHhmm,
+        to: { ...QuietHhmm, description: 'At or before `from` the window ends the next day.' },
+      }),
+      { description: 'At most one window per weekday, in the farm’s time zone. Default none.' },
+    ),
+    dangerRings: Type.Boolean({
+      description: 'Whether danger to the hardware still rings in the window. Default true.',
+    }),
+    modes: QuietModesBody,
+    evening: Type.Boolean({
+      description: 'Whether the group gets the evening report at the start of each window.',
+    }),
+    morning: Type.Boolean({
+      description: 'Whether the group gets the morning report at the end of each window.',
+    }),
+  },
+  { additionalProperties: false },
+);
+export const DEFAULT_GROUP_QUIET: Static<typeof GroupQuiet> = {
+  weekly: [],
+  dangerRings: true,
+  modes: { ...DEFAULT_QUIET_MODES },
+  evening: false,
+  morning: false,
+};
 const Kinds = Type.Record(Type.String({ pattern: '^[a-z_]+$' }), Delivery, {
   description:
     'Single kinds the group gets apart from their shelf, by kind, such as `{"printer_offline": "silent"}`; `GET /api/notification-routing` lists the kinds.',
@@ -101,6 +141,10 @@ export const GroupChatSettingsInput = Type.Object(
       }),
     ),
     kinds: Type.Optional(Kinds),
+    quiet: Type.Optional({
+      ...GroupQuiet,
+      description: 'The group’s quiet hours, their modes and reports. Default none.',
+    }),
   },
   { additionalProperties: false },
 );
@@ -119,6 +163,7 @@ export const GroupChatSettings = Type.Object({
   locationId: Type.Union([Type.String(), Type.Null()]),
   shelves: Shelves,
   kinds: Kinds,
+  quiet: GroupQuiet,
 });
 
 export type GroupChatSettingsValue = Static<typeof GroupChatSettings>;
@@ -132,6 +177,7 @@ export const DEFAULT_GROUP_CHAT_SETTINGS: GroupChatSettingsValue = {
   locationId: null,
   shelves: { ...GROUP_SHELVES },
   kinds: {},
+  quiet: DEFAULT_GROUP_QUIET,
 };
 
 /** What is stored, with a default for whatever it leaves out. */
@@ -142,5 +188,10 @@ export function groupChatSettings(stored: Record<string, unknown>): GroupChatSet
     ...own,
     shelves: { ...GROUP_SHELVES, ...own.shelves },
     kinds: { ...own.kinds },
+    quiet: {
+      ...DEFAULT_GROUP_QUIET,
+      ...own.quiet,
+      modes: quietModesOf(own.quiet?.modes),
+    },
   };
 }
