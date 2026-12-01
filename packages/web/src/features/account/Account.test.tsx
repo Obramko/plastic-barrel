@@ -161,11 +161,20 @@ function serve({
   return Object.assign(fetch, { scan });
 }
 
-/** Opens the account page, on one of its tabs when named. */
+/**
+ * Opens the account page, on one of its tabs when named; `notifications` and `channels` open the
+ * sections of the notification settings page that took over the account's Notifications tab.
+ */
 function renderAccount(fetch: typeof globalThis.fetch, tab?: string) {
-  const history = createMemoryHistory({
-    initialEntries: [tab === undefined ? '/account' : `/account?tab=${tab}`],
-  });
+  const at =
+    tab === undefined
+      ? '/account'
+      : tab === 'notifications'
+        ? '/notification-settings?section=what-and-when'
+        : tab === 'channels'
+          ? '/notification-settings?section=channels'
+          : `/account?tab=${tab}`;
+  const history = createMemoryHistory({ initialEntries: [at] });
   render(<App fetch={fetch} clock={clock} history={history} />);
   return history;
 }
@@ -201,37 +210,31 @@ describe('account', () => {
   });
 
   it('splits the account into tabs and opens the one its address names', async () => {
-    renderAccount(serve(), 'notifications');
+    renderAccount(serve(), 'tokens');
 
     const tabs = await screen.findByRole('tablist', { name: 'Account' });
     expect(
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual([
-      'General',
-      'Visits',
-      'Schedule',
-      'Notifications',
-      'Personalisation',
-      'Password',
-      'Tokens',
-    ]);
-    expect(within(tabs).getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
+    ).toEqual(['General', 'Visits', 'Schedule', 'Personalisation', 'Password', 'Tokens']);
+    expect(within(tabs).getByRole('tab', { name: 'Tokens' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    const panel = screen.getByRole('tabpanel', { name: 'Notifications' });
-    expect(within(panel).getByRole('region', { name: 'Telegram' })).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'General settings' })).toBeNull();
+    // Notifications have a page of their own (release spec 5.1).
+    expect(screen.getByRole('link', { name: 'Notification settings' })).toHaveAttribute(
+      'href',
+      '/notification-settings',
+    );
   });
 
   describe('notification settings', () => {
-    it('shows the grouping window and the closed message choice above the linked chats', async () => {
+    it('shows the grouping window and the closed message choice', async () => {
       renderAccount(serve(), 'notifications');
 
-      const panel = await screen.findByRole('tabpanel', { name: 'Notifications' });
-      const form = await within(panel).findByRole('form', { name: 'Notification settings' });
+      const form = await screen.findByRole('form', { name: 'Notification settings' });
       const window = within(form).getByRole('textbox', { name: 'Grouping window (seconds)' });
       expect(window).toHaveValue('30');
       expect(form).toHaveTextContent('Follows the farm: 30 seconds');
@@ -242,11 +245,6 @@ describe('account', () => {
         /marks that line as closed\. Telegram supports both\. Follows the farm: leave as sent/,
       );
       expect(within(form).queryByRole('button', { name: /Use the farm’s/ })).toBeNull();
-      // Both come before the linked chats (spec 2.3).
-      const telegram = within(panel).getByRole('region', { name: 'Telegram' });
-      expect(
-        form.compareDocumentPosition(telegram) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
     });
 
     it('saves my own grouping window and takes it back on request', async () => {
@@ -297,9 +295,6 @@ describe('account', () => {
         name: 'Wake me when a print stops at night',
       });
       expect(wake).not.toBeChecked();
-      expect(
-        within(form).getByRole('switch', { name: 'Also send each finished print on its own' }),
-      ).not.toBeChecked();
       await user.click(wake);
       await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
       await waitFor(() =>
@@ -401,16 +396,7 @@ describe('account', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual([
-      'General',
-      'Visits',
-      'Schedule',
-      'Lights',
-      'Notifications',
-      'Personalisation',
-      'Password',
-      'Tokens',
-    ]);
+    ).toEqual(['General', 'Visits', 'Schedule', 'Lights', 'Personalisation', 'Password', 'Tokens']);
   });
 
   it('the Lights tab of Your account saves Auto light and Idle limit', async () => {
@@ -540,7 +526,7 @@ describe('account', () => {
   });
 
   it('gets a Telegram link code with its expiry and copies the command', async () => {
-    renderAccount(serve(), 'notifications');
+    renderAccount(serve(), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -556,7 +542,7 @@ describe('account', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const fetch = serve({ bot: 'cat_bot' });
-      renderAccount(fetch, 'notifications');
+      renderAccount(fetch, 'channels');
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -585,7 +571,7 @@ describe('account', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const fetch = serve();
-      renderAccount(fetch, 'notifications');
+      renderAccount(fetch, 'channels');
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
       expect(await within(telegram).findByText('Telegram chat 505')).toBeInTheDocument();
       const asked = () => fetch.calls.filter((c) => c.path === '/api/channel-links/mine').length;
@@ -598,7 +584,7 @@ describe('account', () => {
   });
 
   it('shows why the server refused a link code', async () => {
-    renderAccount(serve({ codeStatus: 403 }), 'notifications');
+    renderAccount(serve({ codeStatus: 403 }), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -610,7 +596,7 @@ describe('account', () => {
 
   it('unlinks a chat', async () => {
     const fetch = serve();
-    renderAccount(fetch, 'notifications');
+    renderAccount(fetch, 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -630,7 +616,7 @@ describe('account', () => {
 
   it('turns notifications to a linked chat off and on', async () => {
     const fetch = serve();
-    renderAccount(fetch, 'notifications');
+    renderAccount(fetch, 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -652,7 +638,7 @@ describe('account', () => {
 
   it('lists a Google Chat chat in its own panel, with its switch', async () => {
     const fetch = serve({ googleChat: true });
-    renderAccount(fetch, 'notifications');
+    renderAccount(fetch, 'channels');
 
     const google = await screen.findByRole('region', { name: 'Google Chat' });
     const toggle = await within(google).findByRole('switch', { name: 'Send notifications here' });
@@ -664,7 +650,7 @@ describe('account', () => {
 
   it('gives a link code for Google Chat', async () => {
     const fetch = serve({ googleChat: true });
-    renderAccount(fetch, 'notifications');
+    renderAccount(fetch, 'channels');
     const user = userEvent.setup();
 
     const google = await screen.findByRole('region', { name: 'Google Chat' });
@@ -679,13 +665,13 @@ describe('account', () => {
   });
 
   it('shows no Google Chat panel to a farm without the bot', async () => {
-    renderAccount(serve(), 'notifications');
+    renderAccount(serve(), 'channels');
     await screen.findByRole('region', { name: 'Telegram' });
     expect(screen.queryByRole('region', { name: 'Google Chat' })).toBeNull();
   });
 
   it('links to the bot with a QR code, then to a deep link that carries the code', async () => {
-    renderAccount(serve({ bot: 'cat_bot' }), 'notifications');
+    renderAccount(serve({ bot: 'cat_bot' }), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -712,7 +698,7 @@ describe('account', () => {
   });
 
   it('shows only the code and the /link command while the bot is unknown', async () => {
-    renderAccount(serve(), 'notifications');
+    renderAccount(serve(), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -724,7 +710,7 @@ describe('account', () => {
   });
 
   it('says why there is no QR code while the bot has not reported', async () => {
-    renderAccount(serve(), 'notifications');
+    renderAccount(serve(), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -738,14 +724,14 @@ describe('account', () => {
   });
 
   it('gives no reason for a missing QR code once the bot has reported', async () => {
-    renderAccount(serve({ bot: 'cat_bot' }), 'notifications');
+    renderAccount(serve({ bot: 'cat_bot' }), 'channels');
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
     expect(await within(telegram).findByRole('img', { name: /QR code/ })).toBeInTheDocument();
     expect(telegram).not.toHaveTextContent('No QR code yet');
   });
 
   it('says why there is no QR code in Ukrainian', async () => {
-    renderAccount(serve({ language: 'uk' }), 'notifications');
+    renderAccount(serve({ language: 'uk' }), 'channels');
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
     await waitFor(() =>
       expect(telegram).toHaveTextContent(
@@ -756,7 +742,7 @@ describe('account', () => {
   });
 
   it('explains the deep link in Ukrainian', async () => {
-    renderAccount(serve({ bot: 'cat_bot', language: 'uk' }), 'notifications');
+    renderAccount(serve({ bot: 'cat_bot', language: 'uk' }), 'channels');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -776,7 +762,7 @@ describe('account', () => {
 
   it('leaves a bot waiting for a decision to Farm settings', async () => {
     const fetch = serve({ bot: 'cat_bot', admin: true });
-    renderAccount(fetch, 'notifications');
+    renderAccount(fetch, 'channels');
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
     expect(await within(telegram).findByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
     expect(fetch.calls.map((call) => call.path)).not.toContain(

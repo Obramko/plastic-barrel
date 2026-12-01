@@ -11,6 +11,7 @@ import { calendarSearch } from '../features/calendar/search.ts';
 import { conditionSearch } from '../features/condition/conditionSearch.ts';
 import { walkSearch } from '../features/farm/farmOrder.ts';
 import { pairSearch } from '../features/kiosk/pairSearch.ts';
+import { notificationSettingsSearch } from '../features/notification-settings/sections.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
@@ -91,6 +92,10 @@ const CalendarPage = lazyRouteComponent(
   'CalendarPage',
 );
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
+const NotificationSettingsPage = lazyRouteComponent(
+  () => import('../pages/NotificationSettingsPage.tsx'),
+  'NotificationSettingsPage',
+);
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
 const PairPage = lazyRouteComponent(() => import('../pages/PairPage.tsx'), 'PairPage');
 const ConnectPage = lazyRouteComponent(() => import('../pages/ConnectPage.tsx'), 'ConnectPage');
@@ -233,8 +238,20 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/account',
+    // The account's notifications moved to their own page (release spec 5.1); old links follow them.
+    beforeLoad: ({ location }) => {
+      if ((location.search as Record<string, unknown>).tab === 'notifications') {
+        throw redirect({ to: '/notification-settings', search: { section: 'what-and-when' } });
+      }
+    },
     validateSearch: accountSearch,
     component: AccountPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/notification-settings',
+    validateSearch: notificationSettingsSearch,
+    component: NotificationSettingsPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

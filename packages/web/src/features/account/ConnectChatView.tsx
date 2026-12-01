@@ -64,8 +64,8 @@ export function ConnectChatView({ token }: { token: string }) {
   }
 
   const accountLink = (
-    <Link to="/account" search={{ tab: 'notifications' }} className={TEXT_LINK}>
-      <Trans>your account</Trans>
+    <Link to="/notification-settings" search={{ section: 'channels' }} className={TEXT_LINK}>
+      <Trans>My channels</Trans>
     </Link>
   );
 
@@ -80,7 +80,7 @@ export function ConnectChatView({ token }: { token: string }) {
         <p className="m-0 max-w-prose">
           <Trans>
             {name} now gets what you may see, and its buttons act as you. You can turn its
-            notifications off or unlink it on {accountLink}.
+            notifications off or unlink it under {accountLink}.
           </Trans>
         </p>
       </div>

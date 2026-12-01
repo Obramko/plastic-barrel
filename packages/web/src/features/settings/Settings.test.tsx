@@ -243,10 +243,10 @@ describe('settings', () => {
 
   it('sets what channels do with messages already sent, for the farm', async () => {
     const fetch = serve();
-    renderAt('/settings', fetch);
+    renderAt('/notification-settings?section=general', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const form = await screen.findByRole('form', { name: 'General notification settings' });
     const closed = within(form).getByRole('radiogroup', { name: 'Messages already sent' });
     expect(
       within(closed)
@@ -270,10 +270,10 @@ describe('settings', () => {
 
   it('sets for the farm how long after the last work the next visit is told', async () => {
     const fetch = serve();
-    renderAt('/settings', fetch);
+    renderAt('/notification-settings?section=general', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const form = await screen.findByRole('form', { name: 'General notification settings' });
     const delay = within(form).getByRole('textbox', {
       name: 'Message about the next visit after (minutes)',
     });
@@ -293,10 +293,10 @@ describe('settings', () => {
 
   it('sets for the farm when dispatchers hear of free printers, and 0 turns it off', async () => {
     const fetch = serve();
-    renderAt('/settings', fetch);
+    renderAt('/notification-settings?section=general', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const form = await screen.findByRole('form', { name: 'General notification settings' });
     const after = within(form).getByRole('textbox', {
       name: 'Tell dispatchers of free printers after (minutes)',
     });
@@ -316,7 +316,7 @@ describe('settings', () => {
 
   it('lets me time the next-visit message myself and go back to the farm’s', async () => {
     const fetch = serve({ farm: { visitNoticeDelayMin: 0 }, mine: { visitNoticeDelayMin: 5 } });
-    renderAt('/account?tab=notifications', fetch);
+    renderAt('/notification-settings?section=what-and-when', fetch);
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Notification settings' });
@@ -338,7 +338,7 @@ describe('settings', () => {
   });
 
   it('names the next-visit message in Ukrainian', async () => {
-    renderAt('/account?tab=notifications', serve({ mine: { language: 'uk' } }));
+    renderAt('/notification-settings?section=what-and-when', serve({ mine: { language: 'uk' } }));
     const form = await screen.findByRole('form', { name: 'Налаштування сповіщень' });
     expect(
       within(form).getByRole('textbox', {
@@ -349,8 +349,8 @@ describe('settings', () => {
   });
 
   it('names the closed message choice in Ukrainian', async () => {
-    renderAt('/settings', serve({ farm: { language: 'uk' } }));
-    const form = await screen.findByRole('form', { name: 'Налаштування ферми' });
+    renderAt('/notification-settings?section=general', serve({ farm: { language: 'uk' } }));
+    const form = await screen.findByRole('form', { name: 'Загальні налаштування сповіщень' });
     const closed = within(form).getByRole('radiogroup', { name: 'Уже надіслані повідомлення' });
     expect(
       within(closed)
@@ -407,20 +407,14 @@ describe('settings', () => {
     );
   }, 15_000);
 
-  it('sets for the farm when the chat asks about the shift end and the colour tolerance', async () => {
-    const fetch = serve({ farm: { shiftEndAskLeadMin: 180, colourMatchDeltaE: 5 } });
+  it('sets the farm’s colour tolerance', async () => {
+    const fetch = serve({ farm: { colourMatchDeltaE: 5 } });
     renderAt('/settings', fetch);
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Farm settings' });
-    const lead = within(form).getByRole('textbox', {
-      name: 'Ask until when a person stays, before the shift end (minutes)',
-    });
-    await waitFor(() => expect(lead).toHaveValue('180'));
     const tolerance = within(form).getByRole('textbox', { name: 'Colour tolerance (ΔE)' });
-    expect(tolerance).toHaveValue('5');
-    await user.clear(lead);
-    await user.type(lead, '60');
+    await waitFor(() => expect(tolerance).toHaveValue('5'));
     await user.clear(tolerance);
     await user.type(tolerance, '7.5');
     await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
@@ -428,14 +422,36 @@ describe('settings', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { shiftEndAskLeadMin: 60, colourMatchDeltaE: 7.5 },
+        body: { colourMatchDeltaE: 7.5 },
+      }),
+    );
+  }, 15_000);
+
+  it('sets for the farm when the chat asks about the shift end', async () => {
+    const fetch = serve({ farm: { shiftEndAskLeadMin: 180 } });
+    renderAt('/notification-settings?section=general', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'General notification settings' });
+    const lead = within(form).getByRole('textbox', {
+      name: 'Ask until when a person stays, before the shift end (minutes)',
+    });
+    await waitFor(() => expect(lead).toHaveValue('180'));
+    await user.clear(lead);
+    await user.type(lead, '60');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { shiftEndAskLeadMin: 60 },
       }),
     );
   }, 15_000);
 
   it('lets me choose when the chat asks me about my shift end', async () => {
     const fetch = serve({ farm: { shiftEndAskLeadMin: 180 } });
-    renderAt('/account?tab=notifications', fetch);
+    renderAt('/notification-settings?section=what-and-when', fetch);
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Notification settings' });
@@ -693,7 +709,7 @@ describe('settings', () => {
       const form = await screen.findByRole('form', { name: 'Farm settings' });
       const save = within(form).getByRole('button', { name: 'Save farm settings' });
       const offline = within(form).getByRole('textbox', {
-        name: 'Report a lost connection after (minutes)',
+        name: 'Lost connection without a check, idle printer (seconds)',
       });
       await user.clear(offline);
       await user.type(offline, '7');
@@ -705,7 +721,7 @@ describe('settings', () => {
       await user.type(offline, '8');
       await user.click(save);
       await waitFor(() => expect(farmPuts(fetch)).toHaveLength(2));
-      expect(farmPuts(fetch)[1]?.body).toEqual({ offlineNotifyMin: 8 });
+      expect(farmPuts(fetch)[1]?.body).toEqual({ linkLossIdleS: 8 });
     }, 15_000);
 
     it('saves how long a printer may lose its connection without a check', async () => {
@@ -852,7 +868,7 @@ describe('settings', () => {
 
     const form = await screen.findByRole('form', { name: 'Farm settings' });
     const window = within(form).getByRole('textbox', {
-      name: 'Grouping window (seconds)',
+      name: 'Lost connection without a check, idle printer (seconds)',
     });
     await user.clear(window);
     await user.type(window, '45');

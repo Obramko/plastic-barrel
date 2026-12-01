@@ -152,7 +152,7 @@ describe('the farm’s Telegram bot', () => {
         body: undefined,
       }),
     );
-    await waitFor(() => expect(screen.queryByRole('link')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('link', { name: '@cat_bot' })).toBeNull());
   });
 
   it('is explained in Ukrainian', async () => {

@@ -4,7 +4,6 @@ export const ACCOUNT_TABS = [
   'visits',
   'schedule',
   'lights',
-  'notifications',
   'personalisation',
   'password',
   'tokens',

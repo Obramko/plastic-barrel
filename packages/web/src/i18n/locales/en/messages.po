@@ -481,6 +481,10 @@ msgstr "{by} turned auto starts off."
 msgid "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
 msgstr "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "{changed} changed"
+msgstr "{changed} changed"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
@@ -1247,8 +1251,8 @@ msgid "{name} not found on this printer"
 msgstr "{name} not found on this printer"
 
 #: src/features/account/ConnectChatView.tsx
-msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
-msgstr "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
+msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it under {accountLink}."
+msgstr "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it under {accountLink}."
 
 #: src/features/calendar/DayList.tsx
 msgid "{name} on this day"
@@ -1975,6 +1979,10 @@ msgstr "{waiting, plural, one {# waits for numbers} other {# wait for numbers}}"
 msgid "{what} · {by}"
 msgstr "{what} · {by}"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "{what} in {where}"
+msgstr "{what} in {where}"
+
 #: src/features/queues/RowLine.tsx
 msgid "{what} until {when} · {by}"
 msgstr "{what} until {when} · {by}"
@@ -2178,14 +2186,14 @@ msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_
 msgid "A danger reply mentions"
 msgstr "A danger reply mentions"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
 msgid "A day less"
 msgstr "A day less"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
 msgid "A day more"
 msgstr "A day more"
@@ -2372,6 +2380,7 @@ msgstr "A millimetre wider"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
@@ -2384,6 +2393,7 @@ msgstr "A minute less"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
@@ -2773,6 +2783,7 @@ msgstr "A screen asks to sign in. Choose the kiosk it works as."
 msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 msgstr "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -2782,6 +2793,7 @@ msgstr "A screw closer than this to the base screw counts as level. 0.05 mm is a
 msgid "A second less"
 msgstr "A second less"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -3656,6 +3668,10 @@ msgstr "As the next plate"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As the row above: the object’s name is only a number."
 msgstr "As the row above: the object’s name is only a number."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "As the shelf"
+msgstr "As the shelf"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
@@ -4600,6 +4616,10 @@ msgstr "Change their week…"
 msgid "Change week"
 msgstr "Change week"
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Changed · the farm’s: {farmWord}"
+msgstr "Changed · the farm’s: {farmWord}"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Changed from the base profiles"
 msgstr "Changed from the base profiles"
@@ -5170,6 +5190,10 @@ msgstr "Confirm the start on {printerName}"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Connect a bot in Farm settings"
+msgstr "Connect a bot in Farm settings"
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Connect a chat"
 msgstr "Connect a chat"
@@ -5445,6 +5469,10 @@ msgstr "Could not load the calendar."
 msgid "Could not load the changes of the mode."
 msgstr "Could not load the changes of the mode."
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Could not load the chat channels."
+msgstr "Could not load the chat channels."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Could not load the chat to connect."
 msgstr "Could not load the chat to connect."
@@ -5484,6 +5512,10 @@ msgstr "Could not load the file."
 #: src/features/settings/GoogleSettings.tsx
 msgid "Could not load the Google settings."
 msgstr "Could not load the Google settings."
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Could not load the group chats."
+msgstr "Could not load the group chats."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not load the history."
@@ -5748,6 +5780,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/MeasureBed.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -6037,9 +6070,17 @@ msgstr "day off"
 msgid "Day off on this day"
 msgstr "Day off on this day"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "day thread"
+msgstr "day thread"
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Day thread"
 msgstr "Day thread"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Day thread and replies"
+msgstr "Day thread and replies"
 
 #: src/features/settings/LinkedGroups.tsx
 msgid "day thread at {at}"
@@ -6104,6 +6145,11 @@ msgstr "Default"
 #: src/features/condition/ConditionPage.tsx
 msgid "Default set"
 msgstr "Default set"
+
+#: src/features/notification-settings/FarmSections.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Defaults for people"
+msgstr "Defaults for people"
 
 #: src/features/access/RoleMenu.tsx
 #: src/features/locations/LocationDialog.tsx
@@ -6325,6 +6371,10 @@ msgstr "Disconnect “{name}”?"
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Disk"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Dispatcher"
+msgstr "Dispatcher"
 
 #: src/features/kiosk/texts.ts
 msgid "Display board"
@@ -7084,6 +7134,7 @@ msgstr "Fan speed set by {subject}"
 #: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
 #: src/features/notifications/kinds.tsx
 msgid "Farm"
 msgstr "Farm"
@@ -7735,6 +7786,7 @@ msgstr "from the browser"
 msgid "from the farm"
 msgstr "from the farm"
 
+#: src/features/notification-settings/Routing.tsx
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "From the farm"
 msgstr "From the farm"
@@ -7939,10 +7991,15 @@ msgid "Gantry levelled by {subject}"
 msgstr "Gantry levelled by {subject}"
 
 #: src/features/account/AccountView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "General"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "General notification settings"
+msgstr "General notification settings"
 
 #: src/features/settings/MySettings.tsx
 msgid "General settings"
@@ -8178,6 +8235,10 @@ msgstr "Group plates by"
 #: src/features/settings/texts.ts
 msgid "Grouping window (seconds)"
 msgstr "Grouping window (seconds)"
+
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Groups"
+msgstr "Groups"
 
 #: src/features/archive/useArchiveText.ts
 msgid "Had no place"
@@ -8961,6 +9022,7 @@ msgstr "Key"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/notification-settings/RoutingTable.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
@@ -9725,6 +9787,10 @@ msgstr "Loading the calendar…"
 msgid "Loading the changes of the mode…"
 msgstr "Loading the changes of the mode…"
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Loading the chat channels…"
+msgstr "Loading the chat channels…"
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Loading the chat to connect…"
 msgstr "Loading the chat to connect…"
@@ -9783,6 +9849,10 @@ msgstr "Loading the files that need attention…"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Loading the Google settings…"
 msgstr "Loading the Google settings…"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Loading the group chats…"
+msgstr "Loading the group chats…"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Loading the history…"
@@ -10563,6 +10633,10 @@ msgctxt "condition columns"
 msgid "Mileage"
 msgstr "Mileage"
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Mine"
+msgstr "Mine"
+
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
 msgstr "Minimum time between visits (minutes)"
@@ -10780,6 +10854,11 @@ msgstr "Moving a printer"
 #: src/features/files/LinkFileDialog.tsx
 msgid "multi-material unit"
 msgstr "multi-material unit"
+
+#: src/features/account/ConnectChatView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "My channels"
+msgstr "My channels"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "My own name"
@@ -11265,6 +11344,10 @@ msgstr "No breaks."
 msgid "No change of the mode recorded yet."
 msgstr "No change of the mode recorded yet."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "No chat bot is connected, so only the app shows notifications."
+msgstr "No chat bot is connected, so only the app shows notifications."
+
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
@@ -11308,6 +11391,7 @@ msgstr "No customer"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "No customers yet. A product or an order may name the customer it is made for."
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/LinkedGroups.tsx
 msgid "no day thread"
 msgstr "no day thread"
@@ -11382,6 +11466,10 @@ msgstr "No file: cannot print yet"
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
 msgstr "No Google account is linked to your account."
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "No group chat is linked yet."
+msgstr "No group chat is linked yet."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "No group is linked yet."
@@ -12302,12 +12390,14 @@ msgstr "Noticed {raised}"
 msgid "Notification list"
 msgstr "Notification list"
 
+#: src/features/account/AccountView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+#: src/features/notifications/NotificationsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Notification settings"
 msgstr "Notification settings"
 
 #: src/app/navItems.tsx
-#: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -12337,6 +12427,7 @@ msgstr "now"
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/notification-settings/RoutingTable.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Now"
@@ -12488,6 +12579,11 @@ msgstr "off"
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
+msgid "Off"
+msgstr "Off"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgctxt "delivery"
 msgid "Off"
 msgstr "Off"
 
@@ -12713,6 +12809,10 @@ msgstr "One gram more"
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
 msgstr "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "One kind apart from its shelf, such as “Went offline: silent in Telegram”."
+msgstr "One kind apart from its shelf, such as “Went offline: silent in Telegram”."
 
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
@@ -15485,6 +15585,7 @@ msgstr "Same as Monday on every day"
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -15509,6 +15610,10 @@ msgstr "Same as Monday on every day"
 msgid "Save"
 msgstr "Save"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Save {name}"
+msgstr "Save {name}"
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "Save {preview} min for the farm"
 msgstr "Save {preview} min for the farm"
@@ -15517,6 +15622,7 @@ msgstr "Save {preview} min for the farm"
 msgid "Save and restart"
 msgstr "Save and restart"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Save farm settings"
@@ -15564,6 +15670,10 @@ msgstr "Save product"
 msgid "Save quiet hours"
 msgstr "Save quiet hours"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Save the defaults"
+msgstr "Save the defaults"
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
@@ -15604,6 +15714,7 @@ msgid "Saved to the printer's config by {subject}"
 msgstr "Saved to the printer's config by {subject}"
 
 #: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/settings/SettingsForm.tsx
@@ -16100,6 +16211,10 @@ msgstr "Shared with {list}"
 msgid "Shared with other printers"
 msgstr "Shared with other printers"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Shelf"
+msgstr "Shelf"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
 msgstr "short of {missing}"
@@ -16233,6 +16348,10 @@ msgstr "Signing in…"
 msgid "Signs in as {username}"
 msgstr "Signs in as {username}"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Silent"
+msgstr "Silent"
+
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/scheduler/queries.ts
 msgid "Simple player"
@@ -16266,6 +16385,10 @@ msgstr "Since the printer’s first print, from its own history before the farm"
 msgctxt "printer mode"
 msgid "Single"
 msgstr "Single"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Single kinds"
+msgstr "Single kinds"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"
@@ -16456,6 +16579,10 @@ msgstr "Someone is always there"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "someone is here"
 msgstr "someone is here"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Someone is needed now: a print stopped, filament ran out, a printer went offline."
+msgstr "Someone is needed now: a print stopped, filament ran out, a printer went offline."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."
@@ -16855,6 +16982,10 @@ msgstr "Starts after what the queue already holds, ≈ {0}"
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "Starts after what the queue already holds, ≈ {start}"
 msgstr "Starts after what the queue already holds, ≈ {start}"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Starts and orders: a print did not start, an order lacks details."
+msgstr "Starts and orders: a print did not start, an order lacks details."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -17432,6 +17563,10 @@ msgstr "The answer was not taken. Try again."
 msgid "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
 msgstr "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "The app shows every notification. Link a chat to get them on your phone too."
+msgstr "The app shows every notification. Link a chat to get them on your phone too."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
 msgstr "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
@@ -17726,6 +17861,10 @@ msgstr "The farm’s value: {value}"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The farm’s values. A kiosk can set its own."
 msgstr "The farm’s values. A kiosk can set its own."
+
+#: src/features/notification-settings/Routing.tsx
+msgid "The farm’s: {farmWord}"
+msgstr "The farm’s: {farmWord}"
 
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
@@ -19427,6 +19566,7 @@ msgstr "The server’s environment sets this value. Change it there and restart 
 msgid "the service account key"
 msgstr "the service account key"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The settings were not saved."
 msgstr "The settings were not saved."
@@ -20745,6 +20885,10 @@ msgstr "Use it this time only"
 msgid "Use letters, digits, spaces, dots, dashes and underscores."
 msgstr "Use letters, digits, spaces, dots, dashes and underscores."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Use the farm’s"
+msgstr "Use the farm’s"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Use the farm’s animations"
@@ -20834,6 +20978,10 @@ msgstr "Use the farm’s time zone"
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s value"
 msgstr "Use the farm’s value"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Use the farm’s value for {name}"
+msgstr "Use the farm’s value for {name}"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s visit tolerance"
@@ -21068,6 +21216,10 @@ msgstr "View the catalog"
 msgid "violet"
 msgstr "violet"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Visit"
+msgstr "Visit"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"
 msgstr "visit {at}"
@@ -21160,6 +21312,10 @@ msgstr "Waits for a start confirmation"
 msgid "waits for clearing"
 msgstr "waits for clearing"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Waits for the next visit: a print finished and its plate needs clearing."
+msgstr "Waits for the next visit: a print finished and its plate needs clearing."
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "waits for your start after"
@@ -21243,9 +21399,21 @@ msgstr "Went offline"
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "What and when"
+msgstr "What and when"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "What each group chat gets. Groups do not follow the defaults for people."
+msgstr "What each group chat gets. Groups do not follow the defaults for people."
+
+#: src/features/settings/LinkedGroups.tsx
+msgid "What each group gets is under <0>Notification settings</0>."
+msgstr "What each group gets is under <0>Notification settings</0>."
 
 #: src/features/printing/Recount.tsx
 msgid "What each print gets"
@@ -21282,6 +21450,10 @@ msgstr "What its queues hold for it is paused."
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "What made the printer wait for a check"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "What reaches a person’s chats until they change it under What and when. Group chats have their own settings."
+msgstr "What reaches a person’s chats until they change it under What and when. Group chats have their own settings."
 
 #: src/features/locations/DayModeField.tsx
 msgid "What the modes mean"
@@ -21351,6 +21523,10 @@ msgstr "When it ends"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "When it is back online"
 msgstr "When it is back online"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
+msgstr "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
@@ -21560,6 +21736,10 @@ msgstr "With exact filaments the material is theirs."
 #: src/features/settings/quirkTexts.ts
 msgid "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
 msgstr "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "With sound"
+msgstr "With sound"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "With the first person on shift"
@@ -21803,10 +21983,6 @@ msgstr "You need one only when imports stop on the limit. A classic token with n
 #: src/features/farm/NextVisit.tsx
 msgid "You’re on your way"
 msgstr "You’re on your way"
-
-#: src/features/account/ConnectChatView.tsx
-msgid "your account"
-msgstr "your account"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

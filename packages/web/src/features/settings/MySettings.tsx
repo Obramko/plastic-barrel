@@ -1,6 +1,11 @@
 import { Reset } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { type ClosedMessages, USER_SETTING_KEYS, type UserSettingKey } from '@plastic-barrel/core';
+import {
+  type ClosedMessages,
+  SHELF_SETTING_KEYS,
+  USER_SETTING_KEYS,
+  type UserSettingKey,
+} from '@plastic-barrel/core';
 import { type ReactNode, useId, useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -14,6 +19,7 @@ import { Select } from '../../ui/Select.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { useZoneList, zoneLabel } from '../../ui/timeZones.ts';
+import { type OwnValues, Routing } from '../notification-settings/Routing.tsx';
 import { useIdleWords } from './LightSettingsFields.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
@@ -29,12 +35,12 @@ type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
 const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin', 'visitLights'];
 const NOTIFICATION_KEYS: UserSettingKey[] = [
+  ...SHELF_SETTING_KEYS,
+  'notifyKinds',
   'notificationGroupS',
   'closedMessages',
   'visitNoticeDelayMin',
   'wakeOnFailure',
-  'notifyVisitTelegram',
-  'notifyVisitGoogleChat',
   'shiftEndAskLeadMin',
 ];
 const VISIT_KEYS: UserSettingKey[] = [
@@ -328,7 +334,6 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
   const { t, i18n } = useLingui();
   const texts = useSettingTexts();
   const wakeHelpId = useId();
-  const finishedHelpId = useId();
   const { farm } = settings;
   const closedOptions: SegmentedOption<ClosedMessages>[] = [
     { id: 'leave', label: texts.closedLeave },
@@ -337,6 +342,12 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
   const farmChoice = closedOptions.find((option) => option.id === farm.closedMessages)?.label ?? '';
   return (
     <>
+      <Routing
+        farm={farm}
+        draft={draft as OwnValues}
+        set={(key, value) => set(key, value as Draft[typeof key])}
+        personal
+      />
       <Personal
         own={draft.notificationGroupS !== null}
         farmValue={texts.seconds(farm.notificationGroupS)}
@@ -390,27 +401,6 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
         </div>
         <p id={wakeHelpId} className="m-0 max-w-prose text-meta text-muted">
           {t`While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound.`}
-        </p>
-      </div>
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Switch
-            isSelected={
-              draft.notifyVisitTelegram === 'ring' || draft.notifyVisitGoogleChat === 'ring'
-            }
-            onChange={(on) => {
-              // "Print finished" on its own is the Visit row of the person's chats, in every channel.
-              set('notifyVisitTelegram', on ? 'ring' : null);
-              set('notifyVisitGoogleChat', on ? 'ring' : null);
-            }}
-            aria-describedby={finishedHelpId}
-          >
-            {texts.printFinishedLabel}
-          </Switch>
-          <SettingLevels setting="notifyVisitTelegram" editing="user" />
-        </div>
-        <p id={finishedHelpId} className="m-0 max-w-prose text-meta text-muted">
-          {texts.printFinishedHelp}
         </p>
       </div>
       <Personal

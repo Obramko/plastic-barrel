@@ -1,24 +1,19 @@
+import { Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
+import { buttonClass } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { MySchedulePanel } from '../schedule/MySchedulePanel.tsx';
-import {
-  MyGeneralSettings,
-  MyLightSettings,
-  MyNotificationSettings,
-  MyVisitSettings,
-} from '../settings/MySettings.tsx';
+import { MyGeneralSettings, MyLightSettings, MyVisitSettings } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
-import { GoogleChatPanel } from './GoogleChatPanel.tsx';
 import { GooglePanel } from './GooglePanel.tsx';
 import { PasswordPanel } from './PasswordPanel.tsx';
-import { QuietHoursPanel } from './QuietHoursPanel.tsx';
-import { TelegramPanel } from './TelegramPanel.tsx';
 import { TokensPanel } from './TokensPanel.tsx';
 
 export interface AccountViewProps {
@@ -54,7 +49,15 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         title={t`Your account`}
         summary={<span>{me.username}</span>}
         // On a phone the sidebar is gone, so signing out lives here.
-        actions={<SignOutButton className="desk:hidden" />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/notification-settings" className={buttonClass('plain')}>
+              <Settings size={16} aria-hidden="true" />
+              <Trans>Notification settings</Trans>
+            </Link>
+            <SignOutButton className="desk:hidden" />
+          </div>
+        }
       />
       <Tabs
         selectedKey={current}
@@ -81,9 +84,6 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
               <Trans>Lights</Trans>
             </Tab>
           )}
-          <Tab id="notifications" className={PAGE_TAB_CLASS}>
-            <Trans>Notifications</Trans>
-          </Tab>
           <Tab id="personalisation" className={PAGE_TAB_CLASS}>
             <Trans>Personalisation</Trans>
           </Tab>
@@ -113,14 +113,6 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
             <MyLightSettings />
           </TabPanel>
         )}
-        {/* The person's notification settings and their chats in each channel; the in-app centre
-            needs no setup. */}
-        <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
-          <MyNotificationSettings />
-          <QuietHoursPanel />
-          <TelegramPanel />
-          <GoogleChatPanel />
-        </TabPanel>
         <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
           <MyPersonalisation />
         </TabPanel>
