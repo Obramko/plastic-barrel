@@ -200,7 +200,11 @@ export class PrintRunRepository {
     return this.#readOrThrow(id);
   }
 
-  /** Moves a run on and records when; an ended run stays as it is and answers null. */
+  /**
+   * Moves a run on and records when; an ended run stays as it is and answers null. `printing` keeps
+   * the first time the run reached it, so a resume after a pause does not move the start; every
+   * other state keeps the latest time, so `paused` is the pause going on or the last one.
+   */
   async setState(
     id: string,
     state: RunState,
@@ -212,7 +216,10 @@ export class PrintRunRepository {
       .updateTable('print_runs')
       .set({
         state,
-        reached_at: sql<string>`reached_at || ${reached}::jsonb`,
+        reached_at:
+          state === 'printing'
+            ? sql<string>`${reached}::jsonb || reached_at`
+            : sql<string>`reached_at || ${reached}::jsonb`,
         ...(extra.outcome === undefined ? {} : { outcome: extra.outcome }),
         ...(extra.reason === undefined ? {} : { reason: extra.reason }),
         ...(extra.path === undefined ? {} : { path: extra.path }),

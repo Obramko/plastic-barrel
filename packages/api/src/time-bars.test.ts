@@ -40,7 +40,11 @@ function run(id: string, printerId: string, change: Partial<PrintRun>): PrintRun
   } as PrintRun;
 }
 
-function bars(runs: PrintRun[], busy: Map<string, Date>) {
+function bars(
+  runs: PrintRun[],
+  busy: Map<string, Date>,
+  pauses: Array<{ printerId: string; from: Date; to: Date; cause: 'runout' | 'jam' | null }> = [],
+) {
   const views = ['whiskers', 'mittens'].map(
     (id) =>
       ({
@@ -49,6 +53,7 @@ function bars(runs: PrintRun[], busy: Map<string, Date>) {
         mode: 'auto',
         location: { id: CAT_ROOM },
         endsAt: at('10:10'),
+        pauseCause: id === 'whiskers' ? 'jam' : null,
       }) as unknown as PrinterView,
   );
   const snapshot = {
@@ -68,6 +73,7 @@ function bars(runs: PrintRun[], busy: Map<string, Date>) {
       locations: { get: async () => ({ id: CAT_ROOM, timeZone: null }) as never },
       farm: { views: () => views },
       runs: { since: async () => runs },
+      printerLog: { pauses: async () => pauses },
       plates: { list: async () => [] },
       queues: { list: async () => [] },
     },
@@ -101,6 +107,40 @@ describe('the time bars’ runs (scheduler rethink spec 14.2)', () => {
     expect(result?.runs.map((one) => [one.runId, one.clearedAt])).toEqual([
       ['run-1', null],
       ['run-2', at('09:20')],
+    ]);
+  });
+});
+
+describe('the time bars’ paused runs', () => {
+  it('a resumed run is one bar from its first start with each pause inside it', async () => {
+    const result = await bars(
+      [
+        run('run-1', 'whiskers', {
+          state: 'ended',
+          reachedAt: { printing: at('03:00'), ended: at('05:00') },
+        }),
+        run('run-2', 'whiskers', {
+          state: 'paused',
+          reachedAt: { starting: at('05:55'), printing: at('06:00'), paused: at('08:40') },
+        }),
+      ],
+      new Map(),
+      [
+        { printerId: 'whiskers', from: at('04:00'), to: at('04:20'), cause: null },
+        { printerId: 'mittens', from: at('06:10'), to: at('06:20'), cause: 'jam' },
+        { printerId: 'whiskers', from: at('06:30'), to: at('06:50'), cause: 'runout' },
+      ],
+    );
+    expect(result?.runs.map((one) => [one.runId, one.startedAt, one.pauses])).toEqual([
+      ['run-1', at('03:00'), [{ from: at('04:00'), to: at('04:20'), cause: null }]],
+      [
+        'run-2',
+        at('06:00'),
+        [
+          { from: at('06:30'), to: at('06:50'), cause: 'runout' },
+          { from: at('08:40'), to: null, cause: 'jam' },
+        ],
+      ],
     ]);
   });
 });
@@ -152,6 +192,7 @@ describe('the time bars’ bed measurements (spec 10.6)', () => {
         locations: { get: async () => ({ id: cats.LOCATION, timeZone: null }) as never },
         farm: { views: () => [] },
         runs: { since: async () => [] },
+        printerLog: { pauses: async () => [] },
         plates: { list: async () => [] },
         queues: { list: async () => [] },
       },

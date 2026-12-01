@@ -114,6 +114,9 @@ const BARS = {
       plateName: 'Wand handles x10',
       rowId: null,
       startedAt: '2026-10-26T19:30:00.000Z',
+      pauses: [
+        { from: '2026-10-26T20:10:00.000Z', to: '2026-10-26T20:30:00.000Z', cause: 'runout' },
+      ],
       endsAt: '2026-10-26T23:50:00.000Z',
       ended: false,
       settledAt: null,
@@ -205,6 +208,19 @@ describe('the print schedule', () => {
     expect(localStorage.getItem('pb.queues.show')).toBe('week');
     // At the start of today there is nothing earlier.
     expect(within(bars).getByRole('button', { name: 'Earlier' })).toBeDisabled();
+  });
+
+  it('a paused and resumed print is one bar that names its pause', async () => {
+    const user = userEvent.setup();
+    renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });
+    await screen.findByRole('region', { name: 'Time bars' });
+    await user.click(screen.getByRole('radio', { name: 'Week' }));
+    const bars = await screen.findByRole('region', { name: 'Time bars' });
+    expect(
+      within(bars).getByRole('img', {
+        name: /^Printing: Wand handles x10, .*, paused \d+:10–\d+:30: filament ran out$/,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('a device that showed the list on the old Queues page opens at Day', async () => {

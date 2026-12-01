@@ -16056,6 +16056,14 @@ export interface paths {
                                 rowId: string | null;
                                 /** Format: date-time */
                                 startedAt: string;
+                                /** @description The run’s pauses in time order, from the printer’s log and the pause going on; the one going on has no end. */
+                                pauses: {
+                                    /** Format: date-time */
+                                    from: string;
+                                    to: string | null;
+                                    /** @description Why it paused, when the printer said: runout (no filament), jam (the filament stopped moving) or filament_change (a planned change of filament). */
+                                    cause: "runout" | "jam" | "filament_change" | null;
+                                }[];
                                 /** @description When it ended, or for a print going on when the printer expects it to end. */
                                 endsAt: string | null;
                                 ended: boolean;

@@ -145,6 +145,7 @@ import * as m0139 from './migrations/0139-new-printers-manual.ts';
 import * as m0140 from './migrations/0140-heater-bed-measurement.ts';
 import * as m0141 from './migrations/0141-notification-routing.ts';
 import * as m0142 from './migrations/0142-quiet-modes-reports.ts';
+import * as m0143 from './migrations/0143-run-first-start.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -338,6 +339,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0140-heater-bed-measurement': m0140,
   '0141-notification-routing': m0141,
   '0142-quiet-modes-reports': m0142,
+  '0143-run-first-start': m0143,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

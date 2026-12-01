@@ -162,6 +162,24 @@ describe('PrinterLogRepository', () => {
     expect((await log.open()).map((entry) => entry.id)).not.toContain(id);
   });
 
+  it('pauses lists the ended pauses of some printers since a moment, oldest first', async () => {
+    const day = (time: string) => new Date(`2026-10-29T${time}:00Z`);
+    await log.addEvent(mittens, { condition: 'paused', subject: null }, day('05:00'), day('05:10'));
+    await log.addEvent(socks, { condition: 'paused', subject: 'jam' }, day('07:00'), day('07:15'));
+    await log.addEvent(
+      mittens,
+      { condition: 'paused', subject: 'runout' },
+      day('06:27'),
+      day('06:48'),
+    );
+    await log.addEvent(mittens, { condition: 'homed', subject: null }, day('06:30'));
+    expect(await log.pauses([mittens, socks], day('06:00'))).toEqual([
+      { printerId: mittens, from: day('06:27'), to: day('06:48'), cause: 'runout' },
+      { printerId: socks, from: day('07:00'), to: day('07:15'), cause: 'jam' },
+    ]);
+    expect(await log.pauses([], day('06:00'))).toEqual([]);
+  });
+
   it('an event keeps a message apart from its subject', async () => {
     const id = await log.addEvent(
       mittens,

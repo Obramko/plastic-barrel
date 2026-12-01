@@ -7255,6 +7255,10 @@ msgstr "філамент {0}"
 msgid "Filament {id}"
 msgstr "Філамент {id}"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament change"
+msgstr "заміна філаменту"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "зміна філаменту на паузі"
@@ -7305,6 +7309,10 @@ msgstr "Профіль філаменту"
 msgid "Filament profiles"
 msgstr "Профілі філаменту"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament ran out"
+msgstr "закінчився філамент"
+
 #: src/features/condition/columns.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -7319,6 +7327,10 @@ msgstr "Датчики філаменту"
 #: src/features/production/PlateDetail.tsx
 msgid "Filament slots"
 msgstr "Слоти філаменту"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "filament stuck"
+msgstr "філамент застряг"
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
@@ -13528,6 +13540,7 @@ msgstr "Поставити рядок на паузу…"
 msgid "Pause the slideshow"
 msgstr "Призупинити автопоказ"
 
+#: src/features/queues/bars/TimeBars.tsx
 #: src/features/queues/NextRowPanel.tsx
 msgid "paused"
 msgstr "на паузі"
@@ -13544,6 +13557,12 @@ msgstr "На паузі"
 msgctxt "order state"
 msgid "Paused"
 msgstr "На паузі"
+
+#. placeholder {0}: time(pause.from)
+#. placeholder {1}: time(to)
+#: src/features/queues/bars/TimeBars.tsx
+msgid "paused {0}–{1}"
+msgstr "пауза {0}–{1}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "Paused at {progress}%"
