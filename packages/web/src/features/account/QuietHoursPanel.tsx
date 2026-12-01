@@ -1,6 +1,6 @@
 import { NotificationOff } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { readClockTime } from '@plastic-barrel/core';
+import { type ChatChannel, type QuietModes, readClockTime } from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
@@ -9,21 +9,22 @@ import { useClock, useNow } from '../../app/clock.ts';
 import { dayAfter, useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Section } from '../../ui/Section.tsx';
-import { Switch } from '../../ui/Switch.tsx';
-import { endsNextDay, type IsoDay, TimeInput, useDayNames } from '../schedule/WeeklyEditor.tsx';
+import { CHANNEL_NAMES, useRunningChannels } from '../notification-settings/channels.ts';
+import {
+  QuietModesList,
+  QuietWeek,
+  type QuietWindowValue,
+  ReportSwitches,
+} from '../notification-settings/QuietSettings.tsx';
 
 type QuietState =
   paths['/api/me/quiet-hours']['get']['responses'][200]['content']['application/json'];
 type QuietWindow = QuietState['weekly'][number];
 
-const DAYS: readonly IsoDay[] = [1, 2, 3, 4, 5, 6, 7];
 const QUIET_KEY = ['me', 'quiet-hours'] as const;
 const DAY_MS = 86_400_000;
-/** A new window starts as a night. */
-const NIGHT = { from: '23:00', to: '07:00' };
 
 function quietQuery(api: Api) {
   return queryOptions({
@@ -55,8 +56,9 @@ export function QuietHoursPanel() {
     >
       <p className="m-0 max-w-prose text-muted">
         <Trans>
-          During quiet hours the bot writes to your own chat without a sound. Group chats and the
-          app are not affected.
+          Quiet hours apply to all your chats: each shelf goes as by day, without a sound or into
+          the morning report, as you choose below. Group chats have their own quiet hours; the app
+          is not affected.
         </Trans>
       </p>
       {quiet.isPending ? (
@@ -235,21 +237,19 @@ function WeekForm({ stored }: { stored: QuietState }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const names = useDayNames();
+  const running = useRunningChannels().data ?? [];
   const [weekly, setWeekly] = useState<QuietWindow[]>(stored.weekly);
   const [dangerRings, setDangerRings] = useState(stored.dangerRings);
+  const [modes, setModes] = useState<QuietModes>(stored.modes);
+  const [reports, setReports] = useState(stored.reports);
   const [state, setState] = useState<'idle' | 'pending' | 'saved' | { error: string }>('idle');
-  const windowOf = (day: IsoDay) => weekly.find((window) => window.day === day);
-  const monday = windowOf(1);
+  const channels = running.map((channel) => ({ id: channel, label: CHANNEL_NAMES[channel] }));
 
-  function change(next: QuietWindow[]) {
-    setWeekly([...next].sort((a, b) => a.day - b.day));
-    setState('idle');
-  }
-
-  function setDay(day: IsoDay, window: { from: string; to: string } | null) {
-    const others = weekly.filter((candidate) => candidate.day !== day);
-    change(window === null ? others : [...others, { day, ...window }]);
+  function changed<T>(set: (value: T) => void) {
+    return (value: T) => {
+      set(value);
+      setState('idle');
+    };
   }
 
   async function save(event: FormEvent) {
@@ -257,7 +257,7 @@ function WeekForm({ stored }: { stored: QuietState }) {
     setState('pending');
     try {
       const { data, error } = await api.PUT('/api/me/quiet-hours', {
-        body: { weekly, dangerRings },
+        body: { weekly, dangerRings, modes, reports },
       });
       if (data === undefined) {
         setState({ error: errorMessage(error) ?? t`The server did not save your quiet hours.` });
@@ -271,80 +271,29 @@ function WeekForm({ stored }: { stored: QuietState }) {
   }
 
   return (
-    <form aria-label={t`Quiet hours every week`} onSubmit={save} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 font-semibold text-label">
-          <Trans>Every week</Trans>
-        </h3>
-        <Button
-          variant="quiet"
-          isDisabled={monday === undefined}
-          onPress={() =>
-            monday !== undefined &&
-            change(DAYS.map((day) => ({ day, from: monday.from, to: monday.to })))
-          }
-        >
-          <Trans>Same as Monday on every day</Trans>
-        </Button>
-      </div>
-      <ul aria-label={t`Quiet hours every week`} className="m-0 flex list-none flex-col p-0">
-        {DAYS.map((day) => {
-          const window = windowOf(day);
-          const name = names[day];
-          return (
-            <li
-              key={day}
-              className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-rule border-b py-1"
-            >
-              <Checkbox
-                isSelected={window !== undefined}
-                onChange={(on) => setDay(day, on ? NIGHT : null)}
-                className="w-40"
-              >
-                {name}
-              </Checkbox>
-              {window !== undefined && (
-                <span className="inline-flex min-h-9 items-center gap-1 rounded-control border border-control-edge px-2.5">
-                  <TimeInput
-                    label={t`${name} from`}
-                    value={window.from}
-                    onChange={(from) => setDay(day, { from, to: window.to })}
-                  />
-                  <span aria-hidden="true">–</span>
-                  <TimeInput
-                    label={t`${name} to`}
-                    value={window.to}
-                    onChange={(to) => setDay(day, { from: window.from, to })}
-                  />
-                  {endsNextDay(window) && (
-                    <span className="text-meta text-muted">
-                      <Trans>until the next day</Trans>
-                    </span>
-                  )}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex flex-col gap-1">
-        <Switch
-          isSelected={dangerRings}
-          onChange={(on) => {
-            setDangerRings(on);
+    <form aria-label={t`Quiet hours every week`} onSubmit={save} className="flex flex-col gap-6">
+      <QuietWeek
+        label={t`Quiet hours every week`}
+        weekly={weekly}
+        onChange={changed((next: QuietWindowValue[]) => setWeekly(next as QuietWindow[]))}
+      />
+      <QuietModesList
+        modes={modes}
+        onChange={changed(setModes)}
+        dangerRings={dangerRings}
+        onDangerRings={changed(setDangerRings)}
+      />
+      {channels.length > 0 && (
+        <ReportSwitches
+          channels={channels}
+          evening={reports.evening}
+          morning={reports.morning}
+          onChange={(kind, on) => {
+            setReports((previous) => ({ ...previous, [kind]: on as ChatChannel[] }));
             setState('idle');
           }}
-          aria-describedby="quiet-danger-help"
-        >
-          <Trans>Danger to the hardware still rings</Trans>
-        </Switch>
-        <p id="quiet-danger-help" className="m-0 max-w-prose text-meta text-muted">
-          <Trans>
-            Heaters left on without a print, overheating, a shorted stepper driver and under-voltage
-            ring even during quiet hours.
-          </Trans>
-        </p>
-      </div>
+        />
+      )}
       <div className="flex flex-col items-start gap-3">
         <Button type="submit" variant="plain" isPending={state === 'pending'}>
           <Trans>Save quiet hours</Trans>

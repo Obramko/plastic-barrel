@@ -50,7 +50,7 @@ const REPORT = {
       `За ніч: завершено ${finished}, не вдалося ${failed}`,
     waiting: (plates: string) => `Чекають на зняття: ${plates}.`,
     waitingOne: (plates: string) => `Чекає на зняття: ${plates}.`,
-    firstVisit: (time: string) => `Перший візит о ${time}.`,
+    firstVisit: (time: string) => `Перший обхід о ${time}.`,
     held: 'Відкладено до цього звіту:',
     more: (count: number) => `і ще ${count}`,
     through: 'Друкують усю ніч:',

@@ -23,6 +23,8 @@ interface Quiet {
   weekly: Array<{ day: number; from: string; to: string }>;
   until: string | null;
   dangerRings: boolean;
+  modes: { now: string; visit: string; dispatcher: string };
+  reports: { evening: string[]; morning: string[] };
   timeZone: string;
   quietUntil: string | null;
   next: { from: string; to: string } | null;
@@ -32,6 +34,8 @@ const MONDAY_NIGHT: Quiet = {
   weekly: [{ day: 1, from: '23:00', to: '07:00' }],
   until: null,
   dangerRings: true,
+  modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+  reports: { evening: [], morning: [] },
   timeZone: 'UTC',
   quietUntil: '2026-11-17T07:00:00.000Z',
   next: { from: '2026-11-23T23:00:00.000Z', to: '2026-11-24T07:00:00.000Z' },
@@ -40,6 +44,8 @@ const NONE: Quiet = {
   weekly: [],
   until: null,
   dangerRings: true,
+  modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+  reports: { evening: [], morning: [] },
   timeZone: 'UTC',
   quietUntil: null,
   next: null,
@@ -121,10 +127,39 @@ describe('quiet hours on the Notifications tab (spec 4.8.3a)', () => {
         body: {
           weekly: [1, 2, 3, 4, 5, 7].map((day) => ({ day, from: '23:00', to: '07:00' })),
           dangerRings: false,
+          modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+          reports: { evening: [], morning: [] },
         },
       }),
     );
     expect(await within(region).findByText('Saved.')).toBeInTheDocument();
+  });
+
+  it('puts a shelf into the morning report and lets the Now shelf ring as by day', async () => {
+    const fetch = serve(MONDAY_NIGHT);
+    const region = await openQuietHours(fetch);
+    const user = userEvent.setup();
+    const visit = await within(region).findByRole('radiogroup', {
+      name: 'Visit inside quiet hours',
+    });
+    await user.click(within(visit).getByRole('radio', { name: 'Into the report' }));
+    const now = within(region).getByRole('radiogroup', { name: 'Now inside quiet hours' });
+    await user.click(within(now).getByRole('radio', { name: 'As by day' }));
+    // As by day, everything on the Now shelf rings: the danger switch has nothing left to do.
+    expect(within(region).queryByRole('switch', { name: /Danger to the hardware/ })).toBeNull();
+    await user.click(within(region).getByRole('button', { name: 'Save quiet hours' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/me/quiet-hours',
+        body: {
+          weekly: MONDAY_NIGHT.weekly,
+          dangerRings: true,
+          modes: { now: 'as_day', visit: 'report', dispatcher: 'silent' },
+          reports: { evening: [], morning: [] },
+        },
+      }),
+    );
   });
 
   it('sets "do not disturb" for an hour and turns the sound back on', async () => {

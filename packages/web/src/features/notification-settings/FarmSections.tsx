@@ -1,13 +1,23 @@
+import { ChevronDown } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
   type ChatShelf,
   type ClosedMessages,
   type Delivery,
+  quietFromStaffed,
   SHELF_SETTING_KEYS,
 } from '@plastic-barrel/core';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import {
+  Disclosure,
+  DisclosurePanel,
+  Heading,
+  Button as TriggerButton,
+} from 'react-aria-components';
 import { errorMessage, type SettingsBody, useApi } from '../../app/api.ts';
+import { hoursQuery, locationsQuery } from '../../app/locations.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -25,6 +35,7 @@ import {
 } from '../settings/SpaceSettingsDialog.tsx';
 import { bounds, useSettingTexts } from '../settings/texts.ts';
 import { CHANNEL_NAMES, useRunningChannels } from './channels.ts';
+import { QuietModesList, QuietWeek, ReportSwitches } from './QuietSettings.tsx';
 import { type OwnValues, Routing } from './Routing.tsx';
 import { type Choice, KindsFold, NoChannels, ShelfTable } from './RoutingTable.tsx';
 import { NOTIFICATION_GENERAL_KEYS } from './sections.ts';
@@ -168,6 +179,7 @@ function GroupChat({ channel, group }: { channel: GroupChannel; group: Group }) 
   const name = group.title ?? chatName(i18n, { ...group, channel });
   const [shelves, setShelves] = useState(settings.shelves);
   const [kinds, setKinds] = useState<Record<string, Delivery>>(settings.kinds);
+  const [quiet, setQuiet] = useState(settings.quiet);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -186,7 +198,7 @@ function GroupChat({ channel, group }: { channel: GroupChannel; group: Group }) 
         '/api/channel-links/{channel}/{address}/settings',
         {
           params: { path: { channel, address: group.address } },
-          body: { ...settings, shelves, kinds },
+          body: { ...settings, shelves, kinds, quiet },
         },
       );
       if (data === undefined) {
@@ -237,6 +249,15 @@ function GroupChat({ channel, group }: { channel: GroupChannel; group: Group }) 
           setSaved(false);
         }}
       />
+      <GroupQuiet
+        channelName={channelName}
+        locationId={settings.locationId}
+        quiet={quiet}
+        onChange={(next) => {
+          setQuiet(next);
+          setSaved(false);
+        }}
+      />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -262,6 +283,100 @@ function GroupChat({ channel, group }: { channel: GroupChannel; group: Group }) 
         onClose={() => setConfiguring(false)}
       />
     </Section>
+  );
+}
+
+type GroupQuietValue = SpaceSettings['quiet'];
+
+/**
+ * A group's own quiet hours (release spec 5.4, 5.5), in a fold: the week, which may be taken from the
+ * staffed hours of the group's location, what each shelf does in it, and the two reports.
+ */
+function GroupQuiet({
+  channelName,
+  locationId,
+  quiet,
+  onChange,
+}: {
+  channelName: string;
+  locationId: string | null;
+  quiet: GroupQuietValue;
+  onChange: (quiet: GroupQuietValue) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const [staffedError, setStaffedError] = useState<string | null>(null);
+  const days = quiet.weekly.length;
+  const set = (patch: Partial<GroupQuietValue>) => onChange({ ...quiet, ...patch });
+
+  async function fromStaffed() {
+    setStaffedError(null);
+    try {
+      const locations = await queryClient.fetchQuery(locationsQuery(api));
+      const id = locationId ?? (locations.length === 1 ? locations[0]?.id : undefined);
+      if (id === undefined) {
+        setStaffedError(t`Choose the group’s location under “Day thread and replies” first.`);
+        return;
+      }
+      const hours = await queryClient.fetchQuery(hoursQuery(api, id));
+      const weekly = quietFromStaffed(hours.weekly as Parameters<typeof quietFromStaffed>[0]);
+      if (weekly.length === 0) {
+        setStaffedError(t`The location has no staffed hours to take.`);
+        return;
+      }
+      set({ weekly });
+    } catch {
+      setStaffedError(t`Could not reach the server. Try again in a moment.`);
+    }
+  }
+
+  return (
+    <Disclosure className="group flex flex-col">
+      <Heading className="m-0">
+        <TriggerButton
+          slot="trigger"
+          className="-ml-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-1 font-medium text-label text-text outline-brass-hi focus-visible:outline-2"
+        >
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="-rotate-90 text-muted group-data-[expanded]:rotate-0"
+          />
+          {t`Quiet hours`}
+          <span className="font-normal text-meta text-muted">
+            {days === 0 ? t`none` : plural(days, { one: '# day a week', other: '# days a week' })}
+          </span>
+        </TriggerButton>
+      </Heading>
+      <DisclosurePanel>
+        <div className="flex flex-col gap-6 pt-2">
+          <QuietWeek
+            label={t`Quiet hours of the group every week`}
+            weekly={quiet.weekly}
+            onChange={(weekly) => set({ weekly })}
+            fill={
+              <Button variant="quiet" onPress={() => void fromStaffed()}>
+                <Trans>From the staffed hours</Trans>
+              </Button>
+            }
+          />
+          {staffedError !== null && <Alert tone="error">{staffedError}</Alert>}
+          <QuietModesList
+            modes={quiet.modes}
+            onChange={(modes) => set({ modes })}
+            dangerRings={quiet.dangerRings}
+            onDangerRings={(dangerRings) => set({ dangerRings })}
+          />
+          <ReportSwitches
+            channels={[{ id: 'group', label: channelName }]}
+            evening={quiet.evening ? ['group'] : []}
+            morning={quiet.morning ? ['group'] : []}
+            onChange={(kind, on) => set({ [kind]: on.length > 0 })}
+          />
+        </div>
+      </DisclosurePanel>
+    </Disclosure>
   );
 }
 

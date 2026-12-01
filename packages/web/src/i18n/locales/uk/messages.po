@@ -31,6 +31,10 @@ msgstr "«Вказати пізніше» знімає плиту зараз. Ч
 msgid "“For printers” is the original with one line added that tells the printer which version it prints."
 msgstr "«Для принтерів» — це оригінал з одним доданим рядком, що каже принтеру, яку версію він друкує."
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "“Into the report” sends nothing at night and puts the event into the morning report."
+msgstr "«У звіт» нічого не надсилає вночі й додає подію до ранкового звіту."
+
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "«Можливо до» має бути пізніше за кінець годин і в межах доби від їхнього початку."
@@ -772,6 +776,10 @@ msgstr "{dayName}, проміжок {number}, до"
 msgid "{dayName}: who is there"
 msgstr "{dayName}: хто там є"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "{days, plural, one {# day a week} other {# days a week}}"
+msgstr "{days, plural, one {# день на тиждень} few {# дні на тиждень} many {# днів на тиждень} other {# дня на тиждень}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
@@ -1109,7 +1117,7 @@ msgstr "{name} повернеться без місця, і перед само�
 msgid "{name} day off"
 msgstr "{name}: вихідний"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "{name} from"
 msgstr "{name}, з"
 
@@ -1128,6 +1136,10 @@ msgstr "{name} не відповідає для {names} з {since}. Вони ч�
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} — додому всі осі"
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "{name} inside quiet hours"
+msgstr "{name} у тихі години"
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is at the farm from now until then: visits and reminders count on them."
@@ -1302,7 +1314,7 @@ msgstr "{name} — вимкнення нагрівачів"
 msgid "{name} switched the motors off"
 msgstr "{name} — вимкнення моторів"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "{name} to"
 msgstr "{name}, до"
 
@@ -3641,6 +3653,10 @@ msgstr "Принтери в архіві"
 msgid "Are you at the farm? Until when?"
 msgstr "Ви на фермі? До котрої?"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "As by day"
+msgstr "Як удень"
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "As in the model"
 msgstr "Як у моделі"
@@ -4800,6 +4816,10 @@ msgstr "Оберіть, на скільки ви заскочите."
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose the colour"
 msgstr "Вибрати колір"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Choose the group’s location under “Day thread and replies” first."
+msgstr "Спершу виберіть локацію групи в «Денний тред і відповіді»."
 
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Choose the key file"
@@ -6018,7 +6038,7 @@ msgstr "обрізано до 64 КіБ"
 msgid "Danger to the hardware"
 msgstr "Небезпека для обладнання"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Danger to the hardware still rings"
 msgstr "Небезпека для обладнання все одно дзвонить"
 
@@ -6529,10 +6549,6 @@ msgstr "дедлайн {0}"
 msgid "During a print the file sets this fan and overrides your speed at the next layer."
 msgstr "Під час друку файл сам керує цим обдувом і перезапише вашу швидкість на наступному шарі."
 
-#: src/features/account/QuietHoursPanel.tsx
-msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
-msgstr "У тихі години бот пише у ваш особистий чат без звуку. Групових чатів і застосунку це не стосується."
-
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
@@ -6966,6 +6982,10 @@ msgstr "Щоб вносити числа, потрібен дозвіл «{permi
 msgid "error"
 msgstr "помилка"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Evening report"
+msgstr "Вечірній звіт"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Event loop delay"
 msgstr "Затримка циклу подій"
@@ -7026,8 +7046,8 @@ msgstr "Зупиняється кожен рядок, що робить {part}, 
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 msgstr "Кожен старт планувальника, старт, що чекає чи відкинутий, і чому принтер стояв. 30 днів."
 
-#: src/features/account/QuietHoursPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Every week"
 msgstr "Щотижня"
 
@@ -7918,6 +7938,10 @@ msgstr "Зі слайсера, через адресу {through}, {when}"
 msgid "From the slicer, through the {through} address, by {who}, {when}"
 msgstr "Зі слайсера, через адресу {through}, надіслав(ла) {who}, {when}"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "From the staffed hours"
+msgstr "З годин із людьми"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
 msgstr "З, дата"
@@ -8309,10 +8333,6 @@ msgstr "цілі нагрівачів, паркування осей, рух г�
 #: src/features/printer/panels.tsx
 msgid "Heaters"
 msgstr "Нагрівачі"
-
-#: src/features/account/QuietHoursPanel.tsx
-msgid "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
-msgstr "Нагрівачі, ввімкнені без друку, перегрів, коротке замикання драйвера мотора і просідання живлення дзвонять навіть у тихі години."
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -8838,6 +8858,10 @@ msgstr "Успадковано: ні"
 msgid "Inherited: yes"
 msgstr "Успадковано: так"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Inside quiet hours"
+msgstr "У тихі години"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
@@ -8851,6 +8875,10 @@ msgstr "У чергу"
 #: src/features/queues/SplitDialog.tsx
 msgid "Into the queue"
 msgstr "У чергу"
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Into the report"
+msgstr "У звіт"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -10762,6 +10790,10 @@ msgstr "Більше секунд"
 msgid "More ways to clear {name}"
 msgstr "Інші способи зняти плиту на {name}"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Morning report"
+msgstr "Ранковий звіт"
+
 #: src/features/control/ControlTab.tsx
 msgid "Motors off"
 msgstr "Вимкнути мотори"
@@ -11978,6 +12010,7 @@ msgid "Nobody works at this location yet."
 msgstr "У цій локації ще ніхто не працює."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "none"
@@ -14753,12 +14786,21 @@ msgid "quickest"
 msgstr "найшвидші"
 
 #: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 msgid "Quiet hours"
 msgstr "Тихі години"
 
 #: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours apply to all your chats: each shelf goes as by day, without a sound or into the morning report, as you choose below. Group chats have their own quiet hours; the app is not affected."
+msgstr "Тихі години діють у всіх ваших чатах: кожна полиця йде як удень, без звуку або в ранковий звіт, як ви оберете нижче. Групові чати мають власні тихі години; застосунку це не стосується."
+
+#: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet hours every week"
 msgstr "Тихі години щотижня"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Quiet hours of the group every week"
+msgstr "Тихі години групи щотижня"
 
 #: src/app/api.ts
 msgid "Quiet hours take at most one window a day."
@@ -15243,6 +15285,10 @@ msgstr "Те, що повідомляють принтери цієї модел
 msgid "Reported by the printer"
 msgstr "Те, що повідомляє принтер"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Reports"
+msgstr "Звіти"
+
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Повідомляє про проблему з обладнанням"
@@ -15567,7 +15613,7 @@ msgstr "Вказано за останню добу"
 msgid "Same"
 msgstr "Той самий"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Same as Monday on every day"
 msgstr "Як у понеділок на всі дні"
 
@@ -16348,6 +16394,7 @@ msgstr "Вхід…"
 msgid "Signs in as {username}"
 msgstr "Входить як {username}"
 
+#: src/features/notification-settings/QuietSettings.tsx
 #: src/features/notification-settings/RoutingTable.tsx
 msgid "Silent"
 msgstr "Тихо"
@@ -17500,6 +17547,14 @@ msgid "That queue no longer exists. Reload the page."
 msgstr "Цієї черги вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
+msgid "That report is not due now."
+msgstr "Цей звіт зараз не очікується."
+
+#: src/app/api.ts
+msgid "That report was sent already."
+msgstr "Цей звіт уже надіслано."
+
+#: src/app/api.ts
 msgid "That role no longer exists. Reload the page."
 msgstr "Цієї ролі вже немає. Оновіть сторінку."
 
@@ -18179,6 +18234,10 @@ msgstr "завантажений філамент не підходить для
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "завантажений філамент не пов’язано з філаментом плити"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "The location has no staffed hours to take."
+msgstr "У локації немає годин із людьми, які можна взяти."
 
 #: src/features/locations/LocationDialog.tsx
 msgid "The location was not deleted."
@@ -20750,7 +20809,7 @@ msgstr "До певного часу"
 msgid "Until morning"
 msgstr "До ранку"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "до наступного дня"
@@ -21527,6 +21586,14 @@ msgstr "Коли знову буде на зв’язку"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
 msgstr "Коли надсилаються сповіщення, що типово отримують люди й групові чати і скільки зберігаються повідомлення, налаштовується в <0>Налаштуваннях сповіщень</0>."
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "When quiet hours end: what finished, what failed and why, how many plates wait to be cleared, when the first visit is. A quiet night is one short line."
+msgstr "Коли тихі години закінчуються: що завершилося, що не вдалося й чому, скільки плит чекає на зняття, коли перший обхід. Тиха ніч — один короткий рядок."
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
+msgstr "Коли тихі години починаються: що друкується всю ніч, що завершиться до ранку й стоятиме до нього, які принтери вільні без роботи."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
