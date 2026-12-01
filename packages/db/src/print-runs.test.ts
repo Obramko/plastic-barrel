@@ -377,6 +377,26 @@ describe('PrintRunRepository', () => {
     expect((await runs.get(run.id))?.state).toBe('ended');
   });
 
+  it('a resume keeps the first printing time; paused is the latest pause', async () => {
+    const tiger = await printer('Tiger Stripe');
+    const run = await runs.create(newRun(tiger));
+    const at = (hhmm: string) => new Date(`2026-11-06T${hhmm}:00Z`);
+    await runs.setState(run.id, 'printing', at('15:28'));
+    await runs.setState(run.id, 'paused', at('16:27'));
+    const resumed = await runs.setState(run.id, 'printing', at('16:48'));
+    expect(resumed?.reachedAt.printing).toEqual(at('15:28'));
+    expect(resumed?.reachedAt.paused).toEqual(at('16:27'));
+    await runs.setState(run.id, 'paused', at('17:10'));
+    await runs.setState(run.id, 'printing', at('17:20'));
+    const ended = await runs.setState(run.id, 'ended', at('17:30'), { outcome: 'complete' });
+    expect(ended?.reachedAt).toEqual({
+      uploading: clock.now(),
+      printing: at('15:28'),
+      paused: at('17:10'),
+      ended: at('17:30'),
+    });
+  });
+
   it('open finds the printer’s open run, an unclear one too', async () => {
     const luna = await printer('Luna 5');
     expect(await runs.open(luna)).toBeNull();
