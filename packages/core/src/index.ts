@@ -64,6 +64,7 @@ export * from './production/index.ts';
 export * from './queue-walk.ts';
 export * from './queues.ts';
 export * from './quiet-hours.ts';
+export * from './quiet-modes.ts';
 export * from './recipients.ts';
 export * from './scheduler/index.ts';
 export * from './screws.ts';
