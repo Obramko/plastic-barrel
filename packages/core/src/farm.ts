@@ -2914,6 +2914,18 @@ export class FarmRuntime {
     if (bedBefore !== undefined && (await this.#applyBedSettings(entry, bedBefore))) {
       await this.#publish(entry);
     }
+    // After a restart the printer's read of its spool may come late or time out: until it reports,
+    // the printer shows the spool it had, as the farm's Spoolman lists it. Queued before the
+    // printer's events, so its own report always comes after and wins.
+    const storedSpool = printer.spoolmanSpoolId;
+    if (storedSpool !== null && printer.manualFilament === null) {
+      void this.#enqueue(entry, async () => {
+        const reading = await this.#farmReading(storedSpool).catch(() => null);
+        if (reading === null || entry.spoolman !== null || entry.retired) return;
+        entry.spoolman = reading;
+        await this.#publish(entry);
+      }).catch((error: unknown) => this.#hookError(error, 'spool-restore'));
+    }
     entry.unsubscribe = adapter.subscribe((event) => {
       const arrivedAt = this.#deps.clock.now();
       entry.waitingEvents++;
