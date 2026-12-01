@@ -126530,6 +126530,7 @@
                           "plateName",
                           "rowId",
                           "startedAt",
+                          "pauses",
                           "endsAt",
                           "ended",
                           "settledAt",
@@ -126561,6 +126562,34 @@
                           "startedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "pauses": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "to": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "description": "The run’s pauses in time order, from the printer’s log and the pause going on; the one going on has no end."
                           },
                           "endsAt": {
                             "anyOf": [

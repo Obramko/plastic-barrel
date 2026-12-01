@@ -18,6 +18,7 @@ import {
 import type {
   LocationRepository,
   PlateRepository,
+  PrinterLogRepository,
   PrintRunRepository,
   QueueRepository,
 } from '@plastic-barrel/db';
@@ -41,6 +42,8 @@ export interface TimeBarsDeps {
   locations: Pick<LocationRepository, 'get'>;
   farm: { views(): PrinterView[] };
   runs: Pick<PrintRunRepository, 'since'>;
+  /** The printers' pauses that ended, to draw inside their runs. */
+  printerLog: Pick<PrinterLogRepository, 'pauses'>;
   plates: Pick<PlateRepository, 'list'>;
   queues: Pick<QueueRepository, 'list'>;
   blocks?: Pick<PrintBlocks, 'featureOn' | 'schedule'>;
@@ -53,7 +56,10 @@ export interface TimeBarsRun {
   runId: string;
   plateName: string;
   rowId: string | null;
+  /** When it first printed: a resume after a pause does not move it. */
   startedAt: Date;
+  /** Its pauses in time order; the one going on has no end. */
+  pauses: Array<{ from: Date; to: Date | null }>;
   /** When it ended, or for a print going on when the printer expects to end; null when unknown. */
   endsAt: Date | null;
   ended: boolean;
@@ -120,6 +126,34 @@ function endOf(run: PrintRun): Date | null {
 }
 
 /**
+ * When a run first printed. Before 01.12 a resume overwrote `printing`, so a run whose pause comes
+ * before its `printing` was resumed and lost its start: it begins when it was sent instead.
+ */
+export function startOf(run: PrintRun): Date {
+  const { printing, paused, starting } = run.reachedAt;
+  if (printing === undefined) return run.createdAt;
+  if (paused !== undefined && paused < printing) return starting ?? run.createdAt;
+  return printing;
+}
+
+/** The pauses inside a run: the ended ones the printer's log holds and the one going on. */
+function pausesOf(
+  run: PrintRun,
+  logged: Array<{ printerId: string; from: Date; to: Date }>,
+  now: Date,
+): Array<{ from: Date; to: Date | null }> {
+  const from = startOf(run);
+  const until = endOf(run) ?? now;
+  const pauses: Array<{ from: Date; to: Date | null }> = logged
+    .filter(
+      (pause) => pause.printerId === run.printerId && pause.from >= from && pause.from < until,
+    )
+    .map((pause) => ({ from: pause.from, to: pause.to }));
+  const going = run.state === 'paused' ? run.reachedAt.paused : undefined;
+  return going === undefined ? pauses : [...pauses, { from: going, to: null }];
+}
+
+/**
  * The time bars of a location: its printers in name order, the player played forward from now to
  * a month after the start of today, the runs since the start of today, the presence windows, the
  * print blocks, and the queues the forecast walks there with their rows. Null for a location the
@@ -145,11 +179,12 @@ export async function timeBars(
     .filter((view) => view.location.id === locationId)
     .sort((a, b) => a.name.localeCompare(b.name));
   const printerIds = views.map((view) => view.id);
-  const [snapshot, presence, plates, runs, locationQueues, ownQueues] = await Promise.all([
+  const [snapshot, presence, plates, runs, pauses, locationQueues, ownQueues] = await Promise.all([
     deps.snapshot(),
     deps.presenceAt(locationId, now, until),
     deps.plates.list(),
     deps.runs.since(printerIds, from),
+    deps.printerLog.pauses(printerIds, from),
     deps.queues.list({ kind: 'location', id: locationId }),
     Promise.all(printerIds.map((id) => deps.queues.list({ kind: 'printer', id }))),
   ]);
@@ -173,7 +208,6 @@ export async function timeBars(
         );
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
-  const startOf = (run: PrintRun) => run.reachedAt.printing ?? run.createdAt;
   const last = new Map<string, PrintRun>();
   for (const run of runs) {
     if (run.printerId === null) continue;
@@ -208,6 +242,7 @@ export async function timeBars(
             '',
           rowId: run.rowId ?? null,
           startedAt: startOf(run),
+          pauses: pausesOf(run, pauses, now),
           endsAt: ended ?? endsAt.get(run.printerId) ?? null,
           ended: ended !== null,
           settledAt: run.settledAt,

@@ -253,6 +253,10 @@ const TimeBarsSchema = Type.Object({
       plateName: Type.String(),
       rowId: Type.Union([Id, Type.Null()]),
       startedAt: Instant,
+      pauses: Type.Array(Type.Object({ from: Instant, to: Type.Union([Instant, Type.Null()]) }), {
+        description:
+          'The run’s pauses in time order, from the printer’s log and the pause going on; the one going on has no end.',
+      }),
       endsAt: Type.Union([Instant, Type.Null()], {
         description: 'When it ended, or for a print going on when the printer expects it to end.',
       }),
@@ -455,6 +459,7 @@ export function queueRoutes(
         runs: bars.runs.map((run) => ({
           ...run,
           startedAt: at(run.startedAt),
+          pauses: run.pauses.map((pause) => ({ from: at(pause.from), to: maybe(pause.to) })),
           endsAt: maybe(run.endsAt),
           settledAt: maybe(run.settledAt),
           clearedAt: maybe(run.clearedAt),
