@@ -2402,7 +2402,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `reason` | `text` | yes |  | Why the run ended as it did, in the words the printer page shows. |
 | `yields` | `jsonb` | no |  | What the version yields, part id to count, copied when the run began. |
 | `overrides` | `jsonb` | no | `'{"block": null, "overBudget": false}'::jsonb` | A print block the person started through and whether the start went over budget. |
-| `reached_at` | `jsonb` | no | `'{}'::jsonb` | The time each state was reached, state to timestamp. |
+| `reached_at` | `jsonb` | no | `'{}'::jsonb` | The time each state was reached, state to timestamp: the first time for printing, so a resume after a pause does not move it, and the latest time for every other state. |
 | `settled_at` | `timestamp with time zone` | yes |  | When the run’s parts landed or it was closed on a plate clear. |
 | `created_at` | `timestamp with time zone` | no |  | When the run was created. |
 | `changes_passed` | `integer` | no | `0` | How many filament changes at a pause the print went past. |
