@@ -716,7 +716,14 @@ export function TimeBars({
                         : 1;
                       const row = run.rowId === null ? undefined : rowOf.get(run.rowId);
                       const queue = row === undefined ? undefined : queueOf.get(row.queueId);
-                      const label = `${run.plateName}, ${time(run.startedAt)}–${time(ends)}`;
+                      const paused = run.pauses.map((pause) => ({
+                        from: pause.from,
+                        to: pause.to ?? (run.ended ? ends : data.now),
+                      }));
+                      const label = [
+                        `${run.plateName}, ${time(run.startedAt)}–${time(ends)}`,
+                        ...paused.map((pause) => t`paused ${time(pause.from)}–${time(pause.to)}`),
+                      ].join(', ');
                       return (
                         <span
                           key={run.runId}
@@ -733,6 +740,17 @@ export function TimeBars({
                               style={{ width: `${share * 100}%` }}
                             />
                           )}
+                          {paused.map((pause) => (
+                            <span
+                              key={pause.from}
+                              aria-hidden="true"
+                              className="absolute inset-y-0 bg-pause/40"
+                              style={{
+                                left: x(pause.from) - x(run.startedAt),
+                                width: Math.max(2, x(pause.to) - x(pause.from)),
+                              }}
+                            />
+                          ))}
                           <span
                             aria-hidden="true"
                             className="relative h-full w-1 shrink-0"
@@ -1001,6 +1019,10 @@ function Legend({
           <Trans>in list order: its scheduler gave no forecast</Trans>
         </span>
       )}
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-pause/40" />
+        <Trans>paused</Trans>
+      </span>
       {measurements && (
         <span className="inline-flex items-center gap-1.5">
           <span

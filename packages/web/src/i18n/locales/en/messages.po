@@ -13528,6 +13528,7 @@ msgstr "Pause the row…"
 msgid "Pause the slideshow"
 msgstr "Pause the slideshow"
 
+#: src/features/queues/bars/TimeBars.tsx
 #: src/features/queues/NextRowPanel.tsx
 msgid "paused"
 msgstr "paused"
@@ -13544,6 +13545,12 @@ msgstr "Paused"
 msgctxt "order state"
 msgid "Paused"
 msgstr "Paused"
+
+#. placeholder {0}: time(pause.from)
+#. placeholder {1}: time(pause.to)
+#: src/features/queues/bars/TimeBars.tsx
+msgid "paused {0}–{1}"
+msgstr "paused {0}–{1}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "Paused at {progress}%"
