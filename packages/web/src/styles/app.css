@@ -40,6 +40,15 @@
   border-radius: var(--radius-control);
 }
 
+/* Black and yellow stripes, like the tape around a repair zone: a planned bed measurement. */
+@utility caution-tape {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-caution) 0 0.375rem,
+    var(--color-chrome) 0.375rem 0.75rem
+  );
+}
+
 /* Numbers that change (temperatures, times, progress) and file names. */
 @utility mono {
   font-family: var(--font-mono);

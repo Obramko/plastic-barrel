@@ -257,10 +257,13 @@ describe('the print schedule', () => {
     });
     renderInApp(<PrintSchedule />, { clock, fetch });
     const bars = await screen.findByRole('region', { name: 'Time bars' });
-    expect(
-      await within(bars).findByRole('img', { name: 'Forced bed measurement, 14:00–14:45' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('bed measurement')).toBeInTheDocument();
+    const measurement = await within(bars).findByRole('img', {
+      name: 'Forced bed measurement, 14:00–14:45',
+    });
+    // Black and yellow stripes, like the tape around a repair zone; the legend shows the same.
+    expect(measurement).toHaveClass('caution-tape');
+    const legend = screen.getByText('bed measurement');
+    expect(legend.querySelector('.caution-tape')).not.toBeNull();
   });
 
   it('a tolerance changed on the bars plays the visits with it, and Save keeps it for the farm', async () => {
