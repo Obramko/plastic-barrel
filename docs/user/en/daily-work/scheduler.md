@@ -149,8 +149,9 @@ stand on it, from today 00:00 to the end of the forecast.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
   is at the farm.
 - A printer in **Manual** keeps its band, marked **by hand**. A print block is hatched.
-- A dark box with a solid edge, with a chart mark where there is room, is a bed measurement the player will run: in front of
-  a plate once one falls due, or on a printer with nothing to print. The plate after it starts when it
+- Black and yellow stripes, like the tape around a repair zone, mark a bed measurement the player will
+  run, with a chart mark where there is room: in front of a plate once one falls due, or on a printer
+  with nothing to print. The plate after it starts when it
   ends. Hover over it, or tap it, for its time and whether it is forced. The legend shows it only when
   the forecast holds one.
 - A printer that needs a check or has a paused print gets no plate before the visit that sees to it, as
