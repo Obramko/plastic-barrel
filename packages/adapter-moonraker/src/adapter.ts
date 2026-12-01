@@ -941,8 +941,9 @@ class MoonrakerAdapter implements PrinterAdapter {
   async runBedStep(step: BedStep): Promise<void> {
     switch (step.kind) {
       case 'home':
-        // A printer that is homed already keeps its position (bed level 5.3 step 1).
-        return this.home();
+        // A printer that is homed already keeps its position (bed level 5.3 step 1), unless the step
+        // asks to home again.
+        return this.home({ always: step.always === true });
       case 'heat':
         return this.#runSteps(
           step.heaters.map(({ id, targetC }) => ({

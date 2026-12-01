@@ -187,8 +187,11 @@ export type LevelCommand = 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL';
  * command as the setting allows it, and a profile it holds.
  */
 export type BedStep =
-  /** Homes every axis unless the printer reports them all homed. */
-  | { kind: 'home' }
+  /**
+   * Homes every axis unless the printer reports them all homed; with `always`, homes them even then,
+   * so the printer takes its homing reference again at the temperature it has now.
+   */
+  | { kind: 'home'; always?: boolean }
   /** Sets each heater's target without waiting for it. */
   | { kind: 'heat'; heaters: Array<{ id: string; targetC: number }> }
   /** Moves the head over a point of the bed at a height, in mm. */
