@@ -45,7 +45,7 @@ export function useRoutingWords() {
   const shelves: Record<ChatShelf, { label: string; help: string }> = {
     now: {
       label: t`Now`,
-      help: t`Someone is needed now: a print stopped, filament ran out, a printer went offline.`,
+      help: t`Someone is needed now: a print stopped, filament ran out, a printer needs a check.`,
     },
     visit: {
       label: t`Visit`,
@@ -103,6 +103,7 @@ function DeliveryCell({
         <SegmentedControl
           label={name}
           labelHidden
+          layout="stacked"
           options={options}
           value={cell.value}
           onChange={onChange}
@@ -111,6 +112,7 @@ function DeliveryCell({
       ) : (
         <Select
           label={column.label}
+          labelSize="small"
           layout="stacked"
           options={options.map((option) => ({ id: option.id, label: option.label }))}
           value={cell.value}
@@ -221,8 +223,8 @@ function Grid({ rowHeading, parts, columns, withShelf, cell, onChange }: TablePr
             )}
             {part.rows.map((row) => (
               <tr key={row.id} className="border-rule border-b align-top">
-                <th scope="row" className="py-3 pr-3 font-normal">
-                  <span className="flex max-w-80 flex-col gap-0.5">{rowName(row)}</span>
+                <th scope="row" className="w-1/3 py-3 pr-3 font-normal">
+                  <span className="flex flex-col gap-0.5">{rowName(row)}</span>
                 </th>
                 {columns.map((column) => (
                   <td key={column.id} className="py-3 pr-3">
@@ -290,7 +292,7 @@ export function KindsFold({
       <DisclosurePanel>
         <div className="flex flex-col gap-2 pt-2">
           <p className="m-0 max-w-prose text-meta text-muted">
-            {t`One kind apart from its shelf, such as “Went offline: silent in Telegram”.`}
+            {t`One kind apart from its shelf, such as “Print paused: silent in Telegram”.`}
           </p>
           <Grid
             rowHeading={t`Kind`}

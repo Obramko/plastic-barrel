@@ -12811,8 +12811,8 @@ msgid "One JSON Lines file to attach to a bug report: a header with the version,
 msgstr "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
 
 #: src/features/notification-settings/RoutingTable.tsx
-msgid "One kind apart from its shelf, such as “Went offline: silent in Telegram”."
-msgstr "One kind apart from its shelf, such as “Went offline: silent in Telegram”."
+msgid "One kind apart from its shelf, such as “Print paused: silent in Telegram”."
+msgstr "One kind apart from its shelf, such as “Print paused: silent in Telegram”."
 
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
@@ -16581,8 +16581,8 @@ msgid "someone is here"
 msgstr "someone is here"
 
 #: src/features/notification-settings/RoutingTable.tsx
-msgid "Someone is needed now: a print stopped, filament ran out, a printer went offline."
-msgstr "Someone is needed now: a print stopped, filament ran out, a printer went offline."
+msgid "Someone is needed now: a print stopped, filament ran out, a printer needs a check."
+msgstr "Someone is needed now: a print stopped, filament ran out, a printer needs a check."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."

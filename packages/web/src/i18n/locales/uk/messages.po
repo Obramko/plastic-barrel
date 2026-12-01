@@ -12811,8 +12811,8 @@ msgid "One JSON Lines file to attach to a bug report: a header with the version,
 msgstr "Один файл JSON Lines, щоб додати до опису помилки: заголовок із версією, часовими поясами, категоріями й налаштуваннями ферми, далі по одному запису в рядку. Паролі, ключі й токени в журнал не потрапляють ніколи."
 
 #: src/features/notification-settings/RoutingTable.tsx
-msgid "One kind apart from its shelf, such as “Went offline: silent in Telegram”."
-msgstr "Окремий вид не так, як його полиця, наприклад «Зник зі зв’язку: тихо в Telegram»."
+msgid "One kind apart from its shelf, such as “Print paused: silent in Telegram”."
+msgstr "Окремий вид не так, як його полиця, наприклад «Друк на паузі: тихо в Telegram»."
 
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
@@ -16581,8 +16581,8 @@ msgid "someone is here"
 msgstr "хтось є"
 
 #: src/features/notification-settings/RoutingTable.tsx
-msgid "Someone is needed now: a print stopped, filament ran out, a printer went offline."
-msgstr "Потрібна людина зараз: друк зупинився, скінчився філамент, принтер зник зі зв’язку."
+msgid "Someone is needed now: a print stopped, filament ran out, a printer needs a check."
+msgstr "Потрібна людина зараз: друк зупинився, скінчився філамент, принтер потребує перевірки."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."
