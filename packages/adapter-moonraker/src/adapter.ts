@@ -116,6 +116,8 @@ export interface MoonrakerOptions {
   version: string;
   backoffInitialMs?: number;
   backoffMaxMs?: number;
+  /** The first wait before a failed read of the active spool goes again; it doubles to 5 minutes. */
+  spoolRetryMs?: number;
   /** How often to ask whether Klipper is ready while it is not. */
   pollMs?: number;
   requestTimeoutMs?: number;
@@ -346,6 +348,8 @@ function klipperHeater(objectName: string): string {
 
 /** A tool's macro, as Fluidd and Mainsail name it (research: moonraker-multi-tool-spools). */
 const TOOL_MACRO = /^gcode_macro T(\d+)$/i;
+/** The longest wait before a failed read of the active spool goes again. */
+const SPOOL_RETRY_MAX_MS = 5 * 60_000;
 
 /** A spool id as a macro or a saved variable holds it; null for `None`, nothing or a non-number. */
 function spoolIdFrom(value: unknown): string | null {
@@ -433,11 +437,16 @@ class MoonrakerAdapter implements PrinterAdapter {
   #stripNames: string[] = [];
   /** Spool reads run one after the other, so the events leave in the order the spools changed. */
   #spoolQueue: Promise<void> = Promise.resolve();
+  readonly #spoolRetryInitialMs: number;
+  #spoolRetryMs: number;
+  #spoolRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(config: MoonrakerConfig, options: MoonrakerOptions) {
     this.#config = config;
     this.#userAgent = `plastic-barrel/${options.version}`;
     this.#backoffInitialMs = options.backoffInitialMs ?? 1000;
+    this.#spoolRetryInitialMs = options.spoolRetryMs ?? 5_000;
+    this.#spoolRetryMs = this.#spoolRetryInitialMs;
     this.#backoffMaxMs = options.backoffMaxMs ?? 30_000;
     this.#pollMs = options.pollMs ?? 2000;
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
@@ -464,6 +473,7 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   async stop(): Promise<void> {
     this.#stopped = true;
+    this.#clearSpoolRetry();
     this.#generation++;
     this.#clearTimer();
     this.#clearLiveness();
@@ -1598,6 +1608,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   #onSocketLost(): void {
     this.#rpc = null;
     this.#clearLiveness();
+    this.#clearSpoolRetry();
     this.#pendingUpdates = null;
     // The host may reboot while the manager is away; what it said before means nothing after.
     this.#host = null;
@@ -1895,8 +1906,9 @@ class MoonrakerAdapter implements PrinterAdapter {
   /**
    * Reads the active spool and sends it; on a connection and on `notify_active_spool_set`. A printer
    * without Spoolman is not asked. When Spoolman cannot be reached or answers with an error nothing
-   * is sent, so the last spool stays the one to go by. The answer counts for as long as its socket
-   * is the open one, however Klipper changes meanwhile.
+   * is sent, so the last spool stays the one to go by, and the read goes again later: the printer's
+   * Moonraker may time out on Spoolman now and then, and after a restart there is no last spool.
+   * The answer counts for as long as its socket is the open one, however Klipper changes meanwhile.
    */
   #refreshSpool(): void {
     if (!this.#hasSpoolman) return;
@@ -1916,14 +1928,37 @@ class MoonrakerAdapter implements PrinterAdapter {
             }),
             this.#snapshot().filamentSensors.some((s) => s.enabled && s.filamentDetected),
           );
-          if (spool === null) return;
+          if (spool === null) {
+            this.#retrySpool(rpc);
+            return;
+          }
         }
       } catch {
+        this.#retrySpool(rpc);
         return;
       }
       if (rpc !== this.#rpc || this.#stopped) return;
+      this.#clearSpoolRetry();
       this.#emit({ type: 'spool', spool });
     });
+  }
+
+  /** Reads the spool again after a wait that doubles with each failure, while `rpc` is open. */
+  #retrySpool(rpc: RpcConnection | null): void {
+    if (rpc !== this.#rpc || this.#stopped || this.#spoolRetryTimer !== null) return;
+    const delay = this.#spoolRetryMs;
+    this.#spoolRetryMs = Math.min(delay * 2, SPOOL_RETRY_MAX_MS);
+    this.#onDebug('Spool read failed', { retryInMs: delay });
+    this.#spoolRetryTimer = setTimeout(() => {
+      this.#spoolRetryTimer = null;
+      if (rpc === this.#rpc && !this.#stopped) this.#refreshSpool();
+    }, delay);
+  }
+
+  #clearSpoolRetry(): void {
+    if (this.#spoolRetryTimer !== null) clearTimeout(this.#spoolRetryTimer);
+    this.#spoolRetryTimer = null;
+    this.#spoolRetryMs = this.#spoolRetryInitialMs;
   }
 
   /**
