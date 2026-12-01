@@ -6,6 +6,7 @@
  * Next Paint).
  */
 import { execFileSync, spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { type Browser, chromium } from 'playwright-core';
@@ -33,6 +34,8 @@ export interface PhoneResult {
    * A tap can paint early and the page come later; this is the wait a person sees.
    */
   printerPageAfterTapMs: number;
+  /** From the same tap until the frame that also draws the page's tabs, the rest of the page. */
+  printerPageFullAfterTapMs: number;
   interactions: Array<{ name: string; ms: number; atMs: number }>;
   /**
    * The long animation frames of each tap that took 150 ms or more: how long
@@ -123,6 +126,11 @@ export async function measurePhone(options: {
   containerName: string;
   /** Where a screenshot of the page goes when the measuring fails. */
   failureShot: string;
+  /**
+   * Where the CPU profile of the tap that opens the printer page goes (a `.cpuprofile` for the
+   * browser's DevTools), from the tap until the page is drawn; none when absent.
+   */
+  tapProfile?: string;
 }): Promise<PhoneResult> {
   const { browser, stop } = await startBrowser(options.containerName);
   try {
@@ -241,6 +249,11 @@ export async function measurePhone(options: {
     const printerName = (await page.evaluate(
       `document.getElementById(${JSON.stringify(nameId)})?.textContent ?? ''`,
     )) as string;
+    if (options.tapProfile !== undefined) {
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+      await cdp.send('Profiler.start');
+    }
     const tapAt = (await page.evaluate('performance.now()')) as number;
     await target.tap();
     await page.waitForURL(/\/printers\//, { timeout: 30_000 });
@@ -253,6 +266,18 @@ export async function measurePhone(options: {
       )
     ).jsonValue()) as number;
     const printerPageAfterTapMs = Math.round(pageAt - tapAt);
+    const fullAt = (await (
+      await page.waitForFunction(
+        `document.querySelector('[role=tablist]') !== null && performance.now()`,
+        undefined,
+        { polling: 'raf', timeout: 30_000 },
+      )
+    ).jsonValue()) as number;
+    const printerPageFullAfterTapMs = Math.round(fullAt - tapAt);
+    if (options.tapProfile !== undefined) {
+      const { profile } = await cdp.send('Profiler.stop');
+      writeFileSync(options.tapProfile, JSON.stringify(profile));
+    }
     await page.waitForTimeout(5_000);
     await page.goBack();
     await page.waitForFunction(headShown, undefined, { timeout: 60_000 });
@@ -293,6 +318,7 @@ export async function measurePhone(options: {
       longTasksMsPerMinute: Math.round(seen.longTasks),
       slowestInteractionMs: Math.max(0, ...interactions.map((entry) => entry.ms)),
       printerPageAfterTapMs,
+      printerPageFullAfterTapMs,
       interactions,
       tapFrames,
     };

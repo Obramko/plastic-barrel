@@ -12,7 +12,9 @@
  * from 08:00 to 18:00. By day a person goes when the farm calls a visit: they clear every plate that
  * waits and put a new spool in each printer paused for one. `--dark-at-min` takes the whole fleet off
  * the network for `--dark-for-min` minutes. `--phone-at-min` opens the farm page in a headless
- * phone browser (needs the built web app, `pnpm build:web`, and the Playwright image).
+ * phone browser (needs the built web app, `pnpm build:web`, and the Playwright image);
+ * `--phone-profile` also records a CPU profile of the tap that opens a printer page (build the web
+ * app with `pnpm build:web --sourcemap` to read it by source file).
  *
  * Every minute it records the server's event loop delay and memory (its health view), the CPU and
  * memory of the control groups, the event stream's traffic and the chat messages. At the end it puts
@@ -76,6 +78,7 @@ const { values: args } = parseArgs({
     'trouble-cycle-min': { type: 'string' },
     'phone-search': { type: 'string' },
     'phone-tap': { type: 'string' },
+    'phone-profile': { type: 'boolean' },
   },
 });
 
@@ -671,10 +674,13 @@ try {
           cpuSlowdown: settings.cpuSlowdown,
           containerName: `${tag}-browser`,
           failureShot: join(outDir, `phone-failed-${minute}.png`),
+          ...(args['phone-profile'] === true
+            ? { tapProfile: join(outDir, `printer-page-tap-${minute}.cpuprofile`) }
+            : {}),
         });
         phone.push({ ...result, atMin: minute });
         log(
-          `phone: page in ${result.pageShownMs} ms, ${result.pageHeightPx} px tall, ${result.tiles} tiles ${result.tilesShownMs} ms after the tap, slowest tap ${result.slowestInteractionMs} ms, printer page ${result.printerPageAfterTapMs} ms after its tap, stream ${Math.round(result.streamBytesPerMinute / 1024)} KiB/min, long tasks ${result.longTasksMsPerMinute} ms/min`,
+          `phone: page in ${result.pageShownMs} ms, ${result.pageHeightPx} px tall, ${result.tiles} tiles ${result.tilesShownMs} ms after the tap, slowest tap ${result.slowestInteractionMs} ms, printer page ${result.printerPageAfterTapMs} ms after its tap (all of it ${result.printerPageFullAfterTapMs} ms), stream ${Math.round(result.streamBytesPerMinute / 1024)} KiB/min, long tasks ${result.longTasksMsPerMinute} ms/min`,
         );
       } catch (error) {
         log(`phone failed: ${error instanceof Error ? error.message : String(error)}`);
