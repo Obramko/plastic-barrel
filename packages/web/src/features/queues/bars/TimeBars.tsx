@@ -695,12 +695,14 @@ export function TimeBars({
                           role="img"
                           aria-label={label}
                           title={label}
-                          className="absolute inset-y-2 z-[2] flex min-w-1.5 items-center justify-center overflow-hidden rounded-sm border border-rule bg-field text-muted"
+                          className="caution-tape absolute inset-y-2 z-[2] flex min-w-1.5 items-center justify-center overflow-hidden rounded-sm"
                           style={{ left: x(one.from), width: across }}
                         >
-                          {/* The mark only where it fits whole; a narrower box is the same thing. */}
-                          {across >= 1.25 * rem && (
-                            <ChartLine size={14} aria-hidden="true" className="shrink-0" />
+                          {/* The mark only where its plate fits whole; a narrower tape is the same thing. */}
+                          {across >= 1.75 * rem && (
+                            <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-chrome text-caution">
+                              <ChartLine size={14} aria-hidden="true" />
+                            </span>
                           )}
                         </span>
                       );
@@ -1037,10 +1039,7 @@ function Legend({
       </span>
       {measurements && (
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-5 rounded-sm border border-rule bg-field"
-          />
+          <span aria-hidden="true" className="caution-tape inline-block h-3 w-5 rounded-sm" />
           <Trans>bed measurement</Trans>
         </span>
       )}

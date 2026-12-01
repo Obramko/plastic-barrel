@@ -48,6 +48,12 @@
   --color-off: #958e83;
 
   /*
+   * Caution tape: a planned bed measurement on the time bars, striped with `chrome` like the tape
+   * around a repair zone (owner 2026-12-01). Kept apart from `brass`, which marks the primary action.
+   */
+  --color-caution: #ebc934;
+
+  /*
    * Lines on a chart, one per heater or sensor, in this order. Kept apart from the state colours so
    * a line never reads as a state; each is at least 3:1 against the ground.
    */

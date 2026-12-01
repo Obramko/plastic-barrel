@@ -37,6 +37,7 @@ web sources.
 | `brass`, `brass-hi`, `brass-lo`, `brass-hover-*`, `brass-tint`, `on-brass` | The accent |
 | `busy`, `done`, `check`, `err`, `pause`, `off` | States; `on-check` and `on-err` are text on a filled `check` or `err` |
 | `series-1` to `series-6` | Chart lines, one per heater or sensor, in this order |
+| `caution` | Caution tape: a planned bed measurement on the time bars, in stripes with `chrome` (`caution-tape`) |
 
 Never put a raised surface on another one. A part of a page is a heading and a rule (`Section`), not a box.
 
