@@ -17,6 +17,7 @@ import { useDevice } from '../../app/device.ts';
 import { useHold } from '../../app/hold.ts';
 import { LastKnown } from '../../app/LastKnown.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
+import { usePreloadPage } from '../../app/preload.ts';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
@@ -175,6 +176,8 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
   const shown = filtering ? all.filter((printer) => matches(printer, live, facts)) : all;
   // Temperatures and progress come only for the printers the filters leave.
   useWatchPrinters({ shown: filtering ? shown.map((printer) => printer.id) : 'all' });
+  // A tile opens its printer; its page is the one a tap here leads to most.
+  usePreloadPage('/printers/$printerId');
   const changeSearch = (next: PrinterListSearch) => onSearchChange?.(next);
   if (!canView || isForbidden(printers.error)) {
     return (
