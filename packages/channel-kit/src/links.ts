@@ -1,3 +1,9 @@
+import {
+  type ChatRouting,
+  GROUP_SHELVES,
+  groupRouting,
+  PERSON_SHELVES,
+} from '@plastic-barrel/core';
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type Language, languageOf } from './messages.ts';
 
@@ -19,6 +25,8 @@ export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
   mentionOnDanger: 'on_shift',
   headParts: ['when_to_go', 'visits_today', 'who_will_be_there', 'farm_now'],
   locationId: null,
+  shelves: { ...GROUP_SHELVES },
+  kinds: {},
 };
 
 /** A linked chat of one channel, with what its user may do and how to write to it. */
@@ -59,6 +67,11 @@ export interface ChannelLink {
    * chat has none.
    */
   quiet: { stretches: Array<{ from: Date; to: Date }>; dangerRings: boolean };
+  /**
+   * What the chat gets of each shelf and kind of notifications (release spec 5.2 to 5.4), as the
+   * server resolved it; the defaults of a person or a group from an older server.
+   */
+  routing: ChatRouting;
 }
 
 /** A link's quiet hours with dates; an older server sends none, which means never quiet. */
@@ -135,6 +148,11 @@ export class LinkCache {
       actor: link.actor ?? null,
       title: link.title ?? null,
       settings: link.chatKind === 'group' ? (link.settings ?? DEFAULT_GROUP_SETTINGS) : null,
+      routing:
+        link.routing ??
+        (link.chatKind === 'group'
+          ? groupRouting({})
+          : { shelves: { ...PERSON_SHELVES }, kinds: {} }),
       language: languageOf(link.language),
       timeZone: link.timeZone,
       groupS: link.groupS,

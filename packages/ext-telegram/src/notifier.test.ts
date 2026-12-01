@@ -850,3 +850,82 @@ describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => 
     expect(sentTo(chatId).map((m) => m.text)).toEqual(['Luna: print paused, out of filament']);
   });
 });
+
+describe('Notifier routing by shelf (release spec 5.2 to 5.4)', () => {
+  function routed(sent: Array<{ address: string; text: string; silent: boolean }>): Notifier {
+    return new Notifier({
+      links: new LinkCache(client, 0),
+      send: async (address, text, _rows, _ring, silent) => {
+        sent.push({ address, text, silent: silent === true });
+        return { message_id: sent.length };
+      },
+      edit: async () => undefined,
+    });
+  }
+  const onShelf = (name: string, kind: string, shelf: string): FarmEvent => ({
+    ...event(name, kind),
+    shelf,
+  });
+
+  it('sends "print finished" only to a person whose Visit row asks for it', async () => {
+    const asked = await linkedChat();
+    const quiet = await linkedChat();
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: asked.cookie },
+      payload: { notifyVisitTelegram: 'ring' },
+    });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Mittens', 'print_finished', 'visit'));
+    await n.stop();
+    expect(sent.map((message) => message.address)).toEqual([String(asked.chatId)]);
+    expect(sent[0]?.silent).toBe(false);
+    expect(sent.some((message) => message.address === String(quiet.chatId))).toBe(false);
+  });
+
+  it('keeps the dispatcher shelf out of a group chat unless the group asks for it', async () => {
+    const group = await linkedChat({ chatKind: 'group' });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Socks', 'visit_declined', 'dispatcher'));
+    await n.stop();
+    expect(sent.filter((message) => message.address === String(group.chatId))).toEqual([]);
+
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/channel-links/telegram/${group.chatId}/settings`,
+      cookies: { pb_session: group.cookie },
+      payload: { dayThread: 'off', shelves: { dispatcher: 'silent' } },
+    });
+    await n.push(onShelf('Socks', 'visit_declined', 'dispatcher'));
+    await n.stop();
+    expect(sent.filter((message) => message.address === String(group.chatId))).toMatchObject([
+      { silent: true },
+    ]);
+  });
+
+  it('lets a single kind ring apart from its silent shelf', async () => {
+    const { chatId, cookie } = await linkedChat();
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: cookie },
+      payload: { notifyNowTelegram: 'silent', notifyKinds: 'print_failed:telegram=ring' },
+    });
+    const sent: Array<{ address: string; text: string; silent: boolean }> = [];
+    const n = routed(sent);
+    await n.push(onShelf('Tiger', 'print_paused', 'now'));
+    await n.push(onShelf('Ginger', 'print_failed', 'now'));
+    await n.stop();
+    expect(
+      sent
+        .filter((message) => message.address === String(chatId))
+        .map((message) => [message.text, message.silent]),
+    ).toEqual([
+      ['Tiger: print paused', true],
+      ['Ginger: print failed', false],
+    ]);
+  });
+});

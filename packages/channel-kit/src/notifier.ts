@@ -1,4 +1,12 @@
-import { type Clock, NOW_JOIN_S, ringsInQuiet, routeOf, systemClock } from '@plastic-barrel/core';
+import {
+  type Delivery as ChatDelivery,
+  type Clock,
+  chatDelivery,
+  NOW_JOIN_S,
+  ringsInQuiet,
+  routeOf,
+  systemClock,
+} from '@plastic-barrel/core';
 import {
   type ButtonRow,
   type Control,
@@ -103,6 +111,8 @@ const EDITABLE_MS = 48 * 3_600_000;
 interface Pending {
   events: FarmEvent[];
   timer: ReturnType<typeof setTimeout>;
+  /** Whether every notification collected goes without a sound, by the chat's routing. */
+  silent: boolean;
 }
 
 /** How a message is sent: on which shelf, and whether it asks for no sound. */
@@ -242,18 +252,25 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     for (const link of links) {
       if (!canReceive(link) || !addressedTo(event, link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
+      const delivery = deliveryFor(link, event);
+      if (delivery === 'off') continue;
       // What stands still and what the dispatcher must hear go out at once (section 7.2).
       if (event.shelf === 'now' || event.shelf === 'dispatcher') {
-        this.#atOnce(link, event);
+        this.#atOnce(link, event, delivery);
         continue;
       }
       const pending = this.#pending.get(link.address);
       if (pending !== undefined) {
         pending.events.push(event);
+        pending.silent &&= delivery === 'silent';
         continue;
       }
       const timer = setTimeout(() => this.#flush(link.address), link.groupS * 1000);
-      this.#pending.set(link.address, { events: [event], timer });
+      this.#pending.set(link.address, {
+        events: [event],
+        timer,
+        silent: delivery === 'silent',
+      });
     }
   }
 
@@ -283,7 +300,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    * about the same printer's failure and its check, by an edit. A Dispatcher message is silent
    * unless its route rings, as for a start that did not begin.
    */
-  #atOnce(link: ChannelLink, event: FarmEvent): void {
+  #atOnce(link: ChannelLink, event: FarmEvent, delivery: ChatDelivery): void {
     const previous = this.#immediate.get(link.address) ?? Promise.resolve();
     const sending = previous
       .then(async () => {
@@ -300,12 +317,9 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           await this.#mark(joined);
           return;
         }
-        const ring = routeOf(event.kind, event.reason ?? null, {
-          printing: event.shelf === 'now',
-        }).ring;
         await this.#deliver(link.address, [event], {
           shelf: event.shelf ?? null,
-          silent: event.shelf === 'dispatcher' && !ring,
+          silent: delivery === 'silent',
         });
       })
       .catch((error: unknown) => this.#options.onError?.(error));
@@ -529,7 +543,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         !this.#closed.has(event.id) &&
         !isHoldKind(event.kind) &&
         !isModeKind(event.kind) &&
-        addressedTo(event, link),
+        addressedTo(event, link) &&
+        deliveryFor(link, event) !== 'off',
     );
     if (open.length === 0) return false;
     await this.#deliver(address, open);
@@ -551,7 +566,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const pending = this.#pending.get(address);
     if (pending === undefined) return;
     this.#pending.delete(address);
-    const sending = this.#deliver(address, pending.events).catch((error: unknown) =>
+    const delivery = { ...LEGACY, silent: pending.silent };
+    const sending = this.#deliver(address, pending.events, delivery).catch((error: unknown) =>
       this.#options.onError?.(error),
     );
     this.#sending.add(sending);
@@ -608,9 +624,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (link.chatKind !== 'private' || !privateChatIds.includes(link.userId)) continue;
       if (!canReceive(link) || !addressedTo({ ...event, privateChatIds: null }, link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
-      await this.#deliver(link.address, [event], { shelf: 'now', silent: false }).catch(
-        (error: unknown) => this.#options.onError?.(error),
-      );
+      const delivery = deliveryFor(link, event);
+      if (delivery === 'off') continue;
+      await this.#deliver(link.address, [event], {
+        shelf: 'now',
+        silent: delivery === 'silent',
+      }).catch((error: unknown) => this.#options.onError?.(error));
     }
   }
 
@@ -822,6 +841,18 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
  * Whether two Now notifications share one message (notifications design 7.2): the same kind and
  * reason, or a failure and the check it latched on the same printer.
  */
+/**
+ * How the chat takes a notification by its routing (release spec 5.2): off, silent or with a sound.
+ * One whose raiser picked the people goes as raised. A shelf with sound keeps a quiet route quiet,
+ * as the dispatcher's message about a printer offline while idle.
+ */
+function deliveryFor(link: ChannelLink, event: FarmEvent): ChatDelivery {
+  const route = routeOf(event.kind, event.reason ?? null, { printing: event.shelf === 'now' });
+  if (route.ownAudience) return 'ring';
+  const rings = !(event.shelf === 'dispatcher' && !route.ring);
+  return chatDelivery(link.routing, { kind: event.kind, shelf: event.shelf ?? null }, rings);
+}
+
 function sameCause(a: FarmEvent, b: FarmEvent): boolean {
   if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
   const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
