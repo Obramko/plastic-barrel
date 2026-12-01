@@ -2,7 +2,7 @@ import { ArrowLeft, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useDeferredValue, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -196,6 +196,10 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   // The page shows the printer's temperatures as they change.
   useWatchPrinters({ live: [printerId] });
   const printer = printers.data?.find((view) => view.id === printerId);
+  // The page opens with what the printer is doing; cameras, the spool, heaters and the temperature
+  // chart follow in a render a tap can interrupt. Drawn in the tap that opened the page, they kept a
+  // phone from showing anything for a third of a second.
+  const restShown = useDeferredValue(true, false);
 
   const places = useQuery({ ...placesQuery(api), enabled: canView }).data ?? [];
   const decisions = useSchedulerDecisions();
@@ -358,17 +362,21 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             ) : (
               <PrintPanel printer={printer} now={now} />
             )}
-            <Cameras printer={printer} />
-            <div className="grid items-start gap-6 desk:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-6">
-                <SpoolCard printer={printer} canOperate={canOperate} />
-                <HeatersPanel printer={printer} />
-                <FilamentSensorsPanel printer={printer} />
-                <FarmConfigPanel printer={printer} />
-              </div>
-              {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
-            </div>
-            <TemperaturePanel printer={printer} canOperate={canOperate} />
+            {restShown && (
+              <>
+                <Cameras printer={printer} />
+                <div className="grid items-start gap-6 desk:grid-cols-2">
+                  <div className="flex min-w-0 flex-col gap-6">
+                    <SpoolCard printer={printer} canOperate={canOperate} />
+                    <HeatersPanel printer={printer} />
+                    <FilamentSensorsPanel printer={printer} />
+                    <FarmConfigPanel printer={printer} />
+                  </div>
+                  {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
+                </div>
+                <TemperaturePanel printer={printer} canOperate={canOperate} />
+              </>
+            )}
           </TabPanel>
           {/* What the scheduler would print next and why, then the choice by hand. */}
           <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>
