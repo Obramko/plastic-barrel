@@ -209,8 +209,11 @@ The manager then:
    without a plate, 60 °C unless set otherwise) and, when set, the nozzle;
 4. moves the head over the middle of the bed at the soak height and waits for the heat, then for the
    soak time, 20 minutes unless set otherwise;
-5. runs the measurement command, `BED_MESH_CALIBRATE PROFILE=plastic_barrel` unless set otherwise;
-6. removes the `plastic_barrel` profile, loads the mesh that was active before (or clears it) and switches
+5. homes the printer again, even when it is homed, so that it takes its height reference with the bed and
+   the head at the measuring temperature: a printer that checks its Z height against that reference after
+   the mesh would otherwise report lost steps;
+6. runs the measurement command, `BED_MESH_CALIBRATE PROFILE=plastic_barrel` unless set otherwise;
+7. removes the `plastic_barrel` profile, loads the mesh that was active before (or clears it) and switches
    off what it heated and the motors. It never sends `SAVE_CONFIG`.
 
 The panel shows the step under way. **Stop the measurement** stops it after the command that runs; the

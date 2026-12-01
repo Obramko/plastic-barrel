@@ -188,6 +188,7 @@ describe('a manual bed measurement', () => {
       'home',
       'heat',
       'park',
+      'home',
       'probe',
       'restore',
       'off',

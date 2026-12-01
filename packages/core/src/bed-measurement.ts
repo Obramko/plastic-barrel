@@ -99,7 +99,8 @@ function linkDown(state: BedRunState): boolean {
 }
 
 /**
- * Runs one controlled bed measurement (bed level 5.3 to 5.5) and always answers with a record:
+ * Runs one controlled bed measurement (bed level 5.3 to 5.5): home, heat, park over the bed, soak,
+ * home again at temperature, probe. It always answers with a record:
  * `done`, `failed` with the printer's words, or `interrupted`. Before each command it checks the
  * guard, the cancel signal and that no print runs; once a print runs it sends nothing more, not
  * even heaters off. Every other way out puts the farm's mesh profile away (when it probed) and
@@ -279,12 +280,23 @@ export async function runBedMeasurement(
 
     deps.onPhase('soaking');
     await wait(settings.soakMin * 60_000);
+    /** A restart between two looks leaves no trace but cold heaters and loose motors. */
+    const held = async () => {
+      await reachable();
+      const why = restarted(deps.state(), false);
+      if (why !== null) throw new Stop('interrupted', why);
+    };
+    await held();
+
+    // Homing again now that the bed and the head are at the measuring temperature, even on a homed
+    // printer. Firmware that re-checks Z against its homing reference after the mesh would otherwise
+    // compare it with one taken on a cooler bed and report lost steps. The early homing stays: the
+    // park over the bed centre needs it.
+    deps.onPhase('homing');
+    await send({ kind: 'home', always: true });
 
     deps.onPhase('measuring');
-    // A restart between two looks leaves no trace but cold heaters and loose motors.
-    await reachable();
-    const why = restarted(deps.state(), false);
-    if (why !== null) throw new Stop('interrupted', why);
+    await held();
     probeSent = true;
     await send({ kind: 'probe', lines: settings.command });
     const mesh = await deps.adapter.bedMesh();

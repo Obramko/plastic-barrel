@@ -2154,6 +2154,9 @@ describe('printer control', () => {
     await run?.({ kind: 'home' });
     await run?.({ kind: 'heat', heaters: [{ id: 'heater_bed', targetC: 60 }] });
     await run?.({ kind: 'park', x: 110, y: 110, z: 10 });
+    // Homed already: a plain homing keeps the position, the late one homes again (bed level 5.3).
+    await run?.({ kind: 'home' });
+    await run?.({ kind: 'home', always: true });
     await run?.({ kind: 'probe', lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel'] });
     const measured = await adapter?.bedMesh();
     expect(measured?.matrix).toEqual([
@@ -2174,6 +2177,7 @@ describe('printer control', () => {
       'G1 Z10 F600',
       'G1 X110 Y110 F6000',
       'RESTORE_GCODE_STATE NAME=pb_park',
+      'G28',
       'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
       'BED_MESH_PROFILE REMOVE=plastic_barrel',
       'BED_MESH_PROFILE LOAD=cat_bed',

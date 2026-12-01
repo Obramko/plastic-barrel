@@ -155,7 +155,7 @@ const REQUEST = {
 };
 
 describe('a controlled bed measurement', () => {
-  it('homes, heats, parks, soaks, probes, puts the mesh back and switches off', async () => {
+  it('homes, heats, parks, soaks, homes again, probes, puts the mesh back and switches off', async () => {
     const { deps, steps, phases, released } = mittens({ profile: 'default' });
     const { measurement, offOwed } = await runBedMeasurement(
       REQUEST,
@@ -166,6 +166,9 @@ describe('a controlled bed measurement', () => {
       { kind: 'home' },
       { kind: 'heat', heaters: [{ id: 'heater_bed', targetC: 60 }] },
       { kind: 'park', x: 110, y: 110, z: 10 },
+      // Homing again at the measuring temperature: a printer that checks Z against its homing
+      // reference after the mesh would otherwise compare it with one taken on a cooler bed.
+      { kind: 'home', always: true },
       { kind: 'probe', lines: SETTINGS.command },
       { kind: 'restore', profile: 'default' },
       { kind: 'off', heaterIds: ['heater_bed'] },
@@ -175,6 +178,7 @@ describe('a controlled bed measurement', () => {
       'homing',
       'heating',
       'soaking',
+      'homing',
       'measuring',
       'restoring',
       'finishing',
@@ -194,6 +198,57 @@ describe('a controlled bed measurement', () => {
     expect(measurement.durationS).toBe(20 * 60);
     expect(offOwed).toEqual([]);
     expect(released()).toBe(1);
+  });
+
+  it('homes again after the soak even when the printer is homed, right before the probe', async () => {
+    // Mittens stays homed through the run: the late homing must not be skipped for that.
+    const { deps, steps } = mittens();
+    await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    const late = steps.findIndex((step) => step.kind === 'home' && step.always === true);
+    expect(late).toBeGreaterThan(steps.findIndex((step) => step.kind === 'park'));
+    expect(steps[late + 1]?.kind).toBe('probe');
+  });
+
+  it('ends interrupted without probing on a cancel during the late homing', async () => {
+    const cancel = new AbortController();
+    const { deps, steps, released } = mittens({
+      profile: 'default',
+      onStep: (step) => {
+        if (step.kind === 'home' && step.always === true) cancel.abort(new Error('Cancelled'));
+      },
+    });
+    const { measurement, offOwed } = await runBedMeasurement(REQUEST, deps, cancel.signal);
+    expect(measurement).toMatchObject({ outcome: 'interrupted', error: 'Cancelled', matrix: null });
+    // Nothing was probed, so no mesh to put back: only the heat goes off.
+    expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park', 'home', 'off']);
+    expect(offOwed).toEqual([]);
+    expect(released()).toBe(1);
+  });
+
+  it('sends nothing more when a print starts during the late homing', async () => {
+    const { deps, steps } = mittens({
+      onStep: (step, state) => {
+        if (step.kind === 'home' && step.always === true) state.job = 'printing';
+      },
+    });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement.outcome).toBe('interrupted');
+    expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park', 'home']);
+  });
+
+  it('records a failed late homing with the printer’s words and switches off', async () => {
+    const { deps, steps } = mittens({
+      onStep: (step) => {
+        if (step.kind === 'home' && step.always === true)
+          throw new Error('No trigger on z after full movement');
+      },
+    });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement).toMatchObject({
+      outcome: 'failed',
+      error: 'No trigger on z after full movement',
+    });
+    expect(steps.map((step) => step.kind)).toEqual(['home', 'heat', 'park', 'home', 'off']);
   });
 
   it('heats the nozzle too when the setting asks, and clears the mesh when none was active', async () => {
@@ -353,6 +408,7 @@ describe('a controlled bed measurement', () => {
         'home',
         'heat',
         'park',
+        'home',
         'probe',
         'restore',
         'off',
@@ -434,6 +490,7 @@ describe('a controlled bed measurement', () => {
         'home',
         'heat',
         'park',
+        'home',
         'probe',
         'restore',
         'off',
