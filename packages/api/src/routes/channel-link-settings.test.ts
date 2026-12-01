@@ -17,6 +17,13 @@ const DEFAULTS = {
   locationId: null,
   shelves: { now: 'ring', visit: 'off', dispatcher: 'off' },
   kinds: {},
+  quiet: {
+    weekly: [],
+    dangerRings: true,
+    modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+    evening: false,
+    morning: false,
+  },
 };
 
 beforeAll(async () => {

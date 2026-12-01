@@ -1,8 +1,11 @@
 import {
   type ChatRouting,
+  DEFAULT_QUIET_MODES,
   GROUP_SHELVES,
   groupRouting,
   PERSON_SHELVES,
+  type QuietModes,
+  type ReportKind,
 } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type Language, languageOf } from './messages.ts';
@@ -27,6 +30,13 @@ export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
   locationId: null,
   shelves: { ...GROUP_SHELVES },
   kinds: {},
+  quiet: {
+    weekly: [],
+    dangerRings: true,
+    modes: { ...DEFAULT_QUIET_MODES },
+    evening: false,
+    morning: false,
+  },
 };
 
 /** A linked chat of one channel, with what its user may do and how to write to it. */
@@ -62,11 +72,16 @@ export interface ChannelLink {
   /** What to do with a sent message once its notification closed, by the same rule. */
   closedMessages: 'leave' | 'mark';
   /**
-   * The quiet hours of the chat's user (spec 4.8.3a): the stretches of the next two days, during
-   * which messages go out without a sound, and whether danger to the hardware still rings. A group
-   * chat has none.
+   * The quiet hours of the chat (spec 4.8.3a, release spec 5.5), its person's or the group's own:
+   * the stretches of the next two days, whether danger to the hardware still rings, what each shelf
+   * does in them, and the reports due from two hours ago on.
    */
-  quiet: { stretches: Array<{ from: Date; to: Date }>; dangerRings: boolean };
+  quiet: {
+    stretches: Array<{ from: Date; to: Date }>;
+    dangerRings: boolean;
+    modes: QuietModes;
+    reports: Array<{ kind: ReportKind; at: Date; from: Date; to: Date }>;
+  };
   /**
    * What the chat gets of each shelf and kind of notifications (release spec 5.2 to 5.4), as the
    * server resolved it; the defaults of a person or a group from an older server.
@@ -76,15 +91,28 @@ export interface ChannelLink {
 
 /** A link's quiet hours with dates; an older server sends none, which means never quiet. */
 function quietOf(link: {
-  quiet?: { stretches: Array<{ from: string; to: string }>; dangerRings: boolean };
+  quiet?: {
+    stretches: Array<{ from: string; to: string }>;
+    dangerRings: boolean;
+    modes?: QuietModes;
+    reports?: Array<{ kind: ReportKind; at: string; from: string; to: string }>;
+  };
 }): ChannelLink['quiet'] {
-  if (link.quiet === undefined) return { stretches: [], dangerRings: true };
+  const modes = { ...DEFAULT_QUIET_MODES };
+  if (link.quiet === undefined) return { stretches: [], dangerRings: true, modes, reports: [] };
   return {
     stretches: link.quiet.stretches.map((stretch) => ({
       from: new Date(stretch.from),
       to: new Date(stretch.to),
     })),
     dangerRings: link.quiet.dangerRings,
+    modes: link.quiet.modes ?? modes,
+    reports: (link.quiet.reports ?? []).map((report) => ({
+      kind: report.kind,
+      at: new Date(report.at),
+      from: new Date(report.from),
+      to: new Date(report.to),
+    })),
   };
 }
 

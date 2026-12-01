@@ -1132,7 +1132,12 @@ export const shots: readonly Shot[] = [
       const nights = [1, 2, 3, 4, 5].map((day) => ({ day, from: '23:00', to: '07:00' }));
       const weekend = [6, 7].map((day) => ({ day, from: '23:00', to: '10:00' }));
       const saved = await page.request.put('/api/me/quiet-hours', {
-        data: { weekly: [...nights, ...weekend], dangerRings: true },
+        data: {
+          weekly: [...nights, ...weekend],
+          dangerRings: true,
+          modes: { now: 'silent', visit: 'report', dispatcher: 'silent' },
+          reports: { evening: [], morning: ['telegram'] },
+        },
       });
       if (!saved.ok()) throw new Error(`Could not set quiet hours: ${saved.status()}`);
       await page.reload();
@@ -1192,6 +1197,32 @@ export const shots: readonly Shot[] = [
     setUp: nightShiftGroup,
     prepare: async (_farm, page) => {
       await page.getByRole('region', { name: 'Night shift' }).waitFor();
+    },
+  },
+  {
+    name: 'notification-group-quiet',
+    route: '/notification-settings?section=groups',
+    viewport: 'desktop',
+    crop: 'role=region[name="Night shift"]',
+    setUp: async (farm) => {
+      await nightShiftGroup(farm);
+      const weekdays = [1, 2, 3, 4, 5].map((day) => ({ day, from: '19:00', to: '07:00' }));
+      await farm.send('admin', 'PUT', '/api/channel-links/telegram/-1007/settings', {
+        quiet: {
+          weekly: weekdays,
+          dangerRings: true,
+          modes: { now: 'silent', visit: 'report', dispatcher: 'report' },
+          evening: false,
+          morning: true,
+        },
+      });
+    },
+    prepare: async (_farm, page) => {
+      const group = page.getByRole('region', { name: 'Night shift' });
+      await group.getByRole('button', { name: /^(Quiet hours|Тихі години)/ }).click();
+      await group
+        .getByRole('button', { name: /^(From the staffed hours|З годин із людьми)$/ })
+        .waitFor();
     },
   },
 ];

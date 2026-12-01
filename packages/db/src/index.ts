@@ -281,7 +281,7 @@ export {
   type RowInput,
   type RowPlace,
 } from './queues.ts';
-export { QuietHoursRepository } from './quiet-hours.ts';
+export { QuietHoursRepository, type StoredQuietHours } from './quiet-hours.ts';
 export { type KeyedRun, runPartCounts } from './run-counts.ts';
 export {
   RECORDED_SCHEDULER_MODES,

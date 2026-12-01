@@ -7,6 +7,7 @@ import { ErrorBody, fail } from '../errors.ts';
 import type { QuietHoursService, QuietUntilChoice } from '../quiet-hours.ts';
 import { DateTime } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
+import { QuietModesBody } from './chat-settings.ts';
 
 const Hhmm = Type.String({ pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' });
 const Window = Type.Object({
@@ -15,6 +16,17 @@ const Window = Type.Object({
   to: { ...Hhmm, description: 'Local "HH:MM"; at or before `from` the window ends the next day.' },
 });
 const Stretch = Type.Object({ from: DateTime, to: DateTime });
+const ReportChannel = Type.Union([Type.Literal('telegram'), Type.Literal('google-chat')]);
+export const QuietReportsBody = Type.Object(
+  {
+    evening: Type.Array(ReportChannel, { uniqueItems: true }),
+    morning: Type.Array(ReportChannel, { uniqueItems: true }),
+  },
+  {
+    description:
+      'The channels that get the evening report, at the start of each quiet window, and the morning report, at its end.',
+  },
+);
 
 export const QuietStateBody = Type.Object({
   weekly: Type.Array(Window, {
@@ -26,6 +38,8 @@ export const QuietStateBody = Type.Object({
   dangerRings: Type.Boolean({
     description: 'Whether danger to the hardware still rings during quiet hours.',
   }),
+  modes: QuietModesBody,
+  reports: QuietReportsBody,
   timeZone: Type.String({ description: 'The person’s time zone, which the windows follow.' }),
   quietUntil: Type.Union([DateTime, Type.Null()], {
     description: 'When the quiet stretch in force ends; null when the person is not quiet now.',
@@ -93,8 +107,13 @@ export function quietHoursRoutes(
       schema: {
         tags,
         description:
-          'Sets your week of quiet windows and the danger switch; "do not disturb" stays as it is.',
-        body: Type.Object({ weekly: Type.Array(Window), dangerRings: Type.Boolean() }),
+          'Sets your week of quiet windows and the danger switch, and the modes and reports when given; "do not disturb" stays as it is.',
+        body: Type.Object({
+          weekly: Type.Array(Window),
+          dangerRings: Type.Boolean(),
+          modes: Type.Optional(QuietModesBody),
+          reports: Type.Optional(QuietReportsBody),
+        }),
         response: { 200: QuietStateBody, 400: ErrorBody },
       },
     },
@@ -102,7 +121,11 @@ export function quietHoursRoutes(
       const weekly = request.body.weekly as QuietWindow[];
       if (!weekIsValid(weekly)) return reply.code(400).send(BAD_WEEK);
       const sorted = [...weekly].sort((a, b) => a.day - b.day);
-      return deps.quiet.setWeek(request.principal?.userId ?? '', sorted, request.body.dangerRings);
+      const { modes, reports } = request.body;
+      return deps.quiet.setWeek(request.principal?.userId ?? '', sorted, request.body.dangerRings, {
+        ...(modes === undefined ? {} : { modes }),
+        ...(reports === undefined ? {} : { reports }),
+      });
     },
   );
 

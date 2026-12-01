@@ -6,23 +6,28 @@ import {
   CLOSED_MESSAGES,
   type Clock,
   type ClosedMessages,
+  DEFAULT_QUIET_MODES,
   effectiveSettings,
   groupRouting,
   LANGUAGES,
   type Language,
   personRouting,
+  type QuietWindow,
+  REPORT_KINDS,
+  weekIsValid,
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   BotReportOutcome,
   ChannelRepository,
   LocationRepository,
+  StoredQuietHours,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import type { Principal } from '../auth/plugin.ts';
 import { fail } from '../errors.ts';
-import type { QuietHoursService } from '../quiet-hours.ts';
+import { type LinkQuietValue, linkQuiet, type QuietHoursService } from '../quiet-hours.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { Actor, LINK_NOT_FOUND } from './chat-person.ts';
@@ -30,7 +35,9 @@ import {
   ChatRouting,
   GroupChatSettings,
   GroupChatSettingsInput,
+  type GroupChatSettingsValue,
   groupChatSettings,
+  QuietModesBody,
 } from './chat-settings.ts';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -116,15 +123,51 @@ const LinkQuiet = Type.Object(
   {
     stretches: Type.Array(Type.Object({ from: DateTime, to: DateTime }), {
       description:
-        'The quiet stretches of the chat’s user that reach into the next 48 hours (spec 4.8.3a): ' +
-        'while one lasts, a message to the chat goes out without a sound. Empty for a group chat.',
+        'The quiet stretches of the chat that reach into the next 48 hours (spec 4.8.3a, release spec 5.5): its person’s, or the group’s own.',
     }),
     dangerRings: Type.Boolean({
       description: 'Whether danger to the hardware still rings during those stretches.',
     }),
+    modes: QuietModesBody,
+    reports: Type.Array(
+      Type.Object({
+        kind: Type.Union([Type.Literal('evening'), Type.Literal('morning')]),
+        at: DateTime,
+        from: DateTime,
+        to: DateTime,
+      }),
+      {
+        description:
+          'The reports the chat gets, due from two hours ago to 48 hours ahead: the evening report at the start (`from`) of a quiet window, the morning report at its end (`to`). A channel sends one through `POST /api/channel-links/{channel}/{address}/reports`.',
+      },
+    ),
   },
-  { description: 'Quiet hours of the chat’s user; a group chat has none.' },
+  { description: 'Quiet hours of the chat: of its person, or of the group.' },
 );
+
+/**
+ * The quiet hours of a chat as its channel needs them: a group's own, else its person's, with the
+ * reports switched on for the chat's channel.
+ */
+export function chatQuiet(
+  link: { channel: string; chatKind: string },
+  group: GroupChatSettingsValue | null,
+  person: { hours: StoredQuietHours; zone: string } | undefined,
+  farmZone: string,
+  now: Date,
+): LinkQuietValue {
+  if (group !== null) {
+    const kinds = REPORT_KINDS.filter((kind) => group.quiet[kind]);
+    const hours = { ...group.quiet, weekly: group.quiet.weekly as QuietWindow[], until: null };
+    return linkQuiet(hours, kinds, farmZone, now, QUIET_AHEAD_MS);
+  }
+  if (person === undefined) return linkQuiet(NO_QUIET, [], farmZone, now, QUIET_AHEAD_MS);
+  const channel = link.channel as ChatChannel;
+  const kinds = REPORT_KINDS.filter((kind) => person.hours.reports[kind].includes(channel));
+  return linkQuiet(person.hours, kinds, person.zone, now, QUIET_AHEAD_MS);
+}
+
+const NO_QUIET = { weekly: [], until: null, dangerRings: true, modes: { ...DEFAULT_QUIET_MODES } };
 
 /**
  * Whether the principal may change a linked chat: its own person from a signed-in session (for a
@@ -390,6 +433,7 @@ export function channelRoutes(
         links.filter((link) => link.chatKind === 'private').map((link) => link.userId),
         QUIET_AHEAD_MS,
       );
+      const now = deps.clock.now();
       return Promise.all(
         links.map(async (link) => {
           const group = link.chatKind === 'group' ? groupChatSettings(link.settings) : null;
@@ -405,10 +449,7 @@ export function channelRoutes(
             timeZone: settings.timeZone,
             groupS: settings.notificationGroupS,
             closedMessages: settings.closedMessages,
-            quiet:
-              link.chatKind === 'group'
-                ? { stretches: [], dangerRings: true }
-                : (quiet.get(link.userId) ?? { stretches: [], dangerRings: true }),
+            quiet: chatQuiet(link, group, quiet.get(link.userId), settings.timeZone, now),
             settings: group,
             routing:
               group !== null
@@ -677,7 +718,7 @@ export function channelRoutes(
       config: signedIn,
       schema: {
         tags,
-        description: `Replaces the settings of a linked group chat; a setting left out takes its default. The answer has every default filled. 404 \`location_not_found\` for a location that does not exist.${settingsAccess}`,
+        description: `Replaces the settings of a linked group chat; a setting left out takes its default. The answer has every default filled. 400 \`invalid_quiet_week\` for two quiet windows on one weekday; 404 \`location_not_found\` for a location that does not exist.${settingsAccess}`,
         params: Type.Object({ channel: Channel, address: Address }),
         body: GroupChatSettingsInput,
         response: { 200: GroupChatSettings, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
@@ -686,7 +727,12 @@ export function channelRoutes(
     async (request, reply) => {
       const link = await changeableGroup(request, reply);
       if (link === null) return reply;
-      const { locationId } = request.body;
+      const { locationId, quiet } = request.body;
+      if (quiet !== undefined && !weekIsValid(quiet.weekly as QuietWindow[])) {
+        return reply
+          .code(400)
+          .send(fail('invalid_quiet_week', 'At most one quiet window per weekday'));
+      }
       if (typeof locationId === 'string' && (await deps.locations.get(locationId)) === null) {
         return reply.code(404).send(fail('location_not_found', 'No such location'));
       }

@@ -68,6 +68,8 @@ describe('quiet hours (spec 4.8.3a)', () => {
       weekly: [],
       until: null,
       dangerRings: true,
+      modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+      reports: { evening: [], morning: [] },
       timeZone: 'UTC',
       quietUntil: null,
       next: null,
@@ -158,8 +160,16 @@ describe('quiet hours (spec 4.8.3a)', () => {
       // The next 48 hours hold one window: Monday's, which is in force.
       stretches: [{ from: at('02:00'), to: at('07:00') }],
       dangerRings: false,
+      // Review focus 1: quiet hours set before modes stay silent on every shelf.
+      modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+      reports: [],
     });
-    expect(group.quiet).toEqual({ stretches: [], dangerRings: true });
+    expect(group.quiet).toEqual({
+      stretches: [],
+      dangerRings: true,
+      modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+      reports: [],
+    });
   });
 
   it('lets a channel read and set "do not disturb" for a linked private chat', async () => {
@@ -183,6 +193,90 @@ describe('quiet hours (spec 4.8.3a)', () => {
     );
     expect(group.statusCode).toBe(404);
     const signedIn = await call('GET', url, { session: ann });
+    expect(signedIn.statusCode).toBe(403);
+  });
+
+  it('keeps a person’s modes and reports and lists the reports due to their chats', async () => {
+    const modes = { now: 'as_day', visit: 'report', dispatcher: 'silent' };
+    const set = await call(
+      'PUT',
+      '/api/me/quiet-hours',
+      { session: ann },
+      { weekly: NIGHT, dangerRings: false, modes, reports: { evening: [], morning: ['telegram'] } },
+    );
+    expect(set.json()).toMatchObject({ modes, reports: { evening: [], morning: ['telegram'] } });
+    const links = await call('GET', '/api/channel-links?channel=telegram', {
+      token: extensionToken,
+    });
+    const own = links.json().find((link: { address: string }) => link.address === '5001');
+    expect(own.quiet).toMatchObject({
+      modes,
+      reports: [{ kind: 'morning', at: at('07:00'), from: at('02:00'), to: at('07:00') }],
+    });
+  });
+
+  it('gives a group its own quiet hours and reports', async () => {
+    const quiet = {
+      weekly: [{ day: 1, from: '01:00', to: '08:00' }],
+      dangerRings: true,
+      modes: { now: 'silent', visit: 'report', dispatcher: 'report' },
+      evening: true,
+      morning: false,
+    };
+    const put = await call(
+      'PUT',
+      '/api/channel-links/telegram/-5002/settings',
+      { session: ann },
+      { quiet },
+    );
+    expect(put.statusCode).toBe(200);
+    expect(put.json().quiet).toEqual(quiet);
+    const twice = await call(
+      'PUT',
+      '/api/channel-links/telegram/-5002/settings',
+      { session: ann },
+      { quiet: { ...quiet, weekly: [...quiet.weekly, { day: 1, from: '22:00', to: '23:00' }] } },
+    );
+    expect(twice.statusCode).toBe(400);
+    const links = await call('GET', '/api/channel-links?channel=telegram', {
+      token: extensionToken,
+    });
+    const group = links.json().find((link: { address: string }) => link.address === '-5002');
+    expect(group.quiet).toEqual({
+      stretches: [{ from: at('01:00'), to: at('08:00') }],
+      dangerRings: true,
+      modes: quiet.modes,
+      reports: [{ kind: 'evening', at: at('01:00'), from: at('01:00'), to: at('08:00') }],
+    });
+  });
+
+  it('hands a report to the channel once, when it is due', async () => {
+    const url = '/api/channel-links/telegram/5001/reports';
+    const body = { kind: 'morning', at: at('07:00') };
+    const early = await call('POST', url, { token: extensionToken }, body);
+    expect(early.statusCode).toBe(404);
+    t.clock.set(new Date(at('07:01')));
+    const first = await call('POST', url, { token: extensionToken }, body);
+    expect(first.statusCode).toBe(200);
+    // Review focus 3: a night where nothing happened is still a report, with nothing in it.
+    expect(first.json()).toEqual({
+      kind: 'morning',
+      finished: 0,
+      failed: [],
+      waitingToClear: 0,
+      firstVisitAt: null,
+      held: [],
+    });
+    const again = await call('POST', url, { token: extensionToken }, body);
+    expect(again.statusCode).toBe(409);
+    const evening = await call(
+      'POST',
+      url,
+      { token: extensionToken },
+      { kind: 'evening', at: at('02:00') },
+    );
+    expect(evening.statusCode).toBe(404);
+    const signedIn = await call('POST', url, { session: ann }, body);
     expect(signedIn.statusCode).toBe(403);
   });
 });

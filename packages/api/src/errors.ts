@@ -50,6 +50,8 @@ export const ERROR_CODES = [
   'repeat_needs_check',
   'repeat_no_version',
   'repeat_file_gone',
+  'report_not_due',
+  'report_taken',
   'run_not_settled',
   'run_delivered_nothing',
   'no_details_mark',

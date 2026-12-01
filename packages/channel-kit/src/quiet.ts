@@ -1,3 +1,4 @@
+import { quietSound } from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
 import type { ButtonRow } from './controls.ts';
 import type { ChannelLink } from './links.ts';
@@ -6,6 +7,25 @@ import { endTime, type Language, quietText } from './messages.ts';
 /** The quiet hours of a chat's user as `GET /api/channel-links/{channel}/{address}/quiet-until` says. */
 export type QuietState =
   paths['/api/channel-links/{channel}/{address}/quiet-until']['get']['responses'][200]['content']['application/json'];
+
+/**
+ * How a notification goes out to the chat at `now` by its quiet hours (release spec 5.5): `day` as
+ * by day, `ring` through them, `silent`, or `report` for one that waits for the morning report.
+ */
+export function quietSoundOf(
+  link: ChannelLink,
+  event: { kind: string; reason?: string | null; shelf?: string | null },
+  now: Date,
+): 'day' | 'ring' | 'silent' | 'report' {
+  return quietSound(
+    {
+      inStretch: link.quiet.stretches.some((stretch) => stretch.from <= now && now < stretch.to),
+      modes: link.quiet.modes,
+      dangerRings: link.quiet.dangerRings,
+    },
+    { kind: event.kind, reason: event.reason ?? null, shelf: event.shelf ?? null },
+  );
+}
 
 /** Whether the chat is a private chat whose user is in a quiet stretch at `now` (spec 4.8.3a). */
 export function inQuietStretch(link: ChannelLink | null, now: Date): boolean {

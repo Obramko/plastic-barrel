@@ -7,6 +7,7 @@ import {
   farmPublicUrl,
   isDanger,
   Notifier,
+  QuietReports,
   ShiftEndQuestionMessages,
   VisitMessages,
   waitingRunsOf,
@@ -147,6 +148,24 @@ const replies = new DayReplies({
   record,
   onError: (error) => log('could not reply in a day thread', error),
 });
+// The evening and morning reports of quiet hours (release spec 5.5): in the day's thread of a group
+// that has one, else a message of its own. The evening one opens the quiet, so it makes no sound.
+const quietReports = new QuietReports({
+  client,
+  links,
+  channel: 'telegram',
+  send: (link, text, kind) => {
+    const head = link.settings?.dayThread === 'on' ? dayThreads.headOf(link.address) : null;
+    return bot.api.sendMessage(link.address, text, {
+      ...(head === null
+        ? {}
+        : { reply_parameters: { message_id: head, allow_sending_without_reply: true } }),
+      ...(kind === 'evening' ? { disable_notification: true } : {}),
+    });
+  },
+  clock: systemClock,
+  onError: (error) => log('could not send a report of quiet hours', error),
+});
 // Who is owed an apology after their farewell (notifications design 5.8).
 const apologies = new Apologies(systemClock);
 const notifier = new Notifier({
@@ -253,6 +272,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['questions until when', () => shiftEndQuestions.stop()],
     ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
+    ['reports', () => quietReports.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
   ] as const) {
@@ -309,3 +329,4 @@ await farewells.start();
 await shiftEndQuestions.start();
 await dispatcherMessages.start();
 await dayThreads.start();
+await quietReports.start();

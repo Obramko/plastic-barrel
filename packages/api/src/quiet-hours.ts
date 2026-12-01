@@ -2,15 +2,60 @@ import {
   type Clock,
   type Interval,
   type QuietHours,
+  type QuietModes,
   type QuietWindow,
   quietAt,
   quietStretches,
+  type ReportChannels,
+  type ReportKind,
+  reportMoments,
   untilMorning,
 } from '@plastic-barrel/core';
-import type { QuietHoursRepository } from '@plastic-barrel/db';
+import type { QuietHoursRepository, StoredQuietHours } from '@plastic-barrel/db';
 import type { SettingsService } from './settings.ts';
 
 const DAY_MS = 86_400_000;
+/** How long after its time a report still goes out, for a channel that was away. */
+export const REPORT_LATE_MS = 2 * 3_600_000;
+
+/** A chat's quiet hours as a channel extension needs them (release spec 5.5). */
+export interface LinkQuietValue {
+  /** The quiet stretches that reach into the time ahead. */
+  stretches: Interval[];
+  dangerRings: boolean;
+  modes: QuietModes;
+  /** The reports of the chat due from `REPORT_LATE_MS` ago to the end of the time ahead. */
+  reports: Array<{ kind: ReportKind; at: Date; from: Date; to: Date }>;
+}
+
+/**
+ * A chat's quiet hours over the next `aheadMs` from `now`: its stretches, the danger switch, the
+ * modes and the reports of `kinds` due, each with the stretch it opens or closes.
+ */
+export function linkQuiet(
+  hours: QuietHours & { modes: QuietModes },
+  kinds: readonly ReportKind[],
+  zone: string,
+  now: Date,
+  aheadMs: number,
+): LinkQuietValue {
+  const end = new Date(now.getTime() + aheadMs);
+  return {
+    stretches: quietStretches(hours, zone, now, end),
+    dangerRings: hours.dangerRings,
+    modes: hours.modes,
+    reports:
+      kinds.length === 0
+        ? []
+        : reportMoments(
+            hours.weekly,
+            zone,
+            new Date(now.getTime() - REPORT_LATE_MS),
+            end,
+            kinds,
+          ).map((moment) => ({ kind: moment.kind, at: moment.at, ...moment.stretch })),
+  };
+}
 /** How far ahead "do not disturb" may reach. */
 export const QUIET_UNTIL_MAX_MS = 7 * DAY_MS;
 
@@ -20,6 +65,10 @@ export interface QuietState {
   /** The one-off "do not disturb" end; null when there is none or it has passed. */
   until: Date | null;
   dangerRings: boolean;
+  /** What each shelf does inside quiet hours. */
+  modes: QuietModes;
+  /** The channels that get each report. */
+  reports: ReportChannels;
   /** The time zone the windows are read in: the person's own. */
   timeZone: string;
   /** When the quiet stretch in force ends; null when the person is not quiet now. */
@@ -59,6 +108,8 @@ export class QuietHoursService {
       weekly: hours.weekly,
       until: hours.until !== null && hours.until > now ? hours.until : null,
       dangerRings: hours.dangerRings,
+      modes: hours.modes,
+      reports: hours.reports,
       timeZone: zone,
       quietUntil: inForce?.to ?? null,
       next: later ?? null,
@@ -72,29 +123,36 @@ export class QuietHoursService {
   }
 
   /**
-   * Each person's quiet stretches that reach into the next `aheadMs` from now, and their switch, by
-   * user id.
+   * Each person's quiet hours as their chats need them over the next `aheadMs` (`linkQuiet`), by
+   * user id, with the channels their reports go to.
    */
   async ahead(
     userIds: readonly string[],
     aheadMs: number,
-  ): Promise<Map<string, { stretches: Interval[]; dangerRings: boolean }>> {
+  ): Promise<
+    Map<string, { quiet: Omit<LinkQuietValue, 'reports'>; hours: StoredQuietHours; zone: string }>
+  > {
     const now = this.#clock.now();
-    const end = new Date(now.getTime() + aheadMs);
     const all = await this.#repository.forUsers(userIds);
-    const found = new Map<string, { stretches: Interval[]; dangerRings: boolean }>();
+    const found = new Map<
+      string,
+      { quiet: Omit<LinkQuietValue, 'reports'>; hours: StoredQuietHours; zone: string }
+    >();
     for (const [userId, hours] of all) {
       const zone = await this.#zone(userId);
-      found.set(userId, {
-        stretches: quietStretches(hours, zone, now, end),
-        dangerRings: hours.dangerRings,
-      });
+      const { reports: _none, ...quiet } = linkQuiet(hours, [], zone, now, aheadMs);
+      found.set(userId, { quiet, hours, zone });
     }
     return found;
   }
 
-  async setWeek(userId: string, weekly: QuietWindow[], dangerRings: boolean): Promise<QuietState> {
-    await this.#repository.setWeek(userId, weekly, dangerRings, this.#clock.now());
+  async setWeek(
+    userId: string,
+    weekly: QuietWindow[],
+    dangerRings: boolean,
+    extra: { modes?: QuietModes; reports?: ReportChannels } = {},
+  ): Promise<QuietState> {
+    await this.#repository.setWeek(userId, weekly, dangerRings, this.#clock.now(), extra);
     return this.state(userId);
   }
 

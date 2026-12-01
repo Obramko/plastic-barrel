@@ -106,6 +106,13 @@ erDiagram
     text action
     timestamptz at
   }
+  chat_reports {
+    text channel PK
+    text address PK
+    text kind PK
+    timestamptz due_at PK
+    timestamptz sent_at
+  }
   clearing_holds {
     uuid id PK
     text note
@@ -821,6 +828,8 @@ erDiagram
     timestamptz until
     boolean danger_rings
     timestamptz updated_at
+    jsonb modes
+    jsonb reports
   }
   roles {
     text name PK
@@ -1248,7 +1257,7 @@ Chats or spaces of a messaging channel linked to a user.
 | `notify` | `boolean` | no | `true` | Whether new notifications, visit announcements and reminders go to the chat (Google spec 6.1). Off, the chat stays linked and its commands and buttons keep working. |
 | `actor` | `text` | yes |  | The person’s own id in the channel, for a private chat only: the Telegram user id, or `users/{id}` in Google Chat. A press in a group chat finds its person by it (Google spec 6.3); null for a group. |
 | `title` | `text` | yes |  | The chat’s name as the channel reported it when it was linked; null when it has none. |
-| `settings` | `jsonb` | no | `'{}'::jsonb` | Settings of a group chat that only some channels use, such as the Google Chat day thread (Google spec 6.6 and 8.7), and what the group gets of each shelf and kind of notifications (release spec 5.4). Empty means every default. |
+| `settings` | `jsonb` | no | `'{}'::jsonb` | Settings of a group chat that only some channels use, such as the Google Chat day thread (Google spec 6.6 and 8.7), and what the group gets of each shelf and kind of notifications (release spec 5.4), and the group's quiet hours with their modes and reports (release spec 5.5). Empty means every default. |
 
 - Primary key: `channel`, `address`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
@@ -1301,6 +1310,20 @@ A press of a button in a channel (notifications design section 10, plan R2): who
 - Primary key: `id`
 - `message_id` → [`channel_messages`](#channel_messages)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete set null)
+
+## chat_reports
+
+The evening and morning reports of quiet hours (release spec 5.5) that a channel took to send, one row each, so a report goes out once.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `channel` | `text` | no |  | The messaging channel, such as telegram. |
+| `address` | `text` | no |  | The chat the report went to, as the channel names it. |
+| `kind` | `text` | no |  | evening or morning. |
+| `due_at` | `timestamp with time zone` | no |  | The start (evening) or end (morning) of the quiet stretch the report belongs to. |
+| `sent_at` | `timestamp with time zone` | no |  | When the channel took it. |
+
+- Primary key: `channel`, `address`, `kind`, `due_at`
 
 ## clearing_holds
 
@@ -2774,6 +2797,8 @@ A person's quiet hours (spec 4.8.3a): while they last, the bot writes to the per
 | `until` | `timestamp with time zone` | yes |  | The end of a "do not disturb" stretch the person set by hand, on top of the week; null for none. A past value means none. |
 | `danger_rings` | `boolean` | no | `true` | Whether warnings about danger to the hardware (heaters left on, overheating, a shorted driver, under-voltage) still ring during quiet hours. |
 | `updated_at` | `timestamp with time zone` | no |  | When the person last changed any of it. |
+| `modes` | `jsonb` | no | `'{}'::jsonb` | What each shelf (now, visit, dispatcher) does inside the quiet stretches: as_day goes out as by day, silent without a sound, report waits for the morning report. A shelf left out is silent. |
+| `reports` | `jsonb` | no | `'{}'::jsonb` | The channels that get the evening and the morning report: {"evening": [channel], "morning": [channel]}; none when left out. |
 
 - Primary key: `user_id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)

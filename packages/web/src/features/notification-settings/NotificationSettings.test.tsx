@@ -48,6 +48,13 @@ const NIGHT_SHIFT = {
     locationId: null,
     shelves: { now: 'ring', visit: 'off', dispatcher: 'off' },
     kinds: {},
+    quiet: {
+      weekly: [],
+      dangerRings: true,
+      modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+      evening: false,
+      morning: false,
+    },
   },
 };
 
@@ -72,6 +79,13 @@ function serve(who = worker, mine: Record<string, unknown> = {}) {
     if (path === '/api/channel-links/telegram/-100777/settings' && method === 'PUT') {
       return { status: 200, body: { ...NIGHT_SHIFT.settings, ...(body as object) } };
     }
+    if (path === '/api/locations') {
+      return { status: 200, body: [{ id: 'cattery', name: 'Cattery' }] };
+    }
+    if (path === '/api/locations/cattery/hours') {
+      const weekdays = [1, 2, 3, 4, 5].map((day) => ({ day, from: '09:00', to: '18:00' }));
+      return { status: 200, body: { weekly: weekdays, breaks: [], assumedDays: [] } };
+    }
     if (path === '/api/me/quiet-hours') {
       return {
         status: 200,
@@ -79,6 +93,8 @@ function serve(who = worker, mine: Record<string, unknown> = {}) {
           weekly: [],
           until: null,
           dangerRings: true,
+          modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+          reports: { evening: [], morning: [] },
           timeZone: 'UTC',
           quietUntil: null,
           next: null,
@@ -196,6 +212,38 @@ describe('the notification settings page (release spec 5.1, 5.2)', () => {
         body: {
           ...NIGHT_SHIFT.settings,
           shelves: { now: 'ring', visit: 'silent', dispatcher: 'off' },
+        },
+      }),
+    );
+  });
+
+  it('takes a group’s quiet hours from the staffed hours and turns on its morning report', async () => {
+    const fetch = serve(owner);
+    open(fetch, '/notification-settings?section=groups');
+    const user = userEvent.setup();
+    const group = await screen.findByRole('region', { name: 'Night shift' });
+    await user.click(within(group).getByRole('button', { name: /Quiet hours/ }));
+    await user.click(within(group).getByRole('button', { name: 'From the staffed hours' }));
+    expect(await within(group).findByRole('textbox', { name: 'Monday from' })).toHaveValue('18:00');
+    const dispatcher = within(group).getByRole('radiogroup', {
+      name: 'Dispatcher inside quiet hours',
+    });
+    await user.click(within(dispatcher).getByRole('radio', { name: 'Into the report' }));
+    await user.click(within(group).getByRole('switch', { name: 'Morning report: Telegram' }));
+    await user.click(within(group).getByRole('button', { name: 'Save Night shift' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/channel-links/telegram/-100777/settings',
+        body: {
+          ...NIGHT_SHIFT.settings,
+          quiet: {
+            weekly: [1, 2, 3, 4, 5].map((day) => ({ day, from: '18:00', to: '09:00' })),
+            dangerRings: true,
+            modes: { now: 'silent', visit: 'silent', dispatcher: 'report' },
+            evening: false,
+            morning: true,
+          },
         },
       }),
     );

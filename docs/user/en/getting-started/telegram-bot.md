@@ -104,9 +104,11 @@ button.
 
 ## Quiet hours
 
-Quiet hours keep your phone quiet at night. The bot still writes to your private chat, but without a
-sound, so in the morning everything is there and its buttons work. Group chats and the web app are not
-affected.
+Quiet hours keep your phone quiet at night. By default the bot still writes to your private chat, but
+without a sound, so in the morning everything is there and its buttons work. You can also let a shelf
+ring as by day, or keep it for a morning report
+([Quiet hours and reports](../daily-work/notification-settings.md#quiet-hours-and-reports)). Group chats
+have their own quiet hours; the web app is not affected.
 
 1. Open **Notification settings**, then **What and when**.
 2. Under **Quiet hours**, tick the days and set when quiet starts and ends. A window that ends earlier
@@ -114,7 +116,7 @@ affected.
    **Same as Monday on every day** copies Monday to the whole week.
 3. Press **Save quiet hours**.
 
-![The Quiet hours section of What and when, with a window every night](../../screenshots/en/quiet-hours.png)
+![The Quiet hours section of What and when, with a window every night and Visit into the report](../../screenshots/en/quiet-hours.png)
 
 Times follow the time zone of your account. Warnings about danger to the hardware still ring: heaters
 left on without a print, a long pause with a hot nozzle, an overheating host, board or stepper driver, a

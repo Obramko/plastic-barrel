@@ -1,6 +1,6 @@
 ---
 title: Choose what reaches your chats
-description: The notification settings page: your chats, what reaches them and with what sound, single kinds, quiet hours, and for an admin the group chats, the defaults for people and the farm's timings.
+description: The notification settings page: your chats, what reaches them and with what sound, single kinds, quiet hours with the evening and morning reports, and for an admin the group chats, the defaults for people and the farm's timings.
 ---
 
 # Choose what reaches your chats
@@ -56,8 +56,43 @@ farm's single kinds apply to you until you set the same kind yourself.
   for the morning. Turned on, it comes to your chats at once, with a sound.
 - The grouping window, what happens to messages already sent, the delay of the message about the next
   visit and when the chat asks about your shift end. Each follows the farm until you change it.
-- **Quiet hours** and **Do not disturb**, as
-  [Set up the Telegram bot](../getting-started/telegram-bot.md#quiet-hours) describes.
+- **Quiet hours** and **Do not disturb**: see below.
+
+### Quiet hours and reports
+
+Quiet hours apply to all your chats. Set the days and times under **Every week**, as
+[Set up the Telegram bot](../getting-started/telegram-bot.md#quiet-hours) describes. Then choose what
+each shelf does inside them, under **Inside quiet hours**:
+
+- **As by day**: nothing changes, a notification rings as it would by day.
+- **Silent**: it comes without a sound. Quiet hours did this before, and it is still the default.
+- **Into the report**: nothing comes at night; the notification goes into the morning report.
+
+**Danger to the hardware still rings** sits under **Now**: heaters left on, overheating, a shorted
+driver and under-voltage ring even when **Now** is silent or goes into the report. With **Now** on **As
+by day** everything on it rings anyway, so the switch is not shown.
+
+Under **Reports**, tick a channel to get a report there:
+
+- The **Evening report** comes when quiet hours start: which printers print through the night, which
+  finish before the morning and stand until then, and which are free with nothing to do.
+- The **Morning report** comes when they end: how many prints finished, which failed and why, how many
+  plates wait to be cleared and when the first visit is, then what the night held for the report.
+
+For example, Whiskers is quiet from 23:00 to 07:00, has **Visit** on **Into the report** and the morning
+report in Telegram. Finished prints send nothing at night, and at 07:00 one message says:
+
+```
+Overnight: 7 finished, 1 failed (Whiskers-37: detached from the bed).
+8 plates wait to be cleared. First visit at 09:30.
+```
+
+A night where nothing happened is one short line: "Quiet night: nothing finished or failed." Each
+report comes once, at the local time of the window, also on the night the clocks change.
+
+Press **Save quiet hours** when you are done.
+
+![Quiet hours on What and when: the week, Inside quiet hours with Visit into the report, and the morning report in Telegram](../../screenshots/en/quiet-hours.png)
 
 ## Groups
 
@@ -67,6 +102,14 @@ for people: a new group gets **Now** with sound and nothing else. Press **Save**
 
 For example, the "Night shift" group in Telegram gets **Now** with sound and **Visit** silently, so the
 night's finished prints are there in the morning.
+
+A group has its own **Quiet hours** too, in a fold under its table: the week, what each shelf does
+inside it and the two reports, as above. **From the staffed hours** fills the week from the staffed
+hours of the group's location: quiet from the end of each staffed day until the next one starts. In a
+Telegram group with the day thread, the reports go into the day's thread; elsewhere they are a message
+of their own. The evening report in Telegram comes without a sound.
+
+![The Night shift group with its Quiet hours open: weekday evenings, Visit and Dispatcher into the report, and the morning report on](../../screenshots/en/notification-group-quiet.png)
 
 **Day thread and replies** opens the rest of the group's settings: the day thread, what its first message
 shows, the replies and whom a danger reply mentions

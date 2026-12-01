@@ -4,6 +4,7 @@ import {
   chatDelivery,
   GROUP_RETURN_HOLD_S,
   NOW_JOIN_S,
+  quietSound,
   ringsInQuiet,
   routeOf,
   systemClock,
@@ -31,6 +32,7 @@ import {
   notificationLink,
   text,
 } from './messages.ts';
+import { quietSoundOf } from './quiet.ts';
 import type { About, ChannelRecord, MessageRef } from './record.ts';
 
 /**
@@ -259,6 +261,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (this.#options.skips?.(link, event) === true) continue;
       const delivery = deliveryFor(link, event);
       if (delivery === 'off') continue;
+      // Its shelf waits for the morning report inside the chat's quiet hours (release spec 5.5).
+      if (quietSoundOf(link, event, this.#clock.now()) === 'report') continue;
       // What stands still and what the dispatcher must hear go out at once (section 7.2).
       if (event.shelf === 'now' || event.shelf === 'dispatcher') {
         this.#atOnce(link, event, delivery);
@@ -579,7 +583,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         !isHoldKind(event.kind) &&
         !isModeKind(event.kind) &&
         addressedTo(event, link) &&
-        deliveryFor(link, event) !== 'off',
+        deliveryFor(link, event) !== 'off' &&
+        // Held through quiet hours: what went out as by day, rang, or waits for the report is not.
+        quietSound(
+          { inStretch: true, modes: link.quiet.modes, dangerRings: link.quiet.dangerRings },
+          { kind: event.kind, reason: event.reason ?? null, shelf: event.shelf ?? null },
+        ) === 'silent',
     );
     if (open.length === 0) return false;
     await this.#deliver(address, open);
@@ -760,12 +769,14 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       closedTimes: delivery.closedTimes ?? new Map(),
     };
     message.rows = this.#rows(message);
+    const quiet = await this.#quietSend(address, events);
+    const silent = delivery.silent || quiet.silent;
     const { message_id: messageId } = await this.#send(
       address,
       text,
       message.rows,
-      await this.#ringsInQuiet(address, events),
-      delivery.silent,
+      quiet.ring && !silent,
+      silent,
     );
     const now = performance.now();
     for (const [id, sent] of this.#sent) {
@@ -788,7 +799,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     }
     this.#options.record?.sent(address, messageId, {
       ...aboutOf(events),
-      ...(delivery.silent ? { rang: false } : {}),
+      ...(silent ? { rang: false } : {}),
     });
     if (message.controls.length > 0) this.#byMessage.set(`${address}/${messageId}`, message);
     for (const event of events) {
@@ -819,13 +830,28 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   /**
-   * Whether a message about `events` rings through the quiet hours of the chat's user: it warns of
-   * danger to the hardware and the person lets that ring (spec 4.8.3a).
+   * How a message about `events` sounds in the quiet hours of the chat (spec 4.8.3a, release spec
+   * 5.5): it rings through them when one of them is danger the chat lets ring or every one goes as
+   * by day; otherwise it goes without a sound. Outside quiet hours neither is asked for.
    */
-  async #ringsInQuiet(address: string, events: FarmEvent[]): Promise<boolean> {
-    if (!events.some((event) => ringsInQuiet(event.kind, event.reason ?? null))) return false;
+  async #quietSend(
+    address: string,
+    events: FarmEvent[],
+  ): Promise<{ ring: boolean; silent: boolean }> {
     const link = await this.#options.links.get(address).catch(() => null);
-    return link?.chatKind === 'private' && link.quiet.dangerRings;
+    if (link === null) return { ring: false, silent: false };
+    // Danger the chat lets ring rings whenever it comes (spec 4.8.3a).
+    if (link.quiet.dangerRings && events.some((e) => ringsInQuiet(e.kind, e.reason ?? null))) {
+      return { ring: true, silent: false };
+    }
+    const now = this.#clock.now();
+    const sounds = events.map((event) => quietSoundOf(link, event, now));
+    if (sounds.length === 0 || sounds.every((sound) => sound === 'day')) {
+      const quiet = link.quiet.stretches.some((stretch) => stretch.from <= now && now < stretch.to);
+      return { ring: quiet && sounds.length > 0, silent: false };
+    }
+    if (sounds.includes('ring')) return { ring: true, silent: false };
+    return { ring: false, silent: true };
   }
 
   /** Makes one call to the channel, waiting out a rate limit once. */

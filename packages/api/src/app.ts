@@ -155,6 +155,7 @@ import { channelControlRoutes } from './routes/channel-control.ts';
 import { channelCredentialRoutes } from './routes/channel-credentials.ts';
 import { channelRecordRoutes } from './routes/channel-record.ts';
 import { channelRoutes } from './routes/channels.ts';
+import { chatReportRoutes } from './routes/chat-reports.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
@@ -1295,6 +1296,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     settings,
     starts: visitStarts,
+  });
+  chatReportRoutes(app, {
+    ...deps,
+    settings,
+    quiet,
+    forecast: () =>
+      currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings, starts: visitStarts }),
   });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
   // The service files are made further down; until then their names alone tell a job of one.

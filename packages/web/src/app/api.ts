@@ -174,6 +174,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   credentials_refused: msg`Google refused the farm’s service account key or could not be reached.`,
   invalid_quiet_week: msg`Quiet hours take at most one window a day.`,
   invalid_quiet_until: msg`"Do not disturb" has to end after now and within a week.`,
+  report_not_due: msg`That report is not due now.`,
+  report_taken: msg`That report was sent already.`,
   message_not_found: msg`That message is not in the record.`,
   not_on_my_way: msg`You are not on your way right now.`,
   no_filament_known: msg`The printer has no known filament yet.`,

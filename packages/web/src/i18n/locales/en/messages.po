@@ -31,6 +31,10 @@ msgstr "“Enter later” clears the plate now. The details wait on the <0>Needs
 msgid "“For printers” is the original with one line added that tells the printer which version it prints."
 msgstr "“For printers” is the original with one line added that tells the printer which version it prints."
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "“Into the report” sends nothing at night and puts the event into the morning report."
+msgstr "“Into the report” sends nothing at night and puts the event into the morning report."
+
 #: src/app/api.ts
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "“Maybe until” must come after the end of the hours, within a day of their start."
@@ -772,6 +776,10 @@ msgstr "{dayName}, stretch {number}, to"
 msgid "{dayName}: who is there"
 msgstr "{dayName}: who is there"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "{days, plural, one {# day a week} other {# days a week}}"
+msgstr "{days, plural, one {# day a week} other {# days a week}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
@@ -1109,7 +1117,7 @@ msgstr "{name} comes back without a place and needs a check before it prints on 
 msgid "{name} day off"
 msgstr "{name} day off"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "{name} from"
 msgstr "{name} from"
 
@@ -1128,6 +1136,10 @@ msgstr "{name} has not answered for {names} since {since}. They wait until it an
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} homed the printer"
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "{name} inside quiet hours"
+msgstr "{name} inside quiet hours"
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is at the farm from now until then: visits and reminders count on them."
@@ -1302,7 +1314,7 @@ msgstr "{name} switched the heaters off"
 msgid "{name} switched the motors off"
 msgstr "{name} switched the motors off"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "{name} to"
 msgstr "{name} to"
 
@@ -3641,6 +3653,10 @@ msgstr "Archived printers"
 msgid "Are you at the farm? Until when?"
 msgstr "Are you at the farm? Until when?"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "As by day"
+msgstr "As by day"
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "As in the model"
 msgstr "As in the model"
@@ -4800,6 +4816,10 @@ msgstr "Choose for how long you drop by."
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose the colour"
 msgstr "Choose the colour"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Choose the group’s location under “Day thread and replies” first."
+msgstr "Choose the group’s location under “Day thread and replies” first."
 
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Choose the key file"
@@ -6018,7 +6038,7 @@ msgstr "cut at 64 KiB"
 msgid "Danger to the hardware"
 msgstr "Danger to the hardware"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Danger to the hardware still rings"
 msgstr "Danger to the hardware still rings"
 
@@ -6529,10 +6549,6 @@ msgstr "due {0}"
 msgid "During a print the file sets this fan and overrides your speed at the next layer."
 msgstr "During a print the file sets this fan and overrides your speed at the next layer."
 
-#: src/features/account/QuietHoursPanel.tsx
-msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
-msgstr "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
-
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
@@ -6966,6 +6982,10 @@ msgstr "Entering the numbers needs the “{permission}” permission."
 msgid "error"
 msgstr "error"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Evening report"
+msgstr "Evening report"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Event loop delay"
 msgstr "Event loop delay"
@@ -7026,8 +7046,8 @@ msgstr "Every row that makes {part} stops, in every queue of the farm."
 msgid "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 msgstr "Every start of the scheduler, a start that waits or was dropped, and why a printer stood idle. 30 days."
 
-#: src/features/account/QuietHoursPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Every week"
 msgstr "Every week"
 
@@ -7918,6 +7938,10 @@ msgstr "From the slicer, through the {through} address, {when}"
 msgid "From the slicer, through the {through} address, by {who}, {when}"
 msgstr "From the slicer, through the {through} address, by {who}, {when}"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "From the staffed hours"
+msgstr "From the staffed hours"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
 msgstr "From, date"
@@ -8309,10 +8333,6 @@ msgstr "heater targets, homing, moving the head, motors off, babystep"
 #: src/features/printer/panels.tsx
 msgid "Heaters"
 msgstr "Heaters"
-
-#: src/features/account/QuietHoursPanel.tsx
-msgid "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
-msgstr "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -8838,6 +8858,10 @@ msgstr "Inherited: no"
 msgid "Inherited: yes"
 msgstr "Inherited: yes"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Inside quiet hours"
+msgstr "Inside quiet hours"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
@@ -8851,6 +8875,10 @@ msgstr "Into a queue"
 #: src/features/queues/SplitDialog.tsx
 msgid "Into the queue"
 msgstr "Into the queue"
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Into the report"
+msgstr "Into the report"
 
 #: src/features/schedule/PersonPresence.tsx
 msgctxt "another person"
@@ -10762,6 +10790,10 @@ msgstr "More seconds"
 msgid "More ways to clear {name}"
 msgstr "More ways to clear {name}"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Morning report"
+msgstr "Morning report"
+
 #: src/features/control/ControlTab.tsx
 msgid "Motors off"
 msgstr "Motors off"
@@ -11978,6 +12010,7 @@ msgid "Nobody works at this location yet."
 msgstr "Nobody works at this location yet."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "none"
@@ -14753,12 +14786,21 @@ msgid "quickest"
 msgstr "quickest"
 
 #: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 msgid "Quiet hours"
 msgstr "Quiet hours"
 
 #: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours apply to all your chats: each shelf goes as by day, without a sound or into the morning report, as you choose below. Group chats have their own quiet hours; the app is not affected."
+msgstr "Quiet hours apply to all your chats: each shelf goes as by day, without a sound or into the morning report, as you choose below. Group chats have their own quiet hours; the app is not affected."
+
+#: src/features/account/QuietHoursPanel.tsx
 msgid "Quiet hours every week"
 msgstr "Quiet hours every week"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Quiet hours of the group every week"
+msgstr "Quiet hours of the group every week"
 
 #: src/app/api.ts
 msgid "Quiet hours take at most one window a day."
@@ -15243,6 +15285,10 @@ msgstr "Reported by printers of this model"
 msgid "Reported by the printer"
 msgstr "Reported by the printer"
 
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "Reports"
+msgstr "Reports"
+
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Reports a hardware problem"
@@ -15567,7 +15613,7 @@ msgstr "Said in the last day"
 msgid "Same"
 msgstr "Same"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 msgid "Same as Monday on every day"
 msgstr "Same as Monday on every day"
 
@@ -16348,6 +16394,7 @@ msgstr "Signing in…"
 msgid "Signs in as {username}"
 msgstr "Signs in as {username}"
 
+#: src/features/notification-settings/QuietSettings.tsx
 #: src/features/notification-settings/RoutingTable.tsx
 msgid "Silent"
 msgstr "Silent"
@@ -17500,6 +17547,14 @@ msgid "That queue no longer exists. Reload the page."
 msgstr "That queue no longer exists. Reload the page."
 
 #: src/app/api.ts
+msgid "That report is not due now."
+msgstr "That report is not due now."
+
+#: src/app/api.ts
+msgid "That report was sent already."
+msgstr "That report was sent already."
+
+#: src/app/api.ts
 msgid "That role no longer exists. Reload the page."
 msgstr "That role no longer exists. Reload the page."
 
@@ -18179,6 +18234,10 @@ msgstr "the loaded filament does not suit an order"
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "the loaded filament is not linked to the plate’s filament"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "The location has no staffed hours to take."
+msgstr "The location has no staffed hours to take."
 
 #: src/features/locations/LocationDialog.tsx
 msgid "The location was not deleted."
@@ -20750,7 +20809,7 @@ msgstr "Until a time"
 msgid "Until morning"
 msgstr "Until morning"
 
-#: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/QuietSettings.tsx
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "until the next day"
@@ -21527,6 +21586,14 @@ msgstr "When it is back online"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
 msgstr "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "When quiet hours end: what finished, what failed and why, how many plates wait to be cleared, when the first visit is. A quiet night is one short line."
+msgstr "When quiet hours end: what finished, what failed and why, how many plates wait to be cleared, when the first visit is. A quiet night is one short line."
+
+#: src/features/notification-settings/QuietSettings.tsx
+msgid "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
+msgstr "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"

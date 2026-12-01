@@ -87,6 +87,9 @@ function warning(printerName: string, reason: string): FarmEvent {
   };
 }
 
+let token: string;
+const DOT = 5104;
+
 beforeAll(async () => {
   t = await createTestApp();
   // The clock stands at Monday 2026-10-26T03:00:00Z; everyone reads time in UTC.
@@ -101,7 +104,7 @@ beforeAll(async () => {
     cookies: { pb_session: admin },
     payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
   });
-  const token = created.json().token as string;
+  token = created.json().token as string;
   const ann = await t.login('ann', 'meow-meow');
   const cleo = await t.login('cleo', 'meow-meow');
   const night = [{ day: 1, from: '02:00', to: '07:00' }];
@@ -220,5 +223,51 @@ describe('quiet hours in Telegram (spec 4.8.3a)', () => {
     const reply = await say(GROUP, '/quiet', 'group');
     expect(reply.text).toBe('Quiet hours are personal. Send /quiet in your own chat with me.');
     expect(errors).toEqual([]);
+  });
+
+  it('follows what each shelf does inside quiet hours (release spec 5.5)', async () => {
+    await t.createUser('dot', 'meow-meow', ['operator']);
+    const dot = await t.login('dot', 'meow-meow');
+    await put(dot, '/api/me/quiet-hours', {
+      weekly: [{ day: 1, from: '02:00', to: '07:00' }],
+      dangerRings: true,
+      modes: { now: 'as_day', visit: 'silent', dispatcher: 'report' },
+    });
+    await link(dot, DOT, 'private', token);
+    const before = telegram.sent.filter((m) => m.chatId === DOT).length;
+    const n = new Notifier({ links, clock: t.clock, ...notifierOutbox(api) });
+    await n.push({ ...warning('Tiger', 'x'), kind: 'print_failed', reason: null, shelf: 'now' });
+    // Into the report: nothing now.
+    await n.push({
+      ...warning('Tiger', 'x'),
+      kind: 'printer_offline',
+      reason: null,
+      shelf: 'dispatcher',
+    });
+    await n.stop();
+    const toDot = telegram.sent.filter((m) => m.chatId === DOT).slice(before);
+    expect(toDot).toHaveLength(1);
+    expect(toDot[0]).toMatchObject({ silent: false });
+  });
+
+  it('writes to a group in its own quiet hours without a sound', async () => {
+    const ann = await t.login('ann', 'meow-meow');
+    await put(ann, `/api/channel-links/telegram/${GROUP}/settings`, {
+      quiet: {
+        weekly: [{ day: 1, from: '02:00', to: '07:00' }],
+        dangerRings: true,
+        modes: { now: 'silent', visit: 'silent', dispatcher: 'silent' },
+        evening: false,
+        morning: true,
+      },
+    });
+    const n = new Notifier({ links, clock: t.clock, ...notifierOutbox(api) });
+    await n.push({ ...warning('Tiger', 'x'), kind: 'print_failed', reason: null, shelf: 'now' });
+    await n.stop();
+    expect(lastTo(GROUP)).toMatchObject({ silent: true });
+    const danger = new Notifier({ links, clock: t.clock, ...notifierOutbox(api) });
+    await danger.push({ ...warning('Tiger', 'driver_overheating'), shelf: 'now' });
+    await danger.stop();
+    expect(lastTo(GROUP)).toMatchObject({ silent: false });
   });
 });
