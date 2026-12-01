@@ -1,10 +1,14 @@
 import { FakeClock } from '@plastic-barrel/core';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me, Notification, PrinterView } from '../../app/api.ts';
+import { PRINTERS_KEY } from '../../app/printers.ts';
+import { ME_KEY } from '../../app/session.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
   cell,
@@ -244,7 +248,7 @@ describe('printer page', () => {
     );
     expect(header).toHaveTextContent('Idle');
     expect(header).toHaveTextContent('Cat tower · B2');
-    expect(screen.getByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();
   });
 
@@ -451,7 +455,7 @@ describe('printer page', () => {
       const last = screen.getByRole('region', { name: 'Last print' });
       expect(next.parentElement).toBe(last.parentElement);
       expect(next.parentElement).toHaveClass('desk:grid-cols-2');
-      expect(next).toHaveTextContent('Laser mouse shells');
+      await waitFor(() => expect(next).toHaveTextContent('Laser mouse shells'));
       expect(next).toHaveTextContent('From Day: it ends at 03:25, the only plate that fits.');
       expect(next).toHaveTextContent('Manual: nothing to print');
 
@@ -471,7 +475,7 @@ describe('printer page', () => {
         });
         renderPrinter(serve(operator, luna, [], { decisions: nothing }));
         const next = await screen.findByRole('region', { name: 'Наступний друк' });
-        expect(within(next).getByRole('button', { name: 'Детальніше' })).toBeInTheDocument();
+        expect(await within(next).findByRole('button', { name: 'Детальніше' })).toBeInTheDocument();
       } finally {
         activateLocale('en');
       }
@@ -595,14 +599,19 @@ describe('printer page', () => {
     it('says the scheduler decides once the printer is free while it has no decision', async () => {
       renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions: [] } }));
       const next = await screen.findByRole('region', { name: 'Next print' });
-      expect(next).toHaveTextContent('The scheduler decides once the printer is free.');
+      await waitFor(() =>
+        expect(next).toHaveTextContent('The scheduler decides once the printer is free.'),
+      );
       expect(within(next).queryByRole('button', { name: 'Details' })).toBeNull();
     });
 
     it('leaves the last print alone while the scheduler is off', async () => {
       renderPrinter(serve(operator, luna, [], { decisions: { mode: 'off', decisions: [] } }));
-      const last = await screen.findByRole('region', { name: 'Last print' });
-      await waitFor(() => expect(last.parentElement).not.toHaveClass('desk:grid-cols-2'));
+      await waitFor(() =>
+        expect(screen.getByRole('region', { name: 'Last print' }).parentElement).not.toHaveClass(
+          'desk:grid-cols-2',
+        ),
+      );
       expect(screen.queryByRole('region', { name: 'Next print' })).toBeNull();
     });
 
@@ -821,7 +830,7 @@ describe('printer page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Luna' });
     // Measured once in a long while, so it stays off the overview.
     expect(screen.queryByRole('region', { name: 'Bed level' })).toBeNull();
-    await user.click(screen.getByRole('tab', { name: 'System' }));
+    await user.click(await screen.findByRole('tab', { name: 'System' }));
     const panel = screen.getByRole('tabpanel', { name: 'System' });
     expect(await within(panel).findByRole('region', { name: 'Bed level' })).toBeInTheDocument();
     unmount();
@@ -838,7 +847,7 @@ describe('printer page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Luna' });
     expect(screen.queryByRole('region', { name: 'Prints from the manager' })).toBeNull();
 
-    await user.click(screen.getByRole('tab', { name: 'History' }));
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(history.location.search).toBe('?tab=history'));
     const panel = screen.getByRole('tabpanel', { name: 'History' });
     const prints = await within(panel).findByRole('region', { name: 'Prints from the manager' });
@@ -850,7 +859,7 @@ describe('printer page', () => {
     const history = renderPrinter(serve(starter, luna));
     const user = userEvent.setup();
     await screen.findByRole('heading', { level: 1, name: 'Luna' });
-    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    const tabs = (await screen.findAllByRole('tab')).map((tab) => tab.textContent);
     expect(tabs.slice(0, 4)).toEqual(['Overview', 'Print', 'Queues', 'History']);
 
     await user.click(screen.getByRole('button', { name: 'Print' }));
@@ -933,7 +942,7 @@ describe('printer page', () => {
     renderPrinter(fetch);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Luna' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Needs a check' })).toHaveTextContent(
+    expect(await screen.findByRole('region', { name: 'Needs a check' })).toHaveTextContent(
       'Print cancelled',
     );
     expect(screen.queryByRole('radiogroup', { name: 'Mode' })).toBeNull();
@@ -1086,6 +1095,52 @@ describe('printer page', () => {
       renderPrinter(serve(operator, finished));
       expect(await screen.findByRole('button', { name: 'Знято' })).toBeInTheDocument();
     });
+  });
+});
+
+interface Frame {
+  head: string;
+  tabs: boolean;
+}
+
+/** Notes what the first commit put on the page; a later render of the page does not run it. */
+function FirstFrame({ frames, children }: { frames: Frame[]; children: ReactNode }) {
+  useLayoutEffect(() => {
+    frames.push({
+      head: screen.queryByRole('heading', { level: 1 })?.closest('header')?.textContent ?? '',
+      tabs: screen.queryByRole('tablist') !== null,
+    });
+  }, [frames]);
+  return children;
+}
+
+describe('printer page: the first frame', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('draws the head with the state first, the rest in a later frame', async () => {
+    // Luna prints laser mice; the page opens from a tap on her tile, the farm already loaded.
+    const busy = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(ME_KEY, manager);
+    queryClient.setQueryData(PRINTERS_KEY, [busy]);
+    const frames: Frame[] = [];
+    renderInApp(
+      <FirstFrame frames={frames}>
+        <PrinterDetail printerId={luna.id} />
+      </FirstFrame>,
+      { clock, fetch: serve(manager, busy), queryClient },
+    );
+    expect(await screen.findByRole('tablist')).toBeInTheDocument();
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.tabs).toBe(false);
+    expect(frames[0]?.head).toContain(luna.name);
+    expect(frames[0]?.head).toContain('Printing');
   });
 });
 

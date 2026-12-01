@@ -173,38 +173,16 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const changeTab = onTabChange ?? setOwnTab;
   const api = useApi();
   const me = useMe().data;
-  const now = useNow();
-  const canOperate = me != null && can(me, 'printers.operate');
-  const canManage = me != null && can(me, 'printers.manage');
-  const canArchive = me != null && can(me, 'printers.archive');
-  const canPrint = me != null && can(me, 'prints.start');
-  const canSeeQueues = me != null && can(me, 'queues.view');
-  /** The Control tab is for people who may heat, move, maintain or run macros. */
-  const canSeeControl =
-    me != null &&
-    (['printers.control', 'printers.maintain', 'printers.macros'] as const).some((permission) =>
-      can(me, permission),
-    );
-  /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
-  const [printing, setPrinting] = useState<Pick<
-    PrintFlowProps,
-    'startWithFile' | 'startWithVersion'
-  > | null>(null);
-  const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
   // The page shows the printer's temperatures as they change.
   useWatchPrinters({ live: [printerId] });
   const printer = printers.data?.find((view) => view.id === printerId);
-  // The page opens with what the printer is doing; cameras, the spool, heaters and the temperature
-  // chart follow in a render a tap can interrupt. Drawn in the tap that opened the page, they kept a
-  // phone from showing anything for a third of a second.
-  const restShown = useDeferredValue(true, false);
-
+  // The first frame draws the head: the name, the state and what it prints. Everything below it
+  // follows in a render a tap can interrupt. The router renders a page in one synchronous pass, and
+  // the whole page in that pass kept a phone from showing anything for a third of a second.
+  const bodyShown = useDeferredValue(true, false);
   const places = useQuery({ ...placesQuery(api), enabled: canView }).data ?? [];
-  const decisions = useSchedulerDecisions();
-  // While the scheduler is off, the print stands alone as before.
-  const showNext = decisions.data?.mode !== 'off';
 
   const back = (
     <Link
@@ -249,13 +227,15 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
     <>
       <div className="flex min-h-11 items-center justify-between gap-4">
         {back}
-        <OtherPrinters
-          printerId={printer.id}
-          printers={printers.data ?? []}
-          places={places}
-          search={search}
-          tab={currentTab}
-        />
+        {bodyShown && (
+          <OtherPrinters
+            printerId={printer.id}
+            printers={printers.data ?? []}
+            places={places}
+            search={search}
+            tab={currentTab}
+          />
+        )}
       </div>
       <div className="flex items-end gap-4">
         {printer.photo !== null && (
@@ -272,6 +252,45 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           />
         </div>
       </div>
+      {bodyShown && <PrinterBody printer={printer} currentTab={currentTab} changeTab={changeTab} />}
+    </>
+  );
+}
+
+interface PrinterBodyProps {
+  printer: PrinterView;
+  currentTab: PrinterTab;
+  changeTab: (tab: PrinterTab) => void;
+}
+
+/** Everything below the head: the actions, the mode and the tabs. */
+function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
+  const { t } = useLingui();
+  const me = useMe().data;
+  const now = useNow();
+  const canOperate = me != null && can(me, 'printers.operate');
+  const canManage = me != null && can(me, 'printers.manage');
+  const canArchive = me != null && can(me, 'printers.archive');
+  const canPrint = me != null && can(me, 'prints.start');
+  const canSeeQueues = me != null && can(me, 'queues.view');
+  const canSeeEvents = me != null && can(me, 'notifications.view');
+  /** The Control tab is for people who may heat, move, maintain or run macros. */
+  const canSeeControl =
+    me != null &&
+    (['printers.control', 'printers.maintain', 'printers.macros'] as const).some((permission) =>
+      can(me, permission),
+    );
+  /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
+  const [printing, setPrinting] = useState<Pick<
+    PrintFlowProps,
+    'startWithFile' | 'startWithVersion'
+  > | null>(null);
+  const decisions = useSchedulerDecisions();
+  // While the scheduler is off, the print stands alone as before.
+  const showNext = decisions.data?.mode !== 'off';
+
+  return (
+    <>
       {/*
         The print actions on the left, the mode on the right; stacked on a phone (printer control
         spec 12.1).
@@ -362,21 +381,17 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             ) : (
               <PrintPanel printer={printer} now={now} />
             )}
-            {restShown && (
-              <>
-                <Cameras printer={printer} />
-                <div className="grid items-start gap-6 desk:grid-cols-2">
-                  <div className="flex min-w-0 flex-col gap-6">
-                    <SpoolCard printer={printer} canOperate={canOperate} />
-                    <HeatersPanel printer={printer} />
-                    <FilamentSensorsPanel printer={printer} />
-                    <FarmConfigPanel printer={printer} />
-                  </div>
-                  {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
-                </div>
-                <TemperaturePanel printer={printer} canOperate={canOperate} />
-              </>
-            )}
+            <Cameras printer={printer} />
+            <div className="grid items-start gap-6 desk:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-6">
+                <SpoolCard printer={printer} canOperate={canOperate} />
+                <HeatersPanel printer={printer} />
+                <FilamentSensorsPanel printer={printer} />
+                <FarmConfigPanel printer={printer} />
+              </div>
+              {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
+            </div>
+            <TemperaturePanel printer={printer} canOperate={canOperate} />
           </TabPanel>
           {/* What the scheduler would print next and why, then the choice by hand. */}
           <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>

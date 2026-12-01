@@ -21,11 +21,14 @@ export interface RenderOptions {
   clock: Clock;
   /** The event stream's state; live by default. */
   live?: LiveState;
+  /** A query client to start from, such as one already holding the data a test needs. */
+  queryClient?: QueryClient;
 }
 
 /** Renders a piece of the signed-in app with its providers and a router around it. */
 export function renderInApp(ui: ReactNode, options: RenderOptions) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient =
+    options.queryClient ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const api = createApi({
     baseUrl: 'http://localhost',
     fetch: options.fetch ?? fakeFetch(() => ({ status: 404 })),
