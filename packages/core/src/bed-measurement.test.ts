@@ -32,7 +32,10 @@ const SETTINGS: BedLevelSettings = {
 function mittens(
   options: {
     profile?: string | null;
+    /** The mesh profiles the printer has saved; `default` unless given. */
+    saved?: string[];
     failProbe?: string;
+    failRestore?: string;
     coldBed?: boolean;
     onStep?: (step: BedStep, printer: { job: JobState; online: boolean }) => void;
     power?: Promise<void>;
@@ -94,6 +97,9 @@ function mittens(
             if (!(options.coldBed === true && id === 'heater_bed')) heater.temperature = targetC;
           }
         }
+        if (step.kind === 'restore' && options.failRestore !== undefined) {
+          throw new Error(options.failRestore);
+        }
         if (step.kind === 'probe' && options.failProbe !== undefined) {
           throw new Error(options.failProbe);
         }
@@ -105,7 +111,9 @@ function mittens(
           min: probed ? [10, 10] : null,
           max: probed ? [210, 210] : null,
           profileName: probed ? 'plastic_barrel' : (options.profile ?? null),
-          savedProfiles: {},
+          savedProfiles: Object.fromEntries(
+            (options.saved ?? ['default']).map((name) => [name, MESH]),
+          ),
         };
       },
     },
@@ -206,6 +214,28 @@ describe('a controlled bed measurement', () => {
     expect(steps).toContainEqual({ kind: 'restore', profile: null });
     expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed', 'extruder'] });
     expect(measurement.nozzleTemperatureC).toBe(150);
+  });
+
+  it('clears the mesh after a print’s adaptive mesh, which no saved profile holds', async () => {
+    const { deps, steps } = mittens({ profile: 'adaptive-0001' });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement.outcome).toBe('done');
+    expect(steps).toContainEqual({ kind: 'restore', profile: null });
+  });
+
+  it('records a mesh it could not put back, the measurement still done', async () => {
+    const { deps, steps } = mittens({
+      profile: 'default',
+      failRestore: 'The printer holds no mesh profile default',
+    });
+    const { measurement } = await runBedMeasurement(REQUEST, deps, new AbortController().signal);
+    expect(measurement).toMatchObject({
+      outcome: 'done',
+      deviationMm: 0.42,
+      error:
+        'The mesh could not be put back, plastic_barrel stays active: The printer holds no mesh profile default',
+    });
+    expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed'] });
   });
 
   it('records a failed probe with the printer’s words and still puts the printer back', async () => {

@@ -240,8 +240,16 @@ export async function runBedMeasurement(
     deps.onPhase('homing');
     await send({ kind: 'home' });
     homed = true;
-    const active = (await deps.adapter.bedMesh())?.profileName ?? null;
-    profileBefore = active === '' || active === BED_PROFILE ? null : active;
+    // Only a saved profile can be loaded again: a print's adaptive mesh or another one the printer
+    // holds only in memory counts as none, so the mesh is cleared afterwards.
+    const before = await deps.adapter.bedMesh();
+    const active = before?.profileName ?? null;
+    profileBefore =
+      active === null ||
+      active === BED_PROFILE ||
+      !Object.hasOwn(before?.savedProfiles ?? {}, active)
+        ? null
+        : active;
 
     deps.onPhase('heating');
     const targets = [
@@ -292,27 +300,34 @@ export async function runBedMeasurement(
 
   // Putting the printer back: nothing once a print runs, nor while the printer is out of reach.
   let offOwed: string[] = [];
+  /** Why the farm's mesh profile stayed on the printer; recorded with the measurement. */
+  let notRestored: string | null = null;
   const busy = outcome instanceof Stop && outcome.busy;
   if (!busy) {
     const online = () => deps.state().snapshot.connection === 'online';
-    const after = async (step: BedStep) => {
+    /** Sends a step that puts the printer back; answers why it did not go, or null when it did. */
+    const after = async (step: BedStep): Promise<string | null> => {
       const job = deps.state().snapshot.job.state;
-      if (job === 'printing' || job === 'paused' || !online()) return false;
+      if (job === 'printing' || job === 'paused') return 'a print started';
+      if (!online()) return 'the printer is out of reach';
       try {
         await deps.adapter.runBedStep(step);
-        return true;
-      } catch {
-        return false;
+        return null;
+      } catch (error) {
+        return messageOf(error);
       }
     };
     if (probeSent) {
       deps.onPhase('restoring');
-      await after({ kind: 'restore', profile: profileBefore });
+      const why = await after({ kind: 'restore', profile: profileBefore });
+      if (why !== null) {
+        notRestored = `The mesh could not be put back, ${BED_PROFILE} stays active: ${why}`;
+      }
     }
     if (outcome.outcome === 'done') deps.onPhase('finishing');
     const off = request.handOver === true && outcome.outcome === 'done' ? [] : turnedOn;
     if (turnedOn.length > 0 || outcome.outcome === 'done') {
-      if (!(await after({ kind: 'off', heaterIds: off }))) {
+      if ((await after({ kind: 'off', heaterIds: off })) !== null) {
         offOwed = online() ? [] : off;
       }
     }
@@ -333,7 +348,11 @@ export async function runBedMeasurement(
       max: measured?.max ?? null,
       deviationMm: deviation,
       limitMm: outcome.outcome === 'done' ? settings.limits.controlledMm : null,
-      error: outcome instanceof Stop ? outcome.message : null,
+      // A mesh left behind is told even after a good measurement: SAVE_CONFIG would keep it.
+      error:
+        [outcome instanceof Stop ? outcome.message : null, notRestored]
+          .filter((text) => text !== null)
+          .join('. ') || null,
     },
     offOwed,
   };
