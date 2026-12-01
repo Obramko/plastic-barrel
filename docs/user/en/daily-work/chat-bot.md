@@ -451,7 +451,9 @@ question goes there until you turn it on again. Commands and the buttons of earl
 
 Google Chat cannot send a direct message without a sound, so the Google Chat bot holds what it would have
 sent during your [quiet hours](../getting-started/telegram-bot.md#quiet-hours). Danger to the hardware
-still comes at once, unless you turned off **Danger to the hardware still rings**.
+still comes at once, unless you turned off **Danger to the hardware still rings**. A shelf on **As by
+day** comes at once too, and one on **Into the report** waits for the morning report
+([Quiet hours and reports](notification-settings.md#quiet-hours-and-reports)).
 
 When your quiet hours end, the bot sends one message with what is still open for you: the notifications
 of the night that nobody has dealt with, with their buttons. What someone else closed in the meantime is
