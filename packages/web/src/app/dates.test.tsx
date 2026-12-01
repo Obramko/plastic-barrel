@@ -1,6 +1,6 @@
 import { FakeClock } from '@plastic-barrel/core';
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, TEST_NOW } from '../test/fixtures.ts';
 import { renderInApp } from '../test/render.tsx';
 import { dayAfter, useDates, zonedInstant } from './dates.ts';
@@ -41,6 +41,32 @@ describe('useDates', () => {
     // The server accepted the zone, but this browser's time zone data has no such name yet.
     renderInApp(<Shown />, { clock, fetch: serving('Catland/Purrville') });
     expect(await screen.findByText('Catland/Purrville: 2026-10-26 23:43')).toBeInTheDocument();
+  });
+
+  describe('with a spy on the date formats', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('checks whether the browser knows the zone once, not in every place that shows a time', async () => {
+      let checks = 0;
+      class Counting extends Intl.DateTimeFormat {
+        constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+          super(locales, options);
+          if (locales === 'en' && JSON.stringify(options) === '{"timeZone":"Asia/Tokyo"}') {
+            checks += 1;
+          }
+        }
+      }
+      vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(Counting as typeof Intl.DateTimeFormat);
+      // A page of cat printers, each with a time of its own.
+      renderInApp(
+        Array.from({ length: 12 }, (_, index) => <Shown key={String(index)} />),
+        { clock, fetch: serving('Asia/Tokyo') },
+      );
+      expect(await screen.findAllByText('Asia/Tokyo: 2026-10-27 08:43')).toHaveLength(12);
+      expect(checks).toBe(1);
+    });
   });
 });
 
