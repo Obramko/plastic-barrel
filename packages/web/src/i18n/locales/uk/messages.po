@@ -481,6 +481,10 @@ msgstr "Автозапуск вимкнено ({by})."
 msgid "{by} turned auto starts on: printers in auto take plates from their queues by themselves."
 msgstr "Автозапуск увімкнено ({by}): принтери в авто самі беруть плити зі своїх черг."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "{changed} changed"
+msgstr "змінено: {changed}"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
@@ -1247,8 +1251,8 @@ msgid "{name} not found on this printer"
 msgstr "{name} не знайдено на цьому принтері"
 
 #: src/features/account/ConnectChatView.tsx
-msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it on {accountLink}."
-msgstr "Підключено: {name}. Тепер чат отримує те, що можете бачити ви, а його кнопки діють від вашого імені. Вимкнути сповіщення або відв’язати чат можна на сторінці «{accountLink}»."
+msgid "{name} now gets what you may see, and its buttons act as you. You can turn its notifications off or unlink it under {accountLink}."
+msgstr "Підключено: {name}. Тепер чат отримує те, що можете бачити ви, а його кнопки діють від вашого імені. Вимкнути сповіщення або відв’язати чат можна в розділі «{accountLink}»."
 
 #: src/features/calendar/DayList.tsx
 msgid "{name} on this day"
@@ -1975,6 +1979,10 @@ msgstr "{waiting, plural, one {# чекає чисел} few {# чекають ч
 msgid "{what} · {by}"
 msgstr "{what} · {by}"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "{what} in {where}"
+msgstr "{what} у {where}"
+
 #: src/features/queues/RowLine.tsx
 msgid "{what} until {when} · {by}"
 msgstr "{what} до {when} · {by}"
@@ -2178,14 +2186,14 @@ msgstr "Копія, що потрапить у чужі руки, не відк�
 msgid "A danger reply mentions"
 msgstr "Кого згадувати у відповіді про небезпеку"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
 msgid "A day less"
 msgstr "На день менше"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/FilesSettings.tsx
 msgid "A day more"
 msgstr "На день більше"
@@ -2372,6 +2380,7 @@ msgstr "На міліметр ширше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
@@ -2384,6 +2393,7 @@ msgstr "На хвилину менше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/ColdPullFields.tsx
@@ -2773,6 +2783,7 @@ msgstr "Екран просить входу. Виберіть, яким кіо�
 msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 msgstr "Гвинт, чия висота відрізняється від базового менше ніж на це значення, вважається рівним. 0,05 мм — це близько 6 хвилин оберту гвинта M3."
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -2782,6 +2793,7 @@ msgstr "Гвинт, чия висота відрізняється від баз
 msgid "A second less"
 msgstr "На секунду менше"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -3656,6 +3668,10 @@ msgstr "Як для наступної плити"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As the row above: the object’s name is only a number."
 msgstr "Як у рядку вище: назва обʼєкта лише число."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "As the shelf"
+msgstr "Як полиця"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
@@ -4600,6 +4616,10 @@ msgstr "Змінити тиждень…"
 msgid "Change week"
 msgstr "Змінити тиждень"
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Changed · the farm’s: {farmWord}"
+msgstr "Змінено · у ферми: {farmWord}"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Changed from the base profiles"
 msgstr "Змінено відносно базових профілів"
@@ -5170,6 +5190,10 @@ msgstr "Підтвердити старт на {printerName}"
 msgid "Connect"
 msgstr "Підключити"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Connect a bot in Farm settings"
+msgstr "Підключити бота в налаштуваннях ферми"
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Connect a chat"
 msgstr "Підключити чат"
@@ -5445,6 +5469,10 @@ msgstr "Не вдалося завантажити календар."
 msgid "Could not load the changes of the mode."
 msgstr "Не вдалося завантажити зміни режиму."
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Could not load the chat channels."
+msgstr "Не вдалося завантажити канали чатів."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Could not load the chat to connect."
 msgstr "Не вдалося завантажити чат для підключення."
@@ -5484,6 +5512,10 @@ msgstr "Не вдалося завантажити файл."
 #: src/features/settings/GoogleSettings.tsx
 msgid "Could not load the Google settings."
 msgstr "Не вдалося завантажити налаштування Google."
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Could not load the group chats."
+msgstr "Не вдалося завантажити групові чати."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not load the history."
@@ -5748,6 +5780,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/MeasureBed.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -6037,9 +6070,17 @@ msgstr "вихідний"
 msgid "Day off on this day"
 msgstr "Вихідний цього дня"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "day thread"
+msgstr "денний тред"
+
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Day thread"
 msgstr "Денний тред"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Day thread and replies"
+msgstr "Денний тред і відповіді"
 
 #: src/features/settings/LinkedGroups.tsx
 msgid "day thread at {at}"
@@ -6104,6 +6145,11 @@ msgstr "Типово"
 #: src/features/condition/ConditionPage.tsx
 msgid "Default set"
 msgstr "Типовий набір"
+
+#: src/features/notification-settings/FarmSections.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Defaults for people"
+msgstr "Типові для людей"
 
 #: src/features/access/RoleMenu.tsx
 #: src/features/locations/LocationDialog.tsx
@@ -6325,6 +6371,10 @@ msgstr "Відключити «{name}»?"
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Диск"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Dispatcher"
+msgstr "Диспетчеру"
 
 #: src/features/kiosk/texts.ts
 msgid "Display board"
@@ -7084,6 +7134,7 @@ msgstr "{subject} змінює швидкість вентилятора"
 #: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
 #: src/features/notifications/kinds.tsx
 msgid "Farm"
 msgstr "Ферма"
@@ -7735,6 +7786,7 @@ msgstr "з браузера"
 msgid "from the farm"
 msgstr "від ферми"
 
+#: src/features/notification-settings/Routing.tsx
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "From the farm"
 msgstr "З ферми"
@@ -7939,10 +7991,15 @@ msgid "Gantry levelled by {subject}"
 msgstr "{subject} вирівнює портал"
 
 #: src/features/account/AccountView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "Загальне"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "General notification settings"
+msgstr "Загальні налаштування сповіщень"
 
 #: src/features/settings/MySettings.tsx
 msgid "General settings"
@@ -8178,6 +8235,10 @@ msgstr "Групувати плити"
 #: src/features/settings/texts.ts
 msgid "Grouping window (seconds)"
 msgstr "Вікно групування (секунди)"
+
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Groups"
+msgstr "Групи"
 
 #: src/features/archive/useArchiveText.ts
 msgid "Had no place"
@@ -8961,6 +9022,7 @@ msgstr "Ключ"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
+#: src/features/notification-settings/RoutingTable.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
@@ -9725,6 +9787,10 @@ msgstr "Завантажуємо календар…"
 msgid "Loading the changes of the mode…"
 msgstr "Завантажуємо зміни режиму…"
 
+#: src/features/notification-settings/Routing.tsx
+msgid "Loading the chat channels…"
+msgstr "Завантажуємо канали чатів…"
+
 #: src/features/account/ConnectChatView.tsx
 msgid "Loading the chat to connect…"
 msgstr "Завантаження чату для підключення…"
@@ -9783,6 +9849,10 @@ msgstr "Завантаження файлів, що чекають…"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Loading the Google settings…"
 msgstr "Завантаження налаштувань Google…"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Loading the group chats…"
+msgstr "Завантажуємо групові чати…"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Loading the history…"
@@ -10563,6 +10633,10 @@ msgctxt "condition columns"
 msgid "Mileage"
 msgstr "Пробіг"
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "Mine"
+msgstr "Мої"
+
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
 msgstr "Найменший проміжок між обходами (хвилини)"
@@ -10780,6 +10854,11 @@ msgstr "Перенесення принтера"
 #: src/features/files/LinkFileDialog.tsx
 msgid "multi-material unit"
 msgstr "блок кількох філаментів"
+
+#: src/features/account/ConnectChatView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "My channels"
+msgstr "Мої канали"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "My own name"
@@ -11265,6 +11344,10 @@ msgstr "Перерв немає."
 msgid "No change of the mode recorded yet."
 msgstr "Змін режиму ще не записано."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "No chat bot is connected, so only the app shows notifications."
+msgstr "Жоден бот для чатів не підключений, тож сповіщення показує лише застосунок."
+
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
@@ -11308,6 +11391,7 @@ msgstr "Без замовника"
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "Замовників ще нема. Виріб чи замовлення може вказувати, для кого його роблять."
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/LinkedGroups.tsx
 msgid "no day thread"
 msgstr "без денного треду"
@@ -11382,6 +11466,10 @@ msgstr "Без файлу: друкувати ще не можна"
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
 msgstr "До вашого акаунта не прив’язано акаунт Google."
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "No group chat is linked yet."
+msgstr "Жоден груповий чат ще не прив’язаний."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "No group is linked yet."
@@ -12302,12 +12390,14 @@ msgstr "Помічено {raised}"
 msgid "Notification list"
 msgstr "Список сповіщень"
 
+#: src/features/account/AccountView.tsx
+#: src/features/notification-settings/NotificationSettingsView.tsx
+#: src/features/notifications/NotificationsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Notification settings"
 msgstr "Налаштування сповіщень"
 
 #: src/app/navItems.tsx
-#: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -12337,6 +12427,7 @@ msgstr "досі"
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/notification-settings/RoutingTable.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Зараз"
@@ -12488,6 +12579,11 @@ msgstr "вимкнено"
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgctxt "delivery"
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -12713,6 +12809,10 @@ msgstr "На грам більше"
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
 msgstr "Один файл JSON Lines, щоб додати до опису помилки: заголовок із версією, часовими поясами, категоріями й налаштуваннями ферми, далі по одному запису в рядку. Паролі, ключі й токени в журнал не потрапляють ніколи."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "One kind apart from its shelf, such as “Print paused: silent in Telegram”."
+msgstr "Окремий вид не так, як його полиця, наприклад «Друк на паузі: тихо в Telegram»."
 
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
@@ -15485,6 +15585,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -15509,6 +15610,10 @@ msgstr "Як у понеділок на всі дні"
 msgid "Save"
 msgstr "Зберегти"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Save {name}"
+msgstr "Зберегти {name}"
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "Save {preview} min for the farm"
 msgstr "Зберегти {preview} хв для ферми"
@@ -15517,6 +15622,7 @@ msgstr "Зберегти {preview} хв для ферми"
 msgid "Save and restart"
 msgstr "Зберегти й перезапустити"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Save farm settings"
@@ -15564,6 +15670,10 @@ msgstr "Зберегти виріб"
 msgid "Save quiet hours"
 msgstr "Зберегти тихі години"
 
+#: src/features/notification-settings/FarmSections.tsx
+msgid "Save the defaults"
+msgstr "Зберегти типові"
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
@@ -15604,6 +15714,7 @@ msgid "Saved to the printer's config by {subject}"
 msgstr "{subject} зберігає в конфіг принтера"
 
 #: src/features/account/QuietHoursPanel.tsx
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/settings/SettingsForm.tsx
@@ -16100,6 +16211,10 @@ msgstr "Спільне з {list}"
 msgid "Shared with other printers"
 msgstr "Спільне з іншими принтерами"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Shelf"
+msgstr "Полиця"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
 msgstr "бракує: {missing}"
@@ -16233,6 +16348,10 @@ msgstr "Вхід…"
 msgid "Signs in as {username}"
 msgstr "Входить як {username}"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Silent"
+msgstr "Тихо"
+
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/scheduler/queries.ts
 msgid "Simple player"
@@ -16266,6 +16385,10 @@ msgstr "Від першого друку принтера, з його влас�
 msgctxt "printer mode"
 msgid "Single"
 msgstr "Звичайний"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Single kinds"
+msgstr "Окремі види"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"
@@ -16456,6 +16579,10 @@ msgstr "Точно хтось є"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "someone is here"
 msgstr "хтось є"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Someone is needed now: a print stopped, filament ran out, a printer needs a check."
+msgstr "Потрібна людина зараз: друк зупинився, скінчився філамент, принтер потребує перевірки."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Someone is there to change it."
@@ -16855,6 +16982,10 @@ msgstr "Почнеться після того, що вже є в черзі, �
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "Starts after what the queue already holds, ≈ {start}"
 msgstr "Почнеться після того, що вже є в черзі, ≈ {start}"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Starts and orders: a print did not start, an order lacks details."
+msgstr "Запуски й замовлення: друк не почався, замовленню бракує даних."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -17432,6 +17563,10 @@ msgstr "Відповідь не прийнято. Спробуйте ще раз
 msgid "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
 msgstr "Застосунок нагріє сопло, ви протягнете пруток, тоді сопло охолоне, і ви різко витягнете пруток разом із брудом."
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "The app shows every notification. Link a chat to get them on your phone too."
+msgstr "Застосунок показує всі сповіщення. Прив’яжіть чат, щоб отримувати їх і на телефон."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
 msgstr "Самого архіву досить, щоб відновити ферму. Хто має архів, той може прочитати ключі принтерів і паролі зовнішніх сервісів, тож бережіть його як пароль."
@@ -17726,6 +17861,10 @@ msgstr "Значення ферми: {value}"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The farm’s values. A kiosk can set its own."
 msgstr "Значення ферми. Кожен кіоск може мати власні."
+
+#: src/features/notification-settings/Routing.tsx
+msgid "The farm’s: {farmWord}"
+msgstr "У ферми: {farmWord}"
 
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
@@ -19427,6 +19566,7 @@ msgstr "Це значення задає середовище сервера. З
 msgid "the service account key"
 msgstr "ключ сервісного акаунта"
 
+#: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The settings were not saved."
 msgstr "Налаштування не збережено."
@@ -20745,6 +20885,10 @@ msgstr "Скористатися лише цього разу"
 msgid "Use letters, digits, spaces, dots, dashes and underscores."
 msgstr "Використовуйте літери, цифри, пробіли, крапки, дефіси й підкреслення."
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Use the farm’s"
+msgstr "Як у ферми"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Використати анімації ферми"
@@ -20834,6 +20978,10 @@ msgstr "Використати часовий пояс ферми"
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s value"
 msgstr "Використати значення ферми"
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Use the farm’s value for {name}"
+msgstr "Як у ферми: {name}"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s visit tolerance"
@@ -21068,6 +21216,10 @@ msgstr "Переглядати каталог"
 msgid "violet"
 msgstr "фіолетовий"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Visit"
+msgstr "До обходу"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"
 msgstr "обхід {at}"
@@ -21160,6 +21312,10 @@ msgstr "Чекає підтвердження старту"
 msgid "waits for clearing"
 msgstr "чекає на зняття"
 
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "Waits for the next visit: a print finished and its plate needs clearing."
+msgstr "Чекає наступного обходу: друк скінчився, плиту треба зняти."
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "після нього чекає вашого старту"
@@ -21243,9 +21399,21 @@ msgstr "Зник зі зв’язку"
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "Чим стають {customerToken} і {productToken}, коли плита належить кільком або жодному."
 
+#: src/features/notification-settings/NotificationSettingsView.tsx
+msgid "What and when"
+msgstr "Що і коли"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"
 msgstr "Що додавати до автоматичних назв"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "What each group chat gets. Groups do not follow the defaults for people."
+msgstr "Що отримує кожен груповий чат. Групи не беруть типових для людей."
+
+#: src/features/settings/LinkedGroups.tsx
+msgid "What each group gets is under <0>Notification settings</0>."
+msgstr "Що отримує кожна група, налаштовується в <0>Налаштуваннях сповіщень</0>."
 
 #: src/features/printing/Recount.tsx
 msgid "What each print gets"
@@ -21282,6 +21450,10 @@ msgstr "Те, що в його чергах для нього є, на пауз�
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
+
+#: src/features/notification-settings/FarmSections.tsx
+msgid "What reaches a person’s chats until they change it under What and when. Group chats have their own settings."
+msgstr "Що приходить у чати людини, доки вона не змінить це в розділі «Що і коли». Групові чати мають власні налаштування."
 
 #: src/features/locations/DayModeField.tsx
 msgid "What the modes mean"
@@ -21351,6 +21523,10 @@ msgstr "Коли воно закінчується"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "When it is back online"
 msgstr "Коли знову буде на зв’язку"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "When notifications go, what people and group chats get by default, and how long messages are kept are under <0>Notification settings</0>."
+msgstr "Коли надсилаються сповіщення, що типово отримують люди й групові чати і скільки зберігаються повідомлення, налаштовується в <0>Налаштуваннях сповіщень</0>."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
@@ -21560,6 +21736,10 @@ msgstr "У режимі конкретних філаментів матеріа
 #: src/features/settings/quirkTexts.ts
 msgid "With Helper Script the mainboard fan stops when the nozzle cools, and at the next start the printer’s fan check pauses the print with a fan error. The farm keeps the fan running whenever the printer is on. It writes this only to a printer whose config has [multi_pin heater_fans], [temperature_fan soc_fan] and [fan_feedback]."
 msgstr "З Helper Script вентилятор материнської плати зупиняється, коли сопло холоне, і на наступному старті перевірка вентиляторів принтера ставить друк на паузу з помилкою вентилятора. Ферма тримає вентилятор увімкненим, поки принтер увімкнений. Вона записує це лише на принтер, у конфігу якого є [multi_pin heater_fans], [temperature_fan soc_fan] і [fan_feedback]."
+
+#: src/features/notification-settings/RoutingTable.tsx
+msgid "With sound"
+msgstr "Зі звуком"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "With the first person on shift"
@@ -21803,10 +21983,6 @@ msgstr "Він потрібен лише тоді, коли імпорт зуп�
 #: src/features/farm/NextVisit.tsx
 msgid "You’re on your way"
 msgstr "Ви в дорозі"
-
-#: src/features/account/ConnectChatView.tsx
-msgid "your account"
-msgstr "Ваш акаунт"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

@@ -259,7 +259,7 @@ describe('the Lights tab of the farm settings', () => {
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Farm settings' });
     const offline = within(form).getByRole('textbox', {
-      name: 'Report a lost connection after (minutes)',
+      name: 'Lost connection without a check, idle printer (seconds)',
     });
     await user.clear(offline);
     await user.type(offline, '7');
@@ -268,7 +268,7 @@ describe('the Lights tab of the farm settings', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { offlineNotifyMin: 7 },
+        body: { linkLossIdleS: 7 },
       }),
     );
   });

@@ -257,10 +257,11 @@ Each person links their own direct message with the app once.
    Press it, sign in to the farm if asked, and press **Connect**.
 3. The bot writes "Done. Notifications for Luna, Mittens and Tiger will come here."
 
-A link code works too: open **Your account**, then the **Notifications** tab, press **Get a link code**
+A link code works too: open **Notification settings**, then **My channels**, press **Get a link code**
 under **Google Chat** and send `/link CODE` to the app. The same panel lists the linked chat with **Send
 notifications here**. [Work from the chat bot](../daily-work/chat-bot.md) describes what the bot sends
-and what its buttons do.
+and what its buttons do; [Choose what reaches your chats](../daily-work/notification-settings.md) says
+which of them come, and how.
 
 ## Behind Cloudflare Access or another sign-in gate
 

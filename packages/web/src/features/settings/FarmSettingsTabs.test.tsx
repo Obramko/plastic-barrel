@@ -203,7 +203,9 @@ describe('the farm settings tabs', () => {
     expect(address).toHaveValue('https://farm.catfarm.example');
     expect(address).toBeDisabled();
     expect(screen.getByText(/The server’s environment sets this address/)).toBeInTheDocument();
-    const offline = screen.getByRole('textbox', { name: /Report a lost connection after/ });
+    const offline = screen.getByRole('textbox', {
+      name: /Lost connection without a check, idle printer/,
+    });
     await user.clear(offline);
     await user.type(offline, '7');
     await user.click(screen.getByRole('button', { name: 'Save farm settings' }));

@@ -91,7 +91,7 @@ filament ✓ print resumed at 21:07". When the print still stands 15 minutes lat
 farm, the bot sends the message once more to the people there.
 
 **At night**, when nobody is on shift, these wait for the morning and wake nobody. If you want them at
-any hour, turn on **Wake me when a print stops at night** under **Your account**, **Notifications**.
+any hour, turn on **Wake me when a print stops at night** under **Notification settings**, **What and when**.
 
 **Danger to the hardware** reaches the dispatchers at any hour: an overheating board or stepper driver,
 low voltage, a shorted driver, heaters or motors left on without a print, and a print paused for a long
@@ -148,8 +148,9 @@ start, and says "All started" once they have. The owner sets the five minutes un
 limit and a printer that uses another Spoolman.
 
 "Print finished" no longer comes on its own: the visit message lists the printers to clear. To get it
-for every printer as before, turn on **Also send each finished print on its own** under **Your
-account**, **Notifications**.
+for every printer as before, set the **Visit** shelf to **With sound** or **Silent**
+under **Notification settings**, **What and when**
+([Choose what reaches your chats](notification-settings.md)).
 
 A dispatcher is anyone who holds the permission `prints.dispatch`: the built-in **Dispatcher** role
 and the admins. Give it to the person who starts the prints.
@@ -442,8 +443,8 @@ services**, then **Telegram**, and press **Configure** next to the group under *
 
 ## A quiet chat
 
-To stop the messages in a chat without unlinking it, open **Your account**, then the **Notifications**
-tab, and turn off **Send notifications here** under the chat. No new notification, visit reminder or
+To stop the messages in a chat without unlinking it, open **Notification settings**, then **My
+channels**, and turn off **Send notifications here** under the chat. No new notification, visit reminder or
 question goes there until you turn it on again. Commands and the buttons of earlier messages still work.
 
 ## Quiet hours in Google Chat

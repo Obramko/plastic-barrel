@@ -1,7 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { ApiError, useApi } from '../../app/api.ts';
+import { type Api, ApiError, useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { chatName } from '../account/chatName.ts';
 import {
@@ -9,6 +10,20 @@ import {
   type SpaceSettings,
   SpaceSettingsDialog,
 } from './SpaceSettingsDialog.tsx';
+
+/** The group chats linked to a channel's bot, with their settings. */
+export function groupChatsQuery(api: Api, channel: GroupChannel) {
+  return queryOptions({
+    queryKey: ['channel-links', channel, 'all'],
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/channel-links', {
+        params: { query: { channel } },
+      });
+      if (data === undefined) throw new ApiError('GET /api/channel-links', response.status);
+      return data.filter((link) => link.chatKind === 'group');
+    },
+  });
+}
 
 /**
  * The group chats linked to a channel's bot (Google Chat spaces, Telegram groups), each with who
@@ -28,16 +43,7 @@ export function LinkedGroups({
   const { i18n, t } = useLingui();
   const api = useApi();
   const [configuring, setConfiguring] = useState<string | null>(null);
-  const groups = useQuery({
-    queryKey: ['channel-links', channel, 'all'],
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/channel-links', {
-        params: { query: { channel } },
-      });
-      if (data === undefined) throw new ApiError('GET /api/channel-links', response.status);
-      return data.filter((link) => link.chatKind === 'group');
-    },
-  });
+  const groups = useQuery(groupChatsQuery(api, channel));
 
   /** What a group's row says of its day thread. */
   function dayThreadLine(settings: SpaceSettings | null): string | null {
@@ -51,6 +57,19 @@ export function LinkedGroups({
   return (
     <div className="flex flex-col gap-1">
       <span className="font-medium text-meta text-muted">{title}</span>
+      <p className="m-0 max-w-prose text-meta text-muted">
+        <Trans>
+          What each group gets is under{' '}
+          <Link
+            to="/notification-settings"
+            search={{ section: 'groups' }}
+            className="text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+          >
+            Notification settings
+          </Link>
+          .
+        </Trans>
+      </p>
       {groups.data === undefined || groups.data.length === 0 ? (
         <p className="m-0 max-w-prose text-muted">{empty}</p>
       ) : (

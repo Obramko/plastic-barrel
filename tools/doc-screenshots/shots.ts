@@ -474,6 +474,25 @@ async function linkedTelegramChat(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** The "Night shift" Telegram group, linked by the admin, so the Groups section lists it. */
+async function nightShiftGroup(farm: DocsFarm): Promise<void> {
+  const now = farm.t.clock.now();
+  const code = 'docs-group-code';
+  await farm.t.channels.createCode(
+    await adminId(farm),
+    'telegram',
+    createHash('sha256').update(code.toUpperCase()).digest('hex'),
+    new Date(now.getTime() + 600_000),
+  );
+  await farm.send('admin', 'POST', '/api/channel-links/redeem', {
+    channel: 'telegram',
+    address: '-1007',
+    code,
+    chatKind: 'group',
+    title: 'Night shift',
+  });
+}
+
 /** The team's Google Chat space, linked by the admin, so the Google page lists it. */
 async function linkedSpace(farm: DocsFarm): Promise<void> {
   const now = farm.t.clock.now();
@@ -713,7 +732,7 @@ export const shots: readonly Shot[] = [
   },
   {
     name: 'telegram-link',
-    route: '/account?tab=notifications',
+    route: '/notification-settings?section=channels',
     viewport: 'desktop',
     crop: 'role=region[name="Telegram"]',
     setUp: linkedTelegramChat,
@@ -1106,7 +1125,7 @@ export const shots: readonly Shot[] = [
   { name: 'kiosk-printer', route: '/printers/{Smudge}', viewport: 'tablet', as: 'kiosk' },
   {
     name: 'quiet-hours',
-    route: '/account?tab=notifications',
+    route: '/notification-settings?section=what-and-when',
     viewport: 'desktop',
     crop: 'role=region[name=/^(Quiet hours|Тихі години)$/]',
     prepare: async (_farm, page) => {
@@ -1137,15 +1156,42 @@ export const shots: readonly Shot[] = [
   },
   {
     name: 'notification-settings',
-    route: '/account?tab=notifications',
+    route: '/notification-settings?section=what-and-when',
     viewport: 'desktop',
-    crop: 'role=form[name=/^(Notification settings|Налаштування сповіщень)$/]',
     prepare: async (_farm, page) => {
       await page
-        .getByRole('switch', {
-          name: /^(Wake me when a print stops at night|Будити мене, коли друк зупиняється вночі)$/,
-        })
+        .getByRole('radiogroup', { name: /^(Visit in Telegram|До обходу у Telegram)$/ })
         .waitFor();
+    },
+  },
+  {
+    name: 'notification-settings-phone',
+    route: '/notification-settings?section=what-and-when',
+    viewport: 'phone',
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(Waits for the next visit|Чекає наступного обходу)/).waitFor();
+    },
+  },
+  {
+    name: 'notification-single-kinds',
+    route: '/notification-settings?section=what-and-when',
+    viewport: 'desktop',
+    crop: 'role=group[name=/^(Single kinds|Окремі види)/]',
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Single kinds|Окремі види)/ }).click();
+      const paused = page.getByRole('radiogroup', {
+        name: /^(Print paused in Telegram|Друк на паузі у Telegram)$/,
+      });
+      await paused.getByText(/^(Silent|Тихо)$/).click();
+    },
+  },
+  {
+    name: 'notification-groups',
+    route: '/notification-settings?section=groups',
+    viewport: 'desktop',
+    setUp: nightShiftGroup,
+    prepare: async (_farm, page) => {
+      await page.getByRole('region', { name: 'Night shift' }).waitFor();
     },
   },
 ];

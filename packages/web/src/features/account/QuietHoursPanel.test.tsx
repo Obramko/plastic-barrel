@@ -76,7 +76,9 @@ function serve(start: Quiet, language?: 'uk') {
 }
 
 async function openQuietHours(fetch: typeof globalThis.fetch) {
-  const history = createMemoryHistory({ initialEntries: ['/account?tab=notifications'] });
+  const history = createMemoryHistory({
+    initialEntries: ['/notification-settings?section=what-and-when'],
+  });
   render(<App fetch={fetch} clock={clock} history={history} />);
   return screen.findByRole('region', { name: 'Quiet hours' });
 }
@@ -175,7 +177,9 @@ describe('quiet hours on the Notifications tab (spec 4.8.3a)', () => {
   });
 
   it('speaks Ukrainian', async () => {
-    const history = createMemoryHistory({ initialEntries: ['/account?tab=notifications'] });
+    const history = createMemoryHistory({
+      initialEntries: ['/notification-settings?section=what-and-when'],
+    });
     render(<App fetch={serve(MONDAY_NIGHT, 'uk')} clock={clock} history={history} />);
     const region = await screen.findByRole('region', { name: 'Тихі години' });
     expect(await within(region).findByText('Зараз тихо, до 07:00.')).toBeInTheDocument();

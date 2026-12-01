@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { BED_SETTING_KEYS, type ClosedMessages, isPublicUrl } from '@plastic-barrel/core';
+import { BED_SETTING_KEYS, isPublicUrl, SHELF_SETTING_KEYS } from '@plastic-barrel/core';
+import { Link } from '@tanstack/react-router';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -11,10 +12,11 @@ import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
-import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { NOTIFICATION_GENERAL_KEYS } from '../notification-settings/sections.ts';
 import { CameraAccessField } from './CameraAccessField.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import {
@@ -88,6 +90,9 @@ const BLOCK_SETTING_KEYS = ['blockMarginPct', 'blockMarginMin', 'blockedPrintsCa
 
 /** The settings on the other tabs and pages; the General form leaves them alone. */
 const ELSEWHERE: ReadonlySet<string> = new Set([
+  ...NOTIFICATION_GENERAL_KEYS,
+  ...SHELF_SETTING_KEYS,
+  'notifyKinds',
   ...FEATURE_KEYS,
   ...SCHEDULER_TAB_KEYS,
   ...BLOCK_SETTING_KEYS,
@@ -128,11 +133,6 @@ function FarmSettingsForm({
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
 
-  const closedOptions: SegmentedOption<ClosedMessages>[] = [
-    { id: 'leave', label: texts.closedLeave },
-    { id: 'mark', label: texts.closedMark },
-  ];
-
   function set<K extends keyof FarmSettings>(key: K, value: FarmSettings[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }));
     setState('idle');
@@ -160,6 +160,20 @@ function FarmSettingsForm({
       isDirty={Object.keys(changes).length > 0}
       onSave={submit}
     >
+      <p className="m-0 max-w-prose text-muted">
+        <Trans>
+          When notifications go, what people and group chats get by default, and how long messages
+          are kept are under{' '}
+          <Link
+            to="/notification-settings"
+            search={{ section: 'general' }}
+            className="text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+          >
+            Notification settings
+          </Link>
+          .
+        </Trans>
+      </p>
       <LanguageSwitch
         value={draft.language}
         onChange={(language) => set('language', language)}
@@ -192,16 +206,6 @@ function FarmSettingsForm({
             ? null
             : t`Write the whole address with https:// and no slash at the end.`
         }
-      />
-      <NumberField
-        label={texts.offlineLabel}
-        value={draft.offlineNotifyMin}
-        onChange={(value) => set('offlineNotifyMin', value)}
-        {...bounds('offlineNotifyMin')}
-        labelAside={<SettingLevels setting="offlineNotifyMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.offlineHelp}
       />
       <NumberField
         label={texts.linkLossIdleLabel}
@@ -258,45 +262,6 @@ function FarmSettingsForm({
         labelAside={<SettingLevels setting="visitNozzleHeat" editing="farm" />}
       />
       <NumberField
-        label={texts.groupLabel}
-        value={draft.notificationGroupS}
-        onChange={(value) => set('notificationGroupS', value)}
-        {...bounds('notificationGroupS')}
-        labelAside={<SettingLevels setting="notificationGroupS" editing="farm" />}
-        incrementLabel={t`A second more`}
-        decrementLabel={t`A second less`}
-        description={texts.groupHelp}
-      />
-      <SegmentedControl
-        label={texts.closedLabel}
-        layout="stacked"
-        value={draft.closedMessages}
-        onChange={(choice) => set('closedMessages', choice)}
-        options={closedOptions}
-        description={texts.closedHelp}
-        labelAside={<SettingLevels setting="closedMessages" editing="farm" />}
-      />
-      <NumberField
-        label={texts.deliveryLogLabel}
-        value={draft.deliveryLogDays}
-        onChange={(value) => set('deliveryLogDays', value)}
-        {...bounds('deliveryLogDays')}
-        labelAside={<SettingLevels setting="deliveryLogDays" editing="farm" />}
-        incrementLabel={t`A day more`}
-        decrementLabel={t`A day less`}
-        description={texts.deliveryLogHelp}
-      />
-      <NumberField
-        label={texts.shiftEndLabel}
-        value={draft.shiftEndAskLeadMin}
-        onChange={(value) => set('shiftEndAskLeadMin', value)}
-        {...bounds('shiftEndAskLeadMin')}
-        labelAside={<SettingLevels setting="shiftEndAskLeadMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.shiftEndHelp}
-      />
-      <NumberField
         label={texts.colourToleranceLabel}
         value={draft.colourMatchDeltaE}
         onChange={(value) => set('colourMatchDeltaE', value)}
@@ -306,56 +271,6 @@ function FarmSettingsForm({
         incrementLabel={t`Half a unit more`}
         decrementLabel={t`Half a unit less`}
         description={texts.colourToleranceHelp}
-      />
-      <NumberField
-        label={texts.noticeLabel}
-        value={draft.visitNoticeDelayMin}
-        onChange={(value) => set('visitNoticeDelayMin', value)}
-        {...bounds('visitNoticeDelayMin')}
-        labelAside={<SettingLevels setting="visitNoticeDelayMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.noticeHelp}
-      />
-      <NumberField
-        label={texts.gatherLabel}
-        value={draft.visitCallGatherMin}
-        onChange={(value) => set('visitCallGatherMin', value)}
-        {...bounds('visitCallGatherMin')}
-        labelAside={<SettingLevels setting="visitCallGatherMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.gatherHelp}
-      />
-      <NumberField
-        label={texts.nearLabel}
-        value={draft.visitNextNearMin}
-        onChange={(value) => set('visitNextNearMin', value)}
-        {...bounds('visitNextNearMin')}
-        labelAside={<SettingLevels setting="visitNextNearMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.nearHelp}
-      />
-      <NumberField
-        label={texts.turnLabel}
-        value={draft.visitCallTurnMin}
-        onChange={(value) => set('visitCallTurnMin', value)}
-        {...bounds('visitCallTurnMin')}
-        labelAside={<SettingLevels setting="visitCallTurnMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.turnHelp}
-      />
-      <NumberField
-        label={texts.freeLabel}
-        value={draft.freePrintersNoticeMin}
-        onChange={(value) => set('freePrintersNoticeMin', value)}
-        {...bounds('freePrintersNoticeMin')}
-        labelAside={<SettingLevels setting="freePrintersNoticeMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.freeHelp}
       />
       <NumberField
         label={texts.hostLimitLabel}

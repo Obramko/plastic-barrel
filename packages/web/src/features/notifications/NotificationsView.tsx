@@ -1,4 +1,4 @@
-import { Archive, TrashCan } from '@carbon/icons-react';
+import { Archive, Settings, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,7 +11,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { NOTIFICATIONS_KEY } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
-import { Button } from '../../ui/Button.tsx';
+import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { useArchivedPrinterIds } from '../archive/queries.ts';
 import { groupByDay, groupRepeats, type NotificationGroup } from './groups.ts';
@@ -265,12 +265,25 @@ export function NotificationsView() {
         title={t`Notifications`}
         summary={fresh.length === 0 ? null : <span>{newText(fresh.length)}</span>}
         actions={
-          mayDelete && loaded && !empty ? (
-            <Button onPress={() => setDeleting(true)}>
-              <TrashCan size={16} aria-hidden="true" />
-              <Trans>Delete all</Trans>
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            {mayDelete && loaded && !empty && (
+              <Button onPress={() => setDeleting(true)}>
+                <TrashCan size={16} aria-hidden="true" />
+                <Trans>Delete all</Trans>
+              </Button>
+            )}
+            {/* A kiosk has no settings of its own to open. */}
+            {me?.kiosk == null && (
+              <Link
+                to="/notification-settings"
+                aria-label={t`Notification settings`}
+                title={t`Notification settings`}
+                className={buttonClass('plain', 'icon')}
+              >
+                <Settings size={20} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         }
       />
       {failed && (
