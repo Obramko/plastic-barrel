@@ -552,6 +552,21 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   /**
+   * The run "say how many parts were rejected" in this message asks about, while it waits for an
+   * answer: null when the message is not remembered, asks about no run or about several.
+   */
+  detailsRunAt(address: string, messageId: MessageRef): string | null {
+    const message = this.#byMessage.get(`${address}/${messageId}`);
+    const asking = (message?.controls ?? []).filter(
+      (control) =>
+        control.kind === 'details' &&
+        !message?.closed.has(control.eventId) &&
+        !message?.done.has(control.eventId),
+    );
+    return asking.length === 1 ? (asking[0]?.id ?? null) : null;
+  }
+
+  /**
    * A person cleared the plate or replaced the spool the buttons named: the buttons go from every
    * copy of the notification, and its line says who did what. False when this message is not
    * remembered, such as after a restart.
@@ -711,7 +726,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     for (const event of shown) {
       if (event.printerId === null) continue;
       if (event.kind === 'run_needs_details') {
-        const runId = reject ? await this.#detailsRun(event.printerId) : null;
+        // Each run has its own; a notification from before runs were named asks the printer.
+        const runId = !reject ? null : (event.runId ?? (await this.#detailsRun(event.printerId)));
         if (runId === null) continue;
         controls.set(`details:${runId}`, {
           kind: 'details',

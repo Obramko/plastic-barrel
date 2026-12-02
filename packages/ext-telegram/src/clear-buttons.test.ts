@@ -324,6 +324,7 @@ beforeAll(async () => {
   host = {
     show: (...args) => notifier.show(...args),
     finish: (...args) => notifier.finish(...args),
+    detailsRunAt: (...args) => notifier.detailsRunAt(...args),
   };
   bot = createBot({
     token: '123:test',
@@ -1284,5 +1285,81 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     });
     expect(done).toBe('Saved, 0 rejected.');
     expect((await t.runs.get(runId))?.details).toBeNull();
+  });
+
+  /** One more run of the same clips that ended on the printer and waits to be cleared. */
+  async function anotherRun(printerId: string, name: string): Promise<string> {
+    const printer = await t.printers.get(printerId);
+    if (printer === null) throw new Error('No printer');
+    await t.printers.updateRuntime(printerId, { ...printer, plateCleared: false });
+    await t.farm.reload(printerId);
+    t.clock.advance(1_000);
+    const run = await t.runs.create({
+      printerId,
+      printerName: name,
+      versionId: plate.versionId,
+      source: 'manager',
+      startedBy: null,
+      path: 'wand-clips.gcode',
+      state: 'printing',
+      yields: { [plate.clipA]: 4, [plate.clipB]: 2 },
+      allocation: [
+        { orderId: null, partId: plate.clipA, count: 4 },
+        { orderId: null, partId: plate.clipB, count: 2 },
+      ],
+      slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    await t.runs.setState(run.id, 'ended', t.clock.now(), { outcome: 'complete' });
+    return run.id;
+  }
+
+  it('two runs waiting on one printer get a message each, and each answers its own run', async () => {
+    const first = await waitingForNumbers();
+    const firstMessage = asked(SOCKS, first.name);
+    const second = await anotherRun(first.printerId, first.name);
+    await announce(event('print_finished', first.printerId, first.name));
+    expect((await press(SOCKS, clearButtonData('some', second))).text).toBe(
+      'Cleared. The number of rejects is still needed.',
+    );
+    await flushUntil(() => asked(SOCKS, first.name) !== firstMessage, 'the second question');
+    const secondMessage = asked(SOCKS, first.name);
+    expect(shown(SOCKS, firstMessage).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+    ]);
+    expect(shown(SOCKS, secondMessage).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(second) }],
+    ]);
+    await pressOn(SOCKS, secondMessage?.messageId, detailsButtonData(second));
+    await pressOn(SOCKS, secondMessage?.messageId, stepButtonData(second, 0, 1));
+    await pressOn(SOCKS, secondMessage?.messageId, stepButtonData(second, 1, 0));
+    expect((await t.runs.get(second))?.rejects).toEqual({ [plate.clipA]: 1 });
+    expect((await t.runs.get(first.runId))?.details).toBe('needs_details');
+    expect(shown(SOCKS, firstMessage).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+    ]);
+  });
+
+  it('a number typed as a reply to the message fills its run, part by part', async () => {
+    const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
+    const message = asked(SOCKS, name);
+    await typeReply(SOCKS, '2', message?.messageId);
+    expect(shown(SOCKS, message).rows).toEqual(asking(runId, clipB(), cleared));
+    await typeReply(SOCKS, '1', message?.messageId);
+    await waitFor(() => lastSent(SOCKS)?.text === 'Saved, 3 rejected.', 'the answer');
+    expect((await t.runs.get(runId))?.rejects).toEqual({ [plate.clipA]: 2, [plate.clipB]: 1 });
+    expect(shown(SOCKS, message).rows).toEqual([]);
+  });
+
+  it('a reply out of range says so, and a reply in a group counts for whoever wrote it', async () => {
+    const { runId, name, printerId } = await waitingForNumbers();
+    await announce(event('run_needs_details', printerId, name));
+    await flushUntil(() => asked(GROUP, name) !== undefined, 'the question in the group');
+    const message = asked(GROUP, name);
+    await typeReply(GROUP, '7', message?.messageId, { chatType: 'group', fromId: TIGER });
+    expect(lastSent(GROUP)).toMatchObject({ text: 'Type a number from 0 to 4.' });
+    await typeReply(GROUP, '3', message?.messageId, { chatType: 'group', fromId: TIGER });
+    expect(shown(GROUP, message).rows).toEqual(asking(runId, clipB(), cleared));
   });
 });

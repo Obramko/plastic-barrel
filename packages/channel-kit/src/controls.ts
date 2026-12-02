@@ -259,6 +259,8 @@ export interface ControlHost {
   ): Promise<boolean>;
   /** Takes the buttons off every copy of the notification and notes who did what; false when the message is not remembered. */
   finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean>;
+  /** The run "say how many parts were rejected" in the message asks about; null when not known. */
+  detailsRunAt?(address: string, messageId: MessageRef): string | null;
 }
 
 /** The run waiting on each printer's plate, by printer id: the token "Cleared" names. */

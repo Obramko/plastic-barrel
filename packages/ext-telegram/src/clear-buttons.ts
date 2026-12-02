@@ -374,28 +374,14 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     });
   });
 
-  // A typed count: a reply to the prompt, or in a private chat the next message after it.
-  bot.on('message:text', async (ctx, next) => {
-    const address = String(ctx.chat.id);
-    const replyTo = ctx.message.reply_to_message?.message_id;
-    remembered('');
-    let promptKey: string | undefined;
-    if (replyTo !== undefined) {
-      if (prompts.has(`${address}/${replyTo}`)) promptKey = `${address}/${replyTo}`;
-    } else {
-      for (const [key, prompt] of prompts) {
-        if (key.startsWith(`${address}/`) && prompt.fromId === ctx.from.id) promptKey = key;
-      }
-    }
-    const prompt = promptKey === undefined ? undefined : prompts.get(promptKey);
-    if (promptKey === undefined || prompt === undefined) return next();
-    // An answer meant for someone else's prompt is not theirs to give.
-    if (prompt.fromId !== ctx.from.id) return;
-    if (ctx.message.text.startsWith('/')) {
-      prompts.delete(promptKey);
-      return next();
-    }
-    prompts.delete(promptKey);
+  /**
+   * Takes a typed count for the part asked now. A number out of range gets a plain answer and a
+   * prompt for the same part, tied to the same person.
+   */
+  async function takeTyped(
+    ctx: Context & { message: { text: string; message_id: number } },
+    prompt: Prompt,
+  ): Promise<void> {
     const texts = text(prompt.chat.language);
     const stepper = steppers.get(prompt.key);
     const part = stepper?.parts[stepper.index];
@@ -410,7 +396,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
         reply_parameters: { message_id: ctx.message.message_id },
         reply_markup: { force_reply: true, selective: true },
       });
-      prompts.set(`${address}/${again.message_id}`, {
+      prompts.set(`${prompt.chat.address}/${again.message_id}`, {
         ...prompt,
         expires: clock.now().getTime() + STEPPER_MS,
       });
@@ -418,6 +404,97 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     }
     const notice = await give(prompt.chat, prompt.sender, prompt.key, prompt.runId, stepper, count);
     if (notice !== null) await ctx.reply(notice);
+  }
+
+  /**
+   * A number typed as a reply to a message whose rejects are being counted, or to "say how many
+   * parts were rejected": it answers that message's run, for the part asked now (owner, 02.12).
+   * Null when the message counts nothing, so the text is someone else's to read.
+   */
+  async function promptOfMessage(
+    ctx: Context & { message: { text: string } },
+    address: string,
+    messageId: number,
+  ): Promise<Prompt | 'answered' | null> {
+    if (!/^\s*\d{1,4}\s*$/.test(ctx.message.text) || ctx.from === undefined) return null;
+    let key = [...steppers.keys()].find((one) => one.startsWith(`${address}/${messageId}/`));
+    const runId = key?.split('/')[2] ?? deps.buttons?.detailsRunAt?.(address, messageId) ?? null;
+    if (runId === null) return null;
+    const chat = await deps.links.get(address);
+    if (chat === null) return null;
+    const sender =
+      chat.chatKind === 'private' ? chat : await deps.links.byActor(String(ctx.from.id));
+    if (sender === null || sender.chatKind !== 'private') {
+      await ctx.reply(text(chat.language).linkYourOwnChat);
+      return 'answered';
+    }
+    if (!sender.permissions.includes('prints.reject')) {
+      await ctx.reply(text(sender.language).cannotReject);
+      return 'answered';
+    }
+    if (key === undefined) {
+      const found = await rejectableParts(
+        deps.client,
+        runId,
+        chat,
+        sender,
+        deps.onError,
+        'details',
+      );
+      if ('notice' in found) {
+        await ctx.reply(found.notice);
+        return 'answered';
+      }
+      key = stepperKey(ctx.chat?.id, messageId, runId);
+      steppers.set(key, {
+        parts: found.parts,
+        mode: found.mode,
+        index: 0,
+        messageId,
+        text: undefined,
+        expires: clock.now().getTime() + STEPPER_MS,
+      });
+    }
+    const stepper = steppers.get(key);
+    if (stepper === undefined) return null;
+    return {
+      key,
+      runId,
+      index: stepper.index,
+      fromId: ctx.from.id,
+      chat,
+      sender,
+      expires: clock.now().getTime() + STEPPER_MS,
+    };
+  }
+
+  // A typed count: a reply to the pencil's prompt, or in a private chat the next message after it,
+  // or a number typed as a reply to the message itself.
+  bot.on('message:text', async (ctx, next) => {
+    const address = String(ctx.chat.id);
+    const replyTo = ctx.message.reply_to_message?.message_id;
+    remembered('');
+    let promptKey: string | undefined;
+    if (replyTo !== undefined) {
+      if (prompts.has(`${address}/${replyTo}`)) promptKey = `${address}/${replyTo}`;
+    } else {
+      for (const [key, prompt] of prompts) {
+        if (key.startsWith(`${address}/`) && prompt.fromId === ctx.from.id) promptKey = key;
+      }
+    }
+    const prompt = promptKey === undefined ? undefined : prompts.get(promptKey);
+    if (promptKey === undefined || prompt === undefined) {
+      if (replyTo === undefined) return next();
+      const asked = await promptOfMessage(ctx, address, replyTo);
+      if (asked === null) return next();
+      if (asked !== 'answered') await takeTyped(ctx, asked);
+      return;
+    }
+    // An answer meant for someone else's prompt is not theirs to give.
+    if (prompt.fromId !== ctx.from.id) return;
+    prompts.delete(promptKey);
+    if (ctx.message.text.startsWith('/')) return next();
+    await takeTyped(ctx, prompt);
   });
 
   // Back asks for the part before, and from the first part shows the plate's own buttons again.

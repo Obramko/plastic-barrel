@@ -122,6 +122,8 @@ const bot = createBot({
     finish: async (address, messageId, id, done) =>
       (await notifier.finish(address, messageId, id, done)) ||
       visits.finish(address, messageId, id, done),
+    // A number typed as a reply to "say how many parts were rejected" answers its run.
+    detailsRunAt: (address, messageId) => notifier.detailsRunAt(address, messageId),
   },
   ...(webUrl === null ? {} : { webUrl }),
   record,
