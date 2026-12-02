@@ -1,11 +1,61 @@
 # Rows of one order share the order's counter: design
 
-Status: draft for the owner's review, 2 December 2026. No plan and no code yet.
+Status: draft for the owner's review, 2 December 2026, with the owner's corrections in section 0 not yet worked into sections 2 to 12. No plan and no code yet.
 
 This spec changes how a queue row that belongs to an order counts its parts. It builds on the scheduler
 rethink design (`2026-11-23-scheduler-rethink-design.md`), sections 5, 8, 9 and 11.7d, referred to below
 as "rethink {n}". Owner decisions carry **[owner]**; the calls I made carry **[my call]** and are listed
 again in section 12.
+
+## 0. Corrections after the first draft (owner, 2 December): these win over sections 2 to 12
+
+The weekly limit stopped the session before the sections below were rewritten. Where they disagree with
+this section, this section is right; the rewrite is left open.
+
+{0.1} A row of an order is one of two kinds. **[owner]**
+
+- **Own count**: a target of its own, counting only its own runs, as today (rethink {8.2}). It still
+  belongs to the order, and its runs count for the order.
+- **Bound to the order's counter**: no target of its own, with an optional cap "not more than N from this
+  queue" (sections 5 to 7 describe this kind).
+
+{0.2} A bound row takes only what is left after the order's own-count rows: **[owner]**
+
+`bound left = required + margin − made − printing − Σ own left of the order's own-count rows for the part`
+
+where an own-count row's own left is its target less its made and printing, never below 0. With a cap,
+`row left = min(bound left, cap − row made − row printing)`. Example: 40 handles, nothing made, an
+own-count row of 20 in Manual and a bound row in Night: Night shows "20 left of the order's 40", and
+together they make 40, not 60.
+
+{0.3} **Split…** stays on rows with an own count, with or without an order, as today. A bound row has
+**Add to another queue…** («Додати в іншу чергу…») instead: it adds another bound row of the same order
+to another queue, with an optional cap. **[owner, replaces {6.3}]**
+
+{0.4} **Put into queue** on an order page offers both kinds per part. Bound, with an empty cap, is the
+default; **Own count** is the alternative and fills the count with what the order still needs, as today.
+**[owner, replaces {6.2a}]**
+
+```
+Wand handle   (•) By the order's counter   not more than: [    ]
+              ( ) Own count                how many:      [ 40 ]
+```
+
+{0.5} **Add print** in a queue: choosing an order makes a bound row, and the one count field is its
+optional cap; **No order** keeps the count required ({6.1a}, {6.1b} stand). **[owner]**
+
+{0.6} Existing rows of orders: per part, a row becomes bound without a cap when its own left is at least
+what the order still needs of that part; every other row keeps its own count. **[owner, replaces
+{10.2}]** Examples: 40 handles queued twice, in Day and Night with 40 each, 22 made: the order needs 18,
+both rows have at least 18 left, both become bound and make 18 together. An order of 100 split into
+Night 80 and Manual 20: both are below 100, nothing changes.
+
+{0.7} Data, replacing {10.1}: a row needs a flag for its kind, such as `queue_rows.bound_to_order`, true
+only with an order; `queue_row_targets.count` may be null only on a bound row (no cap). **[my call]**
+
+{0.8} Open for the rewrite: what an own-count row of an order shows (my proposal: its own "N left of M"
+as today, with "The order still needs 14 of 40" below it), and the mockup of the **Put into queue**
+choice.
 
 ## 1. Why
 
