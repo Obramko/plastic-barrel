@@ -610,17 +610,23 @@ export class RunOutcomes {
     });
   }
 
-  /** After the commit: closes the notice of finished printers and says the runs changed. */
+  /**
+   * After the commit: closes the notice of each run that has its numbers now, and the older notice
+   * of a printer kept before notices named their run once none of its runs waits; says the runs
+   * changed.
+   */
   async #finish(done: PrintRun[]): Promise<void> {
     const { runs, hooks, farm, onHookError } = this.#deps;
-    const printers = new Set<string>();
+    const printers = new Map<string, Set<string>>();
     for (const run of done) {
-      if (run.details === 'needs_details' && run.printerId !== null) printers.add(run.printerId);
+      if (run.details !== 'needs_details' || run.printerId === null) continue;
+      printers.set(run.printerId, (printers.get(run.printerId) ?? new Set()).add(run.id));
     }
-    for (const printerId of printers) {
-      if ((await runs.countWithDetails({ printerId, details: 'needs_details' })) === 0) {
-        await farm.closeAbout('run_needs_details', printerId, 'details_entered');
-      }
+    for (const [printerId, runIds] of printers) {
+      const none = (await runs.countWithDetails({ printerId, details: 'needs_details' })) === 0;
+      await farm.closeAbout('run_needs_details', printerId, 'details_entered', (notification) =>
+        notification.runId == null ? none : runIds.has(notification.runId),
+      );
     }
     for (const run of done) {
       await callSafely(hooks.runChanged, { runId: run.id, printerId: run.printerId }, onHookError);

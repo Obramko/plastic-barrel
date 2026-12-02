@@ -405,6 +405,25 @@ describe('the rejects of a run that waits for details, from a chat', () => {
     expect((await detailsNotifications()).at(-1)?.closed_reason).toBe('details_entered');
   });
 
+  it('two runs that wait on one printer get a question each, and each closes with its own numbers', async () => {
+    const first = await waitingForDetails();
+    const second = await waitingForDetails();
+    const open = () =>
+      farm.t.database.db
+        .selectFrom('notifications')
+        .select(['run_id', 'closed_reason'])
+        .where('printer_id', '=', whiskers.id)
+        .where('kind', '=', 'run_needs_details')
+        .where('closed_at', 'is', null)
+        .execute();
+    await until('both questions', async () => (await open()).length === 2);
+    expect((await open()).map((row) => row.run_id).sort()).toEqual([first, second].sort());
+    expect((await rejectsFrom('6001', second, { [farm.handle]: 1 })).statusCode).toBe(200);
+    expect((await open()).map((row) => row.run_id)).toEqual([first]);
+    expect((await rejectsFrom('6001', first, {})).statusCode).toBe(200);
+    expect(await open()).toEqual([]);
+  });
+
   it('a run whose numbers were given elsewhere already is refused and keeps them', async () => {
     const runId = await waitingForDetails();
     expect((await rejectsFrom('6001', runId, { [farm.handle]: 2 })).statusCode).toBe(200);

@@ -26955,6 +26955,7 @@ export interface paths {
                                 printRequested: boolean;
                             } | null;
                             blockId: string | null;
+                            runId?: string | null;
                             recipientIds: string[] | null;
                             /** @description Whether the bots post it in the group chats too. */
                             toGroupChats: boolean;

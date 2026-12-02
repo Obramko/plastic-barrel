@@ -620,6 +620,7 @@ export interface NotificationsTable {
   bed: unknown;
   upload: NullableJson;
   block_id: string | null;
+  run_id: string | null;
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
   to_private_chats: Generated<boolean>;

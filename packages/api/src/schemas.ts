@@ -1146,6 +1146,15 @@ export const Notification = Type.Object({
         'block is lifted or runs out.',
     }),
   ),
+  runId: Type.Optional(
+    Nullable(
+      Type.String({
+        format: 'uuid',
+        description:
+          'The print run, for `run_needs_details`: each run that waits for the numbers of its rejects has one of its own, which closes once that run has them. Null for other kinds and for those stored before it was recorded.',
+      }),
+    ),
+  ),
   recipientIds: Nullable(
     Type.Array(Type.String(), {
       description:
