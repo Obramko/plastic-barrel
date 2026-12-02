@@ -1,61 +1,31 @@
 # Rows of one order share the order's counter: design
 
-Status: draft for the owner's review, 2 December 2026, with the owner's corrections in section 0 not yet worked into sections 2 to 12. No plan and no code yet.
+Status: draft for the owner's review, 2 December 2026. No plan and no code yet.
 
 This spec changes how a queue row that belongs to an order counts its parts. It builds on the scheduler
 rethink design (`2026-11-23-scheduler-rethink-design.md`), sections 5, 8, 9 and 11.7d, referred to below
 as "rethink {n}". Owner decisions carry **[owner]**; the calls I made carry **[my call]** and are listed
 again in section 12.
 
-## 0. Corrections after the first draft (owner, 2 December): these win over sections 2 to 12
+## 0. Two kinds of row (owner, 2 December)
 
-The weekly limit stopped the session before the sections below were rewritten. Where they disagree with
-this section, this section is right; the rewrite is left open.
+{0.1} A queue row is one of two kinds. **[owner]**
 
-{0.1} A row of an order is one of two kinds. **[owner]**
+- **Outside orders** («Поза замовленнями»): a target of its own, as today (rethink {8.2}). Its runs count
+  for no order. This is "I want 20 more printed for myself". Its menu has **Split…**.
+- **From an order**: no target of its own; it draws on the order's counter (section 5), with an optional
+  cap "not more than N from this queue". Its menu has **Add to another queue…** («Додати в іншу
+  чергу…»), which adds another row of the same order to another queue, with an optional cap.
 
-- **Own count**: a target of its own, counting only its own runs, as today (rethink {8.2}). It still
-  belongs to the order, and its runs count for the order.
-- **Bound to the order's counter**: no target of its own, with an optional cap "not more than N from this
-  queue" (sections 5 to 7 describe this kind).
+An order of 60 boxes with a row from the order and 20 more in a row outside orders prints 80: 60 for the
+order and 20 apart from it. **[owner]**
 
-{0.2} A bound row takes only what is left after the order's own-count rows: **[owner]**
+{0.2} **Put into queue** on an order page always makes rows from the order; it offers no other kind.
+**Add print** in a queue offers **Outside orders** (the default) or an active order that needs the
+plate's part, highlighted ({6.1a}, {6.1b}). **[owner]**
 
-`bound left = required + margin − made − printing − Σ own left of the order's own-count rows for the part`
-
-where an own-count row's own left is its target less its made and printing, never below 0. With a cap,
-`row left = min(bound left, cap − row made − row printing)`. Example: 40 handles, nothing made, an
-own-count row of 20 in Manual and a bound row in Night: Night shows "20 left of the order's 40", and
-together they make 40, not 60.
-
-{0.3} **Split…** stays on rows with an own count, with or without an order, as today. A bound row has
-**Add to another queue…** («Додати в іншу чергу…») instead: it adds another bound row of the same order
-to another queue, with an optional cap. **[owner, replaces {6.3}]**
-
-{0.4} **Put into queue** on an order page offers both kinds per part. Bound, with an empty cap, is the
-default; **Own count** is the alternative and fills the count with what the order still needs, as today.
-**[owner, replaces {6.2a}]**
-
-```
-Wand handle   (•) By the order's counter   not more than: [    ]
-              ( ) Own count                how many:      [ 40 ]
-```
-
-{0.5} **Add print** in a queue: choosing an order makes a bound row, and the one count field is its
-optional cap; **No order** keeps the count required ({6.1a}, {6.1b} stand). **[owner]**
-
-{0.6} Existing rows of orders: per part, a row becomes bound without a cap when its own left is at least
-what the order still needs of that part; every other row keeps its own count. **[owner, replaces
-{10.2}]** Examples: 40 handles queued twice, in Day and Night with 40 each, 22 made: the order needs 18,
-both rows have at least 18 left, both become bound and make 18 together. An order of 100 split into
-Night 80 and Manual 20: both are below 100, nothing changes.
-
-{0.7} Data, replacing {10.1}: a row needs a flag for its kind, such as `queue_rows.bound_to_order`, true
-only with an order; `queue_row_targets.count` may be null only on a bound row (no cap). **[my call]**
-
-{0.8} Open for the rewrite: what an own-count row of an order shows (my proposal: its own "N left of M"
-as today, with "The order still needs 14 of 40" below it), and the mockup of the **Put into queue**
-choice.
+{0.3} Wherever sections 2 to 12 say **Outside orders**, read **Outside orders**, and wherever they say **Also
+into a queue…**, read **Add to another queue…**. **[owner]**
 
 ## 1. Why
 
@@ -168,12 +138,12 @@ cap returns to the active list in its old place. **[my call]**
 
 ### 6.1 Add print in a queue
 
-{6.1a} The row dialog (**Add print**, **Print in the queue**) gets a choice under the plate: **No order**,
-or one of the active orders that need a part the chosen plate makes. **No order** is the default. When an
+{6.1a} The row dialog (**Add print**, **Print in the queue**) gets a choice under the plate: **Outside orders**,
+or one of the active orders that need a part the chosen plate makes. **Outside orders** is the default. When an
 active order needs the plate's part, its line is highlighted so it stands out. Each order line names what
 the order still needs, such as "Cat wands, 14 of 40 handles left". **[owner]**
 
-{6.1b} There is one count field. Its label follows the choice: **How many to make** for **No order**,
+{6.1b} There is one count field. Its label follows the choice: **How many to make** for **Outside orders**,
 where it is required as today; **Not more than from this queue** for an order, where it may stay empty for
 no cap. The plates hint under it ("Tabby 250: 2 × Wand handles x10 = 20") shows for the number typed, or
 for what the order still needs when the field is empty. **[owner: one field, its label changes; my call:
@@ -182,7 +152,7 @@ the hint]**
 ```
 Plate        [ Wand handles x10            ▾ ]   + Add a variant
 
-For          ( ) No order
+For          ( ) Outside orders
              (•) Cat wands · 14 of 40 handles left        ← highlighted
              ( ) Cat wands, big box · 60 of 100 handles left
 
@@ -208,9 +178,9 @@ dialog says "Already in Night" against that part. **[my call]**
 {6.2c} The rough forecast counts what the order still needs, less what its rows in other queues are
 expected to print first. **[my call]** See section 9 for how far that goes.
 
-### 6.3 Split becomes "Also into a queue"
+### 6.3 Split becomes "Add to another queue"
 
-{6.3} **Split…** on a row of an order becomes **Also into a queue…**: it adds a row of the same order,
+{6.3} **Split…** on a row of an order becomes **Add to another queue…**: it adds a row of the same order,
 plates and colour rules to another queue, with an optional cap, as a group of its own at the end. The
 first row keeps everything it has; nothing is taken out of it. A row without an order keeps **Split…** as
 it is today. **[owner: the cap replaces the split; my call: the name and that a row by hand keeps Split]**
@@ -240,9 +210,9 @@ capped at 10.
 | "From this queue: 16 made, 4 printing" | «З цієї черги: 16 зроблено, 4 друкується» |
 | "4 left from this queue · not more than 10" | «ще 4 з цієї черги · не більше 10» |
 | "The order still needs 14 of 40" | «У замовленні ще 14 з 40» |
-| **For** / **No order** | **Для** / **Без замовлення** |
+| **For** / **Outside orders** | **Для** / **Поза замовленнями** |
 | **Not more than from this queue** | **Не більше з цієї черги** |
-| **Also into a queue…** | **Ще в чергу…** |
+| **Add to another queue…** | **Додати в іншу чергу…** |
 
 The Ukrainian wording is a draft; the build checks it against the catalog's terms.
 
@@ -317,7 +287,7 @@ order's counter next to the row's share. `pnpm api:generate` follows. Field name
 6. A row that joins an order later keeps its old runs as its own share ({6.1d}).
 7. **Put into queue** leaves the cap empty and adds no second row to a queue that already has one of
    the order's for that part ({6.2a}, {6.2b}).
-8. The name **Also into a queue…**, and rows without an order keep **Split…** ({6.3}).
+8. The name **Add to another queue…**, and rows without an order keep **Split…** ({6.3}).
 9. The **Queue** column shows caps ({8.1}).
 10. Forecast across locations: each location alone, earliest end for **Late** ({9.3}).
 11. The data change and the migration rule for existing rows ({10.1}, {10.2}).
