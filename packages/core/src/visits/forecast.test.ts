@@ -291,6 +291,44 @@ describe('runout advice in the visit forecast', () => {
   });
 });
 
+describe('runout advice for a spool that ran out or should have', () => {
+  const at2130 = () => {
+    const input = workedExample(exampleTime('21:30'));
+    return {
+      ...input,
+      printers: input.printers.map((printer) => ({
+        ...printer,
+        settings: { ...printer.settings, runoutIdleMaxS: 12 * 3600 },
+      })),
+    };
+  };
+
+  it('gives no advice to a printer paused for its spool: the pause asks for the change', () => {
+    // Tiger paused for a runout at 21:10; its old estimate still says 21:12.
+    const input = withState(at2130(), 'tiger', busy(exampleTime('01:30', 1), true, true));
+    const forecast = visitForecast(input, {
+      runouts: [{ printerId: 'tiger', at: exampleTime('21:12') }],
+    });
+    expect(forecast.advice).toEqual({});
+  });
+
+  it('says change it now, never leave it, for an estimate already past while tiger prints', () => {
+    const input = withState(at2130(), 'tiger', busy(exampleTime('01:30', 1)));
+    const forecast = visitForecast(input, {
+      runouts: [{ printerId: 'tiger', at: exampleTime('21:12') }],
+    });
+    expect(forecast.advice.tiger?.advice).toBe('change_now');
+  });
+
+  it('still says leave it for a runout to come within the limit', () => {
+    const input = withState(at2130(), 'tiger', busy(exampleTime('01:30', 1)));
+    const forecast = visitForecast(input, {
+      runouts: [{ printerId: 'tiger', at: exampleTime('23:30') }],
+    });
+    expect(forecast.advice.tiger?.advice).toBe('leave_it');
+  });
+});
+
 describe('runoutAdviceAt', () => {
   it('says change the spool now for a start whose spool runs out with nobody coming for long', () => {
     const input = workedExample(exampleTime('21:30'));

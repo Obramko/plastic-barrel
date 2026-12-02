@@ -102,7 +102,8 @@ export function visitForecast(
   options: {
     /**
      * When the spools of running prints run out, for the runout advice: the earliest moment of
-     * each printer's runout estimate. A printer left out gets no advice.
+     * each printer's runout estimate. A printer left out gets no advice, and so does a print
+     * paused for its spool: the pause already asks for the change.
      */
     runouts?: ReadonlyArray<{ printerId: string; at: Date }>;
     /**
@@ -131,12 +132,17 @@ export function visitForecast(
   const advice: Record<string, RunoutAdvice> = {};
   for (const runout of options.runouts ?? []) {
     const printer = input.printers.find((candidate) => candidate.id === runout.printerId);
-    if (printer === undefined) continue;
+    if (printer === undefined || waitsForSpool(printer.state)) continue;
     const given = adviceFor(input, printer, runout.at, ready, printer.settings.runoutIdleMaxS);
     const { swapAt: _, ...rest } = given;
     advice[printer.id] = rest;
   }
   return { locations, advice, computedAt: input.now };
+}
+
+/** Whether a print is paused for a runout or a filament change (`pausedForSpool`). */
+function waitsForSpool(state: SchedulerInput['printers'][number]['state']): boolean {
+  return state.kind === 'busy' && state.paused && state.needsSpool === true;
 }
 
 /** How far the runout advice counts idle time when no visit follows a runout (R20). */
@@ -171,11 +177,13 @@ function adviceFor(
     now: input.now,
     maxIdleS,
   });
+  const now = input.now.getTime();
   const idleS = Number.isFinite(given.idleS)
     ? given.idleS
     : runout === null
       ? 0
-      : Math.max(0, (input.now.getTime() + ADVICE_HORIZON_MS - runout.getTime()) / 1000);
+      : // A runout already past counts from now, as in runoutAdvice.
+        Math.max(0, (now + ADVICE_HORIZON_MS - Math.max(runout.getTime(), now)) / 1000);
   return { ...given, idleS, swapAt: swap?.doneAt ?? null };
 }
 

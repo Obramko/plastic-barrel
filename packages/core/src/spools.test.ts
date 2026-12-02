@@ -89,6 +89,15 @@ describe('runoutAdvice', () => {
     });
   });
 
+  it('a runout already past while the spool still feeds: change it now, the wait counted from now', () => {
+    // The estimate said 19:40; at 20:00 the print still runs, so the spool runs out any moment.
+    expect(advice(at('19:40'), at('20:25'))).toEqual({
+      advice: 'change_now',
+      idleS: 25 * 60,
+      runoutAt: at('19:40'),
+    });
+  });
+
   it('no swap before the horizon has no end to the idle time', () => {
     expect(advice(at('23:30'), null)).toEqual({
       advice: 'change_now',
