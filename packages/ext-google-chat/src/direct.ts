@@ -9,6 +9,7 @@ import {
   clearButtonData,
   connectText,
   controlPressOf,
+  DETAILS_DATA,
   doneNote,
   isPresenceCommand,
   type Language,
@@ -29,6 +30,7 @@ import {
   SHIFT_END_DATA,
   STEPPER_DATA,
   StartConfirmation,
+  type StepperMode,
   type StepperPart,
   shiftEndAnswerOf,
   shiftEndText,
@@ -294,7 +296,11 @@ export class DirectMessages {
 
     const clear = CLEAR_DATA.exec(data);
     if (clear !== null && clear[1] === 'x') {
-      return this.#rejectsDialog(event, chat, sender, clear[2] as string, message);
+      return this.#rejectsDialog(event, chat, sender, clear[2] as string, message, 'clear');
+    }
+    const details = DETAILS_DATA.exec(data);
+    if (details !== null) {
+      return this.#rejectsDialog(event, chat, sender, details[1] as string, message, 'details');
     }
 
     const control = controlPressOf(data);
@@ -449,14 +455,17 @@ export class DirectMessages {
   ): Promise<ChatMessage> {
     const texts = text(chat.language);
     const stepper = STEPPER_DATA.exec(data);
-    if (stepper !== null && stepper[1] === 'd') {
+    if (stepper !== null && (stepper[1] === 'd' || stepper[1] === 'e')) {
       const runId = stepper[2] as string;
+      // Done of a run cleared already says so in its data, so it never clears a plate.
+      const mode = stepper[1] === 'e' ? 'details' : 'clear';
       const found = await rejectableParts(
         this.#deps.client,
         runId,
         chat,
         sender,
         this.#deps.onError,
+        mode,
       );
       if ('notice' in found) return closeDialog(found.notice);
       const rejects = Object.fromEntries(
@@ -470,7 +479,7 @@ export class DirectMessages {
         CHANNEL,
         chat,
         sender,
-        { kind: 'rejects', runId, rejects },
+        { kind: mode === 'details' ? 'details' : 'rejects', runId, rejects },
         this.#deps.onError,
       );
       if (result.done !== undefined && message !== null) {
@@ -534,7 +543,9 @@ export class DirectMessages {
   /**
    * The dialog of "Rejects…": All rejected and Some rejected, and the count of each part the run
    * made with Done. A run with too many parts gets the two answers only; one that no longer waits
-   * gets a message that says so.
+   * gets a message that says so. Under "say how many parts were rejected" (`details`) the plate is
+   * cleared already, so the dialog has the counts and Done alone, and a run with too many parts
+   * gets a message that sends the person to the app.
    */
   async #rejectsDialog(
     event: ChatEvent,
@@ -542,35 +553,61 @@ export class DirectMessages {
     sender: ChannelLink,
     runId: string,
     message: string | null,
+    asked: StepperMode,
   ): Promise<{ dialog: ChatMessage } | null> {
     const texts = text(sender.language);
-    if (!sender.permissions.includes('printers.operate')) {
-      await this.#tell(event, chat, texts.cannotOperate);
+    const needs = asked === 'details' ? 'prints.reject' : 'printers.operate';
+    if (!sender.permissions.includes(needs)) {
+      await this.#tell(event, chat, asked === 'details' ? texts.cannotReject : texts.cannotOperate);
       return null;
     }
-    const found = await rejectableParts(this.#deps.client, runId, chat, sender, this.#deps.onError);
+    const found = await rejectableParts(
+      this.#deps.client,
+      runId,
+      chat,
+      sender,
+      this.#deps.onError,
+      asked,
+    );
     if ('notice' in found) {
       await this.#tell(event, chat, found.notice);
       return null;
     }
     const tooMany = found.parts.length > MAX_STEPPER_PARTS;
+    if (asked === 'details' && tooMany) {
+      await this.#tell(event, chat, texts.tooManyPartsDetails);
+      return null;
+    }
     const parts = tooMany ? [] : found.parts;
     const body: Card = {
       header: { title: texts.rejectsButton.replace(/…$/, '') },
       sections: [
-        {
-          widgets: [
-            ...(tooMany ? [{ textParagraph: { text: escapeHtml(texts.tooManyParts) } }] : []),
-            {
-              buttonList: {
-                buttons: [
-                  dialogButton(texts.allRejectedButton, clearButtonData('all', runId), message),
-                  dialogButton(texts.someRejectedButton, clearButtonData('some', runId), message),
+        // A run cleared already gets no All rejected and Some rejected.
+        ...(asked === 'details'
+          ? []
+          : [
+              {
+                widgets: [
+                  ...(tooMany ? [{ textParagraph: { text: escapeHtml(texts.tooManyParts) } }] : []),
+                  {
+                    buttonList: {
+                      buttons: [
+                        dialogButton(
+                          texts.allRejectedButton,
+                          clearButtonData('all', runId),
+                          message,
+                        ),
+                        dialogButton(
+                          texts.someRejectedButton,
+                          clearButtonData('some', runId),
+                          message,
+                        ),
+                      ],
+                    },
+                  },
                 ],
               },
-            },
-          ],
-        },
+            ]),
         ...(parts.length === 0
           ? []
           : [
@@ -580,7 +617,11 @@ export class DirectMessages {
                   {
                     buttonList: {
                       buttons: [
-                        dialogButton(texts.doneButton, stepperButtonData('d', runId), message),
+                        dialogButton(
+                          texts.doneButton,
+                          stepperButtonData(asked === 'details' ? 'e' : 'd', runId),
+                          message,
+                        ),
                       ],
                     },
                   },

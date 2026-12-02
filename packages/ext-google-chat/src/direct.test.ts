@@ -2,6 +2,8 @@ import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import {
   ChannelRecord,
   clearButtonData,
+  detailsButtonData,
+  detailsRunOf,
   type FarmEvent,
   LinkCache,
   Notifier,
@@ -127,6 +129,7 @@ beforeEach(() => {
     links,
     ...notifierOutbox(outbox),
     waitingRuns: waitingRunsOf(client),
+    detailsRun: detailsRunOf(client),
     record,
     onError: (error) => errors.push(error),
   });
@@ -460,6 +463,62 @@ describe('notifications in a direct message', () => {
       `${name}: print finished ✓ cleared by ginger, 3 rejected`,
     );
     expect(rows(fake.messages.get(sent.name))).toEqual([]);
+  });
+
+  it('Rejects… under "say how many parts were rejected" asks the counts alone, and Done gives them', async () => {
+    const plate = await clipPlate();
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name, {
+      versionId: plate.versionId,
+      yields: { [plate.clipA]: 4, [plate.clipB]: 2 },
+    });
+    await announce(event('print_finished', printerId, name));
+    await click(last(), clearButtonData('some', runId));
+    expect((await t.runs.get(runId))?.details).toBe('needs_details');
+    await announce(event('run_needs_details', printerId, name));
+    const sent = last();
+    expect(sent.text).toBe(`${name}: say how many parts were rejected`);
+    expect(rows(sent)).toEqual([[{ text: 'Rejects…', data: detailsButtonData(runId) }]]);
+    const dialog = await click(sent, detailsButtonData(runId), {
+      isDialogEvent: true,
+      dialogEventType: 'REQUEST_DIALOG',
+    });
+    const action = dialog?.actionResponse?.dialogAction;
+    const body = action !== undefined && 'dialog' in action ? action.dialog.body : undefined;
+    // The plate is cleared already: no All rejected or Some rejected, only the counts and Done.
+    expect(rows({ cardsV2: [{ cardId: 'd', card: body ?? { sections: [] } }] }).flat()).toEqual([
+      { text: 'Done', data: stepperButtonData('e', runId) },
+    ]);
+    const submit = (count: string) =>
+      click(null, stepperButtonData('e', runId), {
+        isDialogEvent: true,
+        dialogEventType: 'SUBMIT_DIALOG',
+        common: {
+          userLocale: 'en',
+          invokedFunction: 'pb',
+          parameters: { data: stepperButtonData('e', runId), message: sent.name },
+          formInputs: { [`rejects:${plate.clipA}`]: { stringInputs: { value: [count] } } },
+        },
+      });
+    const closed = await submit('1');
+    expect(closed?.actionResponse?.dialogAction).toEqual({
+      actionStatus: { statusCode: 'OK', userFacingMessage: 'Saved, 1 rejected.' },
+    });
+    const run = await t.runs.get(runId);
+    expect(run?.details).toBeNull();
+    expect(run?.rejects).toEqual({ [plate.clipA]: 1 });
+    expect(fake.messages.get(sent.name)?.text).toBe(
+      `${name}: say how many parts were rejected ✓ 1 rejected, counted by ginger`,
+    );
+    // Once the numbers are in, another Done says so and changes nothing.
+    const again = await submit('2');
+    expect(again?.actionResponse?.dialogAction).toEqual({
+      actionStatus: {
+        statusCode: 'OK',
+        userFacingMessage: 'The number of rejects is already entered.',
+      },
+    });
+    expect((await t.runs.get(runId))?.rejects).toEqual({ [plate.clipA]: 1 });
   });
 
   it('a refusal goes out as a message and leaves the buttons', async () => {
