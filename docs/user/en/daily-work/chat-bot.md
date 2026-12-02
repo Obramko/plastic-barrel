@@ -279,6 +279,14 @@ you still can." Group chats get no farewell.
 - **Rejects…**: opens **All rejected**, **Some rejected** and a counter for each part, with **Done**
   when you have counted (the counter needs `prints.reject`).
 
+**Mittens: say how many parts were rejected**, after someone cleared a plate with **Some rejected**,
+with **Rejects…**. It opens a counter for each part, starting from the objects the printer skipped,
+then **Done** and **Back** (needs `prints.reject`). **Done** saves the numbers as the **Needs details**
+page does, the question closes, and the message notes who counted, such as "✓ 1 rejected, counted by
+socks". When two prints on one printer wait for their numbers, the button counts the older one and the
+other stays on **Needs details**. If someone entered the numbers in the app first, the bot answers "The
+number of rejects is already entered." and changes nothing.
+
 **Print paused, out of filament**, with **Spool replaced**: press it once the new spool is on and the
 print runs again. See [Spools and runouts](spools.md).
 
@@ -317,7 +325,8 @@ After someone presses a button, the buttons go from every copy of the message an
 such as "✓ cleared by socks".
 
 In Google Chat the buttons sit on a card under the message's text. **Rejects…** opens a dialog with
-**All rejected**, **Some rejected** and a drop-down with the count for each part, then **Done**. **Other
+**All rejected**, **Some rejected** and a drop-down with the count for each part, then **Done**; under
+"say how many parts were rejected" the dialog has the counts and **Done** alone. **Other
 time** under "Until when are you staying today?" opens a dialog where you type the time, such as 20:15.
 When the farm refuses a press, such as for a missing permission, the bot says why in a message of its
 own.
