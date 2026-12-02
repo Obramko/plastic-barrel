@@ -128,3 +128,100 @@ describe('the simple player on a simulated printer (rethink spec 7, 10.1, 11.3, 
     await put('/api/scheduler/mode', { mode: 'off' });
   });
 });
+
+describe("the player over the heat of a printer's own preparation (F139, spec 7.10)", {
+  timeout: 30_000,
+}, () => {
+  type Cat = Awaited<ReturnType<PrintFarm['addPrinter']>>;
+
+  /** A printer in auto, with the quirk "Starting from the printer's screen prepares the print" or without it. */
+  async function cat(name: string, quirk: 'on' | 'off'): Promise<Cat> {
+    const added = await farm.addPrinter(name);
+    expect(
+      (await put(`/api/printers/${added.id}/settings`, { quirkScreenPrepares: quirk })).statusCode,
+    ).toBe(200);
+    await farm.t.farm.setMode(added.id, 'auto');
+    return added;
+  }
+
+  /** Heat a printer keeps with nothing behind it, as its screen leaves it. */
+  async function warm(added: Cat): Promise<void> {
+    added.sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+    await until(`${added.id} heats`, () => farm.t.farm.view(added.id)?.state === 'heating');
+  }
+
+  /**
+   * A person starts the plain "Cleared" file on the printer's screen: the screen first prepares a
+   * print as for any file, heats the bed and the nozzle, writes "print prepared", and the file,
+   * which prints nothing, leaves that heat on.
+   */
+  async function clearedAtScreen(added: Cat): Promise<void> {
+    await warm(added);
+    added.sim.emitConsole('// print prepared');
+    added.sim.emitConsole('// action:plastic_barrel_cleared');
+    await until('the preparation', () => farm.t.farm.preparedAt(added.id) !== null);
+  }
+
+  const decisionFor = async (printerId: string) =>
+    (await get('/api/scheduler/decisions'))
+      .json()
+      .decisions.find((one: { printerId: string }) => one.printerId === printerId);
+
+  const logged = (printerId: string, condition: string) =>
+    farm.t.database.db
+      .selectFrom('printer_log')
+      .selectAll()
+      .where('printer_id', '=', printerId)
+      .where('condition', '=', condition)
+      .execute();
+
+  it('starts the next plate over that heat after a plain "Cleared" on a printer with the quirk, and over no other', async () => {
+    // Ginger has the quirk and its screen prepared a print; Pounce has no quirk, so the same
+    // preparation line proves nothing; Tiger has the quirk, but a person set its heat by hand.
+    const ginger = await cat('Ginger', 'on');
+    const pounce = await cat('Pounce', 'off');
+    const tiger = await cat('Tiger', 'on');
+    const walk = await farm.t.queues.forPrinter(ginger.id);
+    const manual = walk.location.find((queue) => queue.preset === 'manual');
+    if (manual === undefined) throw new Error('No Manual queue');
+    await farm.t.queues.addRow(
+      manual.id,
+      { plateIds: [plate.id], targets: { [farm.handle]: 40 }, rules: {} },
+      { newAt: 2 },
+    );
+    await clearedAtScreen(ginger);
+    await clearedAtScreen(pounce);
+    await warm(tiger);
+
+    expect((await put('/api/scheduler/mode', { mode: 'on' })).statusCode).toBe(200);
+    // The plate's filament profile is linked to no filament, so the start waits for a person.
+    await until(
+      'Ginger to wait for its start',
+      async () => (await decisionFor(ginger.id))?.outcome === 'waiting',
+    );
+    expect((await decisionFor(pounce.id))?.kind).not.toBe('start');
+    expect((await decisionFor(tiger.id))?.kind).not.toBe('start');
+    const confirmed = await farm.t.app.inject({
+      method: 'POST',
+      url: `/api/printers/${ginger.id}/start-confirmation`,
+      cookies: { pb_session: admin },
+      payload: {},
+    });
+    expect(confirmed.statusCode).toBe(200);
+    await until(
+      'the player to start Ginger',
+      async () => (await farm.t.runs.open(ginger.id)) !== null,
+    );
+    const run = await farm.t.runs.open(ginger.id);
+    expect(run?.startedBy).toBeNull();
+    // The preparation is nobody's decision: the run records no override, the log says what it was.
+    expect(run?.overrides.strayHeat).toBeUndefined();
+    await until(
+      'the log of the heat',
+      async () => (await logged(ginger.id, 'start_over_preparation_heat')).length === 1,
+    );
+    expect(await farm.t.runs.open(pounce.id)).toBeNull();
+    expect(await farm.t.runs.open(tiger.id)).toBeNull();
+    await put('/api/scheduler/mode', { mode: 'off' });
+  });
+});

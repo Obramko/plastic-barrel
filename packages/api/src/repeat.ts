@@ -4,7 +4,6 @@ import {
   loadedSlots,
   type PlateVersion,
   type PrinterView,
-  preparationHeat,
   type SpoolmanDirectory,
   spoolWarnings,
   startHurdles,
@@ -18,6 +17,7 @@ import type {
   PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { OneOffStarts } from './one-off-start.ts';
+import { screenPreparationHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
 import type { RunoutSpool, StartRunout } from './spool-runout.ts';
@@ -120,8 +120,8 @@ const isObstacle = (reason: string): reason is RepeatObstacle =>
  * only when the runout advice is to change it first (notifications design 5.7), and never where
  * `repeatStopsOnShortSpool` is off. A power source with no free unit now does not stop it: the
  * repeat waits for power like any start. Nor does the heat of the printer's own preparation for a
- * print (`preparationHeat`, F139) on a printer with the quirk "The screen prepares a print by
- * itself": a Creality printer that runs "Cleared, repeat" from its screen heats and wipes the
+ * print (`preparationHeat`, F139) on a printer with the quirk "Starting from the printer's screen
+ * prepares the print": a Creality printer that runs "Cleared, repeat" from its screen heats and wipes the
  * nozzle first and leaves that heat on, and the repeat is the print it prepared for.
  */
 export class Repeats {
@@ -243,11 +243,7 @@ export class Repeats {
    * same console line proves nothing, and the heat stops a repeat as any stray heat does.
    */
   async #preparationHeat(view: PrinterView): Promise<boolean> {
-    const { farm, runs, clock } = this.#deps;
-    if (farm.printerSettings(view.id)?.quirkScreenPrepares.value !== 'on') return false;
-    const preparedAt = farm.preparedAt(view.id);
-    if (preparedAt === null) return false;
-    return preparationHeat(view, (await runs.open(view.id)) !== null, preparedAt, clock.now());
+    return screenPreparationHeat(this.#deps, view, (await this.#deps.runs.open(view.id)) !== null);
   }
 
   /** The printer's newest run that reached printing: the print a repeat prints again. */

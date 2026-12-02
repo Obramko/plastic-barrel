@@ -33,6 +33,7 @@ import type {
   ScheduleRepository,
 } from '@plastic-barrel/db';
 import type { CatalogInputSource } from './catalog-input.ts';
+import { screenPreparationHeat } from './preparation-heat.ts';
 import {
   MAX_AGE_MS,
   PresenceInputs,
@@ -167,12 +168,14 @@ const MEASURING_MS = 45 * 60_000;
  * ready, and its parts count once, through the running work. A finished plate that still cools is
  * `cooling`, with the same ready time as a plate to clear. A printer that measures its bed is
  * `measuring` from the first command to the last, even while its state still reads idle during
- * homing (bed level plan B5).
+ * homing (bed level plan B5). A printer that heats only for its own preparation of a print
+ * (`preparing`, `screenPreparationHeat`) is ready: the farm's start goes on over that heat.
  */
 export function stateOf(
   view: PrinterView,
   now: Date,
   run: RunFacts | null = null,
+  preparing = false,
 ): SchedulerPrinterState {
   if (view.mode === 'out_of_service') return { kind: 'unavailable', reason: 'out_of_service' };
   // A view built by hand may carry no bed level; it measures nothing.
@@ -213,7 +216,7 @@ export function stateOf(
         ? waits('cooling')
         : waits('not_cleared');
     case 'heating':
-      return { kind: 'unavailable', reason: 'heating_by_hand' };
+      return preparing ? { kind: 'ready' } : { kind: 'unavailable', reason: 'heating_by_hand' };
     case 'error':
       return { kind: 'unavailable', reason: 'error' };
     default:
@@ -221,10 +224,13 @@ export function stateOf(
   }
 }
 
-/** A printer as the engine sees it, from its view, the queues it serves, its values and its run. */
+/**
+ * A printer as the engine sees it, from its view, the queues it serves, its values and its run;
+ * `preparing` says its heat is its own preparation for a print (see `stateOf`).
+ */
 export function printerOf(
   view: PrinterView,
-  facts: { values: PrinterValues; open: OpenRun | null },
+  facts: { values: PrinterValues; open: OpenRun | null; preparing?: boolean },
   now: Date,
 ): SchedulerPrinter {
   const { values, open } = facts;
@@ -241,7 +247,7 @@ export function printerOf(
     startMeshS: values.startMeshS,
     coolingS: view.coolingS,
     spool: view.spool,
-    state: stateOf(view, now, run),
+    state: stateOf(view, now, run, facts.preparing ?? false),
     settings: values.settings,
     measurement: null,
   };
@@ -525,7 +531,8 @@ export class SchedulerInputs {
                 run.uploadId === undefined ? null : (oneOffTimes.get(run.uploadId) ?? null),
             };
       if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
-      return printerOf(view, { values, open }, now);
+      const preparing = screenPreparationHeat(this.#deps, view, open !== null);
+      return printerOf(view, { values, open, preparing }, now);
     });
     const whole: SchedulerInput = {
       ...input,

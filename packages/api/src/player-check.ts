@@ -10,6 +10,7 @@ import {
 import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import type { ConfirmDetails } from './player-runtime.ts';
+import { screenPreparationHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { stateOf } from './scheduler-input.ts';
 import { type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
@@ -37,13 +38,21 @@ export interface PlayerCheckDeps extends StartCheckDeps {
   holds(printerId: string): boolean;
 }
 
-export type CheckResult = { ok: true; slots: RunSlot[] } | { ok: false; reason: CheckRefusal };
+/**
+ * A passed check carries the spools each slot records and, when the printer heats for its own
+ * preparation of a print (`screenPreparationHeat`), `overPreparationHeat` for the start to go on
+ * over that heat.
+ */
+export type CheckResult =
+  | { ok: true; slots: RunSlot[]; overPreparationHeat?: boolean }
+  | { ok: false; reason: CheckRefusal };
 
 /**
  * The server's check of a start a scheduler decided (scheduler rethink spec 11.3), read again from
  * the farm as it is now: the printer is in auto, ready and free, the row still needs a plate and
  * prints this one, its order is active, the version may start on the printer (the start checks of a
- * start by hand), and no print block covers the start. A decision that fails it is logged and
+ * start by hand), and no print block covers the start. Heat of the printer's own preparation for a
+ * print leaves it ready (`screenPreparationHeat`). A decision that fails it is logged and
  * dropped; one that passes comes with the spools each slot records.
  */
 export function playerCheck(deps: PlayerCheckDeps) {
@@ -57,7 +66,10 @@ export function playerCheck(deps: PlayerCheckDeps) {
     const hurdle = startHurdles(view)[0];
     if (hurdle !== undefined) return { ok: false, reason: hurdle };
     if (deps.holds(view.id)) return { ok: false, reason: 'start_in_progress' };
-    if (stateOf(view, now).kind !== 'ready') return { ok: false, reason: 'not_ready' };
+    const preparing = screenPreparationHeat(deps, view, (await deps.runs.open(view.id)) !== null);
+    if (stateOf(view, now, null, preparing).kind !== 'ready') {
+      return { ok: false, reason: 'not_ready' };
+    }
     let row: Awaited<ReturnType<QueueRepository['row']>>;
     try {
       row = await deps.queues.row(decision.rowId);
@@ -74,7 +86,7 @@ export function playerCheck(deps: PlayerCheckDeps) {
     if (version === null || version.plateId !== decision.plateId) {
       return { ok: false, reason: 'version_gone' };
     }
-    const refusal = (await versionRefusals(view, version.id)).refusals[0];
+    const refusal = (await versionRefusals(view, version.id, preparing)).refusals[0];
     if (refusal !== undefined) return { ok: false, reason: refusal };
     if (deps.blocks.featureOn()) {
       const waitsForBlock = decision.printAt.getTime() > now.getTime();
@@ -87,7 +99,7 @@ export function playerCheck(deps: PlayerCheckDeps) {
     const slots = severalTools(version)
       ? (await toolSlots(view, version)).slots
       : loadedSlots(view.spool, version.slots.length);
-    return { ok: true, slots };
+    return { ok: true, slots, ...(preparing ? { overPreparationHeat: true } : {}) };
   };
 }
 
