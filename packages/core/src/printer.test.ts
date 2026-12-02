@@ -32,6 +32,7 @@ import {
   technicalState,
   trailChange,
 } from './printer.ts';
+import { FORGET_PREPARATION_S } from './printer-config/quirks.ts';
 
 function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
   return {
@@ -843,6 +844,10 @@ describe("the printer's own print preparation (F139)", () => {
   it("heat with nothing behind it, right after the preparation, is the preparation's", () => {
     expect(preparationHeat(warm(), false, prepared, after(5_000))).toBe(true);
     expect(preparationHeat(warm(), false, prepared, after(PREPARATION_HEAT_MS))).toBe(true);
+  });
+
+  it('holds as long as Klipper keeps the preparation for the next print', () => {
+    expect(PREPARATION_HEAT_MS).toBe(FORGET_PREPARATION_S * 1000);
   });
 
   it('heat long after the preparation, or with no preparation, is stray heat', () => {
