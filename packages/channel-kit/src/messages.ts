@@ -115,7 +115,13 @@ const TEXT = {
     cannotReject: 'Your account cannot report rejected parts.',
     doneButton: 'Done',
     backButton: 'Back',
-    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    stepperPart: (part: string) => `${part}: how many rejected?`,
+    typeCount: (part: string, min: number, max: number) =>
+      `How many ${part} were rejected? Type a number from ${min} to ${max}.`,
+    typeCountFor: (who: string, part: string, min: number, max: number) =>
+      `${who}, how many ${part} were rejected? Type a number from ${min} to ${max}.`,
+    countOutOfRange: (min: number, max: number) => `Type a number from ${min} to ${max}.`,
+    countExpired: 'This count has expired. Press Rejects… again.',
     aPart: 'A part',
     tooManyParts:
       'Too many parts to count here. Enter the numbers in the app, or answer All rejected or Some rejected.',
@@ -260,7 +266,13 @@ const TEXT = {
     cannotReject: 'Ваш акаунт не має права вказувати брак.',
     doneButton: 'Готово',
     backButton: 'Назад',
-    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    stepperPart: (part: string) => `${part}: скільки в браку?`,
+    typeCount: (part: string, min: number, max: number) =>
+      `Скільки «${part}» у браку? Напишіть число від ${min} до ${max}.`,
+    typeCountFor: (who: string, part: string, min: number, max: number) =>
+      `${who}, скільки «${part}» у браку? Напишіть число від ${min} до ${max}.`,
+    countOutOfRange: (min: number, max: number) => `Напишіть число від ${min} до ${max}.`,
+    countExpired: 'Цей підрахунок застарів. Натисніть «Брак…» ще раз.',
     aPart: 'Деталь',
     tooManyParts:
       'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку або відповідайте «Усе в брак» чи «Частковий брак».',

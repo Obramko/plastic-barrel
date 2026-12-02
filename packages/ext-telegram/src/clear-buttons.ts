@@ -1,5 +1,4 @@
 import {
-  type Answer,
   AUTO_DATA,
   type ButtonRow,
   CLEAR_DATA,
@@ -9,7 +8,6 @@ import {
   DETAILS_DATA,
   type Done,
   doneNote,
-  MAX_STEPPER_PARTS,
   type NotifierOptions,
   pressControl,
   rejectableParts,
@@ -22,6 +20,7 @@ import {
   type StepperPart,
   SWITCH_OFF_DATA,
   stepperRows,
+  TYPE_DATA,
   text,
 } from '@plastic-barrel/channel-kit';
 import { type Clock, systemClock } from '@plastic-barrel/core';
@@ -70,6 +69,31 @@ export function notifierOutbox(
   };
 }
 
+/** The rejects of one run being counted under one message, part by part. */
+interface Stepper {
+  parts: StepperPart[];
+  mode: StepperMode;
+  /** The part asked now. */
+  index: number;
+  messageId: number;
+  /** What the message said when the count opened, for a note when the notifier forgot it. */
+  text: string | undefined;
+  expires: number;
+}
+
+/** A prompt that asks one person for a typed count of one part. */
+interface Prompt {
+  /** The stepper it answers. */
+  key: string;
+  runId: string;
+  index: number;
+  /** Who pressed the pencil: only their reply counts. */
+  fromId: number;
+  chat: TelegramLink;
+  sender: TelegramLink;
+  expires: number;
+}
+
 export interface ClearButtonsDeps {
   client: Client;
   links: LinkCache;
@@ -90,13 +114,22 @@ export interface ClearButtonsDeps {
  */
 export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
   const clock = deps.clock ?? systemClock;
-  /** The counts of open steppers, by chat, message and run; each lives an hour after its last press. */
-  const steppers = new Map<string, { parts: StepperPart[]; mode: StepperMode; expires: number }>();
-  const stepperKey = (ctx: Context, runId: string) =>
-    `${ctx.chat?.id}/${ctx.callbackQuery?.message?.message_id}/${runId}`;
+  /**
+   * The rejects being counted, by chat, message and run (owner, 02.12): the parts, the one asked
+   * now, and what the message showed, for a message the notifier forgot. Each lives an hour after
+   * its last answer.
+   */
+  const steppers = new Map<string, Stepper>();
+  /** The prompts that ask for a typed count, by chat and prompt message. */
+  const prompts = new Map<string, Prompt>();
+  const stepperKey = (chatId: number | undefined, messageId: number | undefined, runId: string) =>
+    `${chatId}/${messageId}/${runId}`;
+  const pressedKey = (ctx: Context, runId: string) =>
+    stepperKey(ctx.chat?.id, ctx.callbackQuery?.message?.message_id, runId);
   const remembered = (key: string) => {
     const now = clock.now().getTime();
     for (const [other, stepper] of steppers) if (stepper.expires <= now) steppers.delete(other);
+    for (const [other, prompt] of prompts) if (prompt.expires <= now) prompts.delete(other);
     return steppers.get(key);
   };
 
@@ -121,83 +154,52 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     return { chat, sender };
   }
 
-  /** Takes the buttons off after a press: through the notifier, else from the message itself. */
-  async function finish(ctx: Context, chat: TelegramLink, id: string, done: Done): Promise<void> {
-    const message = ctx.callbackQuery?.message;
-    if (message === undefined) return;
-    if (await deps.buttons?.finish(chat.address, message.message_id, id, done)) return;
-    if (!('text' in message) || message.text === undefined) return;
-    await ctx.editMessageText(
-      `${message.text}\n✓ ${doneNote(chat.language, done.what, done.who, done.count)}`,
+  /**
+   * Takes the buttons off after a press: through the notifier, else from the message itself, with
+   * the note appended to its text when the text is known.
+   */
+  async function finishAt(
+    chat: TelegramLink,
+    messageId: number,
+    shownText: string | undefined,
+    id: string,
+    done: Done,
+  ): Promise<void> {
+    if (await deps.buttons?.finish(chat.address, messageId, id, done)) return;
+    if (shownText === undefined) {
+      await bot.api.editMessageReplyMarkup(chat.address, messageId, {
+        reply_markup: { inline_keyboard: [] },
+      });
+      return;
+    }
+    await bot.api.editMessageText(
+      chat.address,
+      messageId,
+      `${shownText}\n✓ ${doneNote(chat.language, done.what, done.who, done.count)}`,
     );
   }
 
-  async function _call(request: () => Promise<Answer>): Promise<Answer> {
-    try {
-      return await request();
-    } catch (error) {
-      // plastic-barrel cannot be reached; the person still gets an answer, not a spinner.
-      deps.onError?.(error);
-      return { ok: false, status: 0, code: undefined };
-    }
+  async function finish(ctx: Context, chat: TelegramLink, id: string, done: Done): Promise<void> {
+    const message = ctx.callbackQuery?.message;
+    if (message === undefined) return;
+    const shownText = 'text' in message ? message.text : undefined;
+    await finishAt(chat, message.message_id, shownText, id, done);
   }
 
   /**
-   * Opens the stepper for a run from the run's own numbers (parts, what the plate made, what the
-   * printer skipped, the rejects it has), remembers its counts and shows it in place of the
-   * buttons. `asked` is what the pressed button was for: the clear of the plate, the numbers a run
-   * cleared with "Some rejected" waits for, or `either` for a button that does not say. The press
-   * is answered here: with "already cleared" or "already entered" when there is nothing to count.
+   * Shows rows in place of a plate's buttons: through the notifier, else as the message's whole
+   * keyboard. Null shows the plate's own buttons again: "Cleared" and the rest for a plate that
+   * waits (`clearing`), "Rejects…" for a run cleared already.
    */
-  async function openStepper(
-    ctx: Context,
+  async function showRowsAt(
     chat: TelegramLink,
-    sender: TelegramLink,
-    runId: string,
-    asked: StepperMode | 'either',
-  ): Promise<void> {
-    const texts = text(sender.language);
-    const found = await rejectableParts(deps.client, runId, chat, sender, deps.onError, asked);
-    if ('notice' in found) {
-      await ctx.answerCallbackQuery({ text: found.notice });
-      return;
-    }
-    const { parts, mode } = found;
-    if (parts.length > MAX_STEPPER_PARTS) {
-      // Too many for a keyboard: the numbers are entered in the app; a clear keeps its two answers.
-      if (mode === 'details') {
-        await ctx.answerCallbackQuery({ text: texts.tooManyPartsDetails });
-        return;
-      }
-      await ctx.answerCallbackQuery({ text: texts.tooManyParts });
-      await showRows(ctx, chat, runId, stepperRows(chat.language, runId, []));
-      return;
-    }
-    steppers.set(stepperKey(ctx, runId), {
-      parts,
-      mode,
-      expires: clock.now().getTime() + STEPPER_MS,
-    });
-    await ctx.answerCallbackQuery();
-    await showRows(ctx, chat, runId, stepperRows(chat.language, runId, parts, mode));
-  }
-
-  /** Shows rows in place of a plate's buttons: through the notifier, else as the message's whole keyboard. */
-  async function showRows(
-    ctx: Context,
-    chat: TelegramLink,
+    messageId: number,
     runId: string,
     rows: ButtonRow[] | null,
+    clearing: boolean,
     sender?: TelegramLink,
   ): Promise<void> {
-    const message = ctx.callbackQuery?.message;
-    if (message === undefined) return;
-    if (await deps.buttons?.show(chat.address, message.message_id, runId, rows)) return;
-    // The message is forgotten, so these rows replace its whole keyboard. A stepper without All
-    // rejected and Some rejected counts for a run that was cleared already.
-    const clearing = (message.reply_markup?.inline_keyboard ?? [])
-      .flat()
-      .some((button) => 'callback_data' in button && CLEAR_DATA.test(button.callback_data ?? ''));
+    if (await deps.buttons?.show(chat.address, messageId, runId, rows)) return;
     const shown =
       rows ??
       controlRows(
@@ -212,7 +214,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
         },
         false,
       );
-    await ctx.editMessageReplyMarkup({
+    await bot.api.editMessageReplyMarkup(chat.address, messageId, {
       reply_markup: {
         inline_keyboard: shown.map((row) =>
           row.map((button) => ({ text: button.text, callback_data: button.data })),
@@ -221,37 +223,204 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     });
   }
 
+  /** Whether the pressed message offers a clear: then it is about a plate that waits. */
+  const offersClear = (ctx: Context) =>
+    (ctx.callbackQuery?.message?.reply_markup?.inline_keyboard ?? [])
+      .flat()
+      .some((button) => 'callback_data' in button && CLEAR_DATA.test(button.callback_data ?? ''));
+
+  const rowsOf = (chat: TelegramLink, runId: string, stepper: Stepper) =>
+    stepperRows(chat.language, runId, stepper.parts, stepper.mode, stepper.index);
+
+  /**
+   * Opens the count for a run from the run's own numbers (parts, what the plate made, what the
+   * printer skipped, the rejects it has), remembers it and asks for the first part in place of the
+   * buttons. `asked` is what the pressed button was for: the clear of the plate, the numbers a run
+   * cleared with "Some rejected" waits for, or `either` for a button that does not say. The press
+   * is answered here: with "already cleared" or "already entered" when there is nothing to count.
+   */
+  async function openStepper(
+    ctx: Context,
+    chat: TelegramLink,
+    sender: TelegramLink,
+    runId: string,
+    asked: StepperMode | 'either',
+  ): Promise<void> {
+    const message = ctx.callbackQuery?.message;
+    if (message === undefined) return;
+    const found = await rejectableParts(deps.client, runId, chat, sender, deps.onError, asked);
+    if ('notice' in found) {
+      await ctx.answerCallbackQuery({ text: found.notice });
+      return;
+    }
+    const stepper: Stepper = {
+      parts: found.parts,
+      mode: found.mode,
+      index: 0,
+      messageId: message.message_id,
+      text: 'text' in message ? message.text : undefined,
+      expires: clock.now().getTime() + STEPPER_MS,
+    };
+    steppers.set(pressedKey(ctx, runId), stepper);
+    await ctx.answerCallbackQuery();
+    await showRowsAt(chat, message.message_id, runId, rowsOf(chat, runId, stepper), true);
+  }
+
+  /**
+   * Gives the part asked now its count: the next part is asked, and after the last one the counts
+   * go to the core, a clear of the plate or the numbers a cleared run waits for. Resolves to what
+   * to tell the person, or null when there is nothing to tell.
+   */
+  async function give(
+    chat: TelegramLink,
+    sender: TelegramLink,
+    key: string,
+    runId: string,
+    stepper: Stepper,
+    count: number,
+  ): Promise<string | null> {
+    const part = stepper.parts[stepper.index];
+    if (part === undefined) return null;
+    part.count = count;
+    stepper.expires = clock.now().getTime() + STEPPER_MS;
+    if (stepper.index + 1 < stepper.parts.length) {
+      stepper.index += 1;
+      await showRowsAt(chat, stepper.messageId, runId, rowsOf(chat, runId, stepper), true);
+      return null;
+    }
+    const rejects = Object.fromEntries(stepper.parts.map((one) => [one.id, one.count]));
+    const result = await pressControl(
+      deps.client,
+      'telegram',
+      chat,
+      sender,
+      { kind: stepper.mode === 'details' ? 'details' : 'rejects', runId, rejects },
+      deps.onError,
+    );
+    if (!result.ok) return result.notice;
+    steppers.delete(key);
+    if (result.done !== undefined) {
+      await finishAt(chat, stepper.messageId, stepper.text, runId, result.done.done);
+    }
+    return result.notice;
+  }
+
+  // A count pressed for the part asked now; an old button of another part shows the right one.
   bot.callbackQuery(STEP_DATA, async (ctx) => {
+    const runId = ctx.match[1] as string;
+    const index = Number(ctx.match[2]);
+    const count = Number(ctx.match[3]);
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    if (!sender.permissions.includes('prints.reject')) {
+      return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
+    }
+    const key = pressedKey(ctx, runId);
+    const stepper = remembered(key);
+    // After an hour or a restart the counts are gone: ask again from the run.
+    if (stepper === undefined) return openStepper(ctx, chat, sender, runId, 'either');
+    const part = stepper.parts[stepper.index];
+    if (index !== stepper.index || part === undefined || count < part.min || count > part.max) {
+      await ctx.answerCallbackQuery();
+      await showRowsAt(chat, stepper.messageId, runId, rowsOf(chat, runId, stepper), true);
+      return;
+    }
+    const notice = await give(chat, sender, key, runId, stepper, count);
+    await ctx.answerCallbackQuery(notice === null ? {} : { text: notice });
+  });
+
+  // The pencil asks for the count as a typed number, of the person who pressed it alone.
+  bot.callbackQuery(TYPE_DATA, async (ctx) => {
     const runId = ctx.match[1] as string;
     const index = Number(ctx.match[2]);
     const pressed = await whoPressed(ctx);
     if (pressed === null) return;
     const { chat, sender } = pressed;
-    const texts = text(sender.language);
     if (!sender.permissions.includes('prints.reject')) {
-      return ctx.answerCallbackQuery({ text: texts.cannotReject });
+      return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
     }
-    const stepper = remembered(stepperKey(ctx, runId));
-    // After an hour or a restart the counts are gone: open the stepper again from the run.
+    const key = pressedKey(ctx, runId);
+    const stepper = remembered(key);
     if (stepper === undefined) return openStepper(ctx, chat, sender, runId, 'either');
-    const part = stepper.parts[index];
-    if (part === undefined) return ctx.answerCallbackQuery();
-    const next = Math.min(
-      part.max,
-      Math.max(part.min, part.count + (ctx.match[3] === '+' ? 1 : -1)),
-    );
-    stepper.expires = clock.now().getTime() + STEPPER_MS;
+    const part = stepper.parts[stepper.index];
     await ctx.answerCallbackQuery();
-    if (next === part.count) return;
-    part.count = next;
-    await showRows(
-      ctx,
-      chat,
-      runId,
-      stepperRows(chat.language, runId, stepper.parts, stepper.mode),
+    if (index !== stepper.index || part === undefined || ctx.from === undefined) return;
+    const texts = text(chat.language);
+    const group = chat.chatKind === 'group';
+    const who = ctx.from.first_name;
+    // In a group the prompt names the person, so Telegram opens the reply for them alone.
+    const sent = await bot.api.sendMessage(
+      chat.address,
+      group
+        ? texts.typeCountFor(who, part.name, part.min, part.max)
+        : texts.typeCount(part.name, part.min, part.max),
+      {
+        reply_parameters: { message_id: stepper.messageId, allow_sending_without_reply: true },
+        reply_markup: { force_reply: true, selective: true },
+        ...(group
+          ? { entities: [{ type: 'text_mention', offset: 0, length: who.length, user: ctx.from }] }
+          : {}),
+      },
     );
+    prompts.set(`${chat.address}/${sent.message_id}`, {
+      key,
+      runId,
+      index,
+      fromId: ctx.from.id,
+      chat,
+      sender,
+      expires: clock.now().getTime() + STEPPER_MS,
+    });
   });
 
+  // A typed count: a reply to the prompt, or in a private chat the next message after it.
+  bot.on('message:text', async (ctx, next) => {
+    const address = String(ctx.chat.id);
+    const replyTo = ctx.message.reply_to_message?.message_id;
+    remembered('');
+    let promptKey: string | undefined;
+    if (replyTo !== undefined) {
+      if (prompts.has(`${address}/${replyTo}`)) promptKey = `${address}/${replyTo}`;
+    } else {
+      for (const [key, prompt] of prompts) {
+        if (key.startsWith(`${address}/`) && prompt.fromId === ctx.from.id) promptKey = key;
+      }
+    }
+    const prompt = promptKey === undefined ? undefined : prompts.get(promptKey);
+    if (promptKey === undefined || prompt === undefined) return next();
+    // An answer meant for someone else's prompt is not theirs to give.
+    if (prompt.fromId !== ctx.from.id) return;
+    if (ctx.message.text.startsWith('/')) {
+      prompts.delete(promptKey);
+      return next();
+    }
+    prompts.delete(promptKey);
+    const texts = text(prompt.chat.language);
+    const stepper = steppers.get(prompt.key);
+    const part = stepper?.parts[stepper.index];
+    if (stepper === undefined || part === undefined || stepper.index !== prompt.index) {
+      await ctx.reply(texts.countExpired);
+      return;
+    }
+    const typed = /^\s*(\d{1,4})\s*$/.exec(ctx.message.text);
+    const count = typed === null ? Number.NaN : Number(typed[1]);
+    if (!(count >= part.min && count <= part.max)) {
+      const again = await ctx.reply(texts.countOutOfRange(part.min, part.max), {
+        reply_parameters: { message_id: ctx.message.message_id },
+        reply_markup: { force_reply: true, selective: true },
+      });
+      prompts.set(`${address}/${again.message_id}`, {
+        ...prompt,
+        expires: clock.now().getTime() + STEPPER_MS,
+      });
+      return;
+    }
+    const notice = await give(prompt.chat, prompt.sender, prompt.key, prompt.runId, stepper, count);
+    if (notice !== null) await ctx.reply(notice);
+  });
+
+  // Back asks for the part before, and from the first part shows the plate's own buttons again.
   bot.callbackQuery(STEPPER_DATA, async (ctx) => {
     const action = ctx.match[1] as 'd' | 'b' | 'n' | 'e';
     const runId = ctx.match[2] as string;
@@ -259,38 +428,32 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     const pressed = await whoPressed(ctx);
     if (pressed === null) return;
     const { chat, sender } = pressed;
-    const texts = text(sender.language);
-    const key = stepperKey(ctx, runId);
+    const key = pressedKey(ctx, runId);
+    const stepper = remembered(key);
+    const messageId = ctx.callbackQuery.message?.message_id;
+    if (messageId === undefined) return ctx.answerCallbackQuery();
     if (action === 'b') {
-      steppers.delete(key);
       await ctx.answerCallbackQuery();
-      await showRows(ctx, chat, runId, null, sender);
+      if (stepper !== undefined && stepper.index > 0) {
+        stepper.index -= 1;
+        stepper.expires = clock.now().getTime() + STEPPER_MS;
+        await showRowsAt(chat, messageId, runId, rowsOf(chat, runId, stepper), true);
+        return;
+      }
+      steppers.delete(key);
+      const clearing = stepper === undefined ? offersClear(ctx) : stepper.mode === 'clear';
+      await showRowsAt(chat, messageId, runId, null, clearing, sender);
       return;
     }
+    // Done of the stepper before the count by numbers: ask again from the run.
     if (!sender.permissions.includes('prints.reject')) {
-      return ctx.answerCallbackQuery({ text: texts.cannotReject });
+      return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
     }
-    // Done of a stepper for a run cleared already says so in its data, so it never clears a plate.
-    const mode: StepperMode = action === 'e' ? 'details' : 'clear';
-    const stepper = remembered(key);
-    if (stepper === undefined) return openStepper(ctx, chat, sender, runId, mode);
-    const rejects = Object.fromEntries(stepper.parts.map((part) => [part.id, part.count]));
-    const result = await pressControl(
-      deps.client,
-      'telegram',
-      chat,
-      sender,
-      { kind: mode === 'details' ? 'details' : 'rejects', runId, rejects },
-      deps.onError,
-    );
-    if (!result.ok) return ctx.answerCallbackQuery({ text: result.notice });
-    steppers.delete(key);
-    await ctx.answerCallbackQuery({ text: result.notice });
-    if (result.done !== undefined) await finish(ctx, chat, runId, result.done.done);
+    await openStepper(ctx, chat, sender, runId, action === 'e' ? 'details' : 'clear');
   });
 
-  // "Rejects…" opens the stepper for anyone who may operate: Some rejected needs no number. The
-  // stepper's own buttons and All rejected are refused without prints.reject.
+  // "Rejects…" opens the count for anyone who may operate: Some rejected needs no number. The
+  // counts and All rejected are refused without prints.reject.
   bot.callbackQuery(CLEAR_DATA, async (ctx, next) => {
     if (ctx.match[1] !== 'x') return next();
     const runId = ctx.match[2] as string;
@@ -303,7 +466,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     await openStepper(ctx, chat, sender, runId, 'clear');
   });
 
-  // "Rejects…" under "say how many parts were rejected" opens the stepper for the run that waits:
+  // "Rejects…" under "say how many parts were rejected" opens the count for the run that waits:
   // only numbers are left to give, so it takes prints.reject.
   bot.callbackQuery(DETAILS_DATA, async (ctx) => {
     const runId = ctx.match[1] as string;
