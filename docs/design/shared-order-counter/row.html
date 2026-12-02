@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--ground:#121110;--surface:#1c1a17;--field:#100f0d;--rule:#2f2b26;--text:#efebe4;--muted:#b0a99e;--faint:#958e83;--brass:#d9b064;--brass-hi:#e6c381;--brass-tint:rgb(217 176 100 / .13);--busy:#64b4e6;--done:#5ec796;--s2:#6aa7de;--s4:#c79be0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:0.875rem/1.25rem "Geist",system-ui,sans-serif;padding:24px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.col h2{font-size:1rem;line-height:1.5rem;margin:0 0 4px}
+.col p.lead{color:var(--muted);margin:0 0 12px;font-size:.75rem;line-height:1rem}
+.rec{color:var(--brass-hi);font-weight:500}
+.queue{border-top:1px solid var(--rule);padding-top:12px;margin-bottom:16px}
+.qhead{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:2px}
+.qmeta{color:var(--muted);font-size:.75rem;line-height:1rem;margin:2px 0 8px 18px}
+.row{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--rule)}
+.g{color:var(--faint);font-family:"Geist Mono",monospace;font-size:.75rem}
+.title{font-weight:500}.title .order{color:var(--muted);font-weight:400}
+.plates{color:var(--muted);font-size:.75rem;line-height:1rem;margin:2px 0 6px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline}
+.big{font-weight:500}.mut{color:var(--muted);font-weight:400}
+.meta{font-size:.75rem;line-height:1rem;color:var(--muted)}
+.d{color:var(--done)}.b{color:var(--busy)}
+.bar{height:6px;background:var(--field);border-radius:3px;display:flex;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%}
+.diff{outline:2px dashed var(--brass);outline-offset:4px;border-radius:4px}
+.cap{display:inline-block;border:1px solid var(--rule);border-radius:4px;padding:0 6px;font-size:.75rem;color:var(--muted);margin-left:6px}
+.sub{font-size:.75rem;line-height:1rem;color:var(--muted);margin-top:4px}
+</style></head><body>
+<div class="cols">
+
+<!-- A -->
+<div class="col">
+<h2>A · рядок показує лічильник замовлення <span class="rec">(рекомендую)</span></h2>
+<p class="lead">Замовлення «Котячі вудки»: 40 ручок. Зроблено 22 (16 з Night, 6 з Manual), друкується 4 на Барсику.</p>
+
+<div class="queue"><div class="qhead"><span class="dot" style="background:var(--s4)"></span>Manual</div>
+<div class="qmeta">без умов · завжди першою</div>
+<div class="row"><span class="g">1</span><div>
+ <div class="title"><span class="order">Замовлення Котячі вудки ·</span> Ручка вудки</div>
+ <div class="plates">Ручки вудки x10 · Ручки вудки x6</div>
+ <div class="diff">
+ <div class="line"><span class="big">ще <span class="mono">4</span> <span class="mut">з цієї черги</span><span class="cap">не більше <span class="mono">10</span></span></span>
+ <span class="meta"><span class="mono d">6</span> зроблено тут</span></div>
+ <div class="bar"><i style="width:60%;background:var(--done)"></i></div>
+ <div class="sub">У замовленні ще <span class="mono">14</span> з <span class="mono">40</span></div>
+ </div>
+</div></div></div>
+
+<div class="queue"><div class="qhead"><span class="dot" style="background:var(--s2)"></span>Night</div>
+<div class="qmeta">Без людей · котушки вистачить до приходу людей</div>
+<div class="row"><span class="g">1</span><div>
+ <div class="title"><span class="order">Замовлення Котячі вудки ·</span> Ручка вудки</div>
+ <div class="plates">Ручки вудки x10 · Ручки вудки x6</div>
+ <div class="diff">
+ <div class="line"><span class="big">ще <span class="mono">14</span> <span class="mut">із <span class="mono">40</span> замовлення</span></span>
+ <span class="meta"><span class="mono d">22</span> зроблено · <span class="mono b">4</span> друкується</span></div>
+ <div class="bar"><i style="width:55%;background:var(--done)"></i><i style="width:10%;background:var(--busy)"></i></div>
+ <div class="sub">З цієї черги: <span class="mono">16</span> зроблено, <span class="mono">4</span> друкується</div>
+ </div>
+</div></div></div>
+</div>
+
+<!-- B -->
+<div class="col">
+<h2>B · рядок показує тільки свій внесок</h2>
+<p class="lead">Те саме замовлення. Головне число рядка — що надруковано з цієї черги; залишок замовлення дрібно під ним.</p>
+
+<div class="queue"><div class="qhead"><span class="dot" style="background:var(--s4)"></span>Manual</div>
+<div class="qmeta">без умов · завжди першою</div>
+<div class="row"><span class="g">1</span><div>
+ <div class="title"><span class="order">Замовлення Котячі вудки ·</span> Ручка вудки</div>
+ <div class="plates">Ручки вудки x10 · Ручки вудки x6</div>
+ <div class="diff">
+ <div class="line"><span class="big"><span class="mono">6</span> зроблено тут <span class="mut">з <span class="mono">10</span></span></span>
+ <span class="meta"></span></div>
+ <div class="bar"><i style="width:60%;background:var(--done)"></i></div>
+ <div class="sub">Замовленню лишилося <span class="mono">14</span></div>
+ </div>
+</div></div></div>
+
+<div class="queue"><div class="qhead"><span class="dot" style="background:var(--s2)"></span>Night</div>
+<div class="qmeta">Без людей · котушки вистачить до приходу людей</div>
+<div class="row"><span class="g">1</span><div>
+ <div class="title"><span class="order">Замовлення Котячі вудки ·</span> Ручка вудки</div>
+ <div class="plates">Ручки вудки x10 · Ручки вудки x6</div>
+ <div class="diff">
+ <div class="line"><span class="big"><span class="mono">16</span> зроблено тут</span>
+ <span class="meta"><span class="mono b">4</span> друкується</span></div>
+ <div class="sub">Замовленню лишилося <span class="mono">14</span></div>
+ </div>
+</div></div></div>
+</div>
+
+</div></body></html>
