@@ -3,6 +3,8 @@ import {
   autoButtonData,
   type ControlHost,
   clearButtonData,
+  detailsButtonData,
+  detailsRunOf,
   EventsClient,
   type FarmEvent,
   Notifier,
@@ -336,6 +338,7 @@ beforeAll(async () => {
       links,
       ...notifierOutbox(bot.api),
       waitingRuns: waitingRunsOf(client),
+      detailsRun: detailsRunOf(client),
       webUrl: WEB,
       onError: (error) => errors.push(error),
     });
@@ -435,6 +438,8 @@ describe('buttons under print finished', () => {
       expect(Buffer.byteLength(clearButtonData(action, run))).toBeLessThan(64);
     }
     expect(Buffer.byteLength(spoolButtonData(run))).toBeLessThan(64);
+    expect(Buffer.byteLength(detailsButtonData(run))).toBeLessThan(64);
+    expect(Buffer.byteLength(stepperButtonData('e', run))).toBeLessThan(64);
   });
 });
 
@@ -1082,5 +1087,142 @@ describe('the rejects stepper', () => {
       fromId: TIGER,
     });
     expect(answer.text).toBe('The plate is already cleared.');
+  });
+});
+
+describe('"say how many parts were rejected" (M2c spec 7)', () => {
+  let plate: Awaited<ReturnType<typeof clipPlate>>;
+  let admin: string;
+  beforeAll(async () => {
+    plate = await clipPlate();
+    admin = await t.login('whiskers', 'purr-purr');
+  });
+
+  const QUESTION = 'say how many parts were rejected';
+  const asked = (chatId: number, name: string) =>
+    sentTo(chatId).findLast((message) => message.text.includes(`${name}: ${QUESTION}`));
+
+  /** The rows of the stepper for a run cleared already: the parts, then Done and Back. */
+  const stepper = (runId: string, counts: [number, number]) => [
+    [
+      { text: `Feather clip A: ${counts[0]}/4`, data: stepperButtonData('n', runId) },
+      { text: '−', data: stepButtonData(runId, 0, '-') },
+      { text: '+', data: stepButtonData(runId, 0, '+') },
+    ],
+    [
+      { text: `Feather clip B: ${counts[1]}/2`, data: stepperButtonData('n', runId) },
+      { text: '−', data: stepButtonData(runId, 1, '-') },
+      { text: '+', data: stepButtonData(runId, 1, '+') },
+    ],
+    [
+      { text: 'Done', data: stepperButtonData('e', runId) },
+      { text: 'Back', data: stepperButtonData('b', runId) },
+    ],
+  ];
+
+  /**
+   * A plate of clips cleared with "Some rejected" in socks's chat: the run waits for the numbers
+   * and the farm asks for them, in this chat too.
+   */
+  async function waitingForNumbers(skipped?: Record<string, number>) {
+    const name = cat();
+    const waiting = await waitingPlate(name, {
+      versionId: plate.versionId,
+      yields: { [plate.clipA]: 4, [plate.clipB]: 2 },
+      ...(skipped === undefined ? {} : { skipped }),
+    });
+    await announce(event('print_finished', waiting.printerId, name));
+    expect((await press(SOCKS, clearButtonData('some', waiting.runId))).text).toBe(
+      'Cleared. The number of rejects is still needed.',
+    );
+    await flushUntil(() => asked(SOCKS, name) !== undefined, 'the question');
+    return { ...waiting, name };
+  }
+
+  /** Presses a button under the question in the chat. */
+  const pressUnder = async (
+    chatId: number,
+    name: string,
+    data: string,
+    options: { chatType?: 'private' | 'group'; fromId?: number } = {},
+  ) => {
+    const message = asked(chatId, name);
+    const id = telegram.press(chatId, message?.messageId ?? 1, data, options);
+    await waitFor(() => telegram.handled(id), `the bot to handle ${data}`);
+    return telegram.answers.find((a) => a.id === id)?.text ?? null;
+  };
+
+  it('carries Rejects…, which opens the stepper with the parts of the run', async () => {
+    const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
+    expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+    ]);
+    expect(await pressUnder(SOCKS, name, detailsButtonData(runId))).toBeNull();
+    // The plate is cleared, so All rejected and Some rejected are gone; the skipped clip stays.
+    expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual(stepper(runId, [1, 0]));
+    await pressUnder(SOCKS, name, stepperButtonData('b', runId));
+    expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+    ]);
+  });
+
+  it('Done gives the run its numbers and closes the question', async () => {
+    const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
+    await pressUnder(SOCKS, name, detailsButtonData(runId));
+    await pressUnder(SOCKS, name, stepButtonData(runId, 0, '+'));
+    await pressUnder(SOCKS, name, stepButtonData(runId, 1, '+'));
+    expect(await pressUnder(SOCKS, name, stepperButtonData('e', runId))).toBe('Saved, 3 rejected.');
+    const run = await t.runs.get(runId);
+    expect(run?.details).toBeNull();
+    expect(run?.rejects).toEqual({ [plate.clipA]: 2, [plate.clipB]: 1 });
+    expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([]);
+    expect(shown(SOCKS, asked(SOCKS, name)).text).toContain('3 rejected, counted by socks');
+    const open = await t.database.db
+      .selectFrom('notifications')
+      .select('closed_reason')
+      .where('kind', '=', 'run_needs_details')
+      .where('printer_id', '=', run?.printerId ?? '')
+      .execute();
+    expect(open.map((row) => row.closed_reason)).toEqual(['details_entered']);
+  });
+
+  it('a press after the numbers were given in the app says so and changes nothing', async () => {
+    const { runId, name } = await waitingForNumbers();
+    await pressUnder(SOCKS, name, detailsButtonData(runId));
+    await pressUnder(SOCKS, name, stepButtonData(runId, 0, '+'));
+    const web = await t.app.inject({
+      method: 'PUT',
+      url: `/api/print-runs/${runId}/rejects`,
+      cookies: { pb_session: admin },
+      payload: { rejects: { [plate.clipB]: 2 } },
+    });
+    expect(web.statusCode).toBe(200);
+    const given = 'The number of rejects is already entered.';
+    expect(await pressUnder(SOCKS, name, stepperButtonData('e', runId))).toBe(given);
+    expect(await pressUnder(SOCKS, name, detailsButtonData(runId))).toBe(given);
+    expect((await t.runs.get(runId))?.rejects).toEqual({ [plate.clipB]: 2 });
+  });
+
+  it('in a group, works for a linked person who may report rejects and no one else', async () => {
+    const { runId, name, printerId } = await waitingForNumbers();
+    // A group chat hears of it when its routing sends it the dispatcher's notifications.
+    await announce(event('run_needs_details', printerId, name));
+    await flushUntil(() => asked(GROUP, name) !== undefined, 'the question in the group');
+    expect(shown(GROUP, asked(GROUP, name)).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+    ]);
+    const refused = await pressUnder(GROUP, name, detailsButtonData(runId), {
+      chatType: 'group',
+      fromId: LUNA,
+    });
+    expect(refused).toBe('Ваш акаунт не має права вказувати брак.');
+    await pressUnder(GROUP, name, detailsButtonData(runId), { chatType: 'group', fromId: TIGER });
+    expect(shown(GROUP, asked(GROUP, name)).rows).toEqual(stepper(runId, [0, 0]));
+    const done = await pressUnder(GROUP, name, stepperButtonData('e', runId), {
+      chatType: 'group',
+      fromId: TIGER,
+    });
+    expect(done).toBe('Saved, 0 rejected.');
+    expect((await t.runs.get(runId))?.details).toBeNull();
   });
 });

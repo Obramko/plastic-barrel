@@ -74,6 +74,12 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    */
   waitingRuns?: () => Promise<ReadonlyMap<string, string>>;
   /**
+   * The run of a printer that waits for the numbers of its rejects, the oldest when several do.
+   * "Say how many parts were rejected" gets "Rejects…" for it; without it, when it fails or when
+   * no run waits, the notification comes without a button.
+   */
+  detailsRun?: (printerId: string) => Promise<string | null>;
+  /**
    * The address people open the app at, such as `https://farm.example.cat`. A repeat that did not
    * start links to the printer's page there; without it, there is no link.
    */
@@ -108,6 +114,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
 /** Clearing holds are announced to everyone who clears plates, too (spec 4.2.15). */
 const PRINTERS_OPERATE = 'printers.operate';
 const PRINTS_START = 'prints.start';
+const PRINTS_REJECT = 'prints.reject';
 /** How long a sent message is remembered for marking: the time Telegram lets a bot edit it. */
 const EDITABLE_MS = 48 * 3_600_000;
 
@@ -678,19 +685,22 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   /**
-   * The buttons for the notifications in a message: clearing under "print finished", "Spool
-   * replaced" under a runout, "Yes" and "No" under "Spool replaced?", "Switch off" under a left-on
-   * warning and "Back to auto" under a printer left in manual. A private chat gets them when its user may operate printers (the
-   * repeat when they may start prints too); a group chat always, since whoever presses is judged
-   * on their own permissions.
+   * The buttons for the notifications in a message: clearing under "print finished", "Rejects…"
+   * under "say how many parts were rejected", "Spool replaced" under a runout, "Yes" and "No"
+   * under "Spool replaced?", "Switch off" under a left-on warning and "Back to auto" under a
+   * printer left in manual. A private chat gets them when its user may operate printers (the
+   * repeat when they may start prints too), and "Rejects…" when its user may report rejects; a
+   * group chat always, since whoever presses is judged on their own permissions.
    */
   async #controlsFor(link: ChannelLink, events: FarmEvent[]): Promise<Control[]> {
     const group = link.chatKind === 'group';
-    if (!group && !link.permissions.includes(PRINTERS_OPERATE)) return [];
+    const operate = group || link.permissions.includes(PRINTERS_OPERATE);
+    const reject = group || link.permissions.includes(PRINTS_REJECT);
+    if (!operate && !reject) return [];
     const repeat = group || link.permissions.includes(PRINTS_START);
     const shown = events.slice(0, MAX_LINES);
     let waiting: ReadonlyMap<string, string> = new Map();
-    if (shown.some(({ kind }) => kind === 'print_finished')) {
+    if (operate && shown.some(({ kind }) => kind === 'print_finished')) {
       try {
         waiting = (await this.#options.waitingRuns?.()) ?? waiting;
       } catch (error) {
@@ -700,6 +710,20 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const controls = new Map<string, Control>();
     for (const event of shown) {
       if (event.printerId === null) continue;
+      if (event.kind === 'run_needs_details') {
+        const runId = reject ? await this.#detailsRun(event.printerId) : null;
+        if (runId === null) continue;
+        controls.set(`details:${runId}`, {
+          kind: 'details',
+          id: runId,
+          eventId: event.id,
+          printerName: event.printerName,
+          repeat,
+          open: null,
+        });
+        continue;
+      }
+      if (!operate) continue;
       const id =
         event.kind === 'print_finished'
           ? waiting.get(event.printerId)
@@ -730,6 +754,16 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       });
     }
     return [...controls.values()];
+  }
+
+  /** The run "say how many parts were rejected" asks about, or null without one. */
+  async #detailsRun(printerId: string): Promise<string | null> {
+    try {
+      return (await this.#options.detailsRun?.(printerId)) ?? null;
+    } catch (error) {
+      this.#options.onError?.(error);
+      return null;
+    }
   }
 
   /** Sends a message about `events` and remembers it under each of them, for marking later. */

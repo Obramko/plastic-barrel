@@ -6,6 +6,7 @@ import {
   type ControlHost,
   controlPressOf,
   controlRows,
+  DETAILS_DATA,
   type Done,
   doneNote,
   MAX_STEPPER_PARTS,
@@ -17,6 +18,7 @@ import {
   STEP_DATA,
   STEPPER_DATA,
   STEPPER_MS,
+  type StepperMode,
   type StepperPart,
   SWITCH_OFF_DATA,
   stepperRows,
@@ -89,7 +91,7 @@ export interface ClearButtonsDeps {
 export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
   const clock = deps.clock ?? systemClock;
   /** The counts of open steppers, by chat, message and run; each lives an hour after its last press. */
-  const steppers = new Map<string, { parts: StepperPart[]; expires: number }>();
+  const steppers = new Map<string, { parts: StepperPart[]; mode: StepperMode; expires: number }>();
   const stepperKey = (ctx: Context, runId: string) =>
     `${ctx.chat?.id}/${ctx.callbackQuery?.message?.message_id}/${runId}`;
   const remembered = (key: string) => {
@@ -142,34 +144,42 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
 
   /**
    * Opens the stepper for a run from the run's own numbers (parts, what the plate made, what the
-   * printer skipped), remembers its counts and shows it in place of the plate's buttons. The
-   * press is answered here: with "already cleared" when the run no longer waits.
+   * printer skipped, the rejects it has), remembers its counts and shows it in place of the
+   * buttons. `asked` is what the pressed button was for: the clear of the plate, the numbers a run
+   * cleared with "Some rejected" waits for, or `either` for a button that does not say. The press
+   * is answered here: with "already cleared" or "already entered" when there is nothing to count.
    */
   async function openStepper(
     ctx: Context,
     chat: TelegramLink,
     sender: TelegramLink,
     runId: string,
+    asked: StepperMode | 'either',
   ): Promise<void> {
     const texts = text(sender.language);
-    const found = await rejectableParts(deps.client, runId, chat, sender, deps.onError);
+    const found = await rejectableParts(deps.client, runId, chat, sender, deps.onError, asked);
     if ('notice' in found) {
       await ctx.answerCallbackQuery({ text: found.notice });
       return;
     }
-    const parts = found.parts;
+    const { parts, mode } = found;
     if (parts.length > MAX_STEPPER_PARTS) {
-      // Too many for a keyboard: the two answers stay, the numbers are entered in the app.
+      // Too many for a keyboard: the numbers are entered in the app; a clear keeps its two answers.
+      if (mode === 'details') {
+        await ctx.answerCallbackQuery({ text: texts.tooManyPartsDetails });
+        return;
+      }
       await ctx.answerCallbackQuery({ text: texts.tooManyParts });
       await showRows(ctx, chat, runId, stepperRows(chat.language, runId, []));
       return;
     }
     steppers.set(stepperKey(ctx, runId), {
       parts,
+      mode,
       expires: clock.now().getTime() + STEPPER_MS,
     });
     await ctx.answerCallbackQuery();
-    await showRows(ctx, chat, runId, stepperRows(chat.language, runId, parts));
+    await showRows(ctx, chat, runId, stepperRows(chat.language, runId, parts, mode));
   }
 
   /** Shows rows in place of a plate's buttons: through the notifier, else as the message's whole keyboard. */
@@ -183,13 +193,17 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     const message = ctx.callbackQuery?.message;
     if (message === undefined) return;
     if (await deps.buttons?.show(chat.address, message.message_id, runId, rows)) return;
-    // The message is forgotten, so these rows replace its whole keyboard.
+    // The message is forgotten, so these rows replace its whole keyboard. A stepper without All
+    // rejected and Some rejected counts for a run that was cleared already.
+    const clearing = (message.reply_markup?.inline_keyboard ?? [])
+      .flat()
+      .some((button) => 'callback_data' in button && CLEAR_DATA.test(button.callback_data ?? ''));
     const shown =
       rows ??
       controlRows(
         chat.language,
         {
-          kind: 'clear',
+          kind: clearing ? 'clear' : 'details',
           id: runId,
           eventId: '',
           printerName: '',
@@ -219,7 +233,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     }
     const stepper = remembered(stepperKey(ctx, runId));
     // After an hour or a restart the counts are gone: open the stepper again from the run.
-    if (stepper === undefined) return openStepper(ctx, chat, sender, runId);
+    if (stepper === undefined) return openStepper(ctx, chat, sender, runId, 'either');
     const part = stepper.parts[index];
     if (part === undefined) return ctx.answerCallbackQuery();
     const next = Math.min(
@@ -230,11 +244,16 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     await ctx.answerCallbackQuery();
     if (next === part.count) return;
     part.count = next;
-    await showRows(ctx, chat, runId, stepperRows(chat.language, runId, stepper.parts));
+    await showRows(
+      ctx,
+      chat,
+      runId,
+      stepperRows(chat.language, runId, stepper.parts, stepper.mode),
+    );
   });
 
   bot.callbackQuery(STEPPER_DATA, async (ctx) => {
-    const action = ctx.match[1] as 'd' | 'b' | 'n';
+    const action = ctx.match[1] as 'd' | 'b' | 'n' | 'e';
     const runId = ctx.match[2] as string;
     if (action === 'n') return ctx.answerCallbackQuery();
     const pressed = await whoPressed(ctx);
@@ -251,15 +270,17 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     if (!sender.permissions.includes('prints.reject')) {
       return ctx.answerCallbackQuery({ text: texts.cannotReject });
     }
+    // Done of a stepper for a run cleared already says so in its data, so it never clears a plate.
+    const mode: StepperMode = action === 'e' ? 'details' : 'clear';
     const stepper = remembered(key);
-    if (stepper === undefined) return openStepper(ctx, chat, sender, runId);
+    if (stepper === undefined) return openStepper(ctx, chat, sender, runId, mode);
     const rejects = Object.fromEntries(stepper.parts.map((part) => [part.id, part.count]));
     const result = await pressControl(
       deps.client,
       'telegram',
       chat,
       sender,
-      { kind: 'rejects', runId, rejects },
+      { kind: mode === 'details' ? 'details' : 'rejects', runId, rejects },
       deps.onError,
     );
     if (!result.ok) return ctx.answerCallbackQuery({ text: result.notice });
@@ -279,7 +300,20 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     if (!sender.permissions.includes('printers.operate')) {
       return ctx.answerCallbackQuery({ text: text(sender.language).cannotOperate });
     }
-    await openStepper(ctx, chat, sender, runId);
+    await openStepper(ctx, chat, sender, runId, 'clear');
+  });
+
+  // "Rejects…" under "say how many parts were rejected" opens the stepper for the run that waits:
+  // only numbers are left to give, so it takes prints.reject.
+  bot.callbackQuery(DETAILS_DATA, async (ctx) => {
+    const runId = ctx.match[1] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    if (!sender.permissions.includes('prints.reject')) {
+      return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
+    }
+    await openStepper(ctx, chat, sender, runId, 'details');
   });
 
   // Every other button under a notification acts at once, as in every channel.

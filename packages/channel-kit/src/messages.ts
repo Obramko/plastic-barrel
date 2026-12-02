@@ -120,6 +120,9 @@ const TEXT = {
     tooManyParts:
       'Too many parts to count here. Enter the numbers in the app, or answer All rejected or Some rejected.',
     rejectsAnswer: (count: number) => `Cleared, ${count} rejected.`,
+    detailsAnswer: (count: number) => `Saved, ${count} rejected.`,
+    detailsGiven: 'The number of rejects is already entered.',
+    tooManyPartsDetails: 'Too many parts to count here. Enter the numbers in the app.',
     clearedButton: 'Cleared',
     clearedRepeatButton: 'Cleared, repeat',
     rejectsButton: 'Rejects…',
@@ -262,6 +265,9 @@ const TEXT = {
     tooManyParts:
       'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку або відповідайте «Усе в брак» чи «Частковий брак».',
     rejectsAnswer: (count: number) => `Знято, у браку: ${count}.`,
+    detailsAnswer: (count: number) => `Збережено, у браку: ${count}.`,
+    detailsGiven: 'Кількість браку вже вказано.',
+    tooManyPartsDetails: 'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку.',
     clearedButton: 'Знято',
     clearedRepeatButton: 'Знято, повторити',
     rejectsButton: 'Брак…',
@@ -664,6 +670,7 @@ export type DoneWhat =
   | 'all_rejected'
   | 'some_rejected'
   | 'rejects'
+  | 'details'
   | 'spool'
   | 'spool_kept'
   | 'switched_off'
@@ -676,6 +683,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     all_rejected: (who) => `cleared by ${who}, all rejected`,
     some_rejected: (who) => `cleared by ${who}, some rejected`,
     rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
+    details: (who, count) => `${count} rejected, counted by ${who}`,
     spool: (who) => `spool replaced by ${who}`,
     spool_kept: (who) => `same spool, said ${who}`,
     switched_off: (who) => `switched off by ${who}`,
@@ -687,6 +695,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     all_rejected: (who) => `знято: ${who}, усе в брак`,
     some_rejected: (who) => `знято: ${who}, частковий брак`,
     rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
+    details: (who, count) => `у браку: ${count}, порахувано: ${who}`,
     spool: (who) => `котушку замінено: ${who}`,
     spool_kept: (who) => `котушка та сама: ${who}`,
     switched_off: (who) => `вимкнено: ${who}`,

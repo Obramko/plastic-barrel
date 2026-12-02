@@ -10,6 +10,7 @@ import {
   OUTCOMES,
   SPOOL_DATA,
   SPOOL_KEPT_DATA,
+  type StepperMode,
   type StepperPart,
   type StepperRun,
   SWITCH_OFF_DATA,
@@ -24,12 +25,13 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
 
 /**
  * A press of a button under a notification that acts at once: a clear of a run, the rejects of
- * a run with the count of each part, or "Spool replaced", "No" to "Spool replaced?", "Switch off"
- * and "Back to auto" for a printer.
+ * a run with the count of each part (`rejects` clears its plate with them, `details` gives them to
+ * a run that was cleared with "Some rejected" and waits for them), or "Spool replaced", "No" to
+ * "Spool replaced?", "Switch off" and "Back to auto" for a printer.
  */
 export type ControlPress =
   | { kind: 'clear'; action: Exclude<ClearAction, 'x'>; runId: string }
-  | { kind: 'rejects'; runId: string; rejects: Record<string, number> }
+  | { kind: 'rejects' | 'details'; runId: string; rejects: Record<string, number> }
   | { kind: 'spool' | 'spool_kept' | 'switch_off' | 'auto'; printerId: string };
 
 /** The press a button's data stands for, or null for data that opens something or is not a control's. */
@@ -135,6 +137,35 @@ export async function pressControl(
         done: { id: press.runId, done: { what: 'rejects', who, count } },
       };
     }
+    case 'details': {
+      if (!sender.permissions.includes('prints.reject')) {
+        return { ok: false, notice: texts.cannotReject };
+      }
+      const count = Object.values(press.rejects).reduce((sum, value) => sum + value, 0);
+      const answer = await call(async () => {
+        const { response, error } = await client.PUT(
+          '/api/channel-links/{channel}/{address}/runs/{runId}/rejects',
+          {
+            params: pressParams(channel, chat, sender, { runId: press.runId }),
+            body: { rejects: press.rejects },
+          },
+        );
+        return { ok: response.ok, status: response.status, code: error?.code };
+      });
+      if (!answer.ok) {
+        // The numbers were given elsewhere meanwhile, or the run is gone: nothing is left to do.
+        const given = ['no_details_mark', 'not_found'].includes(answer.code ?? '');
+        return {
+          ok: false,
+          notice: given ? texts.detailsGiven : clearRefusal(texts, 'done', answer, sender),
+        };
+      }
+      return {
+        ok: true,
+        notice: texts.detailsAnswer(count),
+        done: { id: press.runId, done: { what: 'details', who, count } },
+      };
+    }
     case 'spool':
     case 'spool_kept': {
       const kept = press.kind === 'spool_kept';
@@ -194,8 +225,11 @@ export async function pressControl(
 
 /**
  * The parts of a run whose rejects a person may count, for "Rejects…": from the run's own numbers
- * (parts, what the plate made, what the printer skipped), named in the chat's language. A notice
- * for the person who pressed instead when the run cannot be read or no longer waits for a clear.
+ * (parts, what the plate made, what the printer skipped, the rejects it has), named in the chat's
+ * language, and what they are counted for: the clear of its plate, or a run cleared with "Some
+ * rejected" that waits for the numbers. `asked` is what the pressed button was for; `either`
+ * when the button does not say, as a stepper's plus does. A notice for the person who pressed
+ * instead when the run cannot be read or there is nothing left to count.
  */
 export async function rejectableParts(
   client: Client,
@@ -203,7 +237,8 @@ export async function rejectableParts(
   chat: ChannelLink,
   sender: ChannelLink,
   onError?: (error: unknown) => void,
-): Promise<{ parts: StepperPart[] } | { notice: string }> {
+  asked: StepperMode | 'either' = 'clear',
+): Promise<{ parts: StepperPart[]; mode: StepperMode } | { notice: string }> {
   const texts = text(sender.language);
   // The parts list names the parts of a run that has no allocation lines, as in the web dialog.
   const partNames = new Map<string, string>();
@@ -214,7 +249,7 @@ export async function rejectableParts(
     onError?.(error);
   }
   let run: StepperRun | null = null;
-  let settled = false;
+  let mode: StepperMode | null = null;
   let answer: Answer;
   try {
     const { data, response, error } = await client.GET('/api/print-runs/{id}', {
@@ -222,14 +257,21 @@ export async function rejectableParts(
     });
     if (data !== undefined) {
       run = data;
-      settled = data.settledAt !== null || data.state !== 'ended';
+      const waitsForClear = data.settledAt === null && data.state === 'ended';
+      const waitsForDetails = data.settledAt !== null && data.details === 'needs_details';
+      mode = waitsForClear ? 'clear' : waitsForDetails ? 'details' : null;
     }
     answer = { ok: response.ok, status: response.status, code: error?.code };
   } catch (error) {
     onError?.(error);
     answer = { ok: false, status: 0, code: undefined };
   }
-  if (!answer.ok || run === null) return { notice: clearRefusal(texts, 'x', answer, sender) };
-  if (settled) return { notice: texts.alreadyCleared };
-  return { parts: stepperParts(run, partNames, text(chat.language).aPart) };
+  if (!answer.ok || run === null) {
+    if (asked === 'details' && answer.code === 'not_found') return { notice: texts.detailsGiven };
+    return { notice: clearRefusal(texts, 'x', answer, sender) };
+  }
+  if (mode === null || (asked !== 'either' && mode !== asked)) {
+    return { notice: asked === 'details' ? texts.detailsGiven : texts.alreadyCleared };
+  }
+  return { parts: stepperParts(run, partNames, text(chat.language).aPart), mode };
 }
