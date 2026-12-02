@@ -108,6 +108,14 @@ describe('the scheduler state of a printer', () => {
     });
   });
 
+  it("the heat of the printer's own preparation for a print leaves it ready (F139)", () => {
+    expect(stateOf(view('heating', 'standby'), now, null, true)).toEqual({ kind: 'ready' });
+    expect(stateOf(view('heating', 'standby'), now, null, false)).toEqual({
+      kind: 'unavailable',
+      reason: 'heating_by_hand',
+    });
+  });
+
   it('a start under way is busy, whatever the printer does before the print', () => {
     for (const state of ['heating', 'idle'] as const) {
       expect(stateOf(view(state, 'standby', 'auto', 3600), now)).toMatchObject({

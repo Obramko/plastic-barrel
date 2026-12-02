@@ -334,10 +334,11 @@ printers.
   pauses the print with a fan error. The quirk keeps the fan running whenever the printer is on. The
   manager writes it only to a printer whose config has `[multi_pin heater_fans]`,
   `[temperature_fan soc_fan]` and `[fan_feedback]`; on any other printer it stays out of the file.
-- **The screen prepares a print by itself** is for the same printers. After **Cleared, repeat** on its
-  screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its
-  homing, wipe and bed mesh. With the quirk the manager lets the repeat go on over that heat (see
-  [Clear a plate](clear-plates.md)), and Klipper forgets a preparation that no print used after three
+- **Starting from the printer's screen prepares the print** is for the same printers. Before any file
+  started on its screen, **Cleared** and **Cleared, repeat** included, the printer heats, wipes the
+  nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. With the
+  quirk the manager starts its next print over that heat, the repeat or the next plate from the queues
+  (see [Clear a plate](clear-plates.md)), and Klipper forgets a preparation that no print used after three
   minutes. The manager changes the printer's config only where its `START_PRINT`, `PRINT_PREPARED` and
   `PRINT_PREPARE_CLEAR` are the stock ones; otherwise the panel says **Not written** and names the macro
   that differs.

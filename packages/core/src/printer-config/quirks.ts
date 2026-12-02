@@ -87,10 +87,10 @@ export const PRINTER_QUIRKS: readonly PrinterQuirk[] = [
     ],
   },
   {
-    // "Cleared, repeat" on a K1-series screen prepares the print itself: it heats and wipes, and
-    // PRINT_PREPARED sets START_PRINT's `prepare` to 1 so the next START_PRINT skips its homing,
-    // wipe and bed mesh. With the quirk the farm lets a repeat go on over that heat (F139), and
-    // Klipper forgets a preparation no print used after three minutes, even with the farm down or
+    // A K1-series screen prepares every file a person starts on it, "Cleared" and "Cleared, repeat"
+    // included: it heats and wipes, and PRINT_PREPARED sets START_PRINT's `prepare` to 1 so the
+    // next START_PRINT skips its homing, wipe and bed mesh. With the quirk the farm starts its next
+    // print over that heat (F139, P6h), and Klipper forgets a preparation no print used after three minutes, even with the farm down or
     // a print started elsewhere (F213 design 7.10).
     id: 'screenPrepares',
     setting: 'quirkScreenPrepares',

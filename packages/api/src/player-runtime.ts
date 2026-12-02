@@ -20,6 +20,7 @@ import { BedMeasurementRefused } from './bed-measure.ts';
 import type { AskedPrinter, OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
+import { type PreparationHeatDeps, screenPreparationHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { StartConflict, type StartRequest } from './print-start.ts';
 import { decisionOut } from './scheduler-decisions.ts';
@@ -608,6 +609,7 @@ export class PlayerRuntime {
         overrideBlock: false,
         power: 'wait',
         row: { rowId: decision.rowId, orderId: decision.orderId },
+        ...(checked.overPreparationHeat === true ? { overPreparationHeat: true } : {}),
         // Only a print block holds the print back; otherwise it goes as soon as the bed is hot.
         ...(decision.blockEndsAt !== null && decision.blockEndsAt.getTime() > at.getTime()
           ? { printAt: decision.blockEndsAt }
@@ -738,12 +740,13 @@ export class PlayerRuntime {
 /**
  * What makes the player look again (spec 7.1): a printer in auto turning ready, a change of presence,
  * settings or queues, a print block, and the switch. The minute timer of `start` covers time alone.
+ * A printer that heats for its own preparation of a print counts as ready here without a look at its
+ * runs: the player reads them when it runs.
  */
 export function followPlayerTriggers(
   runtime: Pick<PlayerRuntime, 'run'>,
-  deps: {
+  deps: PreparationHeatDeps & {
     hooks: Pick<FarmHooks, 'printerUpdated'>;
-    clock: Clock;
     schedulerInputs: Pick<SchedulerInputs, 'onChange'>;
     blocks: Pick<PrintBlocks, 'schedule'>;
     schedulerMode: Pick<SchedulerModeSwitch, 'onChange'>;
@@ -751,7 +754,9 @@ export function followPlayerTriggers(
 ): void {
   const ready = new Set<string>();
   deps.hooks.printerUpdated.tapPromise('player', async (view) => {
-    const now = view.mode === 'auto' && stateOf(view, deps.clock.now()).kind === 'ready';
+    const preparing = screenPreparationHeat(deps, view, false);
+    const now =
+      view.mode === 'auto' && stateOf(view, deps.clock.now(), null, preparing).kind === 'ready';
     if (now && !ready.has(view.id)) {
       ready.add(view.id);
       void runtime.run();

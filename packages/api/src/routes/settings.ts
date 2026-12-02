@@ -554,7 +554,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('quirkScreenPrepares'),
     description:
-      'Quirk “The screen prepares a print by itself” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, a repeat may go on over the heat of the printer’s own preparation for it (“Cleared, repeat” on its screen), and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+      'Quirk “Starting from the printer’s screen prepares the print” of a Creality K1-series printer: `on` or `off`, never on unless someone sets it. On, the farm’s next start (a repeat, or the queue’s next plate) may go on over the heat of the printer’s own preparation, which its screen runs for any file started there, “Cleared” and “Cleared, repeat” included, and the farm’s `plastic-barrel.cfg` makes Klipper forget a preparation no print used after 180 seconds, so the next print homes, wipes and measures the bed again. The farm writes the file part only to a printer whose `START_PRINT`, `PRINT_PREPARED` and `PRINT_PREPARE_CLEAR` read as the stock K1-series macros. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
   },
   klipperConfigText: {
     type: 'string',

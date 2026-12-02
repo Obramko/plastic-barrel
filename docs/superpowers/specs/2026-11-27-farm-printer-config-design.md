@@ -224,7 +224,8 @@ has to know about. The farm knows a list of quirks, kept in the code and filled 
 The first quirk is `quirkBoardFan` in the group "Creality K1": "The mainboard fan stops with the
 nozzle fan", the three sections of 7.1. It needs `multi_pin heater_fans`, `temperature_fan soc_fan`
 and `fan_feedback`. A K1C without Helper Script has no Moonraker, so the farm never manages one and
-needs no variant for it. **[owner]** The second is "The screen prepares a print by itself" (7.10).
+needs no variant for it. **[owner]** The second is "Starting from the printer's screen prepares the
+print" (7.10).
 
 {7.3} **Own Klipper text.** An extra setting, `klipperConfigText`, "Own Klipper config", holds Klipper
 config in its own syntax for a model, a profile or a printer, for a change no quirk covers yet. **[owner]**
@@ -284,13 +285,24 @@ It does not: a "mainboard fan" pause (502) and a "throat fan" pause (109) both r
 ended these pauses: six starts after it, cold nozzles included, and no new fault on either printer.
 **[owner]**
 
-{7.10} **The screen prepares a print by itself** (group "Creality K1", setting `quirkScreenPrepares`).
-After **Cleared, repeat** on its screen (F139) a K1-series printer runs the stock `PRINT_PREPARED`,
-which sets `START_PRINT`'s `prepare` variable to 1 and heats for the print. The next `START_PRINT`
-then skips its homing, nozzle wipe and bed mesh and sets `prepare` back to 0. With the quirk ticked:
+{7.10} **Starting from the printer's screen prepares the print** (Ukrainian «Запуск з екрана принтера
+готує друк»; group "Creality K1", setting `quirkScreenPrepares`). Renamed from "The screen prepares a
+print by itself" on 02.12. **[owner]** A K1-series screen prepares every file a person starts on it,
+"Cleared" and "Cleared, repeat" included (F139): it homes, wipes the nozzle, heats the bed to 50 °C
+and runs the stock `PRINT_PREPARED`, which sets `START_PRINT`'s `prepare` variable to 1 and writes
+`print prepared` on the console. The next `START_PRINT` then skips its homing, nozzle wipe and bed
+mesh and sets `prepare` back to 0. With the quirk ticked:
 
-- The farm lets a repeat go on over that heat (PR #416's exception), and only then. On a printer
-  without the quirk a repeat over heat is refused as before. **[owner]**
+- The farm lets a repeat go on over that heat (PR #416's exception). On a printer without the quirk
+  a repeat over heat is refused as before. **[owner]**
+- After a plain "Cleared" from the screen, the farm also starts its next plate over that heat: the
+  queue player takes the printer as ready, its check passes it and the start goes on over the heat,
+  logged as a start over the printer's own preparation. Before 02.12 a K1C stood with the bed at
+  50 °C until someone turned the heaters off. **[owner, 02.12]**
+- The heat counts as the preparation's while Klipper keeps the preparation, three minutes after
+  `print prepared` (the forget below): up to then the farm's start takes the preparation, and later
+  the farm cannot tell that heat from a person's. Heat with no `print prepared` behind it, and the
+  same heat on a printer without the quirk, still stop every start of the farm's. **[default]**
 - Klipper forgets a preparation no print used, by itself: the quirk's sections override
   `PRINT_PREPARED` with its two stock lines plus `UPDATE_DELAYED_GCODE ID=_PB_FORGET_PREPARATION
   DURATION=180`, and `[delayed_gcode _PB_FORGET_PREPARATION]` runs the stock `PRINT_PREPARE_CLEAR`.

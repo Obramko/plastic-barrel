@@ -389,9 +389,9 @@ export interface Settings {
    */
   quirkBoardFan: OnOff;
   /**
-   * Quirk "The screen prepares a print by itself" (Creality K1; F213 design 7.10): a repeat may go
-   * on over the heat of the printer's own preparation, and Klipper forgets a preparation no print
-   * used. On only when a person ticks it.
+   * Quirk "Starting from the printer's screen prepares the print" (Creality K1; F213 design 7.10):
+   * the farm's next start may go on over the heat of the printer's own preparation, and Klipper
+   * forgets a preparation no print used. On only when a person ticks it.
    */
   quirkScreenPrepares: OnOff;
   /**

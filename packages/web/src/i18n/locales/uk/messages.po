@@ -3239,10 +3239,6 @@ msgstr "Після блокування старт підтверджує люд
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "Після перезапуску огляньте принтер і позначте його перевіреним."
 
-#: src/features/settings/quirkTexts.ts
-msgid "After Cleared, repeat on its screen the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm then lets the repeat go on over that heat, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
-msgstr "Після «Знято, повторити» на своєму екрані принтер гріється, протирає сопло й позначає друк як підготовлений, тож наступний друк пропускає хомінг, протирання й сітку столу. Ферма тоді дає повтору піти поверх цього нагріву, а Klipper забуває підготовку, яку не використав жоден друк, через три хвилини. Ферма змінює конфіг принтера лише там, де його START_PRINT, PRINT_PREPARED і PRINT_PREPARE_CLEAR стокові."
-
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
 msgid "After its print"
@@ -4113,6 +4109,10 @@ msgstr "Температура столу, °C"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
 msgstr "Температура столу, перший шар, °C"
+
+#: src/features/settings/quirkTexts.ts
+msgid "Before any file started on its screen, Cleared and Cleared, repeat included, the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm starts its next print over that heat, the repeat or the queue’s next plate, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
+msgstr "Перед будь-яким файлом, запущеним на екрані, зокрема «Знято» і «Знято, повторити», принтер гріється, протирає сопло й позначає друк як підготовлений, тож наступний друк пропускає хомінг, протирання й сітку столу. Ферма запускає свій наступний друк поверх цього нагріву, повтор чи наступну плиту з черги, а Klipper забуває підготовку, яку не використав жоден друк, через три хвилини. Ферма змінює конфіг принтера лише там, де його START_PRINT, PRINT_PREPARED і PRINT_PREPARE_CLEAR стокові."
 
 #: src/features/printing/CheckWindow.tsx
 msgid "Before printing on {printerName}"
@@ -17040,6 +17040,10 @@ msgstr "Запуск друку"
 msgid "Starting at"
 msgstr "Починаючи з"
 
+#: src/features/settings/quirkTexts.ts
+msgid "Starting from the printer’s screen prepares the print"
+msgstr "Запуск з екрана принтера готує друк"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Starting on {printerName}"
 msgstr "Запускається на {printerName}"
@@ -19254,10 +19258,6 @@ msgstr "планувальник перемкнули знову"
 #: src/features/kiosk/PairView.tsx
 msgid "The screen"
 msgstr "Екран"
-
-#: src/features/settings/quirkTexts.ts
-msgid "The screen prepares a print by itself"
-msgstr "Екран сам готує друк"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "The screen shows the connect screen within seconds. It can be connected again with a new code."

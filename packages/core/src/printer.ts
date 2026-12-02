@@ -2,6 +2,7 @@
 
 import type { KlipperRestartKind } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
+import { FORGET_PREPARATION_S } from './printer-config/quirks.ts';
 export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected';
 
 /** Whether the manager can talk to the printer's API at all. */
@@ -761,8 +762,12 @@ export function printPrepared(line: string): boolean {
   return PRINT_PREPARED.test(line.trim());
 }
 
-/** How long after the printer prepared a print its heat counts as that preparation's. */
-export const PREPARATION_HEAT_MS = 2 * 60_000;
+/**
+ * How long after the printer prepared a print its heat counts as that preparation's: as long as
+ * Klipper keeps the preparation for the next print (`FORGET_PREPARATION_S`). Up to then a start of
+ * the farm's takes the preparation; later the farm can no longer tell that heat from a person's.
+ */
+export const PREPARATION_HEAT_MS = FORGET_PREPARATION_S * 1000;
 
 /**
  * Whether stray heat on a printer is its own preparation for a print, not heat a person or a failed
