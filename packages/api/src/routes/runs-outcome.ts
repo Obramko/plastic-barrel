@@ -1,12 +1,16 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
 import { RunOutcomeError, type RunOutcomes } from '../run-outcomes.ts';
+import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { type PrintRunDeps, RunSchema, runOut } from './print-runs.ts';
 
 interface RunOutcomeRouteDeps extends PrintRunDeps {
   outcomes: RunOutcomes;
+  channels: ChannelRepository;
+  accounts: AccountRepository;
 }
 
 const tags = ['print runs'];
@@ -97,6 +101,54 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
     async (request, reply) => {
       try {
         const run = await deps.outcomes.changeRejects(request.params.id, request.body.rejects);
+        const [labelled] = await deps.runs.labelled([run]);
+        if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
+        return await runOut(deps, labelled);
+      } catch (error) {
+        if (!(error instanceof RunOutcomeError)) throw error;
+        return reply.code(error.status).send(fail(error.code, error.message));
+      }
+    },
+  );
+
+  api.put(
+    '/api/channel-links/:channel/:address/runs/:runId/rejects',
+    {
+      config: { permission: 'channels.link' },
+      schema: {
+        tags: ['channels'],
+        description:
+          'A channel extension gives a run that waits for details its rejects for a linked chat’s person, as `PUT /api/print-runs/{id}/rejects` does: the full count of each part, by part id, the objects the printer skipped included, and the run loses its mark. Only a run that still carries a mark takes them: once its numbers were given elsewhere the answer is 409 `no_details_mark` and nothing changes. 404 `link_not_found` when no person fits the chat (see `actor`) and 404 for an unknown run, 403 when the person lacks `prints.reject`, 400 `reject_above_yield` and `reject_below_skipped` as for a change of rejects.',
+        params: Type.Object({
+          ...ChatParams.properties,
+          runId: Type.String({ format: 'uuid' }),
+        }),
+        querystring: ActorQuery,
+        body: Type.Object({
+          rejects: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
+        }),
+        response: {
+          200: RunSchema,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await linkedChatUser(
+        deps,
+        request.params,
+        reply,
+        'prints.reject',
+        request.query.actor,
+      );
+      if (user === null) return reply;
+      try {
+        const run = await deps.outcomes.changeRejects(request.params.runId, request.body.rejects, {
+          marked: true,
+        });
         const [labelled] = await deps.runs.labelled([run]);
         if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
         return await runOut(deps, labelled);

@@ -167,9 +167,15 @@ export class RunOutcomes {
    * Gives the run these rejects, the full count of each part (the skipped objects of the clear
    * among them), and clears its mark. Refuses a run not settled yet (`run_not_settled`), a cancelled or failed one
    * (`run_delivered_nothing`) and more rejects of a part than it made (`reject_above_yield`).
+   * With `marked`, only a run that still carries a mark takes them (`no_details_mark` otherwise),
+   * so numbers given elsewhere meanwhile are not overwritten.
    */
-  async changeRejects(runId: string, rejects: Record<string, number>): Promise<PrintRun> {
-    return this.#change(runId, this.#giveRejects(rejects));
+  async changeRejects(
+    runId: string,
+    rejects: Record<string, number>,
+    { marked = false }: { marked?: boolean } = {},
+  ): Promise<PrintRun> {
+    return this.#change(runId, this.#giveRejects(rejects), marked);
   }
 
   /**
