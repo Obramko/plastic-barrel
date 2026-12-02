@@ -8965,6 +8965,14 @@ msgstr "Вона закінчиться близько {at}; до наступн
 msgid "It runs out around {at}."
 msgstr "Вона закінчиться близько {at}."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "It was due to run out around {at}; once it does, the printer idles about {idle}."
+msgstr "За оцінкою вона мала закінчитися близько {at}; щойно закінчиться, принтер простоюватиме близько {idle}."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "It was due to run out around {at}."
+msgstr "За оцінкою вона мала закінчитися близько {at}."
+
 #: src/features/queues/PauseDialog.tsx
 msgid "It was not paused."
 msgstr "Паузу не поставлено."
