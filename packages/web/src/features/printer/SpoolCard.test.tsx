@@ -240,6 +240,17 @@ describe('spool card', () => {
     );
   });
 
+  it('says a past runout time was the estimate, not what is to come', async () => {
+    // TEST_NOW is 23:43; the estimate said 23:20 and the spool still feeds.
+    await renderCard(mustardSpool, {
+      advice: { advice: 'change_now', idleS: 25 * 60, runoutAt: '2026-10-26T23:20:00.000Z' },
+    });
+    const advice = await within(card()).findByText('Change the spool now.');
+    expect(advice.closest('[role="alert"]')).toHaveTextContent(
+      /It was due to run out around \d\d:\d\d; once it does, the printer idles about 25 min\./,
+    );
+  });
+
   it('says to leave the spool on when the next visit changes it', async () => {
     await renderCard(mustardSpool, {
       advice: { advice: 'leave_it', idleS: 20 * 60, runoutAt: '2026-10-27T01:30:00.000Z' },

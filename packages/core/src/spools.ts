@@ -79,6 +79,10 @@ export function spoolAfter(
 
 /**
  * What to tell people about a spool that will run out (scheduler spec 8.3, 8.4, main spec 4.5.8): 'change_now' when leaving it would idle the printer longer than maxIdleS; 'leave_it' when the visit that swaps it comes within maxIdleS; 'none' without a runout. swapAt is when that visit is done with the spool, null past the horizon. idleS is the wait from the runout to swapAt, without an end when no visit swaps it.
+ *
+ * A runout at or before `now` is an estimate the spool outlived: it runs out any moment and nobody
+ * knows how long it lasts, so the advice is 'change_now' and idleS counts from now. Leaving it would
+ * save a few grams at the risk of a pause the forecast cannot size.
  */
 export function runoutAdvice(args: {
   runoutAt: Date | null;
@@ -86,11 +90,13 @@ export function runoutAdvice(args: {
   now: Date;
   maxIdleS: number;
 }): RunoutAdvice {
-  const { runoutAt: runout, swapAt, maxIdleS } = args;
+  const { runoutAt: runout, swapAt, now, maxIdleS } = args;
   if (runout === null) return { advice: 'none', idleS: 0, runoutAt: null };
+  const past = runout.getTime() <= now.getTime();
+  const from = past ? now : runout;
   // With no visit after the runout nobody is known to come: the wait has no end the forecast sees.
   const idleS =
-    swapAt === null ? Number.POSITIVE_INFINITY : (swapAt.getTime() - runout.getTime()) / 1000;
-  const advice = idleS > maxIdleS ? 'change_now' : 'leave_it';
+    swapAt === null ? Number.POSITIVE_INFINITY : (swapAt.getTime() - from.getTime()) / 1000;
+  const advice = past || idleS > maxIdleS ? 'change_now' : 'leave_it';
   return { advice, idleS, runoutAt: runout };
 }

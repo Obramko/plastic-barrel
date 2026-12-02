@@ -8965,6 +8965,14 @@ msgstr "It runs out around {at}; the printer waits about {idle} for the next vis
 msgid "It runs out around {at}."
 msgstr "It runs out around {at}."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "It was due to run out around {at}; once it does, the printer idles about {idle}."
+msgstr "It was due to run out around {at}; once it does, the printer idles about {idle}."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "It was due to run out around {at}."
+msgstr "It was due to run out around {at}."
+
 #: src/features/queues/PauseDialog.tsx
 msgid "It was not paused."
 msgstr "It was not paused."

@@ -385,18 +385,25 @@ function Advice({ advice }: { advice: RunoutAdvice }) {
   const now = useNow();
   const time = useTimeText();
   if (advice.advice === 'none') return null;
-  const at = advice.runoutAt === null ? null : time.clock(new Date(advice.runoutAt), now);
+  const runoutAt = advice.runoutAt === null ? null : new Date(advice.runoutAt);
+  const at = runoutAt === null ? null : time.clock(runoutAt, now);
   const idle = time.duration(advice.idleS);
   if (advice.advice === 'change_now') {
+    // An estimate the spool outlived: it runs out any moment, and the idle counts from now.
+    const past = runoutAt !== null && runoutAt <= now;
     return (
       <Alert tone="warning">
         <strong>{t`Change the spool now.`}</strong>
         {at !== null && (
           <>
             {' '}
-            {advice.idleS > 0
-              ? t`It runs out around ${at}; otherwise the printer idles about ${idle}.`
-              : t`It runs out around ${at}.`}
+            {past
+              ? advice.idleS > 0
+                ? t`It was due to run out around ${at}; once it does, the printer idles about ${idle}.`
+                : t`It was due to run out around ${at}.`
+              : advice.idleS > 0
+                ? t`It runs out around ${at}; otherwise the printer idles about ${idle}.`
+                : t`It runs out around ${at}.`}
           </>
         )}
       </Alert>
