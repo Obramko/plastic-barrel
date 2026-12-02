@@ -343,9 +343,11 @@ outcomes in the bot. **[owner]**
 - The pencil sends a prompt with a forced reply that names the person who pressed it. Only that person's reply
   counts, in a group chat too; in a private chat the next message counts as the reply. A number out of range gets
   a plain answer and the prompt again. **[owner]** (2026-12-02)
-- "Say how many parts were rejected", which follows "Some rejected", carries "Rejects…" with the same count for the
-  oldest run of that printer that waits, without "All rejected" and "Some rejected". Its last count gives the run
-  its numbers and closes the question; a press after the numbers were entered elsewhere answers that they are
+- "Say how many parts were rejected", which follows "Some rejected", is one notification per run, and the answer is
+  tied to the message it answers: its "Rejects…" opens the same count for that run, without "All rejected" and
+  "Some rejected", and a number typed as a reply to the message fills the part asked now, with or without the
+  pencil. Two runs waiting on one printer are two messages, each answering its own run. The last count gives the
+  run its numbers and closes its question; a press after the numbers were entered elsewhere answers that they are
   entered already. **[owner]** (2026-12-02)
 - "Cleared, repeat" starts the print when nothing stands in the way, and otherwise sends the reason with a link to
   the start dialog (6.2). **[owner]**

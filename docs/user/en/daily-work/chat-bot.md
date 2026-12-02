@@ -287,12 +287,13 @@ group chat the question names you, and only your reply counts. A number out of r
 from 0 to 4." and the question again.
 
 **Mittens: say how many parts were rejected** comes after someone cleared a plate with **Some
-rejected**. It has **Rejects…**, which asks for each part's number in the same way, without **All
-rejected** and **Some rejected**. After the last part the numbers are saved as the **Needs details**
-page saves them, the question closes, and the message notes who counted, such as "✓ 1 rejected, counted
-by socks". When two prints on one printer wait for their numbers, the button counts the older one and
-the other stays on **Needs details**. If someone entered the numbers in the app first, the bot answers
-"The number of rejects is already entered." and changes nothing.
+rejected**, one message for each print. It has **Rejects…**, which asks for each part's number in the
+same way, without **All rejected** and **Some rejected**. You can also reply to the message with the
+number, such as 2: it fills the part asked now. After the last part the numbers are saved as the **Needs
+details** page saves them, the question closes, and the message notes who counted, such as "✓ 1
+rejected, counted by socks". When two prints on one printer wait for their numbers, each has its own
+message, and each message answers its own print. If someone entered the numbers in the app first, the
+bot answers "The number of rejects is already entered." and changes nothing.
 
 **Print paused, out of filament**, with **Spool replaced**: press it once the new spool is on and the
 print runs again. See [Spools and runouts](spools.md).
