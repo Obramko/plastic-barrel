@@ -239,7 +239,7 @@ export class Repeats {
 
   /**
    * Whether the heat on the printer now is its own preparation for a print (F139). Only on a printer
-   * with the quirk "The screen prepares a print by itself" ticked (F213 design 7.10): elsewhere the
+   * with the quirk "Starting from the printer's screen prepares the print" ticked (F213 design 7.10): elsewhere the
    * same console line proves nothing, and the heat stops a repeat as any stray heat does.
    */
   async #preparationHeat(view: PrinterView): Promise<boolean> {
