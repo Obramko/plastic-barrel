@@ -28,7 +28,9 @@ Goals:
 
 - A clear outcome "repair, all rejected" everywhere a plate is cleared: the printer page, the farm page rows,
   the walk, the kiosk, the Telegram and Google Chat bots, and the printer's own screen.
-- A partial reject can send the printer to repair too, so good parts on the plate are not lost **[owner]**.
+- A partial reject does not send the printer to repair **[owner]**: whoever chooses "Some rejected" has judged the
+  printer fine. For the rare plate with good parts on a broken printer, the person first switches the printer out
+  of service, then counts the rejects.
 - The person can say what happened, from a short list, or skip it **[owner]**.
 - The farm records who sent the printer to repair, when and why, shows it until the printer is back, and tells the
   people who manage printers.
@@ -83,30 +85,25 @@ and the record of one repair stays in the printer's history after the printer co
 
 ## 5. The new clear choices
 
-Two outcomes join `ClearOutcome`, each clearing the plate and switching the printer to `out_of_service` in one
-step, so no scheduler pass can start a plate in between **[default]**:
+One outcome joins `ClearOutcome`: **Repair, all rejected**. It clears the plate with every part rejected, as
+`all_rejected` does, and switches the printer to `out_of_service` in the same step, so no scheduler pass can start
+a plate in between **[default]**. It takes optional reasons and a note. If the clear is refused (`stale_clear`, a
+plate in use), the mode stays as it was.
 
-- **Repair, all rejected**: every part on the plate is rejected, as `all_rejected` does.
-- **Rejects counted, to repair**: the counted rejects, as `{ rejects }` does, then repair **[owner]**.
-
-Both take optional reasons and a note. The clear and the mode switch are one change for the farm: if the clear is
-refused (`stale_clear`, `reject_above_yield`, a plate in use), the mode stays as it was.
-
-A plate that waits after a failed or cancelled print lands no parts. There the menu offers **Cleared, to repair**
-instead of "Repair, all rejected" **[default]**; it clears the plate and sends the printer to repair with the same
-reasons.
+A plate that waits after a failed or cancelled print lands no parts, but what is on the bed is plainly scrap.
+The menu offers the same **Repair, all rejected** there **[owner]**: one name everywhere.
 
 Permissions **[default]**: the clear needs `printers.operate` (as every clear) and `prints.reject` for the rejects
-part (as "All rejected" and counted rejects). Switching the mode already needs only `printers.operate`, and the
-kiosk may do it. A person without `prints.reject` gets **Some rejected, to repair**: the plate is cleared as
-`some_rejected` (someone counts later) and the printer goes to repair.
+part (as "All rejected"). The kiosk may do it. A person without `prints.reject` does not get the choice; they can
+still switch the printer out of service with the mode button.
 
 ## 6. Where it appears
 
 ### 6.1 The printer page, the walk and the farm page rows
 
 All three use `ClearButton` (`packages/web/src/features/printing/ClearButton.tsx`). Its menu gets
-**Repair, all rejected…** after "Some rejected…" **[default]**, with the `Construction` icon the app uses for
+**Repair, all rejected…** at the bottom, under a rule, after "Cleared, repeat" **[owner]**: it does more than the
+others and should not be hit by aiming at "Some rejected…". It has the `Construction` icon the app uses for
 "out of service". It opens a dialog:
 
 - title "Whiskers to repair", one line saying what happens: "All 6 laser mice go to rejects and Whiskers leaves
@@ -116,12 +113,10 @@ All three use `ClearButton` (`packages/web/src/features/printing/ClearButton.tsx
 - the note field under the list when "Other" is ticked;
 - "To repair" (brass) and "Back".
 
-The count dialog of "Some rejected…" gets a second way to finish: next to "Save rejects" a **Save, to repair**
-button that leads to the same reasons step **[owner chose the partial case; the button form is the default here,
-matching the bots in 6.4]**.
+The count dialog of "Some rejected…" stays as it is **[owner]**.
 
-The menu look of the printer page was not drawn in the session; the builder renders it per the style guide and
-the owner reviews it before merge.
+The menu was agreed on a rendered A|B mockup; the dialog was drawn at phone width. The builder renders both per
+the style guide.
 
 ### 6.2 The kiosk
 
@@ -139,9 +134,8 @@ Agreed on rendered mockups **[owner]**:
 
 - Under "Whiskers: print done", the buttons are **✅ Cleared · 🔁 Cleared, repeat · 🗑 Rejects…**.
 - "Rejects…" shows **❌ All rejected · ◐ Some rejected**, then a row **🔧 Repair, all rejected**, the part
-  counters, and **✅ Done · 🔧 Done, to repair**, then **↩ Back**. The owner rejected a "To repair: no/yes" toggle
-  as unclear; the second Done button replaces it.
-- Both repair buttons replace the keyboard with the seven reasons, two per row, "Other" on its own row, then
+  counters, and **✅ Done · ↩ Back**. There is no repair choice in the counter **[owner]** (see 2).
+- The repair button replaces the keyboard with the seven reasons, two per row, "Other" on its own row, then
   **✅ Done · ↩ Back**. A press ticks or unticks a reason ("✓ Clogged nozzle"). Done with nothing ticked is fine.
 - Ticking "Other" makes the bot ask for the note: "Write what happened to Whiskers in your next message." The next
   text message in that private chat becomes the note. Then the bot answers what it recorded: "Cleared, all parts
@@ -164,8 +158,10 @@ A new service file and macro **Repair, all rejected** (`Ремонт, усе в 
   and when, with no reasons.
 - With nothing waiting: sends the printer to repair, as "Repair" does **[default]**.
 - "Repair" itself is unchanged: out of service, the plate untouched **[owner]**.
-- The thumbnail is the wrench on grey that "Repair" has, with the cross of "All rejected" **[default]**. Whether the
-  file is on by default follows "All rejected" **[default]**.
+- The thumbnail is the wrench of "Repair" in the colour of "All rejected" (`err`), with a small cross of the same
+  colour in its lower right corner, the label in `err` too **[owner]**: it tells apart from the grey "Repair" by
+  colour and by shape. A new glyph next to `wrench` in `service-thumbnails.ts`. Whether the file is on by default
+  follows "All rejected" **[default]**.
 
 ## 7. Notification
 
@@ -203,11 +199,9 @@ moment **[default]**.
 - Repair is the existing `out_of_service` mode, not a new state (3).
 - Every switch to repair records who and when, whatever the path (4).
 - Clear and mode switch are one atomic change; a refused clear changes nothing (5).
-- "Cleared, to repair" after a failed or cancelled print (5).
-- Permissions as for today's clear and reject; "Some rejected, to repair" without `prints.reject` (5).
-- The "Save, to repair" button in the app's count dialog, mirroring the bots (6.1).
+- Permissions as for today's clear and reject; no repair choice without `prints.reject` (5).
 - No repair choice in the batch "All N cleared" (6.3).
-- The new screen file with nothing waiting acts like "Repair"; its thumbnail and default (6.5).
+- The new screen file with nothing waiting acts like "Repair"; whether it is on by default (6.5).
 - The mode button raises the notification too, without reasons (7).
 - The repair line on the tile and the entries in history (9).
 - "Cleared, repeat" stays on the screen file list (10).
