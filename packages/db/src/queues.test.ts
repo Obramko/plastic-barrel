@@ -158,6 +158,23 @@ describe('queues', () => {
     expect(await codeOf(queues.update(weekend.id, { from: to, to: from }))).toBe('bad_window');
   });
 
+  it('keeps who is on shift and drops it with its queue (queue who is on shift spec)', async () => {
+    const owner = { kind: 'location' as const, id: await catRoom() };
+    const evening = await queues.create(owner, { name: 'Barsik’s evening' });
+    expect(evening.shift).toEqual({ only: [], notOnly: [], someOf: [], noneOf: [] });
+    const barsik = '00000000-0000-4000-8000-0000000000b1';
+    const murka = '00000000-0000-4000-8000-0000000000b2';
+    const changed = await queues.update(evening.id, {
+      shift: { only: [barsik, barsik], noneOf: [murka] },
+    });
+    expect(changed.shift).toEqual({ only: [barsik], notOnly: [], someOf: [], noneOf: [murka] });
+    const kept = await queues.update(evening.id, { name: 'Evening', shift: { noneOf: [] } });
+    expect(kept.shift).toEqual({ only: [barsik], notOnly: [], someOf: [], noneOf: [] });
+    await queues.remove(evening.id);
+    const left = await test.db.selectFrom('queue_shift_people').selectAll().execute();
+    expect(left.filter((row) => row.queue_id === evening.id)).toEqual([]);
+  });
+
   it('Manual cannot be renamed, given conditions, moved or deleted', async () => {
     const [manual, ...others] = await queues.list({ kind: 'location', id: await catRoom() });
     if (manual === undefined) throw new Error('no Manual');

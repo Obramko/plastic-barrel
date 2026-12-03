@@ -147,6 +147,7 @@ import * as m0141 from './migrations/0141-notification-routing.ts';
 import * as m0142 from './migrations/0142-quiet-modes-reports.ts';
 import * as m0143 from './migrations/0143-run-first-start.ts';
 import * as m0144 from './migrations/0144-notification-run.ts';
+import * as m0145 from './migrations/0145-queue-shift-people.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -342,6 +343,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0142-quiet-modes-reports': m0142,
   '0143-run-first-start': m0143,
   '0144-notification-run': m0144,
+  '0145-queue-shift-people': m0145,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

@@ -9,12 +9,15 @@ import {
   type QueueOwner,
   type QueueRow,
   QueueRuleError,
+  type QueueShift,
   rowDone,
   rowProgress,
   runCounts,
+  SHIFT_LINES,
+  type ShiftLine,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
-import type { Database, QueuesTable } from './database.ts';
+import type { Database, QueueShiftPeopleTable, QueuesTable } from './database.ts';
 import { runPartCounts } from './run-counts.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
@@ -51,6 +54,8 @@ export interface QueueChanges {
   /** The window its prints start and end inside; null for no limit on that side (spec 6.6). */
   from?: Date | null;
   to?: Date | null;
+  /** The people of the lines of who is on shift; a line left out keeps its people, an empty list turns it off. */
+  shift?: Partial<QueueShift>;
 }
 
 /** Where a row goes: a queue (its own when left out), a group, and a place in the group. */
@@ -110,6 +115,7 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     .orderBy('position')
     .execute();
   const rowsByQueue = await readRows(db, rows);
+  const shifts = await readShifts(db, ids);
   return queues.map((queue) => ({
     id: queue.id,
     owner: ownerOf(queue),
@@ -123,8 +129,62 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     days: queue.days,
     from: queue.window_from,
     to: queue.window_to,
+    shift: shifts.get(queue.id) ?? noShift(),
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
   }));
+}
+
+const SHIFT_KINDS: Record<ShiftLine, QueueShiftPeopleTable['kind']> = {
+  only: 'only',
+  notOnly: 'not_only',
+  someOf: 'some_of',
+  noneOf: 'none_of',
+};
+
+function noShift(): QueueShift {
+  return { only: [], notOnly: [], someOf: [], noneOf: [] };
+}
+
+/** The people of each line of who is on shift, by queue id, sorted by user id. */
+async function readShifts(db: Db, ids: string[]): Promise<Map<string, QueueShift>> {
+  const rows = await db
+    .selectFrom('queue_shift_people')
+    .selectAll()
+    .where('queue_id', 'in', ids)
+    .orderBy('user_id')
+    .execute();
+  const shifts = new Map<string, QueueShift>();
+  for (const row of rows) {
+    const shift = shifts.get(row.queue_id) ?? noShift();
+    const line = SHIFT_LINES.find((each) => SHIFT_KINDS[each] === row.kind);
+    if (line !== undefined) shift[line].push(row.user_id);
+    shifts.set(row.queue_id, shift);
+  }
+  return shifts;
+}
+
+/** Puts the people of the lines given in `shift` in place of the ones the queue had. */
+async function writeShift(
+  trx: Transaction<Database>,
+  queueId: string,
+  shift: Partial<QueueShift>,
+): Promise<void> {
+  for (const line of SHIFT_LINES) {
+    const people = shift[line];
+    if (people === undefined) continue;
+    const kind = SHIFT_KINDS[line];
+    await trx
+      .deleteFrom('queue_shift_people')
+      .where('queue_id', '=', queueId)
+      .where('kind', '=', kind)
+      .execute();
+    const unique = [...new Set(people)];
+    if (unique.length === 0) continue;
+    await trx
+      .insertInto('queue_shift_people')
+      .values(unique.map((userId) => ({ queue_id: queueId, kind, user_id: userId })))
+      .execute();
+  }
 }
 
 function activeFirst(rows: QueueRow[]): QueueRow[] {
@@ -463,6 +523,7 @@ export class QueueRepository {
         })
         .where('id', '=', id)
         .execute();
+      if (changes.shift !== undefined) await writeShift(trx, id, changes.shift);
     });
     return this.get(id);
   }
