@@ -350,6 +350,56 @@ export interface ControlHost {
   detailsRunAt?(address: string, messageId: MessageRef): string | null;
 }
 
+/** What the schedulers would start next on a printer, as far as `farmStartsNext` reads it. */
+export interface NextStart {
+  printerId: string;
+  start: { awaitsConfirmation: readonly string[] } | null;
+  nothing: { why: string } | null;
+}
+
+/**
+ * The printers whose next print the farm starts itself (clear-to-repair spec 10): auto starts are
+ * on, the printer is in auto, and its queues give it a plate now without a person's confirmation or
+ * once their conditions allow, or the schedulers have not decided for it yet. It is when the app
+ * shows the farm's mark on the printer's name, and when the bots leave "Cleared, repeat" out.
+ */
+export function farmStartsNext(
+  scheduler: 'on' | 'off',
+  printers: ReadonlyArray<{ id: string; mode: string }>,
+  decisions: readonly NextStart[],
+): Set<string> {
+  if (scheduler !== 'on') return new Set();
+  const next = new Map(decisions.map((decision) => [decision.printerId, decision]));
+  return new Set(
+    printers
+      .filter((printer) => {
+        if (printer.mode !== 'auto') return false;
+        const decision = next.get(printer.id);
+        if (decision === undefined) return true;
+        if (decision.start !== null) return decision.start.awaitsConfirmation.length === 0;
+        return decision.nothing?.why === 'conditions';
+      })
+      .map((printer) => printer.id),
+  );
+}
+
+/** The printers whose next print the farm starts itself, read from the server now. */
+export function farmStartsNextOf(client: Client): () => Promise<ReadonlySet<string>> {
+  return async () => {
+    const mode = await client.GET('/api/scheduler/mode');
+    if (mode.data === undefined) throw new Error('Could not load the scheduler mode');
+    if (mode.data.mode !== 'on') return new Set();
+    const [printers, next] = await Promise.all([
+      client.GET('/api/printers'),
+      client.GET('/api/scheduler/next'),
+    ]);
+    if (printers.data === undefined || next.data === undefined) {
+      throw new Error('Could not load what the farm starts next');
+    }
+    return farmStartsNext(mode.data.mode, printers.data, next.data.decisions);
+  };
+}
+
 /** The run waiting on each printer's plate, by printer id: the token "Cleared" names. */
 export function waitingRunsOf(client: Client): () => Promise<ReadonlyMap<string, string>> {
   return async () => {

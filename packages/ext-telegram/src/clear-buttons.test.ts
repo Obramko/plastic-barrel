@@ -32,7 +32,8 @@ let bot: Bot;
 let notifier: Notifier;
 let events: EventsClient;
 let host: ControlHost;
-let makeNotifier: () => Notifier;
+/** A notifier that remembers nothing yet; `farmStartsNext` names the printers the farm starts next. */
+let makeNotifier: (farmStartsNext?: () => Promise<ReadonlySet<string>>) => Notifier;
 /** The bot's clock, which a test moves to let a stepper's hour pass. */
 let botNow = new Date('2026-11-08T10:00:00Z');
 const errors: unknown[] = [];
@@ -337,12 +338,13 @@ beforeAll(async () => {
     clock: { now: () => botNow },
     onError: (error) => errors.push(error),
   });
-  makeNotifier = () =>
+  makeNotifier = (farmStartsNext) =>
     new Notifier({
       links,
       ...notifierOutbox(bot.api),
       waitingRuns: waitingRunsOf(client),
       detailsRun: detailsRunOf(client),
+      ...(farmStartsNext === undefined ? {} : { farmStartsNext }),
       webUrl: WEB,
       onError: (error) => errors.push(error),
     });
@@ -406,6 +408,25 @@ describe('buttons under print finished', () => {
       clearButtonData('r', runId),
       clearButtonData('x', runId),
     ]);
+    await press(SOCKS, clearButtonData('c', runId));
+  });
+
+  it('leaves out Cleared, repeat when the farm starts the printer’s next plate itself', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    const old = notifier;
+    notifier = makeNotifier(async () => new Set([printerId]));
+    try {
+      await announce(event('print_finished', printerId, name));
+      expect(shown(SOCKS).rows).toEqual([
+        [
+          { text: '✅ Cleared', data: clearButtonData('c', runId) },
+          { text: '🗑 Rejects…', data: clearButtonData('x', runId) },
+        ],
+      ]);
+    } finally {
+      notifier = old;
+    }
     await press(SOCKS, clearButtonData('c', runId));
   });
 

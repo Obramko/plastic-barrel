@@ -314,10 +314,17 @@ export function noNeedToGoText(item: VisitMessageItem): string {
   );
 }
 
-/** The clearing buttons of a printer the person on the way can clear, by its waiting run. */
-function controlsOf(item: VisitMessageItem, link: ChannelLink): Control[] {
+/**
+ * The clearing buttons of a printer the person on the way can clear, by its waiting run; without
+ * "Cleared, repeat" for a printer in `farmStarts`, whose next print the farm starts itself.
+ */
+function controlsOf(
+  item: VisitMessageItem,
+  link: ChannelLink,
+  farmStarts: ReadonlySet<string>,
+): Control[] {
   if (!item.buttons.includes('clear')) return [];
-  const repeat = link.chatKind === 'group' || link.permissions.includes('prints.start');
+  const may = link.chatKind === 'group' || link.permissions.includes('prints.start');
   return item.printers.flatMap((printer) =>
     printer.runId === null
       ? []
@@ -327,7 +334,7 @@ function controlsOf(item: VisitMessageItem, link: ChannelLink): Control[] {
             id: printer.runId,
             eventId: printer.id,
             printerName: printer.name,
-            repeat,
+            repeat: may && !farmStarts.has(printer.id),
             open: null,
           },
         ],
@@ -390,6 +397,11 @@ export interface VisitMessagesOptions<Ref extends MessageRef = number> {
   record?: ChannelRecord;
   /** Who is owed an apology after a farewell: the first call that rings for them says sorry. */
   apologies?: Apologies;
+  /**
+   * The printers whose next print the farm starts itself (clear-to-repair spec 10): their clearing
+   * buttons leave "Cleared, repeat" out. Without it, or when it fails, the repeat stays.
+   */
+  farmStartsNext?: () => Promise<ReadonlySet<string>>;
   onError?: (error: unknown) => void;
 }
 
@@ -428,6 +440,8 @@ const RESTORED = 'restored';
 export class VisitMessages<Ref extends MessageRef = number> implements ControlHost {
   readonly #options: VisitMessagesOptions<Ref>;
   readonly #held = new Map<string, Held<Ref>>();
+  /** The printers whose next print the farm starts itself, as the last poll read them. */
+  #farmStarts: ReadonlySet<string> = new Set();
   #timer: ReturnType<typeof setInterval> | null = null;
   #running: Promise<void> | null = null;
   #again = false;
@@ -472,6 +486,7 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       params: { query: { channel: this.#options.channel } },
     });
     if (data === undefined) throw error ?? new Error('Could not read the visit messages');
+    this.#farmStarts = await this.#readFarmStarts(data);
     const byKey = new Map<string, VisitMessageItem[]>();
     for (const item of data) {
       const key = `${item.address}|${item.location.id}`;
@@ -483,6 +498,20 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       } catch (error) {
         this.#options.onError?.(error);
       }
+    }
+  }
+
+  /** Asks only when a message holds clearing buttons; a failure keeps the repeat everywhere. */
+  async #readFarmStarts(items: readonly VisitMessageItem[]): Promise<ReadonlySet<string>> {
+    const clears = items.some(
+      (item) => item.buttons.includes('clear') && item.printers.some(({ runId }) => runId !== null),
+    );
+    if (!clears || this.#options.farmStartsNext === undefined) return new Set();
+    try {
+      return await this.#options.farmStartsNext();
+    } catch (error) {
+      this.#options.onError?.(error);
+      return new Set();
     }
   }
 
@@ -548,12 +577,12 @@ export class VisitMessages<Ref extends MessageRef = number> implements ControlHo
       return;
     }
     held.callId = live.callId;
-    held.controls = controlsOf(live, link);
+    held.controls = controlsOf(live, link, this.#farmStarts);
     await this.#edit(held, live);
   }
 
   async #send(key: string, item: VisitMessageItem, link: ChannelLink): Promise<void> {
-    const controls = controlsOf(item, link);
+    const controls = controlsOf(item, link, this.#farmStarts);
     const rows = visitRows(item, controls);
     const sorry = item.ring && this.#options.apologies?.take(item.address) === true;
     const body = withSorry(sorry, item);

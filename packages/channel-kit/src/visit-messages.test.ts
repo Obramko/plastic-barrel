@@ -204,6 +204,28 @@ describe('VisitMessages (notifications design 5.1)', () => {
     ]);
   });
 
+  it('leaves out Cleared, repeat for a printer whose next plate the farm starts itself', async () => {
+    const { edits, poll } = setup({ farmStartsNext: async () => new Set(['Mittens']) });
+    await poll([item()]);
+    await poll([
+      item({
+        state: 'on_the_way',
+        ring: false,
+        you: true,
+        buttons: ['clear', 'not_going'],
+        printers: [
+          { id: 'Mittens', name: 'Mittens', action: 'clear', runId: 'run-m', nozzleC: null },
+          { id: 'Socks', name: 'Socks', action: 'clear', runId: 'run-s', nozzleC: null },
+        ],
+      }),
+    ]);
+    expect(labels(edits[0]?.rows ?? [])).toEqual([
+      ['Mittens: Cleared', 'Mittens: Rejects…'],
+      ['Socks: Cleared', 'Socks: Cleared, repeat', 'Socks: Rejects…'],
+      ['Not going'],
+    ]);
+  });
+
   it('Ann is on the way (since 10:41) in Bob’s chat, and Bob, who was called, hears it once', async () => {
     const { sent, edits, poll } = setup();
     await poll([item()]);

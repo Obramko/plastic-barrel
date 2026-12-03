@@ -1,8 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { controlRows, REPAIR_DATA, repairRows, stepperRows } from './controls.ts';
+import { controlRows, farmStartsNext, REPAIR_DATA, repairRows, stepperRows } from './controls.ts';
 import { controlPressOf } from './presses.ts';
 
 const RUN = '00000000-0000-4000-8000-0000000000a1';
+
+describe('the printers whose next print the farm starts itself', () => {
+  const printers = [
+    { id: 'whiskers', mode: 'auto' as const },
+    { id: 'mittens', mode: 'auto' as const },
+    { id: 'socks', mode: 'auto' as const },
+    { id: 'luna', mode: 'auto' as const },
+    { id: 'tiger', mode: 'manual' as const },
+    { id: 'oscar', mode: 'out_of_service' as const },
+    { id: 'nala', mode: 'auto' as const },
+  ];
+  const decisions = [
+    { printerId: 'whiskers', start: { awaitsConfirmation: [] }, nothing: null },
+    { printerId: 'mittens', start: null, nothing: { why: 'conditions' } },
+    { printerId: 'socks', start: { awaitsConfirmation: ['block' as const] }, nothing: null },
+    { printerId: 'luna', start: null, nothing: { why: 'no_plates' } },
+  ];
+
+  it('are those in auto the farm starts now or once the queues allow, or has not decided yet', () => {
+    expect([...farmStartsNext('on', printers, decisions)].sort()).toEqual([
+      'mittens',
+      'nala',
+      'whiskers',
+    ]);
+  });
+
+  it('are none while auto starts are off', () => {
+    expect(farmStartsNext('off', printers, decisions).size).toBe(0);
+  });
+});
 
 describe('the repair choice in the bots', () => {
   it('stands on its own row under All rejected and Some rejected when a plate is cleared', () => {

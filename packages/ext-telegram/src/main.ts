@@ -6,6 +6,7 @@ import {
   EventsClient,
   Farewells,
   farmPublicUrl,
+  farmStartsNextOf,
   isDanger,
   Notifier,
   QuietReports,
@@ -176,6 +177,7 @@ const notifier = new Notifier({
   links,
   ...notifierOutbox(bot.api),
   waitingRuns: waitingRunsOf(client),
+  farmStartsNext: farmStartsNextOf(client),
   detailsRun: detailsRunOf(client),
   ...(webUrl === null ? {} : { webUrl }),
   record,
@@ -186,6 +188,7 @@ const notifier = new Notifier({
 const visits = new VisitMessages({
   apologies,
   client,
+  farmStartsNext: farmStartsNextOf(client),
   channel: 'telegram',
   links,
   ...((base) => ({ ...base, ...replies.visits(base) }))(visitOutbox(bot.api)),
