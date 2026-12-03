@@ -3,6 +3,7 @@
 import type { KlipperRestartKind } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 import { FORGET_PREPARATION_S } from './printer-config/quirks.ts';
+import type { RepairReason } from './printing/repair.ts';
 export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected';
 
 /** Whether the manager can talk to the printer's API at all. */
@@ -323,6 +324,22 @@ export interface ManualByControl {
 }
 
 /**
+ * Who sent a printer to repair (`out_of_service`), when, from where and why (clear-to-repair spec 4).
+ * A switch from the mode button or a screen file gives no reasons.
+ */
+export interface RepairRecord {
+  since: Date;
+  /** The person's account; null when nobody is known (the printer's screen) or it was deleted. */
+  userId: string | null;
+  /** Their name at the time. */
+  name: string | null;
+  via: ControlVia | 'printer';
+  reasons: RepairReason[];
+  /** The note given with "Other"; null without one. */
+  note: string | null;
+}
+
+/**
  * A restart of Klipper a person asked for once the printer is free (F208): the farm waits for the
  * print to end, holds every new start meanwhile and restarts when nothing runs. It never arms one
  * by itself.
@@ -368,6 +385,11 @@ export interface PrinterRuntime {
    * or a spool change is recorded. No print starts meanwhile.
    */
   filamentOut: boolean;
+  /**
+   * The printer's latest repair: set when it goes out of service, kept after it comes back so the
+   * check can say what the repair was for, replaced by the next repair.
+   */
+  repair: RepairRecord | null;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -384,6 +406,7 @@ export const initialRuntime: PrinterRuntime = {
   lastControlAt: null,
   restartAfterPrint: null,
   filamentOut: false,
+  repair: null,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */
@@ -666,8 +689,24 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
 }
 
 /** A person's change of the mode; it forgets a switch to manual by control (printer control spec 3.2). */
-export function setMode(runtime: PrinterRuntime, mode: PrinterMode): PrinterRuntime {
-  const next = { ...runtime, mode, manualBy: null, lastControlAt: null };
+/**
+ * Switches the mode. Going out of service records `repair`, null when nobody said who; switching to
+ * the mode that is already on keeps the record it has. Leaving out of service latches the check
+ * `left_out_of_service` and keeps the record for it.
+ */
+export function setMode(
+  runtime: PrinterRuntime,
+  mode: PrinterMode,
+  repair: RepairRecord | null = null,
+): PrinterRuntime {
+  const entering = mode === 'out_of_service' && runtime.mode !== 'out_of_service';
+  const next = {
+    ...runtime,
+    mode,
+    manualBy: null,
+    lastControlAt: null,
+    repair: entering ? repair : runtime.repair,
+  };
   return runtime.mode === 'out_of_service' && mode !== 'out_of_service'
     ? latchNeedsCheck(next, 'left_out_of_service')
     : next;

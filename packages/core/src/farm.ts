@@ -118,6 +118,7 @@ import {
   type PrinterTrail,
   plateInUse,
   printPrepared,
+  type RepairRecord,
   type SightBefore,
   type SightRegained,
   setMode,
@@ -199,6 +200,8 @@ export interface StoredPrinter {
   restartAfterPrint: ArmedRestart | null;
   /** See `PrinterRuntime.filamentOut`. */
   filamentOut: boolean;
+  /** See `PrinterRuntime.repair`; left out, none is known. */
+  repair?: RepairRecord | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -792,7 +795,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.lastControlAt?.getTime() === b.lastControlAt?.getTime() &&
     a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
     a.restartAfterPrint?.kind === b.restartAfterPrint?.kind &&
-    a.filamentOut === b.filamentOut
+    a.filamentOut === b.filamentOut &&
+    a.repair === b.repair
   );
 }
 
@@ -2893,6 +2897,7 @@ export class FarmRuntime {
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
         filamentOut: printer.filamentOut,
+        repair: printer.repair ?? null,
       },
       capabilities: [],
       cameras: [],
