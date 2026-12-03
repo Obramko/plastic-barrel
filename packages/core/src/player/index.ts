@@ -47,6 +47,17 @@ export type {
 export { pausedAt } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';
 export {
+  type Here,
+  hereAt,
+  type PersonStretch,
+  type QueueShift,
+  SHIFT_LINES,
+  type ShiftLine,
+  type ShiftMiss,
+  shiftFailure,
+  shiftOn,
+} from './shift.ts';
+export {
   eligible,
   type PlateRefusal,
   plateRefusal,

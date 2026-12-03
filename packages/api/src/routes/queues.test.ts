@@ -166,6 +166,27 @@ describe('queue routes', () => {
     await send('DELETE', `/api/queues/${id}`, admin);
   });
 
+  it('a queue keeps who is on shift, set by those who change its conditions', async () => {
+    const created = await send('POST', '/api/queues', admin, {
+      owner: { kind: 'location', id: catRoom },
+      name: 'Barsik’s evening',
+    });
+    const id = (created.json() as { id: string }).id;
+    expect(created.json()).toMatchObject({
+      shift: { only: [], notOnly: [], someOf: [], noneOf: [] },
+    });
+    const barsik = '00000000-0000-4000-8000-0000000000b1';
+    const shift = { only: [barsik] };
+    expect((await send('PATCH', `/api/queues/${id}`, operator, { shift })).statusCode).toBe(403);
+    const changed = await send('PATCH', `/api/queues/${id}`, admin, { shift });
+    expect(changed.json()).toMatchObject({
+      shift: { only: [barsik], notOnly: [], someOf: [], noneOf: [] },
+    });
+    const wrong = await send('PATCH', `/api/queues/${id}`, admin, { shift: { only: ['tom'] } });
+    expect(wrong.statusCode).toBe(400);
+    await send('DELETE', `/api/queues/${id}`, admin);
+  });
+
   it('whoever starts prints lays out a printer’s own queues, not the location’s', async () => {
     const printer = await mittens();
     const created = await send('POST', '/api/queues', starter, {

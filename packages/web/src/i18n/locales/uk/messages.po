@@ -55,6 +55,16 @@ msgstr "«{title}» стане перед «{target}» у черзі {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» пересунуто в черзі {name}."
 
+#. placeholder {0}: there.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
+msgstr "{name}: тут буде {who}, коли плита буде готова о {ready}"
+
+#. placeholder {0}: Math.max(1, others.length)
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
+msgstr "{name}: жодна плита не буде готова, поки тут лише {listed}; о {at} тут буде також {who}"
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -534,6 +544,10 @@ msgstr "{copies, plural, one {{name}, # копія} few {{name}, # копії} m
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
 msgstr "{count, plural, one {Плита «{name}» має # версію, нарізану під {currentName}. Її файл може надрукуватися неправильно на {targetName}.} few {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} many {Плита «{name}» має # версій, нарізаних під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} other {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
+msgstr "{count, plural, one {{name}: {listed} не буде тут, коли плита буде готова о {ready}} few {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} many {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} other {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}}}"
 
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -1381,6 +1395,14 @@ msgstr "{name}: зараз жодна плита не проходить її у
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no row takes the loaded spool"
 msgstr "{name}: жоден рядок не бере заряджену котушку"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody but {listed} is here when a plate is ready at {ready}"
+msgstr "{name}: коли плита буде готова о {ready}, тут будуть лише {listed}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody is known to be here when a plate is ready at {ready}"
+msgstr "{name}: невідомо, чи хтось буде тут, коли плита буде готова о {ready}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: nothing to print"
@@ -3021,6 +3043,10 @@ msgstr "Спершу додайте названий колір."
 msgid "Add a part"
 msgstr "Додати деталь"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person"
+msgstr "Додати людину"
+
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day"
 msgstr "Додати людину на цей день"
@@ -3028,6 +3054,10 @@ msgstr "Додати людину на цей день"
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day…"
 msgstr "Додати людину на цей день…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person to {name}"
+msgstr "Додати людину до рядка «{name}»"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Add a printer"
@@ -3468,6 +3498,10 @@ msgstr "зовнішній планувальник: реєструватися,
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "Невідомий слайсер"
+
+#: src/features/queues/ShiftField.tsx
+msgid "and nobody else"
+msgstr "і більше нікого"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
@@ -10198,6 +10232,10 @@ msgstr "світло камери вмикається, поки на неї д�
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+msgstr "Дивиться, хто буде тут, коли плиту можна знімати. Плита проходить, коли виконано кожен заповнений рядок."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
 msgstr "Дивиться сюди {place}-ю"
@@ -11364,6 +11402,11 @@ msgstr "Ніч удома"
 msgid "No"
 msgstr "Ні"
 
+#: src/features/queues/queueText.ts
+#: src/features/queues/ShiftField.tsx
+msgid "no account"
+msgstr "немає облікового запису"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
@@ -12045,6 +12088,11 @@ msgstr "немає"
 msgid "None"
 msgstr "Немає"
 
+#. placeholder {0}: people(shift.noneOf)
+#: src/features/queues/queueText.ts
+msgid "none of {0}"
+msgstr "нікого з: {0}"
+
 #: src/features/files/VersionProject.tsx
 msgid "None of the project’s plates has the objects of this file."
 msgstr "Жодна плита проєкту не має об’єктів цього файлу."
@@ -12056,6 +12104,10 @@ msgstr "Жодна плита проєкту не має об’єктів ве�
 #: src/features/files/VersionProject.tsx
 msgid "None of them"
 msgstr "Жодна з них"
+
+#: src/features/queues/ShiftField.tsx
+msgid "None of these people"
+msgstr "Нікого з цих людей"
 
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
@@ -12225,6 +12277,15 @@ msgstr "Немає на принтері; лишиться в списку, до
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
+
+#. placeholder {0}: people(shift.notOnly)
+#: src/features/queues/queueText.ts
+msgid "not only {0}"
+msgstr "не лише: {0}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Not only these people"
+msgstr "Не лише ці люди"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Not printed yet"
@@ -12635,6 +12696,11 @@ msgstr "вимкнено"
 msgid "Off"
 msgstr "Вимкнено"
 
+#: src/features/queues/ShiftField.tsx
+msgctxt "a line of who is on shift that names nobody"
+msgid "Off"
+msgstr "Не діє"
+
 #: src/features/notification-settings/RoutingTable.tsx
 msgctxt "delivery"
 msgid "Off"
@@ -12990,6 +13056,11 @@ msgstr "Онлайн"
 msgid "online now"
 msgstr "на зв’язку зараз"
 
+#. placeholder {0}: people(shift.only)
+#: src/features/queues/queueText.ts
+msgid "only {0}"
+msgstr "лише: {0}"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
 msgstr "Вільно лише {freeSpace}"
@@ -13057,6 +13128,10 @@ msgstr "Разом можна прив’язати лише друки того
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
 msgstr "Лише позначені філаменти Spoolman."
+
+#: src/features/queues/ShiftField.tsx
+msgid "Only these people"
+msgstr "Лише ці люди"
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
@@ -13281,6 +13356,10 @@ msgstr "Інші котушки: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Інший час…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "others do not matter"
+msgstr "інші не заважають"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -16627,6 +16706,7 @@ msgid "Some rejected…"
 msgstr "Частковий брак…"
 
 #: src/features/printer/RestartAfterPrint.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "someone"
 msgstr "хтось"
 
@@ -16638,9 +16718,17 @@ msgstr "Хтось"
 msgid "someone counts them later"
 msgstr "цифри внесе хтось пізніше"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "someone else"
+msgstr "хтось інший"
+
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Хтось інший уже зняв одну з плит у цьому списку, тож нічого не змінилося. Перегляньте список ще раз."
+
+#: src/features/queues/ShiftField.tsx
+msgid "someone else is here too"
+msgstr "є ще хтось, крім них"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
@@ -16682,6 +16770,15 @@ msgstr "хтось може бути: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
+
+#. placeholder {0}: people(shift.someOf)
+#: src/features/queues/queueText.ts
+msgid "someone of {0}"
+msgstr "хтось із: {0}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Someone of these people"
+msgstr "Хтось із цих людей"
 
 #: src/features/settings/texts.ts
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
@@ -17296,6 +17393,14 @@ msgstr "Теги"
 #: src/features/production/PlateDetail.tsx
 msgid "Tags a printer must have"
 msgstr "Теги, які має мати принтер"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take {who} out of {name}"
+msgstr "Прибрати {who} з рядка «{name}»"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take a removed account out of {name}"
+msgstr "Прибрати видалений обліковий запис із рядка «{name}»"
 
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -21767,6 +21872,10 @@ msgstr "Хто керує"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Хто керує світлом"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Who is on shift"
+msgstr "Хто на зміні"
 
 #: src/features/queues/QueueSchedulerDialog.tsx
 msgid "Who picks the plates"

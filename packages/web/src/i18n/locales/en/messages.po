@@ -55,6 +55,16 @@ msgstr "«{title}» goes in front of «{target}» in {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» moved in {name}."
 
+#. placeholder {0}: there.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
+msgstr "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
+
+#. placeholder {0}: Math.max(1, others.length)
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
+msgstr "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -534,6 +544,10 @@ msgstr "{copies, plural, one {{name}, # copy} other {{name}, # copies}}"
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
 msgstr "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
+msgstr "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
 
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -1381,6 +1395,14 @@ msgstr "{name}: no plate passes its conditions now"
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no row takes the loaded spool"
 msgstr "{name}: no row takes the loaded spool"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody but {listed} is here when a plate is ready at {ready}"
+msgstr "{name}: nobody but {listed} is here when a plate is ready at {ready}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody is known to be here when a plate is ready at {ready}"
+msgstr "{name}: nobody is known to be here when a plate is ready at {ready}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: nothing to print"
@@ -3021,6 +3043,10 @@ msgstr "Add a named colour first."
 msgid "Add a part"
 msgstr "Add a part"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person"
+msgstr "Add a person"
+
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day"
 msgstr "Add a person on this day"
@@ -3028,6 +3054,10 @@ msgstr "Add a person on this day"
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day…"
 msgstr "Add a person on this day…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person to {name}"
+msgstr "Add a person to {name}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Add a printer"
@@ -3468,6 +3498,10 @@ msgstr "an outside scheduler: register, read its requests and answer them"
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "An unknown slicer"
+
+#: src/features/queues/ShiftField.tsx
+msgid "and nobody else"
+msgstr "and nobody else"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
@@ -10198,6 +10232,10 @@ msgstr "looking at a camera switches its light"
 msgid "Looking up the filaments…"
 msgstr "Looking up the filaments…"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+msgstr "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
 msgstr "Looks here at place {place}"
@@ -11364,6 +11402,11 @@ msgstr "Night at home"
 msgid "No"
 msgstr "No"
 
+#: src/features/queues/queueText.ts
+#: src/features/queues/ShiftField.tsx
+msgid "no account"
+msgstr "no account"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
@@ -12045,6 +12088,11 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
+#. placeholder {0}: people(shift.noneOf)
+#: src/features/queues/queueText.ts
+msgid "none of {0}"
+msgstr "none of {0}"
+
 #: src/features/files/VersionProject.tsx
 msgid "None of the project’s plates has the objects of this file."
 msgstr "None of the project’s plates has the objects of this file."
@@ -12056,6 +12104,10 @@ msgstr "None of the project’s plates has the objects of version {version}."
 #: src/features/files/VersionProject.tsx
 msgid "None of them"
 msgstr "None of them"
+
+#: src/features/queues/ShiftField.tsx
+msgid "None of these people"
+msgstr "None of these people"
 
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
@@ -12225,6 +12277,15 @@ msgstr "Not on the printer; stays listed until unticked"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "Not on this screen"
+
+#. placeholder {0}: people(shift.notOnly)
+#: src/features/queues/queueText.ts
+msgid "not only {0}"
+msgstr "not only {0}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Not only these people"
+msgstr "Not only these people"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Not printed yet"
@@ -12635,6 +12696,11 @@ msgstr "off"
 msgid "Off"
 msgstr "Off"
 
+#: src/features/queues/ShiftField.tsx
+msgctxt "a line of who is on shift that names nobody"
+msgid "Off"
+msgstr "Off"
+
 #: src/features/notification-settings/RoutingTable.tsx
 msgctxt "delivery"
 msgid "Off"
@@ -12990,6 +13056,11 @@ msgstr "Online"
 msgid "online now"
 msgstr "online now"
 
+#. placeholder {0}: people(shift.only)
+#: src/features/queues/queueText.ts
+msgid "only {0}"
+msgstr "only {0}"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
 msgstr "Only {freeSpace} free"
@@ -13057,6 +13128,10 @@ msgstr "Only prints of the same file on the same printer can be bound together."
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
 msgstr "Only the Spoolman filaments you tick."
+
+#: src/features/queues/ShiftField.tsx
+msgid "Only these people"
+msgstr "Only these people"
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
@@ -13281,6 +13356,10 @@ msgstr "Other spools: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Other time…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "others do not matter"
+msgstr "others do not matter"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -16627,6 +16706,7 @@ msgid "Some rejected…"
 msgstr "Some rejected…"
 
 #: src/features/printer/RestartAfterPrint.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "someone"
 msgstr "someone"
 
@@ -16638,9 +16718,17 @@ msgstr "Someone"
 msgid "someone counts them later"
 msgstr "someone counts them later"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "someone else"
+msgstr "someone else"
+
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
+
+#: src/features/queues/ShiftField.tsx
+msgid "someone else is here too"
+msgstr "someone else is here too"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
@@ -16682,6 +16770,15 @@ msgstr "someone may be there: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
+
+#. placeholder {0}: people(shift.someOf)
+#: src/features/queues/queueText.ts
+msgid "someone of {0}"
+msgstr "someone of {0}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Someone of these people"
+msgstr "Someone of these people"
 
 #: src/features/settings/texts.ts
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
@@ -17296,6 +17393,14 @@ msgstr "Tags"
 #: src/features/production/PlateDetail.tsx
 msgid "Tags a printer must have"
 msgstr "Tags a printer must have"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take {who} out of {name}"
+msgstr "Take {who} out of {name}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take a removed account out of {name}"
+msgstr "Take a removed account out of {name}"
 
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -21767,6 +21872,10 @@ msgstr "Who controls"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Who controls the light"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Who is on shift"
+msgstr "Who is on shift"
 
 #: src/features/queues/QueueSchedulerDialog.tsx
 msgid "Who picks the plates"

@@ -1,7 +1,9 @@
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useDuration } from '../../app/units.ts';
+import { useCalendar } from '../calendar/data.ts';
 import type { Queue, QueueEnds } from './queries.ts';
 
 /** A queue's name: the one a person gave, or its preset's in the reader's language. */
@@ -24,12 +26,22 @@ export function useQueueName(): (queue: Pick<Queue, 'name' | 'preset'>) => strin
   };
 }
 
-/** The conditions of a queue as one line: "Ends while someone is here · spool lasts until people come". */
+/**
+ * The conditions of a queue as one line: "Ends while someone is here · spool lasts until people
+ * come · only Barsik". The lines of who is on shift come last, two names each and "+2" past them.
+ */
 export function useConditionsLine(): (
-  queue: Pick<Queue, 'ends' | 'spoolLasts' | 'days' | 'from' | 'to'>,
+  queue: Pick<Queue, 'ends' | 'spoolLasts' | 'days' | 'from' | 'to' | 'shift'>,
 ) => string | null {
   const { t } = useLingui();
   const dates = useDates();
+  const today = dates.day(useClock().now());
+  const operators = useCalendar(today, today).data?.operators ?? [];
+  const nameOf = new Map(operators.map((one) => [one.userId, one.username]));
+  const people = (ids: string[]) => {
+    const named = ids.slice(0, 2).map((id) => nameOf.get(id) ?? t`no account`);
+    return ids.length > 2 ? `${named.join(', ')} +${ids.length - 2}` : named.join(', ');
+  };
   const when = (at: string) =>
     dates.format(new Date(at), {
       day: 'numeric',
@@ -63,6 +75,13 @@ export function useConditionsLine(): (
       parts.push(`${when(queue.from)} – ${when(queue.to)}`);
     else if (queue.from != null) parts.push(t`from ${when(queue.from)}`);
     else if (queue.to != null) parts.push(t`until ${when(queue.to)}`);
+    const shift = queue.shift;
+    if (shift !== undefined) {
+      if (shift.only.length > 0) parts.push(t`only ${people(shift.only)}`);
+      if (shift.notOnly.length > 0) parts.push(t`not only ${people(shift.notOnly)}`);
+      if (shift.someOf.length > 0) parts.push(t`someone of ${people(shift.someOf)}`);
+      if (shift.noneOf.length > 0) parts.push(t`none of ${people(shift.noneOf)}`);
+    }
     const line = parts.filter((part) => part !== null).join(' · ');
     return line === '' ? null : line;
   };

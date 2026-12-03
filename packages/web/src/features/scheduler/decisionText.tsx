@@ -1,4 +1,8 @@
+import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { useClock } from '../../app/clock.ts';
+import { useDates } from '../../app/dates.ts';
+import { useCalendar } from '../calendar/data.ts';
 import { useTimeText } from '../farm/time.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import type { Decision, PassedOver, StartDecision } from './queries.ts';
@@ -77,12 +81,62 @@ export function useNothingWhy(): (decision: Decision) => string {
   };
 }
 
+/**
+ * Why a queue was passed over for who is on shift (queue who is on shift spec): "Barsik's evening:
+ * no plate is ready while only Barsik is here; Murka is here at 20:30".
+ */
+function useShiftText(): (name: string, shift: NonNullable<PassedOver['shift']>) => string {
+  const { t } = useLingui();
+  const dates = useDates();
+  const today = dates.day(useClock().now());
+  const operators = useCalendar(today, today).data?.operators ?? [];
+  const nameOf = new Map(operators.map((one) => [one.userId, one.username]));
+  const names = (ids: string[]) => ids.map((id) => nameOf.get(id) ?? t`someone`).join(', ');
+  return (name, shift) => {
+    const ready = dates.time(new Date(shift.readyAt));
+    const listed = names(shift.listed);
+    const count = shift.listed.length;
+    switch (shift.line) {
+      case 'only': {
+        if (shift.at === null)
+          return t`${name}: nobody is known to be here when a plate is ready at ${ready}`;
+        const others = shift.userIds.filter((id) => !shift.listed.includes(id));
+        const who = others.length === 0 ? t`someone else` : names(others);
+        const at = dates.time(new Date(shift.at));
+        return plural(Math.max(1, others.length), {
+          one: `${name}: no plate is ready while only ${listed} is here; ${who} is here at ${at}`,
+          other: `${name}: no plate is ready while only ${listed} is here; ${who} are here at ${at}`,
+        });
+      }
+      case 'notOnly':
+        return t`${name}: nobody but ${listed} is here when a plate is ready at ${ready}`;
+      case 'someOf':
+        return plural(count, {
+          one: `${name}: ${listed} is not here when a plate is ready at ${ready}`,
+          other: `${name}: none of ${listed} is here when a plate is ready at ${ready}`,
+        });
+      case 'noneOf': {
+        const there = shift.userIds.filter((id) => shift.listed.includes(id));
+        const who = names(there);
+        return plural(there.length, {
+          one: `${name}: ${who} is here when a plate is ready at ${ready}`,
+          other: `${name}: ${who} are here when a plate is ready at ${ready}`,
+        });
+      }
+    }
+  };
+}
+
 /** A queue passed over, with why: "Night: no plate passes its conditions now". */
 export function usePassedOverText(): (passed: PassedOver) => string {
   const { t } = useLingui();
   const queueName = useQueueName();
+  const shiftText = useShiftText();
   return (passed) => {
     const name = queueName(passed.queue);
+    if (passed.why === 'conditions' && passed.shift !== undefined) {
+      return shiftText(name, passed.shift);
+    }
     switch (passed.why) {
       case 'empty':
         return t`${name}: nothing to print`;

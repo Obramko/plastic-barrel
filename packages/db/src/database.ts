@@ -462,6 +462,13 @@ export interface QueuesTable {
   created_at: Generated<Date>;
 }
 
+/** The people of a line of the queue condition "who is on shift". */
+export interface QueueShiftPeopleTable {
+  queue_id: string;
+  kind: 'only' | 'not_only' | 'some_of' | 'none_of';
+  user_id: string;
+}
+
 export interface QueueRowsTable {
   id: Generated<string>;
   queue_id: string;
@@ -1107,6 +1114,7 @@ export interface Database {
   print_run_spool_changes: PrintRunSpoolChangesTable;
   queues: QueuesTable;
   queue_rows: QueueRowsTable;
+  queue_shift_people: QueueShiftPeopleTable;
   queue_row_variants: QueueRowVariantsTable;
   queue_row_targets: QueueRowTargetsTable;
   queue_row_colour_rules: QueueRowColourRulesTable;

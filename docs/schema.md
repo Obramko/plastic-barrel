@@ -807,6 +807,11 @@ erDiagram
     integer position
     timestamptz created_at
   }
+  queue_shift_people {
+    uuid queue_id PK,FK
+    text kind PK
+    uuid user_id PK
+  }
   queues {
     uuid id PK
     uuid location_id FK
@@ -1103,6 +1108,7 @@ erDiagram
   queue_rows ||--o{ queue_row_variants : "row_id"
   orders |o--o{ queue_rows : "order_id"
   queues ||--o{ queue_rows : "queue_id"
+  queues ||--o{ queue_shift_people : "queue_id"
   locations |o--o{ queues : "location_id"
   printers |o--o{ queues : "printer_id"
   users ||--o{ quiet_hours : "user_id"
@@ -2755,6 +2761,20 @@ One thing to print in a queue: plate variants that make the same parts, a target
 - Check: `CHECK (("position" >= 0))`
 - Referenced by: [`print_runs`](#print_runs)`.row_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.row_id`, [`queue_row_targets`](#queue_row_targets)`.row_id`, [`queue_row_variants`](#queue_row_variants)`.row_id`
 
+## queue_shift_people
+
+The people of each line of the queue condition "who is on shift": a plate passes when every line with people holds for who is at the location when it can be taken off.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `queue_id` | `uuid` | no |  | The queue the condition belongs to. |
+| `kind` | `text` | no |  | `only`: only these people are there; `not_only`: someone else is there too; `some_of`: at least one of them is there; `none_of`: none of them is there. |
+| `user_id` | `uuid` | no |  | A person of the line. No foreign key: a removed account stays in the line and is never there. |
+
+- Primary key: `queue_id`, `kind`, `user_id`
+- `queue_id` → [`queues`](#queues)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['only'::text, 'not_only'::text, 'some_of'::text, 'none_of'::text])))`
+
 ## queues
 
 An ordered list of rows to print on a location or a printer, with conditions (scheduler rethink spec 4, 6). A printer walks its own Manual queue, its location’s Manual queue, its other queues, then its location’s other queues.
@@ -2788,7 +2808,7 @@ An ordered list of rows to print on a location or a printer, with conditions (sc
 - Check: `CHECK (((preset IS DISTINCT FROM 'manual'::text) OR (("position" = 0) AND (ends = 'any'::text) AND (NOT spool_lasts))))`
 - Check: `CHECK (((preset IS NOT NULL) OR (name IS NOT NULL)))`
 - Check: `CHECK (((window_from IS NULL) OR (window_to IS NULL) OR (window_from < window_to)))`
-- Referenced by: [`queue_rows`](#queue_rows)`.queue_id`
+- Referenced by: [`queue_rows`](#queue_rows)`.queue_id`, [`queue_shift_people`](#queue_shift_people)`.queue_id`
 
 ## quiet_hours
 

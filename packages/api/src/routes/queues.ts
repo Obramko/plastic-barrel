@@ -85,6 +85,23 @@ const Colour = Type.String({
     'The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case.',
 });
 
+const ShiftPeople = (description: string) =>
+  Type.Array(Type.String({ format: 'uuid' }), { maxItems: 100, description });
+
+/** The queue condition "who is on shift" (queue who is on shift spec). */
+const ShiftSchema = Type.Object(
+  {
+    only: ShiftPeople('Only these people are at the location, and nobody else.'),
+    notOnly: ShiftPeople('Someone who is not one of these people is there too.'),
+    someOf: ShiftPeople('At least one of these people is there; others do not matter.'),
+    noneOf: ShiftPeople('None of these people is there.'),
+  },
+  {
+    description:
+      'Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there.',
+  },
+);
+
 export const QueueSchema = Type.Object({
   id: Id,
   owner: Owner,
@@ -122,6 +139,7 @@ export const QueueSchema = Type.Object({
       description: 'Its prints end at this moment or earlier; null or left out: no limit.',
     }),
   ),
+  shift: Type.Optional(ShiftSchema),
   rows: Type.Array(QueueRowSchema, { description: 'Active rows by group, then done rows.' }),
   end: Type.Optional(
     Type.Union(
@@ -638,7 +656,7 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue.',
+          'Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6), who is on shift (a line left out keeps its people) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(Type.Union([Type.String({ maxLength: 80 }), Type.Null()])),
@@ -653,6 +671,7 @@ export function queueRoutes(
           ),
           from: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
           to: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
+          shift: Type.Optional(Type.Partial(ShiftSchema)),
         }),
         response: {
           200: QueueSchema,

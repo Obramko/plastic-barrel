@@ -69,6 +69,9 @@ function row(
   };
 }
 
+const BARSIK = '00000000-0000-4000-8000-0000000000b1';
+const MURKA = '00000000-0000-4000-8000-0000000000b2';
+
 function queue(
   id: string,
   preset: Queue['preset'],
@@ -105,7 +108,15 @@ const QUEUES: Queue[] = [
     1,
   ),
   queue('night', 'night', 'away', [], 2),
-  queue('rest', 'rest', 'any', [], 3),
+  {
+    ...queue('rest', 'rest', 'any', [], 3),
+    shift: {
+      only: [],
+      notOnly: [BARSIK],
+      someOf: [BARSIK, MURKA, `${BARSIK.slice(0, -2)}c1`, `${BARSIK.slice(0, -2)}c2`],
+      noneOf: [MURKA],
+    },
+  },
 ];
 
 const LONGEST = {
@@ -145,6 +156,20 @@ function serve(permissions: string[], schedulers: object[] = [PLAYER], pauses: o
       };
     }
     if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
+    if (path === '/api/presence/calendar') {
+      return {
+        status: 200,
+        body: {
+          from: '2026-11-24',
+          to: '2026-11-24',
+          operators: [
+            { userId: BARSIK, username: 'Barsik' },
+            { userId: MURKA, username: 'Murka' },
+          ],
+          locations: [],
+        },
+      };
+    }
     if (path === '/api/plates') {
       return {
         status: 200,
@@ -233,6 +258,51 @@ describe('the days of the week and the window of a queue (rethink spec 6.6)', ()
         to: '2026-12-06T00:00:00.000Z',
       }),
     );
+  });
+});
+
+describe('who is on shift (queue who is on shift spec)', () => {
+  it('puts Barsik under Only these people and Murka under None of these people', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage', 'presence.view']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const night = await screen.findByRole('region', { name: 'Night' });
+    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
+    const dialog = await screen.findByRole('dialog');
+    const section = within(dialog).getByRole('group', { name: 'Who is on shift' });
+    expect(within(section).getAllByText('Off')).toHaveLength(4);
+    await user.click(
+      await within(section).findByRole('button', { name: /Add a person to Only these people/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: 'Barsik' }));
+    await user.click(
+      within(section).getByRole('button', { name: /Add a person to None of these people/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: 'Murka' }));
+    expect(
+      within(section).getByRole('button', { name: 'Take Barsik out of Only these people' }),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.find((call) => call.method === 'PATCH' && call.path === '/api/queues/night')
+          ?.body,
+      ).toMatchObject({ shift: { only: [BARSIK], notOnly: [], someOf: [], noneOf: [MURKA] } }),
+    );
+  });
+});
+
+describe('the conditions line names who is on shift', () => {
+  it('after the other conditions, two names a line and “+2” past them', async () => {
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'presence.view']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const rest = await screen.findByRole('region', { name: 'The rest' });
+    expect(
+      await within(rest).findByText(
+        'not only Barsik · someone of Barsik, Murka +2 · none of Murka',
+      ),
+    ).toBeInTheDocument();
   });
 });
 

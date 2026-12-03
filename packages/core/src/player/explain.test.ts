@@ -103,4 +103,45 @@ describe('one sentence for every decision (rethink spec 12.1)', () => {
       }),
     ).toBe('Day: nobody is expected for the rest of the day.');
   });
+
+  it('a queue passed over for who is on shift names the line and who is there (queue who is on shift spec)', () => {
+    const tom = printer('Tom', { queueIds: ['Barsik’s evening', 'Day'] });
+    const people = [
+      { userId: 'barsik', from: at('16:00'), to: at('22:00') },
+      { userId: 'murka', from: at('08:00'), to: at('21:00') },
+    ];
+    const names = new Map([
+      ['barsik', 'Barsik'],
+      ['murka', 'Murka'],
+      ['sokil', 'Sokil'],
+    ]);
+    const say = (shift: Partial<Record<'only' | 'notOnly' | 'someOf' | 'noneOf', string[]>>) => {
+      const evening = queue(
+        'Barsik’s evening',
+        [row('Barsik’s evening', ['Feather clips x24'], 24)],
+        {
+          shift: { only: [], notOnly: [], someOf: [], noneOf: [], ...shift },
+        },
+      );
+      const snapshot = input(at('18:45'), [tom], [evening, queue('Day', [])], {
+        location: { people },
+      });
+      const [decision] = decide(snapshot);
+      const passed = decision?.passedOver[0];
+      if (passed === undefined) throw new Error('nothing passed over');
+      return passedOverText(passed, evening, { presenceEnd: null, zone: 'UTC' }, names);
+    };
+    expect(say({ only: ['barsik'] })).toBe(
+      'Barsik’s evening: no plate is ready while only Barsik is here; Murka is here at 20:30.',
+    );
+    expect(say({ someOf: ['sokil'] })).toBe(
+      'Barsik’s evening: Sokil is not here when a plate is ready at 20:30.',
+    );
+    expect(say({ noneOf: ['murka'] })).toBe(
+      'Barsik’s evening: Murka is here when a plate is ready at 20:30.',
+    );
+    expect(say({ notOnly: ['barsik', 'murka'] })).toBe(
+      'Barsik’s evening: nobody but Barsik and Murka is here when a plate is ready at 20:30.',
+    );
+  });
 });

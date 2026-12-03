@@ -1,5 +1,13 @@
 import { type Queue, type QueueRow, rowNeedsPlate } from '../queues.ts';
-import { type Candidate, leftOf, passes, printStart, type RowLeft } from './candidates.ts';
+import {
+  type Candidate,
+  leftOf,
+  passes,
+  passesTimes,
+  printStart,
+  type RowLeft,
+  shiftMiss,
+} from './candidates.ts';
 import {
   type DecideInput,
   type DecidePlate,
@@ -8,6 +16,7 @@ import {
   type PassedQueue,
   pausedAt,
 } from './model.ts';
+import type { ShiftMiss } from './shift.ts';
 
 /** The printers a scheduler decides for now: ready, or under a block whose pre-heat lead began (7.7). */
 export function eligible(input: DecideInput): DecidePrinter[] {
@@ -57,7 +66,8 @@ function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): pl
 
 type QueueVerdict =
   | { kind: 'found'; group: number; candidates: Candidate[] }
-  | { kind: Exclude<PassedQueue['why'], 'declined'> };
+  | { kind: Exclude<PassedQueue['why'], 'declined' | 'conditions'> }
+  | { kind: 'conditions'; shift: ShiftMiss | null };
 
 /**
  * What a queue holds for a printer now: the candidates of its first group with any, or why it has
@@ -83,6 +93,7 @@ function judge(
   const printAt = printStart(printer, input.now);
   let fitted = false;
   let colour = false;
+  let shift: ShiftMiss | null | undefined;
   const all: Candidate[] = [];
   const groups = [...new Set(needing.map((row) => row.group))].sort((a, b) => a - b);
   for (const group of groups) {
@@ -103,7 +114,15 @@ function judge(
         if (!printer.fits(printAt, endsAt)) return;
         fitted = true;
         const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
-        if (!passes(queue, plateId, printAt, endsAt, readyAt, location, printer)) return;
+        if (!passesTimes(queue, plateId, printAt, endsAt, readyAt, location, printer)) {
+          shift ??= null;
+          return;
+        }
+        const miss = shiftMiss(queue, readyAt, location);
+        if (miss !== null) {
+          shift ??= miss;
+          return;
+        }
         candidates.push({
           row,
           rowId: row.id,
@@ -124,7 +143,7 @@ function judge(
   }
   const first = all[0];
   if (first !== undefined) return { kind: 'found', group: first.group, candidates: all };
-  if (fitted) return { kind: 'conditions' };
+  if (fitted) return { kind: 'conditions', shift: shift ?? null };
   if (colour) return { kind: 'colour' };
   return { kind: 'no_fit' };
 }
@@ -172,7 +191,11 @@ export function walkFrom(
     if (verdict.kind === 'found') {
       return { queueId, group: verdict.group, candidates: verdict.candidates, passedOver };
     }
-    passedOver.push({ queueId, why: verdict.kind });
+    if (verdict.kind === 'conditions' && verdict.shift !== null) {
+      passedOver.push({ queueId, why: 'conditions', shift: verdict.shift });
+    } else {
+      passedOver.push({ queueId, why: verdict.kind });
+    }
   }
   return { queueId: null, passedOver, why: nothingWhy(passedOver) };
 }

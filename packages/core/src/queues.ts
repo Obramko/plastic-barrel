@@ -1,3 +1,4 @@
+import type { QueueShift } from './player/shift.ts';
 import type { RunOutcome, RunState } from './printing/run.ts';
 import type { ColourRule } from './production/colour-rules.ts';
 
@@ -119,6 +120,11 @@ export interface Queue {
   from?: Date | null;
   /** Its prints end at this moment or earlier (spec 6.6); null or left out: no limit. */
   to?: Date | null;
+  /**
+   * Who may be on shift when its plates can be taken off (queue who is on shift spec): four lists
+   * of user ids, an empty list off. Left out: no such condition.
+   */
+  shift?: QueueShift;
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }

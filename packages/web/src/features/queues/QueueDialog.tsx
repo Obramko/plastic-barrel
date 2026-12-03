@@ -3,6 +3,7 @@ import { nextQueueColour } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -11,6 +12,7 @@ import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { colours, useCalendar } from '../calendar/data.ts';
 import { clockTime } from './PauseDialog.tsx';
 import { QueueColourField } from './QueueColourField.tsx';
 import {
@@ -21,6 +23,7 @@ import {
   type QueueEnds,
 } from './queries.ts';
 import { useQueueName } from './queueText.ts';
+import { NO_SHIFT, type Shift, ShiftField, type ShiftPerson, sameShift } from './ShiftField.tsx';
 
 /**
  * A queue's name, colour and conditions (scheduler rethink spec 6, owner 24 November): when the print ends
@@ -67,6 +70,17 @@ export function QueueDialog({
       : { day: dates.day(new Date(at)), time: dates.time(new Date(at)) };
   const [from, setFrom] = useState(wall(queue?.from));
   const [to, setTo] = useState(wall(queue?.to));
+  const [shift, setShift] = useState<Shift>(queue?.shift ?? NO_SHIFT);
+  const today = dates.day(useClock().now());
+  const calendar = useCalendar(today, today);
+  const known = calendar.data === undefined ? undefined : colours(calendar.data);
+  const people: ShiftPerson[] | undefined = calendar.data?.operators.map((one) => ({
+    userId: one.userId,
+    name: one.username,
+    colour: known?.get(one.userId)?.colour ?? 'var(--color-rule)',
+  }));
+  // Sent only when it changed, so a person who cannot see the people never clears them.
+  const shiftChange = sameShift(shift, queue?.shift ?? NO_SHIFT) ? {} : { shift };
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A day without a time: from its start, or to its end.
@@ -77,8 +91,8 @@ export function QueueDialog({
     const next = end ? new Date(dates.instant(part.day, '00:00').getTime() + 86_400_000) : null;
     return (next ?? dates.instant(part.day, '00:00')).toISOString();
   };
-  const calendar = { days, from: moment(from, false), to: moment(to, true) };
-  const badWindow = calendar.from !== null && calendar.to !== null && calendar.from >= calendar.to;
+  const limits = { days, from: moment(from, false), to: moment(to, true) };
+  const badWindow = limits.from !== null && limits.to !== null && limits.from >= limits.to;
 
   async function save() {
     setPending(true);
@@ -106,7 +120,7 @@ export function QueueDialog({
           failure = (
             await api.PATCH('/api/queues/{id}', {
               params: { path: { id: made.data.id } },
-              body: calendar,
+              body: { ...limits, ...shiftChange },
             })
           ).error;
         }
@@ -118,8 +132,9 @@ export function QueueDialog({
               name: named,
               ends,
               spoolLasts,
-              ...calendar,
+              ...limits,
               ...(colour === undefined ? {} : { colour }),
+              ...shiftChange,
             },
           })
         ).error;
@@ -232,6 +247,7 @@ export function QueueDialog({
           </Trans>
         </span>
       </fieldset>
+      {people !== undefined && <ShiftField value={shift} onChange={setShift} people={people} />}
       {badWindow && <Alert tone="error">{t`The window has to end after it starts.`}</Alert>}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-col-reverse gap-2 border-rule border-t pt-4 desk:flex-row desk:justify-end">
