@@ -16,6 +16,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useSchedulerName, useSchedulers } from '../scheduler/queries.ts';
+import { AddToQueueDialog } from './AddToQueueDialog.tsx';
 import type { QueueCatalog } from './catalog.ts';
 import { PauseDialog } from './PauseDialog.tsx';
 import { type PauseKind, usePauses } from './pauses.ts';
@@ -112,6 +113,7 @@ export function QueueSection({
     what: string;
   } | null>(null);
   const [splitting, setSplitting] = useState<QueueRow | null>(null);
+  const [adding, setAdding] = useState<QueueRow | null>(null);
   const pauseOf = usePauses();
   const pauseText = usePauseText();
   const queuePause = pauseOf('queue', queue.id);
@@ -142,6 +144,7 @@ export function QueueSection({
     if (action === 'edit') return onEditRow(row);
     if (action === 'remove') return setRemoving(row);
     if (action === 'split') return setSplitting(row);
+    if (action === 'add-elsewhere') return setAdding(row);
     const title = rowTitle(row, catalog);
     if (action === 'pause-row') {
       return setPausing({
@@ -309,6 +312,14 @@ export function QueueSection({
           title={pausing.title}
           what={pausing.what}
           onClose={() => setPausing(null)}
+        />
+      )}
+      {adding !== null && (
+        <AddToQueueDialog
+          row={adding}
+          queue={queue}
+          catalog={catalog}
+          onClose={() => setAdding(null)}
         />
       )}
       {splitting !== null && (

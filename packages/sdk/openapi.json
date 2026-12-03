@@ -62432,9 +62432,16 @@
                           },
                           "targets": {
                             "type": "object",
-                            "description": "The target by part id.",
+                            "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                             "additionalProperties": {
-                              "type": "integer"
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "rules": {
@@ -62525,16 +62532,53 @@
                               ],
                               "properties": {
                                 "target": {
-                                  "type": "integer"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                 },
                                 "made": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Made by this row: on a row from an order, its share."
                                 },
                                 "printing": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Printing for this row now."
                                 },
                                 "left": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                },
+                                "order": {
+                                  "type": "object",
+                                  "required": [
+                                    "needed",
+                                    "made",
+                                    "printing",
+                                    "left"
+                                  ],
+                                  "properties": {
+                                    "needed": {
+                                      "type": "integer",
+                                      "description": "Required plus margin."
+                                    },
+                                    "made": {
+                                      "type": "integer"
+                                    },
+                                    "printing": {
+                                      "type": "integer"
+                                    },
+                                    "left": {
+                                      "type": "integer",
+                                      "description": "Needed less made and printing, never below 0."
+                                    }
+                                  },
+                                  "description": "The order’s counter of the part, the same on every row from the order."
                                 }
                               }
                             }
@@ -126163,9 +126207,16 @@
                             },
                             "targets": {
                               "type": "object",
-                              "description": "The target by part id.",
+                              "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                               "additionalProperties": {
-                                "type": "integer"
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "rules": {
@@ -126256,16 +126307,53 @@
                                 ],
                                 "properties": {
                                   "target": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                   },
                                   "made": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "Made by this row: on a row from an order, its share."
                                   },
                                   "printing": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "Printing for this row now."
                                   },
                                   "left": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                  },
+                                  "order": {
+                                    "type": "object",
+                                    "required": [
+                                      "needed",
+                                      "made",
+                                      "printing",
+                                      "left"
+                                    ],
+                                    "properties": {
+                                      "needed": {
+                                        "type": "integer",
+                                        "description": "Required plus margin."
+                                      },
+                                      "made": {
+                                        "type": "integer"
+                                      },
+                                      "printing": {
+                                        "type": "integer"
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "description": "Needed less made and printing, never below 0."
+                                      }
+                                    },
+                                    "description": "The order’s counter of the part, the same on every row from the order."
                                   }
                                 }
                               }
@@ -127048,9 +127136,16 @@
                                 },
                                 "targets": {
                                   "type": "object",
-                                  "description": "The target by part id.",
+                                  "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                                   "additionalProperties": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "rules": {
@@ -127141,16 +127236,53 @@
                                     ],
                                     "properties": {
                                       "target": {
-                                        "type": "integer"
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                       },
                                       "made": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Made by this row: on a row from an order, its share."
                                       },
                                       "printing": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Printing for this row now."
                                       },
                                       "left": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                      },
+                                      "order": {
+                                        "type": "object",
+                                        "required": [
+                                          "needed",
+                                          "made",
+                                          "printing",
+                                          "left"
+                                        ],
+                                        "properties": {
+                                          "needed": {
+                                            "type": "integer",
+                                            "description": "Required plus margin."
+                                          },
+                                          "made": {
+                                            "type": "integer"
+                                          },
+                                          "printing": {
+                                            "type": "integer"
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "description": "Needed less made and printing, never below 0."
+                                          }
+                                        },
+                                        "description": "The order’s counter of the part, the same on every row from the order."
                                       }
                                     }
                                   }
@@ -127865,9 +127997,16 @@
                                 },
                                 "targets": {
                                   "type": "object",
-                                  "description": "The target by part id.",
+                                  "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                                   "additionalProperties": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "rules": {
@@ -127958,16 +128097,53 @@
                                     ],
                                     "properties": {
                                       "target": {
-                                        "type": "integer"
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                       },
                                       "made": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Made by this row: on a row from an order, its share."
                                       },
                                       "printing": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Printing for this row now."
                                       },
                                       "left": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                      },
+                                      "order": {
+                                        "type": "object",
+                                        "required": [
+                                          "needed",
+                                          "made",
+                                          "printing",
+                                          "left"
+                                        ],
+                                        "properties": {
+                                          "needed": {
+                                            "type": "integer",
+                                            "description": "Required plus margin."
+                                          },
+                                          "made": {
+                                            "type": "integer"
+                                          },
+                                          "printing": {
+                                            "type": "integer"
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "description": "Needed less made and printing, never below 0."
+                                          }
+                                        },
+                                        "description": "The order’s counter of the part, the same on every row from the order."
                                       }
                                     }
                                   }
@@ -128309,9 +128485,16 @@
                                 },
                                 "targets": {
                                   "type": "object",
-                                  "description": "The target by part id.",
+                                  "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                                   "additionalProperties": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "rules": {
@@ -128402,16 +128585,53 @@
                                     ],
                                     "properties": {
                                       "target": {
-                                        "type": "integer"
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                       },
                                       "made": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Made by this row: on a row from an order, its share."
                                       },
                                       "printing": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Printing for this row now."
                                       },
                                       "left": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                      },
+                                      "order": {
+                                        "type": "object",
+                                        "required": [
+                                          "needed",
+                                          "made",
+                                          "printing",
+                                          "left"
+                                        ],
+                                        "properties": {
+                                          "needed": {
+                                            "type": "integer",
+                                            "description": "Required plus margin."
+                                          },
+                                          "made": {
+                                            "type": "integer"
+                                          },
+                                          "printing": {
+                                            "type": "integer"
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "description": "Needed less made and printing, never below 0."
+                                          }
+                                        },
+                                        "description": "The order’s counter of the part, the same on every row from the order."
                                       }
                                     }
                                   }
@@ -131081,9 +131301,16 @@
                           },
                           "targets": {
                             "type": "object",
-                            "description": "The target by part id.",
+                            "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                             "additionalProperties": {
-                              "type": "integer"
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "rules": {
@@ -131174,16 +131401,53 @@
                               ],
                               "properties": {
                                 "target": {
-                                  "type": "integer"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                 },
                                 "made": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Made by this row: on a row from an order, its share."
                                 },
                                 "printing": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Printing for this row now."
                                 },
                                 "left": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                },
+                                "order": {
+                                  "type": "object",
+                                  "required": [
+                                    "needed",
+                                    "made",
+                                    "printing",
+                                    "left"
+                                  ],
+                                  "properties": {
+                                    "needed": {
+                                      "type": "integer",
+                                      "description": "Required plus margin."
+                                    },
+                                    "made": {
+                                      "type": "integer"
+                                    },
+                                    "printing": {
+                                      "type": "integer"
+                                    },
+                                    "left": {
+                                      "type": "integer",
+                                      "description": "Needed less made and printing, never below 0."
+                                    }
+                                  },
+                                  "description": "The order’s counter of the part, the same on every row from the order."
                                 }
                               }
                             }
@@ -132661,9 +132925,16 @@
                           },
                           "targets": {
                             "type": "object",
-                            "description": "The target by part id.",
+                            "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                             "additionalProperties": {
-                              "type": "integer"
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "rules": {
@@ -132754,16 +133025,53 @@
                               ],
                               "properties": {
                                 "target": {
-                                  "type": "integer"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                 },
                                 "made": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Made by this row: on a row from an order, its share."
                                 },
                                 "printing": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Printing for this row now."
                                 },
                                 "left": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                },
+                                "order": {
+                                  "type": "object",
+                                  "required": [
+                                    "needed",
+                                    "made",
+                                    "printing",
+                                    "left"
+                                  ],
+                                  "properties": {
+                                    "needed": {
+                                      "type": "integer",
+                                      "description": "Required plus margin."
+                                    },
+                                    "made": {
+                                      "type": "integer"
+                                    },
+                                    "printing": {
+                                      "type": "integer"
+                                    },
+                                    "left": {
+                                      "type": "integer",
+                                      "description": "Needed less made and printing, never below 0."
+                                    }
+                                  },
+                                  "description": "The order’s counter of the part, the same on every row from the order."
                                 }
                               }
                             }
@@ -135454,9 +135762,16 @@
                           },
                           "targets": {
                             "type": "object",
-                            "description": "The target by part id.",
+                            "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                             "additionalProperties": {
-                              "type": "integer"
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "rules": {
@@ -135547,16 +135862,53 @@
                               ],
                               "properties": {
                                 "target": {
-                                  "type": "integer"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                 },
                                 "made": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Made by this row: on a row from an order, its share."
                                 },
                                 "printing": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "Printing for this row now."
                                 },
                                 "left": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                },
+                                "order": {
+                                  "type": "object",
+                                  "required": [
+                                    "needed",
+                                    "made",
+                                    "printing",
+                                    "left"
+                                  ],
+                                  "properties": {
+                                    "needed": {
+                                      "type": "integer",
+                                      "description": "Required plus margin."
+                                    },
+                                    "made": {
+                                      "type": "integer"
+                                    },
+                                    "printing": {
+                                      "type": "integer"
+                                    },
+                                    "left": {
+                                      "type": "integer",
+                                      "description": "Needed less made and printing, never below 0."
+                                    }
+                                  },
+                                  "description": "The order’s counter of the part, the same on every row from the order."
                                 }
                               }
                             }
@@ -136945,9 +137297,16 @@
                             },
                             "targets": {
                               "type": "object",
-                              "description": "The target by part id.",
+                              "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                               "additionalProperties": {
-                                "type": "integer"
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "rules": {
@@ -137038,16 +137397,53 @@
                                 ],
                                 "properties": {
                                   "target": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                   },
                                   "made": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "Made by this row: on a row from an order, its share."
                                   },
                                   "printing": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "Printing for this row now."
                                   },
                                   "left": {
-                                    "type": "integer"
+                                    "type": "integer",
+                                    "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                                  },
+                                  "order": {
+                                    "type": "object",
+                                    "required": [
+                                      "needed",
+                                      "made",
+                                      "printing",
+                                      "left"
+                                    ],
+                                    "properties": {
+                                      "needed": {
+                                        "type": "integer",
+                                        "description": "Required plus margin."
+                                      },
+                                      "made": {
+                                        "type": "integer"
+                                      },
+                                      "printing": {
+                                        "type": "integer"
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "description": "Needed less made and printing, never below 0."
+                                      }
+                                    },
+                                    "description": "The order’s counter of the part, the same on every row from the order."
                                   }
                                 }
                               }
@@ -137804,9 +138200,16 @@
                     "type": "object",
                     "maxProperties": 50,
                     "additionalProperties": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 1000000
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "rules": {
@@ -138000,9 +138403,16 @@
                     },
                     "targets": {
                       "type": "object",
-                      "description": "The target by part id.",
+                      "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                       "additionalProperties": {
-                        "type": "integer"
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "rules": {
@@ -138093,16 +138503,53 @@
                         ],
                         "properties": {
                           "target": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                           },
                           "made": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Made by this row: on a row from an order, its share."
                           },
                           "printing": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Printing for this row now."
                           },
                           "left": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                          },
+                          "order": {
+                            "type": "object",
+                            "required": [
+                              "needed",
+                              "made",
+                              "printing",
+                              "left"
+                            ],
+                            "properties": {
+                              "needed": {
+                                "type": "integer",
+                                "description": "Required plus margin."
+                              },
+                              "made": {
+                                "type": "integer"
+                              },
+                              "printing": {
+                                "type": "integer"
+                              },
+                              "left": {
+                                "type": "integer",
+                                "description": "Needed less made and printing, never below 0."
+                              }
+                            },
+                            "description": "The order’s counter of the part, the same on every row from the order."
                           }
                         }
                       }
@@ -139102,7 +139549,7 @@
         "tags": [
           "queues"
         ],
-        "description": "Changes a row’s plates, targets or colour rules.",
+        "description": "Changes a row’s plates, targets or colour rules, or its order: `orderId` gives a row outside orders to an order, null takes it out with a count of its own. The row then counts only the runs of its new kind.",
         "requestBody": {
           "required": true,
           "content": {
@@ -139110,6 +139557,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "plateIds": {
                     "type": "array",
                     "items": {
@@ -139123,9 +139581,16 @@
                     "type": "object",
                     "maxProperties": 50,
                     "additionalProperties": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 1000000
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "rules": {
@@ -139290,9 +139755,16 @@
                     },
                     "targets": {
                       "type": "object",
-                      "description": "The target by part id.",
+                      "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                       "additionalProperties": {
-                        "type": "integer"
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "rules": {
@@ -139383,16 +139855,53 @@
                         ],
                         "properties": {
                           "target": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                           },
                           "made": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Made by this row: on a row from an order, its share."
                           },
                           "printing": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Printing for this row now."
                           },
                           "left": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                          },
+                          "order": {
+                            "type": "object",
+                            "required": [
+                              "needed",
+                              "made",
+                              "printing",
+                              "left"
+                            ],
+                            "properties": {
+                              "needed": {
+                                "type": "integer",
+                                "description": "Required plus margin."
+                              },
+                              "made": {
+                                "type": "integer"
+                              },
+                              "printing": {
+                                "type": "integer"
+                              },
+                              "left": {
+                                "type": "integer",
+                                "description": "Needed less made and printing, never below 0."
+                              }
+                            },
+                            "description": "The order’s counter of the part, the same on every row from the order."
                           }
                         }
                       }
@@ -141182,9 +141691,16 @@
                         },
                         "targets": {
                           "type": "object",
-                          "description": "The target by part id.",
+                          "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                           "additionalProperties": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "rules": {
@@ -141275,16 +141791,53 @@
                             ],
                             "properties": {
                               "target": {
-                                "type": "integer"
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                               },
                               "made": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "Made by this row: on a row from an order, its share."
                               },
                               "printing": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "Printing for this row now."
                               },
                               "left": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                              },
+                              "order": {
+                                "type": "object",
+                                "required": [
+                                  "needed",
+                                  "made",
+                                  "printing",
+                                  "left"
+                                ],
+                                "properties": {
+                                  "needed": {
+                                    "type": "integer",
+                                    "description": "Required plus margin."
+                                  },
+                                  "made": {
+                                    "type": "integer"
+                                  },
+                                  "printing": {
+                                    "type": "integer"
+                                  },
+                                  "left": {
+                                    "type": "integer",
+                                    "description": "Needed less made and printing, never below 0."
+                                  }
+                                },
+                                "description": "The order’s counter of the part, the same on every row from the order."
                               }
                             }
                           }
@@ -141360,9 +141913,16 @@
                         },
                         "targets": {
                           "type": "object",
-                          "description": "The target by part id.",
+                          "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                           "additionalProperties": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "rules": {
@@ -141453,16 +142013,53 @@
                             ],
                             "properties": {
                               "target": {
-                                "type": "integer"
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                               },
                               "made": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "Made by this row: on a row from an order, its share."
                               },
                               "printing": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "Printing for this row now."
                               },
                               "left": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                              },
+                              "order": {
+                                "type": "object",
+                                "required": [
+                                  "needed",
+                                  "made",
+                                  "printing",
+                                  "left"
+                                ],
+                                "properties": {
+                                  "needed": {
+                                    "type": "integer",
+                                    "description": "Required plus margin."
+                                  },
+                                  "made": {
+                                    "type": "integer"
+                                  },
+                                  "printing": {
+                                    "type": "integer"
+                                  },
+                                  "left": {
+                                    "type": "integer",
+                                    "description": "Needed less made and printing, never below 0."
+                                  }
+                                },
+                                "description": "The order’s counter of the part, the same on every row from the order."
                               }
                             }
                           }
@@ -142924,9 +143521,16 @@
                     },
                     "targets": {
                       "type": "object",
-                      "description": "The target by part id.",
+                      "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                       "additionalProperties": {
-                        "type": "integer"
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "rules": {
@@ -143017,16 +143621,53 @@
                         ],
                         "properties": {
                           "target": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                           },
                           "made": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Made by this row: on a row from an order, its share."
                           },
                           "printing": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "Printing for this row now."
                           },
                           "left": {
-                            "type": "integer"
+                            "type": "integer",
+                            "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                          },
+                          "order": {
+                            "type": "object",
+                            "required": [
+                              "needed",
+                              "made",
+                              "printing",
+                              "left"
+                            ],
+                            "properties": {
+                              "needed": {
+                                "type": "integer",
+                                "description": "Required plus margin."
+                              },
+                              "made": {
+                                "type": "integer"
+                              },
+                              "printing": {
+                                "type": "integer"
+                              },
+                              "left": {
+                                "type": "integer",
+                                "description": "Needed less made and printing, never below 0."
+                              }
+                            },
+                            "description": "The order’s counter of the part, the same on every row from the order."
                           }
                         }
                       }
@@ -148229,7 +148870,7 @@
                             },
                             "left": {
                               "type": "integer",
-                              "description": "max(0, required + margin − made)."
+                              "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                             },
                             "queues": {
                               "type": "array",
@@ -148240,7 +148881,8 @@
                                   "rowId",
                                   "owner",
                                   "preset",
-                                  "name"
+                                  "name",
+                                  "cap"
                                 ],
                                 "properties": {
                                   "queueId": {
@@ -148320,6 +148962,17 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "cap": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                   }
                                 }
                               },
@@ -148840,7 +149493,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -148851,7 +149504,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -148931,6 +149585,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -149612,7 +150277,7 @@
         "tags": [
           "orders"
         ],
-        "description": "When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends.",
+        "description": "When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -149936,7 +150601,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -149947,7 +150612,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -150027,6 +150693,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -150836,7 +151513,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -150847,7 +151524,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -150927,6 +151605,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -151884,7 +152573,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -151895,7 +152584,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -151975,6 +152665,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -152932,7 +153633,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -152943,7 +153644,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -153023,6 +153725,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -153980,7 +154693,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -153991,7 +154704,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -154071,6 +154785,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -155196,7 +155921,7 @@
         "tags": [
           "orders"
         ],
-        "description": "Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.",
+        "description": "Puts an order into a queue (scheduler rethink spec 9.3): one row from the order per set of parts, its plates as variants, all rows in one group. Each row draws on the order’s counter; its targets are caps, null for none. A row whose parts all have a row of this order in the queue already is left out (shared order counter spec 6.2b), so the answer may be shorter than the request. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.",
         "requestBody": {
           "required": true,
           "content": {
@@ -155264,9 +155989,17 @@
                           "type": "object",
                           "maxProperties": 50,
                           "additionalProperties": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 1000000
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The cap, \"not more than N from this queue\"; null for none (shared order counter spec 6.2a)."
                           }
                         }
                       }
@@ -155362,9 +156095,16 @@
                       },
                       "targets": {
                         "type": "object",
-                        "description": "The target by part id.",
+                        "description": "By part id: the target of a row outside orders; the cap of a row from an order, null for none.",
                         "additionalProperties": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "rules": {
@@ -155455,16 +156195,53 @@
                           ],
                           "properties": {
                             "target": {
-                              "type": "integer"
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                             },
                             "made": {
-                              "type": "integer"
+                              "type": "integer",
+                              "description": "Made by this row: on a row from an order, its share."
                             },
                             "printing": {
-                              "type": "integer"
+                              "type": "integer",
+                              "description": "Printing for this row now."
                             },
                             "left": {
-                              "type": "integer"
+                              "type": "integer",
+                              "description": "What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4)."
+                            },
+                            "order": {
+                              "type": "object",
+                              "required": [
+                                "needed",
+                                "made",
+                                "printing",
+                                "left"
+                              ],
+                              "properties": {
+                                "needed": {
+                                  "type": "integer",
+                                  "description": "Required plus margin."
+                                },
+                                "made": {
+                                  "type": "integer"
+                                },
+                                "printing": {
+                                  "type": "integer"
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "description": "Needed less made and printing, never below 0."
+                                }
+                              },
+                              "description": "The order’s counter of the part, the same on every row from the order."
                             }
                           }
                         }
@@ -286846,9 +287623,16 @@
                                           },
                                           "targets": {
                                             "type": "object",
-                                            "description": "Parts by part id.",
+                                            "description": "Parts by part id; on a row from an order the cap, null for none.",
                                             "additionalProperties": {
-                                              "type": "integer"
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
                                             }
                                           },
                                           "progress": {
@@ -286864,7 +287648,15 @@
                                               ],
                                               "properties": {
                                                 "target": {
-                                                  "type": "integer"
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                                 },
                                                 "made": {
                                                   "type": "integer"
@@ -286874,6 +287666,30 @@
                                                 },
                                                 "left": {
                                                   "type": "integer"
+                                                },
+                                                "order": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "needed",
+                                                    "made",
+                                                    "printing",
+                                                    "left"
+                                                  ],
+                                                  "properties": {
+                                                    "needed": {
+                                                      "type": "integer"
+                                                    },
+                                                    "made": {
+                                                      "type": "integer"
+                                                    },
+                                                    "printing": {
+                                                      "type": "integer"
+                                                    },
+                                                    "left": {
+                                                      "type": "integer"
+                                                    }
+                                                  },
+                                                  "description": "The order’s counter of the part, the same on every row from the order."
                                                 }
                                               }
                                             }
@@ -288586,9 +289402,16 @@
                                             },
                                             "targets": {
                                               "type": "object",
-                                              "description": "Parts by part id.",
+                                              "description": "Parts by part id; on a row from an order the cap, null for none.",
                                               "additionalProperties": {
-                                                "type": "integer"
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
                                               }
                                             },
                                             "progress": {
@@ -288604,7 +289427,15 @@
                                                 ],
                                                 "properties": {
                                                   "target": {
-                                                    "type": "integer"
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The target of a row outside orders; the cap of a row from an order, null for none."
                                                   },
                                                   "made": {
                                                     "type": "integer"
@@ -288614,6 +289445,30 @@
                                                   },
                                                   "left": {
                                                     "type": "integer"
+                                                  },
+                                                  "order": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "needed",
+                                                      "made",
+                                                      "printing",
+                                                      "left"
+                                                    ],
+                                                    "properties": {
+                                                      "needed": {
+                                                        "type": "integer"
+                                                      },
+                                                      "made": {
+                                                        "type": "integer"
+                                                      },
+                                                      "printing": {
+                                                        "type": "integer"
+                                                      },
+                                                      "left": {
+                                                        "type": "integer"
+                                                      }
+                                                    },
+                                                    "description": "The order’s counter of the part, the same on every row from the order."
                                                   }
                                                 }
                                               }

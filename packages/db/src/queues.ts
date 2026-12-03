@@ -4,6 +4,7 @@ import {
   type GroupChoice,
   isQueueColour,
   nextQueueColour,
+  orderRowProgress,
   type Queue,
   type QueueEnds,
   type QueueOwner,
@@ -18,6 +19,7 @@ import {
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, QueueShiftPeopleTable, QueuesTable } from './database.ts';
+import { readOrders } from './orders.ts';
 import { runPartCounts } from './run-counts.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
@@ -28,8 +30,11 @@ export interface RowInput {
   orderId?: string | null;
   /** The plates, the preferred first; at least one, all making the same parts. */
   plateIds: string[];
-  /** The target in parts by part id: the parts the plates make, each more than 0. */
-  targets: Record<string, number>;
+  /**
+   * The parts the plates make, by part id: on a row outside orders the target, more than 0; on a row
+   * from an order the cap, more than 0, or null for none (shared order counter spec 10.1).
+   */
+  targets: Record<string, number | null>;
   /** Colour rules by part id; a part without rules accepts any filament of the plate's material. */
   rules: Record<string, ColourRule[]>;
 }
@@ -90,6 +95,8 @@ export interface OrderRowPlace {
   preset: Queue['preset'];
   name: string | null;
   partIds: string[];
+  /** The row's cap by part, null for none (shared order counter spec 8.1). */
+  caps: Record<string, number | null>;
 }
 
 const FIRST: Record<QueueOwner['kind'], 'location_id' | 'printer_id'> = {
@@ -191,6 +198,11 @@ function activeFirst(rows: QueueRow[]): QueueRow[] {
   return [...rows.filter((row) => !row.done), ...rows.filter((row) => row.done)];
 }
 
+/** The targets of a row outside orders, which are never null (shared order counter spec 10.1). */
+function ownTargets(targets: Record<string, number | null>): Record<string, number> {
+  return Object.fromEntries(Object.entries(targets).map(([partId, count]) => [partId, count ?? 0]));
+}
+
 async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Promise<QueueRow[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
@@ -215,16 +227,46 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
     runPartCounts(db, { rowIds: ids }),
     orderIds.length === 0
       ? Promise.resolve([])
-      : db.selectFrom('orders').select(['id', 'product_id']).where('id', 'in', orderIds).execute(),
+      : db
+          .selectFrom('orders')
+          .selectAll()
+          .where('id', 'in', orderIds)
+          .execute()
+          .then((found) => readOrders(db, found)),
   ]);
-  const productOf = new Map(orders.map((order) => [order.id, order.product_id]));
+  const productOf = new Map(
+    orders.map((order) => [
+      order.id,
+      order.target.kind === 'product' ? order.target.productId : null,
+    ]),
+  );
+  /** Each order's counter by part (shared order counter spec 5.2). */
+  const countersOf = new Map(
+    orders.map((order) => [
+      order.id,
+      Object.fromEntries(
+        order.needs.map((need) => [
+          need.partId,
+          {
+            needed: need.required + need.margin,
+            made: need.made,
+            printing: need.printing,
+            left: need.left,
+          },
+        ]),
+      ),
+    ]),
+  );
   return rows.map((row) => {
     const own = runs.filter((run) => run.key === row.id);
     const { made, printing } = runCounts(own as CountedRun[]);
     const rowTargets = Object.fromEntries(
       targets.filter((t) => t.row_id === row.id).map((t) => [t.part_id, t.count]),
     );
-    const progress = rowProgress(rowTargets, made, printing);
+    const progress =
+      row.order_id === null
+        ? rowProgress(ownTargets(rowTargets), made, printing)
+        : orderRowProgress(rowTargets, made, printing, countersOf.get(row.order_id) ?? {});
     const rowRules: Record<string, ColourRule[]> = {};
     for (const rule of rules.filter((r) => r.row_id === row.id)) {
       const list = rowRules[rule.part_id] ?? [];
@@ -314,12 +356,14 @@ async function makeRoom(
  */
 async function checkRow(
   db: Db,
-  input: Pick<RowInput, 'plateIds' | 'targets'>,
+  input: Pick<RowInput, 'plateIds' | 'targets' | 'orderId'>,
   kept: readonly string[] = [],
 ): Promise<void> {
   if (input.plateIds.length === 0) throw new QueueRuleError('no_variant', 'A row needs a plate');
   const targetParts = Object.keys(input.targets).sort();
-  if (targetParts.length === 0 || Object.values(input.targets).some((count) => !(count > 0))) {
+  const fromOrder = input.orderId != null;
+  const bad = (count: number | null) => (count === null ? !fromOrder : !(count > 0));
+  if (targetParts.length === 0 || Object.values(input.targets).some(bad)) {
     throw new QueueRuleError('no_target', 'A row needs a target of more than 0 for each part');
   }
   const newest = await sql<{ plate_id: string; archived: boolean; parts: string[] | null }>`
@@ -650,20 +694,33 @@ export class QueueRepository {
     return found;
   }
 
-  /** Changes a row's plates, targets or colour rules. */
-  async updateRow(id: string, input: Partial<Omit<RowInput, 'orderId'>>): Promise<QueueRow> {
+  /**
+   * Changes a row's plates, targets or colour rules, or its kind (shared order counter spec 6.1d):
+   * `orderId` gives a row outside orders to an order or, null, takes it out. The row then counts
+   * only the runs of its new kind, so its count starts afresh (spec 5.8).
+   */
+  async updateRow(id: string, input: Partial<RowInput>): Promise<QueueRow> {
     const current = await this.row(id);
+    const orderId = input.orderId === undefined ? current.orderId : input.orderId;
     await checkRow(
       this.#db,
       {
         plateIds: input.plateIds ?? current.plateIds,
         targets: input.targets ?? current.targets,
+        orderId,
       },
       current.plateIds,
     );
     await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
         await lockQueue(trx, current.queueId);
+        if (orderId !== current.orderId) {
+          await trx
+            .updateTable('queue_rows')
+            .set({ order_id: orderId })
+            .where('id', '=', id)
+            .execute();
+        }
         await writeRowParts(trx, id, input);
       }),
     );
@@ -684,11 +741,17 @@ export class QueueRepository {
     const current = await this.row(id);
     const taken = Object.entries(take).filter(([, count]) => count > 0);
     if (taken.length === 0) throw new QueueRuleError('no_target', 'Nothing to split off');
-    const kept: Record<string, number> = { ...current.targets };
+    const kept: Record<string, number | null> = { ...current.targets };
     for (const [partId, count] of taken) {
       const part = current.progress[partId];
       const target = current.targets[partId];
-      if (part === undefined || target === undefined || count > part.left || count >= target) {
+      if (
+        part === undefined ||
+        target === undefined ||
+        target === null ||
+        count > part.left ||
+        count >= target
+      ) {
         throw new QueueRuleError('too_many', 'A split takes only what the row has left');
       }
       kept[partId] = target - count;
@@ -827,7 +890,7 @@ export class QueueRepository {
     if (rows.length === 0) return found;
     const targets = await this.#db
       .selectFrom('queue_row_targets')
-      .select(['row_id', 'part_id'])
+      .select(['row_id', 'part_id', 'count'])
       .where(
         'row_id',
         'in',
@@ -850,6 +913,9 @@ export class QueueRepository {
           .filter((t) => t.row_id === row.row_id)
           .map((t) => t.part_id)
           .sort(),
+        caps: Object.fromEntries(
+          targets.filter((t) => t.row_id === row.row_id).map((t) => [t.part_id, t.count]),
+        ),
       });
       found.set(row.order_id, list);
     }
@@ -957,7 +1023,11 @@ export class QueueRepository {
             continue;
           }
           if (replaceWith !== null) {
-            await checkRow(trx, { plateIds, targets: row.targets }, row.plateIds);
+            await checkRow(
+              trx,
+              { plateIds, targets: row.targets, orderId: row.orderId },
+              row.plateIds,
+            );
           }
           await writeRowParts(trx, row.id, { plateIds });
         }

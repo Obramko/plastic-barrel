@@ -5,6 +5,7 @@ import {
   leftOf,
   passes,
   type RowLeft,
+  takeLeft,
 } from './candidates.ts';
 import { type Choice, chooseOne, lands, visitDistance } from './choose.ts';
 import { nothingSentence, startSentence } from './explain.ts';
@@ -56,11 +57,7 @@ class Candidates {
   /** Counts the candidate's plate as printing in its row (7.4); the cache is stale after it. */
   take(candidate: Candidate, left: RowLeft = this.left): void {
     const plate = this.#input.plates.get(candidate.plateId);
-    const now = { ...leftOf(candidate.row, left) };
-    for (const [partId, count] of Object.entries(plate?.yields ?? {})) {
-      if (partId in now) now[partId] = Math.max(0, (now[partId] ?? 0) - count);
-    }
-    left.set(candidate.rowId, now);
+    takeLeft(left, candidate.row, plate?.yields ?? {});
     if (left === this.left) this.#cache.clear();
   }
 }

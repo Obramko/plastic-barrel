@@ -13,6 +13,7 @@ import {
   LOCATION,
   location,
   MOUSE,
+  orderRow,
   plate,
   printer,
   queue,
@@ -87,6 +88,19 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     );
     expect(result.starts).toHaveLength(6);
     expect(result.queueEnds.get('Day')).toEqual({ at: at('14:00'), plates: 6, printS: 6 * 2 * H });
+  });
+
+  it('two rows of one order of 30 handles in Day and Night print 3 plates between them (shared counter 9.2)', () => {
+    const day = queue('Day', [orderRow('Day', ['Two hours'], 'wands', 30)]);
+    const night = queue('Night', [orderRow('Night', ['Two hours'], 'wands', 30)]);
+    const played = forecast(
+      at('08:00'),
+      [printer('Whiskers', { queueIds: ['Day'] }), printer('Mittens', { queueIds: ['Night'] })],
+      [day, night],
+      at('18:00', 1),
+    );
+    const result = playForward({ ...played, orders: new Map([['wands', 'active']]) });
+    expect(result.starts).toHaveLength(3);
   });
 
   it('a Night queue takes one long plate per printer per night', () => {

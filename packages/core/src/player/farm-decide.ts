@@ -1,5 +1,5 @@
 import type { Queue, QueueRow } from '../queues.ts';
-import { leftOf, type RowLeft } from './candidates.ts';
+import { capLeftOf, leftOf, orderKey, type RowLeft, takeLeft } from './candidates.ts';
 import { nothingSentence } from './explain.ts';
 import type {
   DecideInput,
@@ -36,18 +36,32 @@ export interface FarmDecision {
 
 /** The queue with what its rows still need after the starts of this run (spec 7.4). */
 function withLeft(queue: Queue, left: RowLeft): Queue {
-  if (!queue.rows.some((row) => left.has(row.id))) return queue;
+  const touched = (row: QueueRow) =>
+    left.has(row.id) || (row.orderId !== null && left.has(orderKey(row.orderId)));
+  if (!queue.rows.some(touched)) return queue;
   return {
     ...queue,
     rows: queue.rows.map((row): QueueRow => {
-      if (!left.has(row.id)) return row;
+      if (!touched(row)) return row;
       const now = leftOf(row, left);
+      const own = left.get(row.id);
+      const order = row.orderId === null ? undefined : left.get(orderKey(row.orderId));
       const progress = Object.fromEntries(
         Object.entries(row.progress).map(([partId, part]) => {
           const remaining = now[partId] ?? part.left;
+          const taken = capLeftOf(part) - (own?.[partId] ?? capLeftOf(part));
+          if (part.order === undefined) {
+            return [partId, { ...part, printing: part.printing + taken, left: remaining }];
+          }
+          const orderLeft = order?.[partId] ?? part.order.left;
+          const counter = {
+            ...part.order,
+            printing: part.order.printing + (part.order.left - orderLeft),
+            left: orderLeft,
+          };
           return [
             partId,
-            { ...part, printing: part.printing + (part.left - remaining), left: remaining },
+            { ...part, printing: part.printing + taken, left: remaining, order: counter },
           ];
         }),
       );
@@ -56,16 +70,11 @@ function withLeft(queue: Queue, left: RowLeft): Queue {
   };
 }
 
-/** Counts a start's plate as printing in its row (spec 7.4). */
+/** Counts a start's plate as printing in its row and its order (spec 7.4, shared counter 5.5). */
 export function take(left: RowLeft, decision: StartDecision, input: DecideInput): void {
   const row = input.queues.get(decision.queueId)?.rows.find((one) => one.id === decision.rowId);
   if (row === undefined) return;
-  const plate = input.plates.get(decision.plateId);
-  const now = { ...leftOf(row, left) };
-  for (const [partId, count] of Object.entries(plate?.yields ?? {})) {
-    if (partId in now) now[partId] = Math.max(0, (now[partId] ?? 0) - count);
-  }
-  left.set(row.id, now);
+  takeLeft(left, row, input.plates.get(decision.plateId)?.yields ?? {});
 }
 
 /** Where a printer stands in its walk during a run. */

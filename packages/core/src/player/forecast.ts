@@ -4,7 +4,7 @@ import type { MeasurementNeed, MeasurementSchedule } from '../scheduler/model.ts
 import type { ReadyAction, ReadyEntry } from '../visit.ts';
 import type { SchedulerVisit } from '../visits/model.ts';
 import { answerOf, type OutsideAnswer } from './answer.ts';
-import { leftOf, type RowLeft } from './candidates.ts';
+import { leftOf, orderKey, type RowLeft } from './candidates.ts';
 import { farmDecide, type Pick as SchedulerPick, take } from './farm-decide.ts';
 import { listOrderFor } from './list-order.ts';
 import type {
@@ -157,20 +157,34 @@ export interface QueueEnd {
   printS: number;
 }
 
-/** Rows with what the forecast gave out counted as printing. */
+/**
+ * Rows with what the forecast gave out counted as printing: `taken` holds it by row id and, under
+ * `orderKey`, by order, so a plate given to one row from an order lowers what every row from the
+ * order still needs (shared order counter spec 9.2).
+ */
 function withTaken(queue: Queue, taken: Map<string, Record<string, number>>): Queue {
   return {
     ...queue,
     rows: queue.rows.map((row): QueueRow => {
       const more = taken.get(row.id);
-      if (more === undefined) return row;
+      const byOrder = row.orderId === null ? undefined : taken.get(orderKey(row.orderId));
+      if (more === undefined && byOrder === undefined) return row;
       const progress = Object.fromEntries(
         Object.entries(row.progress).map(([partId, part]) => {
-          const extra = more[partId] ?? 0;
-          return [
-            partId,
-            { ...part, printing: part.printing + extra, left: Math.max(0, part.left - extra) },
-          ];
+          const extra = more?.[partId] ?? 0;
+          const printing = part.printing + extra;
+          if (part.order === undefined) {
+            return [partId, { ...part, printing, left: Math.max(0, part.left - extra) }];
+          }
+          const orderExtra = byOrder?.[partId] ?? 0;
+          const order = {
+            ...part.order,
+            printing: part.order.printing + orderExtra,
+            left: Math.max(0, part.order.left - orderExtra),
+          };
+          const capLeft =
+            part.target === null ? order.left : Math.max(0, part.target - part.made - printing);
+          return [partId, { ...part, printing, left: Math.min(order.left, capLeft), order }];
         }),
       );
       return { ...row, progress };
@@ -445,6 +459,15 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       for (const [partId, count] of Object.entries(yields))
         row[partId] = (row[partId] ?? 0) + count;
       taken.set(decision.rowId, row);
+      const orderId = input.queues
+        .get(decision.queueId)
+        ?.rows.find((one) => one.id === decision.rowId)?.orderId;
+      if (orderId != null) {
+        const order = { ...(taken.get(orderKey(orderId)) ?? {}) };
+        for (const [partId, count] of Object.entries(yields))
+          order[partId] = (order[partId] ?? 0) + count;
+        taken.set(orderKey(orderId), order);
+      }
       const start: PlannedStart = {
         printerId: decision.printerId,
         queueId: decision.queueId,

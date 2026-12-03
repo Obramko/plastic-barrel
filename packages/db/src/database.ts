@@ -487,7 +487,8 @@ export interface QueueRowVariantsTable {
 export interface QueueRowTargetsTable {
   row_id: string;
   part_id: string;
-  count: number;
+  /** The target of a row outside orders; the cap of a row from an order, null for none. */
+  count: number | null;
 }
 
 export interface QueueRowColourRulesTable {

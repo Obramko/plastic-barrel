@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Button } from '../../../ui/Button.tsx';
 import type { QueueCatalog } from '../catalog.ts';
+import { progressWhole } from '../progress.ts';
 import type { Queue, QueueRow } from '../queries.ts';
 import { useQueueName } from '../queueText.ts';
 import { rowTitle } from '../RowLine.tsx';
@@ -61,7 +62,7 @@ export function PlateSheet({
   const title = rowTitle(row, catalog);
   const parts = Object.values(row.progress);
   const left = parts.reduce((sum, part) => sum + part.left, 0);
-  const target = parts.reduce((sum, part) => sum + part.target, 0);
+  const target = parts.reduce((sum, part) => sum + progressWhole(part), 0);
   const name = queueName(queue);
   const place = row.group;
   const places = Math.max(...queue.rows.map((one) => one.group));

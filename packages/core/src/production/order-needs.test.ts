@@ -30,6 +30,23 @@ describe('orderNeeds', () => {
     ]);
   });
 
+  it('subtracts what prints from what is left, but is not complete before it is made', () => {
+    const handles = wands(
+      { handle: 22 },
+      {
+        target: { kind: 'part', partId: 'handle', count: 40 },
+        parts: [{ partId: 'handle', margin: null, rules: [] }],
+        printing: { handle: 4 },
+      },
+    );
+    expect(orderNeeds(handles, BOM)).toEqual([
+      { partId: 'handle', required: 40, margin: 0, made: 22, printing: 4, left: 14 },
+    ]);
+    const lastPrinting = { ...handles, made: { handle: 36 } };
+    expect(orderNeeds(lastPrinting, BOM)[0]?.left).toBe(0);
+    expect(orderComplete(lastPrinting, BOM)).toBe(false);
+  });
+
   it('needs the count of a part order with its own margin', () => {
     const mice = wands(
       { mouse: 9 },
