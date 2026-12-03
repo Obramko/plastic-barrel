@@ -87,8 +87,8 @@ export function repairRows(
     ...rows,
     [other],
     [
-      { text: texts.repairDoneButton, data: repairButtonData('d', runId) },
-      { text: texts.repairBackButton, data: repairButtonData('b', runId) },
+      { text: texts.repairDoneButton, data: repairButtonData('d', runId), icon: 'done' },
+      { text: texts.repairBackButton, data: repairButtonData('b', runId), icon: 'back' },
     ],
   ];
 }
@@ -107,7 +107,23 @@ export const autoButtonData = (printerId: string): string => `pb:auto:${printerI
 export interface Button {
   text: string;
   data: string;
+  /**
+   * What the button does, for the icon a channel draws in front of its text: Telegram an emoji,
+   * Google Chat a Material icon (clear-to-repair spec 6.4). Only the clearing buttons have one.
+   */
+  icon?: ButtonIcon;
 }
+
+/** The clearing buttons' icons. */
+export type ButtonIcon =
+  | 'cleared'
+  | 'repeat'
+  | 'rejects'
+  | 'all_rejected'
+  | 'some_rejected'
+  | 'repair'
+  | 'done'
+  | 'back';
 export type ButtonRow = Button[];
 
 /** What a person did with a button, for the note it leaves: who and what. */
@@ -149,7 +165,9 @@ export function controlRows(language: Language, control: Control, named: boolean
     return [[{ text: label(texts.switchOffButton), data: switchOffButtonData(control.id) }]];
   }
   if (control.kind === 'details' && control.open === null) {
-    return [[{ text: label(texts.rejectsButton), data: detailsButtonData(control.id) }]];
+    return [
+      [{ text: label(texts.rejectsButton), data: detailsButtonData(control.id), icon: 'rejects' }],
+    ];
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
@@ -165,11 +183,17 @@ export function controlRows(language: Language, control: Control, named: boolean
   if (control.open !== null) return control.open;
   return [
     [
-      { text: label(texts.clearedButton), data: clearButtonData('c', control.id) },
+      { text: label(texts.clearedButton), data: clearButtonData('c', control.id), icon: 'cleared' },
       ...(control.repeat
-        ? [{ text: label(texts.clearedRepeatButton), data: clearButtonData('r', control.id) }]
+        ? [
+            {
+              text: label(texts.clearedRepeatButton),
+              data: clearButtonData('r', control.id),
+              icon: 'repeat' as const,
+            },
+          ]
         : []),
-      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id) },
+      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id), icon: 'rejects' },
     ],
   ];
 }
@@ -271,17 +295,29 @@ export function stepperRows(
         .map((count) => ({ text: String(count), data: stepButtonData(runId, index, count) })),
     );
   }
-  const back = { text: texts.backButton, data: stepperButtonData('b', runId) };
+  const back: Button = {
+    text: texts.backButton,
+    data: stepperButtonData('b', runId),
+    icon: 'back',
+  };
   return [
     ...(mode === 'details'
       ? []
-      : [
+      : ([
           [
-            { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
-            { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
+            {
+              text: texts.allRejectedButton,
+              data: clearButtonData('all', runId),
+              icon: 'all_rejected',
+            },
+            {
+              text: texts.someRejectedButton,
+              data: clearButtonData('some', runId),
+              icon: 'some_rejected',
+            },
           ],
-          [{ text: texts.repairButton, data: repairButtonData('p', runId) }],
-        ]),
+          [{ text: texts.repairButton, data: repairButtonData('p', runId), icon: 'repair' }],
+        ] satisfies ButtonRow[])),
     ...(part === undefined
       ? [[back]]
       : [

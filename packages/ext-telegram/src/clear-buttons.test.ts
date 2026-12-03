@@ -378,9 +378,9 @@ describe('buttons under print finished', () => {
       text: `${name}: print finished`,
       rows: [
         [
-          { text: 'Cleared', data: clearButtonData('c', runId) },
-          { text: 'Cleared, repeat', data: clearButtonData('r', runId) },
-          { text: 'Rejects…', data: clearButtonData('x', runId) },
+          { text: '✅ Cleared', data: clearButtonData('c', runId) },
+          { text: '🔁 Cleared, repeat', data: clearButtonData('r', runId) },
+          { text: '🗑 Rejects…', data: clearButtonData('x', runId) },
         ],
       ],
     });
@@ -389,8 +389,8 @@ describe('buttons under print finished', () => {
       text: `${name}: друк завершено`,
       rows: [
         [
-          { text: 'Знято', data: clearButtonData('c', runId) },
-          { text: 'Брак…', data: clearButtonData('x', runId) },
+          { text: '✅ Знято', data: clearButtonData('c', runId) },
+          { text: '🗑 Брак…', data: clearButtonData('x', runId) },
         ],
       ],
     });
@@ -422,14 +422,14 @@ describe('buttons under print finished', () => {
     );
     expect(shown(SOCKS).rows).toEqual([
       [
-        { text: `${first}: Cleared`, data: clearButtonData('c', mittens.runId) },
-        { text: `${first}: Cleared, repeat`, data: clearButtonData('r', mittens.runId) },
-        { text: `${first}: Rejects…`, data: clearButtonData('x', mittens.runId) },
+        { text: `✅ ${first}: Cleared`, data: clearButtonData('c', mittens.runId) },
+        { text: `🔁 ${first}: Cleared, repeat`, data: clearButtonData('r', mittens.runId) },
+        { text: `🗑 ${first}: Rejects…`, data: clearButtonData('x', mittens.runId) },
       ],
       [
-        { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-        { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
-        { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
+        { text: `✅ ${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
+        { text: `🔁 ${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+        { text: `🗑 ${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
       ],
     ]);
     await press(SOCKS, clearButtonData('c', mittens.runId));
@@ -492,9 +492,9 @@ describe('pressing Cleared', () => {
       text: `2 notifications:\n${first}: print finished ✓ cleared by socks\n${second}: print finished`,
       rows: [
         [
-          { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-          { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
-          { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
+          { text: `✅ ${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
+          { text: `🔁 ${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+          { text: `🗑 ${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
         ],
       ],
     });
@@ -648,12 +648,12 @@ describe('Rejects…', () => {
       text: `${name}: print finished`,
       rows: [
         [
-          { text: 'All rejected', data: clearButtonData('all', runId) },
-          { text: 'Some rejected', data: clearButtonData('some', runId) },
+          { text: '❌ All rejected', data: clearButtonData('all', runId) },
+          { text: '◐ Some rejected', data: clearButtonData('some', runId) },
         ],
         [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         // The run has no parts to count, so there is no stepper and no Done.
-        [{ text: 'Back', data: stepperButtonData('b', runId) }],
+        [{ text: '↩ Back', data: stepperButtonData('b', runId) }],
       ],
     });
     expect(await isCleared(printerId)).toBe(false);
@@ -946,8 +946,8 @@ function asking(
     ...(clearing
       ? [
           [
-            { text: 'All rejected', data: clearButtonData('all', runId) },
-            { text: 'Some rejected', data: clearButtonData('some', runId) },
+            { text: '❌ All rejected', data: clearButtonData('all', runId) },
+            { text: '◐ Some rejected', data: clearButtonData('some', runId) },
           ],
           [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         ]
@@ -956,7 +956,7 @@ function asking(
     ...numbers,
     [
       { text: '✏️', data: typeButtonData(runId, part.index) },
-      { text: 'Back', data: stepperButtonData('b', runId) },
+      { text: '↩ Back', data: stepperButtonData('b', runId) },
     ],
   ];
 }
@@ -1246,14 +1246,14 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
     const message = asked(SOCKS, name)?.messageId;
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
     expect(await pressOn(SOCKS, message, detailsButtonData(runId))).toBeNull();
     // The plate is cleared, so All rejected and Some rejected are gone; the skipped clip stays.
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual(asking(runId, clipA(1), cleared));
     await pressOn(SOCKS, message, stepperButtonData('b', runId));
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
   });
 
@@ -1303,7 +1303,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     await flushUntil(() => asked(GROUP, name) !== undefined, 'the question in the group');
     const message = asked(GROUP, name)?.messageId;
     expect(shown(GROUP, asked(GROUP, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
     const group = { chatType: 'group' as const };
     const refused = await pressOn(GROUP, message, detailsButtonData(runId), {
@@ -1361,10 +1361,10 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     await flushUntil(() => asked(SOCKS, first.name) !== firstMessage, 'the second question');
     const secondMessage = asked(SOCKS, first.name);
     expect(shown(SOCKS, firstMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(first.runId) }],
     ]);
     expect(shown(SOCKS, secondMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(second) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(second) }],
     ]);
     await pressOn(SOCKS, secondMessage?.messageId, detailsButtonData(second));
     await pressOn(SOCKS, secondMessage?.messageId, stepButtonData(second, 0, 1));
@@ -1372,7 +1372,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     expect((await t.runs.get(second))?.rejects).toEqual({ [plate.clipA]: 1 });
     expect((await t.runs.get(first.runId))?.details).toBe('needs_details');
     expect(shown(SOCKS, firstMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(first.runId) }],
     ]);
   });
 
@@ -1387,7 +1387,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
       who: 'socks',
     });
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
   });
 

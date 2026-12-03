@@ -1,4 +1,6 @@
 import {
+  type Button,
+  type ButtonIcon,
   type ButtonRow,
   CLEAR_DATA,
   DETAILS_DATA,
@@ -32,17 +34,29 @@ function opensDialog(data: string): boolean {
   );
 }
 
-/** A card button for a button of the channel kit. */
-export function cardButton(
-  button: { text: string; data: string },
-  extra: Record<string, string> = {},
-): CardButton {
+/** The Material icon of each clearing button (clear-to-repair spec 6.4). */
+export const BUTTON_MATERIAL_ICON: Readonly<Record<ButtonIcon, string>> = {
+  cleared: 'check_circle',
+  repeat: 'replay',
+  rejects: 'delete',
+  all_rejected: 'cancel',
+  some_rejected: 'contrast',
+  repair: 'construction',
+  done: 'check',
+  back: 'undo',
+};
+
+/** A card button for a button of the channel kit, with its Material icon when it has one. */
+export function cardButton(button: Button, extra: Record<string, string> = {}): CardButton {
   const parameters = [
     { key: DATA, value: button.data },
     ...Object.entries(extra).map(([key, value]) => ({ key, value })),
   ];
   return {
     text: button.text,
+    ...(button.icon === undefined
+      ? {}
+      : { icon: { materialIcon: { name: BUTTON_MATERIAL_ICON[button.icon] } } }),
     onClick: {
       action: {
         function: ACTION_FUNCTION,

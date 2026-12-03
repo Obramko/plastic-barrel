@@ -30,6 +30,7 @@ import {
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
+import { inlineButton } from './keyboard.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -52,9 +53,7 @@ export function notifierOutbox(
       ? {}
       : {
           reply_markup: {
-            inline_keyboard: rows.map((row) =>
-              row.map((button) => ({ text: button.text, callback_data: button.data })),
-            ),
+            inline_keyboard: rows.map((row) => row.map(inlineButton)),
           },
         };
   return {
@@ -239,9 +238,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       );
     await bot.api.editMessageReplyMarkup(chat.address, messageId, {
       reply_markup: {
-        inline_keyboard: shown.map((row) =>
-          row.map((button) => ({ text: button.text, callback_data: button.data })),
-        ),
+        inline_keyboard: shown.map((row) => row.map(inlineButton)),
       },
     });
   }
