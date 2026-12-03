@@ -8,6 +8,7 @@ import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
 import type { Queue, QueueRow } from '../queues.ts';
 import type { MeasurementNeed } from '../scheduler/model.ts';
 import type { Span } from '../visit.ts';
+import type { PersonStretch } from './shift.ts';
 
 /** Why a start needs a person to confirm it (spec 10.4). */
 export type ConfirmReason = 'block' | 'pause_change' | 'filament_unmapped';
@@ -42,6 +43,11 @@ export interface DecideLocation {
   zone: string;
   /** The windows when someone is there, from now on, merged. */
   presence: Span[];
+  /**
+   * The same presence per person, with the location's working hours as `userId` null, for the
+   * condition "who is on shift"; nobody is known when left out.
+   */
+  people?: PersonStretch[];
   /** When today's presence ends (spec 6.3a); null when nobody is expected for the rest of the day. */
   presenceEnd: Date | null;
   /** The planned visits, in time order. */

@@ -8,6 +8,7 @@ import type {
   NothingWhy,
   PassedQueue,
 } from './model.ts';
+import { hereAt, shiftFailure, shiftOn } from './shift.ts';
 import { nothingWhy, walkFrom } from './walk.ts';
 
 /**
@@ -80,7 +81,7 @@ export function onCalendar(
   return true;
 }
 
-/** Whether a plate printing from `printAt` and ready at `readyAt` meets every condition of the queue (spec 6.1 to 6.6). */
+/** Whether a plate printing from `printAt` and ready at `readyAt` meets every condition of the queue (spec 6.1 to 6.6, and who is on shift). */
 export function passes(
   queue: Queue,
   plateId: string,
@@ -95,6 +96,9 @@ export function passes(
   if (queue.ends === 'here' && (presenceEnd === null || readyAt > presenceEnd)) return false;
   if (queue.ends === 'away' && presenceEnd !== null && readyAt <= presenceEnd) return false;
   if (queue.spoolLasts && !meetsPeople(printer.runout(plateId, printAt, endsAt), location)) {
+    return false;
+  }
+  if (shiftOn(queue.shift) && shiftFailure(queue.shift, hereAt(location?.people ?? [], readyAt))) {
     return false;
   }
   return true;

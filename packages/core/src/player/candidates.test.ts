@@ -185,4 +185,27 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     expect(set.candidates[0]?.printAt).toEqual(at('07:00'));
     expect(set.candidates[0]?.endsAt).toEqual(at('08:45'));
   });
+
+  it('Barsik’s evening gives no plate while Murka is here at 20:30, and one when Barsik is alone (who is on shift)', () => {
+    const tom = printer('Tom', { queueIds: ['Barsik’s evening', 'Day'] });
+    const queues = [
+      queue('Barsik’s evening', [row('Barsik’s evening', ['Feather clips x24'], 24)], {
+        shift: { only: ['barsik'], notOnly: [], someOf: [], noneOf: [] },
+      }),
+      queue('Day', [row('Day', ['Feather clips x24'], 24)]),
+    ];
+    const evening = (murkaLeaves: string) => ({
+      location: {
+        people: [
+          { userId: 'barsik', from: at('16:00'), to: at('22:00') },
+          { userId: 'murka', from: at('08:00'), to: at(murkaLeaves) },
+        ],
+      },
+    });
+    const late = candidatesOf(tom, input(at('18:45'), [tom], queues, evening('21:00')), none);
+    expect(late.queueId).toBe('Day');
+    expect(late.passedOver).toEqual([{ queueId: 'Barsik’s evening', why: 'conditions' }]);
+    const alone = candidatesOf(tom, input(at('18:45'), [tom], queues, evening('20:00')), none);
+    expect(alone.queueId).toBe('Barsik’s evening');
+  });
 });
