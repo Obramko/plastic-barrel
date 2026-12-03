@@ -139549,7 +139549,7 @@
         "tags": [
           "queues"
         ],
-        "description": "Changes a row’s plates, targets or colour rules.",
+        "description": "Changes a row’s plates, targets or colour rules, or its order: `orderId` gives a row outside orders to an order, null takes it out with a count of its own. The row then counts only the runs of its new kind.",
         "requestBody": {
           "required": true,
           "content": {
@@ -139557,6 +139557,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "plateIds": {
                     "type": "array",
                     "items": {

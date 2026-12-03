@@ -384,6 +384,27 @@ describe('rows', () => {
     expect(await codeOf(queues.addRow(queueId, outside, { newAt: 1 }))).toBe('no_target');
   });
 
+  it('Change gives a row outside orders to an order and takes it out again (6.1d)', async () => {
+    const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
+      values ('Cat wands', ${seeded.parts.handle}, 40, 'active') returning id`.execute(test.db);
+    const orderId = order.rows[0]?.id ?? '';
+    const queueId = await day();
+    const row = await queues.addRow(queueId, handles(12), { newAt: 1 });
+    const given = await queues.updateRow(row.id, {
+      orderId,
+      targets: { [seeded.parts.handle]: null },
+    });
+    expect(given.orderId).toBe(orderId);
+    expect(given.progress[seeded.parts.handle]?.left).toBe(40);
+    expect(await codeOf(queues.updateRow(row.id, { orderId: null }))).toBe('no_target');
+    const taken = await queues.updateRow(row.id, {
+      orderId: null,
+      targets: { [seeded.parts.handle]: 6 },
+    });
+    expect(taken.orderId).toBeNull();
+    expect(taken.progress[seeded.parts.handle]).toMatchObject({ target: 6, left: 6 });
+  });
+
   it('removes the rows of a cancelled order and closes the gaps', async () => {
     const queueId = await day();
     const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)

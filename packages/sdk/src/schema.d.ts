@@ -17909,7 +17909,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Changes a row’s plates, targets or colour rules. */
+        /** @description Changes a row’s plates, targets or colour rules, or its order: `orderId` gives a row outside orders to an order, null takes it out with a count of its own. The row then counts only the runs of its new kind. */
         patch: {
             parameters: {
                 query?: never;
@@ -17922,6 +17922,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        orderId?: string | null;
                         plateIds?: string[];
                         targets?: {
                             [key: string]: number | null;

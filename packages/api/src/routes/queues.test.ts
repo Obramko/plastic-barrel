@@ -163,6 +163,32 @@ describe('queue routes', () => {
     await t.database.db.deleteFrom('orders').where('id', '=', order.id).execute();
   });
 
+  it('Change takes a row out of its order with a count of its own', async () => {
+    const day = await queueOf('day');
+    const order = await t.database.db
+      .insertInto('orders')
+      .values({ name: 'Cat wands', part_id: seeded.parts.handle, quantity: 40, state: 'active' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const added = await send('POST', `/api/queues/${day}/rows`, operator, {
+      ...handles(),
+      orderId: order.id,
+      targets: { [seeded.parts.handle]: null },
+    });
+    const id = (added.json() as { id: string }).id;
+    const taken = await send('PATCH', `/api/queue-rows/${id}`, operator, {
+      orderId: null,
+      targets: { [seeded.parts.handle]: 8 },
+    });
+    expect(taken.statusCode).toBe(200);
+    expect(taken.json()).toMatchObject({
+      orderId: null,
+      progress: { [seeded.parts.handle]: { left: 8 } },
+    });
+    await t.database.db.deleteFrom('queue_rows').execute();
+    await t.database.db.deleteFrom('orders').where('id', '=', order.id).execute();
+  });
+
   it('a viewer cannot add rows', async () => {
     const day = await queueOf('day');
     expect((await send('POST', `/api/queues/${day}/rows`, viewer, handles())).statusCode).toBe(403);

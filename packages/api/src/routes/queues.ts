@@ -842,9 +842,12 @@ export function queueRoutes(
       config: { permission: ROWS },
       schema: {
         tags,
-        description: 'Changes a row’s plates, targets or colour rules.',
+        description:
+          'Changes a row’s plates, targets or colour rules, or its order: `orderId` gives a row ' +
+          'outside orders to an order, null takes it out with a count of its own. The row then ' +
+          'counts only the runs of its new kind.',
         params: IdParams,
-        body: Type.Partial(Type.Omit(RowBody, ['orderId'])),
+        body: Type.Partial(RowBody),
         response: { 200: QueueRowSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },

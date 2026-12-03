@@ -694,21 +694,33 @@ export class QueueRepository {
     return found;
   }
 
-  /** Changes a row's plates, targets or colour rules. */
-  async updateRow(id: string, input: Partial<Omit<RowInput, 'orderId'>>): Promise<QueueRow> {
+  /**
+   * Changes a row's plates, targets or colour rules, or its kind (shared order counter spec 6.1d):
+   * `orderId` gives a row outside orders to an order or, null, takes it out. The row then counts
+   * only the runs of its new kind, so its count starts afresh (spec 5.8).
+   */
+  async updateRow(id: string, input: Partial<RowInput>): Promise<QueueRow> {
     const current = await this.row(id);
+    const orderId = input.orderId === undefined ? current.orderId : input.orderId;
     await checkRow(
       this.#db,
       {
         plateIds: input.plateIds ?? current.plateIds,
         targets: input.targets ?? current.targets,
-        orderId: current.orderId,
+        orderId,
       },
       current.plateIds,
     );
     await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
         await lockQueue(trx, current.queueId);
+        if (orderId !== current.orderId) {
+          await trx
+            .updateTable('queue_rows')
+            .set({ order_id: orderId })
+            .where('id', '=', id)
+            .execute();
+        }
         await writeRowParts(trx, id, input);
       }),
     );
