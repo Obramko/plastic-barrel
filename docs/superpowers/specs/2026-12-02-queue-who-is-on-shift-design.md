@@ -1,6 +1,6 @@
 # A queue condition: who is on shift
 
-Date: 2026-12-02. Status: design, waiting for the owner's approval. No plan and no code yet.
+Date: 2026-12-02. Status: approved by the owner on 2026-12-03. No plan and no code yet.
 
 ## Why
 
@@ -25,7 +25,8 @@ do not exist in the farm: the "Night shift" in the notification settings is a ch
 ## Non-goals
 
 - Conditions joined by OR, or groups of conditions (see "Later").
-- Skills or groups of people ("who can clear scratching posts"). The owner asked for people.
+- Skills or groups of people ("who can clear scratching posts"). The owner asked for people; groups come later
+  (see "Later").
 - Changing who gets the visit calls or the reminders.
 - Advice on how to lay out the queues.
 
@@ -172,6 +173,8 @@ queue dialog, if any, are retaken.
 
 - Several conditions and groups of conditions joined by AND or OR (owner, 2026-12-02). This design keeps one AND
   over the four lines and over the other conditions; the AND/OR work would replace that with groups.
+- Groups of people (owner, 2026-12-03): a named set of people, such as "Evening staff", that a line of **Who is on
+  shift** can take in place of listing each person. Changing the group then changes every queue that uses it.
 
 ## Decided by the design session, not by the owner
 
