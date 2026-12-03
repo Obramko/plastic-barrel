@@ -8,6 +8,7 @@ import {
   controlRefusal,
   type Done,
   OUTCOMES,
+  type RepairReason,
   SPOOL_DATA,
   SPOOL_KEPT_DATA,
   type StepperMode,
@@ -32,6 +33,7 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
 export type ControlPress =
   | { kind: 'clear'; action: Exclude<ClearAction, 'x'>; runId: string }
   | { kind: 'rejects' | 'details'; runId: string; rejects: Record<string, number> }
+  | { kind: 'repair'; runId: string; reasons: RepairReason[]; note: string | null }
   | { kind: 'spool' | 'spool_kept' | 'switch_off' | 'auto'; printerId: string };
 
 /** The press a button's data stands for, or null for data that opens something or is not a control's. */
@@ -113,6 +115,37 @@ export async function pressControl(
         ok: true,
         notice,
         done: { id: press.runId, done: { what: WHAT[press.action], who } },
+      };
+    }
+    case 'repair': {
+      let printerName = '';
+      const answer = await call(async () => {
+        const { data, response, error } = await client.POST(
+          '/api/channel-links/{channel}/{address}/runs/{runId}/clear',
+          {
+            params: pressParams(channel, chat, sender, { runId: press.runId }),
+            body: {
+              outcome: 'repair_all_rejected',
+              reasons: press.reasons,
+              ...(press.note === null ? {} : { note: press.note }),
+            },
+          },
+        );
+        printerName = data?.printer.name ?? '';
+        return { ok: response.ok, status: response.status, code: error?.code };
+      });
+      if (!answer.ok) return { ok: false, notice: clearRefusal(texts, 'all', answer, sender) };
+      const why = press.reasons
+        .map((reason) =>
+          reason === 'other' && press.note !== null
+            ? press.note
+            : texts.repairReason[reason].toLocaleLowerCase(sender.language),
+        )
+        .join(', ');
+      return {
+        ok: true,
+        notice: texts.repairAnswer(printerName, why),
+        done: { id: press.runId, done: { what: 'repair_all_rejected', who } },
       };
     }
     case 'rejects': {

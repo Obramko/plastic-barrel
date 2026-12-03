@@ -43,6 +43,56 @@ export const stepperButtonData = (action: 'd' | 'b' | 'n' | 'e', runId: string):
   `pb:s${action}:${runId}`;
 export const detailsButtonData = (runId: string): string => `pb:n:${runId}`;
 
+/**
+ * "Repair, all rejected" (clear-to-repair spec 6.4): `pb:rp:<run id>` opens the reasons in place of
+ * the count, `pb:rt:<run id>:<index>` ticks or unticks the reason at that place in
+ * `REPAIR_REASONS`, `pb:rd:<run id>` is Done and `pb:rb:<run id>` is Back to the count.
+ */
+export const REPAIR_OPEN_DATA = new RegExp(`^pb:rp:(${ID})$`);
+export const REPAIR_DATA = new RegExp(`^pb:r([tdb]):(${ID})(?::(\\d))?$`);
+export const repairButtonData = (action: 'p' | 't' | 'd' | 'b', runId: string, index?: number) =>
+  `pb:r${action}:${runId}${index === undefined ? '' : `:${index}`}`;
+
+/** Why a printer goes to repair, in the order the app lists them; a toggle names a reason by its place. */
+export const REPAIR_REASONS = [
+  'clogged_nozzle',
+  'adhesion',
+  'extruder',
+  'mechanical',
+  'heating',
+  'sensor_or_probe',
+  'other',
+] as const;
+export type RepairReason = (typeof REPAIR_REASONS)[number];
+
+/**
+ * The rows that stand in place of the count once "Repair, all rejected" is pressed: the reasons two
+ * per row with "Other" alone, a tick on the ones `ticked` holds (by place), then Done and Back.
+ */
+export function repairRows(
+  language: Language,
+  runId: string,
+  ticked: ReadonlySet<number>,
+): ButtonRow[] {
+  const texts = text(language);
+  const buttons = REPAIR_REASONS.map((reason, index) => ({
+    text: `${ticked.has(index) ? '✓ ' : ''}${texts.repairReason[reason]}`,
+    data: repairButtonData('t', runId, index),
+  }));
+  const other = buttons.pop() as Button;
+  const rows: ButtonRow[] = [];
+  for (let start = 0; start < buttons.length; start += 2)
+    rows.push(buttons.slice(start, start + 2));
+  return [
+    ...rows,
+    [other],
+    [
+      { text: texts.repairDoneButton, data: repairButtonData('d', runId) },
+      { text: texts.repairBackButton, data: repairButtonData('b', runId) },
+    ],
+  ];
+}
+
 export const clearButtonData = (action: ClearAction, runId: string): string =>
   `pb:${action}:${runId}`;
 export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId}`;
@@ -230,6 +280,7 @@ export function stepperRows(
             { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
             { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
           ],
+          [{ text: texts.repairButton, data: repairButtonData('p', runId) }],
         ]),
     ...(part === undefined
       ? [[back]]

@@ -134,6 +134,24 @@ const TEXT = {
     rejectsButton: 'Rejects…',
     allRejectedButton: 'All rejected',
     someRejectedButton: 'Some rejected',
+    repairButton: '🔧 Repair, all rejected',
+    repairDoneButton: '✅ Done',
+    repairBackButton: '↩ Back',
+    repairReason: {
+      clogged_nozzle: 'Clogged nozzle',
+      adhesion: 'Adhesion problem',
+      extruder: 'Extruder problem',
+      mechanical: 'Mechanical problem',
+      heating: 'Heating',
+      sensor_or_probe: 'Sensor or probe',
+      other: 'Other',
+    },
+    repairNoteAsk: (printer: string) => `Write what happened to ${printer} in your next message.`,
+    repairNoteTaken: 'Noted. Press Done to send the printer to repair.',
+    repairAnswer: (printer: string, why: string) =>
+      why === ''
+        ? `Cleared, all parts rejected. ${printer} is in repair.`
+        : `Cleared, all parts rejected. ${printer} is in repair: ${why}.`,
     spoolReplacedButton: 'Spool replaced',
     switchOffButton: 'Switch off',
     backToAutoButton: 'Back to auto',
@@ -285,6 +303,25 @@ const TEXT = {
     rejectsButton: 'Брак…',
     allRejectedButton: 'Усе в брак',
     someRejectedButton: 'Частковий брак',
+    repairButton: '🔧 Ремонт, усе в брак',
+    repairDoneButton: '✅ Готово',
+    repairBackButton: '↩ Назад',
+    repairReason: {
+      clogged_nozzle: 'Забилось сопло',
+      adhesion: 'Проблема адгезії',
+      extruder: 'Проблема екструдера',
+      mechanical: 'Механічна проблема',
+      heating: 'Нагрів',
+      sensor_or_probe: 'Датчик або щуп',
+      other: 'Інше',
+    },
+    repairNoteAsk: (printer: string) =>
+      `Напишіть наступним повідомленням, що сталося з ${printer}.`,
+    repairNoteTaken: 'Записано. Натисніть «Готово», щоб відправити принтер на ремонт.',
+    repairAnswer: (printer: string, why: string) =>
+      why === ''
+        ? `Знято, усі деталі в браку. ${printer} на ремонті.`
+        : `Знято, усі деталі в браку. ${printer} на ремонті: ${why}.`,
     spoolReplacedButton: 'Котушку замінено',
     switchOffButton: 'Вимкнути',
     backToAutoButton: 'Повернути в авто',
@@ -681,6 +718,7 @@ export type DoneWhat =
   | 'repeat'
   | 'all_rejected'
   | 'some_rejected'
+  | 'repair_all_rejected'
   | 'rejects'
   | 'details'
   | 'spool'
@@ -694,6 +732,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     repeat: (who) => `cleared by ${who}, repeat`,
     all_rejected: (who) => `cleared by ${who}, all rejected`,
     some_rejected: (who) => `cleared by ${who}, some rejected`,
+    repair_all_rejected: (who) => `cleared by ${who}, all rejected, to repair`,
     rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
     details: (who, count) => `${count} rejected, counted by ${who}`,
     spool: (who) => `spool replaced by ${who}`,
@@ -706,6 +745,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     repeat: (who) => `знято: ${who}, повтор`,
     all_rejected: (who) => `знято: ${who}, усе в брак`,
     some_rejected: (who) => `знято: ${who}, частковий брак`,
+    repair_all_rejected: (who) => `знято: ${who}, усе в брак, на ремонт`,
     rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
     details: (who, count) => `у браку: ${count}, порахувано: ${who}`,
     spool: (who) => `котушку замінено: ${who}`,

@@ -8,6 +8,7 @@ import {
   EventsClient,
   type FarmEvent,
   Notifier,
+  repairButtonData,
   spoolButtonData,
   spoolKeptButtonData,
   stepButtonData,
@@ -650,6 +651,7 @@ describe('Rejects…', () => {
           { text: 'All rejected', data: clearButtonData('all', runId) },
           { text: 'Some rejected', data: clearButtonData('some', runId) },
         ],
+        [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         // The run has no parts to count, so there is no stepper and no Done.
         [{ text: 'Back', data: stepperButtonData('b', runId) }],
       ],
@@ -683,6 +685,37 @@ describe('Rejects…', () => {
     // The run here has no parts, so there is nothing to mark; the API test covers the mark.
     expect((await t.runs.get(runId))?.settledAt).not.toBeNull();
     expect(shown(SOCKS).text).toBe(`${name}: print finished ✓ cleared by socks, some rejected`);
+  });
+});
+
+describe('Repair, all rejected', () => {
+  it('ticks reasons, asks for the note of Other, and sends the printer to repair', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    await announce(event('print_finished', printerId, name));
+    await press(SOCKS, clearButtonData('x', runId));
+    expect((await press(SOCKS, repairButtonData('p', runId))).text).toBeNull();
+    expect(shown(SOCKS).rows[0]?.map(({ text }) => text)).toEqual([
+      'Clogged nozzle',
+      'Adhesion problem',
+    ]);
+    await press(SOCKS, repairButtonData('t', runId, 0));
+    expect(shown(SOCKS).rows[0]?.[0]?.text).toBe('✓ Clogged nozzle');
+    const before = sentTo(SOCKS).length;
+    await press(SOCKS, repairButtonData('t', runId, 6));
+    await waitFor(() => sentTo(SOCKS).length > before, 'the question for the note');
+    expect(lastSent(SOCKS)?.text).toBe(`Write what happened to ${name} in your next message.`);
+    await typeReply(SOCKS, 'cracked fan duct', undefined);
+    expect(lastSent(SOCKS)?.text).toBe('Noted. Press Done to send the printer to repair.');
+    const answer = await press(SOCKS, repairButtonData('d', runId));
+    expect(answer.text).toBe(
+      `Cleared, all parts rejected. ${name} is in repair: clogged nozzle, cracked fan duct.`,
+    );
+    expect(await isCleared(printerId)).toBe(true);
+    expect(t.farm.view(printerId)).toMatchObject({
+      mode: 'out_of_service',
+      repair: { reasons: ['clogged_nozzle', 'other'], note: 'cracked fan duct', via: 'bot' },
+    });
   });
 });
 
@@ -916,6 +949,7 @@ function asking(
             { text: 'All rejected', data: clearButtonData('all', runId) },
             { text: 'Some rejected', data: clearButtonData('some', runId) },
           ],
+          [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         ]
       : []),
     [{ text: `${label}: how many rejected?`, data: stepperButtonData('n', runId) }],
