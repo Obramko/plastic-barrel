@@ -1248,6 +1248,10 @@ msgstr "{name} leaves at {time}."
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 
+#: src/features/printing/ClearButton.tsx
+msgid "{name} leaves work"
+msgstr "{name} leaves work"
+
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} left."
 msgstr "{name} left."
@@ -1491,6 +1495,10 @@ msgstr "{part} paused across the farm"
 msgid "{part}: {count} rejected"
 msgstr "{part}: {count} rejected"
 
+#: src/features/printing/RepairDialog.tsx
+msgid "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
+msgstr "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
 msgstr "{people} and {kiosks} have this role."
@@ -1632,6 +1640,10 @@ msgstr "{printerName} is paused."
 msgid "{printerName} is printing."
 msgstr "{printerName} is printing."
 
+#: src/features/printing/RepairDialog.tsx
+msgid "{printerName} leaves work."
+msgstr "{printerName} leaves work."
+
 #: src/features/printing/refusals.ts
 msgid "{printerName} needs a check."
 msgstr "{printerName} needs a check."
@@ -1667,6 +1679,10 @@ msgstr "{printerName} says: nozzle {nozzle} mm."
 #: src/features/printing/RunStatus.tsx
 msgid "{printerName} starts by itself when power is free."
 msgstr "{printerName} starts by itself when power is free."
+
+#: src/features/printing/RepairDialog.tsx
+msgid "{printerName} to repair"
+msgstr "{printerName} to repair"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "{printerName} waits and starts by itself. You can cancel while it waits."
@@ -3245,6 +3261,10 @@ msgstr "Address"
 msgid "Addresses for Google Cloud"
 msgstr "Addresses for Google Cloud"
 
+#: src/features/printing/repairReasons.ts
+msgid "Adhesion problem"
+msgstr "Adhesion problem"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Admins"
 msgstr "Admins"
@@ -3867,6 +3887,7 @@ msgid "Babystep, mm"
 msgstr "Babystep, mm"
 
 #: src/features/kiosk/KioskPrinter.tsx
+#: src/features/printing/RepairDialog.tsx
 msgid "Back"
 msgstr "Back"
 
@@ -5019,6 +5040,10 @@ msgstr "Client ID"
 msgid "Client secret"
 msgstr "Client secret"
 
+#: src/features/printing/repairReasons.ts
+msgid "Clogged nozzle"
+msgstr "Clogged nozzle"
+
 #: src/features/condition/ConditionPage.tsx
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
@@ -5848,6 +5873,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/printing/RejectsDialog.tsx
+#: src/features/printing/RepairDialog.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/NameDialog.tsx
@@ -7160,6 +7186,10 @@ msgstr "Extra hours"
 msgid "Extra hours {from}–{to}"
 msgstr "Extra hours {from}–{to}"
 
+#: src/features/printing/repairReasons.ts
+msgid "Extruder problem"
+msgstr "Extruder problem"
+
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
 msgid "Failed"
@@ -8399,6 +8429,7 @@ msgstr "Heaters turned off by {subject}"
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
+#: src/features/printing/repairReasons.ts
 msgid "Heating"
 msgstr "Heating"
 
@@ -10658,6 +10689,10 @@ msgstr "Measuring: screw {screw}"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measuring: screw {screw} of {of}"
 msgstr "Measuring: screw {screw} of {of}"
+
+#: src/features/printing/repairReasons.ts
+msgid "Mechanical problem"
+msgstr "Mechanical problem"
 
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Median of the last finished prints of this version (up to five), pauses left out."
@@ -13299,6 +13334,10 @@ msgstr "Orders still use this product. Archive it instead."
 msgid "Original"
 msgstr "Original"
 
+#: src/features/printing/repairReasons.ts
+msgid "Other"
+msgstr "Other"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
@@ -15304,6 +15343,10 @@ msgstr "Repacking runs in the background, one file at a time. Printing and uploa
 msgid "Repair"
 msgstr "Repair"
 
+#: src/features/printing/ClearButton.tsx
+msgid "Repair, all rejected…"
+msgstr "Repair, all rejected…"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Repeat"
@@ -16143,6 +16186,10 @@ msgstr "Sensor"
 #: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Sensor off"
+
+#: src/features/printing/repairReasons.ts
+msgid "Sensor or probe"
+msgstr "Sensor or probe"
 
 #: src/features/printing/RunStatus.tsx
 msgid "sent at {sentTime}"
@@ -20656,6 +20703,10 @@ msgstr "To"
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 
+#: src/features/printing/RepairDialog.tsx
+msgid "To repair"
+msgstr "To repair"
+
 #: src/features/control/PrintActions.tsx
 msgid "To stop the printer now, use the emergency stop or restart its firmware."
 msgstr "To stop the printer now, use the emergency stop or restart its firmware."
@@ -21617,6 +21668,18 @@ msgstr "What each printer has"
 #: src/features/settings/system/HealthSection.tsx
 msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
 msgstr "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened"
+msgstr "What happened"
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened <0>· optional</0>"
+msgstr "What happened <0>· optional</0>"
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened to {printerName}"
+msgstr "What happened to {printerName}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "What happens around it"
