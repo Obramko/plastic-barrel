@@ -118,6 +118,7 @@ import {
   type PrinterTrail,
   plateInUse,
   printPrepared,
+  type RepairRecord,
   type SightBefore,
   type SightRegained,
   setMode,
@@ -199,6 +200,8 @@ export interface StoredPrinter {
   restartAfterPrint: ArmedRestart | null;
   /** See `PrinterRuntime.filamentOut`. */
   filamentOut: boolean;
+  /** See `PrinterRuntime.repair`; left out, none is known. */
+  repair?: RepairRecord | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -394,6 +397,8 @@ export interface NotificationAudiences {
   dispatchers: () => Promise<string[]>;
   /** The people who asked to be woken by a failure at night (`wakeOnFailure`). */
   wakeOnFailure: () => Promise<string[]>;
+  /** The people with `printers.manage`, who hear that a printer went to repair. */
+  managers: () => Promise<string[]>;
 }
 
 /** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
@@ -792,8 +797,20 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.lastControlAt?.getTime() === b.lastControlAt?.getTime() &&
     a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
     a.restartAfterPrint?.kind === b.restartAfterPrint?.kind &&
-    a.filamentOut === b.filamentOut
+    a.filamentOut === b.filamentOut &&
+    a.repair === b.repair
   );
+}
+
+/**
+ * What a person said with a clear, per printer: the outcome, the run they saw waiting and, for
+ * "repair, all rejected", their name and why the printer goes to repair.
+ */
+export interface ClearSaid {
+  outcome: ClearOutcome;
+  runId?: string;
+  /** `via` tells a kiosk apart from the web, which the clear itself does not; left out, the actor's. */
+  repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
 
 /**
@@ -1516,8 +1533,24 @@ export class FarmRuntime {
     return taken;
   }
 
-  async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
-    return this.#update(id, (runtime) => setMode(runtime, mode));
+  /**
+   * Switches the printer's mode. A switch out of service records `by`, who made it, as its repair,
+   * with no reasons (clear-to-repair spec 4); left out, nobody is named.
+   */
+  async setMode(
+    id: string,
+    mode: PrinterMode,
+    by: Pick<RepairRecord, 'userId' | 'name' | 'via'> | null = null,
+  ): Promise<PrinterView> {
+    const repair: RepairRecord = {
+      since: this.#deps.clock.now(),
+      userId: by?.userId ?? null,
+      name: by?.name ?? null,
+      via: by?.via ?? 'api',
+      reasons: [],
+      note: null,
+    };
+    return this.#update(id, (runtime) => setMode(runtime, mode, repair));
   }
 
   /**
@@ -1606,12 +1639,14 @@ export class FarmRuntime {
    * printers are published. The printers whose plates waited are then announced on `plateCleared`
    * with what `said` holds for each, the outcome (`good` when it names none) and the run the person
    * saw waiting, and `actor`, who cleared them and from where. Each plate that waited is recorded
-   * as `plate_cleared`, once: a plate cleared twice keeps the first.
+   * as `plate_cleared`, once: a plate cleared twice keeps the first. A printer whose entry in `said`
+   * holds a `repair` goes out of service with it in the same change as the clear, whether or not a
+   * plate waited (clear-to-repair spec 5).
    */
   async clearPlates(
     ids: string[],
     actor: Actor,
-    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+    said: ReadonlyMap<string, ClearSaid> = new Map(),
   ): Promise<PrinterView[]> {
     return (await this.clearPlatesCounted(ids, actor, said)).views;
   }
@@ -1623,7 +1658,7 @@ export class FarmRuntime {
   async clearPlatesCounted(
     ids: string[],
     actor: Actor,
-    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+    said: ReadonlyMap<string, ClearSaid> = new Map(),
   ): Promise<{ views: PrinterView[]; cleared: string[] }> {
     const inUse = ids.flatMap((id) => {
       const entry = this.#entries.get(id);
@@ -1640,8 +1675,18 @@ export class FarmRuntime {
     const recorded: FarmAction[] = [];
     try {
       for (const id of ids) {
+        const repair = said.get(id)?.repair;
+        const record: RepairRecord | null =
+          repair === undefined
+            ? null
+            : { since: this.#deps.clock.now(), userId: actor.userId, via: actor.via, ...repair };
+        // Cleared and out of service in one change: no scheduler pass sees the printer free.
+        const change =
+          record === null
+            ? clearPlate
+            : (runtime: PrinterRuntime) => setMode(clearPlate(runtime), 'out_of_service', record);
         views.push(
-          await this.#update(id, clearPlate, async (previous, entry) => {
+          await this.#update(id, change, async (previous, entry) => {
             if (previous.plateCleared) return;
             const runId = said.get(id)?.runId;
             const action = await this.#recordAction(entry, 'plate_cleared', actor, runId);
@@ -2893,6 +2938,7 @@ export class FarmRuntime {
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
         filamentOut: printer.filamentOut,
+        repair: printer.repair ?? null,
       },
       capabilities: [],
       cameras: [],
@@ -3589,6 +3635,9 @@ export class FarmRuntime {
         if (newCheck(previous, entry.runtime)) {
           await this.#notify(entry, 'needs_check');
         }
+        if (previous.mode !== 'out_of_service' && entry.runtime.mode === 'out_of_service') {
+          await this.#sentToRepair(entry);
+        }
         return this.#view(entry);
       });
     });
@@ -3656,6 +3705,7 @@ export class FarmRuntime {
       queuedAction: entry.queuedAction,
       manualBy: manualByOf(entry.runtime),
       restartAfterPrint: armedOf(entry.runtime),
+      repair: entry.runtime.repair,
       filamentOut: entry.runtime.filamentOut,
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
@@ -3947,6 +3997,25 @@ export class FarmRuntime {
   }
 
   /**
+   * Tells the people who manage printers that this one went to repair, with its reasons, who sent it
+   * and the note (clear-to-repair spec 7). The notification closes when the printer comes back and
+   * stays as the record of the repair.
+   */
+  async #sentToRepair(entry: Entry): Promise<void> {
+    const { repair } = entry.runtime;
+    await this.announce(
+      'sent_to_repair',
+      repair === null || repair.reasons.length === 0 ? null : repair.reasons.join(','),
+      { recipientIds: await this.#peopleOf('managers'), toGroupChats: false },
+      {
+        printer: { id: entry.printer.id, name: entry.printer.name },
+        hold: { by: repair?.name ?? null, note: '', endsAt: null },
+        detail: repair?.note ?? null,
+      },
+    );
+  }
+
+  /**
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
    * database refusing an import. Without `audience` it goes to everyone and the group chats; a
    * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false;
@@ -3973,6 +4042,8 @@ export class FarmRuntime {
       blockId?: string;
       /** The run, for `run_needs_details`. */
       runId?: string;
+      /** What the line adds, such as the note of a repair. */
+      detail?: string | null;
       /** The person who acted: who started, sent or cleared; their chat gets what the route gives them. */
       actorId?: string | null;
     } = {},
@@ -4010,6 +4081,7 @@ export class FarmRuntime {
       printerId: about.printer?.id ?? null,
       printerName: about.printer?.name ?? '',
       reason,
+      detail: about.detail ?? null,
       hold: about.hold ?? null,
       bed: null,
       upload: about.upload ?? null,

@@ -773,6 +773,12 @@ erDiagram
     text restart_after_print_by_name
     timestamptz restart_after_print_since
     boolean filament_out
+    timestamptz repair_since
+    uuid repair_by_user_id FK
+    text repair_by_name
+    text repair_via
+    text_array repair_reasons
+    text repair_note
   }
   products {
     uuid id PK
@@ -1097,6 +1103,7 @@ erDiagram
   places |o--o{ printers : "place_id"
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
+  users |o--o{ printers : "repair_by_user_id"
   users |o--o{ printers : "restart_after_print_by_user_id"
   customers |o--o{ products : "customer_id"
   parts ||--o{ queue_row_colour_rules : "part_id"
@@ -2459,7 +2466,7 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 | `modified_at` | `timestamp with time zone` | no |  | The modification time the printer reported; a file that differs from it counts as a person’s. |
 | `uploaded_at` | `timestamp with time zone` | no |  | When the manager recorded the file. |
 | `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer, bound when a person said an external print of the file is that version. The manager never saw a bound file’s bytes, so its sha256 is empty. |
-| `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced or repair. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
+| `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced, repair or repair_all_rejected. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
 | `upload_id` | `uuid` | yes |  | The one-off file this file on the printer was sent from; null for a file of a plate version and for any other, and once the upload is deleted. |
 
 - Primary key: `printer_id`, `path`
@@ -2467,7 +2474,7 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 - `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 - Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text, 'bound'::text])))`
-- Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text])))`
+- Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text, 'repair_all_rejected'::text])))`
 
 ## printer_job_history
 
@@ -2651,6 +2658,12 @@ A printer the farm manages, reached through one adapter.
 | `restart_after_print_by_name` | `text` | yes |  | Their name at the time; null when none waits. |
 | `restart_after_print_since` | `timestamp with time zone` | yes |  | When the restart was armed; null when none waits. |
 | `filament_out` | `boolean` | no | `false` | The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: no print starts until a switched-on sensor reads filament or a spool change is recorded. |
+| `repair_since` | `timestamp with time zone` | yes |  | When the printer was last sent to repair (out of service); null when it never was since this column exists. |
+| `repair_by_user_id` | `uuid` | yes |  | Who sent it to repair; null when nobody is known (its own screen) or once that account is deleted. |
+| `repair_by_name` | `text` | yes |  | Their name at the time; null when nobody is known. |
+| `repair_via` | `text` | yes |  | Where it was sent from: `web`, `kiosk`, `bot`, `api` or `printer` (a file on its screen); null without a repair. |
+| `repair_reasons` | `text[]` | no | `'{}'::text[]` | Why it went to repair, as keys of the fixed list in the code (`clogged_nozzle`, `adhesion`, `extruder`, `mechanical`, `heating`, `sensor_or_probe`, `other`), in list order; empty when nobody said. |
+| `repair_note` | `text` | yes |  | What a person wrote with the reason `other`; null without one. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2660,6 +2673,7 @@ A printer the farm manages, reached through one adapter.
 - `place_id` → [`places`](#places)`.id` (on delete set null)
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
+- `repair_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - `restart_after_print_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
@@ -2670,6 +2684,8 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
+- Check: `CHECK (((repair_since IS NULL) = (repair_via IS NULL)))`
+- Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
 - Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
@@ -3126,4 +3142,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

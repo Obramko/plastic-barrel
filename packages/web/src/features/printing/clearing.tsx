@@ -9,8 +9,15 @@ import { Button } from '../../ui/Button.tsx';
 import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useRepeatReasons } from '../notifications/repeatReasons.ts';
-import { clearPlates, type PlateClearRequest, PRINT_RUNS_KEY, type PrintRun } from './queries.ts';
+import {
+  clearPlates,
+  type PlateClearRequest,
+  PRINT_RUNS_KEY,
+  type PrintRun,
+  plateRequest,
+} from './queries.ts';
 import type { RejectsAnswer } from './RejectsDialog.tsx';
+import type { RepairAnswer } from './RepairDialog.tsx';
 import type { PlateTarget } from './StartDialog.tsx';
 import { useWaitingRunList } from './useOpenRuns.ts';
 
@@ -21,6 +28,10 @@ import { useWaitingRunList } from './useOpenRuns.ts';
 const loadRejectsDialog = () => import('./RejectsDialog.tsx');
 const RejectsDialog = lazy(() =>
   loadRejectsDialog().then((module) => ({ default: module.RejectsDialog })),
+);
+const loadRepairDialog = () => import('./RepairDialog.tsx');
+const RepairDialog = lazy(() =>
+  loadRepairDialog().then((module) => ({ default: module.RepairDialog })),
 );
 const loadStartDialog = () => import('./StartDialog.tsx');
 const StartDialog = lazy(() =>
@@ -33,6 +44,7 @@ const StartDialog = lazy(() =>
  */
 export function preloadClearingDialogs() {
   loadRejectsDialog().catch(() => {});
+  loadRepairDialog().catch(() => {});
   loadStartDialog().catch(() => {});
 }
 
@@ -50,8 +62,21 @@ interface RejectsAsk {
   run: PrintRun;
 }
 
+/** "Repair, all rejected" on a printer: the run waiting on it, if any, and how many parts it made. */
+interface RepairAsk {
+  printerId: string;
+  printerName: string;
+  run: PrintRun | undefined;
+  parts: number;
+}
+
 export interface ClearingHostApi {
   askRejects: (printer: { id: string; name: string }, run: PrintRun) => void;
+  askRepair: (
+    printer: { id: string; name: string },
+    run: PrintRun | undefined,
+    parts: number,
+  ) => void;
   showRepeat: (notice: RepeatNotice) => void;
 }
 
@@ -150,16 +175,20 @@ export function usePlateClearing() {
  */
 export function ClearingHost({ children }: { children: ReactNode }) {
   const [rejects, setRejects] = useState<RejectsAsk | null>(null);
+  const [repair, setRepair] = useState<RepairAsk | null>(null);
   const [repeat, setRepeat] = useState<RepeatNotice | null>(null);
   const [host] = useState<ClearingHostApi>(() => ({
     askRejects: (printer, run) =>
       setRejects({ printerId: printer.id, printerName: printer.name, run }),
+    askRepair: (printer, run, parts) =>
+      setRepair({ printerId: printer.id, printerName: printer.name, run, parts }),
     showRepeat: setRepeat,
   }));
   return (
     <ClearingContext value={host}>
       {children}
       {rejects !== null && <RejectsAsking ask={rejects} onClose={() => setRejects(null)} />}
+      {repair !== null && <RepairAsking ask={repair} onClose={() => setRepair(null)} />}
       {repeat !== null && <RepeatStart notice={repeat} onClose={() => setRepeat(null)} />}
     </ClearingContext>
   );
@@ -180,6 +209,21 @@ function RejectsAsking({ ask, onClose }: { ask: RejectsAsk; onClose: () => void 
   return (
     <Suspense fallback={<LoadingModal title={printerName} onClose={onClose} />}>
       <RejectsDialog printerName={printerName} run={run} onClose={onClose} onSubmit={submit} />
+    </Suspense>
+  );
+}
+
+function RepairAsking({ ask, onClose }: { ask: RepairAsk; onClose: () => void }) {
+  const clearing = usePlateClearing();
+  const problem = useClearProblem();
+  const { printerId, printerName, run, parts } = ask;
+  async function submit(answer: RepairAnswer): Promise<string | null> {
+    const refused = await clearing.clear([plateRequest(printerId, run, { repair: answer })]);
+    return refused === null ? null : problem(refused.code, printerName);
+  }
+  return (
+    <Suspense fallback={<LoadingModal title={printerName} onClose={onClose} />}>
+      <RepairDialog printerName={printerName} parts={parts} onClose={onClose} onSubmit={submit} />
     </Suspense>
   );
 }

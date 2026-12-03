@@ -1,6 +1,7 @@
 /**
  * What a service file or macro tells the manager happened at a printer: a plate cleared with an
- * outcome, a spool replaced, or a printer sent to repair (M2c ruling R9, R10). The names are the
+ * outcome, a spool replaced, or a printer sent to repair, with its plate all rejected or untouched
+ * (M2c ruling R9, R10; clear-to-repair spec 6.5). The names are the
  * ones the farm raises on `serviceAction`.
  */
 export const SERVICE_ACTIONS = [
@@ -10,6 +11,7 @@ export const SERVICE_ACTIONS = [
   'cleared_repeat',
   'spool_replaced',
   'repair',
+  'repair_all_rejected',
 ] as const;
 export type ServiceAction = (typeof SERVICE_ACTIONS)[number];
 
@@ -25,6 +27,7 @@ const FILE_NAMES: Record<ServiceAction, Record<ServiceLanguage, string>> = {
   cleared_repeat: { en: 'Cleared, repeat', uk: 'Знято, повтор' },
   spool_replaced: { en: 'Spool replaced', uk: 'Котушку замінено' },
   repair: { en: 'Repair', uk: 'Ремонт' },
+  repair_all_rejected: { en: 'Repair, all rejected', uk: 'Ремонт, усе в брак' },
 };
 
 const THUMBNAIL_LABELS: Record<ServiceAction, Record<ServiceLanguage, string>> = {
@@ -34,6 +37,7 @@ const THUMBNAIL_LABELS: Record<ServiceAction, Record<ServiceLanguage, string>> =
   cleared_repeat: { en: 'Cleared, repeat', uk: 'Знято, повтор' },
   spool_replaced: { en: 'Spool replaced', uk: 'Котушку замінено' },
   repair: { en: 'Repair', uk: 'Ремонт' },
+  repair_all_rejected: { en: 'Repair, all rejected', uk: 'Ремонт, усе в брак' },
 };
 
 /**
@@ -82,6 +86,8 @@ export function serviceFileCommands(action: ServiceAction): string {
     cleared_repeat: 'tells the manager the plate is cleared and asks it to print the plate again',
     spool_replaced: 'tells the manager a new, full spool of the same filament was put on',
     repair: 'puts the printer out of service; it comes back only from the app',
+    repair_all_rejected:
+      'tells the manager every part on the plate is rejected and puts the printer out of service',
   };
   return `; plastic-barrel service file: printing it ${what[action]}.\n; It moves nothing and heats nothing.\nG4 P1000\n`;
 }

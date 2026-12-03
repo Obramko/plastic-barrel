@@ -6,6 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
+import { useRepairLine } from '../printing/repairReasons.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
@@ -43,6 +44,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
   const nameId = useId();
   const stateId = useId();
   const outOfService = status.key === 'out_of_service';
+  const repairLine = useRepairLine()(printer, now);
   const picture = usePrintPicture()(printer);
   const numbers =
     status.percent === null
@@ -112,8 +114,12 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
             <span className="truncate">{status.filamentNote}</span>
           </span>
         )}
-        {status.checkReason !== null && (
-          <span className="truncate text-meta text-muted">{status.checkReason}</span>
+        {repairLine !== null ? (
+          <span className="truncate text-meta text-muted">{repairLine}</span>
+        ) : (
+          status.checkReason !== null && (
+            <span className="truncate text-meta text-muted">{status.checkReason}</span>
+          )
         )}
         <RestartMark printer={printer} />
         {warnings !== null && <WarningMark summary={warnings} />}

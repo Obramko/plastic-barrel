@@ -9,6 +9,7 @@ import {
   detailsRunOf,
   EventsClient,
   Farewells,
+  farmStartsNextOf,
   inQuietStretch,
   isDanger,
   LinkCache,
@@ -153,6 +154,7 @@ const notifier = new Notifier<string>({
   links,
   ...notifierOutbox(outbox),
   waitingRuns: waitingRunsOf(client),
+  farmStartsNext: farmStartsNextOf(client),
   detailsRun: detailsRunOf(client),
   ...(webUrl === null ? {} : { webUrl }),
   record,
@@ -163,6 +165,7 @@ const notifier = new Notifier<string>({
 const visits = new VisitMessages<string>({
   apologies,
   client,
+  farmStartsNext: farmStartsNextOf(client),
   channel: CHANNEL,
   links,
   ...((base) => ({ ...base, ...replies.visits(base) }))(visitOutbox(outbox, chat)),

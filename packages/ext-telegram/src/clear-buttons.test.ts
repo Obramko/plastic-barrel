@@ -8,6 +8,7 @@ import {
   EventsClient,
   type FarmEvent,
   Notifier,
+  repairButtonData,
   spoolButtonData,
   spoolKeptButtonData,
   stepButtonData,
@@ -31,7 +32,8 @@ let bot: Bot;
 let notifier: Notifier;
 let events: EventsClient;
 let host: ControlHost;
-let makeNotifier: () => Notifier;
+/** A notifier that remembers nothing yet; `farmStartsNext` names the printers the farm starts next. */
+let makeNotifier: (farmStartsNext?: () => Promise<ReadonlySet<string>>) => Notifier;
 /** The bot's clock, which a test moves to let a stepper's hour pass. */
 let botNow = new Date('2026-11-08T10:00:00Z');
 const errors: unknown[] = [];
@@ -177,6 +179,7 @@ async function waitingPlate(
     lastControlAt: null,
     restartAfterPrint: null,
     filamentOut: false,
+    repair: null,
   });
   await t.farm.reload(printer.id);
   t.clock.advance(1_000);
@@ -335,12 +338,13 @@ beforeAll(async () => {
     clock: { now: () => botNow },
     onError: (error) => errors.push(error),
   });
-  makeNotifier = () =>
+  makeNotifier = (farmStartsNext) =>
     new Notifier({
       links,
       ...notifierOutbox(bot.api),
       waitingRuns: waitingRunsOf(client),
       detailsRun: detailsRunOf(client),
+      ...(farmStartsNext === undefined ? {} : { farmStartsNext }),
       webUrl: WEB,
       onError: (error) => errors.push(error),
     });
@@ -376,9 +380,9 @@ describe('buttons under print finished', () => {
       text: `${name}: print finished`,
       rows: [
         [
-          { text: 'Cleared', data: clearButtonData('c', runId) },
-          { text: 'Cleared, repeat', data: clearButtonData('r', runId) },
-          { text: 'Rejects…', data: clearButtonData('x', runId) },
+          { text: '✅ Cleared', data: clearButtonData('c', runId) },
+          { text: '🔁 Cleared, repeat', data: clearButtonData('r', runId) },
+          { text: '🗑 Rejects…', data: clearButtonData('x', runId) },
         ],
       ],
     });
@@ -387,8 +391,8 @@ describe('buttons under print finished', () => {
       text: `${name}: друк завершено`,
       rows: [
         [
-          { text: 'Знято', data: clearButtonData('c', runId) },
-          { text: 'Брак…', data: clearButtonData('x', runId) },
+          { text: '✅ Знято', data: clearButtonData('c', runId) },
+          { text: '🗑 Брак…', data: clearButtonData('x', runId) },
         ],
       ],
     });
@@ -407,6 +411,25 @@ describe('buttons under print finished', () => {
     await press(SOCKS, clearButtonData('c', runId));
   });
 
+  it('leaves out Cleared, repeat when the farm starts the printer’s next plate itself', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    const old = notifier;
+    notifier = makeNotifier(async () => new Set([printerId]));
+    try {
+      await announce(event('print_finished', printerId, name));
+      expect(shown(SOCKS).rows).toEqual([
+        [
+          { text: '✅ Cleared', data: clearButtonData('c', runId) },
+          { text: '🗑 Rejects…', data: clearButtonData('x', runId) },
+        ],
+      ]);
+    } finally {
+      notifier = old;
+    }
+    await press(SOCKS, clearButtonData('c', runId));
+  });
+
   it('a grouped message has one row per printer', async () => {
     const [first, second] = [cat(), cat()];
     const mittens = await waitingPlate(first);
@@ -420,14 +443,14 @@ describe('buttons under print finished', () => {
     );
     expect(shown(SOCKS).rows).toEqual([
       [
-        { text: `${first}: Cleared`, data: clearButtonData('c', mittens.runId) },
-        { text: `${first}: Cleared, repeat`, data: clearButtonData('r', mittens.runId) },
-        { text: `${first}: Rejects…`, data: clearButtonData('x', mittens.runId) },
+        { text: `✅ ${first}: Cleared`, data: clearButtonData('c', mittens.runId) },
+        { text: `🔁 ${first}: Cleared, repeat`, data: clearButtonData('r', mittens.runId) },
+        { text: `🗑 ${first}: Rejects…`, data: clearButtonData('x', mittens.runId) },
       ],
       [
-        { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-        { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
-        { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
+        { text: `✅ ${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
+        { text: `🔁 ${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+        { text: `🗑 ${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
       ],
     ]);
     await press(SOCKS, clearButtonData('c', mittens.runId));
@@ -490,9 +513,9 @@ describe('pressing Cleared', () => {
       text: `2 notifications:\n${first}: print finished ✓ cleared by socks\n${second}: print finished`,
       rows: [
         [
-          { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-          { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
-          { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
+          { text: `✅ ${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
+          { text: `🔁 ${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+          { text: `🗑 ${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
         ],
       ],
     });
@@ -646,11 +669,12 @@ describe('Rejects…', () => {
       text: `${name}: print finished`,
       rows: [
         [
-          { text: 'All rejected', data: clearButtonData('all', runId) },
-          { text: 'Some rejected', data: clearButtonData('some', runId) },
+          { text: '❌ All rejected', data: clearButtonData('all', runId) },
+          { text: '◐ Some rejected', data: clearButtonData('some', runId) },
         ],
+        [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         // The run has no parts to count, so there is no stepper and no Done.
-        [{ text: 'Back', data: stepperButtonData('b', runId) }],
+        [{ text: '↩ Back', data: stepperButtonData('b', runId) }],
       ],
     });
     expect(await isCleared(printerId)).toBe(false);
@@ -682,6 +706,37 @@ describe('Rejects…', () => {
     // The run here has no parts, so there is nothing to mark; the API test covers the mark.
     expect((await t.runs.get(runId))?.settledAt).not.toBeNull();
     expect(shown(SOCKS).text).toBe(`${name}: print finished ✓ cleared by socks, some rejected`);
+  });
+});
+
+describe('Repair, all rejected', () => {
+  it('ticks reasons, asks for the note of Other, and sends the printer to repair', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    await announce(event('print_finished', printerId, name));
+    await press(SOCKS, clearButtonData('x', runId));
+    expect((await press(SOCKS, repairButtonData('p', runId))).text).toBeNull();
+    expect(shown(SOCKS).rows[0]?.map(({ text }) => text)).toEqual([
+      'Clogged nozzle',
+      'Adhesion problem',
+    ]);
+    await press(SOCKS, repairButtonData('t', runId, 0));
+    expect(shown(SOCKS).rows[0]?.[0]?.text).toBe('✓ Clogged nozzle');
+    const before = sentTo(SOCKS).length;
+    await press(SOCKS, repairButtonData('t', runId, 6));
+    await waitFor(() => sentTo(SOCKS).length > before, 'the question for the note');
+    expect(lastSent(SOCKS)?.text).toBe(`Write what happened to ${name} in your next message.`);
+    await typeReply(SOCKS, 'cracked fan duct', undefined);
+    expect(lastSent(SOCKS)?.text).toBe('Noted. Press Done to send the printer to repair.');
+    const answer = await press(SOCKS, repairButtonData('d', runId));
+    expect(answer.text).toBe(
+      `Cleared, all parts rejected. ${name} is in repair: clogged nozzle, cracked fan duct.`,
+    );
+    expect(await isCleared(printerId)).toBe(true);
+    expect(t.farm.view(printerId)).toMatchObject({
+      mode: 'out_of_service',
+      repair: { reasons: ['clogged_nozzle', 'other'], note: 'cracked fan duct', via: 'bot' },
+    });
   });
 });
 
@@ -912,16 +967,17 @@ function asking(
     ...(clearing
       ? [
           [
-            { text: 'All rejected', data: clearButtonData('all', runId) },
-            { text: 'Some rejected', data: clearButtonData('some', runId) },
+            { text: '❌ All rejected', data: clearButtonData('all', runId) },
+            { text: '◐ Some rejected', data: clearButtonData('some', runId) },
           ],
+          [{ text: '🔧 Repair, all rejected', data: repairButtonData('p', runId) }],
         ]
       : []),
     [{ text: `${label}: how many rejected?`, data: stepperButtonData('n', runId) }],
     ...numbers,
     [
       { text: '✏️', data: typeButtonData(runId, part.index) },
-      { text: 'Back', data: stepperButtonData('b', runId) },
+      { text: '↩ Back', data: stepperButtonData('b', runId) },
     ],
   ];
 }
@@ -1211,14 +1267,14 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
     const message = asked(SOCKS, name)?.messageId;
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
     expect(await pressOn(SOCKS, message, detailsButtonData(runId))).toBeNull();
     // The plate is cleared, so All rejected and Some rejected are gone; the skipped clip stays.
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual(asking(runId, clipA(1), cleared));
     await pressOn(SOCKS, message, stepperButtonData('b', runId));
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
   });
 
@@ -1268,7 +1324,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     await flushUntil(() => asked(GROUP, name) !== undefined, 'the question in the group');
     const message = asked(GROUP, name)?.messageId;
     expect(shown(GROUP, asked(GROUP, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
     const group = { chatType: 'group' as const };
     const refused = await pressOn(GROUP, message, detailsButtonData(runId), {
@@ -1326,10 +1382,10 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     await flushUntil(() => asked(SOCKS, first.name) !== firstMessage, 'the second question');
     const secondMessage = asked(SOCKS, first.name);
     expect(shown(SOCKS, firstMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(first.runId) }],
     ]);
     expect(shown(SOCKS, secondMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(second) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(second) }],
     ]);
     await pressOn(SOCKS, secondMessage?.messageId, detailsButtonData(second));
     await pressOn(SOCKS, secondMessage?.messageId, stepButtonData(second, 0, 1));
@@ -1337,7 +1393,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     expect((await t.runs.get(second))?.rejects).toEqual({ [plate.clipA]: 1 });
     expect((await t.runs.get(first.runId))?.details).toBe('needs_details');
     expect(shown(SOCKS, firstMessage).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(first.runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(first.runId) }],
     ]);
   });
 
@@ -1352,7 +1408,7 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
       who: 'socks',
     });
     expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
-      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+      [{ text: '🗑 Rejects…', data: detailsButtonData(runId) }],
     ]);
   });
 

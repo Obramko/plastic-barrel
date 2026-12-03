@@ -40,6 +40,12 @@ export interface PrintersTable {
   restart_after_print_by_name: string | null;
   restart_after_print_since: Date | null;
   filament_out: Generated<boolean>;
+  repair_since: Date | null;
+  repair_by_user_id: string | null;
+  repair_by_name: string | null;
+  repair_via: string | null;
+  repair_reasons: Generated<string[]>;
+  repair_note: string | null;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

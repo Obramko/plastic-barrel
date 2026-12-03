@@ -72,6 +72,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'spool_replaced_question',
   'manual_left',
   'scheduler_mode_changed',
+  'sent_to_repair',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */
@@ -98,8 +99,9 @@ export interface Closing {
 /**
  * The open notifications of one printer whose state has ended, with the reason. `printer` is null
  * for a printer that is gone. A printer out of service closes everything about it but the left-on
- * warning, which closes like any other warning (spec 4.13.6), and the notification that runs wait for
- * numbers, which stays until they are entered. A print notification closes when a print runs on the plate or a newer print notification exists (a print
+ * warning, which closes like any other warning (spec 4.13.6), the notification that runs wait for
+ * numbers, which stays until they are entered, and the one that tells it went to repair, which closes
+ * when it leaves out of service (`mode_changed`). A print notification closes when a print runs on the plate or a newer print notification exists (a print
  * that ran while the manager was off), else when the plate is cleared. A warning closes when no
  * open warning of its condition is left; one that names no condition, when none is left at all.
  */
@@ -118,7 +120,10 @@ export function settlePrinter(
   for (const notification of open) {
     const reason =
       printer === null ||
-      (printer.outOfService && !isLeftOnWarning(notification) && !staysWithRuns(notification))
+      (printer.outOfService &&
+        !isLeftOnWarning(notification) &&
+        !staysWithRuns(notification) &&
+        notification.kind !== 'sent_to_repair')
         ? 'printer_removed'
         : ended(notification, printer, notification !== newestPrint);
     if (reason !== null) closings.push({ id: notification.id, reason });
@@ -213,6 +218,8 @@ function ended(
     case 'manual_left':
       if (printer.printing) return 'print_started';
       return printer.manualByControl ? null : 'mode_changed';
+    case 'sent_to_repair':
+      return printer.outOfService ? null : 'mode_changed';
     case 'printer_offline':
       return printer.online ? 'online' : null;
     case 'printer_warning': {

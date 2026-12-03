@@ -3,17 +3,19 @@ import {
   Checkmark,
   ChevronDown,
   CloseOutline,
+  Construction,
   Contrast,
   Repeat,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { useEffect, useState } from 'react';
-import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
+import { Menu, MenuItem, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 import type { PrinterView } from '../../app/api.ts';
 import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
 import { useHold } from '../../app/hold.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
+import { useFarmStartsNext } from '../farm/ModeMark.tsx';
 import {
   preloadClearingDialogs,
   useClearingHost,
@@ -25,7 +27,7 @@ import { landedParts } from './runParts.ts';
 import { useWaitingRunList } from './useOpenRuns.ts';
 
 /** What the menu next to "Cleared" offers; the plain press is `good`. */
-type Way = ClearWay | 'rejects';
+type Way = ClearWay | 'rejects' | 'repair';
 
 export interface ClearButtonProps {
   printer: PrinterView;
@@ -50,6 +52,9 @@ export interface ClearButtonProps {
  * every part good. The menu offers only what applies: nothing for a print that made no parts, no
  * repeat without a plate version, a printer waiting for a check, or the permission to start. A
  * person without `prints.reject` gets only "Some rejected", which gives no numbers.
+ * "Repair, all rejected…" sits at the bottom, under a rule, for whoever may reject, after a failed
+ * print too: it opens a dialog that sends the printer to repair with the plate (clear-to-repair
+ * spec 6.1).
  */
 export function ClearButton({
   printer,
@@ -70,6 +75,8 @@ export function ClearButton({
   const problemText = useClearProblem();
   const host = useClearingHost();
   const [asking, setAsking] = useState<Way | null>(null);
+  // The farm starts the next plate itself, so a repeat would only take its place.
+  const farmStartsNext = useFarmStartsNext(printer);
   const name = printer.name;
 
   const questionOpen = asking !== null && hold !== null;
@@ -83,6 +90,7 @@ export function ClearButton({
   const hasParts = delivered && landedParts(run).length > 0;
   const canReject = me != null && can(me, 'prints.reject');
   const canRepeat =
+    !farmStartsNext &&
     delivered &&
     run.versionId !== null &&
     printer.needsCheck === null &&
@@ -129,8 +137,22 @@ export function ClearButton({
       : []),
   ];
 
+  const repair = canReject
+    ? {
+        way: 'repair' as const,
+        icon: Construction,
+        name: t`Repair, all rejected…`,
+        hint: t`${name} leaves work`,
+      }
+    : null;
+
   /** Does it; resolves to what the person should read when the server refused, or null. */
   async function perform(way: Way): Promise<string | null> {
+    if (way === 'repair') {
+      const parts = delivered ? landedParts(run).reduce((sum, [, count]) => sum + count, 0) : 0;
+      host.askRepair({ id: printer.id, name }, run, parts);
+      return null;
+    }
     if (way === 'rejects') {
       if (run !== undefined) host.askRejects({ id: printer.id, name }, run);
       return null;
@@ -149,7 +171,9 @@ export function ClearButton({
   }
 
   const pending = clearing.pending.has(printer.id);
-  const split = ways.length > 0;
+  const split = ways.length > 0 || repair !== null;
+  const itemClass =
+    'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-text outline-none data-[focused]:bg-surface-hover';
   // The two halves share one edge: the brass one by a thin rule, the plain one by overlapping borders.
   const edge = variant === 'brass' ? 'border-l border-on-brass/30' : '-ml-px';
   return (
@@ -185,24 +209,24 @@ export function ClearButton({
             className="surface w-72 max-w-[calc(100vw-2rem)] p-1 shadow-surface"
           >
             <Menu className="outline-none" onAction={(key) => go(String(key) as Way)}>
-              {ways.map(({ way, icon: Icon, name: wayName, hint }) => (
-                <MenuItem
-                  key={way}
-                  id={way}
-                  textValue={wayName}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-text outline-none data-[focused]:bg-surface-hover"
-                >
-                  <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <Text slot="label" className="font-medium">
-                      {wayName}
-                    </Text>
-                    <Text slot="description" className="text-meta text-muted">
-                      {hint}
-                    </Text>
-                  </span>
-                </MenuItem>
-              ))}
+              {[...ways, ...(repair === null ? [] : [repair])].map(
+                ({ way, icon: Icon, name: wayName, hint }) => [
+                  ...(way === 'repair' && ways.length > 0
+                    ? [<Separator key="rule" className="my-1 border-rule border-t" />]
+                    : []),
+                  <MenuItem key={way} id={way} textValue={wayName} className={itemClass}>
+                    <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <Text slot="label" className="font-medium">
+                        {wayName}
+                      </Text>
+                      <Text slot="description" className="text-meta text-muted">
+                        {hint}
+                      </Text>
+                    </span>
+                  </MenuItem>,
+                ],
+              )}
             </Menu>
           </Popover>
         </MenuTrigger>

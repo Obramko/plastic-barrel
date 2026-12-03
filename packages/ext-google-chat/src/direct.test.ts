@@ -7,6 +7,7 @@ import {
   type FarmEvent,
   LinkCache,
   Notifier,
+  repairButtonData,
   shiftEndButtonData,
   spoolButtonData,
   stepperButtonData,
@@ -284,6 +285,7 @@ async function waitingPlate(
     lastControlAt: null,
     restartAfterPrint: null,
     filamentOut: false,
+    repair: null,
   });
   await t.farm.reload(printer.id);
   t.clock.advance(1_000);
@@ -435,6 +437,7 @@ describe('notifications in a direct message', () => {
     expect(rows({ cardsV2: [{ cardId: 'd', card: body ?? { sections: [] } }] }).flat()).toEqual([
       { text: 'All rejected', data: clearButtonData('all', runId) },
       { text: 'Some rejected', data: clearButtonData('some', runId) },
+      { text: 'Repair, all rejected', data: repairButtonData('p', runId) },
       { text: 'Done', data: stepperButtonData('d', runId) },
     ]);
 
@@ -463,6 +466,70 @@ describe('notifications in a direct message', () => {
       `${name}: print finished ✓ cleared by ginger, 3 rejected`,
     );
     expect(rows(fake.messages.get(sent.name))).toEqual([]);
+  });
+
+  it('Repair, all rejected opens one dialog of reasons and a note, and sends the printer to repair', async () => {
+    const name = cat();
+    const { printerId, runId } = await waitingPlate(name);
+    await announce(event('print_finished', printerId, name));
+    const sent = last();
+    const rejects = await click(sent, clearButtonData('x', runId), {
+      isDialogEvent: true,
+      dialogEventType: 'REQUEST_DIALOG',
+    });
+    const bodyOf = (answer: ChatMessage | null | undefined) => {
+      const action = answer?.actionResponse?.dialogAction;
+      return action !== undefined && 'dialog' in action ? action.dialog.body : { sections: [] };
+    };
+    expect(rows({ cardsV2: [{ cardId: 'd', card: bodyOf(rejects) }] }).flat()).toContainEqual({
+      text: 'Repair, all rejected',
+      data: repairButtonData('p', runId),
+    });
+    const inDialog = (data: string, formInputs = {}) =>
+      click(null, data, {
+        isDialogEvent: true,
+        dialogEventType: 'SUBMIT_DIALOG',
+        common: {
+          userLocale: 'en',
+          invokedFunction: 'pb',
+          parameters: { data, message: sent.name },
+          formInputs,
+        },
+      });
+    const reasons = await inDialog(repairButtonData('p', runId));
+    expect(reasons?.actionResponse?.type).toBe('DIALOG');
+    const widgets = bodyOf(reasons).sections.flatMap((section) => section.widgets);
+    const boxes = widgets.flatMap((widget) =>
+      'selectionInput' in widget ? [widget.selectionInput] : [],
+    );
+    expect(boxes[0]?.type).toBe('CHECK_BOX');
+    expect(boxes[0]?.items.map((item) => item.text)).toEqual([
+      'Clogged nozzle',
+      'Adhesion problem',
+      'Extruder problem',
+      'Mechanical problem',
+      'Heating',
+      'Sensor or probe',
+      'Other',
+    ]);
+    const note = widgets.flatMap((widget) => ('textInput' in widget ? [widget.textInput] : []));
+    expect(note).toHaveLength(1);
+
+    // A note without Other ticked still counts: whoever wrote it meant Other.
+    const closed = await inDialog(repairButtonData('d', runId), {
+      [boxes[0]?.name ?? '']: { stringInputs: { value: ['clogged_nozzle'] } },
+      [note[0]?.name ?? '']: { stringInputs: { value: ['cracked fan duct'] } },
+    });
+    expect(closed?.actionResponse?.dialogAction).toEqual({
+      actionStatus: { statusCode: 'OK', userFacingMessage: expect.stringMatching(/repair/) },
+    });
+    expect(await isCleared(printerId)).toBe(true);
+    const view = t.farm.view(printerId);
+    expect(view?.mode).toBe('out_of_service');
+    expect(view?.repair).toMatchObject({
+      reasons: ['clogged_nozzle', 'other'],
+      note: 'cracked fan duct',
+    });
   });
 
   it('Rejects… under "say how many parts were rejected" asks the counts alone, and Done gives them', async () => {

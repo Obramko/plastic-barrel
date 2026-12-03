@@ -55,7 +55,7 @@ describe('permission registry', () => {
     }
   });
 
-  it('every permission says whether a kiosk may hold it, and only seven may (kiosk design, section 1; printer control spec 10.4)', () => {
+  it('every permission says whether a kiosk may hold it, and only eight may (kiosk design, section 1; printer control spec 10.4; clear-to-repair spec 6.2)', () => {
     expect(Object.keys(PERMISSION_KIOSK).sort()).toEqual([...PERMISSIONS].sort());
     expect(PERMISSIONS.filter((permission) => PERMISSION_KIOSK[permission]).sort()).toEqual([
       'notifications.view',
@@ -65,6 +65,7 @@ describe('permission registry', () => {
       'printers.view',
       'prints.cancel',
       'prints.pause',
+      'prints.reject',
     ]);
     expect([...KIOSK_PERMISSIONS].sort()).toEqual([
       'notifications.view',
@@ -74,6 +75,7 @@ describe('permission registry', () => {
       'printers.view',
       'prints.cancel',
       'prints.pause',
+      'prints.reject',
     ]);
     expect(PERMISSION_KIOSK['printers.macros']).toBe(false);
     expect(PERMISSION_KIOSK['printers.klipper_config']).toBe(false);

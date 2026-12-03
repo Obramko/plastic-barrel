@@ -93,7 +93,7 @@ describe('service file thumbnails', () => {
 });
 
 describe('service file macros', () => {
-  it('the macros name every action, Repair last', async () => {
+  it('the macros name every action, Repair and Repair, all rejected last', async () => {
     const response = await get('/api/service-files/macros');
     expect(response.statusCode).toBe(200);
     const body = response.json();
@@ -104,8 +104,13 @@ describe('service file macros', () => {
       expect(body.text).toContain(`[gcode_macro PB_${action.toUpperCase()}]`);
       expect(body.text).toContain(`action:plastic_barrel_${action}`);
     }
-    expect(body.macros.at(-1)).toMatchObject({ action: 'repair', name: 'PB_REPAIR' });
+    // The new file sorts next to Repair (clear-to-repair spec 6.5), as All rejected follows Cleared.
+    expect(body.macros.slice(-2)).toMatchObject([
+      { action: 'repair', name: 'PB_REPAIR' },
+      { action: 'repair_all_rejected', name: 'PB_REPAIR_ALL_REJECTED' },
+    ]);
     expect(body.text).toContain('action:plastic_barrel_repair');
+    expect(body.text).toContain('action:plastic_barrel_repair_all_rejected');
     expect(body.macros[0]).toMatchObject({ name: 'PB_CLEARED' });
     expect(body.macros[0].text).toContain('PB_CLEARED');
   });

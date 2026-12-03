@@ -620,6 +620,93 @@ describe('FarmRuntime', () => {
     expect(store.notifications.find((n) => n.kind === 'run_needs_details')?.closedAt).toBeNull();
   });
 
+  it('a switch out of service records who made it, with no reasons', async () => {
+    const { farm, store, clock } = await setup([printer('a', { everConnected: true })]);
+    const view = await farm.setMode('a', 'out_of_service', {
+      userId: 'murka',
+      name: 'Murka',
+      via: 'web',
+    });
+    const murka = {
+      since: clock.now(),
+      userId: 'murka',
+      name: 'Murka',
+      via: 'web',
+      reasons: [],
+      note: null,
+    };
+    expect(view.repair).toEqual(murka);
+    expect(store.saved.get('a')).toMatchObject({ mode: 'out_of_service', repair: murka });
+    expect((await farm.setMode('a', 'auto')).repair).toEqual(murka);
+  });
+
+  it('Barsik, who manages printers, hears that Whiskers is in repair: clogged nozzle · Murka', async () => {
+    const { adapters, farm, store, clock } = await setup([
+      printer('a', {
+        everConnected: true,
+        plateCleared: false,
+        lastJobState: 'complete',
+        lastKlippy: 'ready',
+      }),
+    ]);
+    farm.setAudiences({
+      dispatchers: async () => ['u-boss'],
+      wakeOnFailure: async () => [],
+      managers: async () => ['barsik'],
+    });
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    await farm.clearPlates(
+      ['a'],
+      { userId: 'murka', via: 'web' },
+      new Map([
+        [
+          'a',
+          {
+            outcome: 'repair_all_rejected',
+            repair: { name: 'Murka', reasons: ['clogged_nozzle', 'other'], note: 'fan duct' },
+          },
+        ],
+      ]),
+    );
+    const sent = store.notifications.filter((n) => n.kind === 'sent_to_repair');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      printerId: 'a',
+      reason: 'clogged_nozzle,other',
+      detail: 'fan duct',
+      hold: { by: 'Murka', note: '', endsAt: null },
+      recipientIds: ['barsik'],
+      toGroupChats: false,
+      toPrivateChats: true,
+      createdAt: clock.now(),
+      closedAt: null,
+    });
+
+    await farm.setMode('a', 'auto');
+    expect(store.notifications.find((n) => n.kind === 'sent_to_repair')).toMatchObject({
+      closedReason: 'mode_changed',
+    });
+  });
+
+  it('the mode button raises sent to repair too, without reasons, and only on the switch', async () => {
+    const { farm, store } = await setup([printer('a', { everConnected: true })]);
+    farm.setAudiences({
+      dispatchers: async () => [],
+      wakeOnFailure: async () => [],
+      managers: async () => ['barsik'],
+    });
+    await farm.setMode('a', 'out_of_service', { userId: 'murka', name: 'Murka', via: 'web' });
+    await farm.setMode('a', 'out_of_service', { userId: 'murka', name: 'Murka', via: 'web' });
+    const sent = store.notifications.filter((n) => n.kind === 'sent_to_repair');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      reason: null,
+      hold: { by: 'Murka', note: '', endsAt: null },
+      recipientIds: ['barsik'],
+    });
+  });
+
   it('announces to the people named, and to the group chats only when asked', async () => {
     const { store, farm } = await setup([]);
     const named = await farm.announce('print_block_set', 'neighbours sleep', {
@@ -1409,6 +1496,7 @@ describe('FarmRuntime', () => {
       setup_.farm.setAudiences({
         dispatchers: async () => ['u-boss'],
         wakeOnFailure: async () => wake,
+        managers: async () => [],
       });
       return setup_;
     }
@@ -1883,6 +1971,7 @@ describe('FarmRuntime', () => {
       setup_.farm.setAudiences({
         dispatchers: async () => ['u-boss'],
         wakeOnFailure: async () => [],
+        managers: async () => [],
       });
       await setup_.farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       for (const id of [...ids, ...extra.map((p) => p.id)])
@@ -3008,7 +3097,11 @@ describe('FarmRuntime', () => {
       it('Tiger paused with 220 °C warns the dispatcher after leftOnWarnMin with nobody on site', async () => {
         const { store, adapter, farm, clock } = await leftOnFarm();
         farm.setShiftResolver(async () => []);
-        farm.setAudiences({ dispatchers: async () => ['u-boss'], wakeOnFailure: async () => [] });
+        farm.setAudiences({
+          dispatchers: async () => ['u-boss'],
+          wakeOnFailure: async () => [],
+          managers: async () => [],
+        });
         adapter.push(online('printing'));
         adapter.push(pausedHot());
         await farm.whenIdle();
@@ -3584,6 +3677,67 @@ describe('FarmRuntime', () => {
           { id: 'b', outcome: 'good' },
         ],
       ]);
+    });
+
+    it('repair, all rejected clears the plate and sends the printer to repair in one step', async () => {
+      const { adapters, farm, hooks, store, clock } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+      const published: Array<{ mode: string; state: string }> = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        if (view.id === 'a') published.push({ mode: view.mode, state: view.state });
+      });
+      const raised: Array<Array<{ id: string; outcome: ClearOutcome }>> = [];
+      hooks.plateCleared.tap('test', ({ printers }) => {
+        raised.push(printers);
+      });
+
+      const [view] = await farm.clearPlates(
+        ['a'],
+        { userId: 'murka', via: 'web' },
+        new Map([
+          [
+            'a',
+            {
+              outcome: 'repair_all_rejected',
+              repair: { name: 'Murka', reasons: ['clogged_nozzle', 'other'], note: 'fan duct' },
+            },
+          ],
+        ]),
+      );
+      expect(view?.mode).toBe('out_of_service');
+      expect(view?.repair).toEqual({
+        since: clock.now(),
+        userId: 'murka',
+        name: 'Murka',
+        via: 'web',
+        reasons: ['clogged_nozzle', 'other'],
+        note: 'fan duct',
+      });
+      expect(store.saved.get('a')).toMatchObject({ plateCleared: true, mode: 'out_of_service' });
+      // No view ever showed the printer cleared and still in service.
+      expect(published.filter(({ mode }) => mode !== 'out_of_service')).not.toContainEqual(
+        expect.objectContaining({ state: 'idle' }),
+      );
+      expect(raised).toEqual([[{ id: 'a', outcome: 'repair_all_rejected' }]]);
+    });
+
+    it('a refused repair clear leaves the mode as it was', async () => {
+      const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      const refused = farm.clearPlates(
+        ['a'],
+        WEB,
+        new Map([
+          [
+            'a',
+            { outcome: 'repair_all_rejected', repair: { name: null, reasons: [], note: null } },
+          ],
+        ]),
+      );
+      await expect(refused).rejects.toBeInstanceOf(PlateInUseError);
+      expect(farm.view('a')?.mode).toBe('auto');
     });
 
     it('a clear records plate_cleared with the person, the channel and the run they saw', async () => {
@@ -6287,9 +6441,11 @@ describe('closing notifications', () => {
     for (const n of store.notifications) if (n.printerId === 'b') n.printerId = null;
     store.printers = store.printers.filter((p) => p.id !== 'b');
     await farm.reload('b');
+    // What tells of the repair stays open while the printer is out of service.
     expect(closings(store)).toEqual([
       ['cat-a', 'print_finished', 'printer_removed'],
       ['cat-b', 'needs_check', 'printer_removed'],
+      ['cat-a', 'sent_to_repair', null],
     ]);
   });
 
@@ -6376,7 +6532,10 @@ describe('closing notifications', () => {
     await farm.whenIdle();
     clock.advance(5 * 60_000);
     await farm.notifyOffline();
-    expect(closings(store)).toEqual([['cat-a', 'printer_offline', 'printer_removed']]);
+    expect(closings(store)).toEqual([
+      ['cat-a', 'sent_to_repair', null],
+      ['cat-a', 'printer_offline', 'printer_removed'],
+    ]);
     expect(heard).toBe(1);
   });
 

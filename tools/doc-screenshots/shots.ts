@@ -579,6 +579,36 @@ function press(name: RegExp): NonNullable<Shot['prepare']> {
   };
 }
 
+/** Clears Ginger's wand handles with "Repair, all rejected", a clogged nozzle and the extruder. */
+async function gingerInRepair(farm: DocsFarm): Promise<void> {
+  await handlesOnGinger(farm);
+  await farm.send('operator', 'POST', '/api/printers/plate-cleared', {
+    printers: [
+      {
+        id: farm.printerIds.Ginger,
+        outcome: 'repair_all_rejected',
+        reasons: ['clogged_nozzle', 'extruder'],
+      },
+    ],
+  });
+  await until('Ginger to be out of service', () => {
+    return farm.t.farm.view(farm.printerIds.Ginger)?.mode === 'out_of_service';
+  });
+}
+
+/** Opens "Repair, all rejected…" and ticks a clogged nozzle and "Other" with a note. */
+async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
+  await openMenu(/^(More ways to clear|Інші способи зняти плиту)/)(farm, page);
+  await page
+    .getByRole('menuitem', { name: /^(Repair, all rejected…|Ремонт, усе в брак…)/ })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText(/^(Clogged nozzle|Забилось сопло)$/).click();
+  await dialog.getByText(/^(Other|Інше)$/).click();
+  const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+  await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -946,6 +976,23 @@ export const shots: readonly Shot[] = [
       await page.getByRole('menuitem', { name: /^(Some rejected…|Частковий брак…)/ }).click();
       await page.getByText(/^(How many parts|Скільки деталей)/).waitFor();
     },
+  },
+  {
+    name: 'repair-dialog',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: handlesOnGinger,
+    prepare: openRepairDialog,
+  },
+  {
+    // Ginger after "Repair, all rejected" with two reasons: out of service, with the repair line.
+    name: 'printer-in-repair',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: gingerInRepair,
   },
   {
     name: 'printer-failed-print',

@@ -1263,6 +1263,10 @@ msgstr "{name} іде о {time}."
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} зникне з ферми. Його історія залишиться, а з архіву принтер можна відновити."
 
+#: src/features/printing/ClearButton.tsx
+msgid "{name} leaves work"
+msgstr "і вивести {name} з роботи"
+
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} left."
 msgstr "{name} уже не на місці."
@@ -1506,6 +1510,10 @@ msgstr "{part} на паузі на всій фермі"
 msgid "{part}: {count} rejected"
 msgstr "{part}: {count} у брак"
 
+#: src/features/printing/RepairDialog.tsx
+msgid "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
+msgstr "{parts, plural, one {Усі # деталь підуть у брак, а {printerName} вийде з роботи.} few {Усі # деталі підуть у брак, а {printerName} вийде з роботи.} many {Усі # деталей підуть у брак, а {printerName} вийде з роботи.} other {Усі # деталі підуть у брак, а {printerName} вийде з роботи.}}"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
 msgstr "{people} і {kiosks} мають цю роль."
@@ -1647,6 +1655,10 @@ msgstr "{printerName} на паузі."
 msgid "{printerName} is printing."
 msgstr "{printerName} друкує."
 
+#: src/features/printing/RepairDialog.tsx
+msgid "{printerName} leaves work."
+msgstr "{printerName} вийде з роботи."
+
 #: src/features/printing/refusals.ts
 msgid "{printerName} needs a check."
 msgstr "{printerName} потребує перевірки."
@@ -1682,6 +1694,10 @@ msgstr "{printerName} каже: сопло {nozzle} мм."
 #: src/features/printing/RunStatus.tsx
 msgid "{printerName} starts by itself when power is free."
 msgstr "Друк запуститься сам, коли буде живлення."
+
+#: src/features/printing/RepairDialog.tsx
+msgid "{printerName} to repair"
+msgstr "{printerName} на ремонт"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "{printerName} waits and starts by itself. You can cancel while it waits."
@@ -3289,6 +3305,10 @@ msgstr "Адреса"
 msgid "Addresses for Google Cloud"
 msgstr "Адреси для Google Cloud"
 
+#: src/features/printing/repairReasons.tsx
+msgid "Adhesion problem"
+msgstr "Проблема адгезії"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Admins"
 msgstr "Адміністраторів"
@@ -3322,6 +3342,14 @@ msgstr "Після друку"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "After its print, about {end}"
 msgstr "Після друку, приблизно о {end}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "After repair · {who}"
+msgstr "Після ремонту · {who}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "After repair: {why} · {who}"
+msgstr "Після ремонту: {why} · {who}"
 
 #: src/features/settings/ColdPullFields.tsx
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
@@ -3916,6 +3944,7 @@ msgid "Babystep, mm"
 msgstr "Крок зміщення, мм"
 
 #: src/features/kiosk/KioskPrinter.tsx
+#: src/features/printing/RepairDialog.tsx
 msgid "Back"
 msgstr "Назад"
 
@@ -5050,6 +5079,10 @@ msgid "Clears the plate and prints the same version again. When something stands
 msgstr "Знімає друк і друкує ту саму версію ще раз. Якщо щось заважає, нічого не запускається, а сповіщення пояснює чому."
 
 #: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate with every part rejected and puts the printer out of service in the same step. With nothing waiting it only puts the printer out of service. Bring it back in the app."
+msgstr "Знімає друк, усі деталі йдуть у брак, і тим самим кроком переводить принтер у режим «Не працює». Якщо знімати нічого, лише переводить принтер у цей режим. Повернути його до роботи можна в застосунку."
+
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Clears the plate with every part rejected."
 msgstr "Знімає друк, усі деталі йдуть у брак."
 
@@ -5068,6 +5101,10 @@ msgstr "Ідентифікатор клієнта"
 #: src/features/settings/GoogleSettings.tsx
 msgid "Client secret"
 msgstr "Секрет клієнта"
+
+#: src/features/printing/repairReasons.tsx
+msgid "Clogged nozzle"
+msgstr "Забилось сопло"
 
 #: src/features/condition/ConditionPage.tsx
 #: src/features/files/UploadButton.tsx
@@ -5898,6 +5935,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/printing/RejectsDialog.tsx
+#: src/features/printing/RepairDialog.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/NameDialog.tsx
@@ -7220,6 +7258,10 @@ msgstr "Додаткові години"
 msgid "Extra hours {from}–{to}"
 msgstr "Додаткові години {from}–{to}"
 
+#: src/features/printing/repairReasons.tsx
+msgid "Extruder problem"
+msgstr "Проблема екструдера"
+
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
 msgid "Failed"
@@ -8471,6 +8513,11 @@ msgstr "Нагрівачі вимкнено: {subject}"
 msgid "Heating"
 msgstr "Гріється"
 
+#: src/features/printing/repairReasons.tsx
+msgctxt "repair reason"
+msgid "Heating"
+msgstr "Нагрів"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Heating now"
 msgstr "Гріються зараз"
@@ -8884,6 +8931,22 @@ msgstr "В OrcaSlicer відкрийте «Plugins», виберіть «Install
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Preferences, Developer, turn on Use printer agents instead of print hosts."
 msgstr "У «Preferences», розділ «Developer», увімкніть «Use printer agents instead of print hosts»."
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair"
+msgstr "На ремонті"
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair · {who}"
+msgstr "На ремонті · {who}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair: {why}"
+msgstr "На ремонті: {why}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair: {why} · {who}"
+msgstr "На ремонті: {why} · {who}"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
@@ -10727,6 +10790,10 @@ msgstr "Вимір: гвинт {screw}"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Measuring: screw {screw} of {of}"
 msgstr "Вимір: гвинт {screw} з {of}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "Mechanical problem"
+msgstr "Механічна проблема"
 
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Median of the last finished prints of this version (up to five), pauses left out."
@@ -13383,6 +13450,10 @@ msgstr "Цей виріб ще використовують замовлення
 msgid "Original"
 msgstr "Оригінал"
 
+#: src/features/printing/repairReasons.tsx
+msgid "Other"
+msgstr "Інше"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Інші браузери й пристрої, де ви ввійшли, попросять новий пароль. У цьому браузері ви залишитеся в системі, а API-токени працюватимуть і далі."
@@ -15392,6 +15463,14 @@ msgstr "Перепаковування йде у фоні, по одному ф�
 msgid "Repair"
 msgstr "Ремонт"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Repair, all rejected"
+msgstr "Ремонт, усе в брак"
+
+#: src/features/printing/ClearButton.tsx
+msgid "Repair, all rejected…"
+msgstr "Ремонт, усе в брак…"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Repeat"
@@ -16232,6 +16311,10 @@ msgstr "Датчик"
 msgid "Sensor off"
 msgstr "Датчик вимкнено"
 
+#: src/features/printing/repairReasons.tsx
+msgid "Sensor or probe"
+msgstr "Датчик або щуп"
+
 #: src/features/printing/RunStatus.tsx
 msgid "sent at {sentTime}"
 msgstr "надіслано о {sentTime}"
@@ -16251,6 +16334,10 @@ msgstr "Надіслав(ла) через API {who}, {when}"
 #: src/features/files/describe.tsx
 msgid "Sent through the API, {when}"
 msgstr "Надіслано через API, {when}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Sent to repair"
+msgstr "Відправлено на ремонт"
 
 #: src/features/files/describe.tsx
 msgid "sent with “Upload and print”"
@@ -20760,6 +20847,10 @@ msgstr "До"
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "Щоб видалити принтер назовсім, спершу заархівуйте його. Кнопка видалення є на його сторінці в архіві."
 
+#: src/features/printing/RepairDialog.tsx
+msgid "To repair"
+msgstr "На ремонт"
+
 #: src/features/control/PrintActions.tsx
 msgid "To stop the printer now, use the emergency stop or restart its firmware."
 msgstr "Щоб зупинити принтер зараз, скористайтеся аварійною зупинкою або перезапустіть прошивку."
@@ -21721,6 +21812,18 @@ msgstr "Що є на кожному принтері"
 #: src/features/settings/system/HealthSection.tsx
 msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
 msgstr "Що надіслав кожен принтер і скільки його події чекали, поки менеджер їх обробить, за останні 5 хвилин. Довге очікування означає, що менеджер не встигає."
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened"
+msgstr "Що сталося"
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened <0>· optional</0>"
+msgstr "Що сталося <0>· необов’язково</0>"
+
+#: src/features/printing/RepairDialog.tsx
+msgid "What happened to {printerName}"
+msgstr "Що сталося з {printerName}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "What happens around it"

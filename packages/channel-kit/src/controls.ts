@@ -43,6 +43,56 @@ export const stepperButtonData = (action: 'd' | 'b' | 'n' | 'e', runId: string):
   `pb:s${action}:${runId}`;
 export const detailsButtonData = (runId: string): string => `pb:n:${runId}`;
 
+/**
+ * "Repair, all rejected" (clear-to-repair spec 6.4): `pb:rp:<run id>` opens the reasons in place of
+ * the count, `pb:rt:<run id>:<index>` ticks or unticks the reason at that place in
+ * `REPAIR_REASONS`, `pb:rd:<run id>` is Done and `pb:rb:<run id>` is Back to the count.
+ */
+export const REPAIR_OPEN_DATA = new RegExp(`^pb:rp:(${ID})$`);
+export const REPAIR_DATA = new RegExp(`^pb:r([tdb]):(${ID})(?::(\\d))?$`);
+export const repairButtonData = (action: 'p' | 't' | 'd' | 'b', runId: string, index?: number) =>
+  `pb:r${action}:${runId}${index === undefined ? '' : `:${index}`}`;
+
+/** Why a printer goes to repair, in the order the app lists them; a toggle names a reason by its place. */
+export const REPAIR_REASONS = [
+  'clogged_nozzle',
+  'adhesion',
+  'extruder',
+  'mechanical',
+  'heating',
+  'sensor_or_probe',
+  'other',
+] as const;
+export type RepairReason = (typeof REPAIR_REASONS)[number];
+
+/**
+ * The rows that stand in place of the count once "Repair, all rejected" is pressed: the reasons two
+ * per row with "Other" alone, a tick on the ones `ticked` holds (by place), then Done and Back.
+ */
+export function repairRows(
+  language: Language,
+  runId: string,
+  ticked: ReadonlySet<number>,
+): ButtonRow[] {
+  const texts = text(language);
+  const buttons = REPAIR_REASONS.map((reason, index) => ({
+    text: `${ticked.has(index) ? '✓ ' : ''}${texts.repairReason[reason]}`,
+    data: repairButtonData('t', runId, index),
+  }));
+  const other = buttons.pop() as Button;
+  const rows: ButtonRow[] = [];
+  for (let start = 0; start < buttons.length; start += 2)
+    rows.push(buttons.slice(start, start + 2));
+  return [
+    ...rows,
+    [other],
+    [
+      { text: texts.repairDoneButton, data: repairButtonData('d', runId), icon: 'done' },
+      { text: texts.repairBackButton, data: repairButtonData('b', runId), icon: 'back' },
+    ],
+  ];
+}
+
 export const clearButtonData = (action: ClearAction, runId: string): string =>
   `pb:${action}:${runId}`;
 export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId}`;
@@ -57,7 +107,23 @@ export const autoButtonData = (printerId: string): string => `pb:auto:${printerI
 export interface Button {
   text: string;
   data: string;
+  /**
+   * What the button does, for the icon a channel draws in front of its text: Telegram an emoji,
+   * Google Chat a Material icon (clear-to-repair spec 6.4). Only the clearing buttons have one.
+   */
+  icon?: ButtonIcon;
 }
+
+/** The clearing buttons' icons. */
+export type ButtonIcon =
+  | 'cleared'
+  | 'repeat'
+  | 'rejects'
+  | 'all_rejected'
+  | 'some_rejected'
+  | 'repair'
+  | 'done'
+  | 'back';
 export type ButtonRow = Button[];
 
 /** What a person did with a button, for the note it leaves: who and what. */
@@ -99,7 +165,9 @@ export function controlRows(language: Language, control: Control, named: boolean
     return [[{ text: label(texts.switchOffButton), data: switchOffButtonData(control.id) }]];
   }
   if (control.kind === 'details' && control.open === null) {
-    return [[{ text: label(texts.rejectsButton), data: detailsButtonData(control.id) }]];
+    return [
+      [{ text: label(texts.rejectsButton), data: detailsButtonData(control.id), icon: 'rejects' }],
+    ];
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
@@ -115,11 +183,17 @@ export function controlRows(language: Language, control: Control, named: boolean
   if (control.open !== null) return control.open;
   return [
     [
-      { text: label(texts.clearedButton), data: clearButtonData('c', control.id) },
+      { text: label(texts.clearedButton), data: clearButtonData('c', control.id), icon: 'cleared' },
       ...(control.repeat
-        ? [{ text: label(texts.clearedRepeatButton), data: clearButtonData('r', control.id) }]
+        ? [
+            {
+              text: label(texts.clearedRepeatButton),
+              data: clearButtonData('r', control.id),
+              icon: 'repeat' as const,
+            },
+          ]
         : []),
-      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id) },
+      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id), icon: 'rejects' },
     ],
   ];
 }
@@ -221,16 +295,29 @@ export function stepperRows(
         .map((count) => ({ text: String(count), data: stepButtonData(runId, index, count) })),
     );
   }
-  const back = { text: texts.backButton, data: stepperButtonData('b', runId) };
+  const back: Button = {
+    text: texts.backButton,
+    data: stepperButtonData('b', runId),
+    icon: 'back',
+  };
   return [
     ...(mode === 'details'
       ? []
-      : [
+      : ([
           [
-            { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
-            { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
+            {
+              text: texts.allRejectedButton,
+              data: clearButtonData('all', runId),
+              icon: 'all_rejected',
+            },
+            {
+              text: texts.someRejectedButton,
+              data: clearButtonData('some', runId),
+              icon: 'some_rejected',
+            },
           ],
-        ]),
+          [{ text: texts.repairButton, data: repairButtonData('p', runId), icon: 'repair' }],
+        ] satisfies ButtonRow[])),
     ...(part === undefined
       ? [[back]]
       : [
@@ -261,6 +348,56 @@ export interface ControlHost {
   finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean>;
   /** The run "say how many parts were rejected" in the message asks about; null when not known. */
   detailsRunAt?(address: string, messageId: MessageRef): string | null;
+}
+
+/** What the schedulers would start next on a printer, as far as `farmStartsNext` reads it. */
+export interface NextStart {
+  printerId: string;
+  start: { awaitsConfirmation: readonly string[] } | null;
+  nothing: { why: string } | null;
+}
+
+/**
+ * The printers whose next print the farm starts itself (clear-to-repair spec 10): auto starts are
+ * on, the printer is in auto, and its queues give it a plate now without a person's confirmation or
+ * once their conditions allow, or the schedulers have not decided for it yet. It is when the app
+ * shows the farm's mark on the printer's name, and when the bots leave "Cleared, repeat" out.
+ */
+export function farmStartsNext(
+  scheduler: 'on' | 'off',
+  printers: ReadonlyArray<{ id: string; mode: string }>,
+  decisions: readonly NextStart[],
+): Set<string> {
+  if (scheduler !== 'on') return new Set();
+  const next = new Map(decisions.map((decision) => [decision.printerId, decision]));
+  return new Set(
+    printers
+      .filter((printer) => {
+        if (printer.mode !== 'auto') return false;
+        const decision = next.get(printer.id);
+        if (decision === undefined) return true;
+        if (decision.start !== null) return decision.start.awaitsConfirmation.length === 0;
+        return decision.nothing?.why === 'conditions';
+      })
+      .map((printer) => printer.id),
+  );
+}
+
+/** The printers whose next print the farm starts itself, read from the server now. */
+export function farmStartsNextOf(client: Client): () => Promise<ReadonlySet<string>> {
+  return async () => {
+    const mode = await client.GET('/api/scheduler/mode');
+    if (mode.data === undefined) throw new Error('Could not load the scheduler mode');
+    if (mode.data.mode !== 'on') return new Set();
+    const [printers, next] = await Promise.all([
+      client.GET('/api/printers'),
+      client.GET('/api/scheduler/next'),
+    ]);
+    if (printers.data === undefined || next.data === undefined) {
+      throw new Error('Could not load what the farm starts next');
+    }
+    return farmStartsNext(mode.data.mode, printers.data, next.data.decisions);
+  };
 }
 
 /** The run waiting on each printer's plate, by printer id: the token "Cleared" names. */

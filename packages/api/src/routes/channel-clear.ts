@@ -1,5 +1,12 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type ClearOutcome, type FarmRuntime, PlateInUseError } from '@plastic-barrel/core';
+import {
+  type ClearOutcome,
+  type FarmRuntime,
+  PlateInUseError,
+  type RepairDetails,
+  RepairDetailsError,
+  repairDetails,
+} from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository, PrintRunRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
@@ -15,6 +22,7 @@ const ClearBody = Type.Object({
     [
       Type.Literal('good'),
       Type.Literal('all_rejected'),
+      Type.Literal('repair_all_rejected'),
       Type.Literal('some_rejected'),
       Type.Literal('rejects'),
       Type.Literal('repeat'),
@@ -25,6 +33,20 @@ const ClearBody = Type.Object({
     Type.Record(Type.String({ format: 'uuid' }), Type.Integer({ minimum: 0 }), {
       description:
         'Rejected parts by part id, only with the outcome `rejects`, as `POST /api/printers/plate-cleared` takes it.',
+    }),
+  ),
+  reasons: Type.Optional(
+    Type.Array(Type.String(), {
+      maxItems: 20,
+      description:
+        'Why the printer goes to repair, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it.',
+    }),
+  ),
+  note: Type.Optional(
+    Type.String({
+      maxLength: 400,
+      description:
+        'What happened, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it.',
     }),
   ),
 });
@@ -68,7 +90,7 @@ export function channelClearRoutes(
           'not start tells the chat’s user with a `repeat_not_started` notification, and the ' +
           'answer’s `repeat` says why. 404 for a chat that is not a linked private chat (a ' +
           'group is not one person) and for a run that does not exist, 403 when the chat’s user ' +
-          'lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected` and `rejects`. `repeat` is ' +
+          'lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected`, `repair_all_rejected` and `rejects`. `repeat` is ' +
           '`null` for every other outcome.',
         params: Type.Object({
           ...ChatParams.properties,
@@ -91,7 +113,7 @@ export function channelClearRoutes(
     async (request, reply) => {
       const user = await chatUser(request, reply, 'printers.operate');
       if (user === null) return reply;
-      const { outcome, rejects } = request.body;
+      const { outcome, rejects, reasons, note } = request.body;
       if ((outcome === 'rejects') !== (rejects !== undefined)) {
         return reply
           .code(400)
@@ -99,8 +121,21 @@ export function channelClearRoutes(
             fail('invalid_request', 'Rejects come with the outcome `rejects`, and only with it.'),
           );
       }
+      const repairing = outcome === 'repair_all_rejected';
+      let details: RepairDetails | null = null;
+      try {
+        if (!repairing && (reasons !== undefined || note !== undefined)) {
+          throw new RepairDetailsError(
+            'Reasons and a note come with the outcome `repair_all_rejected`, and only with it.',
+          );
+        }
+        if (repairing) details = repairDetails(reasons ?? [], note);
+      } catch (error) {
+        if (!(error instanceof RepairDetailsError)) throw error;
+        return reply.code(400).send(fail('invalid_request', error.message));
+      }
       if (
-        (outcome === 'rejects' || outcome === 'all_rejected') &&
+        (outcome === 'rejects' || outcome === 'all_rejected' || repairing) &&
         !user.permissions.includes('prints.reject')
       ) {
         return reply
@@ -119,7 +154,14 @@ export function channelClearRoutes(
       const said: ClearOutcome = outcome === 'rejects' ? { rejects: rejects ?? {} } : outcome;
       try {
         const { views, repeats } = await deps.clearing.clear(
-          [{ printerId: run.printerId, runId: run.id, outcome: said }],
+          [
+            {
+              printerId: run.printerId,
+              runId: run.id,
+              outcome: said,
+              ...(details === null ? {} : { repair: { name: user.username, ...details } }),
+            },
+          ],
           user.userId,
           'bot',
         );

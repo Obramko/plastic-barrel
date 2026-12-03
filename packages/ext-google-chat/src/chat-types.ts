@@ -34,6 +34,8 @@ export interface ActionParameter {
  */
 export interface CardButton {
   text: string;
+  /** A Material icon in front of the text (Google Material Symbols, by name). */
+  icon?: { materialIcon: { name: string } };
   disabled?: boolean;
   onClick:
     | { openLink: { url: string } }

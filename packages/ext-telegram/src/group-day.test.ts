@@ -172,6 +172,7 @@ describe('the presence buttons under a group’s head message', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     });
     await t.farm.reload(luna.id);
     const answer = await press(`on_my_way:${locationId}`, GINGER);

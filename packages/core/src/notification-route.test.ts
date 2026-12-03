@@ -211,6 +211,14 @@ describe('routeOf', () => {
     }
   });
 
+  it('a printer sent to repair goes quietly to the people its raiser names', () => {
+    expect(routeOf('sent_to_repair', 'clogged_nozzle', idle)).toMatchObject({
+      shelf: 'now',
+      ownAudience: true,
+      ring: false,
+    });
+  });
+
   it('group chats may get every shelf but the log; their own routing decides', () => {
     expect(groupChatsGet('now')).toBe(true);
     expect(groupChatsGet('visit')).toBe(true);

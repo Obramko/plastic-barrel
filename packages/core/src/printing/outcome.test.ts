@@ -145,6 +145,13 @@ describe('settlement', () => {
     });
   });
 
+  it('repair, all rejected rejects every part the run made, as all rejected does', () => {
+    expect(settlement(allocation, 'repair_all_rejected', { 'clip-a': 1 })).toEqual({
+      rejects: { 'clip-a': 5, handle: 1 },
+      details: null,
+    });
+  });
+
   it('some rejected waits for the numbers', () => {
     expect(settlement(allocation, 'some_rejected', { 'clip-a': 1 })).toEqual({
       rejects: { 'clip-a': 1 },

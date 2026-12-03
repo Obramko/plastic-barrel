@@ -4,6 +4,8 @@ import {
   LANGUAGES,
   type Language,
   type PrinterLogCondition,
+  REPAIR_REASONS,
+  type RepairReason,
   WARNING_CONDITIONS,
   type WarningCondition,
 } from '@plastic-barrel/core';
@@ -568,6 +570,14 @@ export const CameraName = Type.String({
   description: 'A camera of the printer, by the name the printer gives it.',
 });
 
+/** Why a printer went to repair: the fixed list of the clear-to-repair spec, section 4. */
+export const RepairReasonSchema = Type.Unsafe<RepairReason>(
+  Type.String({
+    enum: [...REPAIR_REASONS],
+    description: 'Why a printer went to repair, a key of the fixed list.',
+  }),
+);
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -972,6 +982,30 @@ export const PrinterView = Type.Object({
       ),
     ),
   ),
+  repair: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          userId: Nullable(Type.String({ format: 'uuid' })),
+          name: Nullable(Type.String({ description: 'Who sent it, by name at the time.' })),
+          via: Type.Union([
+            Type.Literal('web'),
+            Type.Literal('kiosk'),
+            Type.Literal('bot'),
+            Type.Literal('api'),
+            Type.Literal('printer'),
+          ]),
+          reasons: Type.Array(RepairReasonSchema),
+          note: Nullable(Type.String({ description: 'The note given with the reason `other`.' })),
+        },
+        {
+          description:
+            "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known.",
+        },
+      ),
+    ),
+  ),
   restartAfterPrint: Type.Optional(
     Nullable(
       Type.Object(
@@ -1058,7 +1092,8 @@ export const Notification = Type.Object({
         '`printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` ' +
         'for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or ' +
         '`jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; ' +
-        'null for other kinds.',
+        'for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, ' +
+        'null without reasons; null for other kinds.',
     }),
   ),
   hold: Nullable(
@@ -1079,7 +1114,9 @@ export const Notification = Type.Object({
           'The clearing hold, for `clearing_hold_set`, `clearing_hold_changed` and ' +
           '`clearing_hold_ended`; who changed a print block and its note, for ' +
           '`print_block_set`, `print_block_changed` and `print_block_lifted`, with `endsAt` ' +
-          'null; null for other kinds and for a block notification from before it was kept.',
+          'null; who switched the scheduler, for `scheduler_mode_changed`, and who sent the ' +
+          'printer to repair, for `sent_to_repair`, with an empty note; null for other kinds and ' +
+          'for a block notification from before it was kept.',
       },
     ),
   ),
@@ -1213,7 +1250,8 @@ export const Notification = Type.Object({
         description:
           "Klipper's own words for a failure, a cancel or a check its stop caused; for a check " +
           'after a restart of the server, what the printer told of a change meanwhile (`job`, ' +
-          '`config`, `klipper`, or `unknown` when it could not say); null otherwise.',
+          '`config`, `klipper`, or `unknown` when it could not say); the note of the reason ' +
+          '`other`, for `sent_to_repair`; null otherwise.',
       }),
     ),
   ),

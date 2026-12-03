@@ -37,6 +37,19 @@ export function nextStarter(
   return next.nothing?.why === 'conditions' ? 'farm_later' : 'nothing';
 }
 
+/**
+ * Whether the farm itself starts this printer's next print, now or once a queue's conditions allow:
+ * exactly when its name shows the `Automatic` mark. "Cleared, repeat" hides then (clear-to-repair
+ * spec 10). False while that is not known yet.
+ */
+export function useFarmStartsNext(printer: PrinterView): boolean {
+  const scheduler = useSchedulerMode().data?.mode;
+  const answer = useSchedulerNext().data;
+  const next = answer?.find((decision) => decision.printerId === printer.id);
+  const starter = nextStarter(scheduler, printer.mode, next, answer !== undefined);
+  return starter === 'farm' || starter === 'farm_later';
+}
+
 /** Who starts the printer's next print, and the words that say it with the player's reason. */
 function useStarter(printer: PrinterView): { starter: Starter; words: string } | null {
   const { t } = useLingui();

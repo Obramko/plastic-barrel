@@ -8,6 +8,17 @@ const interaction = (data: string) => {
 };
 
 describe('cardButton', () => {
+  it('draws a clearing button with its Material icon, and a plain button without one', () => {
+    const run = '00000000-0000-4000-8000-0000000000a1';
+    expect(
+      cardButton({ text: 'Cleared', data: clearButtonData('c', run), icon: 'cleared' }).icon,
+    ).toEqual({ materialIcon: { name: 'check_circle' } });
+    expect(
+      cardButton({ text: 'Repair, all rejected', data: `pb:rp:${run}`, icon: 'repair' }).icon,
+    ).toEqual({ materialIcon: { name: 'construction' } });
+    expect(cardButton({ text: 'Going', data: 'pb:go' }).icon).toBeUndefined();
+  });
+
   const location = '0b0f1e2a-1111-4222-8333-444455556666';
 
   it('asks Google Chat for a dialog on the buttons whose press answers with one', () => {

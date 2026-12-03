@@ -2,11 +2,14 @@ import { type AllocationLine, type PrintRun, yieldLines } from './run.ts';
 
 /**
  * What a person says about the parts on a plate when they clear it (M2c spec). `good` and `repeat`
- * need no numbers; `rejects` names how many of each part failed, by part id.
+ * need no numbers; `rejects` names how many of each part failed, by part id. `repair_all_rejected`
+ * rejects every part, as `all_rejected` does, and sends the printer to repair in the same step
+ * (clear-to-repair spec 5).
  */
 export type ClearOutcome =
   | 'good'
   | 'all_rejected'
+  | 'repair_all_rejected'
   | 'some_rejected'
   | 'repeat'
   | { rejects: Record<string, number> };
@@ -116,7 +119,7 @@ export interface Settlement {
  * `known` the rejects known before the clear, the printer's exclusions among them, and `skipped` the
  * parts the printer skipped, which numbers never go below (`rejectsWithSkipped`). A plain clear and
  * a repeat keep the known rejects; "all rejected" rejects every part; "some rejected" waits for the
- * numbers; numbers are the full count, exclusions included, and replace the known rejects. Rejects
+ * numbers; "repair, all rejected" settles as "all rejected"; numbers are the full count, exclusions included, and replace the known rejects. Rejects
  * never exceed what the lines make.
  *
  * The `rejects` returned are what the run keeps: after the settle they hold the full count of each
@@ -129,7 +132,8 @@ export function settlement(
   known: Record<string, number>,
   skipped: Record<string, number> = {},
 ): Settlement {
-  if (outcome === 'all_rejected') return { rejects: partCounts(lines), details: null };
+  if (outcome === 'all_rejected' || outcome === 'repair_all_rejected')
+    return { rejects: partCounts(lines), details: null };
   if (outcome === 'some_rejected') {
     const details = lines.length > 0 ? 'needs_details' : null;
     return { rejects: withinYield(lines, known), details };

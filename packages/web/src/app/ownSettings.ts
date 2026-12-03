@@ -42,6 +42,7 @@ export const SERVICE_SETTING_KEYS = [
   'repeatStopsOnShortSpool',
   'serviceFileSpoolReplaced',
   'serviceFileRepair',
+  'serviceFileRepairAllRejected',
   'serviceThumbnails',
   'serviceThumbnailStyle',
 ] as const satisfies readonly SettingKey[];

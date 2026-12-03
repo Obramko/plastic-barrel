@@ -263,6 +263,7 @@ describe('settings registry', () => {
       repeatStopsOnShortSpool: 'on',
       serviceFileSpoolReplaced: 'on',
       serviceFileRepair: 'on',
+      serviceFileRepairAllRejected: 'on',
       serviceThumbnails: '32x32/PNG,300x300/PNG',
       serviceThumbnailStyle: 'coloured',
       publicUrl: '',
@@ -387,6 +388,7 @@ describe('settings registry', () => {
       'serviceFileRepeat',
       'serviceFileSpoolReplaced',
       'serviceFileRepair',
+      'serviceFileRepairAllRejected',
     ] as const) {
       expect(DEFAULT_SETTINGS[key], key).toBe('on');
       expect(SETTINGS[key].scopes, key).toEqual(['farm', 'model', 'profile', 'printer']);
@@ -801,6 +803,7 @@ describe('settings registry', () => {
       'repeatStopsOnShortSpool',
       'serviceFileSpoolReplaced',
       'serviceFileRepair',
+      'serviceFileRepairAllRejected',
       'serviceThumbnails',
       'serviceThumbnailStyle',
       'loadFilamentMacro',

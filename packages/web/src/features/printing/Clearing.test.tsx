@@ -95,6 +95,8 @@ interface Served {
   runs?: PrintRun[];
   /** While `on` is true the list of waiting runs fails with a server error. */
   listFails?: { on: boolean };
+  /** The switch of auto starts; left out, its answer fails and nobody knows who starts next. */
+  autoStarts?: 'on' | 'off';
   /** What the clear answers; the default clears everything and repeats nothing. */
   clear?: (body: { printers: Array<{ id: string; outcome?: string }> }) => {
     status: number;
@@ -112,6 +114,10 @@ function serve(options: Served = {}) {
       return { status: 200, body: options.runs ?? [run(MITTENS)] };
     }
     if (path === '/api/parts') return { status: 200, body: [] };
+    if (path === '/api/scheduler/mode' && options.autoStarts !== undefined) {
+      return { status: 200, body: { mode: options.autoStarts, changedAt: null, changedBy: null } };
+    }
+    if (path === '/api/scheduler/next') return { status: 200, body: { decisions: [] } };
     if (path === '/api/hold') return { status: 200, body: { hold: null } };
     if (path === '/api/printers/plate-cleared') {
       const sent = body as { printers: Array<{ id: string; outcome?: string }> };
@@ -378,6 +384,20 @@ describe('clearing a plate with an outcome', () => {
     expect(screen.queryByRole('menuitem', { name: /Cleared, repeat/ })).toBeNull();
   });
 
+  it('hides the repeat when the farm starts the next plate itself, and keeps it while auto starts are off', async () => {
+    const { unmount } = renderRows(serve({ autoStarts: 'on' }));
+    const user = userEvent.setup();
+    await user.click((await split()).more);
+    expect(await screen.findByRole('menuitem', { name: /All rejected/ })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: /Cleared, repeat/ })).toBeNull(),
+    );
+    unmount();
+    renderRows(serve({ autoStarts: 'off' }));
+    await user.click((await split()).more);
+    expect(await screen.findByRole('menuitem', { name: /Cleared, repeat/ })).toBeVisible();
+  });
+
   it('without prints.reject the menu offers only Some rejected, which asks for no numbers', async () => {
     const fetch = serve({ user: noNumbers });
     renderRows(fetch);
@@ -394,24 +414,41 @@ describe('clearing a plate with an outcome', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows no menu for a cancelled print: it made no parts to reject or repeat', async () => {
+  it('offers only repair after a cancelled print, and sends the printer to repair with the reasons', async () => {
     const fetch = serve({ runs: [run(MITTENS, { outcome: 'cancelled' })] });
     renderRows(fetch);
-    // The button is enabled once the runs are read, so the missing menu is not for want of them.
     await loaded();
-    expect(screen.queryByRole('button', { name: 'More ways to clear Mittens' })).toBeNull();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Mark Mittens as cleared' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More ways to clear Mittens' }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Repair, all rejected…Mittens leaves work',
+    ]);
+    await user.click(items[0] as HTMLElement);
+    const dialog = await screen.findByRole('dialog', { name: 'Mittens to repair' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Heating' }));
+    await user.click(within(dialog).getByRole('button', { name: 'To repair' }));
     await waitFor(() =>
-      expect(cleared(fetch)).toEqual([{ printers: [{ id: MITTENS, runId: `run-of-${MITTENS}` }] }]),
+      expect(cleared(fetch)).toEqual([
+        {
+          printers: [
+            {
+              id: MITTENS,
+              runId: `run-of-${MITTENS}`,
+              outcome: 'repair_all_rejected',
+              reasons: ['heating'],
+            },
+          ],
+        },
+      ]),
     );
   });
 
-  it('with no run on the plate in the loaded list there is no menu and the request names none', async () => {
+  it('with no run on the plate in the loaded list the request names none', async () => {
     const fetch = serve({ runs: [] });
     renderRows(fetch);
     await userEvent.setup().click(await loaded());
     await waitFor(() => expect(cleared(fetch)).toEqual([{ printers: [{ id: MITTENS }] }]));
-    expect(screen.queryByRole('button', { name: 'More ways to clear Mittens' })).toBeNull();
   });
 
   it('keeps Cleared and All cleared disabled while the waiting runs are not known', async () => {

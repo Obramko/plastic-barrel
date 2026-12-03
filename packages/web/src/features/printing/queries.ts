@@ -146,9 +146,21 @@ export type ClearWay = 'good' | 'all_rejected' | 'some_rejected' | 'repeat';
 export function plateRequest(
   id: string,
   waiting: { id: string } | undefined,
-  way: ClearWay | { rejects: Record<string, number> } = 'good',
+  way:
+    | ClearWay
+    | { rejects: Record<string, number> }
+    | { repair: { reasons: string[]; note: string | null } } = 'good',
 ): PlateClearRequest {
   const request: PlateClearRequest = waiting === undefined ? { id } : { id, runId: waiting.id };
+  if (typeof way === 'object' && 'repair' in way) {
+    const { reasons, note } = way.repair;
+    return {
+      ...request,
+      outcome: 'repair_all_rejected',
+      reasons,
+      ...(note === null ? {} : { note }),
+    };
+  }
   if (typeof way === 'object') return { ...request, outcome: 'rejects', rejects: way.rejects };
   return way === 'good' ? request : { ...request, outcome: way };
 }

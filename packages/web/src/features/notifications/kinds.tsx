@@ -4,6 +4,7 @@ import {
   CheckmarkOutline,
   ConnectionSignal,
   ConnectionSignalOff,
+  Construction,
   DocumentAdd,
   DocumentImport,
   MisuseOutline,
@@ -17,6 +18,7 @@ import { useLingui } from '@lingui/react/macro';
 import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useHoldEnd } from '../../app/hold.ts';
+import { useRepairNoticeText } from '../printing/repairReasons.tsx';
 import { useRepeatReasons } from './repeatReasons.ts';
 
 export interface KindLook {
@@ -119,6 +121,11 @@ export function useKindLook(): (kind: string) => KindLook {
       text: t`Nobody is going to the visit`,
       icon: MisuseOutline,
       tone: 'text-check',
+    },
+    sent_to_repair: {
+      text: t`Sent to repair`,
+      icon: Construction,
+      tone: 'text-err',
     },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
@@ -338,6 +345,7 @@ export function useNotificationText(): (
   const uploadText = useUploadText();
   const repeatText = useRepeatText();
   const modeText = useModeText();
+  const repairText = useRepairNoticeText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -391,6 +399,9 @@ export function useNotificationText(): (
         ? t`The link to the printers is back: ${names}`
         : undefined;
   return ({ kind, reason, hold, bed, upload, detail }) =>
+    (kind === 'sent_to_repair'
+      ? repairText({ reason, note: detail ?? null, by: hold?.by ?? null })
+      : undefined) ??
     (detail ? outageText(kind, detail) : undefined) ??
     modeText({ kind, hold: hold ?? null, reason }) ??
     uploadText({ kind, upload, reason }) ??

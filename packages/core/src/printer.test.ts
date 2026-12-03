@@ -599,6 +599,28 @@ describe('needs check latch', () => {
       expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
     });
 
+    it('remembers who sent it to repair and why, past the way back, until the next repair', () => {
+      const murka = {
+        since: new Date('2026-12-01T14:20:00Z'),
+        userId: 'murka',
+        name: 'Murka',
+        via: 'web' as const,
+        reasons: ['clogged_nozzle' as const],
+        note: null,
+      };
+      const inRepair = setMode(connected, 'out_of_service', murka);
+      expect(inRepair.repair).toEqual(murka);
+      expect(setMode(inRepair, 'out_of_service', { ...murka, userId: 'barsik' }).repair).toEqual(
+        murka,
+      );
+      const back = setMode(inRepair, 'auto');
+      expect(back.repair).toEqual(murka);
+      expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
+      const again = setMode(back, 'out_of_service', { ...murka, reasons: [], userId: 'barsik' });
+      expect(again.repair).toMatchObject({ userId: 'barsik', reasons: [] });
+      expect(setMode(back, 'out_of_service').repair).toBeNull();
+    });
+
     it('a check raised before the printer went out of service stays', () => {
       const failed = apply(connected, snapshot({ klippy: 'shutdown' }));
       expect(setMode(setMode(failed, 'out_of_service'), 'auto').needsCheck).toEqual({

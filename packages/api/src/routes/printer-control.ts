@@ -237,7 +237,7 @@ export interface PrinterControlRouteDeps {
 }
 
 /** Who acts, from the request: a kiosk under its own name, a token, or a person in the web app. */
-function actorOf(request: FastifyRequest): ControlActor {
+export function actorOf(request: FastifyRequest): ControlActor {
   const principal = request.principal;
   return {
     userId: principal?.userId ?? null,

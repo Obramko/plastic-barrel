@@ -38,6 +38,7 @@ describe('service file names', () => {
       'Cleared, repeat.gcode',
       'Spool replaced.gcode',
       'Repair.gcode',
+      'Repair, all rejected.gcode',
     ]);
     expect(SERVICE_ACTIONS.map((action) => serviceFileName(action, 'uk'))).toEqual([
       'Знято.gcode',
@@ -46,6 +47,7 @@ describe('service file names', () => {
       'Знято, повтор.gcode',
       'Котушку замінено.gcode',
       'Ремонт.gcode',
+      'Ремонт, усе в брак.gcode',
     ]);
   });
 
@@ -57,6 +59,7 @@ describe('service file names', () => {
       'Zniato, povtor.gcode',
       'Kotushku zamineno.gcode',
       'Remont.gcode',
+      'Remont, use v brak.gcode',
     ]);
     expect(serviceFileName('cleared_repeat', 'en', false)).toBe('Cleared, repeat.gcode');
   });
@@ -103,6 +106,7 @@ describe('service macros', () => {
       'PB_CLEARED_REPEAT',
       'PB_SPOOL_REPLACED',
       'PB_REPAIR',
+      'PB_REPAIR_ALL_REJECTED',
     ]);
   });
 

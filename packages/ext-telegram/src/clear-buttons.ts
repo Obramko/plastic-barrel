@@ -10,7 +10,11 @@ import {
   doneNote,
   type NotifierOptions,
   pressControl,
+  REPAIR_DATA,
+  REPAIR_OPEN_DATA,
+  REPAIR_REASONS,
   rejectableParts,
+  repairRows,
   SPOOL_DATA,
   SPOOL_KEPT_DATA,
   STEP_DATA,
@@ -26,6 +30,7 @@ import {
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
+import { inlineButton } from './keyboard.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -48,9 +53,7 @@ export function notifierOutbox(
       ? {}
       : {
           reply_markup: {
-            inline_keyboard: rows.map((row) =>
-              row.map((button) => ({ text: button.text, callback_data: button.data })),
-            ),
+            inline_keyboard: rows.map((row) => row.map(inlineButton)),
           },
         };
   return {
@@ -94,6 +97,22 @@ interface Prompt {
   expires: number;
 }
 
+/**
+ * "Repair, all rejected" open under one message for one run (clear-to-repair spec 6.4): the reasons
+ * ticked, by place in `REPAIR_REASONS`, and the note of "Other" once the person typed it.
+ */
+interface RepairAsk {
+  messageId: number;
+  text: string | undefined;
+  /** The printer the run printed on, for the question about the note. */
+  printerName: string;
+  ticked: Set<number>;
+  note: string | null;
+  /** The person asked for the note of "Other", until they answer; null when nobody is asked. */
+  noteFrom: number | null;
+  expires: number;
+}
+
 export interface ClearButtonsDeps {
   client: Client;
   links: LinkCache;
@@ -122,6 +141,9 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
   const steppers = new Map<string, Stepper>();
   /** The prompts that ask for a typed count, by chat and prompt message. */
   const prompts = new Map<string, Prompt>();
+  /** The reasons of "Repair, all rejected" being ticked, by chat and run. */
+  const repairs = new Map<string, RepairAsk>();
+  const repairKey = (chatId: number | undefined, runId: string) => `${chatId}/${runId}`;
   const stepperKey = (chatId: number | undefined, messageId: number | undefined, runId: string) =>
     `${chatId}/${messageId}/${runId}`;
   const pressedKey = (ctx: Context, runId: string) =>
@@ -216,9 +238,7 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       );
     await bot.api.editMessageReplyMarkup(chat.address, messageId, {
       reply_markup: {
-        inline_keyboard: shown.map((row) =>
-          row.map((button) => ({ text: button.text, callback_data: button.data })),
-        ),
+        inline_keyboard: shown.map((row) => row.map(inlineButton)),
       },
     });
   }
@@ -467,6 +487,118 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       expires: clock.now().getTime() + STEPPER_MS,
     };
   }
+
+  // "Repair, all rejected" shows the reasons in place of the count; it needs prints.reject.
+  bot.callbackQuery(REPAIR_OPEN_DATA, async (ctx) => {
+    const runId = ctx.match[1] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const message = ctx.callbackQuery.message;
+    if (!sender.permissions.includes('prints.reject')) {
+      return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
+    }
+    await ctx.answerCallbackQuery();
+    if (message === undefined) return;
+    let printerName = '';
+    try {
+      const { data } = await deps.client.GET('/api/print-runs/{id}', {
+        params: { path: { id: runId } },
+      });
+      printerName = data?.printerName ?? '';
+    } catch (error) {
+      deps.onError?.(error);
+    }
+    const ask: RepairAsk = {
+      messageId: message.message_id,
+      text: 'text' in message ? message.text : undefined,
+      printerName,
+      ticked: new Set(),
+      note: null,
+      noteFrom: null,
+      expires: clock.now().getTime() + STEPPER_MS,
+    };
+    repairs.set(repairKey(ctx.chat?.id, runId), ask);
+    await showRowsAt(
+      chat,
+      ask.messageId,
+      runId,
+      repairRows(chat.language, runId, ask.ticked),
+      true,
+    );
+  });
+
+  // A reason ticked or unticked, Done or Back. Ticking "Other" asks for a note in words.
+  bot.callbackQuery(REPAIR_DATA, async (ctx) => {
+    const action = ctx.match[1] as 't' | 'd' | 'b';
+    const runId = ctx.match[2] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const key = repairKey(ctx.chat?.id, runId);
+    const ask = repairs.get(key);
+    if (ask === undefined || ask.expires <= clock.now().getTime()) {
+      repairs.delete(key);
+      if (action === 'd' || action === 'b') {
+        return openStepper(ctx, chat, sender, runId, 'clear');
+      }
+      return ctx.answerCallbackQuery({ text: text(sender.language).countExpired });
+    }
+    ask.expires = clock.now().getTime() + STEPPER_MS;
+    if (action === 'b') {
+      repairs.delete(key);
+      return openStepper(ctx, chat, sender, runId, 'clear');
+    }
+    if (action === 't') {
+      const index = Number(ctx.match[3]);
+      if (REPAIR_REASONS[index] === undefined) return ctx.answerCallbackQuery();
+      if (ask.ticked.has(index)) ask.ticked.delete(index);
+      else ask.ticked.add(index);
+      await ctx.answerCallbackQuery();
+      await showRowsAt(
+        chat,
+        ask.messageId,
+        runId,
+        repairRows(chat.language, runId, ask.ticked),
+        true,
+      );
+      const other = REPAIR_REASONS.indexOf('other');
+      if (index === other && ask.ticked.has(other) && ctx.from !== undefined) {
+        ask.noteFrom = ctx.from.id;
+        await bot.api.sendMessage(chat.address, text(chat.language).repairNoteAsk(ask.printerName));
+      }
+      return;
+    }
+    const reasons = REPAIR_REASONS.filter((_, index) => ask.ticked.has(index));
+    const result = await pressControl(
+      deps.client,
+      'telegram',
+      chat,
+      sender,
+      { kind: 'repair', runId, reasons, note: reasons.includes('other') ? ask.note : null },
+      deps.onError,
+    );
+    await ctx.answerCallbackQuery({ text: result.notice });
+    if (!result.ok) return;
+    repairs.delete(key);
+    if (result.done !== undefined) {
+      await finishAt(chat, ask.messageId, ask.text, runId, result.done.done);
+    }
+  });
+
+  // The note of "Other": the next text of the person who ticked it, in that chat.
+  bot.on('message:text', async (ctx, next) => {
+    const prefix = `${ctx.chat.id}/`;
+    const found = [...repairs].find(
+      ([key, ask]) => key.startsWith(prefix) && ask.noteFrom === ctx.from.id,
+    );
+    if (found === undefined || ctx.message.text.startsWith('/')) return next();
+    const [, ask] = found;
+    ask.noteFrom = null;
+    ask.note = ctx.message.text.trim().slice(0, 200);
+    const chat = await deps.links.get(String(ctx.chat.id));
+    await ctx.reply(text(chat?.language ?? 'en').repairNoteTaken);
+  });
 
   // A typed count: a reply to the pencil's prompt, or in a private chat the next message after it,
   // or a number typed as a reply to the message itself.

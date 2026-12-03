@@ -1,9 +1,11 @@
 import {
   type ClearOutcome,
+  type ClearSaid,
   type FarmRuntime,
   madeLines,
   type PrinterView,
   partCounts,
+  type RepairRecord,
 } from '@plastic-barrel/core';
 import type { PrintRunRepository } from '@plastic-barrel/db';
 import type { RepeatResult, RepeatSource, Repeats } from './repeat.ts';
@@ -15,6 +17,8 @@ export interface ClearRequest {
   runId?: string;
   /** `good` when left out. */
   outcome?: ClearOutcome;
+  /** With `repair_all_rejected`: who sends the printer to repair, by name, and why. */
+  repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
 
 export interface ClearResult {
@@ -108,10 +112,17 @@ export class PlateClearing {
         `More parts rejected than the plate made; nothing was cleared: ${above.join(', ')}.`,
       );
     }
-    const said = new Map(
-      requests.map(({ printerId, runId, outcome = 'good' }) => [
+    const said = new Map<string, ClearSaid>(
+      requests.map(({ printerId, runId, outcome = 'good', repair }) => [
         printerId,
-        runId === undefined ? { outcome } : { outcome, runId },
+        {
+          outcome,
+          ...(runId === undefined ? {} : { runId }),
+          // "Repair, all rejected" always sends the printer to repair, reasons or not.
+          ...(outcome === 'repair_all_rejected'
+            ? { repair: repair ?? { name: null, reasons: [], note: null } }
+            : {}),
+        },
       ]),
     );
     const { views, cleared } = await farm.clearPlatesCounted(

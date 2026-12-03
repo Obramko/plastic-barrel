@@ -64,6 +64,7 @@ const SWITCH_KEY = {
   cleared_repeat: 'serviceFileRepeat',
   spool_replaced: 'serviceFileSpoolReplaced',
   repair: 'serviceFileRepair',
+  repair_all_rejected: 'serviceFileRepairAllRejected',
 } as const satisfies Record<ServiceAction, ServiceSettingKey>;
 
 /** A picture longer than this on a side is shown at a third of its size, so a row stays a row. */
@@ -255,6 +256,10 @@ function FileRow({
     repair: {
       title: t`Repair`,
       what: t`Puts the printer out of service, as the "Out of service" button does. Bring it back in the app.`,
+    },
+    repair_all_rejected: {
+      title: t`Repair, all rejected`,
+      what: t`Clears the plate with every part rejected and puts the printer out of service in the same step. With nothing waiting it only puts the printer out of service. Bring it back in the app.`,
     },
   };
   const { title, what } = texts[action];

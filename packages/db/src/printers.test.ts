@@ -134,6 +134,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     } as const;
     expect((await printers.get(created.id))?.pause).toBeNull();
     const at = { filename: 'cat-wand-handle.gcode', printDurationS: 5400.25 } as const;
@@ -179,6 +180,7 @@ describe('PrinterRepository', () => {
       lastControlAt: new Date('2026-11-15T14:25:00Z'),
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     } as const;
     await printers.updateRuntime(created.id, runtime);
     expect(await printers.get(created.id)).toMatchObject({
@@ -187,6 +189,43 @@ describe('PrinterRepository', () => {
     });
     await printers.updateRuntime(created.id, { ...runtime, manualBy: null, lastControlAt: null });
     expect(await printers.get(created.id)).toMatchObject({ manualBy: null, lastControlAt: null });
+  });
+
+  it('keeps the latest repair: who, when, from where and why', async () => {
+    const created = await printers.create({
+      name: 'Repaired Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://whiskers.local',
+      apiKey: null,
+    });
+    const repair = {
+      since: new Date('2026-12-01T14:20:00Z'),
+      userId: null,
+      name: 'Murka',
+      via: 'kiosk' as const,
+      reasons: ['clogged_nozzle' as const, 'other' as const],
+      note: 'cracked fan duct',
+    };
+    const runtime = {
+      mode: 'out_of_service',
+      needsCheck: null,
+      everConnected: true,
+      plateCleared: true,
+      lastJobState: 'cancelled',
+      lastJobFile: null,
+      lastKlippy: 'ready',
+      finishedAt: null,
+      pause: null,
+      manualBy: null,
+      lastControlAt: null,
+      restartAfterPrint: null,
+      filamentOut: false,
+      repair,
+    } as const;
+    await printers.updateRuntime(created.id, runtime);
+    expect((await printers.get(created.id))?.repair).toEqual(repair);
+    await printers.updateRuntime(created.id, { ...runtime, repair: null });
+    expect((await printers.get(created.id))?.repair).toBeNull();
   });
 
   it('keeps a restart armed after the print, and forgets it again', async () => {
@@ -216,6 +255,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint,
       filamentOut: false,
+      repair: null,
     } as const;
     await printers.updateRuntime(created.id, runtime);
     expect((await printers.get(created.id))?.restartAfterPrint).toEqual(restartAfterPrint);
@@ -275,6 +315,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
@@ -309,6 +350,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     });
     expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
   });
@@ -772,6 +814,7 @@ describe('archiving printers', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      repair: null,
     });
     await printers.archive(cat.id, { at: archiveAt });
     const restored = await printers.restore(cat.id, {});

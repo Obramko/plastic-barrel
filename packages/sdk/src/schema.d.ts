@@ -4519,6 +4519,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -5427,7 +5436,7 @@ export interface paths {
             parameters: {
                 query: {
                     /** @description The service action: a plate cleared with an outcome, a spool replaced, or the printer put out of service. */
-                    action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair";
+                    action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair" | "repair_all_rejected";
                     /** @description The width in pixels. */
                     width: number;
                     /** @description The height in pixels. */
@@ -5510,7 +5519,7 @@ export interface paths {
                                  * @description The service action: a plate cleared with an outcome, a spool replaced, or the printer put out of service.
                                  * @enum {string}
                                  */
-                                action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair";
+                                action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair" | "repair_all_rejected";
                                 /** @description The macro name, such as `PB_CLEARED_REPEAT`. */
                                 name: string;
                                 /** @description The macro as it goes into the configuration. */
@@ -22621,6 +22630,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -22983,6 +23001,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -23337,6 +23364,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -29687,6 +29723,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -30373,6 +30414,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -30894,6 +30940,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                         serviceThumbnails?: string | null;
                         /**
@@ -31358,6 +31409,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -32044,6 +32100,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -32733,6 +32794,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -33419,6 +33485,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -34589,6 +34660,24 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies to the printer. */
@@ -35061,6 +35150,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -35812,6 +35906,24 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies to the printer.
                                  * @enum {string}
@@ -36803,6 +36915,22 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies. */
@@ -37201,6 +37329,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -37855,6 +37988,22 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies.
                                  * @enum {string}
@@ -38819,6 +38968,23 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies to the profile. */
@@ -39254,6 +39420,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -39956,6 +40127,23 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies to the profile.
                                  * @enum {string}
@@ -42717,6 +42905,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -43024,6 +43221,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -43378,6 +43584,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -43765,6 +43980,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -44603,6 +44827,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -44980,6 +45213,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -45305,6 +45547,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -45635,6 +45886,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -45964,6 +46224,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -46291,6 +46560,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -46405,7 +46683,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `repair_all_rejected` lands none, as `all_rejected` does, and sends the printer to repair (out of service) in the same step, recording who, when and the optional `reasons` and `note` (clear-to-repair spec 5); a refused clear leaves the mode as it was. `all_rejected`, `repair_all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
         post: {
             parameters: {
                 query?: never;
@@ -46421,7 +46699,11 @@ export interface paths {
                             id: string;
                             /** Format: uuid */
                             runId?: string;
-                            outcome?: "good" | "all_rejected" | "some_rejected" | "rejects" | "repeat";
+                            outcome?: "good" | "all_rejected" | "repair_all_rejected" | "some_rejected" | "rejects" | "repeat";
+                            /** @description Why the printer goes to repair, only with the outcome `repair_all_rejected`: keys of the fixed list (`clogged_nozzle`, `adhesion`, `extruder`, `mechanical`, `heating`, `sensor_or_probe`, `other`); none is fine. An unknown key is 400 `invalid_request`. */
+                            reasons?: string[];
+                            /** @description What happened, in a person's words, only with `repair_all_rejected`: kept when `reasons` holds `other`, trimmed, at most 200 characters. */
+                            note?: string;
                             /** @description Rejected parts by part id, only with the outcome `rejects`: the full count of each part, the objects the printer skipped included; it replaces those skipped objects as rejects. */
                             rejects?: {
                                 [key: string]: number;
@@ -46629,6 +46911,15 @@ export interface paths {
                                     action: string;
                                     /** Format: date-time */
                                     since: string;
+                                } | null;
+                                repair?: {
+                                    /** Format: date-time */
+                                    since: string;
+                                    userId: string | null;
+                                    name: string | null;
+                                    via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                    reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                    note: string | null;
                                 } | null;
                                 restartAfterPrint?: {
                                     kind: "klipper" | "firmware";
@@ -46949,7 +47240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A channel extension clears the plate of a printer for a linked private chat: the chat’s user clears the plate the run `runId` waits on, with an outcome, exactly as `POST /api/printers/plate-cleared` does for one printer. The run is the token: when it is not the run waiting on its printer any more, because the plate was cleared meanwhile, the answer is 409 `stale_clear` and nothing changes. A `repeat` that does not start tells the chat’s user with a `repeat_not_started` notification, and the answer’s `repeat` says why. 404 for a chat that is not a linked private chat (a group is not one person) and for a run that does not exist, 403 when the chat’s user lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected` and `rejects`. `repeat` is `null` for every other outcome. */
+        /** @description A channel extension clears the plate of a printer for a linked private chat: the chat’s user clears the plate the run `runId` waits on, with an outcome, exactly as `POST /api/printers/plate-cleared` does for one printer. The run is the token: when it is not the run waiting on its printer any more, because the plate was cleared meanwhile, the answer is 409 `stale_clear` and nothing changes. A `repeat` that does not start tells the chat’s user with a `repeat_not_started` notification, and the answer’s `repeat` says why. 404 for a chat that is not a linked private chat (a group is not one person) and for a run that does not exist, 403 when the chat’s user lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected`, `repair_all_rejected` and `rejects`. `repeat` is `null` for every other outcome. */
         post: {
             parameters: {
                 query?: {
@@ -46968,11 +47259,15 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @description What of the parts, as `POST /api/printers/plate-cleared` takes it. */
-                        outcome: "good" | "all_rejected" | "some_rejected" | "rejects" | "repeat";
+                        outcome: "good" | "all_rejected" | "repair_all_rejected" | "some_rejected" | "rejects" | "repeat";
                         /** @description Rejected parts by part id, only with the outcome `rejects`, as `POST /api/printers/plate-cleared` takes it. */
                         rejects?: {
                             [key: string]: number;
                         };
+                        /** @description Why the printer goes to repair, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it. */
+                        reasons?: string[];
+                        /** @description What happened, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it. */
+                        note?: string;
                     };
                 };
             };
@@ -47174,6 +47469,15 @@ export interface paths {
                                     action: string;
                                     /** Format: date-time */
                                     since: string;
+                                } | null;
+                                repair?: {
+                                    /** Format: date-time */
+                                    since: string;
+                                    userId: string | null;
+                                    name: string | null;
+                                    via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                    reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                    note: string | null;
                                 } | null;
                                 restartAfterPrint?: {
                                     kind: "klipper" | "firmware";
@@ -47574,6 +47878,15 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
+                            } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
                                 name: string | null;
@@ -47957,6 +48270,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";
@@ -51870,6 +52192,15 @@ export interface paths {
                                 action: string;
                                 /** Format: date-time */
                                 since: string;
+                            } | null;
+                            repair?: {
+                                /** Format: date-time */
+                                since: string;
+                                userId: string | null;
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api" | "printer";
+                                reasons: ("clogged_nozzle" | "adhesion" | "extruder" | "mechanical" | "heating" | "sensor_or_probe" | "other")[];
+                                note: string | null;
                             } | null;
                             restartAfterPrint?: {
                                 kind: "klipper" | "firmware";

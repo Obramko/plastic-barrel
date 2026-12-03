@@ -74,6 +74,11 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    */
   waitingRuns?: () => Promise<ReadonlyMap<string, string>>;
   /**
+   * The printers whose next print the farm starts itself (clear-to-repair spec 10): their "print
+   * finished" comes without "Cleared, repeat". Without it, or when it fails, the repeat stays.
+   */
+  farmStartsNext?: () => Promise<ReadonlySet<string>>;
+  /**
    * The run of a printer that waits for the numbers of its rejects, the oldest when several do.
    * "Say how many parts were rejected" gets "Rejects…" for it; without it, when it fails or when
    * no run waits, the notification comes without a button.
@@ -706,8 +711,9 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    * under "say how many parts were rejected", "Spool replaced" under a runout, "Yes" and "No"
    * under "Spool replaced?", "Switch off" under a left-on warning and "Back to auto" under a
    * printer left in manual. A private chat gets them when its user may operate printers (the
-   * repeat when they may start prints too), and "Rejects…" when its user may report rejects; a
-   * group chat always, since whoever presses is judged on their own permissions.
+   * repeat when they may start prints too, and the farm does not start the printer's next print
+   * itself), and "Rejects…" when its user may report rejects; a group chat always, since whoever
+   * presses is judged on their own permissions.
    */
   async #controlsFor(link: ChannelLink, events: FarmEvent[]): Promise<Control[]> {
     const group = link.chatKind === 'group';
@@ -720,6 +726,14 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     if (operate && shown.some(({ kind }) => kind === 'print_finished')) {
       try {
         waiting = (await this.#options.waitingRuns?.()) ?? waiting;
+      } catch (error) {
+        this.#options.onError?.(error);
+      }
+    }
+    let farmStarts: ReadonlySet<string> = new Set();
+    if (operate && repeat && shown.some(({ kind }) => kind === 'print_finished')) {
+      try {
+        farmStarts = (await this.#options.farmStartsNext?.()) ?? farmStarts;
       } catch (error) {
         this.#options.onError?.(error);
       }
@@ -767,7 +781,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         id,
         eventId: event.id,
         printerName: event.printerName,
-        repeat,
+        repeat: repeat && !farmStarts.has(event.printerId),
         open: null,
       });
     }

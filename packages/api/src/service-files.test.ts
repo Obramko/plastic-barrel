@@ -137,6 +137,7 @@ afterEach(async () => {
       'serviceFileRepeat',
       'serviceFileSpoolReplaced',
       'serviceFileRepair',
+      'serviceFileRepairAllRejected',
       'serviceThumbnails',
       'serviceThumbnailStyle',
       'printerFileNamesUtf8',
@@ -731,6 +732,36 @@ describe('Repair', () => {
     expect(view(mittens.id).needsCheck?.reason).toBe('left_out_of_service');
     await farm.t.clearing.clear([{ printerId: mittens.id, runId }], null);
     await until('the run to settle', () => settled(runId));
+  });
+});
+
+describe('Repair, all rejected', () => {
+  it('rejects every part of the waiting plate and sends the printer to repair', async () => {
+    await switchFile(mittens, 'serviceFileRepairAllRejected', 'on');
+    const file = 'Repair, all rejected.gcode';
+    await until('the file', () => mittens.sim.files.get(file) !== null);
+    const runId = await printed(mittens);
+    await tap(mittens, file);
+    await until('out of service', () => view(mittens.id).mode === 'out_of_service');
+    await until('the run to settle', () => settled(runId));
+    expect(await landed(runId)).toBe(0);
+    expect(view(mittens.id).repair).toMatchObject({ via: 'printer', reasons: [], note: null });
+    endService(mittens);
+    await pause(150);
+    expect(view(mittens.id).state).toBe('idle');
+    await farm.t.farm.setMode(mittens.id, 'auto');
+    await farm.t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
+  });
+
+  it('with nothing waiting only sends the printer to repair', async () => {
+    await switchFile(mittens, 'serviceFileRepairAllRejected', 'on');
+    const file = 'Repair, all rejected.gcode';
+    await until('the file', () => mittens.sim.files.get(file) !== null);
+    await tap(mittens, file);
+    await until('out of service', () => view(mittens.id).mode === 'out_of_service');
+    endService(mittens);
+    await farm.t.farm.setMode(mittens.id, 'auto');
+    await farm.t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
   });
 });
 

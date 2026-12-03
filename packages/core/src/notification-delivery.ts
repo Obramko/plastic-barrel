@@ -176,7 +176,8 @@ export function chatDelivery(
 /**
  * The kinds a person may set apart from their shelf, with the shelf each lands on when nothing
  * else decides (notifications design section 9). Kinds that stay in the app and those whose raiser
- * picks the people are left out.
+ * picks the people are left out, but for `sent_to_repair`, which its people may turn off
+ * (clear-to-repair spec 7).
  */
 const OVERRIDABLE_KINDS: readonly NotificationKind[] = [
   'print_finished',
@@ -196,6 +197,7 @@ const OVERRIDABLE_KINDS: readonly NotificationKind[] = [
   'print_start_failed',
   'repeat_not_started',
   'one_off_waiting',
+  'sent_to_repair',
 ];
 
 export const CHAT_KINDS: ReadonlyArray<{ kind: NotificationKind; shelf: ChatShelf }> =
