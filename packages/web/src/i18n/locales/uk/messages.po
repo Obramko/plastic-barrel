@@ -55,6 +55,16 @@ msgstr "«{title}» стане перед «{target}» у черзі {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» пересунуто в черзі {name}."
 
+#. placeholder {0}: there.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
+msgstr "{name}: тут буде {who}, коли плита буде готова о {ready}"
+
+#. placeholder {0}: Math.max(1, others.length)
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
+msgstr "{name}: жодна плита не буде готова, поки тут лише {listed}; о {at} тут буде також {who}"
+
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
@@ -534,6 +544,10 @@ msgstr "{copies, plural, one {{name}, # копія} few {{name}, # копії} m
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
 msgstr "{count, plural, one {Плита «{name}» має # версію, нарізану під {currentName}. Її файл може надрукуватися неправильно на {targetName}.} few {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} many {Плита «{name}» має # версій, нарізаних під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} other {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
+msgstr "{count, plural, one {{name}: {listed} не буде тут, коли плита буде готова о {ready}} few {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} many {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} other {{name}: нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}}}"
 
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -1381,6 +1395,14 @@ msgstr "{name}: зараз жодна плита не проходить її у
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no row takes the loaded spool"
 msgstr "{name}: жоден рядок не бере заряджену котушку"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody but {listed} is here when a plate is ready at {ready}"
+msgstr "{name}: коли плита буде готова о {ready}, тут будуть лише {listed}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: nobody is known to be here when a plate is ready at {ready}"
+msgstr "{name}: невідомо, чи хтось буде тут, коли плита буде готова о {ready}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: nothing to print"
@@ -16684,6 +16706,7 @@ msgid "Some rejected…"
 msgstr "Частковий брак…"
 
 #: src/features/printer/RestartAfterPrint.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "someone"
 msgstr "хтось"
 
@@ -16694,6 +16717,10 @@ msgstr "Хтось"
 #: src/features/printing/ClearButton.tsx
 msgid "someone counts them later"
 msgstr "цифри внесе хтось пізніше"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "someone else"
+msgstr "хтось інший"
 
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."

@@ -58,6 +58,35 @@ export const PassedOverSchema = Type.Object(
           '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7).',
       },
     ),
+    shift: Type.Optional(
+      Type.Object(
+        {
+          line: Type.Union([
+            Type.Literal('only'),
+            Type.Literal('notOnly'),
+            Type.Literal('someOf'),
+            Type.Literal('noneOf'),
+          ]),
+          listed: Type.Array(Type.String(), { description: 'The people of the line, by user id.' }),
+          readyAt: Type.String({
+            format: 'date-time',
+            description: 'When the first plate that met the other conditions can be taken off.',
+          }),
+          at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+            description:
+              'When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead.',
+          }),
+          userIds: Type.Array(Type.String(), { description: 'Who is there then, by user id.' }),
+          unnamed: Type.Boolean({
+            description: 'Whether the location’s working hours, nobody in particular, cover it.',
+          }),
+        },
+        {
+          description:
+            'For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec).',
+        },
+      ),
+    ),
   },
   { description: 'A queue the printer passed over, and why (spec 12.1).' },
 );
@@ -251,6 +280,18 @@ export function decisionOut(
     passedOver: decision.passedOver.map((passed) => ({
       queue: queueRef(input.queues, passed.queueId),
       why: passed.why,
+      ...(passed.shift === undefined
+        ? {}
+        : {
+            shift: {
+              line: passed.shift.line,
+              listed: input.queues.get(passed.queueId)?.shift?.[passed.shift.line] ?? [],
+              readyAt: passed.shift.readyAt.toISOString(),
+              at: passed.shift.at?.toISOString() ?? null,
+              userIds: passed.shift.userIds,
+              unnamed: passed.shift.unnamed,
+            },
+          }),
     })),
     start:
       decision.kind !== 'start'

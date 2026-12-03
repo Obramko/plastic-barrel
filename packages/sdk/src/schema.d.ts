@@ -16504,6 +16504,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
@@ -41530,6 +41547,23 @@ export interface paths {
                                             };
                                             /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                             why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                            /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                            shift?: {
+                                                line: "only" | "notOnly" | "someOf" | "noneOf";
+                                                /** @description The people of the line, by user id. */
+                                                listed: string[];
+                                                /**
+                                                 * Format: date-time
+                                                 * @description When the first plate that met the other conditions can be taken off.
+                                                 */
+                                                readyAt: string;
+                                                /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                                at: string | null;
+                                                /** @description Who is there then, by user id. */
+                                                userIds: string[];
+                                                /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                                unnamed: boolean;
+                                            };
                                         }[];
                                         /** @description The print block it is under now; a start heats now and prints at its end. */
                                         block: {
@@ -41810,6 +41844,23 @@ export interface paths {
                                             };
                                             /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                             why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                            /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                            shift?: {
+                                                line: "only" | "notOnly" | "someOf" | "noneOf";
+                                                /** @description The people of the line, by user id. */
+                                                listed: string[];
+                                                /**
+                                                 * Format: date-time
+                                                 * @description When the first plate that met the other conditions can be taken off.
+                                                 */
+                                                readyAt: string;
+                                                /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                                at: string | null;
+                                                /** @description Who is there then, by user id. */
+                                                userIds: string[];
+                                                /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                                unnamed: boolean;
+                                            };
                                         }[];
                                         /** @description The print block it is under now; a start heats now and prints at its end. */
                                         block: {
@@ -42019,6 +42070,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
@@ -46455,6 +46523,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
@@ -54224,6 +54309,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
@@ -54401,6 +54503,23 @@ export interface paths {
                                         };
                                         /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                         why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                        /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                        shift?: {
+                                            line: "only" | "notOnly" | "someOf" | "noneOf";
+                                            /** @description The people of the line, by user id. */
+                                            listed: string[];
+                                            /**
+                                             * Format: date-time
+                                             * @description When the first plate that met the other conditions can be taken off.
+                                             */
+                                            readyAt: string;
+                                            /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                            at: string | null;
+                                            /** @description Who is there then, by user id. */
+                                            userIds: string[];
+                                            /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                            unnamed: boolean;
+                                        };
                                     }[];
                                     /** @description For `start`; null otherwise. */
                                     start: {
@@ -54569,6 +54688,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {
@@ -54794,6 +54930,23 @@ export interface paths {
                                     };
                                     /** @description `empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). */
                                     why: "empty" | "no_fit" | "conditions" | "colour" | "taken" | "declined" | "paused";
+                                    /** @description For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec). */
+                                    shift?: {
+                                        line: "only" | "notOnly" | "someOf" | "noneOf";
+                                        /** @description The people of the line, by user id. */
+                                        listed: string[];
+                                        /**
+                                         * Format: date-time
+                                         * @description When the first plate that met the other conditions can be taken off.
+                                         */
+                                        readyAt: string;
+                                        /** @description When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead. */
+                                        at: string | null;
+                                        /** @description Who is there then, by user id. */
+                                        userIds: string[];
+                                        /** @description Whether the location’s working hours, nobody in particular, cover it. */
+                                        unnamed: boolean;
+                                    };
                                 }[];
                                 /** @description For `start`; null otherwise. */
                                 start: {

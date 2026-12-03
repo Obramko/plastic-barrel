@@ -83,6 +83,67 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(items[0]).toHaveTextContent('Lost: Laser mouse x2, ends farther from a visit');
   });
 
+  it('a queue passed over for who is on shift names the line and who is there', async () => {
+    const barsik = '00000000-0000-4000-8000-0000000000b1';
+    const murka = '00000000-0000-4000-8000-0000000000b2';
+    const evening = { id: 'queue-evening', name: 'Barsik’s evening', preset: null };
+    const miss = (line: 'only' | 'noneOf', listed: string[]) => ({
+      queue: evening,
+      why: 'conditions' as const,
+      shift: {
+        line,
+        listed,
+        readyAt: '2026-11-24T20:30:00.000Z',
+        at: '2026-11-24T20:30:00.000Z',
+        userIds: [barsik, murka],
+        unnamed: false,
+      },
+    });
+    const entries = [
+      entry({
+        decision: schedulerDecision({
+          printerId: 'luna',
+          passedOver: [miss('only', [barsik]), miss('noneOf', [murka])],
+          start: schedulerStart({}),
+        }),
+      }),
+    ];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/presence/calendar') {
+        return {
+          status: 200,
+          body: {
+            from: '2026-11-24',
+            to: '2026-11-24',
+            operators: [
+              { userId: barsik, username: 'Barsik' },
+              { userId: murka, username: 'Murka' },
+            ],
+            locations: [],
+          },
+        };
+      }
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    const [item] = await screen.findAllByRole('listitem');
+    await userEvent.setup().click(within(item as HTMLElement).getByRole('button', { name: 'Why' }));
+    await waitFor(() =>
+      expect(item).toHaveTextContent(
+        'Barsik’s evening: no plate is ready while only Barsik is here; Murka is here at 20:30',
+      ),
+    );
+    expect(item).toHaveTextContent(
+      'Barsik’s evening: Murka is here when a plate is ready at 20:30',
+    );
+  });
+
   it('shows an outside scheduler’s own sentence and its name (rethink spec 11.6j)', async () => {
     const sentence = 'Luna takes Laser mouse x4: at 7 h, the longest plate it may start now.';
     const entries = [entry({ scheduler: 'longest-plate-first', sentence })];
