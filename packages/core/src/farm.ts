@@ -807,7 +807,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 export interface ClearSaid {
   outcome: ClearOutcome;
   runId?: string;
-  repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'>;
+  /** `via` tells a kiosk apart from the web, which the clear itself does not; left out, the actor's. */
+  repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
 
 /**

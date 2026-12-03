@@ -231,6 +231,7 @@ describe('clearing from a chat', () => {
     const runId = await printed(mittens);
     for (const body of [
       { outcome: 'all_rejected' },
+      { outcome: 'repair_all_rejected' },
       { outcome: 'rejects', rejects: { [farm.handle]: 1 } },
     ]) {
       const refused = await clearFrom('6002', runId, body);
@@ -239,6 +240,21 @@ describe('clearing from a chat', () => {
       expect(view(mittens.id).state).toBe('awaiting_clear');
     }
     expect((await clearFrom('6002', runId, { outcome: 'some_rejected' })).statusCode).toBe(200);
+  });
+
+  it('repair, all rejected sends the printer to repair with the reasons from the chat', async () => {
+    const runId = await printed(mittens);
+    const sent = await clearFrom('6001', runId, {
+      outcome: 'repair_all_rejected',
+      reasons: ['heating'],
+    });
+    expect(sent.statusCode).toBe(200);
+    expect(sent.json().printer).toMatchObject({
+      mode: 'out_of_service',
+      repair: { via: 'bot', reasons: ['heating'], note: null },
+    });
+    await farm.t.farm.setMode(mittens.id, 'auto');
+    await farm.t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
   });
 
   it('rejects come with numbers, and only the outcome rejects takes them', async () => {

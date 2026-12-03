@@ -239,6 +239,52 @@ describe('printer routes', () => {
     expect(t.farm.hold()?.note).toBe('visitors on site');
   });
 
+  it('repair, all rejected clears the plate and sends the printer to repair with the reasons', async () => {
+    const clear = (session: string, printer: Record<string, unknown>) =>
+      t.app.inject({
+        method: 'POST',
+        url: '/api/printers/plate-cleared',
+        cookies: { pb_session: session },
+        payload: { printers: [{ id, outcome: 'repair_all_rejected', ...printer }] },
+      });
+    // A viewer may not clear: nothing is cleared and the mode stays.
+    expect((await clear(viewer, {})).statusCode).toBe(403);
+    expect((await clear(admin, { reasons: ['hairball'] })).json()).toMatchObject({
+      code: 'invalid_request',
+    });
+    expect((await clear(admin, { reasons: ['adhesion'], rejects: {} })).statusCode).toBe(400);
+    expect(t.farm.view(id)?.mode).not.toBe('out_of_service');
+
+    const sent = await clear(admin, { reasons: ['other', 'clogged_nozzle'], note: ' fan duct ' });
+    expect(sent.statusCode).toBe(200);
+    expect(sent.json().printers[0]).toMatchObject({
+      mode: 'out_of_service',
+      repair: {
+        name: 'whiskers',
+        via: 'web',
+        reasons: ['clogged_nozzle', 'other'],
+        note: 'fan duct',
+      },
+    });
+    expect((await t.printers.get(id))?.repair?.reasons).toEqual(['clogged_nozzle', 'other']);
+    const back = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/mode`,
+      cookies: { pb_session: admin },
+      payload: { mode: 'auto' },
+    });
+    expect(back.json()).toMatchObject({
+      needsCheck: { reason: 'left_out_of_service' },
+      repair: { reasons: ['clogged_nozzle', 'other'] },
+    });
+    await t.app.inject({
+      method: 'POST',
+      url: '/api/printers/needs-check/clear',
+      cookies: { pb_session: admin },
+      payload: { ids: [id] },
+    });
+  });
+
   it('names unknown printers when clearing plates', async () => {
     const missing = '00000000-0000-4000-8000-0000000000ff';
     const response = await t.app.inject({

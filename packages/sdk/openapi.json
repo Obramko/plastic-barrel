@@ -31272,6 +31272,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -175210,6 +175318,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -178090,6 +178306,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -180709,6 +181033,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"
@@ -292268,6 +292700,114 @@
                           }
                         ]
                       },
+                      "repair": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "since",
+                              "userId",
+                              "name",
+                              "via",
+                              "reasons",
+                              "note"
+                            ],
+                            "properties": {
+                              "since": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "userId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "Who sent it, by name at the time."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "via": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "web"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "kiosk"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bot"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "api"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "printer"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "clogged_nozzle",
+                                    "adhesion",
+                                    "extruder",
+                                    "mechanical",
+                                    "heating",
+                                    "sensor_or_probe",
+                                    "other"
+                                  ],
+                                  "description": "Why a printer went to repair, a key of the fixed list."
+                                }
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The note given with the reason `other`."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "restartAfterPrint": {
                         "anyOf": [
                           {
@@ -294237,6 +294777,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"
@@ -297106,6 +297754,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -299418,6 +300174,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"
@@ -306764,6 +307628,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -310278,6 +311250,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -312526,6 +313606,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -314757,6 +315945,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"
@@ -317000,6 +318296,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -319226,6 +320630,114 @@
                           }
                         ]
                       },
+                      "repair": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "since",
+                              "userId",
+                              "name",
+                              "via",
+                              "reasons",
+                              "note"
+                            ],
+                            "properties": {
+                              "since": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "userId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "Who sent it, by name at the time."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "via": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "web"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "kiosk"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bot"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "api"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "printer"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "clogged_nozzle",
+                                    "adhesion",
+                                    "extruder",
+                                    "mechanical",
+                                    "heating",
+                                    "sensor_or_probe",
+                                    "other"
+                                  ],
+                                  "description": "Why a printer went to repair, a key of the fixed list."
+                                }
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The note given with the reason `other`."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "restartAfterPrint": {
                         "anyOf": [
                           {
@@ -320047,7 +321559,7 @@
         "tags": [
           "printers"
         ],
-        "description": "Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing.",
+        "description": "Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `repair_all_rejected` lands none, as `all_rejected` does, and sends the printer to repair (out of service) in the same step, recording who, when and the optional `reasons` and `note` (clear-to-repair spec 5); a refused clear leaves the mode as it was. `all_rejected`, `repair_all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing.",
         "requestBody": {
           "required": true,
           "content": {
@@ -320091,6 +321603,12 @@
                             {
                               "type": "string",
                               "enum": [
+                                "repair_all_rejected"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
                                 "some_rejected"
                               ]
                             },
@@ -320107,6 +321625,19 @@
                               ]
                             }
                           ]
+                        },
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 20,
+                          "description": "Why the printer goes to repair, only with the outcome `repair_all_rejected`: keys of the fixed list (`clogged_nozzle`, `adhesion`, `extruder`, `mechanical`, `heating`, `sensor_or_probe`, `other`); none is fine. An unknown key is 400 `invalid_request`."
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 400,
+                          "description": "What happened, in a person's words, only with `repair_all_rejected`: kept when `reasons` holds `other`, trimmed, at most 200 characters."
                         },
                         "rejects": {
                           "type": "object",
@@ -321510,6 +323041,114 @@
                                   }
                                 },
                                 "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "repair": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "since",
+                                  "userId",
+                                  "name",
+                                  "via",
+                                  "reasons",
+                                  "note"
+                                ],
+                                "properties": {
+                                  "since": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "userId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "Who sent it, by name at the time."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "via": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "web"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "kiosk"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "bot"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "api"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "printer"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "reasons": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "clogged_nozzle",
+                                        "adhesion",
+                                        "extruder",
+                                        "mechanical",
+                                        "heating",
+                                        "sensor_or_probe",
+                                        "other"
+                                      ],
+                                      "description": "Why a printer went to repair, a key of the fixed list."
+                                    }
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The note given with the reason `other`."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                               },
                               {
                                 "type": "null"
@@ -324208,7 +325847,7 @@
         "tags": [
           "channels"
         ],
-        "description": "A channel extension clears the plate of a printer for a linked private chat: the chat’s user clears the plate the run `runId` waits on, with an outcome, exactly as `POST /api/printers/plate-cleared` does for one printer. The run is the token: when it is not the run waiting on its printer any more, because the plate was cleared meanwhile, the answer is 409 `stale_clear` and nothing changes. A `repeat` that does not start tells the chat’s user with a `repeat_not_started` notification, and the answer’s `repeat` says why. 404 for a chat that is not a linked private chat (a group is not one person) and for a run that does not exist, 403 when the chat’s user lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected` and `rejects`. `repeat` is `null` for every other outcome.",
+        "description": "A channel extension clears the plate of a printer for a linked private chat: the chat’s user clears the plate the run `runId` waits on, with an outcome, exactly as `POST /api/printers/plate-cleared` does for one printer. The run is the token: when it is not the run waiting on its printer any more, because the plate was cleared meanwhile, the answer is 409 `stale_clear` and nothing changes. A `repeat` that does not start tells the chat’s user with a `repeat_not_started` notification, and the answer’s `repeat` says why. 404 for a chat that is not a linked private chat (a group is not one person) and for a run that does not exist, 403 when the chat’s user lacks `printers.operate`, `prints.start` for the outcome `repeat`, or `prints.reject` for `all_rejected`, `repair_all_rejected` and `rejects`. `repeat` is `null` for every other outcome.",
         "requestBody": {
           "required": true,
           "content": {
@@ -324231,6 +325870,12 @@
                         "type": "string",
                         "enum": [
                           "all_rejected"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "repair_all_rejected"
                         ]
                       },
                       {
@@ -324261,6 +325906,19 @@
                       "type": "integer",
                       "minimum": 0
                     }
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "description": "Why the printer goes to repair, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it."
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 400,
+                    "description": "What happened, only with `repair_all_rejected`, as `POST /api/printers/plate-cleared` takes it."
                   }
                 }
               }
@@ -325689,6 +327347,114 @@
                                 }
                               },
                               "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "repair": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "since",
+                                "userId",
+                                "name",
+                                "via",
+                                "reasons",
+                                "note"
+                              ],
+                              "properties": {
+                                "since": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "userId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "name": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "Who sent it, by name at the time."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "via": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "web"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "kiosk"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "bot"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "api"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "printer"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "reasons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "clogged_nozzle",
+                                      "adhesion",
+                                      "extruder",
+                                      "mechanical",
+                                      "heating",
+                                      "sensor_or_probe",
+                                      "other"
+                                    ],
+                                    "description": "Why a printer went to repair, a key of the fixed list."
+                                  }
+                                },
+                                "note": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "The note given with the reason `other`."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                             },
                             {
                               "type": "null"
@@ -328993,6 +330759,114 @@
                         }
                       ]
                     },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "restartAfterPrint": {
                       "anyOf": [
                         {
@@ -332223,6 +334097,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"
@@ -368625,6 +370607,114 @@
                             }
                           },
                           "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "repair": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "userId",
+                            "name",
+                            "via",
+                            "reasons",
+                            "note"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Who sent it, by name at the time."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                }
+                              ]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "clogged_nozzle",
+                                  "adhesion",
+                                  "extruder",
+                                  "mechanical",
+                                  "heating",
+                                  "sensor_or_probe",
+                                  "other"
+                                ],
+                                "description": "Why a printer went to repair, a key of the fixed list."
+                              }
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The note given with the reason `other`."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known."
                         },
                         {
                           "type": "null"

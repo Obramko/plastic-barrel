@@ -8,6 +8,9 @@ import {
   type FarmRuntime,
   PlateInUseError,
   PrinterFileError,
+  type RepairDetails,
+  RepairDetailsError,
+  repairDetails,
 } from '@plastic-barrel/core';
 import {
   FileStorageError,
@@ -623,7 +626,10 @@ export function printerRoutes(
           'by part id, the full count with skipped objects included) and lands the rest, `repeat` ' +
           'lands every part like `good`, then prints the plate again when nothing stands in the way ' +
           '(M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing ' +
-          'cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 ' +
+          'cleared). `repair_all_rejected` lands none, as `all_rejected` does, and sends the printer to ' +
+          'repair (out of service) in the same step, recording who, when and the optional ' +
+          '`reasons` and `note` (clear-to-repair spec 5); a refused clear leaves the mode as it was. ' +
+          '`all_rejected`, `repair_all_rejected` and `rejects` need `prints.reject` instead (403 ' +
           '`missing_permission`, and one such plate refuses the whole request); `some_rejected` ' +
           'gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: ' +
           '`started` with the new run, or not started with the `reasons` that stood in the way ' +
@@ -654,10 +660,25 @@ export function printerRoutes(
                 Type.Union([
                   Type.Literal('good'),
                   Type.Literal('all_rejected'),
+                  Type.Literal('repair_all_rejected'),
                   Type.Literal('some_rejected'),
                   Type.Literal('rejects'),
                   Type.Literal('repeat'),
                 ]),
+              ),
+              reasons: Type.Optional(
+                Type.Array(Type.String(), {
+                  maxItems: 20,
+                  description:
+                    'Why the printer goes to repair, only with the outcome `repair_all_rejected`: keys of the fixed list (`clogged_nozzle`, `adhesion`, `extruder`, `mechanical`, `heating`, `sensor_or_probe`, `other`); none is fine. An unknown key is 400 `invalid_request`.',
+                }),
+              ),
+              note: Type.Optional(
+                Type.String({
+                  maxLength: 400,
+                  description:
+                    "What happened, in a person's words, only with `repair_all_rejected`: kept when `reasons` holds `other`, trimmed, at most 200 characters.",
+                }),
               ),
               rejects: Type.Optional(
                 Type.Record(Type.String({ format: 'uuid' }), Type.Integer({ minimum: 0 }), {
@@ -699,14 +720,18 @@ export function printerRoutes(
       if (
         !mayReject &&
         request.body.printers.some(
-          ({ outcome }) => outcome === 'rejects' || outcome === 'all_rejected',
+          ({ outcome }) =>
+            outcome === 'rejects' ||
+            outcome === 'all_rejected' ||
+            outcome === 'repair_all_rejected',
         )
       ) {
         return reply
           .code(403)
           .send(fail('missing_permission', 'Saying parts were rejected needs prints.reject'));
       }
-      for (const { id, runId, outcome = 'good', rejects } of request.body.printers) {
+      const by = actorOf(request);
+      for (const { id, runId, outcome = 'good', rejects, reasons, note } of request.body.printers) {
         if ((outcome === 'rejects') !== (rejects !== undefined)) {
           return reply
             .code(400)
@@ -714,8 +739,33 @@ export function printerRoutes(
               fail('invalid_request', 'Rejects come with the outcome `rejects`, and only with it.'),
             );
         }
+        const repairing = outcome === 'repair_all_rejected';
+        if (!repairing && (reasons !== undefined || note !== undefined)) {
+          return reply
+            .code(400)
+            .send(
+              fail(
+                'invalid_request',
+                'Reasons and a note come with the outcome `repair_all_rejected`, and only with it.',
+              ),
+            );
+        }
+        let details: RepairDetails | null = null;
+        if (repairing) {
+          try {
+            details = repairDetails(reasons ?? [], note);
+          } catch (error) {
+            if (!(error instanceof RepairDetailsError)) throw error;
+            return reply.code(400).send(fail('invalid_request', error.message));
+          }
+        }
         const said: ClearOutcome = outcome === 'rejects' ? { rejects: rejects ?? {} } : outcome;
-        requests.push({ printerId: id, ...(runId === undefined ? {} : { runId }), outcome: said });
+        requests.push({
+          printerId: id,
+          ...(runId === undefined ? {} : { runId }),
+          outcome: said,
+          ...(details === null ? {} : { repair: { name: by.name, via: by.via, ...details } }),
+        });
       }
       try {
         const { views, repeats } = await deps.clearing.clear(

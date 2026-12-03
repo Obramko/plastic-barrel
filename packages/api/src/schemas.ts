@@ -4,6 +4,8 @@ import {
   LANGUAGES,
   type Language,
   type PrinterLogCondition,
+  REPAIR_REASONS,
+  type RepairReason,
   WARNING_CONDITIONS,
   type WarningCondition,
 } from '@plastic-barrel/core';
@@ -568,6 +570,14 @@ export const CameraName = Type.String({
   description: 'A camera of the printer, by the name the printer gives it.',
 });
 
+/** Why a printer went to repair: the fixed list of the clear-to-repair spec, section 4. */
+export const RepairReasonSchema = Type.Unsafe<RepairReason>(
+  Type.String({
+    enum: [...REPAIR_REASONS],
+    description: 'Why a printer went to repair, a key of the fixed list.',
+  }),
+);
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -968,6 +978,30 @@ export const PrinterView = Type.Object({
         {
           description:
             'Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it.',
+        },
+      ),
+    ),
+  ),
+  repair: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          userId: Nullable(Type.String({ format: 'uuid' })),
+          name: Nullable(Type.String({ description: 'Who sent it, by name at the time.' })),
+          via: Type.Union([
+            Type.Literal('web'),
+            Type.Literal('kiosk'),
+            Type.Literal('bot'),
+            Type.Literal('api'),
+            Type.Literal('printer'),
+          ]),
+          reasons: Type.Array(RepairReasonSchema),
+          note: Nullable(Type.String({ description: 'The note given with the reason `other`.' })),
+        },
+        {
+          description:
+            "The printer's latest repair (clear-to-repair spec 9): who sent it out of service, when, from where and why. It stays after the printer comes back, so its check says what the repair was for, until the next repair. Null or missing when none is known.",
         },
       ),
     ),
