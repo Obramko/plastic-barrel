@@ -32,8 +32,12 @@ export type RowAction =
 const MENU_ITEM =
   'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
 
-/** The progress of one part: what is left of the target, what is made and what prints. */
-function PartProgress({
+/**
+ * The progress of one part. A row outside orders shows what is left of its target, what is made and
+ * what prints. A row from an order leads with the order's counter, its own share below; a capped one
+ * leads with what its cap leaves (shared order counter spec 7.1, 7.2).
+ */
+export function RowPartProgress({
   partName,
   progress,
   named,
@@ -43,13 +47,81 @@ function PartProgress({
   named: boolean;
 }) {
   const { t } = useLingui();
-  const { left, made, printing } = progress;
+  const { left, made, printing, order } = progress;
+  const name = named && <span className="font-normal text-muted">{partName}: </span>;
+  if (order !== undefined && progress.target === null) {
+    const needed = order.needed;
+    return (
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="font-medium">
+            {name}
+            <Trans>
+              <span className="mono">{left}</span> left{' '}
+              <span className="font-normal text-muted">
+                of the order’s <span className="mono">{needed}</span>
+              </span>
+            </Trans>
+          </span>
+          <MadePrinting made={order.made} printing={order.printing} />
+        </div>
+        <SplitBar
+          made={order.made}
+          printing={order.printing}
+          target={needed}
+          label={t`The order: ${order.made} made, ${order.printing} printing of ${needed}`}
+        />
+        <span className="text-meta text-muted">
+          <Trans>
+            From this queue: <span className="mono">{made}</span> made,{' '}
+            <span className="mono">{printing}</span> printing
+          </Trans>
+        </span>
+      </div>
+    );
+  }
+  if (order !== undefined) {
+    const cap = progressWhole(progress);
+    return (
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="flex flex-wrap items-baseline gap-x-2 font-medium">
+            <span>
+              {name}
+              <Trans>
+                <span className="mono">{left}</span>{' '}
+                <span className="font-normal text-muted">left from this queue</span>
+              </Trans>
+            </span>
+            <span className="rounded-control border border-rule px-1.5 text-meta text-muted">
+              <Trans>
+                not more than <span className="mono">{cap}</span>
+              </Trans>
+            </span>
+          </span>
+          <MadePrinting made={made} printing={printing} />
+        </div>
+        <SplitBar
+          made={made}
+          printing={printing}
+          target={cap}
+          label={t`${made} made, ${printing} printing of ${cap}`}
+        />
+        <span className="text-meta text-muted">
+          <Trans>
+            The order still needs <span className="mono">{order.left}</span> of{' '}
+            <span className="mono">{order.needed}</span>
+          </Trans>
+        </span>
+      </div>
+    );
+  }
   const target = progressWhole(progress);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="font-medium">
-          {named && <span className="font-normal text-muted">{partName}: </span>}
+          {name}
           <Trans>
             <span className="mono">{left}</span> left{' '}
             <span className="font-normal text-muted">
@@ -57,19 +129,7 @@ function PartProgress({
             </span>
           </Trans>
         </span>
-        <span className="text-meta text-muted">
-          <Trans>
-            <span className="mono text-done">{made}</span> made
-          </Trans>
-          {printing > 0 && (
-            <>
-              {' · '}
-              <Trans>
-                <span className="mono text-busy">{printing}</span> printing
-              </Trans>
-            </>
-          )}
-        </span>
+        <MadePrinting made={made} printing={printing} />
       </div>
       <SplitBar
         made={made}
@@ -78,6 +138,25 @@ function PartProgress({
         label={t`${made} made, ${printing} printing of ${target}`}
       />
     </div>
+  );
+}
+
+/** "30 made · 10 printing", the printing part only while something prints. */
+function MadePrinting({ made, printing }: { made: number; printing: number }) {
+  return (
+    <span className="text-meta text-muted">
+      <Trans>
+        <span className="mono text-done">{made}</span> made
+      </Trans>
+      {printing > 0 && (
+        <>
+          {' · '}
+          <Trans>
+            <span className="mono text-busy">{printing}</span> printing
+          </Trans>
+        </>
+      )}
+    </span>
   );
 }
 
@@ -269,7 +348,7 @@ export function RowLine({
           {parts.map((partId) => {
             const progress = row.progress[partId];
             return progress === undefined ? null : (
-              <PartProgress
+              <RowPartProgress
                 key={partId}
                 partName={catalog.partName(partId)}
                 progress={progress}

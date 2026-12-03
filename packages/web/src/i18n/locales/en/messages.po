@@ -1037,6 +1037,10 @@ msgid "{made} = {parts}, {time}"
 msgstr "{made} = {parts}, {time}"
 
 #: src/features/queues/RowLine.tsx
+msgid "{made} made, {printing} printing of {cap}"
+msgstr "{made} made, {printing} printing of {cap}"
+
+#: src/features/queues/RowLine.tsx
 msgid "{made} made, {printing} printing of {target}"
 msgstr "{made} made, {printing} printing of {target}"
 
@@ -2056,8 +2060,16 @@ msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the 
 msgstr "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
 
 #: src/features/queues/RowLine.tsx
+msgid "<0>{left}</0> <1>left from this queue</1>"
+msgstr "<0>{left}</0> <1>left from this queue</1>"
+
+#: src/features/queues/RowLine.tsx
 msgid "<0>{left}</0> left <1>of <2>{target}</2></1>"
 msgstr "<0>{left}</0> left <1>of <2>{target}</2></1>"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{left}</0> left <1>of the order’s <2>{needed}</2></1>"
+msgstr "<0>{left}</0> left <1>of the order’s <2>{needed}</2></1>"
 
 #: src/features/queues/RowLine.tsx
 msgid "<0>{made}</0> made"
@@ -7988,6 +8000,10 @@ msgstr "From the slicer, through the {through} address, by {who}, {when}"
 msgid "From the staffed hours"
 msgstr "From the staffed hours"
 
+#: src/features/queues/RowLine.tsx
+msgid "From this queue: <0>{made}</0> made, <1>{printing}</1> printing"
+msgstr "From this queue: <0>{made}</0> made, <1>{printing}</1> printing"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
 msgstr "From, date"
@@ -12261,6 +12277,10 @@ msgstr "Not live, may be out of date"
 #: src/features/settings/system/HealthSection.tsx
 msgid "Not measured yet"
 msgstr "Not measured yet"
+
+#: src/features/queues/RowLine.tsx
+msgid "not more than <0>{cap}</0>"
+msgstr "not more than <0>{cap}</0>"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
@@ -18627,6 +18647,12 @@ msgstr "the order is not active"
 msgid "The order of that row is paused or closed."
 msgstr "The order of that row is paused or closed."
 
+#. placeholder {0}: order.left
+#. placeholder {1}: order.needed
+#: src/features/queues/RowLine.tsx
+msgid "The order still needs <0>{0}</0> of <1>{1}</1>"
+msgstr "The order still needs <0>{0}</0> of <1>{1}</1>"
+
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "The order was not put into the queue."
 msgstr "The order was not put into the queue."
@@ -18634,6 +18660,12 @@ msgstr "The order was not put into the queue."
 #: src/features/production/OrderForm.tsx
 msgid "The order was not saved."
 msgstr "The order was not saved."
+
+#. placeholder {0}: order.made
+#. placeholder {1}: order.printing
+#: src/features/queues/RowLine.tsx
+msgid "The order: {0} made, {1} printing of {needed}"
+msgstr "The order: {0} made, {1} printing of {needed}"
 
 #: src/app/api.ts
 msgid "The order’s state does not allow this. Reload the page."
