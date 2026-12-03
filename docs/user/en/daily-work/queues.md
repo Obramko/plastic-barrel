@@ -14,7 +14,7 @@ the queues: a person picks one on the printer's **Print** tab, or the scheduler 
 
 Open **Queues** under **Production**. A farm with several locations has a tab for each location.
 
-![The Queues page: Manual, empty; Day with the rows Handle and Feather clip A, Feather clip B; Night with Laser mouse](../../screenshots/en/queues-list.png)
+![The Queues page: Manual with a Handle row of the order Cat wands for the shelter, not more than 10 from this queue; Day with the rows Handle and Feather clip A, Feather clip B outside orders; Night with Laser mouse and a Handle row of the same order without a cap](../../screenshots/en/queues-list.png)
 
 A new location comes with four queues, in this order:
 
