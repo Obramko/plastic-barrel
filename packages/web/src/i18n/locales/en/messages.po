@@ -8441,7 +8441,11 @@ msgstr "Heaters turned off by {subject}"
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
+msgid "Heating"
+msgstr "Heating"
+
 #: src/features/printing/repairReasons.tsx
+msgctxt "repair reason"
 msgid "Heating"
 msgstr "Heating"
 

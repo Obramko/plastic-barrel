@@ -2,6 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
 import { printer } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { useRepairLine } from './repairReasons.tsx';
@@ -23,6 +24,17 @@ const repair = {
 };
 
 describe('useRepairLine', () => {
+  it('names heating as a reason, not as the printer state, in Ukrainian', async () => {
+    activateLocale('uk');
+    try {
+      const heating = { ...repair, reasons: ['heating' as const], note: null };
+      renderInApp(<Line view={printer({ mode: 'out_of_service', repair: heating })} />, { clock });
+      expect(await screen.findByText(/^На ремонті: нагрів · Murka/)).toBeInTheDocument();
+    } finally {
+      activateLocale('en');
+    }
+  });
+
   it('says why the printer is in repair, and who sent it when', async () => {
     renderInApp(<Line view={printer({ mode: 'out_of_service', repair })} />, { clock });
     expect(

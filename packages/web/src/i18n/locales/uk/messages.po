@@ -8441,9 +8441,13 @@ msgstr "Нагрівачі вимкнено: {subject}"
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
-#: src/features/printing/repairReasons.tsx
 msgid "Heating"
 msgstr "Гріється"
+
+#: src/features/printing/repairReasons.tsx
+msgctxt "repair reason"
+msgid "Heating"
+msgstr "Нагрів"
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Heating now"

@@ -22,7 +22,8 @@ const LABELS: Record<RepairReason, MessageDescriptor> = {
   adhesion: msg`Adhesion problem`,
   extruder: msg`Extruder problem`,
   mechanical: msg`Mechanical problem`,
-  heating: msg`Heating`,
+  // Its own context: the printer state "Heating" reads «Гріється», the reason «Нагрів».
+  heating: msg({ message: 'Heating', context: 'repair reason' }),
   sensor_or_probe: msg`Sensor or probe`,
   other: msg`Other`,
 };
