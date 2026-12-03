@@ -328,6 +328,56 @@ describe('pauses and splits (rethink spec 11.7)', () => {
     );
   });
 
+  it('a row from an order offers Add to another queue instead of Split, with no cap by default', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) =>
+              r.id === 'handles' ? { ...r, orderId: 'wands', targets: { [HANDLE]: null } } : r,
+            ),
+          }
+        : one,
+    );
+    const posted: Array<{ path: string; body: unknown }> = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (request.method === 'POST' && path.endsWith('/rows')) {
+        posted.push({ path, body: await request.json() });
+        return Response.json(row('new', 1, HANDLES_X10, HANDLE), { status: 201 });
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    expect(screen.queryByRole('menuitem', { name: 'Split…' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Add to another queue…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Add «.*» to another queue/ });
+    await user.click(within(dialog).getByRole('button', { name: /Into the queue/ }));
+    await user.click(await screen.findByRole('option', { name: 'Night' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(posted).toEqual([
+        {
+          path: '/api/queues/night/rows',
+          body: {
+            orderId: 'wands',
+            plateIds: [HANDLES_X10],
+            targets: { [HANDLE]: null },
+            rules: {},
+            group: { newAt: 1 },
+          },
+        },
+      ]),
+    );
+  });
+
   it('shows a paused part on its rows, and splits a row into another queue', async () => {
     const user = userEvent.setup();
     const pause = {

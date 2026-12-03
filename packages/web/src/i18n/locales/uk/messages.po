@@ -2826,6 +2826,10 @@ msgstr "Перезапуск чекає, поки принтер звільни�
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
+msgstr "Рядок того самого замовлення з тими самими плитами й кольорами стане останнім у вибраній черзі. Обидва рядки друкують деталі замовлення разом; цей рядок зберігає все, що має."
+
 #: src/features/kiosk/PairView.tsx
 msgid "A screen asks to sign in. Choose the kiosk it works as."
 msgstr "Екран просить входу. Виберіть, яким кіоском він працюватиме."
@@ -3014,9 +3018,14 @@ msgstr "Активне"
 #: src/features/production/BomEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Add"
 msgstr "Додати"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Add «{title}» to another queue"
+msgstr "Додати «{title}» в іншу чергу"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Add a break"
@@ -3223,6 +3232,10 @@ msgstr "Додати чергу"
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Додайте цей рядок один раз у самий кінець printer.cfg, перед блоком SAVE_CONFIG, і перезапустіть Klipper:"
+
+#: src/features/queues/RowLine.tsx
+msgid "Add to another queue…"
+msgstr "Додати в іншу чергу…"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
@@ -4406,6 +4419,7 @@ msgstr "Можна йти"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PauseDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -6829,6 +6843,7 @@ msgstr "Порожньо: до кінця дня."
 msgid "Empty: until someone lifts it."
 msgstr "Порожнє: доки хтось не зніме."
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Empty: until the order has them all."
@@ -7271,6 +7286,7 @@ msgstr "Можливості"
 msgid "Fetching the file from {printerName}…"
 msgstr "Завантажуємо файл із {printerName}…"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -8948,6 +8964,7 @@ msgstr "Перервано"
 msgid "Into a queue"
 msgstr "У чергу"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "Into the queue"
 msgstr "У чергу"
@@ -10847,6 +10864,7 @@ msgstr "Стрічка WLED через Moonraker"
 #: src/app/Shell.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -12305,6 +12323,7 @@ msgid "Not more than from this queue"
 msgstr "Не більше з цієї черги"
 
 #. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Не більше: {0}"
@@ -19349,6 +19368,10 @@ msgstr "рядку більше нічого не треба"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row no longer prints this plate"
 msgstr "рядок більше не друкує цю плиту"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "The row was not added."
+msgstr "Рядок не додано."
 
 #: src/features/queues/QueueSection.tsx
 msgid "The row was not removed."

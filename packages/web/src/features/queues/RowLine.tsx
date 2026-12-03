@@ -22,6 +22,7 @@ export type RowAction =
   | 'down'
   | 'remove'
   | 'split'
+  | 'add-elsewhere'
   | 'pause-row'
   | 'resume-row'
   | 'pause-product'
@@ -378,9 +379,15 @@ export function RowLine({
               <MenuItem id="down" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
                 <Trans>Move down</Trans>
               </MenuItem>
-              <MenuItem id="split" className={MENU_ITEM}>
-                <Trans>Split…</Trans>
-              </MenuItem>
+              {row.orderId === null ? (
+                <MenuItem id="split" className={MENU_ITEM}>
+                  <Trans>Split…</Trans>
+                </MenuItem>
+              ) : (
+                <MenuItem id="add-elsewhere" className={MENU_ITEM}>
+                  <Trans>Add to another queue…</Trans>
+                </MenuItem>
+              )}
               {rowPause === undefined ? (
                 <MenuItem id="pause-row" className={MENU_ITEM}>
                   <Trans>Pause the row…</Trans>

@@ -2826,6 +2826,10 @@ msgstr "A restart waits for this printer to be free. No print starts until it we
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
+msgstr "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
+
 #: src/features/kiosk/PairView.tsx
 msgid "A screen asks to sign in. Choose the kiosk it works as."
 msgstr "A screen asks to sign in. Choose the kiosk it works as."
@@ -3014,9 +3018,14 @@ msgstr "Active"
 #: src/features/production/BomEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Add «{title}» to another queue"
+msgstr "Add «{title}» to another queue"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Add a break"
@@ -3223,6 +3232,10 @@ msgstr "Add the queue"
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
+
+#: src/features/queues/RowLine.tsx
+msgid "Add to another queue…"
+msgstr "Add to another queue…"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
@@ -4406,6 +4419,7 @@ msgstr "Can go"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PauseDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -6829,6 +6843,7 @@ msgstr "Empty: to the end of the day."
 msgid "Empty: until someone lifts it."
 msgstr "Empty: until someone lifts it."
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Empty: until the order has them all."
@@ -7271,6 +7286,7 @@ msgstr "Features"
 msgid "Fetching the file from {printerName}…"
 msgstr "Fetching the file from {printerName}…"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -8948,6 +8964,7 @@ msgstr "Interrupted"
 msgid "Into a queue"
 msgstr "Into a queue"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "Into the queue"
 msgstr "Into the queue"
@@ -10847,6 +10864,7 @@ msgstr "Moonraker WLED strip"
 #: src/app/Shell.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -12305,6 +12323,7 @@ msgid "Not more than from this queue"
 msgstr "Not more than from this queue"
 
 #. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Not more than: {0}"
@@ -19349,6 +19368,10 @@ msgstr "the row needs nothing more"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row no longer prints this plate"
 msgstr "the row no longer prints this plate"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "The row was not added."
+msgstr "The row was not added."
 
 #: src/features/queues/QueueSection.tsx
 msgid "The row was not removed."
