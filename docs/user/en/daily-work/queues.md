@@ -63,6 +63,10 @@ not at who is here now: someone is almost always at a printer when it starts, be
 | **Spool lasts until people come** | no spool runs out while nobody is there; a spool of unknown weight passes |
 | **Days of the week** | every day it prints on is ticked, from start to end, in the location's time zone |
 | **Window** | it starts and ends inside the window: **From** a day and time, **To** a day and time, either may be empty |
+| **Who is on shift: Only these people** | the people here when it can be taken off are all in the list, and nobody else is |
+| **Who is on shift: Not only these people** | someone outside the list is here when it can be taken off |
+| **Who is on shift: Someone of these people** | at least one person of the list is here then; others do not matter |
+| **Who is on shift: None of these people** | nobody of the list is here then |
 
 **Spool lasts until people come** passes a spool that runs out while someone is there to change it. The
 farm counts when the spool runs out from its weight in Spoolman, give or take 5 % of a whole spool,
@@ -77,6 +81,21 @@ The days and the window look at the whole print. A queue "Weekend" with Sat and 
 window from 1 December 08:00 to 5 December 20:00 takes only prints that start and end between those
 two moments.
 
+**Who is on shift** looks at who will be at the location when the plate can be taken off: its end plus
+the printer's cooling. Each of its four lines is a list of people, and an empty list is off. A plate
+passes when every filled line holds, together with the other conditions. Barsik finds scratching posts
+awkward to clear on his evenings alone, so the owner puts them in a queue "Not Barsik alone" with
+**Not only these people**: Barsik, and a queue "Barsik's evening" above **Day** with **Only these
+people**: Barsik gets the wand handles. A plate of feather clips ready at 20:30 passes "Barsik's
+evening" when only Barsik is there then; if Murka stays late too, it waits for a later plate or goes to
+**Day**. When nobody is there at that moment, the people who come next count, since they clear it: a
+plate ready at 03:00 is cleared by whoever comes first in the morning. The location's working hours
+stand for nobody in particular, so while they cover the moment **Only these people** fails and **Not
+only these people** passes. A person whose account was removed stays in the list, greyed, and is never
+there, so a queue for that person alone closes instead of opening to everyone. The decision log says
+which line held a queue back and who is there, such as "Barsik's evening: no plate is ready while only
+Barsik is here; Murka is here at 20:30".
+
 A lunch break does not end the day: a print that ends over lunch still ends while someone is here. The
 presence comes from people's weeks and the question about when they leave (see
 [Tell the farm when you are there](presence.md)).
@@ -84,7 +103,8 @@ presence comes from people's weeks and the question about when they leave (see
 To change a queue's conditions, open the menu beside it and choose **Name, colour and conditions**.
 **When the print ends** offers **Any time**, **While someone is here** and **Without people**;
 **Spool lasts until people come** is a tick of its own; **Days of the week** has a tick per day, and
-**Window** a day and a time on each side. The same dialog renames the queue and gives it a
+**Window** a day and a time on each side. **Who is on shift** has its four lines, each with **Add a
+person** and the chosen people, or **Off** while it names nobody. The same dialog renames the queue and gives it a
 colour for the time bars. The **Manual** queue has no conditions and cannot be renamed, moved or
 deleted.
 
