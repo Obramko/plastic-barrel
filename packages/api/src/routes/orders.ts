@@ -506,7 +506,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
+          'Puts an order into a queue (scheduler rethink spec 9.3): one row from the order per set of parts, its plates as variants, all rows in one group. Each row draws on the order’s counter; its targets are caps, null for none. A row whose parts all have a row of this order in the queue already is left out (shared order counter spec 6.2b), so the answer may be shorter than the request. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
         params: IdParams,
         body: Type.Object({
           queueId: Type.String({ format: 'uuid' }),
@@ -516,7 +516,10 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
               plateIds: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 20 }),
               targets: Type.Record(
                 Type.String({ format: 'uuid' }),
-                Type.Integer({ minimum: 1, maximum: 1_000_000 }),
+                Type.Union([Type.Integer({ minimum: 1, maximum: 1_000_000 }), Type.Null()], {
+                  description:
+                    'The cap, "not more than N from this queue"; null for none (shared order counter spec 6.2a).',
+                }),
                 { maxProperties: 50 },
               ),
             }),
@@ -554,10 +557,19 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       }
       const rules = (partId: string) =>
         order.parts.find((part) => part.partId === partId)?.rules ?? [];
+      const queued = new Set(
+        queue.rows
+          .filter((row) => row.orderId === order.id)
+          .flatMap((row) => Object.keys(row.targets)),
+      );
+      const fresh = request.body.rows.filter((row) =>
+        Object.keys(row.targets).some((partId) => !queued.has(partId)),
+      );
+      if (fresh.length === 0) return reply.code(201).send([]);
       try {
         const rows = await deps.queues.addRows(
           queue.id,
-          request.body.rows.map((row) => ({
+          fresh.map((row) => ({
             orderId: order.id,
             plateIds: row.plateIds,
             targets: row.targets,

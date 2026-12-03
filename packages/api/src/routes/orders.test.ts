@@ -264,7 +264,26 @@ describe('order routes', () => {
       }),
     ]);
 
+    // No cap: the row draws on the order until it has them all; Day already has the handles.
+    const again = await send('POST', `/api/orders/${wandsId}/queue`, operator, {
+      queueId: day.id,
+      group: { newAt: 1 },
+      rows: [{ plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: null } }],
+    });
+    expect(again.statusCode).toBe(201);
+    expect(again.json()).toEqual([]);
+    const night = (await t.queues.list({ kind: 'location', id: location })).find(
+      (queue) => queue.preset === 'night',
+    );
+    const intoNight = await send('POST', `/api/orders/${wandsId}/queue`, operator, {
+      queueId: night?.id,
+      group: { newAt: 1 },
+      rows: [{ plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: null } }],
+    });
+    expect(intoNight.json()).toMatchObject([{ targets: { [seeded.parts.handle]: null } }]);
+
     expect((await send('POST', `/api/orders/${wandsId}/cancel`, admin)).statusCode).toBe(200);
     expect((await t.queues.get(day.id)).rows).toEqual([]);
+    expect((await t.queues.get(night?.id ?? '')).rows).toEqual([]);
   });
 });

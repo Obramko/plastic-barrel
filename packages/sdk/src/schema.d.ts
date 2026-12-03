@@ -20014,7 +20014,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make. */
+        /** @description Puts an order into a queue (scheduler rethink spec 9.3): one row from the order per set of parts, its plates as variants, all rows in one group. Each row draws on the order’s counter; its targets are caps, null for none. A row whose parts all have a row of this order in the queue already is left out (shared order counter spec 6.2b), so the answer may be shorter than the request. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make. */
         post: {
             parameters: {
                 query?: never;
@@ -20038,7 +20038,7 @@ export interface paths {
                         rows: {
                             plateIds: string[];
                             targets: {
-                                [key: string]: number;
+                                [key: string]: number | null;
                             };
                         }[];
                     };
