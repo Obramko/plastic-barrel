@@ -67,6 +67,20 @@ describe('the player decides for every ready printer (rethink spec 7)', () => {
     ]);
   });
 
+  it('of Whiskers in Night and Mittens in Day, one takes the order’s last 4 handles; the other hears they were taken (shared counter 9.4)', () => {
+    const whiskers = printer('Whiskers', { queueIds: ['Night'] });
+    const mittens = printer('Mittens', { queueIds: ['Day'] });
+    const night = orderRow('Night', ['Wand handles x6'], 'wands', 4);
+    const day = orderRow('Day', ['Wand handles x6'], 'wands', 4);
+    const decisions = decide(
+      input(at('10:00'), [whiskers, mittens], [queue('Night', [night]), queue('Day', [day])], {
+        orders: { wands: 'active' },
+      }),
+    );
+    expect(decisions.map((one) => one.kind).sort()).toEqual(['nothing', 'start']);
+    expect(decisions.find((one) => one.kind === 'nothing')).toMatchObject({ why: 'taken' });
+  });
+
   it('Tom, cleared at 12:15, takes the variant that ends with Whiskers in the visit at 16:45 (7.3a)', () => {
     const tom = printer('Tom', { queueIds: ['Day'] });
     const handles = row('Day', ['Wand handles x6', 'Wand handles x10'], 30);
