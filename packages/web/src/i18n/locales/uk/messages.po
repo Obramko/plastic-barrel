@@ -2087,8 +2087,16 @@ msgid "<0>{made}</0> made"
 msgstr "<0>{made}</0> зроблено"
 
 #: src/features/queues/RowLine.tsx
+msgid "<0>{made}</0> made here"
+msgstr "<0>{made}</0> зроблено тут"
+
+#: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing"
 msgstr "<0>{printing}</0> друкується"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{printing}</0> printing here"
+msgstr "<0>{printing}</0> друкується тут"
 
 #: src/features/locations/DayModeField.tsx
 msgid "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."

@@ -45,4 +45,16 @@ describe('the progress of a row from an order', () => {
     expect(await shown('not more than 10')).toBeInTheDocument();
     expect(await shown('The order still needs 14 of 40')).toBeInTheDocument();
   });
+
+  it('a capped row says its made and printing are from here', async () => {
+    renderInApp(
+      <RowPartProgress
+        partName="Wand handle"
+        named={false}
+        progress={{ target: 10, made: 6, printing: 1, left: 3, order: ORDER }}
+      />,
+      { clock },
+    );
+    expect(await shown('6 made here · 1 printing here')).toBeInTheDocument();
+  });
 });

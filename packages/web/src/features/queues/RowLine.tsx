@@ -100,7 +100,7 @@ export function RowPartProgress({
               </Trans>
             </span>
           </span>
-          <MadePrinting made={made} printing={printing} />
+          <MadePrinting made={made} printing={printing} here />
         </div>
         <SplitBar
           made={made}
@@ -143,19 +143,40 @@ export function RowPartProgress({
 }
 
 /** "30 made · 10 printing", the printing part only while something prints. */
-function MadePrinting({ made, printing }: { made: number; printing: number }) {
+/** What is made and prints; `here` says it is this queue's share of an order (spec 7.2). */
+function MadePrinting({
+  made,
+  printing,
+  here = false,
+}: {
+  made: number;
+  printing: number;
+  here?: boolean;
+}) {
   // ml-auto keeps it on the right when a long count line pushes it onto a line of its own.
   return (
     <span className="ml-auto text-meta text-muted">
-      <Trans>
-        <span className="mono text-done">{made}</span> made
-      </Trans>
+      {here ? (
+        <Trans>
+          <span className="mono text-done">{made}</span> made here
+        </Trans>
+      ) : (
+        <Trans>
+          <span className="mono text-done">{made}</span> made
+        </Trans>
+      )}
       {printing > 0 && (
         <>
           {' · '}
-          <Trans>
-            <span className="mono text-busy">{printing}</span> printing
-          </Trans>
+          {here ? (
+            <Trans>
+              <span className="mono text-busy">{printing}</span> printing here
+            </Trans>
+          ) : (
+            <Trans>
+              <span className="mono text-busy">{printing}</span> printing
+            </Trans>
+          )}
         </>
       )}
     </span>
