@@ -65,7 +65,11 @@ export function channelControlRoutes(
       if (deps.farm.view(printerId) === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       }
-      return deps.farm.setMode(printerId, request.body.mode);
+      return deps.farm.setMode(printerId, request.body.mode, {
+        userId: user.userId,
+        name: user.username,
+        via: 'bot',
+      });
     },
   );
 

@@ -620,6 +620,26 @@ describe('FarmRuntime', () => {
     expect(store.notifications.find((n) => n.kind === 'run_needs_details')?.closedAt).toBeNull();
   });
 
+  it('a switch out of service records who made it, with no reasons', async () => {
+    const { farm, store, clock } = await setup([printer('a', { everConnected: true })]);
+    const view = await farm.setMode('a', 'out_of_service', {
+      userId: 'murka',
+      name: 'Murka',
+      via: 'web',
+    });
+    const murka = {
+      since: clock.now(),
+      userId: 'murka',
+      name: 'Murka',
+      via: 'web',
+      reasons: [],
+      note: null,
+    };
+    expect(view.repair).toEqual(murka);
+    expect(store.saved.get('a')).toMatchObject({ mode: 'out_of_service', repair: murka });
+    expect((await farm.setMode('a', 'auto')).repair).toEqual(murka);
+  });
+
   it('announces to the people named, and to the group chats only when asked', async () => {
     const { store, farm } = await setup([]);
     const named = await farm.announce('print_block_set', 'neighbours sleep', {

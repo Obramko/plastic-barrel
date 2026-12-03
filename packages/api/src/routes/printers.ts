@@ -54,6 +54,7 @@ import {
 } from '../schemas.ts';
 import { placeRuleCode, placeRuleStatus } from './places.ts';
 import { powerSourceRuleBody, powerSourceRuleStatus } from './power-sources.ts';
+import { actorOf } from './printer-control.ts';
 import { modelRuleStatus } from './printer-models.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
@@ -527,7 +528,7 @@ export function printerRoutes(
     },
     async (request, reply) => {
       if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
-      return deps.farm.setMode(request.params.id, request.body.mode);
+      return deps.farm.setMode(request.params.id, request.body.mode, actorOf(request));
     },
   );
 

@@ -1530,8 +1530,24 @@ export class FarmRuntime {
     return taken;
   }
 
-  async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
-    return this.#update(id, (runtime) => setMode(runtime, mode));
+  /**
+   * Switches the printer's mode. A switch out of service records `by`, who made it, as its repair,
+   * with no reasons (clear-to-repair spec 4); left out, nobody is named.
+   */
+  async setMode(
+    id: string,
+    mode: PrinterMode,
+    by: Pick<RepairRecord, 'userId' | 'name' | 'via'> | null = null,
+  ): Promise<PrinterView> {
+    const repair: RepairRecord = {
+      since: this.#deps.clock.now(),
+      userId: by?.userId ?? null,
+      name: by?.name ?? null,
+      via: by?.via ?? 'api',
+      reasons: [],
+      note: null,
+    };
+    return this.#update(id, (runtime) => setMode(runtime, mode, repair));
   }
 
   /**

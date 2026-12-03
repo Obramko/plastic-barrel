@@ -126,7 +126,7 @@ export class ServiceActions {
     if (action === 'repair') {
       // As the mode button in the app does. The plate is not touched: a plate waiting for a clear
       // keeps waiting, and the way back is the app's too (Auto or Manual).
-      await farm.setMode(printerId, 'out_of_service');
+      await farm.setMode(printerId, 'out_of_service', { userId: by, name: null, via: 'printer' });
       return;
     }
     if (farm.view(printerId)?.state !== 'awaiting_clear') return;
