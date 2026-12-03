@@ -342,6 +342,35 @@ describe('rows', () => {
     expect(counted.done).toBe(false);
   });
 
+  it('rows of one order in Day and Night read the same order counter, each its own share', async () => {
+    const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
+      values ('Cat wands', ${seeded.parts.handle}, 40, 'active') returning id`.execute(test.db);
+    const orderId = order.rows[0]?.id ?? '';
+    await sql`insert into order_made_parts (order_id, part_id, count)
+      values (${orderId}, ${seeded.parts.handle}, 22)`.execute(test.db);
+    const queueId = await day();
+    const uncapped = await queues.addRow(queueId, { ...handles(40), orderId }, { newAt: 1 });
+    const capped = await queues.addRow(queueId, { ...handles(10), orderId }, { newAt: 2 });
+    await sql`update queue_row_targets set count = null where row_id = ${uncapped.id}`.execute(
+      test.db,
+    );
+    const counter = { needed: 40, made: 22, printing: 0, left: 18 };
+    expect((await queues.row(uncapped.id)).progress[seeded.parts.handle]).toEqual({
+      target: null,
+      made: 0,
+      printing: 0,
+      left: 18,
+      order: counter,
+    });
+    expect((await queues.row(capped.id)).progress[seeded.parts.handle]).toEqual({
+      target: 10,
+      made: 0,
+      printing: 0,
+      left: 10,
+      order: counter,
+    });
+  });
+
   it('removes the rows of a cancelled order and closes the gaps', async () => {
     const queueId = await day();
     const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)

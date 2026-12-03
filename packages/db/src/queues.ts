@@ -4,6 +4,7 @@ import {
   type GroupChoice,
   isQueueColour,
   nextQueueColour,
+  orderRowProgress,
   type Queue,
   type QueueEnds,
   type QueueOwner,
@@ -18,6 +19,7 @@ import {
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, QueueShiftPeopleTable, QueuesTable } from './database.ts';
+import { readOrders } from './orders.ts';
 import { runPartCounts } from './run-counts.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
@@ -191,6 +193,11 @@ function activeFirst(rows: QueueRow[]): QueueRow[] {
   return [...rows.filter((row) => !row.done), ...rows.filter((row) => row.done)];
 }
 
+/** The targets of a row outside orders, which are never null (shared order counter spec 10.1). */
+function ownTargets(targets: Record<string, number | null>): Record<string, number> {
+  return Object.fromEntries(Object.entries(targets).map(([partId, count]) => [partId, count ?? 0]));
+}
+
 async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Promise<QueueRow[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
@@ -215,16 +222,46 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
     runPartCounts(db, { rowIds: ids }),
     orderIds.length === 0
       ? Promise.resolve([])
-      : db.selectFrom('orders').select(['id', 'product_id']).where('id', 'in', orderIds).execute(),
+      : db
+          .selectFrom('orders')
+          .selectAll()
+          .where('id', 'in', orderIds)
+          .execute()
+          .then((found) => readOrders(db, found)),
   ]);
-  const productOf = new Map(orders.map((order) => [order.id, order.product_id]));
+  const productOf = new Map(
+    orders.map((order) => [
+      order.id,
+      order.target.kind === 'product' ? order.target.productId : null,
+    ]),
+  );
+  /** Each order's counter by part (shared order counter spec 5.2). */
+  const countersOf = new Map(
+    orders.map((order) => [
+      order.id,
+      Object.fromEntries(
+        order.needs.map((need) => [
+          need.partId,
+          {
+            needed: need.required + need.margin,
+            made: need.made,
+            printing: need.printing,
+            left: need.left,
+          },
+        ]),
+      ),
+    ]),
+  );
   return rows.map((row) => {
     const own = runs.filter((run) => run.key === row.id);
     const { made, printing } = runCounts(own as CountedRun[]);
     const rowTargets = Object.fromEntries(
       targets.filter((t) => t.row_id === row.id).map((t) => [t.part_id, t.count]),
     );
-    const progress = rowProgress(rowTargets, made, printing);
+    const progress =
+      row.order_id === null
+        ? rowProgress(ownTargets(rowTargets), made, printing)
+        : orderRowProgress(rowTargets, made, printing, countersOf.get(row.order_id) ?? {});
     const rowRules: Record<string, ColourRule[]> = {};
     for (const rule of rules.filter((r) => r.row_id === row.id)) {
       const list = rowRules[rule.part_id] ?? [];
