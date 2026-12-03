@@ -1,6 +1,6 @@
 # Rows of one order share the order's counter: design
 
-Status: draft for the owner's review, 2 December 2026. No plan and no code yet.
+Status: approved by the owner on 3 December 2026. No plan and no code yet.
 
 This spec splits queue rows into two kinds: rows outside orders, which keep a count of their own, and
 rows from an order, which draw on the order's counter. It builds on the scheduler rethink design
