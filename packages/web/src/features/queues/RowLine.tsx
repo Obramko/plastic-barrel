@@ -144,8 +144,9 @@ export function RowPartProgress({
 
 /** "30 made · 10 printing", the printing part only while something prints. */
 function MadePrinting({ made, printing }: { made: number; printing: number }) {
+  // ml-auto keeps it on the right when a long count line pushes it onto a line of its own.
   return (
-    <span className="text-meta text-muted">
+    <span className="ml-auto text-meta text-muted">
       <Trans>
         <span className="mono text-done">{made}</span> made
       </Trans>
