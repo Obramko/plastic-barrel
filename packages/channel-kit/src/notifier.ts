@@ -573,14 +573,16 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    */
   async finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean> {
     const pressed = this.#byMessage.get(`${address}/${messageId}`);
-    if (pressed?.controls.some((control) => control.id === id) !== true) return false;
-    const copies = [...this.#byMessage.values()].filter((message) =>
-      message.controls.some((control) => control.id === id),
-    );
+    const kind = pressed?.controls.find((control) => control.id === id)?.kind;
+    if (kind === undefined) return false;
+    // Only the buttons of the same kind: "print finished" and "say how many parts were rejected"
+    // name the same run, and a clear's note must not take the question's buttons.
+    const same = (control: Control) => control.id === id && control.kind === kind;
+    const copies = [...this.#byMessage.values()].filter((message) => message.controls.some(same));
     await Promise.all(
       copies.map((message) => {
         for (const control of message.controls) {
-          if (control.id === id) message.done.set(control.eventId, done);
+          if (same(control)) message.done.set(control.eventId, done);
         }
         return this.#mark(message);
       }),

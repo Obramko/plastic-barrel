@@ -1341,6 +1341,21 @@ describe('"say how many parts were rejected" (M2c spec 7)', () => {
     ]);
   });
 
+  it('the note of the clear on "print finished" leaves the question about the same run its button', async () => {
+    const { runId, name } = await waitingForNumbers();
+    const finished = sentTo(SOCKS).findLast(
+      (message) => message.text === `${name}: print finished`,
+    );
+    // The clear's note can land after the question was sent: the event stream does not wait for it.
+    await host.finish(String(SOCKS), finished?.messageId ?? 0, runId, {
+      what: 'some_rejected',
+      who: 'socks',
+    });
+    expect(shown(SOCKS, asked(SOCKS, name)).rows).toEqual([
+      [{ text: 'Rejects…', data: detailsButtonData(runId) }],
+    ]);
+  });
+
   it('a number typed as a reply to the message fills its run, part by part', async () => {
     const { runId, name } = await waitingForNumbers({ [plate.clipA]: 1 });
     const message = asked(SOCKS, name);
