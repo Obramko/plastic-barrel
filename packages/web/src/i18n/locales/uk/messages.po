@@ -11380,6 +11380,7 @@ msgstr "Ніч удома"
 msgid "No"
 msgstr "Ні"
 
+#: src/features/queues/queueText.ts
 #: src/features/queues/ShiftField.tsx
 msgid "no account"
 msgstr "немає облікового запису"
@@ -12065,6 +12066,11 @@ msgstr "немає"
 msgid "None"
 msgstr "Немає"
 
+#. placeholder {0}: people(shift.noneOf)
+#: src/features/queues/queueText.ts
+msgid "none of {0}"
+msgstr "нікого з: {0}"
+
 #: src/features/files/VersionProject.tsx
 msgid "None of the project’s plates has the objects of this file."
 msgstr "Жодна плита проєкту не має об’єктів цього файлу."
@@ -12249,6 +12255,11 @@ msgstr "Немає на принтері; лишиться в списку, до
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
+
+#. placeholder {0}: people(shift.notOnly)
+#: src/features/queues/queueText.ts
+msgid "not only {0}"
+msgstr "не лише: {0}"
 
 #: src/features/queues/ShiftField.tsx
 msgid "Not only these people"
@@ -13022,6 +13033,11 @@ msgstr "Онлайн"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "online now"
 msgstr "на зв’язку зараз"
+
+#. placeholder {0}: people(shift.only)
+#: src/features/queues/queueText.ts
+msgid "only {0}"
+msgstr "лише: {0}"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
@@ -16727,6 +16743,11 @@ msgstr "хтось може бути: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
+
+#. placeholder {0}: people(shift.someOf)
+#: src/features/queues/queueText.ts
+msgid "someone of {0}"
+msgstr "хтось із: {0}"
 
 #: src/features/queues/ShiftField.tsx
 msgid "Someone of these people"

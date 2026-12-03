@@ -11380,6 +11380,7 @@ msgstr "Night at home"
 msgid "No"
 msgstr "No"
 
+#: src/features/queues/queueText.ts
 #: src/features/queues/ShiftField.tsx
 msgid "no account"
 msgstr "no account"
@@ -12065,6 +12066,11 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
+#. placeholder {0}: people(shift.noneOf)
+#: src/features/queues/queueText.ts
+msgid "none of {0}"
+msgstr "none of {0}"
+
 #: src/features/files/VersionProject.tsx
 msgid "None of the project’s plates has the objects of this file."
 msgstr "None of the project’s plates has the objects of this file."
@@ -12249,6 +12255,11 @@ msgstr "Not on the printer; stays listed until unticked"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "Not on this screen"
+
+#. placeholder {0}: people(shift.notOnly)
+#: src/features/queues/queueText.ts
+msgid "not only {0}"
+msgstr "not only {0}"
 
 #: src/features/queues/ShiftField.tsx
 msgid "Not only these people"
@@ -13022,6 +13033,11 @@ msgstr "Online"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "online now"
 msgstr "online now"
+
+#. placeholder {0}: people(shift.only)
+#: src/features/queues/queueText.ts
+msgid "only {0}"
+msgstr "only {0}"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
@@ -16727,6 +16743,11 @@ msgstr "someone may be there: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
+
+#. placeholder {0}: people(shift.someOf)
+#: src/features/queues/queueText.ts
+msgid "someone of {0}"
+msgstr "someone of {0}"
 
 #: src/features/queues/ShiftField.tsx
 msgid "Someone of these people"

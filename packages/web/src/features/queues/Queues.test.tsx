@@ -108,7 +108,15 @@ const QUEUES: Queue[] = [
     1,
   ),
   queue('night', 'night', 'away', [], 2),
-  queue('rest', 'rest', 'any', [], 3),
+  {
+    ...queue('rest', 'rest', 'any', [], 3),
+    shift: {
+      only: [],
+      notOnly: [BARSIK],
+      someOf: [BARSIK, MURKA, `${BARSIK.slice(0, -2)}c1`, `${BARSIK.slice(0, -2)}c2`],
+      noneOf: [MURKA],
+    },
+  },
 ];
 
 const LONGEST = {
@@ -282,6 +290,19 @@ describe('who is on shift (queue who is on shift spec)', () => {
           ?.body,
       ).toMatchObject({ shift: { only: [BARSIK], notOnly: [], someOf: [], noneOf: [MURKA] } }),
     );
+  });
+});
+
+describe('the conditions line names who is on shift', () => {
+  it('after the other conditions, two names a line and “+2” past them', async () => {
+    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'presence.view']);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const rest = await screen.findByRole('region', { name: 'The rest' });
+    expect(
+      await within(rest).findByText(
+        'not only Barsik · someone of Barsik, Murka +2 · none of Murka',
+      ),
+    ).toBeInTheDocument();
   });
 });
 
