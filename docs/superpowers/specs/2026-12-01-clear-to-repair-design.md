@@ -1,6 +1,6 @@
 # Clear a plate and send the printer to repair: design
 
-Status: designed with the owner on 2026-12-01 and 2026-12-02. Not built.
+Status: designed with the owner on 2026-12-01 and 2026-12-02, approved by the owner on 2026-12-03. Not built.
 
 Decisions the owner made are marked **[owner]**. Calls the design session made alone are marked **[default]**
 and listed in section 11, so the owner can check them while reading.
