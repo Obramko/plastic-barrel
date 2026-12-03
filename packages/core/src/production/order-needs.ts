@@ -13,7 +13,10 @@ export interface OrderNeed {
   made: number;
   /** Parts its runs print now. */
   printing: number;
-  /** What is still to make: required plus margin less made, never below 0. */
+  /**
+   * What is still to make: required plus margin less made and less what prints, never below 0, so
+   * every row of the order reads the same counter (shared order counter spec 5.2).
+   */
   left: number;
 }
 
@@ -36,13 +39,14 @@ export function orderNeeds(
     const required = requiredFor(kits, line.quantity);
     const margin = marginFor(own ?? line.margin, kits, line.quantity);
     const made = order.made[line.partId] ?? 0;
+    const printing = order.printing?.[line.partId] ?? 0;
     return {
       partId: line.partId,
       required,
       margin,
       made,
-      printing: order.printing?.[line.partId] ?? 0,
-      left: Math.max(0, required + margin - made),
+      printing,
+      left: Math.max(0, required + margin - made - printing),
     };
   });
 }
@@ -66,7 +70,7 @@ export function orderComplete(
   bom: BomLine[],
 ): boolean {
   const needs = orderNeeds(order, bom);
-  return needs.length > 0 && needs.every((need) => need.left === 0);
+  return needs.length > 0 && needs.every((need) => need.made >= need.required + need.margin);
 }
 
 /**

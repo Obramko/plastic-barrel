@@ -188,11 +188,11 @@ describe('orders in the database', () => {
     await run('printing', null, 4);
     await run('ended', 'cancelled', 10);
     const counted = await orders.get(order.id);
-    expect(counted?.needs[0]).toMatchObject({ made: 14, printing: 4, left: 6 });
+    expect(counted?.needs[0]).toMatchObject({ made: 14, printing: 4, left: 2 });
 
     // A correction names the whole count; the runs keep theirs.
     const corrected = await orders.update(order.id, { made: { [seeded.parts.handle]: 12 } });
-    expect(corrected.needs[0]).toMatchObject({ made: 12, left: 8 });
+    expect(corrected.needs[0]).toMatchObject({ made: 12, left: 4 });
     await run('ended', 'complete', 8);
     expect((await orders.get(order.id))?.needs[0]).toMatchObject({ made: 20, left: 0 });
   });

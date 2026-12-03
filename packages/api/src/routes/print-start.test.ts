@@ -214,7 +214,7 @@ describe('start routes', () => {
       printing: 4,
       left: 36,
     });
-    expect((await farm.t.orders.get(order.id))?.needs[0]).toMatchObject({ printing: 4, left: 40 });
+    expect((await farm.t.orders.get(order.id))?.needs[0]).toMatchObject({ printing: 4, left: 36 });
 
     await farm.t.orders.setPaused(order.id, true);
     const { id: second } = await farm.addPrinter('Row cat Pumpkin');
