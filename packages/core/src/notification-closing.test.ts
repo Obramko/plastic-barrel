@@ -48,6 +48,24 @@ const waiting: PrinterState = {
   manualByControl: false,
 };
 
+describe('the notification of a printer sent to repair', () => {
+  const inRepair = { ...waiting, outOfService: true };
+
+  it('stays open while Whiskers is out of service', () => {
+    expect(settlePrinter([notification('sent_to_repair')], inRepair)).toEqual([]);
+  });
+
+  it('closes when Whiskers leaves out of service, or is gone', () => {
+    const sent = notification('sent_to_repair');
+    expect(settlePrinter([sent], waiting)).toEqual([{ id: sent.id, reason: 'mode_changed' }]);
+    expect(settlePrinter([sent], null)).toEqual([{ id: sent.id, reason: 'printer_removed' }]);
+  });
+
+  it('is a kind that closes', () => {
+    expect(CLOSING_KINDS).toContain('sent_to_repair');
+  });
+});
+
 describe('the reminder of a printer left in manual', () => {
   const reminded = { ...waiting, manualByControl: true };
 

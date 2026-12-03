@@ -397,6 +397,8 @@ export interface NotificationAudiences {
   dispatchers: () => Promise<string[]>;
   /** The people who asked to be woken by a failure at night (`wakeOnFailure`). */
   wakeOnFailure: () => Promise<string[]>;
+  /** The people with `printers.manage`, who hear that a printer went to repair. */
+  managers: () => Promise<string[]>;
 }
 
 /** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
@@ -3633,6 +3635,9 @@ export class FarmRuntime {
         if (newCheck(previous, entry.runtime)) {
           await this.#notify(entry, 'needs_check');
         }
+        if (previous.mode !== 'out_of_service' && entry.runtime.mode === 'out_of_service') {
+          await this.#sentToRepair(entry);
+        }
         return this.#view(entry);
       });
     });
@@ -3992,6 +3997,25 @@ export class FarmRuntime {
   }
 
   /**
+   * Tells the people who manage printers that this one went to repair, with its reasons, who sent it
+   * and the note (clear-to-repair spec 7). The notification closes when the printer comes back and
+   * stays as the record of the repair.
+   */
+  async #sentToRepair(entry: Entry): Promise<void> {
+    const { repair } = entry.runtime;
+    await this.announce(
+      'sent_to_repair',
+      repair === null || repair.reasons.length === 0 ? null : repair.reasons.join(','),
+      { recipientIds: await this.#peopleOf('managers'), toGroupChats: false },
+      {
+        printer: { id: entry.printer.id, name: entry.printer.name },
+        hold: { by: repair?.name ?? null, note: '', endsAt: null },
+        detail: repair?.note ?? null,
+      },
+    );
+  }
+
+  /**
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
    * database refusing an import. Without `audience` it goes to everyone and the group chats; a
    * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false;
@@ -4018,6 +4042,8 @@ export class FarmRuntime {
       blockId?: string;
       /** The run, for `run_needs_details`. */
       runId?: string;
+      /** What the line adds, such as the note of a repair. */
+      detail?: string | null;
       /** The person who acted: who started, sent or cleared; their chat gets what the route gives them. */
       actorId?: string | null;
     } = {},
@@ -4055,6 +4081,7 @@ export class FarmRuntime {
       printerId: about.printer?.id ?? null,
       printerName: about.printer?.name ?? '',
       reason,
+      detail: about.detail ?? null,
       hold: about.hold ?? null,
       bed: null,
       upload: about.upload ?? null,

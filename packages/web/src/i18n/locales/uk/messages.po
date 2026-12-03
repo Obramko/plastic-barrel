@@ -8869,8 +8869,16 @@ msgid "In Preferences, Developer, turn on Use printer agents instead of print ho
 msgstr "У «Preferences», розділ «Developer», увімкніть «Use printer agents instead of print hosts»."
 
 #: src/features/printing/repairReasons.tsx
+msgid "In repair"
+msgstr "На ремонті"
+
+#: src/features/printing/repairReasons.tsx
 msgid "In repair · {who}"
 msgstr "На ремонті · {who}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair: {why}"
+msgstr "На ремонті: {why}"
 
 #: src/features/printing/repairReasons.tsx
 msgid "In repair: {why} · {who}"
@@ -16238,6 +16246,10 @@ msgstr "Надіслав(ла) через API {who}, {when}"
 #: src/features/files/describe.tsx
 msgid "Sent through the API, {when}"
 msgstr "Надіслано через API, {when}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Sent to repair"
+msgstr "Відправлено на ремонт"
 
 #: src/features/files/describe.tsx
 msgid "sent with “Upload and print”"

@@ -42,6 +42,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   manual_left: true,
   scheduler_mode_changed: true,
   visit_declined: true,
+  sent_to_repair: true,
 };
 
 const WAITING = {
@@ -269,6 +270,24 @@ describe('notificationLine', () => {
     expect(notificationLine('uk', 'repeat_not_started', 'Luna')).toBe(
       'Luna: повтор друку не почався',
     );
+  });
+
+  it('says a printer is in repair, why and who sent it, in both languages', () => {
+    const line = (
+      language: 'en' | 'uk',
+      reason: string | null,
+      by: string | null,
+      note: string | null,
+    ) => notificationLine(language, 'sent_to_repair', 'Whiskers', reason, null, null, by, note);
+    expect(line('en', 'clogged_nozzle,other', 'Murka', 'cracked fan duct')).toBe(
+      'Whiskers is in repair: clogged nozzle, cracked fan duct · Murka',
+    );
+    expect(line('uk', 'clogged_nozzle,other', 'Murka', 'cracked fan duct')).toBe(
+      'Whiskers на ремонті: забилось сопло, cracked fan duct · Murka',
+    );
+    expect(line('en', 'heating,other', null, null)).toBe('Whiskers is in repair: heating, other');
+    expect(line('en', null, 'Murka', null)).toBe('Whiskers is in repair · Murka');
+    expect(line('uk', null, null, null)).toBe('Whiskers на ремонті');
   });
 
   it('gives the reasons a repeat did not start, in both languages', () => {

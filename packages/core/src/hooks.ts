@@ -361,7 +361,15 @@ export type NotificationKind =
    * Everyone on site said "Not going" to a visit's call (notifications plan R11); about the farm.
    * `reason` names the visit's printers, joined by commas.
    */
-  | 'visit_declined';
+  | 'visit_declined'
+  /**
+   * A printer went out of service, to repair (clear-to-repair spec 7). `reason` holds the repair's
+   * reason keys joined by commas, such as `clogged_nozzle,other`, null without reasons; `hold.by`
+   * names who sent it and `detail` keeps the note of "Other", null without one. It closes when the
+   * printer leaves out of service and then stays in the printer's history as the record of the
+   * repair.
+   */
+  | 'sent_to_repair';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A

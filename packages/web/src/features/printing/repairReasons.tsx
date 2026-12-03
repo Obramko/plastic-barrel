@@ -60,6 +60,31 @@ export function useRepairLine(): (printer: PrinterView, now: Date) => string | n
   };
 }
 
+/**
+ * The text of a "sent to repair" notification (clear-to-repair spec 7): "In repair: clogged nozzle,
+ * cracked fan duct · Murka", from its reason keys joined by commas, the note of "Other" and who sent
+ * it. The notification shows its own time. A key from a newer server is left out.
+ */
+export function useRepairNoticeText(): (notice: {
+  reason: string | null;
+  note: string | null;
+  by: string | null;
+}) => string {
+  const { t, i18n } = useLingui();
+  const label = useRepairReasonLabel();
+  return ({ reason, note, by }) => {
+    const why = (reason ?? '')
+      .split(',')
+      .filter((key): key is RepairReason => (REPAIR_REASONS as readonly string[]).includes(key))
+      .map((key) => (key === 'other' && note !== null && note !== '' ? note : label(key)))
+      .map((text) => lowerFirst(text, i18n.locale))
+      .join(', ');
+    if (by === null || by === '') return why === '' ? t`In repair` : t`In repair: ${why}`;
+    const who = by;
+    return why === '' ? t`In repair · ${who}` : t`In repair: ${why} · ${who}`;
+  };
+}
+
 function lowerFirst(text: string, locale: string): string {
   return text.charAt(0).toLocaleLowerCase(locale) + text.slice(1);
 }

@@ -473,6 +473,32 @@ describe('notifications', () => {
   );
 
   it.each([
+    ['en', 'In repair: clogged nozzle, cracked fan duct · Murka'],
+    ['uk', 'На ремонті: забилось сопло, cracked fan duct · Murka'],
+  ] as const)(
+    'says why Whiskers is in repair and who sent it, in %s',
+    async (language, expected) => {
+      activateLocale(language);
+      renderNotifications(
+        serve([
+          notification({
+            id: idFor(9, 2),
+            kind: 'sent_to_repair',
+            printerName: 'Whiskers',
+            reason: 'clogged_nozzle,other',
+            detail: 'cracked fan duct',
+            hold: { by: 'Murka', note: '', endsAt: null },
+          }),
+        ]),
+      );
+      const list = await screen.findByRole('region', {
+        name: language === 'en' ? 'Notification list' : 'Список сповіщень',
+      });
+      expect(await within(list).findByText(expected)).toBeVisible();
+    },
+  );
+
+  it.each([
     ['en', 'controlled', 0.67, 0.5, 'Bed deviation 0.67 mm, limit 0.5 (controlled measurement)'],
     ['en', 'quick', 1.2, 1, 'Bed deviation 1.20 mm, limit 1 (quick mesh)'],
     ['uk', 'controlled', 0.67, 0.5, 'Відхилення столу 0,67 мм, межа 0,5 (контрольне вимірювання)'],

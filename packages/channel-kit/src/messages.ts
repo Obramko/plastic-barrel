@@ -966,6 +966,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     spool_replaced_question: (printer) =>
       `${printer}: the print went on after a runout. Spool replaced?`,
     manual_left: (printer) => `${printer} is still in manual. Return it to auto?`,
+    sent_to_repair: (printer) => `${printer} is in repair`,
   },
   uk: {
     print_finished: (printer) => `${printer}: друк завершено`,
@@ -982,6 +983,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     spool_replaced_question: (printer) =>
       `${printer}: друк продовжився після закінчення філаменту. Котушку замінено?`,
     manual_left: (printer) => `${printer} досі в режимі «Вручну». Повернути в «Авто»?`,
+    sent_to_repair: (printer) => `${printer} на ремонті`,
   },
 };
 
@@ -1328,6 +1330,31 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
   },
 };
 
+/**
+ * "Whiskers is in repair: clogged nozzle, cracked fan duct · Murka" (clear-to-repair spec 7): the
+ * reasons from their keys, the note in place of "Other", and who sent it. A key from a newer server
+ * is left out.
+ */
+function repairLine(
+  language: Language,
+  printer: string,
+  reason: string | null,
+  by: string | null,
+  note: string | null,
+): string {
+  const labels: Record<string, string> = TEXT[language].repairReason;
+  const why = (reason ?? '')
+    .split(',')
+    .flatMap((key) => {
+      if (key === 'other' && note !== null && note !== '') return [note];
+      const label = labels[key];
+      return label === undefined ? [] : [label.toLocaleLowerCase(language)];
+    })
+    .join(', ');
+  const plain = NOTIFICATIONS[language].sent_to_repair?.(printer) ?? printer;
+  return `${plain}${why === '' ? '' : `: ${why}`}${by === null || by === '' ? '' : ` · ${by}`}`;
+}
+
 /** The line of a repeat that did not start; a code from a newer server is left out. */
 function repeatLine(language: Language, printer: string, reason: string | null): string {
   const plain = NOTIFICATIONS[language].repeat_not_started?.(printer) ?? printer;
@@ -1376,6 +1403,7 @@ export function notificationLine(
   detail: string | null = null,
 ): string {
   if (upload !== null) return uploadLine(language, kind, upload, reason);
+  if (kind === 'sent_to_repair') return repairLine(language, printer, reason, by, detail);
   const stopped = detail === null || detail === '' ? null : KLIPPER_STOPPED[language](detail);
   if (kind === 'needs_check') {
     const base = NOTIFICATIONS[language].needs_check?.(printer) ?? printer;

@@ -130,6 +130,17 @@ export function routeOf(
   reason: string | null,
   context: { printing: boolean },
 ): Route {
+  // The people who manage printers hear of a repair without a sound (clear-to-repair spec 7).
+  if (kind === 'sent_to_repair') {
+    return {
+      ...NOW,
+      ring: false,
+      onSite: false,
+      dispatchers: false,
+      atNight: true,
+      ownAudience: true,
+    };
+  }
   if ((OWN_AUDIENCE as readonly string[]).includes(kind)) {
     return { ...NOW, onSite: false, dispatchers: false, atNight: true, ownAudience: true };
   }
