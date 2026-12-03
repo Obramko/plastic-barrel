@@ -3021,6 +3021,10 @@ msgstr "Спершу додайте названий колір."
 msgid "Add a part"
 msgstr "Додати деталь"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person"
+msgstr "Додати людину"
+
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day"
 msgstr "Додати людину на цей день"
@@ -3028,6 +3032,10 @@ msgstr "Додати людину на цей день"
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day…"
 msgstr "Додати людину на цей день…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person to {name}"
+msgstr "Додати людину до рядка «{name}»"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Add a printer"
@@ -3468,6 +3476,10 @@ msgstr "зовнішній планувальник: реєструватися,
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "Невідомий слайсер"
+
+#: src/features/queues/ShiftField.tsx
+msgid "and nobody else"
+msgstr "і більше нікого"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
@@ -10198,6 +10210,10 @@ msgstr "світло камери вмикається, поки на неї д�
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+msgstr "Дивиться, хто буде тут, коли плиту можна знімати. Плита проходить, коли виконано кожен заповнений рядок."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
 msgstr "Дивиться сюди {place}-ю"
@@ -11364,6 +11380,10 @@ msgstr "Ніч удома"
 msgid "No"
 msgstr "Ні"
 
+#: src/features/queues/ShiftField.tsx
+msgid "no account"
+msgstr "немає облікового запису"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
@@ -12057,6 +12077,10 @@ msgstr "Жодна плита проєкту не має об’єктів ве�
 msgid "None of them"
 msgstr "Жодна з них"
 
+#: src/features/queues/ShiftField.tsx
+msgid "None of these people"
+msgstr "Нікого з цих людей"
+
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
 msgstr "зараз немає на сторінці"
@@ -12225,6 +12249,10 @@ msgstr "Немає на принтері; лишиться в списку, до
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Not only these people"
+msgstr "Не лише ці люди"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Not printed yet"
@@ -12634,6 +12662,11 @@ msgstr "вимкнено"
 #: src/features/settings/texts.ts
 msgid "Off"
 msgstr "Вимкнено"
+
+#: src/features/queues/ShiftField.tsx
+msgctxt "a line of who is on shift that names nobody"
+msgid "Off"
+msgstr "Не діє"
 
 #: src/features/notification-settings/RoutingTable.tsx
 msgctxt "delivery"
@@ -13058,6 +13091,10 @@ msgstr "Разом можна прив’язати лише друки того
 msgid "Only the Spoolman filaments you tick."
 msgstr "Лише позначені філаменти Spoolman."
 
+#: src/features/queues/ShiftField.tsx
+msgid "Only these people"
+msgstr "Лише ці люди"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
 msgstr "Лише якщо Spoolman захищено логіном. Інакше лишіть порожнім."
@@ -13281,6 +13318,10 @@ msgstr "Інші котушки: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Інший час…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "others do not matter"
+msgstr "інші не заважають"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -16642,6 +16683,10 @@ msgstr "цифри внесе хтось пізніше"
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Хтось інший уже зняв одну з плит у цьому списку, тож нічого не змінилося. Перегляньте список ще раз."
 
+#: src/features/queues/ShiftField.tsx
+msgid "someone else is here too"
+msgstr "є ще хтось, крім них"
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 msgstr "Людина з указаного домену Google Workspace, що входить уперше, отримує акаунт без ролей. Ролі дає адміністратор на вкладці «Доступ»."
@@ -16682,6 +16727,10 @@ msgstr "хтось може бути: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
+
+#: src/features/queues/ShiftField.tsx
+msgid "Someone of these people"
+msgstr "Хтось із цих людей"
 
 #: src/features/settings/texts.ts
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
@@ -17296,6 +17345,14 @@ msgstr "Теги"
 #: src/features/production/PlateDetail.tsx
 msgid "Tags a printer must have"
 msgstr "Теги, які має мати принтер"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take {who} out of {name}"
+msgstr "Прибрати {who} з рядка «{name}»"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take a removed account out of {name}"
+msgstr "Прибрати видалений обліковий запис із рядка «{name}»"
 
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -21767,6 +21824,10 @@ msgstr "Хто керує"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Хто керує світлом"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Who is on shift"
+msgstr "Хто на зміні"
 
 #: src/features/queues/QueueSchedulerDialog.tsx
 msgid "Who picks the plates"

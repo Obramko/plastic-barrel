@@ -3021,6 +3021,10 @@ msgstr "Add a named colour first."
 msgid "Add a part"
 msgstr "Add a part"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person"
+msgstr "Add a person"
+
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day"
 msgstr "Add a person on this day"
@@ -3028,6 +3032,10 @@ msgstr "Add a person on this day"
 #: src/features/calendar/DayList.tsx
 msgid "Add a person on this day…"
 msgstr "Add a person on this day…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Add a person to {name}"
+msgstr "Add a person to {name}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Add a printer"
@@ -3468,6 +3476,10 @@ msgstr "an outside scheduler: register, read its requests and answer them"
 #: src/features/files/VersionFiles.tsx
 msgid "An unknown slicer"
 msgstr "An unknown slicer"
+
+#: src/features/queues/ShiftField.tsx
+msgid "and nobody else"
+msgstr "and nobody else"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
@@ -10198,6 +10210,10 @@ msgstr "looking at a camera switches its light"
 msgid "Looking up the filaments…"
 msgstr "Looking up the filaments…"
 
+#: src/features/queues/ShiftField.tsx
+msgid "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+msgstr "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
 msgstr "Looks here at place {place}"
@@ -11364,6 +11380,10 @@ msgstr "Night at home"
 msgid "No"
 msgstr "No"
 
+#: src/features/queues/ShiftField.tsx
+msgid "no account"
+msgstr "no account"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
@@ -12057,6 +12077,10 @@ msgstr "None of the project’s plates has the objects of version {version}."
 msgid "None of them"
 msgstr "None of them"
 
+#: src/features/queues/ShiftField.tsx
+msgid "None of these people"
+msgstr "None of these people"
+
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
 msgstr "none on this page"
@@ -12225,6 +12249,10 @@ msgstr "Not on the printer; stays listed until unticked"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "Not on this screen"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Not only these people"
+msgstr "Not only these people"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Not printed yet"
@@ -12632,6 +12660,11 @@ msgstr "off"
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
+msgid "Off"
+msgstr "Off"
+
+#: src/features/queues/ShiftField.tsx
+msgctxt "a line of who is on shift that names nobody"
 msgid "Off"
 msgstr "Off"
 
@@ -13058,6 +13091,10 @@ msgstr "Only prints of the same file on the same printer can be bound together."
 msgid "Only the Spoolman filaments you tick."
 msgstr "Only the Spoolman filaments you tick."
 
+#: src/features/queues/ShiftField.tsx
+msgid "Only these people"
+msgstr "Only these people"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
 msgstr "Only when Spoolman sits behind a login. Leave empty otherwise."
@@ -13281,6 +13318,10 @@ msgstr "Other spools: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Other time…"
+
+#: src/features/queues/ShiftField.tsx
+msgid "others do not matter"
+msgstr "others do not matter"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -16642,6 +16683,10 @@ msgstr "someone counts them later"
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 
+#: src/features/queues/ShiftField.tsx
+msgid "someone else is here too"
+msgstr "someone else is here too"
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 msgstr "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
@@ -16682,6 +16727,10 @@ msgstr "someone may be there: {0}"
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
+
+#: src/features/queues/ShiftField.tsx
+msgid "Someone of these people"
+msgstr "Someone of these people"
 
 #: src/features/settings/texts.ts
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
@@ -17296,6 +17345,14 @@ msgstr "Tags"
 #: src/features/production/PlateDetail.tsx
 msgid "Tags a printer must have"
 msgstr "Tags a printer must have"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take {who} out of {name}"
+msgstr "Take {who} out of {name}"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Take a removed account out of {name}"
+msgstr "Take a removed account out of {name}"
 
 #. placeholder {0}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -21767,6 +21824,10 @@ msgstr "Who controls"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Who controls the light"
 msgstr "Who controls the light"
+
+#: src/features/queues/ShiftField.tsx
+msgid "Who is on shift"
+msgstr "Who is on shift"
 
 #: src/features/queues/QueueSchedulerDialog.tsx
 msgid "Who picks the plates"
