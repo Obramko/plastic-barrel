@@ -221,6 +221,12 @@ heaters go off. The measurement lands in the bed level history as done, failed w
 or interrupted. A controlled value over the limit opens the bed warning; one within it closes it. A
 failed measurement on request sets no check: you are there and see the error.
 
+A changed limit, for the farm, a profile or one printer, judges the latest controlled measurement and the
+latest quick mesh again, as if they had just been taken. A raised limit closes the bed warning when no
+result is over it any more; a lowered one opens it, with its notification, when a result now is. A quick
+mesh counts only when it came after the controlled measurement, so it never closes a warning a controlled
+one opened. A warning that stays shows the new limit.
+
 The manager stops at once and sends nothing more when a print starts from the printer's screen.
 
 When the printer drops off the network or Klipper is not ready for a moment, the manager waits up to 90
