@@ -371,6 +371,19 @@ describe('rows', () => {
     });
   });
 
+  it('a row from an order may have no cap; a row outside orders needs its count', async () => {
+    const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
+      values ('Cat wands', ${seeded.parts.handle}, 40, 'active') returning id`.execute(test.db);
+    const orderId = order.rows[0]?.id ?? '';
+    const queueId = await day();
+    const uncapped = { ...handles(), targets: { [seeded.parts.handle]: null }, orderId };
+    const row = await queues.addRow(queueId, uncapped, { newAt: 1 });
+    expect(row.targets).toEqual({ [seeded.parts.handle]: null });
+    expect(row.progress[seeded.parts.handle]?.left).toBe(40);
+    const outside = { ...handles(), targets: { [seeded.parts.handle]: null } };
+    expect(await codeOf(queues.addRow(queueId, outside, { newAt: 1 }))).toBe('no_target');
+  });
+
   it('removes the rows of a cancelled order and closes the gaps', async () => {
     const queueId = await day();
     const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)

@@ -30,8 +30,11 @@ export interface RowInput {
   orderId?: string | null;
   /** The plates, the preferred first; at least one, all making the same parts. */
   plateIds: string[];
-  /** The target in parts by part id: the parts the plates make, each more than 0. */
-  targets: Record<string, number>;
+  /**
+   * The parts the plates make, by part id: on a row outside orders the target, more than 0; on a row
+   * from an order the cap, more than 0, or null for none (shared order counter spec 10.1).
+   */
+  targets: Record<string, number | null>;
   /** Colour rules by part id; a part without rules accepts any filament of the plate's material. */
   rules: Record<string, ColourRule[]>;
 }
@@ -351,12 +354,14 @@ async function makeRoom(
  */
 async function checkRow(
   db: Db,
-  input: Pick<RowInput, 'plateIds' | 'targets'>,
+  input: Pick<RowInput, 'plateIds' | 'targets' | 'orderId'>,
   kept: readonly string[] = [],
 ): Promise<void> {
   if (input.plateIds.length === 0) throw new QueueRuleError('no_variant', 'A row needs a plate');
   const targetParts = Object.keys(input.targets).sort();
-  if (targetParts.length === 0 || Object.values(input.targets).some((count) => !(count > 0))) {
+  const fromOrder = input.orderId != null;
+  const bad = (count: number | null) => (count === null ? !fromOrder : !(count > 0));
+  if (targetParts.length === 0 || Object.values(input.targets).some(bad)) {
     throw new QueueRuleError('no_target', 'A row needs a target of more than 0 for each part');
   }
   const newest = await sql<{ plate_id: string; archived: boolean; parts: string[] | null }>`
@@ -695,6 +700,7 @@ export class QueueRepository {
       {
         plateIds: input.plateIds ?? current.plateIds,
         targets: input.targets ?? current.targets,
+        orderId: current.orderId,
       },
       current.plateIds,
     );
@@ -721,11 +727,17 @@ export class QueueRepository {
     const current = await this.row(id);
     const taken = Object.entries(take).filter(([, count]) => count > 0);
     if (taken.length === 0) throw new QueueRuleError('no_target', 'Nothing to split off');
-    const kept: Record<string, number> = { ...current.targets };
+    const kept: Record<string, number | null> = { ...current.targets };
     for (const [partId, count] of taken) {
       const part = current.progress[partId];
       const target = current.targets[partId];
-      if (part === undefined || target === undefined || count > part.left || count >= target) {
+      if (
+        part === undefined ||
+        target === undefined ||
+        target === null ||
+        count > part.left ||
+        count >= target
+      ) {
         throw new QueueRuleError('too_many', 'A split takes only what the row has left');
       }
       kept[partId] = target - count;
@@ -994,7 +1006,11 @@ export class QueueRepository {
             continue;
           }
           if (replaceWith !== null) {
-            await checkRow(trx, { plateIds, targets: row.targets }, row.plateIds);
+            await checkRow(
+              trx,
+              { plateIds, targets: row.targets, orderId: row.orderId },
+              row.plateIds,
+            );
           }
           await writeRowParts(trx, row.id, { plateIds });
         }
