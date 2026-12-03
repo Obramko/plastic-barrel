@@ -127,7 +127,7 @@ A queue the player passes over because of its conditions gets one sentence, as n
 
 - A failed condition gives its own clause. A failed AND group gives the clause of its first failed child. A failed
   OR group gives the clauses of all its children, each after the short form of that child, joined by "; ", at
-  most three, then "+2".
+  most three, then "+N".
 - A failed NOT gives the clause of what held, "not only Murka: only Murka is here at 20:30".
 - A tree with no OR reads as today's sentences do.
 
