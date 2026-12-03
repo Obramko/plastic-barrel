@@ -774,21 +774,24 @@ export class RunTracker {
       return delivered ? { rejects, details } : {};
     });
     if (!settled) return;
-    // One notification per printer says some runs wait for numbers; entering them closes it. The
-    // people who see the "Needs details" list (spec 6.2c) have it in the app; the person who
-    // cleared hears of it in their chat, and with nobody known, all of those people do
-    // (notifications design section 9).
+    // Each run that waits for numbers has a notification of its own, which a chat answers for that
+    // run (owner, 02.12); entering the numbers closes it. The people who see the "Needs details"
+    // list (spec 6.2c) have it in the app; the person who cleared hears of it in their chat, and
+    // with nobody known, all of those people do (notifications design section 9).
     if (details === 'needs_details' && run.printerId !== null) {
       try {
         const recipientIds = (await this.#deps.accounts.listUsers())
           .filter((user) => user.permissions.includes('rejects.view'))
           .map((user) => user.id);
-        await this.#deps.farm.announceOnce(
+        await this.#deps.farm.announce(
           'run_needs_details',
-          { id: run.printerId, name: run.printerName },
           null,
           { recipientIds, toGroupChats: true },
-          by,
+          {
+            printer: { id: run.printerId, name: run.printerName },
+            actorId: by,
+            runId: run.id,
+          },
         );
       } catch (error) {
         onHookError(error, TAP);

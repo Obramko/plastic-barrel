@@ -167,9 +167,15 @@ export class RunOutcomes {
    * Gives the run these rejects, the full count of each part (the skipped objects of the clear
    * among them), and clears its mark. Refuses a run not settled yet (`run_not_settled`), a cancelled or failed one
    * (`run_delivered_nothing`) and more rejects of a part than it made (`reject_above_yield`).
+   * With `marked`, only a run that still carries a mark takes them (`no_details_mark` otherwise),
+   * so numbers given elsewhere meanwhile are not overwritten.
    */
-  async changeRejects(runId: string, rejects: Record<string, number>): Promise<PrintRun> {
-    return this.#change(runId, this.#giveRejects(rejects));
+  async changeRejects(
+    runId: string,
+    rejects: Record<string, number>,
+    { marked = false }: { marked?: boolean } = {},
+  ): Promise<PrintRun> {
+    return this.#change(runId, this.#giveRejects(rejects), marked);
   }
 
   /**
@@ -604,17 +610,23 @@ export class RunOutcomes {
     });
   }
 
-  /** After the commit: closes the notice of finished printers and says the runs changed. */
+  /**
+   * After the commit: closes the notice of each run that has its numbers now, and the older notice
+   * of a printer kept before notices named their run once none of its runs waits; says the runs
+   * changed.
+   */
   async #finish(done: PrintRun[]): Promise<void> {
     const { runs, hooks, farm, onHookError } = this.#deps;
-    const printers = new Set<string>();
+    const printers = new Map<string, Set<string>>();
     for (const run of done) {
-      if (run.details === 'needs_details' && run.printerId !== null) printers.add(run.printerId);
+      if (run.details !== 'needs_details' || run.printerId === null) continue;
+      printers.set(run.printerId, (printers.get(run.printerId) ?? new Set()).add(run.id));
     }
-    for (const printerId of printers) {
-      if ((await runs.countWithDetails({ printerId, details: 'needs_details' })) === 0) {
-        await farm.closeAbout('run_needs_details', printerId, 'details_entered');
-      }
+    for (const [printerId, runIds] of printers) {
+      const none = (await runs.countWithDetails({ printerId, details: 'needs_details' })) === 0;
+      await farm.closeAbout('run_needs_details', printerId, 'details_entered', (notification) =>
+        notification.runId == null ? none : runIds.has(notification.runId),
+      );
     }
     for (const run of done) {
       await callSafely(hooks.runChanged, { runId: run.id, printerId: run.printerId }, onHookError);

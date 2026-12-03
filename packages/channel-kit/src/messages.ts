@@ -115,11 +115,20 @@ const TEXT = {
     cannotReject: 'Your account cannot report rejected parts.',
     doneButton: 'Done',
     backButton: 'Back',
-    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    stepperPart: (part: string) => `${part}: how many rejected?`,
+    typeCount: (part: string, min: number, max: number) =>
+      `How many ${part} were rejected? Type a number from ${min} to ${max}.`,
+    typeCountFor: (who: string, part: string, min: number, max: number) =>
+      `${who}, how many ${part} were rejected? Type a number from ${min} to ${max}.`,
+    countOutOfRange: (min: number, max: number) => `Type a number from ${min} to ${max}.`,
+    countExpired: 'This count has expired. Press Rejects… again.',
     aPart: 'A part',
     tooManyParts:
       'Too many parts to count here. Enter the numbers in the app, or answer All rejected or Some rejected.',
     rejectsAnswer: (count: number) => `Cleared, ${count} rejected.`,
+    detailsAnswer: (count: number) => `Saved, ${count} rejected.`,
+    detailsGiven: 'The number of rejects is already entered.',
+    tooManyPartsDetails: 'Too many parts to count here. Enter the numbers in the app.',
     clearedButton: 'Cleared',
     clearedRepeatButton: 'Cleared, repeat',
     rejectsButton: 'Rejects…',
@@ -257,11 +266,20 @@ const TEXT = {
     cannotReject: 'Ваш акаунт не має права вказувати брак.',
     doneButton: 'Готово',
     backButton: 'Назад',
-    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    stepperPart: (part: string) => `${part}: скільки в браку?`,
+    typeCount: (part: string, min: number, max: number) =>
+      `Скільки «${part}» у браку? Напишіть число від ${min} до ${max}.`,
+    typeCountFor: (who: string, part: string, min: number, max: number) =>
+      `${who}, скільки «${part}» у браку? Напишіть число від ${min} до ${max}.`,
+    countOutOfRange: (min: number, max: number) => `Напишіть число від ${min} до ${max}.`,
+    countExpired: 'Цей підрахунок застарів. Натисніть «Брак…» ще раз.',
     aPart: 'Деталь',
     tooManyParts:
       'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку або відповідайте «Усе в брак» чи «Частковий брак».',
     rejectsAnswer: (count: number) => `Знято, у браку: ${count}.`,
+    detailsAnswer: (count: number) => `Збережено, у браку: ${count}.`,
+    detailsGiven: 'Кількість браку вже вказано.',
+    tooManyPartsDetails: 'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку.',
     clearedButton: 'Знято',
     clearedRepeatButton: 'Знято, повторити',
     rejectsButton: 'Брак…',
@@ -664,6 +682,7 @@ export type DoneWhat =
   | 'all_rejected'
   | 'some_rejected'
   | 'rejects'
+  | 'details'
   | 'spool'
   | 'spool_kept'
   | 'switched_off'
@@ -676,6 +695,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     all_rejected: (who) => `cleared by ${who}, all rejected`,
     some_rejected: (who) => `cleared by ${who}, some rejected`,
     rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
+    details: (who, count) => `${count} rejected, counted by ${who}`,
     spool: (who) => `spool replaced by ${who}`,
     spool_kept: (who) => `same spool, said ${who}`,
     switched_off: (who) => `switched off by ${who}`,
@@ -687,6 +707,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     all_rejected: (who) => `знято: ${who}, усе в брак`,
     some_rejected: (who) => `знято: ${who}, частковий брак`,
     rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
+    details: (who, count) => `у браку: ${count}, порахувано: ${who}`,
     spool: (who) => `котушку замінено: ${who}`,
     spool_kept: (who) => `котушка та сама: ${who}`,
     switched_off: (who) => `вимкнено: ${who}`,

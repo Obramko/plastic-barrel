@@ -50,6 +50,8 @@ export interface NotificationRecord {
    * notification stored before it was kept.
    */
   blockId: string | null;
+  /** The run, for `run_needs_details`; null for every other kind and for one stored before it was kept. */
+  runId: string | null;
   /** The people it is for; null means everyone (H10). */
   recipientIds: string[] | null;
   /** Whether the group chats get it too. */
@@ -110,6 +112,7 @@ export class NotificationRepository {
       | 'bed'
       | 'upload'
       | 'blockId'
+      | 'runId'
       | 'recipientIds'
       | 'toGroupChats'
       | 'toPrivateChats'
@@ -124,6 +127,8 @@ export class NotificationRepository {
       upload?: NotificationUpload | null;
       /** None when left out. */
       blockId?: string | null;
+      /** None when left out. */
+      runId?: string | null;
       /** Everyone when left out. */
       recipientIds?: string[] | null;
       /** True when left out. */
@@ -157,6 +162,7 @@ export class NotificationRepository {
         bed: bed === null ? null : JSON.stringify(bed),
         upload: input.upload == null ? null : JSON.stringify(input.upload),
         block_id: input.blockId ?? null,
+        run_id: input.runId ?? null,
         recipient_ids: input.recipientIds ?? null,
         to_group_chats: input.toGroupChats ?? true,
         to_private_chats: input.toPrivateChats ?? true,
@@ -342,6 +348,7 @@ function toRecord(row: {
   bed: unknown;
   upload: unknown;
   block_id: string | null;
+  run_id: string | null;
   recipient_ids: string[] | null;
   to_group_chats: boolean;
   to_private_chats: boolean;
@@ -368,6 +375,7 @@ function toRecord(row: {
     bed: row.bed as NotificationBed | null,
     upload: (row.upload ?? null) as NotificationUpload | null,
     blockId: row.block_id,
+    runId: row.run_id,
     recipientIds: row.recipient_ids,
     toGroupChats: row.to_group_chats,
     toPrivateChats: row.to_private_chats,

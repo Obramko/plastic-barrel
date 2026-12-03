@@ -332,9 +332,23 @@ outcomes in the bot. **[owner]**
 
 - Under "print finished" the buttons are "Cleared", "Cleared, repeat" and "Rejects…". The last opens "All
   rejected", "Some rejected" (the run needs details) and a stepper for the numbers. **[owner]**
-- The stepper edits the same message: one row per part with its count of rejects and minus and plus buttons, then
+- ~~The stepper edits the same message: one row per part with its count of rejects and minus and plus buttons, then
   "Done". Excluded objects are filled in (4.4). Buttons work in a group chat, where a reply with a number would
-  have to know whom it answers. **[default]**
+  have to know whom it answers. **[default]**~~ Replaced on 2026-12-02: minus and plus are awkward in Telegram.
+- The count asks one part at a time in the same message: the part, a button for each count it may have, from the
+  objects the printer excluded (4.4) up to what the plate made, and a pencil "✏️" that asks for a typed number.
+  A part with more than ten on the plate gets the fewest count and the pencil alone. The last part's count clears
+  the plate with the numbers; "Back" asks for the part before, and from the first part shows the plate's buttons
+  again. **[owner]** (2026-12-02)
+- The pencil sends a prompt with a forced reply that names the person who pressed it. Only that person's reply
+  counts, in a group chat too; in a private chat the next message counts as the reply. A number out of range gets
+  a plain answer and the prompt again. **[owner]** (2026-12-02)
+- "Say how many parts were rejected", which follows "Some rejected", is one notification per run, and the answer is
+  tied to the message it answers: its "Rejects…" opens the same count for that run, without "All rejected" and
+  "Some rejected", and a number typed as a reply to the message fills the part asked now, with or without the
+  pencil. Two runs waiting on one printer are two messages, each answering its own run. The last count gives the
+  run its numbers and closes its question; a press after the numbers were entered elsewhere answers that they are
+  entered already. **[owner]** (2026-12-02)
 - "Cleared, repeat" starts the print when nothing stands in the way, and otherwise sends the reason with a link to
   the start dialog (6.2). **[owner]**
 - A grouped message has one row per printer, and every button in it names the printer: "Mittens: Cleared", "Mittens: Cleared, repeat" and "Mittens: Rejects…", so a press in the wrong row is easy to see (changed 2026-11-10: a person pressed "Cleared, repeat" in the wrong row). **[default]**

@@ -47,6 +47,8 @@ export interface FarmEvent {
    * `distribution_failed`; null or missing otherwise.
    */
   upload?: UploadNotice | null;
+  /** The run a `run_needs_details` is about; null or missing for other kinds and older servers. */
+  runId?: string | null;
   /** The people it is for; null or missing means everyone (H10). */
   recipientIds?: string[] | null;
   /** Whether the group chats get it too; missing from older servers means yes. */

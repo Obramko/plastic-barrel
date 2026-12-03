@@ -276,8 +276,24 @@ you still can." Group chats get no farewell.
 
 - **Cleared**: every part is good.
 - **Cleared, repeat**: every part is good, and the same plate prints again (needs `prints.start`).
-- **Rejects…**: opens **All rejected**, **Some rejected** and a counter for each part, with **Done**
-  when you have counted (the counter needs `prints.reject`).
+- **Rejects…**: opens **All rejected** and **Some rejected**, and asks how many of each part were
+  rejected, one part at a time. Press the number, such as **1**, or **✏️** to type it. A part with more
+  than ten on the plate offers only its lowest number and **✏️**. The numbers start from the objects the
+  printer skipped, since those are rejects already. After the last part the plate is cleared with your
+  numbers. **Back** returns to the part before. Counting needs `prints.reject`.
+
+**✏️** asks "How many Feather clip A were rejected? Type a number from 0 to 4." Reply with the number. In a
+group chat the question names you, and only your reply counts. A number out of range gets "Type a number
+from 0 to 4." and the question again.
+
+**Mittens: say how many parts were rejected** comes after someone cleared a plate with **Some
+rejected**, one message for each print. It has **Rejects…**, which asks for each part's number in the
+same way, without **All rejected** and **Some rejected**. You can also reply to the message with the
+number, such as 2: it fills the part asked now. After the last part the numbers are saved as the **Needs
+details** page saves them, the question closes, and the message notes who counted, such as "✓ 1
+rejected, counted by socks". When two prints on one printer wait for their numbers, each has its own
+message, and each message answers its own print. If someone entered the numbers in the app first, the
+bot answers "The number of rejects is already entered." and changes nothing.
 
 **Print paused, out of filament**, with **Spool replaced**: press it once the new spool is on and the
 print runs again. See [Spools and runouts](spools.md).
@@ -317,7 +333,8 @@ After someone presses a button, the buttons go from every copy of the message an
 such as "✓ cleared by socks".
 
 In Google Chat the buttons sit on a card under the message's text. **Rejects…** opens a dialog with
-**All rejected**, **Some rejected** and a drop-down with the count for each part, then **Done**. **Other
+**All rejected**, **Some rejected** and a drop-down with the count for each part, then **Done**; under
+"say how many parts were rejected" the dialog has the counts and **Done** alone. **Other
 time** under "Until when are you staying today?" opens a dialog where you type the time, such as 20:15.
 When the farm refuses a press, such as for a missing permission, the bot says why in a message of its
 own.

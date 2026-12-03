@@ -453,6 +453,11 @@ export interface FarmNotification {
    */
   blockId: string | null;
   /**
+   * The run, for `run_needs_details`: each run that waits for its numbers has one of its own;
+   * missing or null for every other kind and for one stored before it was kept.
+   */
+  runId?: string | null;
+  /**
    * The people it is for (H10): the centre, its badge, the event stream and the bots show it only to
    * them. Null means everyone, as for every notification before recipients existed.
    */

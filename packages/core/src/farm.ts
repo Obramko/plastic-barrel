@@ -3898,6 +3898,8 @@ export class FarmRuntime {
       hold?: HoldNotice;
       /** The print block, for the `print_block_*` kinds; its set and changed ones close when it ends. */
       blockId?: string;
+      /** The run, for `run_needs_details`. */
+      runId?: string;
       /** The person who acted: who started, sent or cleared; their chat gets what the route gives them. */
       actorId?: string | null;
     } = {},
@@ -3939,6 +3941,7 @@ export class FarmRuntime {
       bed: null,
       upload: about.upload ?? null,
       blockId: about.blockId ?? null,
+      runId: about.runId ?? null,
       recipientIds,
       toGroupChats,
       toPrivateChats,

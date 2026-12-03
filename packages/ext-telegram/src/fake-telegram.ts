@@ -26,6 +26,8 @@ interface SentMessage {
   entities: unknown[];
   /** The message it replies to (`reply_parameters`), or null. */
   replyTo: number | null;
+  /** Whether it asks for a reply (`force_reply`), and only from the people it names (`selective`). */
+  forceReply: { selective: boolean } | null;
   /** When it was sent, in Unix seconds. */
   date: number;
 }
@@ -127,21 +129,35 @@ export class FakeTelegram {
 
   /**
    * Queues a text message from a private chat, or from a group with `chatType`; commands get a
-   * bot_command entity like real Telegram.
+   * bot_command entity like real Telegram. In a group `fromId` is who wrote it; `replyTo` is the
+   * message it replies to.
    */
   say(
     chatId: number,
     text: string,
     languageCode = 'en',
     chatType: 'private' | 'group' = 'private',
+    { fromId, replyTo }: { fromId?: number; replyTo?: number } = {},
   ): void {
     const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
-    this.#push(chatId, languageCode, chatType, {
-      text,
-      ...(command === null
-        ? {}
-        : { entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
-    });
+    this.#push(
+      chatId,
+      languageCode,
+      chatType,
+      {
+        text,
+        ...(command === null
+          ? {}
+          : { entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+        ...(replyTo === undefined
+          ? {}
+          : {
+              reply_to_message: { message_id: replyTo, date: 1_790_000_000, chat: { id: chatId } },
+            }),
+      },
+      'message',
+      fromId,
+    );
   }
 
   /** Queues an edit of an earlier text message in a private chat, as an `edited_message` update. */
@@ -206,6 +222,7 @@ export class FakeTelegram {
     chatType: ChatType,
     content: Record<string, unknown>,
     kind: 'message' | 'edited_message' = 'message',
+    fromId?: number,
   ): void {
     const chat = {
       private: { id: chatId, type: 'private' },
@@ -218,7 +235,7 @@ export class FakeTelegram {
         ? { sender_chat: chat }
         : {
             from: {
-              id: chatType === 'private' ? chatId : 1,
+              id: fromId ?? (chatType === 'private' ? chatId : 1),
               is_bot: false,
               first_name: 'Cat',
               language_code: languageCode,
@@ -400,6 +417,7 @@ export class FakeTelegram {
           silent: params.disable_notification === true,
           entities: (params.entities as unknown[] | undefined) ?? [],
           replyTo: replyTo ?? null,
+          forceReply: forceReplyOf(params.reply_markup),
           date: Math.floor(this.now() / 1000),
         });
         return { ok: true, result: this.#messageOf(chatId, messageId) };
@@ -511,4 +529,12 @@ export class FakeTelegram {
         return { ok: true, result: true };
     }
   }
+}
+
+/** Whether a reply markup asks for a reply, and of whom. */
+function forceReplyOf(markup: unknown): { selective: boolean } | null {
+  const parsed = (typeof markup === 'string' ? JSON.parse(markup) : markup) as
+    | { force_reply?: boolean; selective?: boolean }
+    | undefined;
+  return parsed?.force_reply === true ? { selective: parsed.selective === true } : null;
 }

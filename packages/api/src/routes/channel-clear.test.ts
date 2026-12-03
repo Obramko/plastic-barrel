@@ -365,6 +365,88 @@ describe('spool replaced from a chat', () => {
   });
 });
 
+describe('the rejects of a run that waits for details, from a chat', () => {
+  const rejectsFrom = (address: string, runId: string, rejects: Record<string, number>) =>
+    farm.t.app.inject({
+      method: 'PUT',
+      url: `/api/channel-links/telegram/${address}/runs/${runId}/rejects`,
+      headers: { authorization: `Bearer ${extensionToken}` },
+      payload: { rejects },
+    });
+
+  /** A plate cleared with "Some rejected" on Whiskers: the run waits for the numbers. */
+  async function waitingForDetails(): Promise<string> {
+    const runId = await printed(whiskers);
+    expect((await clearFrom('6001', runId, { outcome: 'some_rejected' })).statusCode).toBe(200);
+    await until('the mark', async () => (await farm.t.runs.get(runId))?.details !== null);
+    return runId;
+  }
+
+  const detailsNotifications = () =>
+    farm.t.database.db
+      .selectFrom('notifications')
+      .select(['closed_at', 'closed_reason'])
+      .where('printer_id', '=', whiskers.id)
+      .where('kind', '=', 'run_needs_details')
+      .execute();
+
+  it('gives the run its rejects as the chat’s person and closes the question', async () => {
+    const runId = await waitingForDetails();
+    await until('the question', async () =>
+      (await detailsNotifications()).some((row) => row.closed_at === null),
+    );
+    const response = await rejectsFrom('6001', runId, { [farm.handle]: 1 });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ id: runId, details: null });
+    const run = await farm.t.runs.get(runId);
+    expect(run?.details).toBeNull();
+    expect(run?.rejects).toEqual({ [farm.handle]: 1 });
+    expect((await detailsNotifications()).every((row) => row.closed_at !== null)).toBe(true);
+    expect((await detailsNotifications()).at(-1)?.closed_reason).toBe('details_entered');
+  });
+
+  it('two runs that wait on one printer get a question each, and each closes with its own numbers', async () => {
+    const first = await waitingForDetails();
+    const second = await waitingForDetails();
+    const open = () =>
+      farm.t.database.db
+        .selectFrom('notifications')
+        .select(['run_id', 'closed_reason'])
+        .where('printer_id', '=', whiskers.id)
+        .where('kind', '=', 'run_needs_details')
+        .where('closed_at', 'is', null)
+        .execute();
+    await until('both questions', async () => (await open()).length === 2);
+    expect((await open()).map((row) => row.run_id).sort()).toEqual([first, second].sort());
+    expect((await rejectsFrom('6001', second, { [farm.handle]: 1 })).statusCode).toBe(200);
+    expect((await open()).map((row) => row.run_id)).toEqual([first]);
+    expect((await rejectsFrom('6001', first, {})).statusCode).toBe(200);
+    expect(await open()).toEqual([]);
+  });
+
+  it('a run whose numbers were given elsewhere already is refused and keeps them', async () => {
+    const runId = await waitingForDetails();
+    expect((await rejectsFrom('6001', runId, { [farm.handle]: 2 })).statusCode).toBe(200);
+    const again = await rejectsFrom('6001', runId, { [farm.handle]: 1 });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('no_details_mark');
+    expect((await farm.t.runs.get(runId))?.rejects).toEqual({ [farm.handle]: 2 });
+  });
+
+  it('needs prints.reject and a person, and checks the numbers as the app does', async () => {
+    const runId = await waitingForDetails();
+    expect((await rejectsFrom('6002', runId, { [farm.handle]: 1 })).statusCode).toBe(403);
+    expect((await rejectsFrom('-6004', runId, { [farm.handle]: 1 })).statusCode).toBe(404);
+    const above = await rejectsFrom('6001', runId, { [farm.handle]: 99 });
+    expect(above.statusCode).toBe(400);
+    expect(above.json().code).toBe('reject_above_yield');
+    expect((await farm.t.runs.get(runId))?.details).toBe('needs_details');
+    const unknown = await rejectsFrom('6001', '00000000-0000-4000-8000-000000000000', {});
+    expect(unknown.statusCode).toBe(404);
+    await rejectsFrom('6001', runId, {});
+  });
+});
+
 describe('"No" to "Spool replaced?" from a chat (spec 4.5.16)', () => {
   it('closes the question, as the printer route does, for a linked person who may operate', async () => {
     expect((await spoolKeptFrom('6001', mittens.id)).json().code).toBe('no_spool_question');

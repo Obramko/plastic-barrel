@@ -67,6 +67,7 @@ function held(
     bed: null,
     upload: null,
     blockId: null,
+    runId: null,
     recipientIds: null,
     toGroupChats: true,
     toPrivateChats: true,

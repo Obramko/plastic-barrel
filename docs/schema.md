@@ -343,6 +343,7 @@ erDiagram
     boolean held
     timestamptz deliver_at
     text detail
+    uuid run_id FK
   }
   on_my_way {
     uuid id PK
@@ -1016,6 +1017,7 @@ erDiagram
   users ||--o{ notification_reads : "user_id"
   print_blocks |o--o{ notifications : "block_id"
   printers |o--o{ notifications : "printer_id"
+  print_runs |o--o{ notifications : "run_id"
   locations ||--o{ on_my_way : "location_id"
   users |o--o{ on_my_way : "set_by_id"
   users |o--o{ on_my_way : "user_id"
@@ -1807,10 +1809,12 @@ Events shown in the notification centre and sent to channels.
 | `held` | `boolean` | no | `false` | True for a `now` notification raised while nobody was on site: it reached only the people who asked to be woken and waits for the first call of the next shift (notifications plan R6). |
 | `deliver_at` | `timestamp with time zone` | yes |  | When channels may send it; one that closes before is never sent (notifications plan R17). Null means at once. |
 | `detail` | `text` | yes |  | Klipper's own words for a failure, a cancel or a check its stop caused, such as "Lost communication with MCU 'mcu'"; null for every other notification. |
+| `run_id` | `uuid` | yes |  | For `run_needs_details`: the run that waits for the numbers of its rejects, so a chat answers that run and the notification closes once it has them; null for other kinds and for those stored before it was recorded. |
 
 - Primary key: `id`
 - `block_id` → [`print_blocks`](#print_blocks)`.id` (on delete set null)
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete set null)
 - Check: `CHECK (((closed_at IS NULL) = (closed_reason IS NULL)))`
 - Check: `CHECK ((shelf = ANY (ARRAY['now'::text, 'visit'::text, 'dispatcher'::text, 'log'::text])))`
 - Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
@@ -2433,7 +2437,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
 - Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text, 'slicer'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
-- Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`
+- Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`notifications`](#notifications)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`
 
 ## printer_files
 

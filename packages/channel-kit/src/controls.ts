@@ -24,14 +24,24 @@ export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
 export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
 export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
 
-/** The rejects stepper: `pb:s:<run id>:<part index>:<+|->`, and `pb:sd|sb|sn:<run id>` for Done, Back and the label. */
-export const STEP_DATA = new RegExp(`^pb:s:(${ID}):(\\d{1,2}):([+-])$`);
-export const STEPPER_DATA = new RegExp(`^pb:s([dbn]):(${ID})$`);
+/**
+ * Counting rejects part by part (owner, 02.12): `pb:s:<run id>:<part index>:<count>` gives a part
+ * its count, `pb:sw:<run id>:<part index>` asks for it as a typed number, and `pb:sb|sn:<run id>`
+ * are Back and the part's label. `pb:sd|se:<run id>` are Done in the Google Chat dialog, `e` for a
+ * run whose plate was cleared already and that waits for the numbers of its rejects.
+ */
+export const STEP_DATA = new RegExp(`^pb:s:(${ID}):(\\d{1,2}):(\\d{1,3})$`);
+export const TYPE_DATA = new RegExp(`^pb:sw:(${ID}):(\\d{1,2})$`);
+export const STEPPER_DATA = new RegExp(`^pb:s([dbne]):(${ID})$`);
+/** "Rejects…" under "say how many parts were rejected": `pb:n:<run id>`, the run that waits. */
+export const DETAILS_DATA = new RegExp(`^pb:n:(${ID})$`);
 
-export const stepButtonData = (runId: string, part: number, sign: '+' | '-'): string =>
-  `pb:s:${runId}:${part}:${sign}`;
-export const stepperButtonData = (action: 'd' | 'b' | 'n', runId: string): string =>
+export const stepButtonData = (runId: string, part: number, count: number): string =>
+  `pb:s:${runId}:${part}:${count}`;
+export const typeButtonData = (runId: string, part: number): string => `pb:sw:${runId}:${part}`;
+export const stepperButtonData = (action: 'd' | 'b' | 'n' | 'e', runId: string): string =>
   `pb:s${action}:${runId}`;
+export const detailsButtonData = (runId: string): string => `pb:n:${runId}`;
 
 export const clearButtonData = (action: ClearAction, runId: string): string =>
   `pb:${action}:${runId}`;
@@ -59,11 +69,12 @@ export interface Done {
 }
 
 /**
- * The buttons of one plate or spool under a sent message. `id` is the run a clear names, or the
- * printer a spool change or "Spool replaced?" (`spool_question`) names.
+ * The buttons of one plate or spool under a sent message. `id` is the run a clear or the numbers
+ * of its rejects (`details`) name, or the printer a spool change or "Spool replaced?"
+ * (`spool_question`) names.
  */
 export interface Control {
-  kind: 'clear' | 'spool' | 'spool_question' | 'switch_off' | 'auto';
+  kind: 'clear' | 'details' | 'spool' | 'spool_question' | 'switch_off' | 'auto';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -86,6 +97,9 @@ export function controlRows(language: Language, control: Control, named: boolean
   }
   if (control.kind === 'switch_off') {
     return [[{ text: label(texts.switchOffButton), data: switchOffButtonData(control.id) }]];
+  }
+  if (control.kind === 'details' && control.open === null) {
+    return [[{ text: label(texts.rejectsButton), data: detailsButtonData(control.id) }]];
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
@@ -110,11 +124,13 @@ export function controlRows(language: Language, control: Control, named: boolean
   ];
 }
 
-/**
- * The most parts the stepper counts: each takes three buttons and Telegram allows 100 in a
- * keyboard, with room left for the message's other buttons.
- */
+/** The most parts the Google Chat dialog counts, a drop-down each. */
 export const MAX_STEPPER_PARTS = 20;
+
+/** A part with at most this many on the plate gets a button for each count; more, the fewest alone. */
+export const MAX_COUNT_BUTTONS = 10;
+/** Number buttons in one row. */
+const COUNTS_PER_ROW = 6;
 
 /** One part of a run the stepper counts: its rejects may go from what the printer skipped up to what the run made. */
 export interface StepperPart {
@@ -132,7 +148,15 @@ export interface StepperRun {
   yields: Record<string, number>;
   allocation: Array<{ partId: string; partName: string; count: number }>;
   excludedParts: Record<string, number>;
+  /** The rejects the run has; a run whose plate was cleared opens with them. */
+  rejects?: Record<string, number>;
 }
+
+/**
+ * What the stepper is counting: the rejects of a plate still to be cleared (`clear`), or of a run
+ * whose plate was cleared with "Some rejected" and that waits for the numbers (`details`).
+ */
+export type StepperMode = 'clear' | 'details';
 
 /**
  * The parts a run made, as the server checks rejects against them (`reject_above_yield`): its
@@ -161,40 +185,66 @@ export function stepperParts(
     .filter(([, max]) => max > 0)
     .map(([id, max]) => {
       const min = Math.min(run.excludedParts[id] ?? 0, max);
-      return { id, name: names.get(id) ?? anonymous, min, max, count: min };
+      const count = Math.min(max, Math.max(min, run.rejects?.[id] ?? 0));
+      return { id, name: names.get(id) ?? anonymous, min, max, count };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
- * The rows that stand in place of a plate's buttons while its rejects are counted: All rejected
- * and Some rejected, a row for each part with its count and minus and plus, then Done and Back.
+ * The rows that stand in place of a plate's buttons while its rejects are counted (owner, 02.12):
+ * All rejected and Some rejected, then the part at `index` with a button for each count it may
+ * have, from what the printer skipped up to what the plate made (the fewest alone for more than
+ * ten), the pencil that asks for a typed number, and Back. A run that waits for details was cleared
+ * already, so it gets no All rejected and Some rejected; one with no parts gets those two and Back.
  */
 export function stepperRows(
   language: Language,
   runId: string,
   parts: readonly StepperPart[],
+  mode: StepperMode = 'clear',
+  index = 0,
 ): ButtonRow[] {
   const texts = text(language);
+  const part = parts[index];
+  const counts =
+    part === undefined
+      ? []
+      : part.max <= MAX_COUNT_BUTTONS
+        ? Array.from({ length: part.max - part.min + 1 }, (_, i) => part.min + i)
+        : [part.min];
+  const numbers: ButtonRow[] = [];
+  for (let start = 0; start < counts.length; start += COUNTS_PER_ROW) {
+    numbers.push(
+      counts
+        .slice(start, start + COUNTS_PER_ROW)
+        .map((count) => ({ text: String(count), data: stepButtonData(runId, index, count) })),
+    );
+  }
+  const back = { text: texts.backButton, data: stepperButtonData('b', runId) };
   return [
-    [
-      { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
-      { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
-    ],
-    ...parts.map((part, index) => [
-      {
-        text: texts.stepperPart(part.name, part.count, part.max),
-        data: stepperButtonData('n', runId),
-      },
-      { text: '−', data: stepButtonData(runId, index, '-') },
-      { text: '+', data: stepButtonData(runId, index, '+') },
-    ]),
-    [
-      ...(parts.length === 0
-        ? []
-        : [{ text: texts.doneButton, data: stepperButtonData('d', runId) }]),
-      { text: texts.backButton, data: stepperButtonData('b', runId) },
-    ],
+    ...(mode === 'details'
+      ? []
+      : [
+          [
+            { text: texts.allRejectedButton, data: clearButtonData('all', runId) },
+            { text: texts.someRejectedButton, data: clearButtonData('some', runId) },
+          ],
+        ]),
+    ...(part === undefined
+      ? [[back]]
+      : [
+          [
+            {
+              text: texts.stepperPart(
+                parts.length > 1 ? `${part.name} (${index + 1}/${parts.length})` : part.name,
+              ),
+              data: stepperButtonData('n', runId),
+            },
+          ],
+          ...numbers,
+          [{ text: '✏️', data: typeButtonData(runId, index) }, back],
+        ]),
   ];
 }
 
@@ -209,6 +259,8 @@ export interface ControlHost {
   ): Promise<boolean>;
   /** Takes the buttons off every copy of the notification and notes who did what; false when the message is not remembered. */
   finish(address: string, messageId: MessageRef, id: string, done: Done): Promise<boolean>;
+  /** The run "say how many parts were rejected" in the message asks about; null when not known. */
+  detailsRunAt?(address: string, messageId: MessageRef): string | null;
 }
 
 /** The run waiting on each printer's plate, by printer id: the token "Cleared" names. */
@@ -219,6 +271,21 @@ export function waitingRunsOf(client: Client): () => Promise<ReadonlyMap<string,
     return new Map(
       data.flatMap((run) => (run.printerId === null ? [] : [[run.printerId, run.id] as const])),
     );
+  };
+}
+
+/**
+ * The oldest run of a printer that waits for the numbers of its rejects: the one "say how many
+ * parts were rejected" asks about. Null when none waits.
+ */
+export function detailsRunOf(client: Client): (printerId: string) => Promise<string | null> {
+  return async (printerId) => {
+    const { data } = await client.GET('/api/print-runs', {
+      params: { query: { printerId, limit: 50 } },
+    });
+    if (data === undefined) throw new Error('Could not load the printer’s runs');
+    // Newest first, so the last one that waits is the oldest.
+    return data.filter((run) => run.details === 'needs_details').at(-1)?.id ?? null;
   };
 }
 
