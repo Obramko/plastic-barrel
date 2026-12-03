@@ -1,6 +1,6 @@
 # Queue conditions as a tree of AND, OR and NOT
 
-Date: 2026-12-03. Status: designed with the owner on 2026-12-03, waiting for approval. No plan and no code yet.
+Date: 2026-12-03. Status: designed with the owner on 2026-12-03, every call confirmed in a second round; waiting for approval. No plan and no code yet.
 
 ## Why
 
@@ -37,6 +37,7 @@ has nothing on condition groups, so it was not tried before.
 - Groups of people ("Evening staff"); still under "Later" of the on-shift spec.
 - Conditions on the Manual queue; it stays without any, as now.
 - Reusing one tree across queues (named condition sets).
+- Copying a queue row into another queue (see "Later").
 
 ## Anti-goals
 
@@ -69,12 +70,12 @@ How a tree is read:
 
 - An AND group passes when every child passes; an OR group when at least one does. NOT turns a node's result
   over.
-- An empty tree, or an empty root group, has no conditions: every plate passes. That is today's queue with
-  **Any time** and nothing else.
-- An empty group below the root is dropped when the queue is saved, so the stored tree has none.
+- No conditions means TRUE (owner, 2026-12-03). An empty tree passes every plate, as today's queue with **Any
+  time** and nothing else does. An empty group anywhere in the tree passes too, and is kept as it is; with NOT on
+  it, it fails.
 - A condition with no value (no day ticked, a window with both sides empty, a people list with nobody) cannot be
-  saved; the dialog marks it. Today the same empty values mean "off"; in a tree, "off" is a condition that is not
-  there.
+  saved: the dialog marks it ("Choose the people") and saves only once it is filled or removed (owner,
+  2026-12-03). Today the same empty values mean "off"; in a tree, "off" is a condition that is not there.
 
 The tree is checked per plate, as the conditions are now: a plate printing from `printAt` to `endsAt` and ready
 at `readyAt`, on a printer at a location. The forecast and the time bars play the same check forward, so nothing
@@ -100,7 +101,10 @@ the app; the rendered screens and the style guide's Review belong to the build.
 - Dragging moves a condition or a group anywhere in the tree, into another group too, and the keyboard can do the
   same (React Aria's drag and drop has a keyboard mode).
 - On a phone the value goes under the condition's name, and NOT, up, down, duplicate and remove go into a "⋯"
-  menu on each line. Dragging still works there; up and down are the dependable way on a touch screen.
+  menu on each line. Dragging still works there; up and down are the dependable way on a touch screen. **Up** on
+  the first child of a group takes it out of the group, above it; **Down** on the last child takes it out below.
+  **Up** on a line right under a group puts it at the end of that group, and **Down** on a line right above a
+  group puts it at the start, so the buttons alone can reach every place in the tree.
 - The "⋯" menu (and a button on a computer) has **Duplicate** for a group or a condition: the owner's trees repeat
   conditions across branches, such as `(A and B) or (B and C)`.
 - The hint under the section: "Empty: every plate passes. Drag ⋮⋮ to move a condition or a group."
@@ -135,8 +139,8 @@ Every condition needs a clause of its own. **Days of the week** and **Window** h
 them is explained with the text of **While someone is here** or of the spool (`passedOverText` falls through to
 those). This work adds:
 
-- Days of the week: "it is Wednesday" when the start falls on an unticked day, "it runs into Saturday" when a
-  later day of the print does.
+- Days of the week: "it is Wednesday" when the start falls on an unticked day, "it runs into Monday" when a
+  later day of the print does (a 14-hour scratching post from Sunday 22:00 on a "Sat, Sun" queue).
 - Window: "it would start before 1 December 08:00", "it would end after 5 December 20:00".
 
 The sentences for the other conditions stay as they are, cut to the clause after the queue's name.
@@ -215,18 +219,36 @@ Review checklist on the built screen belong to the build.
 - The exact clauses in Ukrainian, from the catalog's terms.
 - How the per-node results travel in a decision and in the decision log's stored records.
 
-## Decided by the design session, not by the owner
+## Later
 
-- A NOT switch on every group and condition (the owner asked for NOT; where it sits is my call).
-- An empty tree passes every plate; empty groups below the root are dropped on save; a condition without a value
-  cannot be saved.
-- **While someone is here** and **Without people** are two conditions; **Any time** is no condition.
-- **Duplicate** on groups and conditions.
-- The phone's "⋯" menu with up and down beside dragging.
-- The short form: " · " for a plain AND tree, brackets with "and" / "or" otherwise; at most three branch clauses
-  in a sentence.
-- Clauses for **Days of the week** and **Window**, which have none today.
-- The branch named in a start is the first passing child of the topmost OR group on the plate's path.
-- The API carries the tree whole; the old fields leave the API without a period of both.
+- Duplicate a queue row with its plates, targets and colour rules and move the copy into another queue at once
+  (owner, 2026-12-03). A separate feature, not part of this work. A row of an order needs care: a copy with the
+  same target would print the order twice, so it probably takes part of the target, as **Split** does now.
+
+## Decided by the owner in a second round
+
+The design session first made these calls alone; the owner went through each on 2026-12-03 and confirmed it, or
+changed it where noted:
+
+- NOT on every group and every condition, not only on groups.
+- No conditions means TRUE, for the tree and for any empty group (changed: empty groups are no longer dropped on
+  save).
+- A condition without a value cannot be saved.
+- **While someone is here** and **Without people** stay two conditions, though **Without people** is exactly NOT
+  **While someone is here**; **Any time** is no condition.
+- **Duplicate** on groups and conditions. Duplicating a queue row into another queue went to "Later".
+- On a phone, up and down in the "⋯" menu beside dragging, and they move in and out of groups.
+- At most three branch clauses in a passed-over sentence, then "+N".
+- The clauses for **Days of the week** and **Window**, added in this work.
+- A start names the first branch that passed, in tree order, not every one.
+- The API carries the tree whole, and the old fields leave it at once.
 - Limits of 50 nodes and 8 levels.
 - The Manual queue stays without conditions.
+- The migration turns every queue into one AND group with the same conditions, so no queue changes its decisions;
+  the owner rebuilds "Weekend" by hand.
+
+## Decided by the design session, not by the owner
+
+- The short form of a tree: " · " for an AND tree without NOT, brackets with "and" / "or" otherwise.
+- The branch named in a start is the first passing child of the topmost OR group on the plate's path.
+- Validation codes: `too_many` for the limits, `bad_window`, a new `bad_condition` for a condition without a value.
