@@ -1,6 +1,6 @@
 ---
 title: Clear a plate
-description: How to tell the manager that you took a print off the bed, with rejected parts, a repeat, several printers at once, and after a failed print.
+description: How to tell the manager that you took a print off the bed, with rejected parts, a repeat, a printer that goes to repair, several printers at once, and after a failed print.
 ---
 
 # Clear a plate
@@ -33,12 +33,13 @@ clear it earlier if the parts come off.
 
 The arrow beside **Cleared** opens more ways to clear.
 
-![Ginger's page with Plate to clear and the menu under Cleared: All rejected, Some rejected… and Cleared, repeat](../../screenshots/en/clear-plate-menu.png)
+![Ginger's page with Plate to clear and the menu under Cleared: All rejected, Some rejected…, Cleared, repeat and, under a rule, Repair, all rejected…](../../screenshots/en/clear-plate-menu.png)
 
 - **All rejected**: no part goes on. The row still needs them, so they are printed again later.
 - **Some rejected…**: you count them now (see below).
 - **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
   outside the queues.
+- **Repair, all rejected…**: no part goes on, and the printer leaves work for repair (see below).
 
 A repeat starts only when nothing stands in the way. When something does, such as no known spool on
 the printer, a colour the order refuses or a print block, the plate is cleared and the print does not
@@ -84,6 +85,33 @@ go below them.
 
 You can change the rejects later on the printer's **History** tab.
 
+### Send the printer to repair
+
+Plain **All rejected** leaves the printer in work: a failed plate usually says nothing about the printer,
+so the next plate starts on it. When the printer itself is broken, such as a clogged nozzle, choose
+**Repair, all rejected…** at the bottom of the menu instead. It opens **Ginger to repair**.
+
+![The Ginger to repair dialog: All 4 parts go to rejects and Ginger leaves work, the reasons under What happened with Clogged nozzle and Other ticked, the note Cracked fan duct, and the Back and To repair buttons](../../screenshots/en/repair-dialog.png)
+
+Tick what happened, as many as fit, or none: Clogged nozzle, Adhesion problem, Extruder problem,
+Mechanical problem, Heating, Sensor or probe, Other. **Other** opens a field for a short note. **To
+repair** clears the plate with every part rejected and switches the printer to **Out of service** in the
+same step, so nothing can start on it in between.
+
+The printer's page and its tile on the **Farm** page then say why and who sent it, such as "In repair:
+clogged nozzle, extruder problem · socks, 09:30".
+
+![Ginger's page in Out of service, with the line In repair: clogged nozzle, extruder problem · socks, 09:30 under the mode switch](../../screenshots/en/printer-in-repair.png)
+
+When the printer is fixed, switch it back to **Auto** or **Manual**. It then needs a check before it
+prints again, and the check says what the repair was for: "After repair: clogged nozzle, extruder
+problem · socks, 09:30". See [Check a printer](checks.md).
+
+**Repair, all rejected…** needs `prints.reject`, as **All rejected** does. Without it, switch the
+printer to **Out of service** with the mode switch, then clear the plate. **Some rejected…** never sends
+a printer to repair: for a plate with good parts on a broken printer, switch the printer to **Out of
+service** first, then count the rejects.
+
 ## Several printers at once
 
 When two or more printers wait in the **Clear the plate** group on the **Farm** page, the group shows
@@ -93,7 +121,8 @@ cleared as good, except parts the printer skipped. Enter other rejects later in 
 ## A failed or cancelled print
 
 A print that failed or was cancelled delivers nothing. Its plate still needs clearing, so the printer
-shows both **Needs a check** and **Plate to clear**, and **Cleared** has no menu. Take off what is on the
+shows both **Needs a check** and **Plate to clear**. The menu beside **Cleared** then has only **Repair,
+all rejected…**, for when the printer is what failed. Take off what is on the
 bed, then look the printer over: [Check a printer](checks.md) says what to look at.
 
 ## During a clearing hold
