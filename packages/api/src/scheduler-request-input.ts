@@ -90,10 +90,24 @@ const PrinterSchema = Type.Object({
 });
 
 const ProgressSchema = Type.Object({
-  target: Type.Integer(),
+  target: Type.Union([Type.Integer(), Type.Null()], {
+    description:
+      'The target of a row outside orders; the cap of a row from an order, null for none.',
+  }),
   made: Type.Integer(),
   printing: Type.Integer(),
   left: Type.Integer(),
+  order: Type.Optional(
+    Type.Object(
+      {
+        needed: Type.Integer(),
+        made: Type.Integer(),
+        printing: Type.Integer(),
+        left: Type.Integer(),
+      },
+      { description: 'The order’s counter of the part, the same on every row from the order.' },
+    ),
+  ),
 });
 
 const QueueSchema = Type.Object({
@@ -114,7 +128,9 @@ const QueueSchema = Type.Object({
       group: Type.Integer(),
       position: Type.Integer(),
       plateIds: Type.Array(Id),
-      targets: Type.Record(Type.String(), Type.Integer(), { description: 'Parts by part id.' }),
+      targets: Type.Record(Type.String(), Type.Union([Type.Integer(), Type.Null()]), {
+        description: 'Parts by part id; on a row from an order the cap, null for none.',
+      }),
       progress: Type.Record(Type.String(), ProgressSchema, {
         description: 'By part id, with what this run already gave out counted as printing.',
       }),

@@ -8798,9 +8798,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -8815,10 +8815,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -15912,9 +15925,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -15929,10 +15942,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -16151,9 +16177,9 @@ export interface paths {
                                     position: number;
                                     /** @description The plates of the row, the preferred first. */
                                     plateIds: string[];
-                                    /** @description The target by part id. */
+                                    /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                     targets: {
-                                        [key: string]: number;
+                                        [key: string]: number | null;
                                     };
                                     /** @description Colour rules by part id. */
                                     rules: {
@@ -16168,10 +16194,23 @@ export interface paths {
                                     /** @description Made, printing and left of each part, read from the row’s runs. */
                                     progress: {
                                         [key: string]: {
-                                            target: number;
+                                            /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                            target: number | null;
+                                            /** @description Made by this row: on a row from an order, its share. */
                                             made: number;
+                                            /** @description Printing for this row now. */
                                             printing: number;
+                                            /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                             left: number;
+                                            /** @description The order’s counter of the part, the same on every row from the order. */
+                                            order?: {
+                                                /** @description Required plus margin. */
+                                                needed: number;
+                                                made: number;
+                                                printing: number;
+                                                /** @description Needed less made and printing, never below 0. */
+                                                left: number;
+                                            };
                                         };
                                     };
                                     /** @description The target is made and nothing of the row prints. */
@@ -16299,9 +16338,9 @@ export interface paths {
                                     position: number;
                                     /** @description The plates of the row, the preferred first. */
                                     plateIds: string[];
-                                    /** @description The target by part id. */
+                                    /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                     targets: {
-                                        [key: string]: number;
+                                        [key: string]: number | null;
                                     };
                                     /** @description Colour rules by part id. */
                                     rules: {
@@ -16316,10 +16355,23 @@ export interface paths {
                                     /** @description Made, printing and left of each part, read from the row’s runs. */
                                     progress: {
                                         [key: string]: {
-                                            target: number;
+                                            /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                            target: number | null;
+                                            /** @description Made by this row: on a row from an order, its share. */
                                             made: number;
+                                            /** @description Printing for this row now. */
                                             printing: number;
+                                            /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                             left: number;
+                                            /** @description The order’s counter of the part, the same on every row from the order. */
+                                            order?: {
+                                                /** @description Required plus margin. */
+                                                needed: number;
+                                                made: number;
+                                                printing: number;
+                                                /** @description Needed less made and printing, never below 0. */
+                                                left: number;
+                                            };
                                         };
                                     };
                                     /** @description The target is made and nothing of the row prints. */
@@ -16388,9 +16440,9 @@ export interface paths {
                                     position: number;
                                     /** @description The plates of the row, the preferred first. */
                                     plateIds: string[];
-                                    /** @description The target by part id. */
+                                    /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                     targets: {
-                                        [key: string]: number;
+                                        [key: string]: number | null;
                                     };
                                     /** @description Colour rules by part id. */
                                     rules: {
@@ -16405,10 +16457,23 @@ export interface paths {
                                     /** @description Made, printing and left of each part, read from the row’s runs. */
                                     progress: {
                                         [key: string]: {
-                                            target: number;
+                                            /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                            target: number | null;
+                                            /** @description Made by this row: on a row from an order, its share. */
                                             made: number;
+                                            /** @description Printing for this row now. */
                                             printing: number;
+                                            /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                             left: number;
+                                            /** @description The order’s counter of the part, the same on every row from the order. */
+                                            order?: {
+                                                /** @description Required plus margin. */
+                                                needed: number;
+                                                made: number;
+                                                printing: number;
+                                                /** @description Needed less made and printing, never below 0. */
+                                                left: number;
+                                            };
                                         };
                                     };
                                     /** @description The target is made and nothing of the row prints. */
@@ -16820,9 +16885,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -16837,10 +16902,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -17096,9 +17174,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -17113,10 +17191,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -17291,9 +17382,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -17308,10 +17399,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -17477,9 +17581,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -17494,10 +17598,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -17583,7 +17700,7 @@ export interface paths {
                         orderId?: string | null;
                         plateIds: string[];
                         targets: {
-                            [key: string]: number;
+                            [key: string]: number | null;
                         };
                         rules: {
                             [key: string]: {
@@ -17625,9 +17742,9 @@ export interface paths {
                             position: number;
                             /** @description The plates of the row, the preferred first. */
                             plateIds: string[];
-                            /** @description The target by part id. */
+                            /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                             targets: {
-                                [key: string]: number;
+                                [key: string]: number | null;
                             };
                             /** @description Colour rules by part id. */
                             rules: {
@@ -17642,10 +17759,23 @@ export interface paths {
                             /** @description Made, printing and left of each part, read from the row’s runs. */
                             progress: {
                                 [key: string]: {
-                                    target: number;
+                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                    target: number | null;
+                                    /** @description Made by this row: on a row from an order, its share. */
                                     made: number;
+                                    /** @description Printing for this row now. */
                                     printing: number;
+                                    /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                     left: number;
+                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                    order?: {
+                                        /** @description Required plus margin. */
+                                        needed: number;
+                                        made: number;
+                                        printing: number;
+                                        /** @description Needed less made and printing, never below 0. */
+                                        left: number;
+                                    };
                                 };
                             };
                             /** @description The target is made and nothing of the row prints. */
@@ -17794,7 +17924,7 @@ export interface paths {
                     "application/json": {
                         plateIds?: string[];
                         targets?: {
-                            [key: string]: number;
+                            [key: string]: number | null;
                         };
                         rules?: {
                             [key: string]: {
@@ -17830,9 +17960,9 @@ export interface paths {
                             position: number;
                             /** @description The plates of the row, the preferred first. */
                             plateIds: string[];
-                            /** @description The target by part id. */
+                            /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                             targets: {
-                                [key: string]: number;
+                                [key: string]: number | null;
                             };
                             /** @description Colour rules by part id. */
                             rules: {
@@ -17847,10 +17977,23 @@ export interface paths {
                             /** @description Made, printing and left of each part, read from the row’s runs. */
                             progress: {
                                 [key: string]: {
-                                    target: number;
+                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                    target: number | null;
+                                    /** @description Made by this row: on a row from an order, its share. */
                                     made: number;
+                                    /** @description Printing for this row now. */
                                     printing: number;
+                                    /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                     left: number;
+                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                    order?: {
+                                        /** @description Required plus margin. */
+                                        needed: number;
+                                        made: number;
+                                        printing: number;
+                                        /** @description Needed less made and printing, never below 0. */
+                                        left: number;
+                                    };
                                 };
                             };
                             /** @description The target is made and nothing of the row prints. */
@@ -17966,9 +18109,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -17983,10 +18126,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -18007,9 +18163,9 @@ export interface paths {
                                 position: number;
                                 /** @description The plates of the row, the preferred first. */
                                 plateIds: string[];
-                                /** @description The target by part id. */
+                                /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                                 targets: {
-                                    [key: string]: number;
+                                    [key: string]: number | null;
                                 };
                                 /** @description Colour rules by part id. */
                                 rules: {
@@ -18024,10 +18180,23 @@ export interface paths {
                                 /** @description Made, printing and left of each part, read from the row’s runs. */
                                 progress: {
                                     [key: string]: {
-                                        target: number;
+                                        /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                        target: number | null;
+                                        /** @description Made by this row: on a row from an order, its share. */
                                         made: number;
+                                        /** @description Printing for this row now. */
                                         printing: number;
+                                        /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                         left: number;
+                                        /** @description The order’s counter of the part, the same on every row from the order. */
+                                        order?: {
+                                            /** @description Required plus margin. */
+                                            needed: number;
+                                            made: number;
+                                            printing: number;
+                                            /** @description Needed less made and printing, never below 0. */
+                                            left: number;
+                                        };
                                     };
                                 };
                                 /** @description The target is made and nothing of the row prints. */
@@ -18167,9 +18336,9 @@ export interface paths {
                             position: number;
                             /** @description The plates of the row, the preferred first. */
                             plateIds: string[];
-                            /** @description The target by part id. */
+                            /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                             targets: {
-                                [key: string]: number;
+                                [key: string]: number | null;
                             };
                             /** @description Colour rules by part id. */
                             rules: {
@@ -18184,10 +18353,23 @@ export interface paths {
                             /** @description Made, printing and left of each part, read from the row’s runs. */
                             progress: {
                                 [key: string]: {
-                                    target: number;
+                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                    target: number | null;
+                                    /** @description Made by this row: on a row from an order, its share. */
                                     made: number;
+                                    /** @description Printing for this row now. */
                                     printing: number;
+                                    /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                     left: number;
+                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                    order?: {
+                                        /** @description Required plus margin. */
+                                        needed: number;
+                                        made: number;
+                                        printing: number;
+                                        /** @description Needed less made and printing, never below 0. */
+                                        left: number;
+                                    };
                                 };
                             };
                             /** @description The target is made and nothing of the row prints. */
@@ -19884,9 +20066,9 @@ export interface paths {
                             position: number;
                             /** @description The plates of the row, the preferred first. */
                             plateIds: string[];
-                            /** @description The target by part id. */
+                            /** @description By part id: the target of a row outside orders; the cap of a row from an order, null for none. */
                             targets: {
-                                [key: string]: number;
+                                [key: string]: number | null;
                             };
                             /** @description Colour rules by part id. */
                             rules: {
@@ -19901,10 +20083,23 @@ export interface paths {
                             /** @description Made, printing and left of each part, read from the row’s runs. */
                             progress: {
                                 [key: string]: {
-                                    target: number;
+                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                    target: number | null;
+                                    /** @description Made by this row: on a row from an order, its share. */
                                     made: number;
+                                    /** @description Printing for this row now. */
                                     printing: number;
+                                    /** @description What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4). */
                                     left: number;
+                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                    order?: {
+                                        /** @description Required plus margin. */
+                                        needed: number;
+                                        made: number;
+                                        printing: number;
+                                        /** @description Needed less made and printing, never below 0. */
+                                        left: number;
+                                    };
                                 };
                             };
                             /** @description The target is made and nothing of the row prints. */
@@ -41628,17 +41823,25 @@ export interface paths {
                                             group: number;
                                             position: number;
                                             plateIds: string[];
-                                            /** @description Parts by part id. */
+                                            /** @description Parts by part id; on a row from an order the cap, null for none. */
                                             targets: {
-                                                [key: string]: number;
+                                                [key: string]: number | null;
                                             };
                                             /** @description By part id, with what this run already gave out counted as printing. */
                                             progress: {
                                                 [key: string]: {
-                                                    target: number;
+                                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                                    target: number | null;
                                                     made: number;
                                                     printing: number;
                                                     left: number;
+                                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                                    order?: {
+                                                        needed: number;
+                                                        made: number;
+                                                        printing: number;
+                                                        left: number;
+                                                    };
                                                 };
                                             };
                                             done: boolean;
@@ -41925,17 +42128,25 @@ export interface paths {
                                             group: number;
                                             position: number;
                                             plateIds: string[];
-                                            /** @description Parts by part id. */
+                                            /** @description Parts by part id; on a row from an order the cap, null for none. */
                                             targets: {
-                                                [key: string]: number;
+                                                [key: string]: number | null;
                                             };
                                             /** @description By part id, with what this run already gave out counted as printing. */
                                             progress: {
                                                 [key: string]: {
-                                                    target: number;
+                                                    /** @description The target of a row outside orders; the cap of a row from an order, null for none. */
+                                                    target: number | null;
                                                     made: number;
                                                     printing: number;
                                                     left: number;
+                                                    /** @description The order’s counter of the part, the same on every row from the order. */
+                                                    order?: {
+                                                        needed: number;
+                                                        made: number;
+                                                        printing: number;
+                                                        left: number;
+                                                    };
                                                 };
                                             };
                                             done: boolean;

@@ -136,6 +136,33 @@ describe('queue routes', () => {
     await send('PATCH', `/api/queues/${day}`, admin, { name: null });
   });
 
+  it('a row from an order with no cap reads back with the order counter', async () => {
+    const day = await queueOf('day');
+    const order = await t.database.db
+      .insertInto('orders')
+      .values({ name: 'Cat wands', part_id: seeded.parts.handle, quantity: 40, state: 'active' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const added = await send('POST', `/api/queues/${day}/rows`, operator, {
+      ...handles(),
+      orderId: order.id,
+      targets: { [seeded.parts.handle]: null },
+    });
+    expect(added.statusCode).toBe(201);
+    expect(added.json()).toMatchObject({
+      targets: { [seeded.parts.handle]: null },
+      progress: {
+        [seeded.parts.handle]: {
+          target: null,
+          left: 40,
+          order: { needed: 40, made: 0, printing: 0, left: 40 },
+        },
+      },
+    });
+    await t.database.db.deleteFrom('queue_rows').execute();
+    await t.database.db.deleteFrom('orders').where('id', '=', order.id).execute();
+  });
+
   it('a viewer cannot add rows', async () => {
     const day = await queueOf('day');
     expect((await send('POST', `/api/queues/${day}/rows`, viewer, handles())).statusCode).toBe(403);

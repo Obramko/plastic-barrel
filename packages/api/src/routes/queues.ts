@@ -46,10 +46,27 @@ export const ColourRuleSchema = Type.Object({
 const Count = Type.Integer({ minimum: 1, maximum: 1_000_000 });
 
 const Progress = Type.Object({
-  target: Type.Integer(),
-  made: Type.Integer(),
-  printing: Type.Integer(),
-  left: Type.Integer(),
+  target: Type.Union([Type.Integer(), Type.Null()], {
+    description:
+      'The target of a row outside orders; the cap of a row from an order, null for none.',
+  }),
+  made: Type.Integer({ description: 'Made by this row: on a row from an order, its share.' }),
+  printing: Type.Integer({ description: 'Printing for this row now.' }),
+  left: Type.Integer({
+    description:
+      'What the row still needs: on a row from an order the smaller of the order’s left and what the cap leaves (shared order counter spec 5.4).',
+  }),
+  order: Type.Optional(
+    Type.Object(
+      {
+        needed: Type.Integer({ description: 'Required plus margin.' }),
+        made: Type.Integer(),
+        printing: Type.Integer(),
+        left: Type.Integer({ description: 'Needed less made and printing, never below 0.' }),
+      },
+      { description: 'The order’s counter of the part, the same on every row from the order.' },
+    ),
+  ),
 });
 
 export const QueueRowSchema = Type.Object({
@@ -69,7 +86,10 @@ export const QueueRowSchema = Type.Object({
   }),
   position: Type.Integer({ description: 'The order of the rows within the group, 0 first.' }),
   plateIds: Type.Array(Id, { description: 'The plates of the row, the preferred first.' }),
-  targets: Type.Record(Type.String(), Type.Integer(), { description: 'The target by part id.' }),
+  targets: Type.Record(Type.String(), Type.Union([Type.Integer(), Type.Null()]), {
+    description:
+      'By part id: the target of a row outside orders; the cap of a row from an order, null for none.',
+  }),
   rules: Type.Record(Type.String(), Type.Array(ColourRuleSchema), {
     description: 'Colour rules by part id.',
   }),
@@ -177,7 +197,9 @@ export const GroupChoiceSchema = Type.Union(
 const RowBody = Type.Object({
   orderId: Type.Optional(Type.Union([Id, Type.Null()])),
   plateIds: Type.Array(Id, { minItems: 1, maxItems: 20 }),
-  targets: Type.Record(Type.String({ format: 'uuid' }), Count, { maxProperties: 50 }),
+  targets: Type.Record(Type.String({ format: 'uuid' }), Type.Union([Count, Type.Null()]), {
+    maxProperties: 50,
+  }),
   rules: Type.Record(
     Type.String({ format: 'uuid' }),
     Type.Array(ColourRuleSchema, { maxItems: 50 }),
