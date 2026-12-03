@@ -15,6 +15,8 @@ import type {
   PrinterPlace,
   PrinterPower,
   PrinterRuntime,
+  RepairReason,
+  RepairRecord,
 } from '@plastic-barrel/core';
 import { PRESET_COLOURS } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
@@ -67,6 +69,8 @@ export interface PrinterRecord {
   finishedAt: Date | null;
   pause: CurrentPause | null;
   manualBy: ManualByControl | null;
+  /** The printer's latest repair; null when none is known. */
+  repair: RepairRecord | null;
   lastControlAt: Date | null;
   /** A restart armed to run once the printer is free (F208); null for none. */
   restartAfterPrint: ArmedRestart | null;
@@ -192,6 +196,17 @@ function toRecord(row: PrinterRow): PrinterRecord {
             since: row.restart_after_print_since,
           },
     filamentOut: row.filament_out,
+    repair:
+      row.repair_since === null || row.repair_via === null
+        ? null
+        : {
+            since: row.repair_since,
+            userId: row.repair_by_user_id,
+            name: row.repair_by_name,
+            via: row.repair_via as RepairRecord['via'],
+            reasons: row.repair_reasons as RepairReason[],
+            note: row.repair_note,
+          },
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -726,6 +741,12 @@ export class PrinterRepository {
         restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
         restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
         filament_out: runtime.filamentOut,
+        repair_since: runtime.repair?.since ?? null,
+        repair_by_user_id: runtime.repair?.userId ?? null,
+        repair_by_name: runtime.repair?.name ?? null,
+        repair_via: runtime.repair?.via ?? null,
+        repair_reasons: runtime.repair?.reasons ?? [],
+        repair_note: runtime.repair?.note ?? null,
       })
       .where('id', '=', id)
       .execute();
