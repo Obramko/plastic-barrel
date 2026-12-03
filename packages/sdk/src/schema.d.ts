@@ -15885,6 +15885,17 @@ export interface paths {
                             from?: string | null;
                             /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                             to?: string | null;
+                            /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                            shift?: {
+                                /** @description Only these people are at the location, and nobody else. */
+                                only: string[];
+                                /** @description Someone who is not one of these people is there too. */
+                                notOnly: string[];
+                                /** @description At least one of these people is there; others do not matter. */
+                                someOf: string[];
+                                /** @description None of these people is there. */
+                                noneOf: string[];
+                            };
                             /** @description Active rows by group, then done rows. */
                             rows: {
                                 /** Format: uuid */
@@ -16113,6 +16124,17 @@ export interface paths {
                                 from?: string | null;
                                 /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                                 to?: string | null;
+                                /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                                shift?: {
+                                    /** @description Only these people are at the location, and nobody else. */
+                                    only: string[];
+                                    /** @description Someone who is not one of these people is there too. */
+                                    notOnly: string[];
+                                    /** @description At least one of these people is there; others do not matter. */
+                                    someOf: string[];
+                                    /** @description None of these people is there. */
+                                    noneOf: string[];
+                                };
                                 /** @description Active rows by group, then done rows. */
                                 rows: {
                                     /** Format: uuid */
@@ -16250,6 +16272,17 @@ export interface paths {
                                 from?: string | null;
                                 /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                                 to?: string | null;
+                                /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                                shift?: {
+                                    /** @description Only these people are at the location, and nobody else. */
+                                    only: string[];
+                                    /** @description Someone who is not one of these people is there too. */
+                                    notOnly: string[];
+                                    /** @description At least one of these people is there; others do not matter. */
+                                    someOf: string[];
+                                    /** @description None of these people is there. */
+                                    noneOf: string[];
+                                };
                                 /** @description Active rows by group, then done rows. */
                                 rows: {
                                     /** Format: uuid */
@@ -16328,6 +16361,17 @@ export interface paths {
                                 from?: string | null;
                                 /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                                 to?: string | null;
+                                /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                                shift?: {
+                                    /** @description Only these people are at the location, and nobody else. */
+                                    only: string[];
+                                    /** @description Someone who is not one of these people is there too. */
+                                    notOnly: string[];
+                                    /** @description At least one of these people is there; others do not matter. */
+                                    someOf: string[];
+                                    /** @description None of these people is there. */
+                                    noneOf: string[];
+                                };
                                 /** @description Active rows by group, then done rows. */
                                 rows: {
                                     /** Format: uuid */
@@ -16732,6 +16776,17 @@ export interface paths {
                             from?: string | null;
                             /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                             to?: string | null;
+                            /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                            shift?: {
+                                /** @description Only these people are at the location, and nobody else. */
+                                only: string[];
+                                /** @description Someone who is not one of these people is there too. */
+                                notOnly: string[];
+                                /** @description At least one of these people is there; others do not matter. */
+                                someOf: string[];
+                                /** @description None of these people is there. */
+                                noneOf: string[];
+                            };
                             /** @description Active rows by group, then done rows. */
                             rows: {
                                 /** Format: uuid */
@@ -16929,7 +16984,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue. */
+        /** @description Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6), who is on shift (a line left out keeps its people) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue. */
         patch: {
             parameters: {
                 query?: never;
@@ -16951,6 +17006,16 @@ export interface paths {
                         days?: number[] | null;
                         from?: string | null;
                         to?: string | null;
+                        shift?: {
+                            /** @description Only these people are at the location, and nobody else. */
+                            only?: string[];
+                            /** @description Someone who is not one of these people is there too. */
+                            notOnly?: string[];
+                            /** @description At least one of these people is there; others do not matter. */
+                            someOf?: string[];
+                            /** @description None of these people is there. */
+                            noneOf?: string[];
+                        };
                     };
                 };
             };
@@ -16987,6 +17052,17 @@ export interface paths {
                             from?: string | null;
                             /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                             to?: string | null;
+                            /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                            shift?: {
+                                /** @description Only these people are at the location, and nobody else. */
+                                only: string[];
+                                /** @description Someone who is not one of these people is there too. */
+                                notOnly: string[];
+                                /** @description At least one of these people is there; others do not matter. */
+                                someOf: string[];
+                                /** @description None of these people is there. */
+                                noneOf: string[];
+                            };
                             /** @description Active rows by group, then done rows. */
                             rows: {
                                 /** Format: uuid */
@@ -17171,6 +17247,17 @@ export interface paths {
                             from?: string | null;
                             /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                             to?: string | null;
+                            /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                            shift?: {
+                                /** @description Only these people are at the location, and nobody else. */
+                                only: string[];
+                                /** @description Someone who is not one of these people is there too. */
+                                notOnly: string[];
+                                /** @description At least one of these people is there; others do not matter. */
+                                someOf: string[];
+                                /** @description None of these people is there. */
+                                noneOf: string[];
+                            };
                             /** @description Active rows by group, then done rows. */
                             rows: {
                                 /** Format: uuid */
@@ -17346,6 +17433,17 @@ export interface paths {
                             from?: string | null;
                             /** @description Its prints end at this moment or earlier; null or left out: no limit. */
                             to?: string | null;
+                            /** @description Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there. */
+                            shift?: {
+                                /** @description Only these people are at the location, and nobody else. */
+                                only: string[];
+                                /** @description Someone who is not one of these people is there too. */
+                                notOnly: string[];
+                                /** @description At least one of these people is there; others do not matter. */
+                                someOf: string[];
+                                /** @description None of these people is there. */
+                                noneOf: string[];
+                            };
                             /** @description Active rows by group, then done rows. */
                             rows: {
                                 /** Format: uuid */
