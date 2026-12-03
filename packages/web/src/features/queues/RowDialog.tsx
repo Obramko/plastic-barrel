@@ -1,6 +1,6 @@
 import { Add, ArrowDown, ArrowUp, Close } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -8,6 +8,7 @@ import { useDates } from '../../app/dates.ts';
 import { useDuration } from '../../app/units.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
@@ -97,7 +98,7 @@ export function RowDialog({
     row?.plateIds ?? (firstPlateId === undefined ? [] : [firstPlateId]),
   );
   const startParts = partsOf(catalog, row?.plateIds[0] ?? firstPlateId);
-  const [targets, setTargets] = useState<Record<string, number>>(
+  const [targets, setTargets] = useState<Record<string, number | null>>(
     row?.targets ??
       Object.fromEntries(
         startParts.map((partId) => [
@@ -107,6 +108,8 @@ export function RowDialog({
       ),
   );
   const [rules, setRules] = useState<RuleDrafts>(row?.rules ?? {});
+  /** The order the row is for, or null for a row outside orders (shared order counter 6.1). */
+  const [orderId, setOrderId] = useState<string | null>(row?.orderId ?? null);
   const [queueId, setQueueId] = useState(queue.id);
   const target = queues.find((candidate) => candidate.id === queueId) ?? queue;
   const options = priority(target, catalog, row?.id);
@@ -119,6 +122,58 @@ export function RowDialog({
 
   const parts = partsOf(catalog, plateIds[0]);
   const order = catalog.order(row?.orderId ?? null);
+  const chosen = catalog.order(orderId);
+  const fromOrder = orderId !== null;
+  /** A changed row whose kind changes starts its count afresh (spec 5.8, 6.1d). */
+  const sameKind = row !== null && orderId === row.orderId;
+  const needOf = (candidate: typeof chosen, partId: string | undefined) =>
+    candidate?.needs.find((need) => need.partId === partId);
+  /**
+   * Active orders that still need a part the plate makes, oldest first (spec 6.1c), and the order
+   * a changed row is from, so Change can keep it or take the row out (spec 6.1d).
+   */
+  const orderChoices =
+    parts.length === 0
+      ? []
+      : catalog.orders
+          .filter(
+            (one) =>
+              one.id === row?.orderId ||
+              (one.state === 'active' &&
+                parts.some((partId) => (needOf(one, partId)?.left ?? 0) > 0)),
+          )
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  function choose(next: string) {
+    const id = next === 'outside' ? null : next;
+    setOrderId(id);
+    if (row !== null && id === row.orderId) {
+      setTargets(row.targets);
+      setRules(row.rules);
+      return;
+    }
+    if (id === null) {
+      setTargets(
+        Object.fromEntries(
+          parts.map((partId) => [partId, catalog.plate(plateIds[0] ?? '')?.yields[partId] ?? 1]),
+        ),
+      );
+      if (row === null) setRules({});
+      return;
+    }
+    setTargets(Object.fromEntries(parts.map((partId) => [partId, null])));
+    const picked = catalog.order(id);
+    setRules(
+      Object.fromEntries(
+        parts.flatMap((partId) => {
+          const own = picked?.parts.find((part) => part.partId === partId)?.rules ?? [];
+          const kept = rules[partId] ?? [];
+          if (own.length === 0) return row === null || kept.length === 0 ? [] : [[partId, kept]];
+          return [[partId, own]];
+        }),
+      ) as RuleDrafts,
+    );
+  }
   const sameParts = (plateId: string) => partsOf(catalog, plateId).join() === parts.join();
   const candidates = catalog.plates.filter(
     (plate) =>
@@ -157,14 +212,16 @@ export function RowDialog({
     try {
       const body = {
         plateIds,
-        targets: Object.fromEntries(parts.map((partId) => [partId, targets[partId] ?? 1])),
+        targets: Object.fromEntries(
+          parts.map((partId) => [partId, partId in targets ? (targets[partId] ?? null) : 1]),
+        ),
         rules: storedRules(rules, Object.keys(rules)),
       };
       const group = options.find((option) => option.id === groupKey)?.choice ?? { newAt: 1 };
       if (row === null) {
         const { error: failure } = await api.POST('/api/queues/{id}/rows', {
           params: { path: { id: queueId } },
-          body: { ...body, group },
+          body: { ...body, group, orderId },
         });
         if (failure !== undefined) {
           setError(errorMessage(failure) ?? t`The print was not added.`);
@@ -173,7 +230,7 @@ export function RowDialog({
       } else {
         const { error: failure } = await api.PATCH('/api/queue-rows/{id}', {
           params: { path: { id: row.id } },
-          body,
+          body: orderId === row.orderId ? body : { ...body, orderId },
         });
         if (failure !== undefined) {
           setError(errorMessage(failure) ?? t`The row did not change.`);
@@ -197,14 +254,14 @@ export function RowDialog({
     }
   }
 
-  const progress = row?.progress;
+  const progress = sameKind ? row?.progress : undefined;
   const splitParts = parts[0];
   const left =
     splitParts === undefined
       ? 0
       : Math.max(
           0,
-          (targets[splitParts] ?? 0) -
+          (targets[splitParts] ?? needOf(chosen, splitParts)?.left ?? 0) -
             (progress?.[splitParts]?.made ?? 0) -
             (progress?.[splitParts]?.printing ?? 0),
         );
@@ -327,12 +384,47 @@ export function RowDialog({
           </p>
         )}
       </div>
+      {orderChoices.length > 0 && (
+        <ChoiceCards
+          label={t`For`}
+          value={orderId ?? 'outside'}
+          onChange={choose}
+          options={[
+            {
+              id: 'outside',
+              label: t`Outside orders`,
+              description: t`Its prints count for no order.`,
+            },
+            ...orderChoices.map((one) => {
+              const need = needOf(one, parts[0]);
+              const left = need?.left ?? 0;
+              const needed = (need?.required ?? 0) + (need?.margin ?? 0);
+              const part = catalog.partName(parts[0] ?? '');
+              return {
+                id: one.id,
+                label: t`${one.name} · ${left} of ${needed} left`,
+                description: part,
+                highlighted: true,
+              };
+            }),
+          ]}
+        />
+      )}
       {parts.length > 0 && (
         <div className="grid gap-4 border-rule border-t pt-4 desk:grid-cols-2">
           <div className="flex flex-col gap-2">
             <span className="font-medium text-label">
-              <Trans>How many to make</Trans>
+              {fromOrder ? (
+                <Trans>Not more than from this queue</Trans>
+              ) : (
+                <Trans>How many to make</Trans>
+              )}
             </span>
+            {fromOrder && (
+              <span className="text-meta text-muted">
+                <Trans>Empty: until the order has them all.</Trans>
+              </span>
+            )}
             {parts.map((partId) => (
               <NumberField
                 key={partId}
@@ -340,8 +432,13 @@ export function RowDialog({
                 labelSize="small"
                 minValue={1}
                 maxValue={1_000_000}
-                value={targets[partId] ?? 1}
-                onChange={(value) => setTargets({ ...targets, [partId]: value })}
+                value={targets[partId] ?? Number.NaN}
+                onChange={(value) =>
+                  setTargets({
+                    ...targets,
+                    [partId]: Number.isNaN(value) && fromOrder ? null : value,
+                  })
+                }
                 incrementLabel={t`More`}
                 decrementLabel={t`Fewer`}
                 {...(progress?.[partId] === undefined
@@ -389,7 +486,7 @@ export function RowDialog({
             onChange={setRules}
             catalog={catalog}
             note={
-              order === undefined ? undefined : (
+              chosen === undefined ? undefined : (
                 <Trans>
                   Copied from the order. A change of the order’s colours reaches this row until
                   someone changes its colours here.

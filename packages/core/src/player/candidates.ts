@@ -1,5 +1,5 @@
 import { addDays, localDate } from '../local-time.ts';
-import type { Queue, QueueRow } from '../queues.ts';
+import type { PartProgress, Queue, QueueRow } from '../queues.ts';
 import type { Span } from '../visit.ts';
 import type {
   DecideInput,
@@ -13,7 +13,8 @@ import { nothingWhy, walkFrom } from './walk.ts';
 
 /**
  * What the rows still need after the printers decided earlier in the same run took their plates
- * (spec 7.4): parts left by part id, per row. A row missing here has what its progress says.
+ * (spec 7.4): parts left by part id, per row on its own account (`capLeftOf`), and per order under
+ * `orderKey` (shared order counter spec 5.5). A row missing here has what its progress says.
  */
 export type RowLeft = Map<string, Record<string, number>>;
 
@@ -48,10 +49,63 @@ export interface CandidateSet {
 
 /** What a row still needs: its progress, less what earlier decisions of this run took. */
 export function leftOf(row: QueueRow, left: RowLeft): Record<string, number> {
-  return (
-    left.get(row.id) ??
-    Object.fromEntries(Object.entries(row.progress).map(([partId, part]) => [partId, part.left]))
+  const own = left.get(row.id);
+  const order = row.orderId === null ? undefined : left.get(orderKey(row.orderId));
+  if (own === undefined && order === undefined) {
+    return Object.fromEntries(
+      Object.entries(row.progress).map(([partId, part]) => [partId, part.left]),
+    );
+  }
+  return Object.fromEntries(
+    Object.entries(row.progress).map(([partId, part]) => {
+      const ownLeft = own?.[partId] ?? capLeftOf(part);
+      const orderLeft = part.order === undefined ? ownLeft : (order?.[partId] ?? part.order.left);
+      return [partId, Math.min(ownLeft, orderLeft)];
+    }),
   );
+}
+
+/**
+ * Where a `RowLeft` keeps what an order still needs by part during a run, so a plate taken from one
+ * row from the order lowers what every row from it still needs (shared order counter spec 5.5).
+ */
+export function orderKey(orderId: string): string {
+  return `order:${orderId}`;
+}
+
+/**
+ * What a row may still take on its own account: its left on a row outside orders; on a row from an
+ * order, what its cap leaves, or the order's whole need for an uncapped row, which never limits it.
+ */
+export function capLeftOf(part: PartProgress): number {
+  if (part.order === undefined) return part.left;
+  if (part.target === null) return part.order.needed;
+  return Math.max(0, part.target - part.made - part.printing);
+}
+
+/**
+ * Counts a plate of `yields` as printing for `row` (spec 7.4): it lowers what the row still has on
+ * its own account and, for a row from an order, what the order still needs for every row from it.
+ */
+export function takeLeft(left: RowLeft, row: QueueRow, yields: Record<string, number>): void {
+  const own: Record<string, number> = {
+    ...Object.fromEntries(
+      Object.entries(row.progress).map(([partId, part]) => [partId, capLeftOf(part)]),
+    ),
+    ...left.get(row.id),
+  };
+  const key = row.orderId === null ? null : orderKey(row.orderId);
+  const order: Record<string, number> = { ...(key === null ? {} : left.get(key)) };
+  for (const [partId, count] of Object.entries(yields)) {
+    const part = row.progress[partId];
+    if (part === undefined) continue;
+    own[partId] = Math.max(0, (own[partId] ?? 0) - count);
+    if (part.order !== undefined) {
+      order[partId] = Math.max(0, (order[partId] ?? part.order.left) - count);
+    }
+  }
+  left.set(row.id, own);
+  if (key !== null && Object.keys(order).length > 0) left.set(key, order);
 }
 
 /** The ISO weekday, 1 Monday to 7 Sunday, of a calendar day such as `2026-11-28`. */

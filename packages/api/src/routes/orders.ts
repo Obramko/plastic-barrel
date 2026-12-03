@@ -101,7 +101,10 @@ const OrderSchema = Type.Object({
           'Good parts made so far: the count frozen at the move plus what the runs printed for the order made.',
       }),
       printing: Type.Integer({ description: 'Parts the order’s runs print now.' }),
-      left: Type.Integer({ description: 'max(0, required + margin − made).' }),
+      left: Type.Integer({
+        description:
+          'max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2).',
+      }),
       queues: Type.Array(
         Type.Object({
           queueId: Type.String({ format: 'uuid' }),
@@ -118,6 +121,10 @@ const OrderSchema = Type.Object({
             Type.Null(),
           ]),
           name: Type.Union([Type.String(), Type.Null()]),
+          cap: Type.Union([Type.Integer(), Type.Null()], {
+            description:
+              'The row’s cap of the part, "not more than N from this queue"; null for none.',
+          }),
         }),
         { description: 'The queues where rows of the order make this part.' },
       ),
@@ -218,12 +225,13 @@ function orderOut(order: OrderWithNeeds, places: OrderRowPlace[] = []) {
       ...need,
       queues: places
         .filter((place) => place.partIds.includes(need.partId))
-        .map(({ queueId, rowId, owner, preset, name }) => ({
+        .map(({ queueId, rowId, owner, preset, name, caps }) => ({
           queueId,
           rowId,
           owner,
           preset,
           name,
+          cap: caps[need.partId] ?? null,
         })),
     })),
     demand:
@@ -345,7 +353,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends.',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
@@ -364,8 +372,21 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const places = await deps.queues.orderRows(orders.map((order) => order.id));
       const rowEnds = await deps.outlook.rowEnds([...places.values()].flat());
       const horizon = deps.outlook.horizon();
+      /** The location each queue owner plays in, for an order with rows in two (spec 9.3). */
+      const locations = new Map<string, string>();
+      for (const { owner } of [...places.values()].flat()) {
+        if (locations.has(owner.id)) continue;
+        locations.set(
+          owner.id,
+          owner.kind === 'location' ? owner.id : await deps.queues.locationOf(owner.id),
+        );
+      }
       return orders.flatMap((order) => {
-        const forecast = orderForecast(order, places.get(order.id) ?? [], rowEnds, horizon);
+        const located = (places.get(order.id) ?? []).map((place) => ({
+          ...place,
+          locationId: locations.get(place.owner.id) ?? place.owner.id,
+        }));
+        const forecast = orderForecast(order, located, rowEnds, horizon);
         return forecast === null ? [] : [{ ...forecast, at: forecast.at?.toISOString() ?? null }];
       });
     },
@@ -506,7 +527,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Puts an order into a queue (scheduler rethink spec 9.3): one row per set of parts, its plates as variants, all rows in one group. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
+          'Puts an order into a queue (scheduler rethink spec 9.3): one row from the order per set of parts, its plates as variants, all rows in one group. Each row draws on the order’s counter; its targets are caps, null for none. A row whose parts all have a row of this order in the queue already is left out (shared order counter spec 6.2b), so the answer may be shorter than the request. Each row copies the order’s colour rules of its parts; a later change of the order’s rules reaches every row that still holds the copy, and a row whose rules were changed by hand keeps them. 409 `order_not_active` for a done or cancelled order; 400 `no_variant`, `no_target` or `mixed_parts` for a row the plates and targets do not make.',
         params: IdParams,
         body: Type.Object({
           queueId: Type.String({ format: 'uuid' }),
@@ -516,7 +537,10 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
               plateIds: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 20 }),
               targets: Type.Record(
                 Type.String({ format: 'uuid' }),
-                Type.Integer({ minimum: 1, maximum: 1_000_000 }),
+                Type.Union([Type.Integer({ minimum: 1, maximum: 1_000_000 }), Type.Null()], {
+                  description:
+                    'The cap, "not more than N from this queue"; null for none (shared order counter spec 6.2a).',
+                }),
                 { maxProperties: 50 },
               ),
             }),
@@ -554,10 +578,19 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       }
       const rules = (partId: string) =>
         order.parts.find((part) => part.partId === partId)?.rules ?? [];
+      const queued = new Set(
+        queue.rows
+          .filter((row) => row.orderId === order.id)
+          .flatMap((row) => Object.keys(row.targets)),
+      );
+      const fresh = request.body.rows.filter((row) =>
+        Object.keys(row.targets).some((partId) => !queued.has(partId)),
+      );
+      if (fresh.length === 0) return reply.code(201).send([]);
       try {
         const rows = await deps.queues.addRows(
           queue.id,
-          request.body.rows.map((row) => ({
+          fresh.map((row) => ({
             orderId: order.id,
             plateIds: row.plateIds,
             targets: row.targets,

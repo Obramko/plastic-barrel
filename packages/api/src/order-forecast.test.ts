@@ -89,3 +89,56 @@ describe('an order against its deadline in the forecast', () => {
     expect(orderForecast(wands(), places, new Map(), HORIZON)).toBeNull();
   });
 });
+
+describe('an order with rows in two locations (shared order counter spec 9.3)', () => {
+  /** Thirty handles due on 3 December, from Day in the Cat Room and Night in the Kitten Loft. */
+  const handles = wands({ needs: [{ partId: 'handle', left: 30 }] });
+
+  it('ends at the earliest location that makes all it needs alone', () => {
+    const twoRooms = [
+      { rowId: 'day', partIds: ['handle'], locationId: 'cat-room', caps: { handle: null } },
+      { rowId: 'night', partIds: ['handle'], locationId: 'kitten-loft', caps: { handle: null } },
+    ];
+    const ends = new Map([
+      ['day', at(5)],
+      ['night', at(2)],
+    ]);
+    expect(orderForecast(handles, twoRooms, ends, HORIZON)).toEqual({
+      orderId: 'wands',
+      at: at(2),
+      late: false,
+    });
+  });
+
+  it('a location with only a capped row cannot end the order alone', () => {
+    const twoRooms = [
+      { rowId: 'day', partIds: ['handle'], locationId: 'cat-room', caps: { handle: null } },
+      { rowId: 'night', partIds: ['handle'], locationId: 'kitten-loft', caps: { handle: 10 } },
+    ];
+    const ends = new Map([
+      ['day', at(5)],
+      ['night', at(2)],
+    ]);
+    expect(orderForecast(handles, twoRooms, ends, HORIZON)).toEqual({
+      orderId: 'wands',
+      at: at(5),
+      late: true,
+    });
+  });
+
+  it('a location whose row is not done within the forecast leaves the other to end it', () => {
+    const twoRooms = [
+      { rowId: 'day', partIds: ['handle'], locationId: 'cat-room', caps: { handle: null } },
+      { rowId: 'night', partIds: ['handle'], locationId: 'kitten-loft', caps: { handle: null } },
+    ];
+    const ends = new Map<string, Date | null>([
+      ['day', null],
+      ['night', at(3, '18:00')],
+    ]);
+    expect(orderForecast(handles, twoRooms, ends, HORIZON)).toEqual({
+      orderId: 'wands',
+      at: at(3, '18:00'),
+      late: false,
+    });
+  });
+});

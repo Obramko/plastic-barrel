@@ -96,26 +96,45 @@ export function PutIntoQueueDialog({
   const group = groupKey ?? options.at(-1)?.id ?? '';
   const proposed = proposeRows(order, catalog);
   const [ticked, setTicked] = useState<Record<string, string[]>>({});
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  /** The cap of each part by row, "not more than N from this queue"; empty for none (spec 6.2a). */
+  const [counts, setCounts] = useState<Record<string, number | null>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const leftOf = (partId: string) => order.needs.find((need) => need.partId === partId)?.left ?? 0;
+  /** The parts this order already has a row for in the chosen queue (spec 6.2b). */
+  const queued = new Set(
+    (queue?.rows ?? [])
+      .filter((row) => row.orderId === order.id)
+      .flatMap((row) => Object.keys(row.targets)),
+  );
+  const already = (row: Proposed) => row.partIds.every((partId) => queued.has(partId));
   const rows = proposed
+    .filter((row) => !already(row))
     .map((row) => ({
       plateIds: ticked[row.key] ?? row.plateIds,
       targets: Object.fromEntries(
-        row.partIds.map((partId) => [partId, counts[`${row.key}:${partId}`] ?? leftOf(partId)]),
+        row.partIds.map((partId) => [partId, counts[`${row.key}:${partId}`] ?? null]),
       ),
     }))
-    .filter((row) => row.plateIds.length > 0 && Object.values(row.targets).every((n) => n > 0));
+    .filter(
+      (row) =>
+        row.plateIds.length > 0 && Object.values(row.targets).every((n) => n === null || n > 0),
+    );
+  /** The forecast takes an empty cap as what the order still needs. */
+  const previewRows = rows.map((row) => ({
+    ...row,
+    targets: Object.fromEntries(
+      Object.entries(row.targets).map(([partId, n]) => [partId, n ?? leftOf(partId)]),
+    ),
+  }));
   const forecast = useQuery({
-    queryKey: [...QUEUES_KEY, 'preview', order.id, queue?.id, rows],
+    queryKey: [...QUEUES_KEY, 'preview', order.id, queue?.id, previewRows],
     enabled: queue !== undefined && rows.length > 0,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data } = await api.POST('/api/orders/{id}/queue/preview', {
         params: { path: { id: order.id } },
-        body: { queueId: queue?.id ?? '', rows },
+        body: { queueId: queue?.id ?? '', rows: previewRows },
       });
       return data ?? null;
     },
@@ -199,23 +218,33 @@ export function PutIntoQueueDialog({
                 <span className="font-medium text-label">
                   {row.partIds.map((partId) => catalog.partName(partId)).join(', ')}
                 </span>
-                <div className="flex flex-wrap gap-3">
-                  {row.partIds.map((partId) => (
-                    <NumberField
-                      key={partId}
-                      label={t`How many: ${catalog.partName(partId)}`}
-                      labelSize="small"
-                      minValue={0}
-                      maxValue={1_000_000}
-                      value={counts[`${row.key}:${partId}`] ?? leftOf(partId)}
-                      onChange={(value) =>
-                        setCounts({ ...counts, [`${row.key}:${partId}`]: value })
-                      }
-                      incrementLabel={t`More`}
-                      decrementLabel={t`Fewer`}
-                    />
-                  ))}
-                </div>
+                {already(row) ? (
+                  <span className="text-meta text-muted">
+                    {t`Already in ${queue === undefined ? '' : queueName(queue)}`}
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap gap-3">
+                    {row.partIds.map((partId) => (
+                      <NumberField
+                        key={partId}
+                        label={t`Not more than: ${catalog.partName(partId)}`}
+                        labelSize="small"
+                        minValue={0}
+                        maxValue={1_000_000}
+                        value={counts[`${row.key}:${partId}`] ?? Number.NaN}
+                        onChange={(value) =>
+                          setCounts({
+                            ...counts,
+                            [`${row.key}:${partId}`]: Number.isNaN(value) ? null : value,
+                          })
+                        }
+                        description={t`Empty: until the order has them all.`}
+                        incrementLabel={t`More`}
+                        decrementLabel={t`Fewer`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
               <ol className="m-0 flex list-none flex-col p-0">
                 {row.plateIds.map((plateId) => {

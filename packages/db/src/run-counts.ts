@@ -31,6 +31,8 @@ export async function runPartCounts(
           from print_runs
           join print_run_allocations as lines on lines.run_id = print_runs.id
           where print_runs.row_id = any(${ids})
+            and lines.order_id is not distinct from
+              (select order_id from queue_rows where queue_rows.id = print_runs.row_id)
           group by print_runs.row_id, print_runs.id, lines.part_id`
       : sql<KeyRow>`
           select lines.order_id as key, print_runs.id as run_id, print_runs.state,

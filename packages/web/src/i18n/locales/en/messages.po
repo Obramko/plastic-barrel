@@ -201,6 +201,17 @@ msgstr "{0, plural, one {Version {mappingList} says it.} other {Versions {mappin
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, other {Show # more}}"
 
+#. placeholder {0}: one.name
+#: src/features/queues/RowDialog.tsx
+msgid "{0} · {left} of {needed} left"
+msgstr "{0} · {left} of {needed} left"
+
+#. placeholder {0}: name(place)
+#. placeholder {1}: place.cap
+#: src/features/production/OrderDetail.tsx
+msgid "{0} (not more than {1})"
+msgstr "{0} (not more than {1})"
+
 #. placeholder {0}: manual?.material
 #. placeholder {1}: manual?.colour
 #: src/features/printing/PauseChange.tsx
@@ -1035,6 +1046,10 @@ msgstr "{log, plural, one {# log entry} other {# log entries}}"
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{made} = {parts}, {time}"
 msgstr "{made} = {parts}, {time}"
+
+#: src/features/queues/RowLine.tsx
+msgid "{made} made, {printing} printing of {cap}"
+msgstr "{made} made, {printing} printing of {cap}"
 
 #: src/features/queues/RowLine.tsx
 msgid "{made} made, {printing} printing of {target}"
@@ -2072,16 +2087,32 @@ msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the 
 msgstr "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
 
 #: src/features/queues/RowLine.tsx
+msgid "<0>{left}</0> <1>left from this queue</1>"
+msgstr "<0>{left}</0> <1>left from this queue</1>"
+
+#: src/features/queues/RowLine.tsx
 msgid "<0>{left}</0> left <1>of <2>{target}</2></1>"
 msgstr "<0>{left}</0> left <1>of <2>{target}</2></1>"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{left}</0> left <1>of the order’s <2>{needed}</2></1>"
+msgstr "<0>{left}</0> left <1>of the order’s <2>{needed}</2></1>"
 
 #: src/features/queues/RowLine.tsx
 msgid "<0>{made}</0> made"
 msgstr "<0>{made}</0> made"
 
 #: src/features/queues/RowLine.tsx
+msgid "<0>{made}</0> made here"
+msgstr "<0>{made}</0> made here"
+
+#: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing"
 msgstr "<0>{printing}</0> printing"
+
+#: src/features/queues/RowLine.tsx
+msgid "<0>{printing}</0> printing here"
+msgstr "<0>{printing}</0> printing here"
 
 #: src/features/locations/DayModeField.tsx
 msgid "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."
@@ -2825,6 +2856,10 @@ msgstr "A restart waits for this printer to be free. No print starts until it we
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
+msgstr "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
+
 #: src/features/kiosk/PairView.tsx
 msgid "A screen asks to sign in. Choose the kiosk it works as."
 msgstr "A screen asks to sign in. Choose the kiosk it works as."
@@ -3013,9 +3048,14 @@ msgstr "Active"
 #: src/features/production/BomEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Add «{title}» to another queue"
+msgstr "Add «{title}» to another queue"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Add a break"
@@ -3223,6 +3263,10 @@ msgstr "Add the queue"
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 
+#: src/features/queues/RowLine.tsx
+msgid "Add to another queue…"
+msgstr "Add to another queue…"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "Add to the name"
 msgstr "Add to the name"
@@ -3409,6 +3453,11 @@ msgstr "Allow new users to sign in"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Allowed macros"
 msgstr "Allowed macros"
+
+#. placeholder {0}: queue === undefined ? '' : queueName(queue)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Already in {0}"
+msgstr "Already in {0}"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
@@ -4413,6 +4462,7 @@ msgstr "Can go"
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/RenamePlateDialog.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PauseDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -6845,6 +6895,12 @@ msgstr "Empty: to the end of the day."
 msgid "Empty: until someone lifts it."
 msgstr "Empty: until someone lifts it."
 
+#: src/features/queues/AddToQueueDialog.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+#: src/features/queues/RowDialog.tsx
+msgid "Empty: until the order has them all."
+msgstr "Empty: until the order has them all."
+
 #: src/features/queues/QueueSection.tsx
 msgid "Empty. A plate put here is printed next."
 msgstr "Empty. A plate put here is printed next."
@@ -7086,6 +7142,10 @@ msgstr "Every kiosk"
 msgid "Every location"
 msgstr "Every location"
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Every other queue here has a row of this order for these parts already."
+msgstr "Every other queue here has a row of this order for these parts already."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
 msgstr "every part is good"
@@ -7286,6 +7346,7 @@ msgstr "Features"
 msgid "Fetching the file from {printerName}…"
 msgstr "Fetching the file from {printerName}…"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -7699,6 +7760,10 @@ msgstr "Follows the profile: {value}"
 msgid "Follows who is looking"
 msgstr "Follows who is looking"
 
+#: src/features/queues/RowDialog.tsx
+msgid "For"
+msgstr "For"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
@@ -8029,6 +8094,10 @@ msgstr "From the slicer, through the {through} address, by {who}, {when}"
 #: src/features/notification-settings/FarmSections.tsx
 msgid "From the staffed hours"
 msgstr "From the staffed hours"
+
+#: src/features/queues/RowLine.tsx
+msgid "From this queue: <0>{made}</0> made, <1>{printing}</1> printing"
+msgstr "From this queue: <0>{made}</0> made, <1>{printing}</1> printing"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
@@ -8716,11 +8785,6 @@ msgstr "How many units of start cost may heat at once. Most printers take 1."
 msgid "How many, all together: {partName}"
 msgstr "How many, all together: {partName}"
 
-#. placeholder {0}: catalog.partName(partId)
-#: src/features/queues/PutIntoQueueDialog.tsx
-msgid "How many: {0}"
-msgstr "How many: {0}"
-
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "How many: {partName}"
 msgstr "How many: {partName}"
@@ -8981,6 +9045,7 @@ msgstr "Interrupted"
 msgid "Into a queue"
 msgstr "Into a queue"
 
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "Into the queue"
 msgstr "Into the queue"
@@ -9094,6 +9159,10 @@ msgstr "its own queue"
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
 msgstr "its own tool"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Its prints count for no order."
+msgstr "Its prints count for no order."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "Its queues hold nothing to print."
@@ -10880,6 +10949,7 @@ msgstr "Moonraker WLED strip"
 #: src/app/Shell.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
+#: src/features/queues/AddToQueueDialog.tsx
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -12329,6 +12399,20 @@ msgstr "Not live, may be out of date"
 msgid "Not measured yet"
 msgstr "Not measured yet"
 
+#: src/features/queues/RowLine.tsx
+msgid "not more than <0>{cap}</0>"
+msgstr "not more than <0>{cap}</0>"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Not more than from this queue"
+msgstr "Not more than from this queue"
+
+#. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/AddToQueueDialog.tsx
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Not more than: {0}"
+msgstr "Not more than: {0}"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
 msgstr "Not on the chart"
@@ -13443,6 +13527,10 @@ msgstr "out of service"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Out of service"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Outside orders"
+msgstr "Outside orders"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Over the limit"
@@ -18714,6 +18802,12 @@ msgstr "the order is not active"
 msgid "The order of that row is paused or closed."
 msgstr "The order of that row is paused or closed."
 
+#. placeholder {0}: order.left
+#. placeholder {1}: order.needed
+#: src/features/queues/RowLine.tsx
+msgid "The order still needs <0>{0}</0> of <1>{1}</1>"
+msgstr "The order still needs <0>{0}</0> of <1>{1}</1>"
+
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "The order was not put into the queue."
 msgstr "The order was not put into the queue."
@@ -18721,6 +18815,12 @@ msgstr "The order was not put into the queue."
 #: src/features/production/OrderForm.tsx
 msgid "The order was not saved."
 msgstr "The order was not saved."
+
+#. placeholder {0}: order.made
+#. placeholder {1}: order.printing
+#: src/features/queues/RowLine.tsx
+msgid "The order: {0} made, {1} printing of {needed}"
+msgstr "The order: {0} made, {1} printing of {needed}"
 
 #: src/app/api.ts
 msgid "The order’s state does not allow this. Reload the page."
@@ -19373,6 +19473,10 @@ msgstr "the row needs nothing more"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the row no longer prints this plate"
 msgstr "the row no longer prints this plate"
+
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "The row was not added."
+msgstr "The row was not added."
 
 #: src/features/queues/QueueSection.tsx
 msgid "The row was not removed."

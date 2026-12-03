@@ -107,6 +107,37 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/**
+ * An order of 30 wand handles with rows in two queues (shared order counter spec 7): Night prints
+ * until the order has them all, Manual not more than 10 of them.
+ */
+async function wandsOrderInQueues(farm: DocsFarm): Promise<void> {
+  const { parts, plates } = farm.catalog;
+  const order = (await farm.send('admin', 'POST', '/api/orders', {
+    name: 'Cat wands for the shelter',
+    deadline: null,
+    target: { kind: 'part', partId: parts.handle, count: 30 },
+    parts: [],
+  })) as { id: string };
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ id: string; preset: string | null; rows: Array<{ group: number }> }>;
+  for (const [preset, cap] of [
+    ['night', null],
+    ['manual', 10],
+  ] as const) {
+    const queue = queues.find((one) => one.preset === preset);
+    if (queue === undefined) throw new Error(`The docs farm has no ${preset} queue`);
+    await farm.send('admin', 'POST', `/api/orders/${order.id}/queue`, {
+      queueId: queue.id,
+      group: { newAt: Math.max(0, ...queue.rows.map((row) => row.group)) + 1 },
+      rows: [{ plateIds: [plates.handles], targets: { [parts.handle]: cap } }],
+    });
+  }
+}
+
 /** Ends a print on a simulated printer and waits until the farm asks for the plate to be cleared. */
 async function finish(farm: DocsFarm, name: 'Luna' | 'Tom'): Promise<void> {
   farm.sims[name].finishPrint('complete');
@@ -1057,8 +1088,12 @@ export const shots: readonly Shot[] = [
     name: 'queues-list',
     route: '/queues',
     viewport: 'desktop',
+    height: 1100,
     // Queue ends come from the forecast, which runs only while auto starts are on.
-    setUp: (farm) => catQueues(farm, { player: true }),
+    setUp: async (farm) => {
+      await catQueues(farm, { player: true });
+      await wandsOrderInQueues(farm);
+    },
   },
   {
     name: 'queue-dialog-shift',

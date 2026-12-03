@@ -2728,18 +2728,18 @@ The colour rule of one colour (role) of a part in a row (scheduler rethink spec 
 
 ## queue_row_targets
 
-How many of each part a row makes before it is done (scheduler rethink spec 8.1).
+The parts a row makes (scheduler rethink spec 8.1): the target of a row outside orders, or the cap of a row from an order (shared order counter spec 10.1).
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `row_id` | `uuid` | no |  | The row. Deleting the row deletes its targets. |
 | `part_id` | `uuid` | no |  | A part the row’s variants make. |
-| `count` | `integer` | no |  | The target in parts, more than 0. |
+| `count` | `integer` | yes |  | On a row outside orders the target in parts, more than 0. On a row from an order the cap, "not more than N from this queue", more than 0; null for no cap. |
 
 - Primary key: `row_id`, `part_id`
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
 - `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete cascade)
-- Check: `CHECK ((count > 0))`
+- Check: `CHECK (((count IS NULL) OR (count > 0)))`
 
 ## queue_row_variants
 

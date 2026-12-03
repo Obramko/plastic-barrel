@@ -148,8 +148,9 @@ import * as m0142 from './migrations/0142-quiet-modes-reports.ts';
 import * as m0143 from './migrations/0143-run-first-start.ts';
 import * as m0144 from './migrations/0144-notification-run.ts';
 import * as m0145 from './migrations/0145-queue-shift-people.ts';
-import * as m0146 from './migrations/0146-printer-repair.ts';
-import * as m0147 from './migrations/0147-service-file-repair-all-rejected.ts';
+import * as m0146 from './migrations/0146-shared-order-counter.ts';
+import * as m0147 from './migrations/0147-printer-repair.ts';
+import * as m0148 from './migrations/0148-service-file-repair-all-rejected.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -346,8 +347,9 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0143-run-first-start': m0143,
   '0144-notification-run': m0144,
   '0145-queue-shift-people': m0145,
-  '0146-printer-repair': m0146,
-  '0147-service-file-repair-all-rejected': m0147,
+  '0146-shared-order-counter': m0146,
+  '0147-printer-repair': m0147,
+  '0148-service-file-repair-all-rejected': m0148,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

@@ -81,6 +81,7 @@ export function useQueueCatalog() {
         ?.roles.find((role) => role.id === roleId)?.name ?? '',
     namedName: (id: string) => namedName.get(id) ?? '?',
     order: (id: string | null) => (id === null ? undefined : order.get(id)),
+    orders: orders.data ?? [],
   };
 }
 

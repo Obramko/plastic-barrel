@@ -14,7 +14,7 @@ the queues: a person picks one on the printer's **Print** tab, or the scheduler 
 
 Open **Queues** under **Production**. A farm with several locations has a tab for each location.
 
-![The Queues page: Manual, empty; Day with the rows Handle and Feather clip A, Feather clip B; Night with Laser mouse](../../screenshots/en/queues-list.png)
+![The Queues page: Manual with a Handle row of the order Cat wands for the shelter, not more than 10 from this queue; Day with the rows Handle and Feather clip A, Feather clip B outside orders; Night with Laser mouse and a Handle row of the same order without a cap](../../screenshots/en/queues-list.png)
 
 A new location comes with four queues, in this order:
 
@@ -121,7 +121,8 @@ A row is one thing to print. It holds:
 
 - one or more **variants**, each a plate that makes the same parts, such as "Wand handles x4" and a
   "Wand handles x10" sliced for a bigger bed. The order of the variants breaks a tie between them;
-- a target in parts: how many handles, not how many plates;
+- how many parts it makes, not how many plates: a target of its own, or the count of the order it is
+  from (see below);
 - a colour rule, by default **any colour of the plate's material**;
 - a group number, its priority in the queue.
 
@@ -129,10 +130,22 @@ Rows that share a number form a group with equal priority. A printer takes which
 fits it better. A lower group gets its turn only when no row of the higher one has a plate for the
 printer.
 
-The row shows its progress: how many parts are left of the target, how many are made and how many are
-printing now. The counts come from the prints. A failed or cancelled print returns its parts to the row,
-and so does a reject you count when you clear the plate. When the target is met and nothing prints, the
-row moves to the **Done** list at the end of the queue.
+A row is one of two kinds:
+
+- **Outside orders**: it has a target of its own, such as 20 handles, and what it prints counts for no
+  order.
+- **From an order**: it has no target of its own. It prints while the order still needs the part, and
+  every row of that order, in any queue, draws on the same count. You can give it a cap, "not more than
+  10 from this queue", so it makes only a share of the order.
+
+A row outside orders shows how many parts are left of its target, how many are made and how many are
+printing now. A row from an order leads with what the order still needs, such as "14 left of the order's
+40", with "From this queue: 16 made, 4 printing" below it. A row with a cap leads with what its cap still
+allows, such as "4 left from this queue · not more than 10", and "The order still needs 14 of 40" below
+it. The counts come from the prints. A failed or cancelled print returns its parts to the row,
+and so does a reject you count when you clear the plate. When nothing is left and nothing prints, the
+row moves to the **Done** list at the end of the queue. A row from an order comes back from **Done** when
+the order needs the part again, for example after a reject.
 
 ### Add a row
 
@@ -141,22 +154,34 @@ You need `queues.rows`; operators and admins have it.
 1. Press **Add print** on the queue.
 2. **Print in the queue** opens. Choose a plate. Press **Add a variant** for another plate that makes the
    same parts.
-3. Under **How many to make**, type the number of parts. Below the field the dialog shows how that splits
+3. Under **For**, keep **Outside orders**, or pick an active order that still needs the plate's part,
+   such as "Cat wands · 14 of 40 left". Such orders are marked, the oldest first.
+4. For a row outside orders, type the number of parts under **How many to make**. For a row from an
+   order, the field is **Not more than from this queue**: leave it empty to print until the order has
+   them all, or type a cap. Below the field the dialog shows how that splits
    into plates, such as "Cat Tower 0.4: 10 × Wand handles x4 = 40".
-4. The colour line shows the rule; **Change** opens the colour rule editor.
-5. Under **Priority**, pick a group, or a new group: **New group, first**, **New group between 1 and 2**
+5. The colour line shows the rule; **Change** opens the colour rule editor.
+6. Under **Priority**, pick a group, or a new group: **New group, first**, **New group between 1 and 2**
    or **New group, last**.
-6. Press **Add print**.
+7. Press **Add print**.
 
 The menu beside a row has **Change**, **Move up**, **Move down** and **Remove from the queue**. Removing a row takes
 nothing away from what it made.
+
+**Change** opens the same dialog with **For**, so a row outside orders can be given to an order later,
+and a row from an order can be taken out of it with a number under **How many to make**. A row that
+changes kind starts its count afresh: what it printed before still counts where it counted then. To
+count parts made earlier for the order, use **Correct the parts made** on the order page.
 
 ## Put an order into a queue
 
 An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates
 that make them. Tick the plates to use: plates that make the same parts become variants of one row. Pick
 the location or printer and the queue, by default the location's **Day**, and one priority for all the
-order's rows. Each row copies the order's colour rule. Change the order's colours later, and its rows
+order's rows. Each row is a row from the order. Its count is a cap, **Not more than**, empty by default: the
+row prints until the order has all it needs, together with the order's rows in other queues. A part that
+already has a row of the order in the chosen queue says "Already in Day" and gets no second row there.
+Each row copies the order's colour rule. Change the order's colours later, and its rows
 in the queues take the new ones: when an order for black cat wands turns pink, its rows wait for a pink
 spool. A row whose colours someone changed in the queue keeps them.
 
@@ -164,7 +189,9 @@ spool. A row whose colours someone changed in the queue keeps them.
 start and end behind what the queue already holds, next to the order's deadline.
 
 The order's **Parts** table then shows, for each part, what is **Needed**, **Made**, **Printing** and
-**Left**, and the **Queue** its row stands in. If the count is off, for example after parts got lost on a
+**Left**, and the **Queue** its rows stand in, with a cap where a row has one: "Night · Manual (not more
+than 10)". **Left** is what is needed less what is made and what prints now, so two printers do not both
+start the last parts. If the count is off, for example after parts got lost on a
 shelf, press **Correct the parts made**.
 
 ### When the forecast says an order will be late
@@ -174,6 +201,11 @@ end after its deadline, the order is marked **Late: the forecast ends it** with 
 example an order of 20 cat wands due on Friday whose rows end on Monday. The mark stands on the orders
 list, on the order's page and on its rows in the queues. **Late: not done within four weeks** means the
 forecast does not finish the rows at all, and the deadline comes before the four weeks are over.
+
+Each location is forecast on its own. When an order has rows in two locations, each location is played
+as if the other printed nothing, and the order ends at the first location that would finish it alone.
+Both together are faster, so the mark can warn a little too early, but it never misses a late order. A
+location whose rows all have a cap cannot finish an order alone and does not count for that.
 
 The scheduler does not move a late order forward on its own: the order of the rows is yours. To start it
 earlier, move its rows to a higher priority group, or into the Manual queue. The forecast says nothing
@@ -204,11 +236,15 @@ row is skipped**.
 
 ## Split a row
 
-An order of 100 bodies sits in one row, and 20 are needed now. In the row's menu, **Split…** takes a
-number out of what the row still has to make and puts it into a new row of the same order, last in the
-queue you choose, such as Manual. Split again to send 30 more to The rest. Each piece stays the order's,
-and the order counts them together. The row keeps what it has made; you can take out up to what it still
-has to make, less one.
+A row of 100 spare handles outside orders sits in Night, and 20 are needed now. In the row's menu,
+**Split…** takes a number out of what the row still has to make and puts it into a new row outside
+orders, last in the queue you choose, such as Manual. The row keeps what it has made; you can take out up
+to what it still has to make, less one.
+
+A row from an order has **Add to another queue…** instead. An order of 100 cat wands prints in Night,
+and you want 20 handles from Manual in the morning: add a row of the same order to Manual with **Not more
+than** 20. Both rows draw on the order's count, so the order still gets 100, not 120. The Night row keeps
+everything it has.
 
 ## Print, Next, Into a queue
 

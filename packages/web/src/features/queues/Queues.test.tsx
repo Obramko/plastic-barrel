@@ -328,6 +328,90 @@ describe('pauses and splits (rethink spec 11.7)', () => {
     );
   });
 
+  it('a row from an order offers Add to another queue instead of Split, with no cap by default', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) =>
+              r.id === 'handles' ? { ...r, orderId: 'wands', targets: { [HANDLE]: null } } : r,
+            ),
+          }
+        : one,
+    );
+    const posted: Array<{ path: string; body: unknown }> = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (request.method === 'POST' && path.endsWith('/rows')) {
+        posted.push({ path, body: await request.json() });
+        return Response.json(row('new', 1, HANDLES_X10, HANDLE), { status: 201 });
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    expect(screen.queryByRole('menuitem', { name: 'Split…' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Add to another queue…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Add «.*» to another queue/ });
+    await user.click(within(dialog).getByRole('button', { name: /Into the queue/ }));
+    await user.click(await screen.findByRole('option', { name: 'Night' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(posted).toEqual([
+        {
+          path: '/api/queues/night/rows',
+          body: {
+            orderId: 'wands',
+            plateIds: [HANDLES_X10],
+            targets: { [HANDLE]: null },
+            rules: {},
+            group: { newAt: 1 },
+          },
+        },
+      ]),
+    );
+  });
+
+  it('Add to another queue leaves out a queue that has a row of the order for the part already', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const fromWands = (r: QueueRow): QueueRow => ({
+      ...r,
+      orderId: 'wands',
+      targets: { [HANDLE]: null },
+    });
+    const queues = QUEUES.map((one) => {
+      if (one.id === 'day') {
+        return { ...one, rows: one.rows.map((r) => (r.id === 'handles' ? fromWands(r) : r)) };
+      }
+      if (one.id === 'night') {
+        return { ...one, rows: [fromWands(row('night-handles', 1, HANDLES_X10, HANDLE))] };
+      }
+      return one;
+    });
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Add to another queue…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Add «.*» to another queue/ });
+    await user.click(within(dialog).getByRole('button', { name: /Into the queue/ }));
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
+    expect(names).toEqual(['Manual', 'The rest']);
+  });
+
   it('shows a paused part on its rows, and splits a row into another queue', async () => {
     const user = userEvent.setup();
     const pause = {
@@ -438,6 +522,111 @@ describe('the queues of a location', () => {
       'Group 1, with «Wand handle», «Feather clip»',
       'New group, last',
     ]);
+  });
+
+  it('Add print offers the active order that needs the plate’s part, and its count is a cap that may stay empty', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const wands = {
+      id: 'wands',
+      name: 'Cat wands',
+      deadline: null,
+      customerId: null,
+      target: { kind: 'part', partId: HANDLE, count: 40 },
+      state: 'active',
+      parts: [],
+      createdAt: '2026-11-20T10:00:00.000Z',
+      needs: [{ partId: HANDLE, required: 40, margin: 0, made: 22, printing: 4, left: 14 }],
+      demand: {},
+    };
+    const posted: unknown[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === '/api/orders') return Response.json([wands]);
+      if (path === '/api/queues/day/rows' && request.method === 'POST') {
+        posted.push(await request.json());
+        return Response.json(row('new', 3, HANDLES_X10, HANDLE), { status: 201 });
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getByRole('button', { name: 'Add print' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    await user.click(within(dialog).getByRole('button', { name: /Plate/ }));
+    await user.click(await screen.findByRole('option', { name: /Wand handles x10/ }));
+    const choice = within(dialog).getByRole('radiogroup', { name: 'For' });
+    expect(within(choice).getByRole('radio', { name: /Outside orders/ })).toBeChecked();
+    expect(within(dialog).getByText('How many to make')).toBeInTheDocument();
+    await user.click(within(choice).getByRole('radio', { name: /Cat wands.*14 of 40/ }));
+    expect(within(dialog).getByText('Not more than from this queue')).toBeInTheDocument();
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Wand handle' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add print' }));
+    await waitFor(() =>
+      expect(posted).toEqual([
+        expect.objectContaining({ orderId: 'wands', targets: { [HANDLE]: null } }),
+      ]),
+    );
+  });
+
+  it('Change takes a row out of its order and asks how many to make', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const wands = {
+      id: 'wands',
+      name: 'Cat wands',
+      deadline: null,
+      customerId: null,
+      target: { kind: 'part', partId: HANDLE, count: 40 },
+      state: 'active',
+      parts: [],
+      createdAt: '2026-11-20T10:00:00.000Z',
+      needs: [{ partId: HANDLE, required: 40, margin: 0, made: 22, printing: 4, left: 14 }],
+      demand: {},
+    };
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) =>
+              r.id === 'handles' ? { ...r, orderId: 'wands', targets: { [HANDLE]: null } } : r,
+            ),
+          }
+        : one,
+    );
+    const patched: unknown[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === '/api/orders') return Response.json([wands]);
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (path === '/api/queue-rows/handles' && request.method === 'PATCH') {
+        patched.push(await request.json());
+        return Response.json(row('handles', 1, HANDLES_X10, HANDLE));
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    const choice = within(dialog).getByRole('radiogroup', { name: 'For' });
+    expect(within(choice).getByRole('radio', { name: /Cat wands.*14 of 40/ })).toBeChecked();
+    await user.click(within(choice).getByRole('radio', { name: /Outside orders/ }));
+    expect(within(dialog).getByText('How many to make')).toBeInTheDocument();
+    const count = within(dialog).getByRole('textbox', { name: 'Wand handle' });
+    await user.clear(count);
+    await user.type(count, '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched).toEqual([
+        expect.objectContaining({ orderId: null, targets: { [HANDLE]: 8 } }),
+      ]),
+    );
   });
 
   it('the queue dialog gives Night a colour of the set or any other', async () => {
