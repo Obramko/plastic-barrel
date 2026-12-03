@@ -3399,6 +3399,11 @@ msgstr "Дозволити вхід новим користувачам"
 msgid "Allowed macros"
 msgstr "Дозволені макроси"
 
+#. placeholder {0}: queue === undefined ? '' : queueName(queue)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Already in {0}"
+msgstr "Вже в {0}"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
 msgstr "Уже є на {names}."
@@ -6824,6 +6829,7 @@ msgstr "Порожньо: до кінця дня."
 msgid "Empty: until someone lifts it."
 msgstr "Порожнє: доки хтось не зніме."
 
+#: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Empty: until the order has them all."
 msgstr "Порожньо: доки замовлення не матиме всі."
@@ -8697,11 +8703,6 @@ msgstr "Скільки одиниць вартості запуску можут
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "How many, all together: {partName}"
 msgstr "Скільки на всіх: {partName}"
-
-#. placeholder {0}: catalog.partName(partId)
-#: src/features/queues/PutIntoQueueDialog.tsx
-msgid "How many: {0}"
-msgstr "Скільки: {0}"
 
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "How many: {partName}"
@@ -12302,6 +12303,11 @@ msgstr "не більше <0>{cap}</0>"
 #: src/features/queues/RowDialog.tsx
 msgid "Not more than from this queue"
 msgstr "Не більше з цієї черги"
+
+#. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Not more than: {0}"
+msgstr "Не більше: {0}"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"

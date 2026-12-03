@@ -3399,6 +3399,11 @@ msgstr "Allow new users to sign in"
 msgid "Allowed macros"
 msgstr "Allowed macros"
 
+#. placeholder {0}: queue === undefined ? '' : queueName(queue)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Already in {0}"
+msgstr "Already in {0}"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
 msgstr "Already on {names}."
@@ -6824,6 +6829,7 @@ msgstr "Empty: to the end of the day."
 msgid "Empty: until someone lifts it."
 msgstr "Empty: until someone lifts it."
 
+#: src/features/queues/PutIntoQueueDialog.tsx
 #: src/features/queues/RowDialog.tsx
 msgid "Empty: until the order has them all."
 msgstr "Empty: until the order has them all."
@@ -8697,11 +8703,6 @@ msgstr "How many units of start cost may heat at once. Most printers take 1."
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "How many, all together: {partName}"
 msgstr "How many, all together: {partName}"
-
-#. placeholder {0}: catalog.partName(partId)
-#: src/features/queues/PutIntoQueueDialog.tsx
-msgid "How many: {0}"
-msgstr "How many: {0}"
 
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "How many: {partName}"
@@ -12302,6 +12303,11 @@ msgstr "not more than <0>{cap}</0>"
 #: src/features/queues/RowDialog.tsx
 msgid "Not more than from this queue"
 msgstr "Not more than from this queue"
+
+#. placeholder {0}: catalog.partName(partId)
+#: src/features/queues/PutIntoQueueDialog.tsx
+msgid "Not more than: {0}"
+msgstr "Not more than: {0}"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
