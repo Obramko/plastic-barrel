@@ -26,7 +26,11 @@ import {
   quietRows,
   quietStateText,
   quietText,
+  REPAIR_DATA,
+  REPAIR_OPEN_DATA,
+  REPAIR_REASONS,
   rejectableParts,
+  repairButtonData,
   SHIFT_END_DATA,
   STEPPER_DATA,
   StartConfirmation,
@@ -49,6 +53,7 @@ import {
   closeDialog,
   dialogButton,
   formValue,
+  formValues,
   messageOf,
   openDialog,
   pressedData,
@@ -91,6 +96,9 @@ export interface DirectMessagesDeps {
 const rejectsInput = (partId: string) => `rejects:${partId}`;
 /** The name of the dialog input that holds a time. */
 const TIME_INPUT = 'time';
+/** The checkboxes and the note of the repair dialog. */
+const REASONS_INPUT = 'repair_reasons';
+const NOTE_INPUT = 'repair_note';
 /** A dropdown offers at most this many counts; a part that may have more gets a text field. */
 const MAX_ITEMS = 100;
 
@@ -454,6 +462,31 @@ export class DirectMessages {
     message: string | null,
   ): Promise<ChatMessage> {
     const texts = text(chat.language);
+    const repairOpen = REPAIR_OPEN_DATA.exec(data);
+    if (repairOpen !== null)
+      return this.#repairDialog(chat.language, repairOpen[1] as string, message);
+    const repair = REPAIR_DATA.exec(data);
+    if (repair !== null) {
+      const runId = repair[2] as string;
+      if (repair[1] !== 'd') return closeDialog(texts.questionExpired);
+      const note = (formValue(event, NOTE_INPUT) ?? '').trim();
+      const ticked = new Set(formValues(event, REASONS_INPUT));
+      // A note means "Other", ticked or not: the server keeps a note only with it.
+      if (note !== '') ticked.add('other');
+      const reasons = REPAIR_REASONS.filter((reason) => ticked.has(reason));
+      const result = await pressControl(
+        this.#deps.client,
+        CHANNEL,
+        chat,
+        sender,
+        { kind: 'repair', runId, reasons, note: note === '' ? null : note },
+        this.#deps.onError,
+      );
+      if (result.done !== undefined && message !== null) {
+        await this.#finish(event, chat, message, runId, result.done.done);
+      }
+      return closeDialog(result.notice);
+    }
     const stepper = STEPPER_DATA.exec(data);
     if (stepper !== null && (stepper[1] === 'd' || stepper[1] === 'e')) {
       const runId = stepper[2] as string;
@@ -605,6 +638,23 @@ export class DirectMessages {
                       ],
                     },
                   },
+                  // "Repair, all rejected" rejects every part too, so it needs prints.reject.
+                  ...(sender.permissions.includes('prints.reject')
+                    ? [
+                        {
+                          buttonList: {
+                            buttons: [
+                              dialogButton(
+                                texts.repairButton,
+                                repairButtonData('p', runId),
+                                message,
+                                'repair',
+                              ),
+                            ],
+                          },
+                        },
+                      ]
+                    : []),
                 ],
               },
             ]),
@@ -631,6 +681,47 @@ export class DirectMessages {
       ],
     };
     return { dialog: openDialog(body) };
+  }
+
+  /**
+   * The dialog of "Repair, all rejected" (clear-to-repair spec 6.4): the reasons as checkboxes and a
+   * note for "Other", as in the app, then Done.
+   */
+  #repairDialog(language: Language, runId: string, message: string | null): ChatMessage {
+    const texts = text(language);
+    return openDialog({
+      header: { title: texts.repairButton },
+      sections: [
+        {
+          widgets: [
+            {
+              selectionInput: {
+                name: REASONS_INPUT,
+                label: texts.repairReasonsLabel,
+                type: 'CHECK_BOX',
+                items: REPAIR_REASONS.map((reason) => ({
+                  text: texts.repairReason[reason],
+                  value: reason,
+                })),
+              },
+            },
+            { textInput: { name: NOTE_INPUT, label: texts.repairNoteLabel, type: 'SINGLE_LINE' } },
+            {
+              buttonList: {
+                buttons: [
+                  dialogButton(
+                    texts.repairDoneButton,
+                    repairButtonData('d', runId),
+                    message,
+                    'done',
+                  ),
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
   }
 
   /** The dialog of "Other time" under the question until when: one field for the time. */

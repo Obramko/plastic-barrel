@@ -114,6 +114,11 @@ export function pressedMessage(event: ChatEvent): string | null {
   return named ?? event.message?.name ?? null;
 }
 
+/** Every value the person chose in a dialog's input `name`, such as the ticked checkboxes. */
+export function formValues(event: ChatEvent, name: string): string[] {
+  return event.common?.formInputs?.[name]?.stringInputs?.value ?? [];
+}
+
 /** What the person entered in a dialog's input `name`, or null. */
 export function formValue(event: ChatEvent, name: string): string | null {
   return event.common?.formInputs?.[name]?.stringInputs?.value?.[0] ?? null;
@@ -140,6 +145,14 @@ export function closeDialog(note: string, statusCode = 'OK'): ChatMessage {
 }
 
 /** A button of a dialog: it sends `data` with the message the dialog was opened from. */
-export function dialogButton(text: string, data: string, message: string | null): CardButton {
-  return cardButton({ text, data }, message === null ? {} : { [MESSAGE]: message });
+export function dialogButton(
+  text: string,
+  data: string,
+  message: string | null,
+  icon?: ButtonIcon,
+): CardButton {
+  return cardButton(
+    { text, data, ...(icon === undefined ? {} : { icon }) },
+    message === null ? {} : { [MESSAGE]: message },
+  );
 }

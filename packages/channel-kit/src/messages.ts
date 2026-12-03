@@ -148,6 +148,8 @@ const TEXT = {
     },
     repairNoteAsk: (printer: string) => `Write what happened to ${printer} in your next message.`,
     repairNoteTaken: 'Noted. Press Done to send the printer to repair.',
+    repairReasonsLabel: 'What happened · optional',
+    repairNoteLabel: 'Other: what happened',
     repairAnswer: (printer: string, why: string) =>
       why === ''
         ? `Cleared, all parts rejected. ${printer} is in repair.`
@@ -318,6 +320,8 @@ const TEXT = {
     repairNoteAsk: (printer: string) =>
       `Напишіть наступним повідомленням, що сталося з ${printer}.`,
     repairNoteTaken: 'Записано. Натисніть «Готово», щоб відправити принтер на ремонт.',
+    repairReasonsLabel: 'Що сталося · необов’язково',
+    repairNoteLabel: 'Інше: що сталося',
     repairAnswer: (printer: string, why: string) =>
       why === ''
         ? `Знято, усі деталі в браку. ${printer} на ремонті.`
