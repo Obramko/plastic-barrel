@@ -79,6 +79,30 @@ export function row(
   };
 }
 
+/**
+ * A row from order `orderId` whose order still needs `orderLeft` of the first part its first plate
+ * makes, capped at `cap` or uncapped (shared order counter spec 5.4).
+ */
+export function orderRow(
+  queueId: string,
+  plateIds: string[],
+  orderId: string,
+  orderLeft: number,
+  cap: number | null = null,
+  change: Partial<QueueRow> = {},
+): QueueRow {
+  const base = row(queueId, plateIds, orderLeft, { orderId, ...change });
+  const partId = Object.keys(base.targets)[0] ?? HANDLE;
+  const order = { needed: orderLeft, made: 0, printing: 0, left: orderLeft };
+  const left = cap === null ? orderLeft : Math.min(orderLeft, cap);
+  return {
+    ...base,
+    targets: { [partId]: cap },
+    progress: { [partId]: { target: cap, made: 0, printing: 0, left, order } },
+    ...change,
+  };
+}
+
 export function queue(
   id: string,
   rows: QueueRow[],

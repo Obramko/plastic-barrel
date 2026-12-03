@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { at, H, HANDLE, input, KITTEN, MIN, plate, printer, queue, row } from './fixtures.ts';
+import {
+  at,
+  H,
+  HANDLE,
+  input,
+  KITTEN,
+  MIN,
+  orderRow,
+  plate,
+  printer,
+  queue,
+  row,
+} from './fixtures.ts';
 import type { Decision, PlannedVisitTime, StartDecision } from './model.ts';
 import { decide } from './player.ts';
 
@@ -33,6 +45,26 @@ describe('the player decides for every ready printer (rethink spec 7)', () => {
     const handles = row('Day', ['Wand handles x10'], 10, { group: 2 });
     const decisions = decide(input(at('10:00'), [tom, mittens], [queue('Day', [clips, handles])]));
     expect(starts(decisions)).toEqual({ mittens: 'Feather clips x24', tom: 'Wand handles x10' });
+  });
+
+  it('Whiskers takes the last 4 handles of the order from Night, so Mittens finds none in Day (shared counter 5.5)', () => {
+    const whiskers = printer('Whiskers', { queueIds: ['Night'] });
+    const mittens = printer('Mittens', { queueIds: ['Day'] });
+    const night = orderRow('Night', ['Wand handles x6'], 'wands', 4);
+    const day = orderRow('Day', ['Wand handles x6'], 'wands', 4);
+    const clips = () => row('Day', ['Feather clips x24'], 24, { group: 2 });
+    const decisions = decide(
+      input(
+        at('10:00'),
+        [whiskers, mittens],
+        [queue('Night', [night, { ...clips(), queueId: 'Night' }]), queue('Day', [day, clips()])],
+        { orders: { wands: 'active' } },
+      ),
+    );
+    expect(Object.values(starts(decisions)).sort()).toEqual([
+      'Feather clips x24',
+      'Wand handles x6',
+    ]);
   });
 
   it('Tom, cleared at 12:15, takes the variant that ends with Whiskers in the visit at 16:45 (7.3a)', () => {
