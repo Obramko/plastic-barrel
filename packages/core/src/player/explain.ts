@@ -7,6 +7,7 @@ import type {
   PassedQueue,
   StartDecision,
 } from './model.ts';
+import type { ShiftMiss } from './shift.ts';
 
 /**
  * The English sentences of the player's decisions (rethink spec 12.1). The log and the API carry
@@ -112,11 +113,51 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
   }
 }
 
-/** "Night: every plate ends before people leave at 18:00." */
+/** "Barsik and Murka is", "Barsik and Murka are". */
+function are(list: string[]): string {
+  return `${names(list)} ${list.length > 1 ? 'are' : 'is'}`;
+}
+
+/**
+ * "Barsik's evening: no plate is ready while only Barsik is here; Murka is here at 20:30." The
+ * people go by the names in `people`, by user id.
+ */
+function shiftText(
+  name: string,
+  miss: ShiftMiss,
+  queue: Queue | undefined,
+  zone: string,
+  people: ReadonlyMap<string, string>,
+): string {
+  const named = (ids: readonly string[]) => ids.map((id) => people.get(id) ?? 'someone');
+  const listed = queue?.shift?.[miss.line] ?? [];
+  const ready = `when a plate is ready at ${clockTime(miss.readyAt, zone)}`;
+  switch (miss.line) {
+    case 'only': {
+      if (miss.at === null) return `${name}: nobody is known to be here ${ready}.`;
+      const others = named(miss.userIds.filter((id) => !listed.includes(id)));
+      if (miss.unnamed) others.push('someone else');
+      return `${name}: no plate is ready while only ${names(named(listed))} is here; ${are(others)} here at ${clockTime(miss.at, zone)}.`;
+    }
+    case 'notOnly':
+      return `${name}: nobody but ${names(named(listed))} is here ${ready}.`;
+    case 'someOf': {
+      const list = named(listed);
+      return list.length === 1
+        ? `${name}: ${list[0]} is not here ${ready}.`
+        : `${name}: none of ${names(list)} is here ${ready}.`;
+    }
+    case 'noneOf':
+      return `${name}: ${are(named(miss.userIds.filter((id) => listed.includes(id))))} here ${ready}.`;
+  }
+}
+
+/** "Night: every plate ends before people leave at 18:00." People go by the names in `people`. */
 export function passedOverText(
   passed: PassedQueue,
   queue: Queue | undefined,
   location: Pick<DecideLocation, 'presenceEnd' | 'zone'>,
+  people: ReadonlyMap<string, string> = new Map(),
 ): string {
   const name = queueName(queue);
   switch (passed.why) {
@@ -133,6 +174,9 @@ export function passedOverText(
     case 'paused':
       return `${name}: paused.`;
     case 'conditions': {
+      if (passed.shift !== undefined) {
+        return shiftText(name, passed.shift, queue, location.zone, people);
+      }
       const end = location.presenceEnd;
       if (queue?.ends === 'here') {
         return end === null

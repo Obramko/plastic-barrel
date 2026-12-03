@@ -28,6 +28,13 @@ export interface Here {
   unnamed: boolean;
 }
 
+/** A line of who is on shift that a plate fails, and who is there then (queue who is on shift spec). */
+export interface ShiftMiss extends Here {
+  line: ShiftLine;
+  /** When the plate can be taken off. */
+  readyAt: Date;
+}
+
 /** Whether a queue has a filled line. */
 export function shiftOn(shift: QueueShift | undefined): shift is QueueShift {
   return shift !== undefined && SHIFT_LINES.some((line) => shift[line].length > 0);

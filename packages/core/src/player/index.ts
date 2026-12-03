@@ -53,6 +53,7 @@ export {
   type QueueShift,
   SHIFT_LINES,
   type ShiftLine,
+  type ShiftMiss,
   shiftFailure,
   shiftOn,
 } from './shift.ts';

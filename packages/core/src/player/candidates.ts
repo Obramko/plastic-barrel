@@ -8,7 +8,7 @@ import type {
   NothingWhy,
   PassedQueue,
 } from './model.ts';
-import { hereAt, shiftFailure, shiftOn } from './shift.ts';
+import { hereAt, type ShiftMiss, shiftFailure, shiftOn } from './shift.ts';
 import { nothingWhy, walkFrom } from './walk.ts';
 
 /**
@@ -91,14 +91,42 @@ export function passes(
   location: DecideLocation | undefined,
   printer: DecidePrinter,
 ): boolean {
+  return (
+    passesTimes(queue, plateId, printAt, endsAt, readyAt, location, printer) &&
+    shiftMiss(queue, readyAt, location) === null
+  );
+}
+
+/**
+ * The line of who is on shift that a plate ready at `readyAt` fails, with who is there; null when
+ * the queue has no such condition or every line holds.
+ */
+export function shiftMiss(
+  queue: Pick<Queue, 'shift'>,
+  readyAt: Date,
+  location: Pick<DecideLocation, 'people'> | undefined,
+): ShiftMiss | null {
+  if (!shiftOn(queue.shift)) return null;
+  const here = hereAt(location?.people ?? [], readyAt);
+  const line = shiftFailure(queue.shift, here);
+  return line === null ? null : { line, readyAt, ...here };
+}
+
+/** Whether a plate meets the queue's conditions other than who is on shift (spec 6.1 to 6.6). */
+export function passesTimes(
+  queue: Queue,
+  plateId: string,
+  printAt: Date,
+  endsAt: Date,
+  readyAt: Date,
+  location: DecideLocation | undefined,
+  printer: DecidePrinter,
+): boolean {
   if (!onCalendar(queue, printAt, endsAt, location?.zone ?? 'UTC')) return false;
   const presenceEnd = location?.presenceEnd ?? null;
   if (queue.ends === 'here' && (presenceEnd === null || readyAt > presenceEnd)) return false;
   if (queue.ends === 'away' && presenceEnd !== null && readyAt <= presenceEnd) return false;
   if (queue.spoolLasts && !meetsPeople(printer.runout(plateId, printAt, endsAt), location)) {
-    return false;
-  }
-  if (shiftOn(queue.shift) && shiftFailure(queue.shift, hereAt(location?.people ?? [], readyAt))) {
     return false;
   }
   return true;

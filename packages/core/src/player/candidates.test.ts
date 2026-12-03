@@ -204,7 +204,19 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     });
     const late = candidatesOf(tom, input(at('18:45'), [tom], queues, evening('21:00')), none);
     expect(late.queueId).toBe('Day');
-    expect(late.passedOver).toEqual([{ queueId: 'Barsik’s evening', why: 'conditions' }]);
+    expect(late.passedOver).toEqual([
+      {
+        queueId: 'Barsik’s evening',
+        why: 'conditions',
+        shift: {
+          line: 'only',
+          readyAt: at('20:30'),
+          at: at('20:30'),
+          userIds: ['barsik', 'murka'],
+          unnamed: false,
+        },
+      },
+    ]);
     const alone = candidatesOf(tom, input(at('18:45'), [tom], queues, evening('20:00')), none);
     expect(alone.queueId).toBe('Barsik’s evening');
   });
