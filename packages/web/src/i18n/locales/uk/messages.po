@@ -7096,6 +7096,10 @@ msgstr "Усі кіоски"
 msgid "Every location"
 msgstr "Усі локації"
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Every other queue here has a row of this order for these parts already."
+msgstr "Усі інші черги тут уже мають рядок цього замовлення для цих деталей."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
 msgstr "усі деталі придатні"

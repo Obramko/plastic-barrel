@@ -378,6 +378,40 @@ describe('pauses and splits (rethink spec 11.7)', () => {
     );
   });
 
+  it('Add to another queue leaves out a queue that has a row of the order for the part already', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const fromWands = (r: QueueRow): QueueRow => ({
+      ...r,
+      orderId: 'wands',
+      targets: { [HANDLE]: null },
+    });
+    const queues = QUEUES.map((one) => {
+      if (one.id === 'day') {
+        return { ...one, rows: one.rows.map((r) => (r.id === 'handles' ? fromWands(r) : r)) };
+      }
+      if (one.id === 'night') {
+        return { ...one, rows: [fromWands(row('night-handles', 1, HANDLES_X10, HANDLE))] };
+      }
+      return one;
+    });
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Add to another queue…' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Add «.*» to another queue/ });
+    await user.click(within(dialog).getByRole('button', { name: /Into the queue/ }));
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
+    expect(names).toEqual(['Manual', 'The rest']);
+  });
+
   it('shows a paused part on its rows, and splits a row into another queue', async () => {
     const user = userEvent.setup();
     const pause = {

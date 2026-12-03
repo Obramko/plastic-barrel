@@ -38,7 +38,16 @@ export function AddToQueueDialog({
       ...locationQueuesQuery(api, queue.owner.id),
       enabled: queue.owner.kind === 'location',
     }).data ?? []
-  ).filter((one) => one.id !== queue.id);
+  ).filter(
+    (one) =>
+      one.id !== queue.id &&
+      // A queue with a row of this order for the same parts gets no second one (spec 6.2b).
+      !one.rows.some(
+        (other) =>
+          other.orderId === row.orderId &&
+          Object.keys(other.targets).sort().join() === [...parts].sort().join(),
+      ),
+  );
   const [queueId, setQueueId] = useState<string | null>(null);
   const into = siblings.find((one) => one.id === queueId) ?? siblings[0];
   const [caps, setCaps] = useState<Record<string, number | null>>({});
@@ -79,6 +88,11 @@ export function AddToQueueDialog({
       <p className="m-0 max-w-prose">
         {t`A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has.`}
       </p>
+      {siblings.length === 0 && (
+        <p className="m-0 text-muted">
+          <Trans>Every other queue here has a row of this order for these parts already.</Trans>
+        </p>
+      )}
       <Select
         label={t`Into the queue`}
         value={into?.id ?? ''}

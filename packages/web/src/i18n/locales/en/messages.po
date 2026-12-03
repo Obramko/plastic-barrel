@@ -7096,6 +7096,10 @@ msgstr "Every kiosk"
 msgid "Every location"
 msgstr "Every location"
 
+#: src/features/queues/AddToQueueDialog.tsx
+msgid "Every other queue here has a row of this order for these parts already."
+msgstr "Every other queue here has a row of this order for these parts already."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
 msgstr "every part is good"
