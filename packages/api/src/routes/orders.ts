@@ -353,7 +353,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends.',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
@@ -372,8 +372,21 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const places = await deps.queues.orderRows(orders.map((order) => order.id));
       const rowEnds = await deps.outlook.rowEnds([...places.values()].flat());
       const horizon = deps.outlook.horizon();
+      /** The location each queue owner plays in, for an order with rows in two (spec 9.3). */
+      const locations = new Map<string, string>();
+      for (const { owner } of [...places.values()].flat()) {
+        if (locations.has(owner.id)) continue;
+        locations.set(
+          owner.id,
+          owner.kind === 'location' ? owner.id : await deps.queues.locationOf(owner.id),
+        );
+      }
       return orders.flatMap((order) => {
-        const forecast = orderForecast(order, places.get(order.id) ?? [], rowEnds, horizon);
+        const located = (places.get(order.id) ?? []).map((place) => ({
+          ...place,
+          locationId: locations.get(place.owner.id) ?? place.owner.id,
+        }));
+        const forecast = orderForecast(order, located, rowEnds, horizon);
         return forecast === null ? [] : [{ ...forecast, at: forecast.at?.toISOString() ?? null }];
       });
     },

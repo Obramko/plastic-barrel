@@ -19200,7 +19200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. */
+        /** @description When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3). */
         get: {
             parameters: {
                 query?: never;

@@ -202,6 +202,11 @@ example an order of 20 cat wands due on Friday whose rows end on Monday. The mar
 list, on the order's page and on its rows in the queues. **Late: not done within four weeks** means the
 forecast does not finish the rows at all, and the deadline comes before the four weeks are over.
 
+Each location is forecast on its own. When an order has rows in two locations, each location is played
+as if the other printed nothing, and the order ends at the first location that would finish it alone.
+Both together are faster, so the mark can warn a little too early, but it never misses a late order. A
+location whose rows all have a cap cannot finish an order alone and does not count for that.
+
 The scheduler does not move a late order forward on its own: the order of the rows is yours. To start it
 earlier, move its rows to a higher priority group, or into the Manual queue. The forecast says nothing
 while a part of the order is in no queue or while auto starts are off.
