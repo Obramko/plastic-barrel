@@ -10,7 +10,8 @@ and tells the manager. At the end of this page you can clear a plate from any sc
 went to rejects, and repeat a print.
 
 Clearing needs the `printers.operate` permission; operators, kiosks and admins have it. Rejects with
-numbers need `prints.reject`, and a repeat needs `prints.start`; operators and admins have both.
+numbers need `prints.reject`, and a repeat needs `prints.start`; operators and admins have both. A
+kiosk can hold `prints.reject` too when its role has it, never `prints.start`.
 
 ## Clear it
 

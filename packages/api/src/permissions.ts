@@ -122,7 +122,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'prints.dispatch': false,
   'prints.override': false,
   'prints.pause': true,
-  'prints.reject': false,
+  // The owner's call on clear-to-repair spec 6.2: a worker at the screen can reject and send to repair.
+  'prints.reject': true,
   'prints.start': false,
   'queues.manage': false,
   'queues.rows': false,

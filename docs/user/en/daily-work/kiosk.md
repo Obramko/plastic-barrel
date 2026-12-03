@@ -40,8 +40,9 @@ saver after a few more. The first touch only wakes it; it presses nothing.
 Anyone at the kiosk can:
 
 - confirm a check: **Checked, ready to run**, **Mark as checked**, **Mark all 2 as checked**;
-- clear a plate: **Cleared** and **All 2 cleared**, and **Some rejected** when someone counts the
-  rejects later in the app;
+- clear a plate: **Cleared** and **All 2 cleared**. A kiosk whose role has `prints.reject` also gets
+  **All rejected**, **Some rejected…** with the count and **Repair, all rejected…**; without it, **Some
+  rejected** leaves the count to someone in the app;
 - confirm a start the scheduler waits on: **Confirm start**;
 - answer **No** to "Spool replaced?";
 - switch the printer's **Mode**;
@@ -52,7 +53,7 @@ Anyone at the kiosk can:
 - press **Emergency stop**.
 
 The manager records each of these as done on the kiosk. Everything else needs the app on your own phone
-or computer: starting or repeating a print, counting rejects, restarting Klipper, saying "I'm going",
+or computer: starting or repeating a print, restarting Klipper, saying "I'm going",
 your presence, and choosing a Spoolman spool or changing the filament. A page the kiosk does not have
 says **Not on this screen**, with **Go to the overview**.
 
