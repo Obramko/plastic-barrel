@@ -276,6 +276,7 @@ you still can." Group chats get no farewell.
 
 - **✅ Cleared**: every part is good.
 - **🔁 Cleared, repeat**: every part is good, and the same plate prints again (needs `prints.start`).
+  It is left out when the farm starts the printer's next plate by itself, as in the app.
 - **🗑 Rejects…**: opens **❌ All rejected**, **◐ Some rejected** and **🔧 Repair, all rejected**, and
   asks how many of each part were rejected, one part at a time. Press the number, such as **1**, or **✏️** to type it. A part with more
   than ten on the plate offers only its lowest number and **✏️**. The numbers start from the objects the

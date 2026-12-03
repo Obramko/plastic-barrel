@@ -105,6 +105,13 @@ clogged nozzle, extruder problem · socks, 09:30".
 
 ![Ginger's page in Out of service, with the line In repair: clogged nozzle, extruder problem · socks, 09:30 under the mode switch](../../screenshots/en/printer-in-repair.png)
 
+Everyone with `printers.manage` gets the notification **Sent to repair**, without a sound: "Ginger is in
+repair: clogged nozzle, extruder problem · socks". A switch to **Out of service** with the mode switch
+sends it too, without reasons. It closes when the printer comes back, and the closed notification stays
+on the **Notifications** page and under **Recent events** on the printer's page as the record of that
+repair. To stop getting it, set **Sent to repair** to **Off** under
+[Single kinds](notification-settings.md#single-kinds).
+
 When the printer is fixed, switch it back to **Auto** or **Manual**. It then needs a check before it
 prints again, and the check says what the repair was for: "After repair: clogged nozzle, extruder
 problem · socks, 09:30". See [Check a printer](checks.md).
