@@ -31,6 +31,7 @@ import {
   type PrinterLogEvent,
   type PrinterWarning,
   WARNING_QUIET_S,
+  type WarningRevision,
 } from './health.ts';
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
@@ -357,9 +358,9 @@ class MemoryStore implements FarmStore {
     const entry = this.log.find((candidate) => candidate.id === id);
     if (entry !== undefined) entry.clearedAt = clearedAt;
   }
-  async retitleWarning(id: string, subject: string): Promise<void> {
+  async reviseWarning(id: string, change: WarningRevision): Promise<void> {
     const entry = this.log.find((candidate) => candidate.id === id);
-    if (entry !== undefined) entry.subject = subject;
+    if (entry !== undefined && entry.clearedAt === null) Object.assign(entry, change);
   }
   bedMeasurements: BedMeasurement[] = [];
   async addBedMeasurement(measurement: Omit<BedMeasurement, 'id'>): Promise<string> {
@@ -372,7 +373,10 @@ class MemoryStore implements FarmStore {
     return {
       quick: mine.find((m) => m.kind === 'quick') ?? null,
       controlled: mine.find((m) => m.kind === 'controlled') ?? null,
-      done: mine.find((m) => m.outcome === 'done') ?? null,
+      done: {
+        quick: mine.find((m) => m.kind === 'quick' && m.outcome === 'done') ?? null,
+        controlled: mine.find((m) => m.kind === 'controlled' && m.outcome === 'done') ?? null,
+      },
     };
   }
 }
@@ -5134,6 +5138,159 @@ describe('bed level check', () => {
     capable(adapter, 'bed_mesh', 'bed_probe');
     await farm.whenIdle();
     expect(farm.view('a')?.bedLevel.availability).toBe('available');
+  });
+
+  describe('a changed limit judges the latest controlled and quick results again', () => {
+    function quick(printerId: string, deviationMm: number, at: string): BedMeasurement {
+      return { ...controlled(printerId, deviationMm, at), id: 'q1', kind: 'quick', trigger: null };
+    }
+
+    function openWarning(subject: 'quick' | 'controlled', message: string, value: number) {
+      return {
+        id: 'w1',
+        printerId: 'a',
+        condition: 'bed_out_of_level' as const,
+        subject,
+        severity: 'warning' as const,
+        message,
+        value,
+        raisedAt: new Date('2026-10-25T09:30:00Z'),
+        clearedAt: null,
+      };
+    }
+
+    it('closes a controlled warning a raised limit no longer calls for, a good quick mesh after it', async () => {
+      const { store, farm } = await setup(
+        [printer('a', { name: 'Mittens', everConnected: true })],
+        (s) => {
+          s.bedMeasurements.push(controlled('a', 0.578, '2026-10-25T09:00:00Z'));
+          s.bedMeasurements.push(quick('a', 0.3, '2026-10-25T10:00:00Z'));
+          s.log.push(openWarning('controlled', '0.58 mm over 0.5 mm', 0.578));
+        },
+      );
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5 });
+      expect(bedWarnings(store)[0]?.clearedAt).toBeNull();
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.6 });
+      expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+      expect(farm.view('a')?.warnings).toEqual([]);
+      expect(store.notifications).toEqual([]);
+    });
+
+    it('opens a warning and notifies when a lowered limit puts a controlled result over it', async () => {
+      const { store, farm } = await setup(
+        [printer('a', { name: 'Mittens', everConnected: true })],
+        (s) => {
+          s.bedMeasurements.push(controlled('a', 0.45, '2026-10-25T09:00:00Z'));
+          s.bedMeasurements.push(quick('a', 0.3, '2026-10-25T10:00:00Z'));
+        },
+      );
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5 });
+      expect(bedWarnings(store)).toEqual([]);
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.4 });
+      expect(bedWarnings(store)).toMatchObject([
+        { subject: 'controlled', message: '0.45 mm over 0.4 mm', value: 0.45, clearedAt: null },
+      ]);
+      expect(store.notifications).toMatchObject([
+        {
+          kind: 'printer_warning',
+          reason: 'bed_out_of_level',
+          bed: { kind: 'controlled', deviationMm: 0.45, limitMm: 0.4 },
+        },
+      ]);
+    });
+
+    it('opens a quick warning for a quick mesh over a lowered limit after a good controlled result', async () => {
+      const { store, farm } = await setup(
+        [printer('a', { name: 'Mittens', everConnected: true })],
+        (s) => {
+          s.bedMeasurements.push(controlled('a', 0.3, '2026-10-25T09:00:00Z'));
+          s.bedMeasurements.push(quick('a', 0.9, '2026-10-25T10:00:00Z'));
+        },
+      );
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5 });
+      expect(bedWarnings(store)).toEqual([]);
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5, bedQuickLimitMm: 0.8 });
+      expect(bedWarnings(store)).toMatchObject([
+        { subject: 'quick', message: '0.90 mm over 0.8 mm', clearedAt: null },
+      ]);
+      expect(store.notifications).toMatchObject([
+        { reason: 'bed_out_of_level', bed: { kind: 'quick', deviationMm: 0.9, limitMm: 0.8 } },
+      ]);
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5, bedQuickLimitMm: 1 });
+      expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+      expect(store.notifications).toHaveLength(1);
+    });
+
+    it('rewrites a warning that stays with the new limit, and the latest results show it', async () => {
+      const { store, farm } = await setup(
+        [printer('a', { name: 'Mittens', everConnected: true })],
+        (s) => {
+          s.bedMeasurements.push(quick('a', 0.9, '2026-10-25T08:00:00Z'));
+          s.bedMeasurements.push(controlled('a', 0.67, '2026-10-25T09:00:00Z'));
+          s.log.push(openWarning('controlled', '0.67 mm over 0.5 mm', 0.67));
+        },
+      );
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5 });
+      await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.6 });
+      expect(bedWarnings(store)).toMatchObject([
+        { id: 'w1', subject: 'controlled', message: '0.67 mm over 0.6 mm', clearedAt: null },
+      ]);
+      expect(farm.view('a')?.warnings).toMatchObject([
+        { id: 'w1', message: '0.67 mm over 0.6 mm' },
+      ]);
+      expect(farm.view('a')?.bedLevel.latest).toMatchObject({
+        controlled: { deviationMm: 0.67, limitMm: 0.6 },
+        quick: { deviationMm: 0.9, limitMm: 1.2 },
+      });
+      expect(store.notifications).toEqual([]);
+    });
+
+    it('judges by the limit in force after a restart', async () => {
+      const { store, farm } = await setup(
+        [
+          printer('a', {
+            name: 'Mittens',
+            everConnected: true,
+            overrides: { model: { bedCheck: 'on', bedLimitMm: 0.6 }, profile: {}, printer: {} },
+          }),
+        ],
+        (s) => {
+          s.bedMeasurements.push(controlled('a', 0.578, '2026-10-25T09:00:00Z'));
+          s.bedMeasurements.push(quick('a', 0.3, '2026-10-25T10:00:00Z'));
+          s.log.push(openWarning('controlled', '0.58 mm over 0.5 mm', 0.578));
+        },
+      );
+      expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+      expect(farm.view('a')?.warnings).toEqual([]);
+      expect(farm.view('a')?.bedLevel.latest.controlled).toMatchObject({ limitMm: 0.6 });
+      expect(store.notifications).toEqual([]);
+    });
+
+    it('keeps the last finished controlled result after a restart when a later run failed', async () => {
+      const { store, farm } = await setup(
+        [
+          printer('a', {
+            name: 'Mittens',
+            everConnected: true,
+            overrides: { model: { bedCheck: 'on' }, profile: {}, printer: {} },
+          }),
+        ],
+        (s) => {
+          s.bedMeasurements.push(controlled('a', 0.67, '2026-10-25T09:00:00Z'));
+          s.bedMeasurements.push({
+            ...controlled('a', 0, '2026-10-25T10:00:00Z'),
+            outcome: 'failed',
+            matrix: null,
+            deviationMm: null,
+            limitMm: null,
+            error: 'Probe triggered prior to movement',
+          });
+          s.log.push(openWarning('controlled', '0.67 mm over 0.5 mm', 0.67));
+        },
+      );
+      expect(bedWarnings(store)[0]?.clearedAt).toBeNull();
+      expect(farm.view('a')?.bedLevel.latest.controlled).toMatchObject({ deviationMm: 0.67 });
+    });
   });
 
   it('keeps a controlled warning when a quick mesh is good, and upgrades a quick one', async () => {

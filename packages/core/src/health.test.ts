@@ -413,20 +413,31 @@ describe('bed_out_of_level', () => {
     expect(tracker.list().map((open) => open.id)).toEqual(['log-1']);
   });
 
-  it('retitles a warning keeping its id and the time it was raised', () => {
+  it('revises a warning keeping its id and the time it was raised', () => {
     const tracker = new WarningTracker();
     tracker.open(bed('quick'), 'log-1', at(5));
-    tracker.retitle('bed_out_of_level', 'quick', 'controlled');
+    tracker.revise('bed_out_of_level', 'quick', {
+      subject: 'controlled',
+      message: '0.67 mm over 0.6 mm',
+      value: 0.67,
+    });
     expect(tracker.list()).toEqual([
-      { ...bed('quick'), subject: 'controlled', id: 'log-1', raisedAt: at(5) },
+      {
+        ...bed('quick'),
+        subject: 'controlled',
+        message: '0.67 mm over 0.6 mm',
+        value: 0.67,
+        id: 'log-1',
+        raisedAt: at(5),
+      },
     ]);
     expect(tracker.close('bed_out_of_level', 'quick')).toBeNull();
     expect(tracker.close('bed_out_of_level', 'controlled')?.id).toBe('log-1');
   });
 
-  it('ignores a retitle of a warning that is not open', () => {
+  it('ignores a revision of a warning that is not open', () => {
     const tracker = new WarningTracker();
-    tracker.retitle('bed_out_of_level', 'quick', 'controlled');
+    tracker.revise('bed_out_of_level', 'quick', { subject: 'controlled' });
     expect(tracker.list()).toEqual([]);
   });
 });

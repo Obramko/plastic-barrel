@@ -17,7 +17,7 @@ import {
 } from './bed-level.ts';
 import { BED_SETTING_KEYS, bedLevelSettingsOf } from './bed-level-settings.ts';
 import { classifyMeshUpdate } from './bed-mesh-filter.ts';
-import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
+import { bedWarningDue, bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import type { PrinterChain } from './blocks/blocks.ts';
 import type { Announcement } from './blocks/model.ts';
 import { type Camera, sameCameras } from './camera.ts';
@@ -37,6 +37,7 @@ import {
   type PrinterLogEvent,
   type PrinterWarning,
   WARNING_CONDITIONS,
+  type WarningRevision,
   WarningTracker,
 } from './health.ts';
 import {
@@ -290,11 +291,11 @@ export interface FarmStore {
     raisedAt: Date,
     clearedAt: Date,
   ): Promise<void>;
-  /** Gives a warning that is still open another subject; a closed one is left alone. */
-  retitleWarning(id: string, subject: string): Promise<void>;
+  /** Changes the subject, words or value of a warning that is still open; a closed one is left alone. */
+  reviseWarning(id: string, change: WarningRevision): Promise<void>;
   /** Stores a bed measurement and returns its id. */
   addBedMeasurement(measurement: Omit<BedMeasurement, 'id'>): Promise<string>;
-  /** The newest measurement of each kind of one printer, and the newest that finished. */
+  /** The newest measurement of each kind of one printer, and the newest of each kind that finished. */
   latestBedMeasurements(printerId: string): Promise<LatestBedMeasurements>;
   /** The hold that has not been ended yet, even when its end time has passed; null without one. */
   openHold(): Promise<ClearingHold | null>;
@@ -321,8 +322,8 @@ export interface FarmStore {
 export interface LatestBedMeasurements {
   quick: BedMeasurement | null;
   controlled: BedMeasurement | null;
-  /** The newest measurement that finished with outcome `done`, of either kind. */
-  done: BedMeasurement | null;
+  /** The newest measurement of each kind that finished with outcome `done`. */
+  done: { quick: BedMeasurement | null; controlled: BedMeasurement | null };
 }
 
 /** What a person says when they answer "I'm going" (spec 4.8.6a). */
@@ -598,9 +599,11 @@ interface BedState {
   capabilitiesKnown: boolean;
   /** The points of the last quick mesh recorded, so a loaded profile is not taken for a new mesh. */
   previousQuick: number[][] | null;
+  /**
+   * The newest finished measurement of each kind, with the limit it is judged by now: a changed limit
+   * judges both again.
+   */
   latest: { quick: BedSummary | null; controlled: BedSummary | null };
-  /** The newest finished measurement of either kind, which a changed limit judges again. */
-  done: { kind: BedMeasurementKind; deviationMm: number } | null;
   /** Whether the farm's own measurement runs, whose mesh is no quick mesh. */
   ownRunActive: boolean;
   /** The farm's own measurement under way, as the view shows it. */
@@ -613,7 +616,6 @@ const NO_BED_STATE: Omit<BedState, 'applied'> = {
   capabilitiesKnown: false,
   previousQuick: null,
   latest: { quick: null, controlled: null },
-  done: null,
   ownRunActive: false,
   running: null,
 };
@@ -626,13 +628,30 @@ function sameBedSettings(a: BedState['applied'], b: BedState['applied']): boolea
   );
 }
 
-function bedSummary(measurement: BedMeasurement, fallbackLimitMm: number): BedSummary | null {
-  if (measurement.outcome !== 'done' || measurement.deviationMm === null) return null;
-  return {
-    at: measurement.startedAt,
-    deviationMm: measurement.deviationMm,
-    limitMm: measurement.limitMm ?? fallbackLimitMm,
+/**
+ * What changes in an open bed warning that now stands on `measurement`: its kind, and words and value
+ * with the measurement's numbers and limit. Null when it already says that.
+ */
+function bedWarningRevision(
+  open: PrinterWarning,
+  measurement: { kind: BedMeasurementKind; deviationMm: number; limitMm: number },
+): WarningRevision | null {
+  const wanted = {
+    subject: measurement.kind,
+    message: bedWarningMessage(measurement.deviationMm, measurement.limitMm),
+    value: measurement.deviationMm,
   };
+  const revision: WarningRevision = {};
+  if (open.subject !== wanted.subject) revision.subject = wanted.subject;
+  if (open.message !== wanted.message) revision.message = wanted.message;
+  if (open.value !== wanted.value) revision.value = wanted.value;
+  return Object.keys(revision).length === 0 ? null : revision;
+}
+
+/** A finished measurement as the view shows it, judged by `limitMm`, the limit in force now. */
+function bedSummary(measurement: BedMeasurement | null, limitMm: number): BedSummary | null {
+  if (measurement === null || measurement.deviationMm === null) return null;
+  return { at: measurement.startedAt, deviationMm: measurement.deviationMm, limitMm };
 }
 
 function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
@@ -1097,7 +1116,6 @@ export class FarmRuntime {
         ...entry.bed.latest,
         controlled: { at: measurement.startedAt, deviationMm: deviation, limitMm },
       };
-      entry.bed.done = { kind: 'controlled', deviationMm: deviation };
       const opened = await this.#stepBedWarning(entry, {
         kind: 'controlled',
         deviationMm: deviation,
@@ -2908,12 +2926,18 @@ export class FarmRuntime {
     // A Spoolman spool is recorded when the printer reports it; a filament entered by hand, now.
     if (printer.manualFilament !== null) this.#recordByHand(entry);
     entry.bed.applied = this.#bedSettings(entry);
-    await this.#loadBedMeasurements(entry);
+    const bedLoaded = await this.#loadBedMeasurements(entry);
     // A printer that is opened again may now resolve to other bed settings (a new profile, say) while
-    // a bed warning is open: handle that as a change of the settings, not silently.
-    if (bedBefore !== undefined && (await this.#applyBedSettings(entry, bedBefore))) {
-      await this.#publish(entry);
-    }
+    // a bed warning is open: handle that as a change of the settings, not silently. At a start the
+    // open warning is judged again by the settings in force, which may have changed since it opened;
+    // with the check off, or without the measurements to judge by, it stays as it was.
+    const bedChanged =
+      bedBefore !== undefined
+        ? await this.#applyBedSettings(entry, bedBefore)
+        : bedLoaded &&
+          entry.bed.applied.checkOn &&
+          (await this.#applyBedSettings(entry, entry.bed.applied, true));
+    if (bedChanged) await this.#publish(entry);
     // After a restart the printer's read of its spool may come late or time out: until it reports,
     // the printer shows the spool it had, as the farm's Spoolman lists it. Queued before the
     // printer's events, so its own report always comes after and wins.
@@ -3314,22 +3338,19 @@ export class FarmRuntime {
    * Reads what the store knows of the printer's bed measurements, so the previous quick mesh and the
    * latest numbers survive a restart. A store that cannot answer leaves them empty.
    */
-  async #loadBedMeasurements(entry: Entry): Promise<void> {
+  async #loadBedMeasurements(entry: Entry): Promise<boolean> {
     try {
-      const latest = await this.#deps.store.latestBedMeasurements(entry.printer.id);
+      const { done } = await this.#deps.store.latestBedMeasurements(entry.printer.id);
       const limits = entry.bed.applied.limits;
-      entry.bed.previousQuick = latest.quick?.matrix ?? null;
+      entry.bed.previousQuick = done.quick?.matrix ?? null;
       entry.bed.latest = {
-        quick: latest.quick === null ? null : bedSummary(latest.quick, limits.quickMm),
-        controlled:
-          latest.controlled === null ? null : bedSummary(latest.controlled, limits.controlledMm),
+        quick: bedSummary(done.quick, limits.quickMm),
+        controlled: bedSummary(done.controlled, limits.controlledMm),
       };
-      entry.bed.done =
-        latest.done === null || latest.done.deviationMm === null
-          ? null
-          : { kind: latest.done.kind, deviationMm: latest.done.deviationMm };
+      return true;
     } catch (error) {
       this.#hookError(error, 'bed-measurements');
+      return false;
     }
   }
 
@@ -3378,7 +3399,6 @@ export class FarmRuntime {
       ...entry.bed.latest,
       quick: { at: startedAt, deviationMm: deviation, limitMm },
     };
-    entry.bed.done = { kind: 'quick', deviationMm: deviation };
     const opened = await this.#stepBedWarning(entry, {
       kind: 'quick',
       deviationMm: deviation,
@@ -3390,14 +3410,15 @@ export class FarmRuntime {
 
   /**
    * Notes a change of the printer's bed level switch or limits. Switching the check off closes an
-   * open bed warning without a notification; a changed limit judges the latest finished measurement
-   * again against the new limit, which may open or close the warning. Returns whether anything the
-   * view shows changed. `before` is what the printer judged by until now, when that is not what its
-   * entry holds (a printer opened again).
+   * open bed warning without a notification; a changed limit, or the check switched on, judges the
+   * latest controlled and quick results again (`#judgeBedAgain`). Returns whether anything the view
+   * shows changed. `before` is what the printer judged by until now, when that is not what its entry
+   * holds (a printer opened again); `always` judges again even with the settings unchanged.
    */
   async #applyBedSettings(
     entry: Entry,
     before: BedState['applied'] = entry.bed.applied,
+    always = false,
   ): Promise<boolean> {
     const now = this.#bedSettings(entry);
     entry.bed.applied = now;
@@ -3406,15 +3427,48 @@ export class FarmRuntime {
       await this.#closeBedWarning(entry);
       return changed;
     }
-    const done = entry.bed.done;
-    if (!changed || done === null) return changed;
-    const limitMm = limitFor(done.kind, now.limits);
-    const opened = await this.#stepBedWarning(entry, { ...done, limitMm });
-    if (opened !== null) {
+    if (!changed && !always) return false;
+    return (await this.#judgeBedAgain(entry)) || changed;
+  }
+
+  /**
+   * Judges the printer's latest controlled and quick results by the limits in force, as if they had
+   * just been measured (`bedWarningDue`): the bed warning opens with its notification, closes
+   * silently, or stays with the measurement and limit it stands on now in its words. The latest
+   * results take the limits they are judged by. Returns whether anything the view shows changed;
+   * it publishes before it notifies.
+   */
+  async #judgeBedAgain(entry: Entry): Promise<boolean> {
+    const { limits } = entry.bed.applied;
+    const { quick, controlled } = entry.bed.latest;
+    const latest = {
+      quick: quick === null ? null : { ...quick, limitMm: limits.quickMm },
+      controlled: controlled === null ? null : { ...controlled, limitMm: limits.controlledMm },
+    };
+    let changed =
+      quick?.limitMm !== latest.quick?.limitMm ||
+      controlled?.limitMm !== latest.controlled?.limitMm;
+    entry.bed.latest = latest;
+    const due = bedWarningDue(latest, limits);
+    const open = entry.warnings.list().find((warning) => warning.condition === 'bed_out_of_level');
+    if (due === null) {
+      if (open === undefined) return changed;
+      await this.#closeBedWarning(entry);
+      return true;
+    }
+    if (open === undefined) {
+      const opened = await this.#openBedWarning(entry, due);
+      if (opened === null) return changed;
       await this.#publish(entry);
       await this.#notify(entry, 'printer_warning', 'bed_out_of_level', opened);
+      return true;
     }
-    return true;
+    const revision = bedWarningRevision(open, due);
+    if (revision !== null) {
+      await this.#reviseBedWarning(entry, open, revision);
+      changed = true;
+    }
+    return changed;
   }
 
   /**
@@ -3432,30 +3486,49 @@ export class FarmRuntime {
     if (action === 'close') {
       await this.#closeBedWarning(entry);
     } else if (action === 'upgrade' && open !== undefined) {
-      entry.warnings.retitle('bed_out_of_level', open.subject, measurement.kind);
-      try {
-        await this.#deps.store.retitleWarning(open.id, measurement.kind);
-      } catch (error) {
-        this.#hookError(error, 'printer-log');
-      }
+      const revision = bedWarningRevision(open, measurement);
+      if (revision !== null) await this.#reviseBedWarning(entry, open, revision);
     } else if (action === 'open') {
-      const now = this.#deps.clock.now();
-      const warning: PrinterWarning = {
-        condition: 'bed_out_of_level',
-        subject: measurement.kind,
-        severity: WARNING_CONDITIONS.bed_out_of_level.severity,
-        message: bedWarningMessage(measurement.deviationMm, measurement.limitMm),
-        value: measurement.deviationMm,
-      };
-      try {
-        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
-        entry.warnings.open(warning, id, now);
-        return measurement;
-      } catch (error) {
-        this.#hookError(error, 'printer-log');
-      }
+      return this.#openBedWarning(entry, measurement);
     }
     return null;
+  }
+
+  /** Raises a bed warning that stands on `measurement`; returns it for the notification, or null when the log cannot take it. */
+  async #openBedWarning(
+    entry: Entry,
+    measurement: { kind: BedMeasurementKind; deviationMm: number; limitMm: number },
+  ): Promise<BedNotice | null> {
+    const now = this.#deps.clock.now();
+    const warning: PrinterWarning = {
+      condition: 'bed_out_of_level',
+      subject: measurement.kind,
+      severity: WARNING_CONDITIONS.bed_out_of_level.severity,
+      message: bedWarningMessage(measurement.deviationMm, measurement.limitMm),
+      value: measurement.deviationMm,
+    };
+    try {
+      const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+      entry.warnings.open(warning, id, now);
+      return measurement;
+    } catch (error) {
+      this.#hookError(error, 'printer-log');
+      return null;
+    }
+  }
+
+  /** Changes the open bed warning in place: its id and the time it was raised stay. */
+  async #reviseBedWarning(
+    entry: Entry,
+    open: OpenWarning,
+    revision: WarningRevision,
+  ): Promise<void> {
+    entry.warnings.revise('bed_out_of_level', open.subject, revision);
+    try {
+      await this.#deps.store.reviseWarning(open.id, revision);
+    } catch (error) {
+      this.#hookError(error, 'printer-log');
+    }
   }
 
   /** Ends the printer's open bed warning, if any, without telling anyone. */

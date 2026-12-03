@@ -117,7 +117,11 @@ describe('BedMeasurementRepository', () => {
         apiKey: null,
       })
     ).id;
-    expect(await measurements.latest(tiger)).toEqual({ quick: null, controlled: null, done: null });
+    expect(await measurements.latest(tiger)).toEqual({
+      quick: null,
+      controlled: null,
+      done: { quick: null, controlled: null },
+    });
 
     await measurements.add(measurement(tiger, { startedAt: at('08:00') }));
     const quickDone = await measurements.add(
@@ -144,12 +148,16 @@ describe('BedMeasurementRepository', () => {
     const latest = await measurements.latest(tiger);
     expect(latest.quick?.id).toBe(quickFailed);
     expect(latest.controlled?.id).toBe(controlledInterrupted);
-    expect(latest.done?.id).toBe(controlledNew);
-    expect(latest.done?.matrix).toEqual(matrix);
-    expect(quickDone).not.toBe(latest.done?.id);
+    expect(latest.done.quick?.id).toBe(quickDone);
+    expect(latest.done.controlled?.id).toBe(controlledNew);
+    expect(latest.done.controlled?.matrix).toEqual(matrix);
 
     // Another printer's rows never leak in.
-    expect(await measurements.latest(socks)).toEqual({ quick: null, controlled: null, done: null });
+    expect(await measurements.latest(socks)).toEqual({
+      quick: null,
+      controlled: null,
+      done: { quick: null, controlled: null },
+    });
   });
 
   it('gives the newest mesh of each kind with its points, skipping runs without one', async () => {
@@ -271,7 +279,7 @@ describe('BedMeasurementRepository', () => {
     expect(await measurements.latest(pounce)).toEqual({
       quick: null,
       controlled: null,
-      done: null,
+      done: { quick: null, controlled: null },
     });
   });
 

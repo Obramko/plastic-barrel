@@ -23,8 +23,8 @@ export interface BedMeasurementListOptions {
 export interface LatestBedMeasurements {
   quick: BedMeasurement | null;
   controlled: BedMeasurement | null;
-  /** The newest measurement that finished with outcome `done`, of either kind. */
-  done: BedMeasurement | null;
+  /** The newest measurement of each kind that finished with outcome `done`. */
+  done: { quick: BedMeasurement | null; controlled: BedMeasurement | null };
 }
 
 /** The newest mesh of each kind of one printer: a finished measurement with its points; null where none. */
@@ -108,14 +108,18 @@ export class BedMeasurementRepository {
     return row.id;
   }
 
-  /** The newest measurement of each kind, and the newest that is `done` of either kind. */
+  /**
+   * The newest measurement of each kind, and the newest of each kind that is `done`: a failed or
+   * interrupted run never hides the last result.
+   */
   async latest(printerId: string): Promise<LatestBedMeasurements> {
-    const [quick, controlled, done] = await Promise.all([
+    const [quick, controlled, doneQuick, doneControlled] = await Promise.all([
       this.#newest(printerId, { kind: 'quick' }),
       this.#newest(printerId, { kind: 'controlled' }),
-      this.#newest(printerId, { outcome: 'done' }),
+      this.#newest(printerId, { kind: 'quick', outcome: 'done' }),
+      this.#newest(printerId, { kind: 'controlled', outcome: 'done' }),
     ]);
-    return { quick, controlled, done };
+    return { quick, controlled, done: { quick: doneQuick, controlled: doneControlled } };
   }
 
   /**
