@@ -5021,6 +5021,10 @@ msgid "Clears the plate and prints the same version again. When something stands
 msgstr "Знімає друк і друкує ту саму версію ще раз. Якщо щось заважає, нічого не запускається, а сповіщення пояснює чому."
 
 #: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate with every part rejected and puts the printer out of service in the same step. With nothing waiting it only puts the printer out of service. Bring it back in the app."
+msgstr "Знімає друк, усі деталі йдуть у брак, і тим самим кроком переводить принтер у режим «Не працює». Якщо знімати нічого, лише переводить принтер у цей режим. Повернути його до роботи можна в застосунку."
+
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Clears the plate with every part rejected."
 msgstr "Знімає друк, усі деталі йдуть у брак."
 
@@ -15342,6 +15346,10 @@ msgstr "Перепаковування йде у фоні, по одному ф�
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Repair"
 msgstr "Ремонт"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Repair, all rejected"
+msgstr "Ремонт, усе в брак"
 
 #: src/features/printing/ClearButton.tsx
 msgid "Repair, all rejected…"

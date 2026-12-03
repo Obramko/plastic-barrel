@@ -52,10 +52,14 @@ const SWITCHES = {
   cleared_repeat: 'serviceFileRepeat',
   spool_replaced: 'serviceFileSpoolReplaced',
   repair: 'serviceFileRepair',
+  repair_all_rejected: 'serviceFileRepairAllRejected',
 } as const satisfies Record<ServiceAction, SettingKey>;
 
 /** What each clearing action tells the plate (M2c spec 5.1). */
-const OUTCOMES: Record<Exclude<ServiceAction, 'spool_replaced' | 'repair'>, ClearOutcome> = {
+const OUTCOMES: Record<
+  Exclude<ServiceAction, 'spool_replaced' | 'repair' | 'repair_all_rejected'>,
+  ClearOutcome
+> = {
   cleared: 'good',
   cleared_all_rejected: 'all_rejected',
   cleared_some_rejected: 'some_rejected',
@@ -129,13 +133,27 @@ export class ServiceActions {
       await farm.setMode(printerId, 'out_of_service', { userId: by, name: null, via: 'printer' });
       return;
     }
-    if (farm.view(printerId)?.state !== 'awaiting_clear') return;
+    const repairing = action === 'repair_all_rejected';
+    if (farm.view(printerId)?.state !== 'awaiting_clear') {
+      // With nothing waiting, "Repair, all rejected" does what "Repair" does (clear-to-repair 6.5).
+      if (repairing) {
+        await farm.setMode(printerId, 'out_of_service', { userId: by, name: null, via: 'printer' });
+      }
+      return;
+    }
     // A plate waiting with no run clears without one.
     const waiting = await runs.waitingRun(printerId);
-    const outcome = OUTCOMES[action];
+    const outcome: ClearOutcome = repairing ? 'repair_all_rejected' : OUTCOMES[action];
     try {
       await clearing.clear(
-        [{ printerId, outcome, ...(waiting === null ? {} : { runId: waiting.id }) }],
+        [
+          {
+            printerId,
+            outcome,
+            ...(waiting === null ? {} : { runId: waiting.id }),
+            ...(repairing ? { repair: { name: null, reasons: [], note: null } } : {}),
+          },
+        ],
         by,
         'printer',
       );

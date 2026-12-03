@@ -256,9 +256,10 @@ describe('the service files settings', () => {
       ['Cleared, repeat', 'cleared_repeat', 'Cleared, repeat.gcode'],
       ['Spool replaced', 'spool_replaced', 'Spool replaced.gcode'],
       ['Repair', 'repair', 'Repair.gcode'],
+      ['Repair, all rejected', 'repair_all_rejected', 'Repair, all rejected.gcode'],
     ];
     // One switch for each file, and one for the repeat on a short spool.
-    expect(screen.getAllByRole('switch')).toHaveLength(7);
+    expect(screen.getAllByRole('switch')).toHaveLength(8);
     for (const [title, action, file] of names) {
       const row = screen.getByRole('group', { name: title });
       expect(within(row).getByText(file)).toBeInTheDocument();

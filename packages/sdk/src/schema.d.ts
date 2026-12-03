@@ -5436,7 +5436,7 @@ export interface paths {
             parameters: {
                 query: {
                     /** @description The service action: a plate cleared with an outcome, a spool replaced, or the printer put out of service. */
-                    action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair";
+                    action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair" | "repair_all_rejected";
                     /** @description The width in pixels. */
                     width: number;
                     /** @description The height in pixels. */
@@ -5519,7 +5519,7 @@ export interface paths {
                                  * @description The service action: a plate cleared with an outcome, a spool replaced, or the printer put out of service.
                                  * @enum {string}
                                  */
-                                action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair";
+                                action: "cleared" | "cleared_all_rejected" | "cleared_some_rejected" | "cleared_repeat" | "spool_replaced" | "repair" | "repair_all_rejected";
                                 /** @description The macro name, such as `PB_CLEARED_REPEAT`. */
                                 name: string;
                                 /** @description The macro as it goes into the configuration. */
@@ -29513,6 +29513,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -30199,6 +30204,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -30720,6 +30730,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                         serviceThumbnails?: string | null;
                         /**
@@ -31184,6 +31199,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -31870,6 +31890,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -32559,6 +32584,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -33245,6 +33275,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepair: "on" | "off";
+                                /**
+                                 * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                serviceFileRepairAllRejected: "on" | "off";
                                 /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                                 serviceThumbnails: string;
                                 /**
@@ -34415,6 +34450,24 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies to the printer. */
@@ -34887,6 +34940,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -35638,6 +35696,24 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies to the printer.
                                  * @enum {string}
@@ -36629,6 +36705,22 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies. */
@@ -37027,6 +37119,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -37681,6 +37778,22 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies.
                                  * @enum {string}
@@ -38645,6 +38758,23 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. */
                             serviceThumbnails: {
                                 /** @description What applies to the profile. */
@@ -39080,6 +39210,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepair?: "on" | "off" | null;
+                        /**
+                         * @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        serviceFileRepairAllRejected?: "on" | "off" | null;
                         /** @description The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         serviceThumbnails?: string | null;
                         /**
@@ -39782,6 +39917,23 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepair: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
+                            serviceFileRepairAllRejected: {
                                 /**
                                  * @description What applies to the profile.
                                  * @enum {string}

@@ -111,6 +111,7 @@ const DEFAULTS = {
   repeatStopsOnShortSpool: 'on',
   serviceFileSpoolReplaced: 'on',
   serviceFileRepair: 'on',
+  serviceFileRepairAllRejected: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',
   serviceThumbnailStyle: 'coloured',
   loadFilamentMacro: null,

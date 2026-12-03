@@ -38212,7 +38212,8 @@
                 "cleared_some_rejected",
                 "cleared_repeat",
                 "spool_replaced",
-                "repair"
+                "repair",
+                "repair_all_rejected"
               ]
             },
             "in": "query",
@@ -38659,7 +38660,8 @@
                               "cleared_some_rejected",
                               "cleared_repeat",
                               "spool_replaced",
-                              "repair"
+                              "repair",
+                              "repair_all_rejected"
                             ],
                             "description": "The service action: a plate cleared with an outcome, a spool replaced, or the printer put out of service."
                           },
@@ -226636,6 +226638,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -227440,6 +227443,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -228292,6 +228303,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -229241,6 +229253,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -230736,6 +230756,18 @@
                       null
                     ]
                   },
+                  "serviceFileRepairAllRejected": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceThumbnails": {
                     "type": [
                       "string",
@@ -231204,6 +231236,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -232008,6 +232041,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -232860,6 +232901,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -233809,6 +233851,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -235180,6 +235230,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -235984,6 +236035,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -236836,6 +236895,7 @@
                         "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
+                        "serviceFileRepairAllRejected",
                         "serviceThumbnails",
                         "serviceThumbnailStyle",
                         "loadFilamentMacro",
@@ -237785,6 +237845,14 @@
                         "serviceFileRepair": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "serviceFileRepairAllRejected": {
+                          "type": "string",
+                          "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -239978,6 +240046,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -244515,6 +244584,110 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",
@@ -246995,6 +247168,18 @@
                       null
                     ]
                   },
+                  "serviceFileRepairAllRejected": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceThumbnails": {
                     "type": [
                       "string",
@@ -247285,6 +247470,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -251822,6 +252008,110 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",
@@ -254525,6 +254815,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -257122,6 +257413,66 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",
@@ -258914,6 +259265,18 @@
                       null
                     ]
                   },
+                  "serviceFileRepairAllRejected": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceThumbnails": {
                     "type": [
                       "string",
@@ -259204,6 +259567,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -261801,6 +262165,66 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",
@@ -263816,6 +264240,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -267372,6 +267797,88 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",
@@ -269508,6 +270015,18 @@
                       null
                     ]
                   },
+                  "serviceFileRepairAllRejected": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceThumbnails": {
                     "type": [
                       "string",
@@ -269798,6 +270317,7 @@
                     "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
+                    "serviceFileRepairAllRejected",
                     "serviceThumbnails",
                     "serviceThumbnailStyle",
                     "loadFilamentMacro",
@@ -273354,6 +273874,88 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Repair\", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "serviceFileRepairAllRejected": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether the printer gets the service file \"Repair, all rejected\", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceThumbnails": {
                       "type": "object",

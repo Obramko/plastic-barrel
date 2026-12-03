@@ -5021,6 +5021,10 @@ msgid "Clears the plate and prints the same version again. When something stands
 msgstr "Clears the plate and prints the same version again. When something stands in the way, nothing starts and a notification says why."
 
 #: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate with every part rejected and puts the printer out of service in the same step. With nothing waiting it only puts the printer out of service. Bring it back in the app."
+msgstr "Clears the plate with every part rejected and puts the printer out of service in the same step. With nothing waiting it only puts the printer out of service. Bring it back in the app."
+
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Clears the plate with every part rejected."
 msgstr "Clears the plate with every part rejected."
 
@@ -15342,6 +15346,10 @@ msgstr "Repacking runs in the background, one file at a time. Printing and uploa
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Repair"
 msgstr "Repair"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Repair, all rejected"
+msgstr "Repair, all rejected"
 
 #: src/features/printing/ClearButton.tsx
 msgid "Repair, all rejected…"

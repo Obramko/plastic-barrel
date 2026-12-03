@@ -61,7 +61,7 @@ const LABEL_FROM = 96;
 /** From this width on, a thumbnail carries the project's mark. */
 const MARK_FROM = 220;
 
-type Glyph = 'tick' | 'cross' | 'half' | 'spool' | 'repeat' | 'wrench';
+type Glyph = 'tick' | 'cross' | 'half' | 'spool' | 'repeat' | 'wrench' | 'wrench_cross';
 
 const ACTIONS: Record<ServiceAction, { glyph: Glyph; colour: string }> = {
   cleared: { glyph: 'tick', colour: DONE },
@@ -70,6 +70,7 @@ const ACTIONS: Record<ServiceAction, { glyph: Glyph; colour: string }> = {
   cleared_repeat: { glyph: 'repeat', colour: DONE },
   spool_replaced: { glyph: 'spool', colour: BUSY },
   repair: { glyph: 'wrench', colour: OFF },
+  repair_all_rejected: { glyph: 'wrench_cross', colour: ERR },
 };
 
 const FONT_FILE = new URL('../assets/fonts/Geist-SemiBold.ttf', import.meta.url).pathname;
@@ -161,6 +162,17 @@ function wrench(cx: number, cy: number, r: number, colour: string): string {
 function glyph(kind: Glyph, cx: number, cy: number, r: number, colour: string): string {
   const w = Math.max(1, r * 0.34);
   if (kind === 'wrench') return wrench(cx, cy, r, colour);
+  if (kind === 'wrench_cross') {
+    // The wrench of "Repair" with a small cross in its lower right corner (clear-to-repair 6.5).
+    const a = r * 0.26;
+    const x = cx + r * 0.62;
+    const y = cy + r * 0.62;
+    const stroke = Math.max(1, r * 0.2);
+    return (
+      wrench(cx - r * 0.12, cy - r * 0.12, r * 0.86, colour) +
+      `<path d="M${n(x - a)} ${n(y - a)}L${n(x + a)} ${n(y + a)}M${n(x - a)} ${n(y + a)}L${n(x + a)} ${n(y - a)}" fill="none" stroke="${colour}" stroke-width="${n(stroke)}" stroke-linecap="round"/>`
+    );
+  }
   if (kind === 'tick') return tick(cx, cy, r, colour, w);
   if (kind === 'cross') {
     const a = r * 0.72;

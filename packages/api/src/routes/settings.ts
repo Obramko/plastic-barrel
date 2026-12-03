@@ -811,6 +811,13 @@ const FARM_FIELDS = {
     description:
       'Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
+  serviceFileRepairAllRejected: {
+    type: 'string',
+    enum: choices('serviceFileRepairAllRejected'),
+    description:
+      'Whether the printer gets the service file "Repair, all rejected", which rejects every part on the waiting plate and puts the printer out of service; with nothing waiting it only puts the printer out of service: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
+  },
+
   serviceThumbnails: {
     type: 'string',
     maxLength: maxLength('serviceThumbnails'),
@@ -1138,6 +1145,7 @@ const AllSettings = Type.Object({
   repeatStopsOnShortSpool: field('repeatStopsOnShortSpool'),
   serviceFileSpoolReplaced: field('serviceFileSpoolReplaced'),
   serviceFileRepair: field('serviceFileRepair'),
+  serviceFileRepairAllRejected: field('serviceFileRepairAllRejected'),
   serviceThumbnails: field('serviceThumbnails'),
   serviceThumbnailStyle: field('serviceThumbnailStyle'),
   loadFilamentMacro: field('loadFilamentMacro'),
@@ -1250,6 +1258,7 @@ const FARM_ONLY = [
   'repeatStopsOnShortSpool',
   'serviceFileSpoolReplaced',
   'serviceFileRepair',
+  'serviceFileRepairAllRejected',
   'serviceThumbnails',
   'serviceThumbnailStyle',
   'loadFilamentMacro',
@@ -1425,6 +1434,7 @@ const AllChanges = Type.Object({
   repeatStopsOnShortSpool: nullable('repeatStopsOnShortSpool'),
   serviceFileSpoolReplaced: nullable('serviceFileSpoolReplaced'),
   serviceFileRepair: nullable('serviceFileRepair'),
+  serviceFileRepairAllRejected: nullable('serviceFileRepairAllRejected'),
   serviceThumbnails: nullable('serviceThumbnails'),
   serviceThumbnailStyle: nullable('serviceThumbnailStyle'),
   loadFilamentMacro: nullable('loadFilamentMacro'),

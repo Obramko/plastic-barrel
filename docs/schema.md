@@ -2466,7 +2466,7 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 | `modified_at` | `timestamp with time zone` | no |  | The modification time the printer reported; a file that differs from it counts as a person’s. |
 | `uploaded_at` | `timestamp with time zone` | no |  | When the manager recorded the file. |
 | `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer, bound when a person said an external print of the file is that version. The manager never saw a bound file’s bytes, so its sha256 is empty. |
-| `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced or repair. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
+| `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced, repair or repair_all_rejected. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
 | `upload_id` | `uuid` | yes |  | The one-off file this file on the printer was sent from; null for a file of a plate version and for any other, and once the upload is deleted. |
 
 - Primary key: `printer_id`, `path`
@@ -2474,7 +2474,7 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 - `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 - Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text, 'bound'::text])))`
-- Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text])))`
+- Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text, 'repair_all_rejected'::text])))`
 
 ## printer_job_history
 

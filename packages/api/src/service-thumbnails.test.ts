@@ -157,6 +157,7 @@ const LABELS: Record<ServiceAction, string> = {
   cleared_repeat: 'Знято, повтор',
   spool_replaced: 'Котушку замінено',
   repair: 'Ремонт',
+  repair_all_rejected: 'Ремонт, усе в брак',
 };
 
 describe('parseThumbnailList', () => {

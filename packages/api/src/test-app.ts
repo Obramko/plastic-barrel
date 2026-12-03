@@ -117,6 +117,7 @@ export const SERVICE_FILES_OFF = {
   serviceFileRepeat: 'off',
   serviceFileSpoolReplaced: 'off',
   serviceFileRepair: 'off',
+  serviceFileRepairAllRejected: 'off',
 } as const;
 
 export interface TestApp {
