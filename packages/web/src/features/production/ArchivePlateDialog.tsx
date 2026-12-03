@@ -9,6 +9,7 @@ import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { type QueueCatalog, useQueueCatalog } from '../queues/catalog.ts';
+import { progressWhole } from '../queues/progress.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { RowVariants } from '../queues/RowLine.tsx';
 import { type Plate, QUEUES_KEY } from './queries.ts';
@@ -140,7 +141,7 @@ export function ArchivePlateDialog({
                 const order = catalog.order(row.orderId);
                 const parts = Object.values(row.progress);
                 const left = parts.reduce((sum, part) => sum + part.left, 0);
-                const target = parts.reduce((sum, part) => sum + part.target, 0);
+                const target = parts.reduce((sum, part) => sum + progressWhole(part), 0);
                 const where = `${queueName(queue)}, ${ownerName}`;
                 const empty = row.plateIds.every((id) => id === plate.id) && !replacing;
                 return (

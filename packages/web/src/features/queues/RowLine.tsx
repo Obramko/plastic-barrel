@@ -12,6 +12,7 @@ import { Chip } from '../production/bits.tsx';
 import { OrderLate } from '../production/OrderLate.tsx';
 import type { QueueCatalog } from './catalog.ts';
 import { type Pause, usePauses } from './pauses.ts';
+import { progressWhole } from './progress.ts';
 import type { QueueRow } from './queries.ts';
 
 /** What a row's menu does; `pause-part:<id>` pauses one of its parts across the farm. */
@@ -42,7 +43,8 @@ function PartProgress({
   named: boolean;
 }) {
   const { t } = useLingui();
-  const { left, target, made, printing } = progress;
+  const { left, made, printing } = progress;
+  const target = progressWhole(progress);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">

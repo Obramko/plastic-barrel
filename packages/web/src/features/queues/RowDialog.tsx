@@ -97,7 +97,7 @@ export function RowDialog({
     row?.plateIds ?? (firstPlateId === undefined ? [] : [firstPlateId]),
   );
   const startParts = partsOf(catalog, row?.plateIds[0] ?? firstPlateId);
-  const [targets, setTargets] = useState<Record<string, number>>(
+  const [targets, setTargets] = useState<Record<string, number | null>>(
     row?.targets ??
       Object.fromEntries(
         startParts.map((partId) => [
@@ -157,7 +157,9 @@ export function RowDialog({
     try {
       const body = {
         plateIds,
-        targets: Object.fromEntries(parts.map((partId) => [partId, targets[partId] ?? 1])),
+        targets: Object.fromEntries(
+          parts.map((partId) => [partId, partId in targets ? (targets[partId] ?? null) : 1]),
+        ),
         rules: storedRules(rules, Object.keys(rules)),
       };
       const group = options.find((option) => option.id === groupKey)?.choice ?? { newAt: 1 };
@@ -340,8 +342,13 @@ export function RowDialog({
                 labelSize="small"
                 minValue={1}
                 maxValue={1_000_000}
-                value={targets[partId] ?? 1}
-                onChange={(value) => setTargets({ ...targets, [partId]: value })}
+                value={targets[partId] ?? Number.NaN}
+                onChange={(value) =>
+                  setTargets({
+                    ...targets,
+                    [partId]: Number.isNaN(value) && row?.orderId != null ? null : value,
+                  })
+                }
                 incrementLabel={t`More`}
                 decrementLabel={t`Fewer`}
                 {...(progress?.[partId] === undefined
