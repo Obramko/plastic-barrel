@@ -537,6 +537,64 @@ describe('the queues of a location', () => {
     );
   });
 
+  it('Change takes a row out of its order and asks how many to make', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const wands = {
+      id: 'wands',
+      name: 'Cat wands',
+      deadline: null,
+      customerId: null,
+      target: { kind: 'part', partId: HANDLE, count: 40 },
+      state: 'active',
+      parts: [],
+      createdAt: '2026-11-20T10:00:00.000Z',
+      needs: [{ partId: HANDLE, required: 40, margin: 0, made: 22, printing: 4, left: 14 }],
+      demand: {},
+    };
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) =>
+              r.id === 'handles' ? { ...r, orderId: 'wands', targets: { [HANDLE]: null } } : r,
+            ),
+          }
+        : one,
+    );
+    const patched: unknown[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === '/api/orders') return Response.json([wands]);
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (path === '/api/queue-rows/handles' && request.method === 'PATCH') {
+        patched.push(await request.json());
+        return Response.json(row('handles', 1, HANDLES_X10, HANDLE));
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    const choice = within(dialog).getByRole('radiogroup', { name: 'For' });
+    expect(within(choice).getByRole('radio', { name: /Cat wands.*14 of 40/ })).toBeChecked();
+    await user.click(within(choice).getByRole('radio', { name: /Outside orders/ }));
+    expect(within(dialog).getByText('How many to make')).toBeInTheDocument();
+    const count = within(dialog).getByRole('textbox', { name: 'Wand handle' });
+    await user.clear(count);
+    await user.type(count, '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched).toEqual([
+        expect.objectContaining({ orderId: null, targets: { [HANDLE]: 8 } }),
+      ]),
+    );
+  });
+
   it('the queue dialog gives Night a colour of the set or any other', async () => {
     const user = userEvent.setup();
     const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows', 'queues.manage']);

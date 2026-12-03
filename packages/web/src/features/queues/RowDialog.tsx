@@ -1,6 +1,6 @@
 import { Add, ArrowDown, ArrowUp, Close } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -108,7 +108,7 @@ export function RowDialog({
       ),
   );
   const [rules, setRules] = useState<RuleDrafts>(row?.rules ?? {});
-  /** The order a new row is for, or null for a row outside orders (shared order counter 6.1). */
+  /** The order the row is for, or null for a row outside orders (shared order counter 6.1). */
   const [orderId, setOrderId] = useState<string | null>(row?.orderId ?? null);
   const [queueId, setQueueId] = useState(queue.id);
   const target = queues.find((candidate) => candidate.id === queueId) ?? queue;
@@ -124,30 +124,41 @@ export function RowDialog({
   const order = catalog.order(row?.orderId ?? null);
   const chosen = catalog.order(orderId);
   const fromOrder = orderId !== null;
+  /** A changed row whose kind changes starts its count afresh (spec 5.8, 6.1d). */
+  const sameKind = row !== null && orderId === row.orderId;
   const needOf = (candidate: typeof chosen, partId: string | undefined) =>
     candidate?.needs.find((need) => need.partId === partId);
-  /** Active orders that still need a part the plate makes, oldest first (spec 6.1c). */
+  /**
+   * Active orders that still need a part the plate makes, oldest first (spec 6.1c), and the order
+   * a changed row is from, so Change can keep it or take the row out (spec 6.1d).
+   */
   const orderChoices =
-    row !== null || parts.length === 0
+    parts.length === 0
       ? []
       : catalog.orders
           .filter(
             (one) =>
-              one.state === 'active' &&
-              parts.some((partId) => (needOf(one, partId)?.left ?? 0) > 0),
+              one.id === row?.orderId ||
+              (one.state === 'active' &&
+                parts.some((partId) => (needOf(one, partId)?.left ?? 0) > 0)),
           )
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   function choose(next: string) {
     const id = next === 'outside' ? null : next;
     setOrderId(id);
+    if (row !== null && id === row.orderId) {
+      setTargets(row.targets);
+      setRules(row.rules);
+      return;
+    }
     if (id === null) {
       setTargets(
         Object.fromEntries(
           parts.map((partId) => [partId, catalog.plate(plateIds[0] ?? '')?.yields[partId] ?? 1]),
         ),
       );
-      setRules({});
+      if (row === null) setRules({});
       return;
     }
     setTargets(Object.fromEntries(parts.map((partId) => [partId, null])));
@@ -156,7 +167,9 @@ export function RowDialog({
       Object.fromEntries(
         parts.flatMap((partId) => {
           const own = picked?.parts.find((part) => part.partId === partId)?.rules ?? [];
-          return own.length === 0 ? [] : [[partId, own]];
+          const kept = rules[partId] ?? [];
+          if (own.length === 0) return row === null || kept.length === 0 ? [] : [[partId, kept]];
+          return [[partId, own]];
         }),
       ) as RuleDrafts,
     );
@@ -217,7 +230,7 @@ export function RowDialog({
       } else {
         const { error: failure } = await api.PATCH('/api/queue-rows/{id}', {
           params: { path: { id: row.id } },
-          body,
+          body: orderId === row.orderId ? body : { ...body, orderId },
         });
         if (failure !== undefined) {
           setError(errorMessage(failure) ?? t`The row did not change.`);
@@ -241,7 +254,7 @@ export function RowDialog({
     }
   }
 
-  const progress = row?.progress;
+  const progress = sameKind ? row?.progress : undefined;
   const splitParts = parts[0];
   const left =
     splitParts === undefined

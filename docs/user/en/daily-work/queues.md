@@ -168,6 +168,11 @@ You need `queues.rows`; operators and admins have it.
 The menu beside a row has **Change**, **Move up**, **Move down** and **Remove from the queue**. Removing a row takes
 nothing away from what it made.
 
+**Change** opens the same dialog with **For**, so a row outside orders can be given to an order later,
+and a row from an order can be taken out of it with a number under **How many to make**. A row that
+changes kind starts its count afresh: what it printed before still counts where it counted then. To
+count parts made earlier for the order, use **Correct the parts made** on the order page.
+
 ## Put an order into a queue
 
 An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates
