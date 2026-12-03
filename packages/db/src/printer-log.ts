@@ -7,6 +7,7 @@ import type {
   PrinterLogSeverity,
   PrinterWarning,
   WarningCondition,
+  WarningRevision,
 } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
@@ -205,11 +206,15 @@ export class PrinterLogRepository {
       .execute();
   }
 
-  /** Gives an open entry another subject, such as a bed warning that a better measurement took over. */
-  async retitle(id: string, subject: string): Promise<void> {
+  /**
+   * Changes the subject, words or value of an open entry, such as a bed warning that a better
+   * measurement took over or a changed limit rewords; a closed entry is left alone.
+   */
+  async revise(id: string, change: WarningRevision): Promise<void> {
+    if (Object.keys(change).length === 0) return;
     await this.#db
       .updateTable('printer_log')
-      .set({ subject })
+      .set(change)
       .where('id', '=', id)
       .where('cleared_at', 'is', null)
       .execute();

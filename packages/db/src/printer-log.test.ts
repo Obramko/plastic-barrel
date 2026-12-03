@@ -120,7 +120,7 @@ describe('PrinterLogRepository', () => {
     await log.clear(onSocks, at('11:40'));
   });
 
-  it('gives an open entry another subject and leaves a closed one alone', async () => {
+  it('revises an open entry and leaves a closed one alone', async () => {
     const bed: PrinterWarning = {
       condition: 'bed_out_of_level',
       subject: 'quick',
@@ -129,13 +129,14 @@ describe('PrinterLogRepository', () => {
       value: 0.67,
     };
     const open = await log.add(mittens, bed, at('13:00'));
-    await log.retitle(open, 'controlled');
+    await log.revise(open, { subject: 'controlled', message: '0.67 mm over 0.6 mm' });
     const closed = await log.add(mittens, bed, at('13:10'));
     await log.clear(closed, at('13:20'));
-    await log.retitle(closed, 'controlled');
+    await log.revise(closed, { subject: 'controlled' });
     const entries = await log.list(mittens, { limit: 50 });
     expect(entries.find((entry) => entry.id === open)).toMatchObject({
       subject: 'controlled',
+      message: '0.67 mm over 0.6 mm',
       value: 0.67,
       clearedAt: null,
     });

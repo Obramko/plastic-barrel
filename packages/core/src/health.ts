@@ -60,6 +60,9 @@ export interface PrinterWarning {
   value: number | null;
 }
 
+/** What may change in a warning that stays open. */
+export type WarningRevision = Partial<Pick<PrinterWarning, 'subject' | 'message' | 'value'>>;
+
 /**
  * What the printer log holds besides warnings: a change of its configuration (spec 4.15), every
  * command to a light, with who held it (camera light spec, section 9), and the moments a person
@@ -505,13 +508,16 @@ export class WarningTracker {
     return open.warning;
   }
 
-  /** Gives an open occurrence another subject; its id and the time it was raised stay. */
-  retitle(condition: WarningCondition, from: string | null, to: string | null): void {
-    const key = keyOf({ condition, subject: from });
+  /**
+   * Changes the subject, words or value of an open occurrence, such as a bed warning a better
+   * measurement took over; its id and the time it was raised stay.
+   */
+  revise(condition: WarningCondition, subject: string | null, change: WarningRevision): void {
+    const key = keyOf({ condition, subject });
     const open = this.#open.get(key);
     if (open === undefined) return;
     this.#open.delete(key);
-    open.warning = { ...open.warning, subject: to };
+    open.warning = { ...open.warning, ...change };
     this.#open.set(keyOf(open.warning), open);
   }
 
