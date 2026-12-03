@@ -201,6 +201,11 @@ msgstr "{0, plural, one {Версія {mappingList} це вказує.} few {В�
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
 
+#. placeholder {0}: one.name
+#: src/features/queues/RowDialog.tsx
+msgid "{0} · {left} of {needed} left"
+msgstr "{0} · ще {left} з {needed}"
+
 #. placeholder {0}: manual?.material
 #. placeholder {1}: manual?.colour
 #: src/features/printing/PauseChange.tsx
@@ -6819,6 +6824,10 @@ msgstr "Порожньо: до кінця дня."
 msgid "Empty: until someone lifts it."
 msgstr "Порожнє: доки хтось не зніме."
 
+#: src/features/queues/RowDialog.tsx
+msgid "Empty: until the order has them all."
+msgstr "Порожньо: доки замовлення не матиме всі."
+
 #: src/features/queues/QueueSection.tsx
 msgid "Empty. A plate put here is printed next."
 msgstr "Порожня. Плиту, додану сюди, надрукують наступною."
@@ -7668,6 +7677,10 @@ msgstr "Як у профілі: {value}"
 #: src/features/printer/LightControl.tsx
 msgid "Follows who is looking"
 msgstr "Стежить за тим, хто дивиться"
+
+#: src/features/queues/RowDialog.tsx
+msgid "For"
+msgstr "Для"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
@@ -9047,6 +9060,10 @@ msgstr "власна черга принтера"
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
 msgstr "свій інструмент"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Its prints count for no order."
+msgstr "Його друк не йде в жодне замовлення."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "Its queues hold nothing to print."
@@ -12282,6 +12299,10 @@ msgstr "Ще не виміряно"
 msgid "not more than <0>{cap}</0>"
 msgstr "не більше <0>{cap}</0>"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Not more than from this queue"
+msgstr "Не більше з цієї черги"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
 msgstr "Не показано на графіку"
@@ -13392,6 +13413,10 @@ msgstr "поза обслуговуванням"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Не працює"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Outside orders"
+msgstr "Поза замовленнями"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Over the limit"

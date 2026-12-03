@@ -8,6 +8,8 @@ export interface ChoiceCard<K extends string> {
   description?: string;
   /** A drawn example under the description; decorative, so it is not part of the card's name. */
   example?: ReactNode;
+  /** Stands out from the others before it is chosen, such as the choice that fits best. */
+  highlighted?: boolean;
 }
 
 export interface ChoiceCardsProps<K extends string> {
@@ -57,7 +59,7 @@ export function ChoiceCards<K extends string>({
           <Radio
             key={option.id}
             value={option.id}
-            className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-surface border border-rule px-3.5 py-3 outline-brass-hi hover:bg-surface-hover data-[selected]:border-brass/70 data-[selected]:bg-brass-tint data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
+            className={`group flex min-h-11 cursor-pointer items-start gap-3 rounded-surface border ${option.highlighted === true ? 'border-brass/40' : 'border-rule'} px-3.5 py-3 outline-brass-hi hover:bg-surface-hover data-[selected]:border-brass/70 data-[selected]:bg-brass-tint data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2`}
           >
             <span
               aria-hidden="true"

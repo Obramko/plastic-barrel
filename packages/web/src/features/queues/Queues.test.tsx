@@ -440,6 +440,53 @@ describe('the queues of a location', () => {
     ]);
   });
 
+  it('Add print offers the active order that needs the plate’s part, and its count is a cap that may stay empty', async () => {
+    const user = userEvent.setup();
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const wands = {
+      id: 'wands',
+      name: 'Cat wands',
+      deadline: null,
+      customerId: null,
+      target: { kind: 'part', partId: HANDLE, count: 40 },
+      state: 'active',
+      parts: [],
+      createdAt: '2026-11-20T10:00:00.000Z',
+      needs: [{ partId: HANDLE, required: 40, margin: 0, made: 22, printing: 4, left: 14 }],
+      demand: {},
+    };
+    const posted: unknown[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === '/api/orders') return Response.json([wands]);
+      if (path === '/api/queues/day/rows' && request.method === 'POST') {
+        posted.push(await request.json());
+        return Response.json(row('new', 3, HANDLES_X10, HANDLE), { status: 201 });
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getByRole('button', { name: 'Add print' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    await user.click(within(dialog).getByRole('button', { name: /Plate/ }));
+    await user.click(await screen.findByRole('option', { name: /Wand handles x10/ }));
+    const choice = within(dialog).getByRole('radiogroup', { name: 'For' });
+    expect(within(choice).getByRole('radio', { name: /Outside orders/ })).toBeChecked();
+    expect(within(dialog).getByText('How many to make')).toBeInTheDocument();
+    await user.click(within(choice).getByRole('radio', { name: /Cat wands.*14 of 40/ }));
+    expect(within(dialog).getByText('Not more than from this queue')).toBeInTheDocument();
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Wand handle' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add print' }));
+    await waitFor(() =>
+      expect(posted).toEqual([
+        expect.objectContaining({ orderId: 'wands', targets: { [HANDLE]: null } }),
+      ]),
+    );
+  });
+
   it('the queue dialog gives Night a colour of the set or any other', async () => {
     const user = userEvent.setup();
     const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows', 'queues.manage']);

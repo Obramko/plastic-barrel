@@ -201,6 +201,11 @@ msgstr "{0, plural, one {Version {mappingList} says it.} other {Versions {mappin
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, other {Show # more}}"
 
+#. placeholder {0}: one.name
+#: src/features/queues/RowDialog.tsx
+msgid "{0} · {left} of {needed} left"
+msgstr "{0} · {left} of {needed} left"
+
 #. placeholder {0}: manual?.material
 #. placeholder {1}: manual?.colour
 #: src/features/printing/PauseChange.tsx
@@ -6819,6 +6824,10 @@ msgstr "Empty: to the end of the day."
 msgid "Empty: until someone lifts it."
 msgstr "Empty: until someone lifts it."
 
+#: src/features/queues/RowDialog.tsx
+msgid "Empty: until the order has them all."
+msgstr "Empty: until the order has them all."
+
 #: src/features/queues/QueueSection.tsx
 msgid "Empty. A plate put here is printed next."
 msgstr "Empty. A plate put here is printed next."
@@ -7668,6 +7677,10 @@ msgstr "Follows the profile: {value}"
 #: src/features/printer/LightControl.tsx
 msgid "Follows who is looking"
 msgstr "Follows who is looking"
+
+#: src/features/queues/RowDialog.tsx
+msgid "For"
+msgstr "For"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
@@ -9047,6 +9060,10 @@ msgstr "its own queue"
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
 msgstr "its own tool"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Its prints count for no order."
+msgstr "Its prints count for no order."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "Its queues hold nothing to print."
@@ -12282,6 +12299,10 @@ msgstr "Not measured yet"
 msgid "not more than <0>{cap}</0>"
 msgstr "not more than <0>{cap}</0>"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Not more than from this queue"
+msgstr "Not more than from this queue"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
 msgstr "Not on the chart"
@@ -13392,6 +13413,10 @@ msgstr "out of service"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Out of service"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Outside orders"
+msgstr "Outside orders"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Over the limit"
