@@ -365,6 +365,7 @@ export class PlayerInputs {
       id: locationId,
       zone,
       presence: windows,
+      people: presence.map(({ userId, from, to }) => ({ userId, from, to })),
       presenceEnd: presenceEndOf(windows, whole.now, dayEnd),
       visits: planned,
       toleranceS: valuesInForce(
