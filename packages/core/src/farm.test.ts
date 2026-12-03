@@ -3586,6 +3586,67 @@ describe('FarmRuntime', () => {
       ]);
     });
 
+    it('repair, all rejected clears the plate and sends the printer to repair in one step', async () => {
+      const { adapters, farm, hooks, store, clock } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+      const published: Array<{ mode: string; state: string }> = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        if (view.id === 'a') published.push({ mode: view.mode, state: view.state });
+      });
+      const raised: Array<Array<{ id: string; outcome: ClearOutcome }>> = [];
+      hooks.plateCleared.tap('test', ({ printers }) => {
+        raised.push(printers);
+      });
+
+      const [view] = await farm.clearPlates(
+        ['a'],
+        { userId: 'murka', via: 'web' },
+        new Map([
+          [
+            'a',
+            {
+              outcome: 'repair_all_rejected',
+              repair: { name: 'Murka', reasons: ['clogged_nozzle', 'other'], note: 'fan duct' },
+            },
+          ],
+        ]),
+      );
+      expect(view?.mode).toBe('out_of_service');
+      expect(view?.repair).toEqual({
+        since: clock.now(),
+        userId: 'murka',
+        name: 'Murka',
+        via: 'web',
+        reasons: ['clogged_nozzle', 'other'],
+        note: 'fan duct',
+      });
+      expect(store.saved.get('a')).toMatchObject({ plateCleared: true, mode: 'out_of_service' });
+      // No view ever showed the printer cleared and still in service.
+      expect(published.filter(({ mode }) => mode !== 'out_of_service')).not.toContainEqual(
+        expect.objectContaining({ state: 'idle' }),
+      );
+      expect(raised).toEqual([[{ id: 'a', outcome: 'repair_all_rejected' }]]);
+    });
+
+    it('a refused repair clear leaves the mode as it was', async () => {
+      const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      const refused = farm.clearPlates(
+        ['a'],
+        WEB,
+        new Map([
+          [
+            'a',
+            { outcome: 'repair_all_rejected', repair: { name: null, reasons: [], note: null } },
+          ],
+        ]),
+      );
+      await expect(refused).rejects.toBeInstanceOf(PlateInUseError);
+      expect(farm.view('a')?.mode).toBe('auto');
+    });
+
     it('a clear records plate_cleared with the person, the channel and the run they saw', async () => {
       const { adapters, farm, hooks, store, clock } = await setup([
         finished('a'),

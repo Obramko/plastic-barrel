@@ -801,6 +801,16 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 }
 
 /**
+ * What a person said with a clear, per printer: the outcome, the run they saw waiting and, for
+ * "repair, all rejected", their name and why the printer goes to repair.
+ */
+export interface ClearSaid {
+  outcome: ClearOutcome;
+  runId?: string;
+  repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'>;
+}
+
+/**
  * Owns one adapter per printer, folds their snapshots into the printer runtime, persists what must
  * survive a restart and publishes views and notifications through the hooks.
  */
@@ -1610,12 +1620,14 @@ export class FarmRuntime {
    * printers are published. The printers whose plates waited are then announced on `plateCleared`
    * with what `said` holds for each, the outcome (`good` when it names none) and the run the person
    * saw waiting, and `actor`, who cleared them and from where. Each plate that waited is recorded
-   * as `plate_cleared`, once: a plate cleared twice keeps the first.
+   * as `plate_cleared`, once: a plate cleared twice keeps the first. A printer whose entry in `said`
+   * holds a `repair` goes out of service with it in the same change as the clear, whether or not a
+   * plate waited (clear-to-repair spec 5).
    */
   async clearPlates(
     ids: string[],
     actor: Actor,
-    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+    said: ReadonlyMap<string, ClearSaid> = new Map(),
   ): Promise<PrinterView[]> {
     return (await this.clearPlatesCounted(ids, actor, said)).views;
   }
@@ -1627,7 +1639,7 @@ export class FarmRuntime {
   async clearPlatesCounted(
     ids: string[],
     actor: Actor,
-    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+    said: ReadonlyMap<string, ClearSaid> = new Map(),
   ): Promise<{ views: PrinterView[]; cleared: string[] }> {
     const inUse = ids.flatMap((id) => {
       const entry = this.#entries.get(id);
@@ -1644,8 +1656,18 @@ export class FarmRuntime {
     const recorded: FarmAction[] = [];
     try {
       for (const id of ids) {
+        const repair = said.get(id)?.repair;
+        const record: RepairRecord | null =
+          repair === undefined
+            ? null
+            : { since: this.#deps.clock.now(), userId: actor.userId, via: actor.via, ...repair };
+        // Cleared and out of service in one change: no scheduler pass sees the printer free.
+        const change =
+          record === null
+            ? clearPlate
+            : (runtime: PrinterRuntime) => setMode(clearPlate(runtime), 'out_of_service', record);
         views.push(
-          await this.#update(id, clearPlate, async (previous, entry) => {
+          await this.#update(id, change, async (previous, entry) => {
             if (previous.plateCleared) return;
             const runId = said.get(id)?.runId;
             const action = await this.#recordAction(entry, 'plate_cleared', actor, runId);
@@ -3661,6 +3683,7 @@ export class FarmRuntime {
       queuedAction: entry.queuedAction,
       manualBy: manualByOf(entry.runtime),
       restartAfterPrint: armedOf(entry.runtime),
+      repair: entry.runtime.repair,
       filamentOut: entry.runtime.filamentOut,
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,

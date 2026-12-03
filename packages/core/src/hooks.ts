@@ -16,6 +16,7 @@ import type {
   PauseCause,
   PrinterMode,
   PrinterSnapshot,
+  RepairRecord,
   TechnicalState,
 } from './printer.ts';
 import type { FarmConfigView } from './printer-config/sync.ts';
@@ -236,6 +237,11 @@ export interface PrinterView {
    * and when; null or missing when none waits. Every start waits until it went through.
    */
   restartAfterPrint?: { kind: KlipperRestartKind; name: string | null; since: Date } | null;
+  /**
+   * The printer's latest repair (clear-to-repair spec 9): who sent it, when and why. Shown while
+   * the printer is out of service and on the check after it; null or missing when none is known.
+   */
+  repair?: RepairRecord | null;
   /**
    * The filament ran out while the printer printed on after its sensor saw the end, and nothing says
    * it was loaded since (F213 design 4.5); no print starts. Missing reads as false.
