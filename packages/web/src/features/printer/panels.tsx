@@ -37,6 +37,7 @@ import { PlateTitle } from '../printing/PlateTitle.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { printerRunsQuery } from '../printing/queries.ts';
 import { runTarget } from '../printing/RunLink.tsx';
+import { useRepairLine } from '../printing/repairReasons.tsx';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { HeaterGauge } from './HeaterGauge.tsx';
 
@@ -67,6 +68,7 @@ export function NeedsCheckPanel({ printer, canOperate }: NeedsCheckPanelProps) {
   const api = useApi();
   const queryClient = useQueryClient();
   const checkReason = useCheckReason();
+  const repairLine = useRepairLine()(printer, useNow());
   const titleId = useId();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,6 +111,7 @@ export function NeedsCheckPanel({ printer, canOperate }: NeedsCheckPanelProps) {
           <p className="m-0 text-muted">
             <Trans>{reason}. It stays out of auto until someone has looked at it.</Trans>
           </p>
+          {repairLine !== null && <p className="m-0 font-medium text-text">{repairLine}</p>}
           {failed && (
             <Alert tone="error" className="mt-2">
               <Trans>Could not mark the printer as checked. Try again.</Trans>

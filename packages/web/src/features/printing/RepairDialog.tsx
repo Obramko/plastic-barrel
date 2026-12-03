@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { REPAIR_REASONS, type RepairReason, useRepairReasonLabel } from './repairReasons.ts';
+import { REPAIR_REASONS, type RepairReason, useRepairReasonLabel } from './repairReasons.tsx';
 
 /** What the dialog hands back: the reasons ticked, in list order, and the note of "Other". */
 export interface RepairAnswer {

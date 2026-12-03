@@ -3261,7 +3261,7 @@ msgstr "Address"
 msgid "Addresses for Google Cloud"
 msgstr "Addresses for Google Cloud"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Adhesion problem"
 msgstr "Adhesion problem"
 
@@ -3298,6 +3298,14 @@ msgstr "After its print"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "After its print, about {end}"
 msgstr "After its print, about {end}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "After repair · {who}"
+msgstr "After repair · {who}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "After repair: {why} · {who}"
+msgstr "After repair: {why} · {who}"
 
 #: src/features/settings/ColdPullFields.tsx
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
@@ -5044,7 +5052,7 @@ msgstr "Client ID"
 msgid "Client secret"
 msgstr "Client secret"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Clogged nozzle"
 msgstr "Clogged nozzle"
 
@@ -7190,7 +7198,7 @@ msgstr "Extra hours"
 msgid "Extra hours {from}–{to}"
 msgstr "Extra hours {from}–{to}"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Extruder problem"
 msgstr "Extruder problem"
 
@@ -8433,7 +8441,7 @@ msgstr "Heaters turned off by {subject}"
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Heating"
 msgstr "Heating"
 
@@ -8855,6 +8863,14 @@ msgstr "In OrcaSlicer, open Plugins, choose Install local plugin, pick the downl
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Preferences, Developer, turn on Use printer agents instead of print hosts."
 msgstr "In Preferences, Developer, turn on Use printer agents instead of print hosts."
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair · {who}"
+msgstr "In repair · {who}"
+
+#: src/features/printing/repairReasons.tsx
+msgid "In repair: {why} · {who}"
+msgstr "In repair: {why} · {who}"
 
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
@@ -10694,7 +10710,7 @@ msgstr "Measuring: screw {screw}"
 msgid "Measuring: screw {screw} of {of}"
 msgstr "Measuring: screw {screw} of {of}"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Mechanical problem"
 msgstr "Mechanical problem"
 
@@ -13338,7 +13354,7 @@ msgstr "Orders still use this product. Archive it instead."
 msgid "Original"
 msgstr "Original"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Other"
 msgstr "Other"
 
@@ -16195,7 +16211,7 @@ msgstr "Sensor"
 msgid "Sensor off"
 msgstr "Sensor off"
 
-#: src/features/printing/repairReasons.ts
+#: src/features/printing/repairReasons.tsx
 msgid "Sensor or probe"
 msgstr "Sensor or probe"
 

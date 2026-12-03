@@ -3,11 +3,13 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { useRepairLine } from '../printing/repairReasons.tsx';
 
 type Mode = PrinterView['mode'];
 
@@ -75,6 +77,7 @@ export function ModeSwitch({ printer, canOperate, fill = false }: ModeSwitchProp
   const { t } = useLingui();
   const { time } = useDates();
   const manualByText = useManualByText();
+  const repairLine = useRepairLine()(printer, useNow());
   const manualBy = printer.mode === 'manual' && printer.manualBy != null ? printer.manualBy : null;
   const manualLine =
     manualBy === null ? null : (
@@ -141,6 +144,9 @@ export function ModeSwitch({ printer, canOperate, fill = false }: ModeSwitchProp
         options={MODES.map((mode) => ({ id: mode, label: names[mode], icon: ICONS[mode] }))}
       />
       {manualLine}
+      {repairLine !== null && printer.mode === 'out_of_service' && (
+        <p className="m-0 font-medium text-meta text-text">{repairLine}</p>
+      )}
       {printer.mode === 'out_of_service' && (
         <p className="m-0 text-meta text-muted">
           <Trans>Back in service, the printer needs a check before it runs again.</Trans>
