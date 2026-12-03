@@ -75,7 +75,7 @@ export function ShiftField({
                 return (
                   <span
                     key={userId}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-full border border-rule pr-1 pl-3"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule pr-1 pl-3 desk:min-h-9"
                   >
                     {person === undefined ? (
                       <span className="text-muted">
@@ -96,7 +96,7 @@ export function ShiftField({
                       onPress={() =>
                         onChange({ ...value, [line]: chosen.filter((id) => id !== userId) })
                       }
-                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-muted outline-brass-hi hover:bg-surface-hover hover:text-text data-[focus-visible]:outline-2"
+                      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted outline-brass-hi hover:bg-surface-hover hover:text-text data-[focus-visible]:outline-2 desk:size-7"
                     >
                       <Close size={16} aria-hidden="true" />
                     </AriaButton>
