@@ -3,6 +3,7 @@ import {
   type CountedRun,
   isQueueColour,
   nextQueueColour,
+  orderRowProgress,
   PRESET_COLOURS,
   QUEUE_PALETTE,
   rowDone,
@@ -67,6 +68,38 @@ describe('row progress', () => {
     expect(rowNeedsPlate(printingLast)).toBe(false);
     expect(rowDone(printingLast)).toBe(false);
     expect(rowDone(rowProgress({ [HANDLE]: 10 }, { [HANDLE]: 12 }, {}))).toBe(true);
+  });
+});
+
+describe('progress of a row from an order', () => {
+  // The order: 40 wand handles, 22 made (16 from Night, 6 from Manual), 4 printing from Night.
+  const counter = { handle: { needed: 40, made: 22, printing: 4, left: 14 } };
+
+  it('gives an uncapped row what the order still needs, beside its own share', () => {
+    const night = orderRowProgress({ handle: null }, { handle: 16 }, { handle: 4 }, counter);
+    expect(night).toEqual({
+      handle: { target: null, made: 16, printing: 4, left: 14, order: counter.handle },
+    });
+    expect(rowNeedsPlate(night)).toBe(true);
+    expect(rowDone(night)).toBe(false);
+  });
+
+  it('holds a capped row to what its cap leaves', () => {
+    const manual = orderRowProgress({ handle: 10 }, { handle: 6 }, {}, counter);
+    expect(manual.handle).toMatchObject({ target: 10, made: 6, printing: 0, left: 4 });
+  });
+
+  it('gives a row nothing once the order needs no more, done when its last plate ends', () => {
+    const covered = { handle: { needed: 40, made: 36, printing: 4, left: 0 } };
+    const printing = orderRowProgress({ handle: null }, { handle: 30 }, { handle: 4 }, covered);
+    expect(rowNeedsPlate(printing)).toBe(false);
+    expect(rowDone(printing)).toBe(false);
+    const ended = { handle: { needed: 40, made: 40, printing: 0, left: 0 } };
+    expect(rowDone(orderRowProgress({ handle: null }, { handle: 34 }, {}, ended))).toBe(true);
+  });
+
+  it('counts a part the order does not know as needing nothing', () => {
+    expect(orderRowProgress({ clip: null }, {}, {}, counter).clip?.left).toBe(0);
   });
 });
 

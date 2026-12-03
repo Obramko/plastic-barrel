@@ -59,15 +59,30 @@ export interface QueueOwner {
 }
 
 /**
- * How many of a part a row has made and prints now, read from its runs (spec 8.2): `made` is the
- * yield less rejects of its complete runs, `printing` the yield of its runs that started and have
- * not ended, `left` the target less both, never below 0.
+ * What an order still needs of one part, the one counter every row from the order reads (shared
+ * order counter spec 5.2): `needed` is its required count plus margin, `made` and `printing` come
+ * from every run that carries the order, `left` is needed less both, never below 0.
  */
-export interface PartProgress {
-  target: number;
+export interface OrderCounter {
+  needed: number;
   made: number;
   printing: number;
   left: number;
+}
+
+/**
+ * How many of a part a row has made and prints now, read from its runs (spec 8.2). On a row outside
+ * orders `target` is its own count and `left` the target less made and printing, never below 0. On a
+ * row from an order `target` is the cap, null for none; `made` and `printing` are the row's share,
+ * `order` the order's counter, and `left` the smaller of the order's left and what the cap leaves
+ * (shared order counter spec 5.4).
+ */
+export interface PartProgress {
+  target: number | null;
+  made: number;
+  printing: number;
+  left: number;
+  order?: OrderCounter;
 }
 
 /** One thing to print in a queue (spec 5). */
@@ -82,8 +97,11 @@ export interface QueueRow {
   position: number;
   /** The plates of the row, the preferred first. */
   plateIds: string[];
-  /** The target in parts, by part id. */
-  targets: Record<string, number>;
+  /**
+   * By part id: the target in parts on a row outside orders; the cap on a row from an order, null
+   * for none (shared order counter spec 10.1).
+   */
+  targets: Record<string, number | null>;
   /** The colour rules by part id, the kind an order has. */
   rules: Record<string, ColourRule[]>;
   /**
@@ -172,15 +190,40 @@ export function rowProgress(
   );
 }
 
+/**
+ * Progress of a row from an order (shared order counter spec 5.4): `caps` by part, null for none;
+ * `made` and `printing` its own share; `counters` the order's counter by part. A part the order does
+ * not need has nothing left.
+ */
+export function orderRowProgress(
+  caps: Record<string, number | null>,
+  made: Record<string, number>,
+  printing: Record<string, number>,
+  counters: Record<string, OrderCounter>,
+): Record<string, PartProgress> {
+  return Object.fromEntries(
+    Object.entries(caps).map(([partId, cap]) => {
+      const m = made[partId] ?? 0;
+      const p = printing[partId] ?? 0;
+      const order = counters[partId] ?? { needed: 0, made: 0, printing: 0, left: 0 };
+      const capLeft = cap === null ? order.left : Math.max(0, cap - m - p);
+      const left = Math.min(order.left, capLeft);
+      return [partId, { target: cap, made: m, printing: p, left, order }];
+    }),
+  );
+}
+
 /** A row needs a plate while any of its parts is still needed (spec 8.2). */
 export function rowNeedsPlate(progress: Record<string, PartProgress>): boolean {
   return Object.values(progress).some((part) => part.left > 0);
 }
 
-/** Done: the target is met and nothing of the row prints (spec 5.6). */
+/**
+ * Done: nothing of any part is left and nothing of the row prints (spec 5.6, shared order counter
+ * spec 5.7).
+ */
 export function rowDone(progress: Record<string, PartProgress>): boolean {
-  const parts = Object.values(progress);
-  return parts.every((part) => part.made >= part.target && part.printing === 0);
+  return Object.values(progress).every((part) => part.left === 0 && part.printing === 0);
 }
 
 /** What a run tells the counts of rows and orders (spec 8.2). */
