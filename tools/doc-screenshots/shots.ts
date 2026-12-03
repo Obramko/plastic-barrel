@@ -6,7 +6,7 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
-import { type Account, DOCS_ADMIN, type DocsFarm, until } from './farm.ts';
+import { type Account, DOCS_ADMIN, DOCS_OPERATOR, type DocsFarm, until } from './farm.ts';
 
 export type Shot = {
   /** The file name without `.png`, in kebab case. */
@@ -1012,6 +1012,39 @@ export const shots: readonly Shot[] = [
     viewport: 'desktop',
     // Queue ends come from the forecast, which runs only while auto starts are on.
     setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    name: 'queue-dialog-shift',
+    route: '/queues',
+    viewport: 'desktop',
+    crop: 'fieldset:has(legend:text-matches("^(Who is on shift|Хто на зміні)$"))',
+    setUp: async (farm) => {
+      await catQueues(farm);
+      const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{
+        id: string;
+        username: string;
+      }>;
+      const id = (username: string) => users.find((one) => one.username === username)?.id ?? '';
+      const queues = (await farm.send(
+        'admin',
+        'GET',
+        `/api/locations/${farm.locationId}/queues`,
+      )) as Array<{ id: string; preset: string | null }>;
+      const night = queues.find((one) => one.preset === 'night')?.id ?? '';
+      await farm.send('admin', 'PATCH', `/api/queues/${night}`, {
+        shift: { only: [id(DOCS_OPERATOR.username)], noneOf: [id(DOCS_ADMIN.username)] },
+      });
+    },
+    prepare: async (_farm, page) => {
+      const night = page.getByRole('region', { name: /^(Night|Ніч)$/ });
+      await night.getByRole('button', { name: /^(Queue actions|Дії з чергою)$/ }).click();
+      await page
+        .getByRole('menuitem', { name: /^(Name, colour and conditions|Назва, колір і умови)$/ })
+        .click();
+      const section = page.getByRole('group', { name: /^(Who is on shift|Хто на зміні)$/ });
+      await section.waitFor();
+      await section.scrollIntoViewIfNeeded();
+    },
   },
   {
     name: 'print-schedule',

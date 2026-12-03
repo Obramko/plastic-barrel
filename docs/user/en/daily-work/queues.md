@@ -104,7 +104,11 @@ To change a queue's conditions, open the menu beside it and choose **Name, colou
 **When the print ends** offers **Any time**, **While someone is here** and **Without people**;
 **Spool lasts until people come** is a tick of its own; **Days of the week** has a tick per day, and
 **Window** a day and a time on each side. **Who is on shift** has its four lines, each with **Add a
-person** and the chosen people, or **Off** while it names nobody. The same dialog renames the queue and gives it a
+person** and the chosen people, or **Off** while it names nobody.
+
+![The queue dialog of Night: Who is on shift with Socks under Only these people and Whiskers under None of these people](../../screenshots/en/queue-dialog-shift.png)
+
+The same dialog renames the queue and gives it a
 colour for the time bars. The **Manual** queue has no conditions and cannot be renamed, moved or
 deleted.
 
