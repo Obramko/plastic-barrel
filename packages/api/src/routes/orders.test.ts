@@ -281,6 +281,10 @@ describe('order routes', () => {
       rows: [{ plateIds: [seeded.plates.handles], targets: { [seeded.parts.handle]: null } }],
     });
     expect(intoNight.json()).toMatchObject([{ targets: { [seeded.parts.handle]: null } }]);
+    const places = (await send('GET', `/api/orders/${wandsId}`, operator))
+      .json()
+      .needs.find((need: { partId: string }) => need.partId === seeded.parts.handle).queues;
+    expect(places.map((place: { cap: number | null }) => place.cap)).toEqual([10, null]);
 
     expect((await send('POST', `/api/orders/${wandsId}/cancel`, admin)).statusCode).toBe(200);
     expect((await t.queues.get(day.id)).rows).toEqual([]);

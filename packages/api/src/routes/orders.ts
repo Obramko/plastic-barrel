@@ -101,7 +101,10 @@ const OrderSchema = Type.Object({
           'Good parts made so far: the count frozen at the move plus what the runs printed for the order made.',
       }),
       printing: Type.Integer({ description: 'Parts the order’s runs print now.' }),
-      left: Type.Integer({ description: 'max(0, required + margin − made).' }),
+      left: Type.Integer({
+        description:
+          'max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2).',
+      }),
       queues: Type.Array(
         Type.Object({
           queueId: Type.String({ format: 'uuid' }),
@@ -118,6 +121,10 @@ const OrderSchema = Type.Object({
             Type.Null(),
           ]),
           name: Type.Union([Type.String(), Type.Null()]),
+          cap: Type.Union([Type.Integer(), Type.Null()], {
+            description:
+              'The row’s cap of the part, "not more than N from this queue"; null for none.',
+          }),
         }),
         { description: 'The queues where rows of the order make this part.' },
       ),
@@ -218,12 +225,13 @@ function orderOut(order: OrderWithNeeds, places: OrderRowPlace[] = []) {
       ...need,
       queues: places
         .filter((place) => place.partIds.includes(need.partId))
-        .map(({ queueId, rowId, owner, preset, name }) => ({
+        .map(({ queueId, rowId, owner, preset, name, caps }) => ({
           queueId,
           rowId,
           owner,
           preset,
           name,
+          cap: caps[need.partId] ?? null,
         })),
     })),
     demand:

@@ -313,8 +313,11 @@ function OrderView({ order }: { order: Order }) {
   }
 }
 
-/** The queues where the order's rows make a part, each a link to the queue's page. */
-function QueueLinks({ places }: { places: Order['needs'][number]['queues'] }) {
+/**
+ * The queues where the order's rows make a part, each a link to the queue's page with the row's
+ * cap where it has one (shared order counter spec 8.1).
+ */
+export function QueueLinks({ places }: { places: Order['needs'][number]['queues'] }) {
   const name = useQueueName();
   const { t } = useLingui();
   if (places.length === 0) return <span className="text-muted">{t`not in a queue`}</span>;
@@ -332,7 +335,7 @@ function QueueLinks({ places }: { places: Order['needs'][number]['queues'] }) {
             : { to: '/queues' })}
           className="inline-flex min-h-11 min-w-11 items-center text-brass-hi"
         >
-          {name(place)}
+          {place.cap === null ? name(place) : t`${name(place)} (not more than ${place.cap})`}
         </Link>
       ))}
     </span>

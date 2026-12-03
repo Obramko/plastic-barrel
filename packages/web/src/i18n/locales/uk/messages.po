@@ -206,6 +206,12 @@ msgstr "{0, plural, one {Показати ще #} few {Показати ще #} 
 msgid "{0} · {left} of {needed} left"
 msgstr "{0} · ще {left} з {needed}"
 
+#. placeholder {0}: name(place)
+#. placeholder {1}: place.cap
+#: src/features/production/OrderDetail.tsx
+msgid "{0} (not more than {1})"
+msgstr "{0} (не більше {1})"
+
 #. placeholder {0}: manual?.material
 #. placeholder {1}: manual?.colour
 #: src/features/printing/PauseChange.tsx

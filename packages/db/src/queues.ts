@@ -95,6 +95,8 @@ export interface OrderRowPlace {
   preset: Queue['preset'];
   name: string | null;
   partIds: string[];
+  /** The row's cap by part, null for none (shared order counter spec 8.1). */
+  caps: Record<string, number | null>;
 }
 
 const FIRST: Record<QueueOwner['kind'], 'location_id' | 'printer_id'> = {
@@ -876,7 +878,7 @@ export class QueueRepository {
     if (rows.length === 0) return found;
     const targets = await this.#db
       .selectFrom('queue_row_targets')
-      .select(['row_id', 'part_id'])
+      .select(['row_id', 'part_id', 'count'])
       .where(
         'row_id',
         'in',
@@ -899,6 +901,9 @@ export class QueueRepository {
           .filter((t) => t.row_id === row.row_id)
           .map((t) => t.part_id)
           .sort(),
+        caps: Object.fromEntries(
+          targets.filter((t) => t.row_id === row.row_id).map((t) => [t.part_id, t.count]),
+        ),
       });
       found.set(row.order_id, list);
     }

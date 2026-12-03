@@ -148859,7 +148859,7 @@
                             },
                             "left": {
                               "type": "integer",
-                              "description": "max(0, required + margin − made)."
+                              "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                             },
                             "queues": {
                               "type": "array",
@@ -148870,7 +148870,8 @@
                                   "rowId",
                                   "owner",
                                   "preset",
-                                  "name"
+                                  "name",
+                                  "cap"
                                 ],
                                 "properties": {
                                   "queueId": {
@@ -148950,6 +148951,17 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "cap": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                   }
                                 }
                               },
@@ -149470,7 +149482,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -149481,7 +149493,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -149561,6 +149574,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -150566,7 +150590,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -150577,7 +150601,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -150657,6 +150682,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -151466,7 +151502,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -151477,7 +151513,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -151557,6 +151594,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -152514,7 +152562,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -152525,7 +152573,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -152605,6 +152654,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -153562,7 +153622,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -153573,7 +153633,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -153653,6 +153714,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },
@@ -154610,7 +154682,7 @@
                           },
                           "left": {
                             "type": "integer",
-                            "description": "max(0, required + margin − made)."
+                            "description": "max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2)."
                           },
                           "queues": {
                             "type": "array",
@@ -154621,7 +154693,8 @@
                                 "rowId",
                                 "owner",
                                 "preset",
-                                "name"
+                                "name",
+                                "cap"
                               ],
                               "properties": {
                                 "queueId": {
@@ -154701,6 +154774,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "cap": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The row’s cap of the part, \"not more than N from this queue\"; null for none."
                                 }
                               }
                             },

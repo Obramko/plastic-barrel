@@ -18991,7 +18991,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19006,6 +19006,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19122,7 +19124,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19137,6 +19139,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19302,7 +19306,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19317,6 +19321,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19447,7 +19453,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19462,6 +19468,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19584,7 +19592,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19599,6 +19607,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19725,7 +19735,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19740,6 +19750,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
@@ -19866,7 +19878,7 @@ export interface paths {
                                 made: number;
                                 /** @description Parts the order’s runs print now. */
                                 printing: number;
-                                /** @description max(0, required + margin − made). */
+                                /** @description max(0, required + margin − made − printing): the counter every row from the order reads (shared order counter spec 5.2). */
                                 left: number;
                                 /** @description The queues where rows of the order make this part. */
                                 queues: {
@@ -19881,6 +19893,8 @@ export interface paths {
                                     };
                                     preset: "manual" | "day" | "night" | "rest" | null;
                                     name: string | null;
+                                    /** @description The row’s cap of the part, "not more than N from this queue"; null for none. */
+                                    cap: number | null;
                                 }[];
                             }[];
                             /** @description Parts still to make per part: `left` of each part; empty unless active. */
