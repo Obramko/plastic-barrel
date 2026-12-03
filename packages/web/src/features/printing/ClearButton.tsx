@@ -15,6 +15,7 @@ import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
 import { useHold } from '../../app/hold.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
+import { useFarmStartsNext } from '../farm/ModeMark.tsx';
 import {
   preloadClearingDialogs,
   useClearingHost,
@@ -74,6 +75,8 @@ export function ClearButton({
   const problemText = useClearProblem();
   const host = useClearingHost();
   const [asking, setAsking] = useState<Way | null>(null);
+  // The farm starts the next plate itself, so a repeat would only take its place.
+  const farmStartsNext = useFarmStartsNext(printer);
   const name = printer.name;
 
   const questionOpen = asking !== null && hold !== null;
@@ -87,6 +90,7 @@ export function ClearButton({
   const hasParts = delivered && landedParts(run).length > 0;
   const canReject = me != null && can(me, 'prints.reject');
   const canRepeat =
+    !farmStartsNext &&
     delivered &&
     run.versionId !== null &&
     printer.needsCheck === null &&

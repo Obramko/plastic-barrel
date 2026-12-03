@@ -39,7 +39,8 @@ The arrow beside **Cleared** opens more ways to clear.
 - **All rejected**: no part goes on. The row still needs them, so they are printed again later.
 - **Some rejected…**: you count them now (see below).
 - **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
-  outside the queues.
+  outside the queues. The app leaves it out when the farm starts this printer's next plate by itself,
+  which the farm's mark after the printer's name shows.
 - **Repair, all rejected…**: no part goes on, and the printer leaves work for repair (see below).
 
 A repeat starts only when nothing stands in the way. When something does, such as no known spool on

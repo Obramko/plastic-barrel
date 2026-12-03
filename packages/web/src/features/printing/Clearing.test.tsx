@@ -95,6 +95,8 @@ interface Served {
   runs?: PrintRun[];
   /** While `on` is true the list of waiting runs fails with a server error. */
   listFails?: { on: boolean };
+  /** The switch of auto starts; left out, its answer fails and nobody knows who starts next. */
+  autoStarts?: 'on' | 'off';
   /** What the clear answers; the default clears everything and repeats nothing. */
   clear?: (body: { printers: Array<{ id: string; outcome?: string }> }) => {
     status: number;
@@ -112,6 +114,10 @@ function serve(options: Served = {}) {
       return { status: 200, body: options.runs ?? [run(MITTENS)] };
     }
     if (path === '/api/parts') return { status: 200, body: [] };
+    if (path === '/api/scheduler/mode' && options.autoStarts !== undefined) {
+      return { status: 200, body: { mode: options.autoStarts, changedAt: null, changedBy: null } };
+    }
+    if (path === '/api/scheduler/next') return { status: 200, body: { decisions: [] } };
     if (path === '/api/hold') return { status: 200, body: { hold: null } };
     if (path === '/api/printers/plate-cleared') {
       const sent = body as { printers: Array<{ id: string; outcome?: string }> };
@@ -376,6 +382,20 @@ describe('clearing a plate with an outcome', () => {
     await user.click((await split()).more);
     expect(await screen.findByRole('menuitem', { name: /All rejected/ })).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: /Cleared, repeat/ })).toBeNull();
+  });
+
+  it('hides the repeat when the farm starts the next plate itself, and keeps it while auto starts are off', async () => {
+    const { unmount } = renderRows(serve({ autoStarts: 'on' }));
+    const user = userEvent.setup();
+    await user.click((await split()).more);
+    expect(await screen.findByRole('menuitem', { name: /All rejected/ })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: /Cleared, repeat/ })).toBeNull(),
+    );
+    unmount();
+    renderRows(serve({ autoStarts: 'off' }));
+    await user.click((await split()).more);
+    expect(await screen.findByRole('menuitem', { name: /Cleared, repeat/ })).toBeVisible();
   });
 
   it('without prints.reject the menu offers only Some rejected, which asks for no numbers', async () => {
