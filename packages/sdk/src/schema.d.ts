@@ -10775,7 +10775,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Makes a waiting upload one-off (plain printing 2.1): it keeps its file, picture and reading, makes no plate version and yields no parts, and prints from the list of one-off files. 409 `upload_decided` for an upload that is not waiting, 404 `upload_not_found`. */
+        /** @description Makes a waiting upload one-off (plain printing 2.1): it keeps its file, picture and reading, makes no plate version and yields no parts, and prints from the list of one-off files. When the farm keeps the same bytes as a one-off file for the same printer profile already, this upload is discarded and the kept file is answered, so a file printed once again stays one file with all its runs. 409 `upload_decided` for an upload that is not waiting, 404 `upload_not_found`. */
         post: {
             parameters: {
                 query?: never;

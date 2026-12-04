@@ -97,7 +97,7 @@ From the audits and the backlog:
 | B10 | Renaming a part on the preview failed once: try to reproduce, close if it does not | S |
 | 12.4be | A display style of very large tiles with cameras | M |
 | 12.4bm | One copy of a plate version's gcode instead of two | S |
-| 12.4bi | "Upload and print once" without a plate | M |
+| 12.4bi | "Upload and print once" without a plate: built as one-off files (F175, 16.11) before this list; P26 closed the gap left in the browser | S |
 | 12.4bo | Excluding an object from the manager on a picture of the bed | M |
 | 12.4bj | Picking objects on a picture of the bed in "Link the file" | M |
 | 12.4ap | Review whether "a price for a person's trip" is a leftover of the old scheduler; drop it if so | S |
