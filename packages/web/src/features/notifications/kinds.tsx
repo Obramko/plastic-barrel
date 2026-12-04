@@ -157,6 +157,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     spool_kept: t`the same spool is on`,
     mode_changed: t`the mode changed`,
     mode_switched: t`the scheduler was switched again`,
+    out_of_service: t`the printer is out of service`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];

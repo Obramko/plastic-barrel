@@ -19207,6 +19207,7 @@ msgstr "The printer is offline, so it takes no action from here."
 msgid "The printer is offline."
 msgstr "The printer is offline."
 
+#: src/features/notifications/kinds.tsx
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
 msgstr "the printer is out of service"

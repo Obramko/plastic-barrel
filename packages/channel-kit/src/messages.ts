@@ -1516,6 +1516,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_kept: 'same spool',
     mode_changed: 'mode changed',
     mode_switched: 'switched again',
+    out_of_service: 'printer out of service',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -1537,6 +1538,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_kept: 'котушка та сама',
     mode_changed: 'режим змінено',
     mode_switched: 'перемкнуто знову',
+    out_of_service: 'принтер не працює',
   },
 };
 

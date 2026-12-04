@@ -551,6 +551,7 @@ describe('closedSuffix', () => {
       ['✓ same spool', '✓ котушка та сама'],
       ['✓ mode changed', '✓ режим змінено'],
       ['✓ switched again', '✓ перемкнуто знову'],
+      ['✓ printer out of service', '✓ принтер не працює'],
     ]);
   });
 

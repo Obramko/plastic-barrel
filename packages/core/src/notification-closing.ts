@@ -22,6 +22,8 @@ export const CLOSE_REASONS = [
   'mode_changed',
   /** A newer switch of the scheduler's mode replaced this one (scheduler switch spec 7.5). */
   'mode_switched',
+  /** The printer went out of service, which ends what was told about it (`settlePrinter`). */
+  'out_of_service',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -98,7 +100,8 @@ export interface Closing {
 
 /**
  * The open notifications of one printer whose state has ended, with the reason. `printer` is null
- * for a printer that is gone. A printer out of service closes everything about it but the left-on
+ * for a printer that is gone (`printer_removed`). A printer out of service closes everything about
+ * it (`out_of_service`) but the left-on
  * warning, which closes like any other warning (spec 4.13.6), the notification that runs wait for
  * numbers, which stays until they are entered, and the one that tells it went to repair, which closes
  * when it leaves out of service (`mode_changed`). A print notification closes when a print runs on the plate or a newer print notification exists (a print
@@ -119,13 +122,14 @@ export function settlePrinter(
     );
   for (const notification of open) {
     const reason =
-      printer === null ||
-      (printer.outOfService &&
-        !isLeftOnWarning(notification) &&
-        !staysWithRuns(notification) &&
-        notification.kind !== 'sent_to_repair')
+      printer === null
         ? 'printer_removed'
-        : ended(notification, printer, notification !== newestPrint);
+        : printer.outOfService &&
+            !isLeftOnWarning(notification) &&
+            !staysWithRuns(notification) &&
+            notification.kind !== 'sent_to_repair'
+          ? 'out_of_service'
+          : ended(notification, printer, notification !== newestPrint);
     if (reason !== null) closings.push({ id: notification.id, reason });
   }
   return closings;

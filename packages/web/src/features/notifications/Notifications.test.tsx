@@ -211,6 +211,7 @@ const CLOSED_REASONS = [
   ['print_ended', 'Biscuit', 'the print ended', 'друк закінчився'],
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
   ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
+  ['out_of_service', 'Socks', 'the printer is out of service', 'принтер не працює'],
   ['details_entered', 'Whiskers', 'the numbers were entered', 'числа внесено'],
   [
     'upload_decided',
