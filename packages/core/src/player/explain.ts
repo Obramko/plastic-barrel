@@ -1,3 +1,5 @@
+import { evaluateConditions } from '../queue-conditions.ts';
+import { failedText, passedBranch } from '../queue-conditions-text.ts';
 import type { Queue, QueuePreset } from '../queues.ts';
 import type {
   DecideInput,
@@ -7,7 +9,6 @@ import type {
   PassedQueue,
   StartDecision,
 } from './model.ts';
-import type { ShiftMiss } from './shift.ts';
 
 /**
  * The English sentences of the player's decisions (rethink spec 12.1). The log and the API carry
@@ -79,11 +80,28 @@ export function startSentence(
   zone: string,
 ): string {
   const plate = input.plates.get(decision.plateId)?.name ?? 'a plate';
-  const queue = queueName(input.queues.get(decision.queueId));
-  let sentence = `${printer.name} takes ${plate} from ${queue}: ${why(decision, input, zone)}.`;
+  const queue = input.queues.get(decision.queueId);
+  const branch = queue === undefined ? null : branchOf(queue, decision, printer, input, zone);
+  const from = branch === null ? queueName(queue) : `${queueName(queue)} (${branch})`;
+  let sentence = `${printer.name} takes ${plate} from ${from}: ${why(decision, input, zone)}.`;
   if (decision.measurementFirst !== null) sentence += ' A bed measurement goes first.';
   if (decision.awaitsConfirmation.length > 0) sentence += ' It waits for someone to confirm.';
   return sentence;
+}
+
+/** The branch of the queue's tree the started plate passed through; null when it has no OR. */
+function branchOf(
+  queue: Queue,
+  decision: StartDecision,
+  printer: DecidePrinter,
+  input: DecideInput,
+  zone: string,
+): string | null {
+  const { plateId, printAt, endsAt, readyAt } = decision;
+  const location = input.locations.get(printer.locationId);
+  const ctx = { plateId, printAt, endsAt, readyAt, location, printer };
+  const result = evaluateConditions(queue.conditions, ctx);
+  return passedBranch(queue.conditions, result, zone, input.personNames ?? new Map());
 }
 
 /** "Nothing in Whiskers's queues fits its white PLA." */
@@ -113,45 +131,6 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
   }
 }
 
-/** "Barsik and Murka is", "Barsik and Murka are". */
-function are(list: string[]): string {
-  return `${names(list)} ${list.length > 1 ? 'are' : 'is'}`;
-}
-
-/**
- * "Barsik's evening: no plate is ready while only Barsik is here; Murka is here at 20:30." The
- * people go by the names in `people`, by user id.
- */
-function shiftText(
-  name: string,
-  miss: ShiftMiss,
-  queue: Queue | undefined,
-  zone: string,
-  people: ReadonlyMap<string, string>,
-): string {
-  const named = (ids: readonly string[]) => ids.map((id) => people.get(id) ?? 'someone');
-  const listed = queue?.shift?.[miss.line] ?? [];
-  const ready = `when a plate is ready at ${clockTime(miss.readyAt, zone)}`;
-  switch (miss.line) {
-    case 'only': {
-      if (miss.at === null) return `${name}: nobody is known to be here ${ready}.`;
-      const others = named(miss.userIds.filter((id) => !listed.includes(id)));
-      if (miss.unnamed) others.push('someone else');
-      return `${name}: no plate is ready while only ${names(named(listed))} is here; ${are(others)} here at ${clockTime(miss.at, zone)}.`;
-    }
-    case 'notOnly':
-      return `${name}: nobody but ${names(named(listed))} is here ${ready}.`;
-    case 'someOf': {
-      const list = named(listed);
-      return list.length === 1
-        ? `${name}: ${list[0]} is not here ${ready}.`
-        : `${name}: none of ${names(list)} is here ${ready}.`;
-    }
-    case 'noneOf':
-      return `${name}: ${are(named(miss.userIds.filter((id) => listed.includes(id))))} here ${ready}.`;
-  }
-}
-
 /** "Night: every plate ends before people leave at 18:00." People go by the names in `people`. */
 export function passedOverText(
   passed: PassedQueue,
@@ -174,19 +153,16 @@ export function passedOverText(
     case 'paused':
       return `${name}: paused.`;
     case 'conditions': {
-      if (passed.shift !== undefined) {
-        return shiftText(name, passed.shift, queue, location.zone, people);
+      if (passed.tried === undefined || queue === undefined) {
+        return `${name}: no plate passes its conditions now.`;
       }
-      const end = location.presenceEnd;
-      if (queue?.ends === 'here') {
-        return end === null
-          ? `${name}: nobody is expected for the rest of the day.`
-          : `${name}: no plate ends before people leave at ${clockTime(end, location.zone)}.`;
-      }
-      if (queue?.ends === 'away' && end !== null) {
-        return `${name}: every plate ends before people leave at ${clockTime(end, location.zone)}.`;
-      }
-      return `${name}: the spool would run out before people come.`;
+      const ctx = {
+        tried: passed.tried,
+        zone: location.zone,
+        presenceEnd: location.presenceEnd,
+        people,
+      };
+      return `${name}: ${failedText(queue.conditions, passed.tried.result, ctx)}.`;
     }
   }
 }

@@ -66,7 +66,7 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     );
     expect(evening.queueId).toBe('Night');
     expect(evening.candidates[0]?.endsAt).toEqual(at('07:30', 1));
-    expect(evening.passedOver).toEqual([{ queueId: 'Day', why: 'conditions' }]);
+    expect(evening.passedOver).toMatchObject([{ queueId: 'Day', why: 'conditions' }]);
   });
 
   it('a row whose parts the printers decided before took is not a candidate', () => {
@@ -121,7 +121,7 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     // It may run out just after people leave at 18:00: the printer would wait all night.
     const late = decide(runningOut('17:45', '18:15'), at('14:00'));
     expect(late.queueId).toBeNull();
-    expect(late.passedOver).toEqual([{ queueId: 'Day', why: 'conditions' }]);
+    expect(late.passedOver).toMatchObject([{ queueId: 'Day', why: 'conditions' }]);
     // Started at night, it runs out after people come in the morning.
     expect(decide(runningOut('09:00', '09:30', 1), at('05:00', 1)).queueId).toBe('Day');
     // A spool that lasts passes whoever is there.
@@ -208,12 +208,19 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
       {
         queueId: 'Barsik’s evening',
         why: 'conditions',
-        shift: {
-          line: 'only',
+        tried: {
+          printAt: at('18:45'),
+          endsAt: at('20:30'),
           readyAt: at('20:30'),
-          at: at('20:30'),
-          userIds: ['barsik', 'murka'],
-          unnamed: false,
+          result: {
+            pass: false,
+            children: [
+              {
+                pass: false,
+                here: { at: at('20:30'), userIds: ['barsik', 'murka'], unnamed: false },
+              },
+            ],
+          },
         },
       },
     ]);

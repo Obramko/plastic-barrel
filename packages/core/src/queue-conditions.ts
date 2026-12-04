@@ -93,6 +93,18 @@ export function evaluateConditions(node: ConditionNode, ctx: ConditionContext): 
   return here === undefined ? { pass: held !== node.not } : { pass: held !== node.not, here };
 }
 
+/** Whether the tree passes, stopping at the first child that settles a group: the player's hot path. */
+export function conditionsHold(node: ConditionNode, ctx: ConditionContext): boolean {
+  if (node.type === 'group') {
+    const held =
+      node.op === 'and'
+        ? node.children.every((child) => conditionsHold(child, ctx))
+        : node.children.length === 0 || node.children.some((child) => conditionsHold(child, ctx));
+    return held !== node.not;
+  }
+  return leafHolds(node, ctx).held !== node.not;
+}
+
 /** The ISO weekday, 1 Monday to 7 Sunday, of a calendar day such as `2026-11-28`. */
 export function weekdayOf(day: string): number {
   const sunday0 = new Date(`${day}T12:00:00Z`).getUTCDay();
@@ -149,10 +161,10 @@ function leafHolds(leaf: ConditionLeaf, ctx: ConditionContext): { held: boolean;
 export interface LegacyConditions {
   ends: QueueEnds;
   spoolLasts: boolean;
-  days?: number[] | null;
-  from?: Date | null;
-  to?: Date | null;
-  shift?: QueueShift;
+  days?: number[] | null | undefined;
+  from?: Date | null | undefined;
+  to?: Date | null | undefined;
+  shift?: Partial<QueueShift> | undefined;
 }
 
 /**
