@@ -207,7 +207,7 @@ export function CameraCard({ printer, now }: { printer: PrinterView; now: Date }
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-2 px-3.5 py-3">
         <span className="flex min-w-0 items-center justify-between gap-2">
-          <span id={nameId} className="truncate font-semibold text-label">
+          <span id={nameId} className="min-w-0 break-words font-semibold text-label">
             {printer.name}
           </span>
           <ModeMark printer={printer} size={16} />
