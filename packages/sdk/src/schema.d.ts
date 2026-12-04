@@ -15895,9 +15895,7 @@ export interface paths {
                             /** @description 0 for Manual, then 1 to n. */
                             position: number;
                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                            conditions: {
-                                [key: string]: unknown;
-                            };
+                            conditions: components["schemas"]["ConditionGroup"];
                             /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                             colour: string;
                             /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -16131,9 +16129,7 @@ export interface paths {
                                 /** @description 0 for Manual, then 1 to n. */
                                 position: number;
                                 /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                conditions: {
-                                    [key: string]: unknown;
-                                };
+                                conditions: components["schemas"]["ConditionGroup"];
                                 /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                                 colour: string;
                                 /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -16276,9 +16272,7 @@ export interface paths {
                                 /** @description 0 for Manual, then 1 to n. */
                                 position: number;
                                 /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                conditions: {
-                                    [key: string]: unknown;
-                                };
+                                conditions: components["schemas"]["ConditionGroup"];
                                 /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                                 colour: string;
                                 /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -16362,9 +16356,7 @@ export interface paths {
                                 /** @description 0 for Manual, then 1 to n. */
                                 position: number;
                                 /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                conditions: {
-                                    [key: string]: unknown;
-                                };
+                                conditions: components["schemas"]["ConditionGroup"];
                                 /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                                 colour: string;
                                 /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -16526,9 +16518,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -16766,9 +16756,7 @@ export interface paths {
                         };
                         name: string;
                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                        conditions?: {
-                            [key: string]: unknown;
-                        };
+                        conditions?: components["schemas"]["ConditionGroup"];
                         /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                         colour?: string;
                     };
@@ -16795,9 +16783,7 @@ export interface paths {
                             /** @description 0 for Manual, then 1 to n. */
                             position: number;
                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                            conditions: {
-                                [key: string]: unknown;
-                            };
+                            conditions: components["schemas"]["ConditionGroup"];
                             /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                             colour: string;
                             /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -17029,9 +17015,7 @@ export interface paths {
                         /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                         colour?: string;
                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                        conditions?: {
-                            [key: string]: unknown;
-                        };
+                        conditions?: components["schemas"]["ConditionGroup"];
                     };
                 };
             };
@@ -17056,9 +17040,7 @@ export interface paths {
                             /** @description 0 for Manual, then 1 to n. */
                             position: number;
                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                            conditions: {
-                                [key: string]: unknown;
-                            };
+                            conditions: components["schemas"]["ConditionGroup"];
                             /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                             colour: string;
                             /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -17248,9 +17230,7 @@ export interface paths {
                             /** @description 0 for Manual, then 1 to n. */
                             position: number;
                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                            conditions: {
-                                [key: string]: unknown;
-                            };
+                            conditions: components["schemas"]["ConditionGroup"];
                             /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                             colour: string;
                             /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -17431,9 +17411,7 @@ export interface paths {
                             /** @description 0 for Manual, then 1 to n. */
                             position: number;
                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                            conditions: {
-                                [key: string]: unknown;
-                            };
+                            conditions: components["schemas"]["ConditionGroup"];
                             /** @description The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case. */
                             colour: string;
                             /** @description The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b). */
@@ -41821,9 +41799,7 @@ export interface paths {
                                                  */
                                                 readyAt: string;
                                                 /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                                conditions: {
-                                                    [key: string]: unknown;
-                                                };
+                                                conditions: components["schemas"]["ConditionGroup"];
                                                 /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                                 result: {
                                                     [key: string]: unknown;
@@ -41884,9 +41860,7 @@ export interface paths {
                                             id: string;
                                         };
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         schedulerId: string;
                                         rows: {
                                             /** @description An id; uuids on a running farm. */
@@ -42131,9 +42105,7 @@ export interface paths {
                                                  */
                                                 readyAt: string;
                                                 /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                                conditions: {
-                                                    [key: string]: unknown;
-                                                };
+                                                conditions: components["schemas"]["ConditionGroup"];
                                                 /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                                 result: {
                                                     [key: string]: unknown;
@@ -42194,9 +42166,7 @@ export interface paths {
                                             id: string;
                                         };
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         schedulerId: string;
                                         rows: {
                                             /** @description An id; uuids on a running farm. */
@@ -42370,9 +42340,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -46929,9 +46897,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -54758,9 +54724,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -54955,9 +54919,7 @@ export interface paths {
                                              */
                                             readyAt: string;
                                             /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                            conditions: {
-                                                [key: string]: unknown;
-                                            };
+                                            conditions: components["schemas"]["ConditionGroup"];
                                             /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                             result: {
                                                 [key: string]: unknown;
@@ -55143,9 +55105,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -55388,9 +55348,7 @@ export interface paths {
                                          */
                                         readyAt: string;
                                         /** @description A queue’s conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels. */
-                                        conditions: {
-                                            [key: string]: unknown;
-                                        };
+                                        conditions: components["schemas"]["ConditionGroup"];
                                         /** @description The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off. */
                                         result: {
                                             [key: string]: unknown;
@@ -55839,7 +55797,48 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /** @description A group of a queue’s conditions: its children joined by AND or OR, turned over by NOT. */
+        ConditionGroup: {
+            /** @constant */
+            type: "group";
+            /** @enum {string} */
+            op: "and" | "or";
+            not: boolean;
+            children: components["schemas"]["ConditionNode"][];
+        };
+        ConditionNode: components["schemas"]["ConditionGroup"] | components["schemas"]["ConditionFlag"] | components["schemas"]["ConditionDays"] | components["schemas"]["ConditionWindow"] | components["schemas"]["ConditionPeople"];
+        /** @description `here`: it ends while someone is here; `away`: it ends after today’s presence; `spoolLasts`: no spool runs out while nobody is there. */
+        ConditionFlag: {
+            /** @enum {string} */
+            type: "here" | "away" | "spoolLasts";
+            not: boolean;
+        };
+        /** @description Every day the print runs on is one of `days`, ISO weekdays 1 Monday to 7 Sunday. */
+        ConditionDays: {
+            /** @constant */
+            type: "days";
+            not: boolean;
+            days: number[];
+        };
+        /** @description The print starts at `from` or later and ends at `to` or earlier; null: no limit. */
+        ConditionWindow: {
+            /** @constant */
+            type: "window";
+            not: boolean;
+            /** Format: date-time */
+            from: string | null;
+            /** Format: date-time */
+            to: string | null;
+        };
+        /** @description Who is at the location when the plate can be taken off: `only` these people, `notOnly` them, `someOf` them, `noneOf` them. */
+        ConditionPeople: {
+            /** @enum {string} */
+            type: "only" | "notOnly" | "someOf" | "noneOf";
+            not: boolean;
+            userIds: string[];
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;

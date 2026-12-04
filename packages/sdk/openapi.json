@@ -16,7 +16,173 @@
         "scheme": "bearer"
       }
     },
-    "schemas": {}
+    "schemas": {
+      "ConditionGroup": {
+        "type": "object",
+        "description": "A group of a queue’s conditions: its children joined by AND or OR, turned over by NOT.",
+        "required": [
+          "type",
+          "op",
+          "not",
+          "children"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "group"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "not": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionNode"
+            }
+          }
+        }
+      },
+      "ConditionNode": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ConditionGroup"
+          },
+          {
+            "$ref": "#/components/schemas/ConditionFlag"
+          },
+          {
+            "$ref": "#/components/schemas/ConditionDays"
+          },
+          {
+            "$ref": "#/components/schemas/ConditionWindow"
+          },
+          {
+            "$ref": "#/components/schemas/ConditionPeople"
+          }
+        ]
+      },
+      "ConditionFlag": {
+        "type": "object",
+        "description": "`here`: it ends while someone is here; `away`: it ends after today’s presence; `spoolLasts`: no spool runs out while nobody is there.",
+        "required": [
+          "type",
+          "not"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "here",
+              "away",
+              "spoolLasts"
+            ]
+          },
+          "not": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ConditionDays": {
+        "type": "object",
+        "description": "Every day the print runs on is one of `days`, ISO weekdays 1 Monday to 7 Sunday.",
+        "required": [
+          "type",
+          "not",
+          "days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "days"
+          },
+          "not": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          }
+        }
+      },
+      "ConditionWindow": {
+        "type": "object",
+        "description": "The print starts at `from` or later and ends at `to` or earlier; null: no limit.",
+        "required": [
+          "type",
+          "not",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "window"
+          },
+          "not": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ConditionPeople": {
+        "type": "object",
+        "description": "Who is at the location when the plate can be taken off: `only` these people, `notOnly` them, `someOf` them, `noneOf` them.",
+        "required": [
+          "type",
+          "not",
+          "userIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "only",
+              "notOnly",
+              "someOf",
+              "noneOf"
+            ]
+          },
+          "not": {
+            "type": "boolean"
+          },
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
   },
   "paths": {
     "/api/reads": {
@@ -126416,8 +126582,7 @@
                         "description": "0 for Manual, then 1 to n."
                       },
                       "conditions": {
-                        "type": "object",
-                        "additionalProperties": true,
+                        "$ref": "#/components/schemas/ConditionGroup",
                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                       },
                       "colour": {
@@ -127235,8 +127400,7 @@
                             "description": "0 for Manual, then 1 to n."
                           },
                           "conditions": {
-                            "type": "object",
-                            "additionalProperties": true,
+                            "$ref": "#/components/schemas/ConditionGroup",
                             "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                           },
                           "colour": {
@@ -127987,8 +128151,7 @@
                             "description": "0 for Manual, then 1 to n."
                           },
                           "conditions": {
-                            "type": "object",
-                            "additionalProperties": true,
+                            "$ref": "#/components/schemas/ConditionGroup",
                             "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                           },
                           "colour": {
@@ -128365,8 +128528,7 @@
                             "description": "0 for Manual, then 1 to n."
                           },
                           "conditions": {
-                            "type": "object",
-                            "additionalProperties": true,
+                            "$ref": "#/components/schemas/ConditionGroup",
                             "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                           },
                           "colour": {
@@ -129245,8 +129407,7 @@
                                         "description": "When the plate can be taken off: its end plus cooling."
                                       },
                                       "conditions": {
-                                        "type": "object",
-                                        "additionalProperties": true,
+                                        "$ref": "#/components/schemas/ConditionGroup",
                                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                       },
                                       "result": {
@@ -130900,8 +131061,7 @@
                     "maxLength": 80
                   },
                   "conditions": {
-                    "type": "object",
-                    "additionalProperties": true,
+                    "$ref": "#/components/schemas/ConditionGroup",
                     "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                   },
                   "colour": {
@@ -131013,8 +131173,7 @@
                       "description": "0 for Manual, then 1 to n."
                     },
                     "conditions": {
-                      "type": "object",
-                      "additionalProperties": true,
+                      "$ref": "#/components/schemas/ConditionGroup",
                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                     },
                     "colour": {
@@ -132311,8 +132470,7 @@
                     "description": "The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case."
                   },
                   "conditions": {
-                    "type": "object",
-                    "additionalProperties": true,
+                    "$ref": "#/components/schemas/ConditionGroup",
                     "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                   }
                 }
@@ -132430,8 +132588,7 @@
                       "description": "0 for Manual, then 1 to n."
                     },
                     "conditions": {
-                      "type": "object",
-                      "additionalProperties": true,
+                      "$ref": "#/components/schemas/ConditionGroup",
                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                     },
                     "colour": {
@@ -135164,8 +135321,7 @@
                       "description": "0 for Manual, then 1 to n."
                     },
                     "conditions": {
-                      "type": "object",
-                      "additionalProperties": true,
+                      "$ref": "#/components/schemas/ConditionGroup",
                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                     },
                     "colour": {
@@ -136592,8 +136748,7 @@
                         "description": "0 for Manual, then 1 to n."
                       },
                       "conditions": {
-                        "type": "object",
-                        "additionalProperties": true,
+                        "$ref": "#/components/schemas/ConditionGroup",
                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                       },
                       "colour": {
@@ -287710,8 +287865,7 @@
                                                 "description": "When the plate can be taken off: its end plus cooling."
                                               },
                                               "conditions": {
-                                                "type": "object",
-                                                "additionalProperties": true,
+                                                "$ref": "#/components/schemas/ConditionGroup",
                                                 "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                               },
                                               "result": {
@@ -288032,8 +288186,7 @@
                                       }
                                     },
                                     "conditions": {
-                                      "type": "object",
-                                      "additionalProperties": true,
+                                      "$ref": "#/components/schemas/ConditionGroup",
                                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                     },
                                     "schedulerId": {
@@ -289429,8 +289582,7 @@
                                                   "description": "When the plate can be taken off: its end plus cooling."
                                                 },
                                                 "conditions": {
-                                                  "type": "object",
-                                                  "additionalProperties": true,
+                                                  "$ref": "#/components/schemas/ConditionGroup",
                                                   "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                                 },
                                                 "result": {
@@ -289751,8 +289903,7 @@
                                         }
                                       },
                                       "conditions": {
-                                        "type": "object",
-                                        "additionalProperties": true,
+                                        "$ref": "#/components/schemas/ConditionGroup",
                                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                       },
                                       "schedulerId": {
@@ -291540,8 +291691,7 @@
                                       "description": "When the plate can be taken off: its end plus cooling."
                                     },
                                     "conditions": {
-                                      "type": "object",
-                                      "additionalProperties": true,
+                                      "$ref": "#/components/schemas/ConditionGroup",
                                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                     },
                                     "result": {
@@ -324751,8 +324901,7 @@
                                       "description": "When the plate can be taken off: its end plus cooling."
                                     },
                                     "conditions": {
-                                      "type": "object",
-                                      "additionalProperties": true,
+                                      "$ref": "#/components/schemas/ConditionGroup",
                                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                     },
                                     "result": {
@@ -392023,8 +392172,7 @@
                                       "description": "When the plate can be taken off: its end plus cooling."
                                     },
                                     "conditions": {
-                                      "type": "object",
-                                      "additionalProperties": true,
+                                      "$ref": "#/components/schemas/ConditionGroup",
                                       "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                     },
                                     "result": {
@@ -393002,8 +393150,7 @@
                                               "description": "When the plate can be taken off: its end plus cooling."
                                             },
                                             "conditions": {
-                                              "type": "object",
-                                              "additionalProperties": true,
+                                              "$ref": "#/components/schemas/ConditionGroup",
                                               "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                             },
                                             "result": {
@@ -393842,8 +393989,7 @@
                                         "description": "When the plate can be taken off: its end plus cooling."
                                       },
                                       "conditions": {
-                                        "type": "object",
-                                        "additionalProperties": true,
+                                        "$ref": "#/components/schemas/ConditionGroup",
                                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                       },
                                       "result": {
@@ -395711,8 +395857,7 @@
                                         "description": "When the plate can be taken off: its end plus cooling."
                                       },
                                       "conditions": {
-                                        "type": "object",
-                                        "additionalProperties": true,
+                                        "$ref": "#/components/schemas/ConditionGroup",
                                         "description": "A queue’s conditions as a tree (queue condition groups spec): a root group `{\"type\":\"group\",\"op\":\"and\"|\"or\",\"not\":bool,\"children\":[...]}` whose children are groups and conditions `{\"type\":kind,\"not\":bool,...}`. The kinds and their values: `here` (it ends while someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: `days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; `only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels."
                                       },
                                       "result": {
