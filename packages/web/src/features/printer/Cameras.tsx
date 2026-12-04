@@ -15,6 +15,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { LightControl, LightNote } from './LightControl.tsx';
 import { type CameraLight, useCameraLight } from './useCameraLight.ts';
+import { useInView } from './useInView.ts';
 import { type StreamTimings, useMjpegStream } from './useMjpegStream.ts';
 import { usePageWake } from './usePageWake.ts';
 
@@ -192,12 +193,15 @@ function useFullScreen(
 function Stage({
   camera,
   full,
+  bare = false,
   stageRef,
   onExit,
   children,
 }: {
   camera: Camera;
   full: boolean;
+  /** Inline without its own edge, as the top of a tile. */
+  bare?: boolean;
   stageRef?: RefObject<HTMLDivElement | null>;
   onExit: () => void;
   children: ReactNode;
@@ -209,7 +213,9 @@ function Stage({
       className={
         full
           ? 'relative flex size-full items-center justify-center bg-chrome [container-type:size]'
-          : 'relative w-full overflow-hidden rounded-control border border-rule bg-chrome'
+          : bare
+            ? 'relative w-full overflow-hidden bg-chrome'
+            : 'relative w-full overflow-hidden rounded-control border border-rule bg-chrome'
       }
       style={full ? undefined : box}
     >
@@ -345,8 +351,10 @@ export interface CameraViewProps {
   /**
    * `slide` is the picture alone, as large as the walk-through screen's cell allows: the slide
    * shows the light's note and the camera's switch itself, and a hidden tab closes the stream.
+   * `tile` is the picture alone at the top of a farm page tile, which is a link itself, so it has
+   * no link out; it plays only while it is in the viewport and the tab is shown (12.4be).
    */
-  layout?: 'section' | 'slide';
+  layout?: 'section' | 'slide' | 'tile';
   /** Called with the state of the camera's light when it changes. */
   onLight?: (light: CameraLight) => void;
   /** How a stream through the server is opened again; for tests. */
@@ -367,21 +375,19 @@ export function CameraView({
   const live = sources.stream !== null;
   const url = sources.stream ?? sources.snapshot;
   const tabShown = useTabShown();
+  const figure = useRef<HTMLElement | null>(null);
+  const inView = useInView(layout === 'tile' ? figure : null);
+  // The printer page plays its cameras all along; a slide or a tile only while someone can see it.
+  const playing = layout === 'section' || (tabShown && inView);
   // A stream through the server is read by the page, which then sees it end and opens it again.
   // A stream straight from the printer cannot be read across origins, so an image plays it.
   const read = live && access === 'server';
-  const stream = useMjpegStream(
-    printerId,
-    camera.name,
-    read && (layout !== 'slide' || tabShown),
-    streamTimings,
-  );
+  const stream = useMjpegStream(printerId, camera.name, read && playing, streamTimings);
   const [count, setCount] = useState(0);
   const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const fullScreen = useFullScreen(stage, opener);
-  const figure = useRef<HTMLElement | null>(null);
   // The light comes on while the camera is in view, and goes off when nobody looks.
   const light = useCameraLight(printerId, camera.name, figure);
 
@@ -400,7 +406,7 @@ export function CameraView({
   });
 
   // A snapshot is loaded again every few seconds; a stream the image plays only after it failed.
-  const ticking = url !== null && !read && (!live || failed);
+  const ticking = playing && url !== null && !read && (!live || failed);
   useEffect(() => {
     if (!ticking) return;
     const timer = setInterval(() => setCount((n) => n + 1), live ? RETRY_MS : refreshMs);
@@ -446,13 +452,13 @@ export function CameraView({
     </a>
   );
 
-  if (layout === 'slide') {
+  if (layout === 'slide' || layout === 'tile') {
     return (
       <figure ref={figure} className="m-0 flex min-w-0 flex-col gap-2">
-        <Stage camera={camera} full={false} onExit={fullScreen.leave}>
-          {tabShown ? picture : null}
+        <Stage camera={camera} full={false} bare={layout === 'tile'} onExit={fullScreen.leave}>
+          {playing ? picture : null}
         </Stage>
-        {streamLink}
+        {layout === 'slide' && streamLink}
       </figure>
     );
   }

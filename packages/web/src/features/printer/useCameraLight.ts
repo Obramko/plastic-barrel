@@ -5,6 +5,7 @@ import { type Api, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
 import { lightReasonText, lightsOfCamera, lightsQuery } from './lights.ts';
+import { useInView } from './useInView.ts';
 
 /** How often a lease is renewed; the server ends one that went 45 seconds without (spec 4). */
 export const RENEW_EVERY_MS = 15_000;
@@ -96,20 +97,9 @@ async function giveBack(api: Api, id: string): Promise<void> {
  * a box.
  */
 function useLooking(ref: RefObject<Element | null> | null): boolean {
-  const [inView, setInView] = useState(ref === null || typeof IntersectionObserver === 'undefined');
+  const inView = useInView(ref);
   const [shown, setShown] = useState(() => document.visibilityState === 'visible');
   const [away, setAway] = useState(false);
-
-  useEffect(() => {
-    const element = ref?.current ?? null;
-    if (element === null || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      const last = entries.at(-1);
-      if (last !== undefined) setInView(last.isIntersecting);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
 
   useEffect(() => {
     const onVisibility = () => setShown(document.visibilityState === 'visible');
