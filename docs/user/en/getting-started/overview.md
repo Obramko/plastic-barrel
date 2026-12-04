@@ -13,6 +13,10 @@ printers from time to time instead of standing next to them. The manager plans a
 tells people when to come, so they can clear several printers in one trip and the printers do not stand
 idle for hours.
 
+These pages come with the manager: **Help** at the bottom of its menu opens them in a new tab. Your own
+server serves them at `/docs`, in the language you use the manager in, so they open without internet
+access too.
+
 ## A day on the farm
 
 Say the farm has four printers named after cats: Luna, Tom, Ginger and Smudge. All four are printing parts
