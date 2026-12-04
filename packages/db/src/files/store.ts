@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { addAbortSignal, type Readable } from 'node:stream';
+import { setTimeout as wait } from 'node:timers/promises';
 import type { Clock } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from '../database.ts';
@@ -22,6 +23,13 @@ import { FileMeter, type Metered } from './meter.ts';
  * two steps; a file stored within this time is not purged, so the second step still finds it.
  */
 export const FILE_GRACE_MS = 3_600_000;
+
+/**
+ * How long a proxy may take to open a file the server handed it (F116). A proxy opens the file as
+ * soon as the server's answer reaches it; until then, packing the plain bytes on that path would
+ * hand it compressed ones.
+ */
+export const ACCEL_OPEN_MS = 10_000;
 
 /** A stored content as the database knows it. */
 export interface StoredFile {
@@ -125,6 +133,11 @@ export class FileStore {
   readonly #policy: FilePolicy;
   readonly #onPurgeError: ((error: unknown, sha256: string) => void) | null;
   readonly #lock = new KeyedLock();
+  /** Keeps handing a file to the proxy and replacing its bytes apart, by hash. */
+  readonly #gate = new KeyedLock();
+  /** When each plain file was last handed to the proxy, by hash, in clock milliseconds. */
+  readonly #handedOut = new Map<string, number>();
+  readonly #sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
 
   constructor(deps: {
     db: Kysely<Database>;
@@ -137,12 +150,15 @@ export class FileStore {
      * until the same content is stored again. Without it the purge throws.
      */
     onPurgeError?: (error: unknown, sha256: string) => void;
+    /** Waits so long; a test passes one that moves its clock. */
+    sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   }) {
     this.#db = deps.db;
     this.#backends = new Map(deps.backends.map((backend) => [backend.name, backend]));
     this.#clock = deps.clock;
     this.#policy = deps.policy;
     this.#onPurgeError = deps.onPurgeError ?? null;
+    this.#sleep = deps.sleep ?? ((ms, signal) => wait(ms, undefined, { signal }));
   }
 
   /**
@@ -304,22 +320,48 @@ export class FileStore {
    * How the bytes of the file can be sent: by the server, or by a proxy in front of it. Throws
    * `file_missing` before handing the proxy a file that is gone, since the proxy would answer with
    * its own 404 page. A compressed file is sent by the server, since a proxy cannot unpack it.
+   * While a repack replaces the file's bytes this waits for it, so the answer fits what the proxy
+   * finds (F116).
    */
   async delivery(file: StoredFile): Promise<Delivery> {
     const backend = this.#backend(file.backend);
     const delivery = backend.delivery(file.sha256);
     if (delivery.kind !== 'accel') return delivery;
-    if (!(await backend.has(file.sha256))) {
-      throw new FileStorageError('file_missing', 'The file is no longer on the disk', {
-        sha256: file.sha256,
-      });
-    }
-    if (this.#compressible(file)) {
-      for await (const head of await backend.open(file.sha256, { start: 0, end: 3 })) {
-        if (isZstdFrame(head as Buffer)) return { kind: 'stream' };
+    // A repack packs the bytes only after the proxy had time to open what it was handed.
+    return this.#gate.run(file.sha256, async () => {
+      if (!(await backend.has(file.sha256))) {
+        throw new FileStorageError('file_missing', 'The file is no longer on the disk', {
+          sha256: file.sha256,
+        });
+      }
+      if (this.#compressible(file)) {
+        for await (const head of await backend.open(file.sha256, { start: 0, end: 3 })) {
+          if (isZstdFrame(head as Buffer)) return { kind: 'stream' };
+        }
+      }
+      this.#handOut(file.sha256);
+      return delivery;
+    });
+  }
+
+  /** Notes that the proxy was handed the file now; forgets the files it opened long ago. */
+  #handOut(sha256: string): void {
+    const now = this.#clock.now().getTime();
+    if (this.#handedOut.size >= 1000) {
+      for (const [key, at] of this.#handedOut) {
+        if (now - at >= ACCEL_OPEN_MS) this.#handedOut.delete(key);
       }
     }
-    return delivery;
+    this.#handedOut.set(sha256, now);
+  }
+
+  /** Waits until the proxy had time to open the plain file of `sha256` it was handed last. */
+  async #proxyOpened(sha256: string, signal: AbortSignal | undefined): Promise<void> {
+    const handed = this.#handedOut.get(sha256);
+    if (handed === undefined) return;
+    const left = handed + ACCEL_OPEN_MS - this.#clock.now().getTime();
+    if (left > 0) await this.#sleep(left, signal);
+    this.#handedOut.delete(sha256);
   }
 
   /** How many stored files differ from `target`, their plain size, and what unpacking adds. */
@@ -387,13 +429,17 @@ export class FileStore {
     try {
       await this.#verify(staged, sha256);
       signal?.throwIfAborted();
-      await this.#db.transaction().execute(async (trx) => {
-        await trx
-          .updateTable('stored_files')
-          .set({ stored_bytes: counter.bytes, zstd_level: level })
-          .where('sha256', '=', sha256)
-          .execute();
-        await staged.commit(sha256, trx);
+      await this.#gate.run(sha256, async () => {
+        if (level !== null) await this.#proxyOpened(sha256, signal);
+        signal?.throwIfAborted();
+        await this.#db.transaction().execute(async (trx) => {
+          await trx
+            .updateTable('stored_files')
+            .set({ stored_bytes: counter.bytes, zstd_level: level })
+            .where('sha256', '=', sha256)
+            .execute();
+          await staged.commit(sha256, trx);
+        });
       });
     } finally {
       await staged.discard();
