@@ -188,6 +188,17 @@ function warningRoute(condition: string | null): Route {
 }
 
 /**
+ * Whether a notification is only for the people who may control printers online (main design
+ * {12.4bg}): a paused print, a filament change, and heat or motors left on, by an idle printer or a
+ * long pause. They act on it from the app with the heaters, the fans and the motors; an operator who
+ * only clears plates and starts prints does not need it. Group chats still get it.
+ */
+export function forControllers(kind: NotificationKind | string, reason: string | null): boolean {
+  if (kind === 'print_paused' || kind === 'filament_change_needed') return true;
+  return kind === 'printer_warning' && (reason === 'left_on' || reason === 'paused_hot_nozzle');
+}
+
+/**
  * Whether group chats may get a notification of a shelf: every shelf but the log. Each group's own
  * routing then decides (release spec 5.4); by default a group gets only what stands still, as the
  * visit message tells it about visits (plan R8).

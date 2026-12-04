@@ -55,6 +55,26 @@ other printer looks further.
 
 A printer that finds nothing stays idle and says why, such as "Nothing in its queues fits its white PLA".
 
+### Printers cleared in one visit choose together
+
+When you clear several printers one after another, the first ones do not choose their plates at
+once. A printer you clear while another printer here still has a finished plate on it waits until you
+have cleared that one too, and then all of them choose together, so identical printers take the same
+plate. Its tile says so meanwhile, such as "Chooses its plate together with Murka and Barsik, by
+12:07". It waits at most **Wait for the rest of the visit (minutes)**, 10 minutes unless you change it
+in the scheduler settings. A location can have its own value: edit the location and fill in the same
+field; left empty, it follows the farm. 0 lets each printer
+choose the moment it is cleared. A printer with nothing left to clear around it chooses at once.
+
+The wait is not lost time. A waiting printer heats its bed to the lowest temperature among the plates
+it could take, and homes if **Home while the bed heats** is on, so the print it gets starts sooner. If
+the farm's power limit has no room, it waits cold. If it ends up with nothing to print, its bed turns
+off again.
+
+For example, you clear Whiskers at 11:57, Murka at 11:58 and Barsik a few seconds later. Whiskers and
+Murka wait; once Barsik is cleared, all three take the same wand handles, even if another printer
+started a long plate in between.
+
 The player also runs once a minute, because time alone moves plates in and out of the conditions, and
 whenever the queues, the presence or a print block change.
 

@@ -1,6 +1,7 @@
 # Plain printing: one-off files and service plates
 
-Status: designed with the owner on 2026-11-16 (backlog F175, main design {12.4bi}). Not built.
+Status: designed with the owner on 2026-11-16 (backlog F175, main design {12.4bi}). Built on 2026-11-16,
+plan `docs/superpowers/plans/done/2026-11-16-plain-printing.md`.
 
 Everything the farm prints today is a plate version, tied to parts, products and orders. That is right for
 production and too much for a print nobody needs to count: a keychain made once for a friend, a test of

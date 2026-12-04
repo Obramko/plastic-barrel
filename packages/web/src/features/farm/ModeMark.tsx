@@ -34,6 +34,8 @@ export function nextStarter(
   // A free printer the schedulers have not decided for yet: they decide once it is ready.
   if (next === undefined) return 'farm';
   if (next.start !== null) return next.start.awaitsConfirmation.length > 0 ? 'confirm' : 'farm';
+  // A cleared printer waiting for the rest of its visit chooses within minutes (spec 7.3a).
+  if (next.nothing?.why === 'together') return 'farm';
   return next.nothing?.why === 'conditions' ? 'farm_later' : 'nothing';
 }
 

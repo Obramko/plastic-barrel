@@ -14,8 +14,10 @@ x-logging: &logging
 
 services:
   app:
+    # The published image by default. Compose pulls it, and builds it from this folder only when the
+    # registry has no such tag: a farm that builds its own image names its own PB_IMAGE and tag.
     build: .
-    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-ghcr.io/obramko/plastic-barrel}:${PB_IMAGE_TAG:-latest}
     init: true
     restart: unless-stopped
     logging: *logging
@@ -74,7 +76,7 @@ services:
   nginx:
     # The server block is part of the image: deploy/nginx/Dockerfile.
     build: deploy/nginx
-    image: ${PB_IMAGE:-plastic-barrel}-nginx:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-ghcr.io/obramko/plastic-barrel}-nginx:${PB_IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     ports:
@@ -103,7 +105,7 @@ services:
       nginx: { condition: service_healthy }
 
   telegram:
-    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-ghcr.io/obramko/plastic-barrel}:${PB_IMAGE_TAG:-latest}
     profiles: [telegram]
     init: true
     restart: unless-stopped
@@ -121,7 +123,7 @@ services:
   # The Google Chat bot (docs/user/en/getting-started/google.md). Google sends its events to
   # {public address}/ext/google-chat/events, which nginx passes on to this service.
   google-chat:
-    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-ghcr.io/obramko/plastic-barrel}:${PB_IMAGE_TAG:-latest}
     profiles: [google-chat]
     init: true
     restart: unless-stopped

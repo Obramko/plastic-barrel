@@ -23,17 +23,38 @@ The compose project is `plastic-barrel-farm`. Two named volumes hold the data:
 `plastic-barrel-farm_db` for the database and `plastic-barrel-farm_files` for stored files. `docker volume ls`
 shows them.
 
-Compose builds two images on the machine that runs it: `plastic-barrel:local` for the server and the bot, and
-`plastic-barrel-nginx:local`, nginx with `deploy/nginx/plastic-barrel.conf` built in, so the stack mounts no
-file from the host. The `Dockerfile`
-names no architecture, and every base image exists for `linux/amd64` and `linux/arm64` (a Raspberry Pi with
-a 64-bit system). Runtime dependencies have no native code. So far the image has been built and checked
-on `linux/amd64` only. [Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one.
+## Images and versions
+
+The stack runs two images that every release publishes:
+
+- `ghcr.io/obramko/plastic-barrel`: the server, the web app and both bots.
+- `ghcr.io/obramko/plastic-barrel-nginx`: nginx with `deploy/nginx/plastic-barrel.conf` built in, so the
+  stack mounts no file from the host.
+
+Both are built for `linux/amd64` and `linux/arm64` (a Raspberry Pi with a 64-bit system);
+[Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one. Each release has three tags:
+its version, such as `0.1.0`; the minor line, such as `0.1`, which moves to every fix of `0.1`; and
+`latest`, the newest release. A pre-release, such as `0.2.0-rc.1`, gets only its own tag.
+
+`PB_IMAGE_TAG` in `.env` picks the tag. Empty, it takes the version of the `docker-compose.yml` attached to
+the release you downloaded, or `latest` with the file from the repository. Set a version there to upgrade
+only when you change it. The [releases page](https://github.com/Obramko/plastic-barrel/releases) lists
+every version with its notes, which are also in `CHANGELOG.md`.
+
+### Building the images yourself
+
+From a clone of the repository, set `PB_IMAGE=plastic-barrel` and `PB_IMAGE_TAG=local` in `.env` and start
+with `docker compose up -d --build --wait`. Compose builds `plastic-barrel:local` and
+`plastic-barrel-nginx:local` on the machine that runs it. The `Dockerfile` names no architecture, and
+runtime dependencies have no native code, so the same file builds on `linux/amd64` and `linux/arm64`.
+Two stacks that build on one machine need two tags.
 
 To run images built on another machine, push both to a registry and set `PB_IMAGE` to the repository of the
 first and `PB_IMAGE_TAG` to their tag, for example `ghcr.io/cat-farm/plastic-barrel` and `2026-11-09`. The
 nginx image is then `ghcr.io/cat-farm/plastic-barrel-nginx:2026-11-09`. Compose pulls them and builds one only
 when the registry has no such tag. A private registry needs `docker login` on the machine that pulls.
+
+## Profiles
 
 The optional services wait for their profiles. Turn them on in `.env` with a comma-separated list, such as
 `COMPOSE_PROFILES=telegram,google-chat,cloudflared`.
@@ -52,7 +73,8 @@ that only mDNS resolves, such as `scratching-post.local`, do not resolve inside 
 ## HTTPS
 
 nginx serves plain HTTP. For HTTPS, put a tunnel or a proxy with TLS in front of it, or add a TLS block to
-`deploy/nginx/plastic-barrel.conf`, rebuild and publish that port. Either way, set `PB_COOKIE_SECURE=true` in `.env`.
+`deploy/nginx/plastic-barrel.conf`, [build the images yourself](#building-the-images-yourself) and publish
+that port. Either way, set `PB_COOKIE_SECURE=true` in `.env`.
 
 A proxy in front must pass the `Host` header as the browser sent it and must let WebSocket connections
 through: the event stream refuses a browser whose `Origin` does not match `Host`. It must also take uploads
@@ -222,11 +244,12 @@ when the archive does not carry it. The server checks the whole archive, restart
 start; the `restart: unless-stopped` policy of the compose file starts it again. Then sign in with an account
 of the restored farm. The disk needs free space for the archive twice while it restores.
 
-Get the code and put the archive and your `.env` in its folder. A new `.env` works too, as long as
-`PB_SECRET_KEY` is copied from the old one. Then:
+Put the archive and your `.env` in the folder with `docker-compose.yml`. A new `.env` works too, as long as
+`PB_SECRET_KEY` is copied from the old one. Run the old server's version or a newer one: `restore` refuses an
+archive made by a newer build. Then:
 
 ```sh
-docker compose build
+docker compose pull
 docker compose up -d --wait db
 docker compose stop app
 docker compose run --rm -T app node packages/api/src/backup.ts restore - < plastic-barrel.tar
@@ -262,7 +285,21 @@ they are written, so values in the file need no quotes. Restoring works the same
 
 ## Upgrading
 
-Take a backup, then:
+Read the notes of the new release on the [releases page](https://github.com/Obramko/plastic-barrel/releases)
+and take a backup. Then put the new release's `docker-compose.yml` in place of the old one, so services
+added since come with it, and start the new images:
+
+```sh
+curl -fLO https://github.com/Obramko/plastic-barrel/releases/latest/download/docker-compose.yml
+docker compose pull
+docker compose up -d --wait
+```
+
+If `.env` sets `PB_IMAGE_TAG`, change it to the new version first. Migrations run when the server starts,
+and an older version does not start on a database that a newer one has migrated: to go back, restore the
+backup you took before the upgrade.
+
+When you [build the images yourself](#building-the-images-yourself):
 
 ```sh
 git pull
@@ -271,23 +308,20 @@ docker compose build --pull
 docker compose up -d --wait
 ```
 
-Migrations run when the server starts. `--pull` takes the newest base images, nginx's among them, and a
-changed `deploy/nginx/plastic-barrel.conf` comes with the nginx image.
-
-With an image from a registry, set `PB_IMAGE_TAG` to the new tag, then run `docker compose pull` and
-`docker compose up -d --wait` in place of the build.
+`--pull` takes the newest base images, nginx's among them, and a changed `deploy/nginx/plastic-barrel.conf`
+comes with the nginx image.
 
 ## Portainer
 
 Portainer runs the file as a stack on a standalone Docker host. Swarm is not supported: `docker stack deploy`
 knows no profiles and no `depends_on` conditions.
 
-- From the Git repository, Portainer can build both images itself. A private repository needs a token with
-  read access. Portainer cannot mount files of its copy of the repository, so the stack mounts none.
-- A stack pasted into the web editor has no repository to build from, so it needs both images in a registry
-  and `PB_IMAGE` set.
+- Paste the `docker-compose.yml` of a release into the web editor: it runs that release's images.
+- A stack from the Git repository runs the published images as well. With `PB_IMAGE` and `PB_IMAGE_TAG` of
+  your own it builds both images from its copy of the repository instead. Portainer cannot mount files of
+  that copy, so the stack mounts none.
 - Put the variables of `.env` in the stack's environment variables, `COMPOSE_PROFILES` among them.
-- For an image from a registry, add the registry under Registries.
+- For images in a private registry, add the registry under Registries.
 
 ## Logs and stopping
 

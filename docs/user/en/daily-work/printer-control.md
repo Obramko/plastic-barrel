@@ -1,6 +1,6 @@
 ---
 title: Control a printer
-description: Pause, resume and cancel a print, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed screws and the bed, take a controlled bed measurement, and run allowed macros from the manager.
+description: Pause, resume and cancel a print, exclude an object of it, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed screws and the bed, take a controlled bed measurement, and run allowed macros from the manager.
 ---
 
 # Control a printer
@@ -46,6 +46,24 @@ then needs a check. Neither waits for the cancel. The kiosk shows the stop but n
 
 Another action, such as a bed mesh from the **Control** tab, holds the printer the same way: the tab says
 so at the top and offers **Restart firmware** under it.
+
+## Exclude an object
+
+When one object of a plate goes wrong, say a wand handle comes off the bed, the printer can skip it and
+finish the others. Under **Current print** on the printer's page, **Exclude an object…** opens a picture of
+the bed as you see it from the front, with every object of the print numbered where it lies. The object
+printing now is drawn in the colour of printing and reads **Printing now** in the list; an object already
+skipped is dashed and reads **Excluded**.
+
+![Luna's page on a phone: four wand handles on the bed, the second printing now, the third excluded, the fourth picked, with Exclude object 4 under them](../../screenshots/en/printer-exclude-object.png)
+
+Pick the object on the bed or in the list. The dialog says what follows: the printer skips it for the rest
+of the print, this cannot be undone, and its parts count as rejects. **Exclude object 4** sends it. The last
+object still printing cannot be excluded; cancel the print instead.
+
+The button is there while a print runs or is paused, for a printer whose Klipper config has
+`[exclude_object]`, to people who may cancel prints. The objects come from the file, so its slicer must
+have labelled them for Klipper; for a file without them the dialog says so. The kiosk does not offer it.
 
 ## Restart after the print
 
@@ -269,7 +287,7 @@ on top. The manager records what was done there under the kiosk's name.
 | What | Permission | Who has it by default |
 |---|---|---|
 | Pause and resume a print | `prints.pause` | operators, admins, kiosks |
-| Cancel a print | `prints.cancel` | operators, admins, kiosks |
+| Cancel a print, exclude an object of it | `prints.cancel` | operators, admins, kiosks |
 | Heat, fans, home, move, motors off, Z offset | `printers.control` | operators, admins, kiosks |
 | Load and unload filament, cold pull, level, bed screws, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
@@ -284,7 +302,7 @@ on and **Back to auto** under the reminder about manual (see [Work from the chat
 ## What the manager records
 
 Every action except a heater's target lands in the **Printer log** on the printer's **System** tab, with who
-did it: "Axes homed by Bob", "Macro run by Bob". Moves, Z offset steps and fan speeds by one person within a
+did it: "Axes homed by Bob", "Macro run by Bob", "Object excluded by Bob" with the object's name. Moves, Z offset steps and fan speeds by one person within a
 minute make one entry. A command the printer refused is logged too, with the printer's answer. A bed screw
 measurement reads "Bed screws measured by Bob", with the screws to turn and the bed temperature:
 "front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C".

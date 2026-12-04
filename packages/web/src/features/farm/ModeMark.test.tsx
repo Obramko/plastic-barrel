@@ -23,6 +23,24 @@ const nothing = (why: NonNullable<Decision['nothing']>['why']): Decision =>
     nothing: { why, spool: why === 'colour' ? { material: 'PLA', colour: 'white' } : null },
   });
 
+/** Whiskers waits for Murka and Barsik to be cleared, until 12:07 local time. */
+const together: Decision = schedulerDecision({
+  kind: 'nothing',
+  start: null,
+  nothing: {
+    why: 'together',
+    together: {
+      until: new Date(TEST_NOW.getTime() + 7 * 60_000).toISOString(),
+      withPrinters: [
+        { id: 'murka', name: 'Murka' },
+        { id: 'barsik', name: 'Barsik' },
+      ],
+      bedTempC: 60,
+    },
+    spool: null,
+  },
+});
+
 describe('nextStarter', () => {
   const start = schedulerDecision({ outcome: 'suggested' });
 
@@ -54,6 +72,10 @@ describe('nextStarter', () => {
 
   it('gives the farm a printer that waits for a queue’s conditions, since time opens them', () => {
     expect(nextStarter('on', 'auto', nothing('conditions'), true)).toBe('farm_later');
+  });
+
+  it('gives the farm a printer that waits for the rest of its visit (rethink spec 7.3a)', () => {
+    expect(nextStarter('on', 'auto', together, true)).toBe('farm');
   });
 
   it('asks a person to confirm a start that waits for one', () => {

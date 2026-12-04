@@ -1018,8 +1018,8 @@ for still sees it in the app, its centre and its badge, and the group chats get 
 to anyone's own chat. The left-on warning (4.13.6) and the paused print (4.8.7) go this way. They
 matter to the people who look after the printers, not to an operator who now and then clears a plate
 and starts a print; whoever wants every event on their phone turns on the group chat's
-notifications. Once a permission to control printers online exists, these go to the people who hold
-it instead ({12.4bg}). Planned in `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`.
+notifications. The notifications design (`2026-11-13-notifications-design.md`, 7.1) ended this rule;
+since {12.4bg} these go only to the people who hold `printers.control`. Planned in `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`.
 
 {4.8.9} Private chats follow shifts. A notification about a printer that names no one, such as "print
 finished", "needs check", "offline", "online", a warning, a filament change or a printer database
@@ -1345,8 +1345,10 @@ backup writes none. A change raises no notification: the person who edits a prin
 almost always does it on purpose and knows, and telling every chat about it would be noise. The log
 and the history are there for whoever wonders later what changed. A file a connected printer did not
 send gets its own `info` entry, "The printer did not send these configuration files: macros.cfg", and
-the printer page names it next to the last backup. This raises no notification either: the next backup
-tries again.
+the printer page names it next to the last backup. This raises no notification either: the farm tries
+again an hour later, once, and after that at the next interval, so a file that never arrives writes one
+entry per interval and one more. A backup that failed while the printer stays connected is tried again
+an hour later in the same way.
 
 {4.15.5} The printer page shows each text file's history: its versions with times and sizes, and the
 difference between any two, the last two by default. The server computes the difference as a unified
@@ -1873,12 +1875,8 @@ of what it moved (12.4aj). A migration in a later release drops them after check
 something shows is on the volume with its size and every configuration content is in the database, and
 stops with both tables in place if one is not.
 
-{12.4ap} A price for a person's trip in the scheduler. The scheduler's rule of 6.3 in the scheduler
-design counts only printer idle hours, so it happily picks a shorter plate that lands before a shift
-ends. In the simulation's two-shift farm, averaged over ten seeds, that costs one extra trip to the
-printers in two days and 10 to 15% more clears than plain priority, for about the same printing hours.
-A setting would give a trip its price in idle hours: a candidate that adds a visit must save more
-than that. The simulation would then hold that the idle rule needs no more visits than priority alone.
+{12.4ap} Removed: a price for a person's trip, an idea for the first scheduler
+(`docs/history/dropped/trip-price.md`).
 
 {12.4aq} Resolving several settings at once. `resolveSetting` takes one key; a caller that needs
 several walks the levels once per key. It could take a list of keys and walk the levels once. Look
@@ -1924,11 +1922,12 @@ screen. Only the cameras inside the browser's viewport open their streams.
 {12.4bf} Filters on the dashboard page beyond the tag (by state, by model and the like, and by place). A
 walk-through or a printer page opened from a filtered page inherits the filter.
 
-{12.4bg} Printer notifications for the people who control printers. Once a permission to control
-printers online exists (start, stop, pause, temperatures, moves and the like), the left-on warning
-(4.13.6) and the paused print (4.8.7) go to the people who hold it, in the app and in their private
-chats. Until then the app shows them to everyone and the bots send them only to the group chats
-(4.8.8).
+{12.4bg} Printer notifications for the people who control printers. The paused print (4.8.7), the
+filament change, the left-on warning (4.13.6) and the long pause with a hot nozzle go only to the people
+who hold `printers.control` (and `notifications.view`), in the app and in their private chats. Their
+private chats still follow the route of the notifications design (on shift, the dispatchers, waking at
+night), cut to those people; group chats get them as before. Without a way to read who holds the
+permission, they reach everyone they would have reached before. Built in the public release (P15).
 
 {12.4bh} An agent on the printer's side: a small process of its own on the printer's host, like the
 companion of Mobileraker, that keeps a log of what happened to the printer and its prints while the
@@ -1948,7 +1947,8 @@ file that is already on a printer once (M2b design 5.1). Raised by the owner on 
 16 November 2026 as one-off files, together with service plates that yield no parts (F175,
 `2026-11-16-plain-printing-design.md`): the OrcaSlicer plugin's window starts a one-off file on a chosen
 printer or leaves it on the farm, the Plates page lists one-off files, and a one-off file can become a
-plate later.
+plate later. Built on 16 November 2026 (F175, plan `plans/done/2026-11-16-plain-printing.md`); on
+5 December 2026 a file dropped in the browser again stays the one-off file the farm keeps (P26).
 
 {12.4bj} Picking objects on a picture of the bed in "Link the file", numbered on the bed and with the file's
 thumbnail beside it, for plates whose object names do not say what they are. M2b groups objects by name

@@ -16,13 +16,23 @@ first admin.
 - Printers running Klipper and Moonraker that this machine can reach over the network, by IP address or by
   a name your DNS server knows. Names that only work through mDNS, such as `scratching-post.local`, do not
   work from inside Docker.
-- Some patience on the first start: it builds the images on your machine, so it takes longer than later
-  ones.
+- Internet access on the first start, which downloads the manager's images. They are published for
+  `linux/amd64` and `linux/arm64`, so a Raspberry Pi runs the same ones.
 
-## 1. Get the code
+## 1. Get the files
 
-Download the code, for example with `git clone`, and open a terminal in its folder. The commands below
-run there.
+Make a folder for the farm and download two files of the newest release into it: the Compose file and
+an example of the settings file. The commands below run in that folder.
+
+```sh
+mkdir plastic-barrel && cd plastic-barrel
+curl -fLO https://github.com/Obramko/plastic-barrel/releases/latest/download/docker-compose.yml
+curl -fL -o .env.example https://github.com/Obramko/plastic-barrel/releases/latest/download/env.example
+```
+
+The Compose file of a release runs the images of that release. For an older one, put its tag in place
+of `latest/download`, for example `download/v0.1.0`. The [releases page](https://github.com/Obramko/plastic-barrel/releases)
+lists them with what changed in each.
 
 ## 2. Make the settings file
 
@@ -50,10 +60,10 @@ PB_BOOTSTRAP_PASSWORD=choose-a-long-one
 ## 4. Start it
 
 ```sh
-docker compose up -d --build --wait
+docker compose up -d --wait
 ```
 
-The command returns once everything is up. Open `http://<machine>:8080` in a browser, with the machine's
+The command downloads the images, starts them and returns once everything is up. Open `http://<machine>:8080` in a browser, with the machine's
 name or IP address in place of `<machine>`, and sign in with the name and password from step 3.
 
 ## 5. Remove the first admin's password from the file
@@ -66,6 +76,12 @@ docker compose up -d --wait
 ```
 
 Every later change to `.env` is applied the same way.
+
+## Building it from the code instead
+
+To run your own build, clone the repository and work in its folder. In `.env`, set
+`PB_IMAGE=plastic-barrel` and `PB_IMAGE_TAG=local`, then start with `docker compose up -d --build --wait`
+in step 4. Compose then builds both images on your machine, which takes several minutes the first time.
 
 ## If people reach it from outside your network
 

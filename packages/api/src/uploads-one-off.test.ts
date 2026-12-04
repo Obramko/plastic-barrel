@@ -136,6 +136,35 @@ afterAll(async () => {
   await t?.close();
 });
 
+describe('the same file printed once again from the browser', () => {
+  it('stays the one one-off file the farm keeps, and the new upload goes', async () => {
+    const bytes = another();
+    const receive = async () => {
+      const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+      const received = await uploads.receive(stored, {
+        name: 'Laser wand.gcode',
+        source: 'api',
+        by: whiskers,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      return received.upload;
+    };
+    const first = await uploads.makeOneOff((await receive()).id, whiskers);
+    const again = await receive();
+    expect(again.id).not.toBe(first.id);
+
+    const kept = await uploads.makeOneOff(again.id, whiskers);
+
+    expect(kept.id).toBe(first.id);
+    expect((await t.uploads.get(again.id))?.state).toBe('discarded');
+    const sameBytes = (await t.uploads.listOneOff()).filter(
+      (file) => file.upload.sha256 === first.sha256,
+    );
+    expect(sameBytes.map((file) => file.upload.id)).toEqual([first.id]);
+  });
+});
+
 describe('linking a one-off file to a plate', () => {
   it('gives its runs and its files on printers the version, and lands no parts', async () => {
     const uploadId = await oneOff('Laser wand.gcode', whiskers);

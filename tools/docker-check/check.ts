@@ -118,6 +118,8 @@ async function writeEnvFile(): Promise<void> {
     `PB_BOOTSTRAP_ADMIN=${ADMIN}`,
     `PB_BOOTSTRAP_PASSWORD=${PASSWORD}`,
     `PB_HTTP_PORT=${PORT}`,
+    // A local name: the default is the published image, and this check builds its own.
+    'PB_IMAGE=plastic-barrel',
     'PB_IMAGE_TAG=check',
   ];
   writeFileSync(envFile, `${lines.join('\n')}\n`, { mode: 0o600 });
@@ -126,6 +128,31 @@ async function writeEnvFile(): Promise<void> {
 async function imageIsItsOwn(): Promise<void> {
   const { stdout } = compose(['config', '--images']);
   expect(!stdout.includes('plastic-barrel:local'), 'an image tag no farm runs', stdout);
+}
+
+/**
+ * Without PB_IMAGE and PB_IMAGE_TAG a farm runs the newest published release. An empty value counts
+ * as unset, which is what a fresh copy of `.env.example` holds.
+ */
+async function imagesArePublishedByDefault(): Promise<void> {
+  const { stdout } = compose(['config', '--images'], ['--profile', 'telegram'], {
+    PB_IMAGE: '',
+    PB_IMAGE_TAG: '',
+  });
+  const ours = stdout
+    .trim()
+    .split('\n')
+    .filter((image) => image.includes('plastic-barrel'))
+    .sort()
+    .join(' ');
+  const expected = [
+    'ghcr.io/obramko/plastic-barrel-nginx:latest',
+    'ghcr.io/obramko/plastic-barrel:latest',
+    'ghcr.io/obramko/plastic-barrel:latest',
+  ]
+    .sort()
+    .join(' ');
+  expect(ours === expected, expected, stdout);
 }
 
 /** The bot and the tunnel are optional: each runs only when its profile is on. */
@@ -446,6 +473,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['docker compose is there', dockerIsThere],
   ['env file written', writeEnvFile],
   ["the image tag is not a farm's", imageIsItsOwn],
+  ['images are the published ones by default', imagesArePublishedByDefault],
   ['optional services wait for a profile', optionalServicesWaitForAProfile],
   ['the image can come from a registry', imageCanComeFromARegistry],
   ['no service mounts a file from the host', noServiceMountsAHostFile],

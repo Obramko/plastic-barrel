@@ -75,6 +75,15 @@ export interface PrinterJobHistoryTable {
   imported_at: Date;
 }
 
+/** When a printer could not print (migration 0149). */
+export interface PrinterDowntimeTable {
+  id: Generated<string>;
+  printer_id: string;
+  kind: 'offline' | 'error' | 'out_of_service';
+  started_at: Date;
+  ended_at: Date | null;
+}
+
 export interface PrinterModelsTable {
   id: Generated<string>;
   vendor: string;
@@ -1169,6 +1178,7 @@ export interface Database {
   channel_presses: ChannelPressesTable;
   config_versions: ConfigVersionsTable;
   printer_job_history: PrinterJobHistoryTable;
+  printer_downtime: PrinterDowntimeTable;
   stored_files: StoredFilesTable;
   file_usage: FileUsageTable;
   stored_file_bytes: StoredFileBytesTable;

@@ -11,8 +11,8 @@ These settings are worth changing on one. Everything else is in
 
 ## System
 
-Use a 64-bit system. Every base image exists for `linux/arm64`, and Compose builds the image on the machine
-that runs it. So far the image has been built and checked on `linux/amd64` only.
+Use a 64-bit system. Every release publishes its images for `linux/arm64` as well, so a Raspberry Pi pulls
+them like any other machine and builds nothing.
 
 ## Disk
 
