@@ -19,6 +19,7 @@ wrong, what we do now. Decisions that undid something are also recorded as ADRs 
 | [Queues of orders](dropped/orders-in-queues.md) | prioritised lists of orders shared by printers; replaced by queues of rows on locations and printers |
 | [Colour mixing](dropped/colour-mixing.md) | a switch to let a print change colour at a runout; nothing read it |
 | [Rounds](dropped/rounds.md) | the scheduler's own model of trips to the printers; planned visits replaced it (ADR 0017) |
+| [A price for a person's trip](dropped/trip-price.md) | a visit's cost in idle hours for the first scheduler; the player prefers plates that end at a planned visit |
 | [The contributor licence agreement](dropped/cla.md) | a licence grant before taking an issue; removed with the issue flow (ADR 0022) |
 | [SQLite instead of PostgreSQL](dropped/sqlite.md) | a database without a server; closed, the code relies on PostgreSQL |
 | [A customer portal](dropped/customer-portal.md) | customers following their orders; closed, not what the manager is for |
