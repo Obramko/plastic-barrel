@@ -212,7 +212,7 @@ export class SpacePresence {
     };
   }
 
-  /** The dialog of **More…**: three more buttons, each opening its own dialog or acting. */
+  /** The dialog of **More…**: one more button, **Dropping by…**, which opens its own dialog. */
   #moreDialog(language: Language, location: boolean): ChatMessage {
     const texts = dayText(language);
     const button = (label: string, kind: SpacePresenceKind) =>
