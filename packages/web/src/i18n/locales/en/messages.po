@@ -2243,6 +2243,10 @@ msgstr "A chosen printer has another profile than this plate."
 msgid "A chosen printer has too little free space for this file."
 msgstr "A chosen printer has too little free space for this file."
 
+#: src/features/settings/texts.ts
+msgid "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+msgstr "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "A client ID has only letters, digits, dots, dashes and underscores."
 msgstr "A client ID has only letters, digits, dots, dashes and underscores."
@@ -4949,6 +4953,10 @@ msgstr "Choose the queue's colour again."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
 msgstr "Choose…"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Chooses its plate together with {others}, by {by}"
+msgstr "Chooses its plate together with {others}, by {by}"
 
 #: src/features/queues/RowLine.tsx
 msgid "chosen filaments"
@@ -21626,6 +21634,10 @@ msgstr "Visit tolerance (minutes)"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Visits"
 msgstr "Visits"
+
+#: src/features/settings/texts.ts
+msgid "Wait for the rest of the visit (minutes)"
+msgstr "Wait for the rest of the visit (minutes)"
 
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"

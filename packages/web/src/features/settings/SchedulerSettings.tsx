@@ -142,6 +142,15 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
               {...minute}
               description={texts.onMyWayHelp}
             />
+            <NumberField
+              label={texts.chooseTogetherLabel}
+              labelAside={levels('chooseTogetherMin')}
+              value={draft.chooseTogetherMin}
+              onChange={(value) => set('chooseTogetherMin', value)}
+              {...bounds('chooseTogetherMin')}
+              {...minute}
+              description={texts.chooseTogetherHelp}
+            />
           </>
         )}
         {section === 'clearing' && (

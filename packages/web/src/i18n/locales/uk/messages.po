@@ -2243,6 +2243,10 @@ msgstr "Вибраний принтер має інший профіль, ніж
 msgid "A chosen printer has too little free space for this file."
 msgstr "На вибраному принтері замало вільного місця для цього файлу."
 
+#: src/features/settings/texts.ts
+msgid "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+msgstr "Очищений принтер чекає щонайбільше стільки, доки очистять інші принтери обходу, а тоді вони разом вибирають плити, тож однакові принтери беруть однакову плиту. 0 — кожен принтер вибирає одразу."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "A client ID has only letters, digits, dots, dashes and underscores."
 msgstr "Ідентифікатор клієнта містить лише літери, цифри, крапки, дефіси й підкреслення."
@@ -4949,6 +4953,10 @@ msgstr "Виберіть колір черги ще раз."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
 msgstr "Оберіть…"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "Chooses its plate together with {others}, by {by}"
+msgstr "Вибере плиту разом з {others}, не пізніше {by}"
 
 #: src/features/queues/RowLine.tsx
 msgid "chosen filaments"
@@ -21626,6 +21634,10 @@ msgstr "Допуск обходу (хвилини)"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Visits"
 msgstr "Обходи"
+
+#: src/features/settings/texts.ts
+msgid "Wait for the rest of the visit (minutes)"
+msgstr "Чекати на решту обходу (хвилини)"
 
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"

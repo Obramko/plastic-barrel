@@ -64,6 +64,10 @@ describe('the scheduler tab', () => {
     await fill(user, /Minimum time between visits/, '60');
     await fill(user, /Printers allowed to stand idle/, '2');
     await fill(user, /Time to arrive after/, '45');
+    expect(
+      screen.getByRole('textbox', { name: /Wait for the rest of the visit/ }),
+    ).toHaveAccessibleDescription(/identical printers take the same plate/);
+    await fill(user, /Wait for the rest of the visit/, '5');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
@@ -74,6 +78,7 @@ describe('the scheduler tab', () => {
           visitIntervalMin: 60,
           visitIdleAllowance: 2,
           onMyWayTimeoutMin: 45,
+          chooseTogetherMin: 5,
         },
       }),
     );
