@@ -389,7 +389,7 @@ export function CameraView({
   const opener = useRef<HTMLButtonElement | null>(null);
   const fullScreen = useFullScreen(stage, opener);
   // The light comes on while the camera is in view, and goes off when nobody looks.
-  const light = useCameraLight(printerId, camera.name, figure);
+  const light = useCameraLight(printerId, camera.name, figure, { lazy: layout === 'tile' });
 
   const { state: lightState, note: lightNote, reason: lightReason } = light;
   const report = useRef(onLight);
