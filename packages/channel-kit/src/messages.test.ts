@@ -535,7 +535,7 @@ describe('closedSuffix', () => {
       ['✓ plate cleared', '✓ друк знято'],
       ['✓ a new print started', '✓ почався новий друк'],
       ['✓ checked', '✓ перевірено'],
-      ['✓ back online', "✓ знову на зв'язку"],
+      ['✓ back online', '✓ знову на зв’язку'],
       ['✓ warning cleared', '✓ попередження зникло'],
       ['✓ hold ended', '✓ заборона зняття закінчилася'],
       ['✓ print block ended', '✓ блокування друку закінчилося'],
