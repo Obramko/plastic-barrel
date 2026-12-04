@@ -233,3 +233,45 @@ export function isPlainAnd(root: ConditionGroup): boolean {
   if (root.op !== 'and' || root.not) return false;
   return root.children.every((child) => child.type !== 'group' && !child.not);
 }
+
+/** A condition as JSON: a window's sides as ISO times. */
+export type ConditionLeafJson =
+  | Exclude<ConditionLeaf, { type: 'window' }>
+  | { type: 'window'; not: boolean; from: string | null; to: string | null };
+
+/** A group as JSON, as the database and the API carry it. */
+export interface ConditionGroupJson {
+  type: 'group';
+  op: 'and' | 'or';
+  not: boolean;
+  children: ConditionNodeJson[];
+}
+
+export type ConditionNodeJson = ConditionGroupJson | ConditionLeafJson;
+
+/** The tree as JSON. */
+export function conditionsToJson(node: ConditionGroup): ConditionGroupJson;
+export function conditionsToJson(node: ConditionNode): ConditionNodeJson;
+export function conditionsToJson(node: ConditionNode): ConditionNodeJson {
+  if (node.type === 'group') return { ...node, children: node.children.map(conditionsToJson) };
+  if (node.type === 'window') {
+    return { ...node, from: node.from?.toISOString() ?? null, to: node.to?.toISOString() ?? null };
+  }
+  if ('userIds' in node) return { ...node, userIds: [...node.userIds] };
+  return node.type === 'days' ? { ...node, days: [...node.days] } : { ...node };
+}
+
+/** The tree from JSON. */
+export function conditionsFromJson(node: ConditionGroupJson): ConditionGroup;
+export function conditionsFromJson(node: ConditionNodeJson): ConditionNode;
+export function conditionsFromJson(node: ConditionNodeJson): ConditionNode {
+  if (node.type === 'group') return { ...node, children: node.children.map(conditionsFromJson) };
+  if (node.type === 'window') {
+    return {
+      ...node,
+      from: node.from === null ? null : new Date(node.from),
+      to: node.to === null ? null : new Date(node.to),
+    };
+  }
+  return { ...node };
+}

@@ -813,11 +813,6 @@ erDiagram
     integer position
     timestamptz created_at
   }
-  queue_shift_people {
-    uuid queue_id PK,FK
-    text kind PK
-    uuid user_id PK
-  }
   queues {
     uuid id PK
     uuid location_id FK
@@ -825,14 +820,10 @@ erDiagram
     text preset
     text name
     integer position
-    text ends
-    boolean spool_lasts
     timestamptz created_at
     text colour
     text scheduler_id
-    smallint__ days
-    timestamptz window_from
-    timestamptz window_to
+    jsonb conditions
   }
   quiet_hours {
     uuid user_id PK,FK
@@ -1115,7 +1106,6 @@ erDiagram
   queue_rows ||--o{ queue_row_variants : "row_id"
   orders |o--o{ queue_rows : "order_id"
   queues ||--o{ queue_rows : "queue_id"
-  queues ||--o{ queue_shift_people : "queue_id"
   locations |o--o{ queues : "location_id"
   printers |o--o{ queues : "printer_id"
   users ||--o{ quiet_hours : "user_id"
@@ -2777,20 +2767,6 @@ One thing to print in a queue: plate variants that make the same parts, a target
 - Check: `CHECK (("position" >= 0))`
 - Referenced by: [`print_runs`](#print_runs)`.row_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.row_id`, [`queue_row_targets`](#queue_row_targets)`.row_id`, [`queue_row_variants`](#queue_row_variants)`.row_id`
 
-## queue_shift_people
-
-The people of each line of the queue condition "who is on shift": a plate passes when every line with people holds for who is at the location when it can be taken off.
-
-| Column | Type | Null | Default | Description |
-|---|---|---|---|---|
-| `queue_id` | `uuid` | no |  | The queue the condition belongs to. |
-| `kind` | `text` | no |  | `only`: only these people are there; `not_only`: someone else is there too; `some_of`: at least one of them is there; `none_of`: none of them is there. |
-| `user_id` | `uuid` | no |  | A person of the line. No foreign key: a removed account stays in the line and is never there. |
-
-- Primary key: `queue_id`, `kind`, `user_id`
-- `queue_id` → [`queues`](#queues)`.id` (on delete cascade)
-- Check: `CHECK ((kind = ANY (ARRAY['only'::text, 'not_only'::text, 'some_of'::text, 'none_of'::text])))`
-
 ## queues
 
 An ordered list of rows to print on a location or a printer, with conditions (scheduler rethink spec 4, 6). A printer walks its own Manual queue, its location’s Manual queue, its other queues, then its location’s other queues.
@@ -2803,28 +2779,21 @@ An ordered list of rows to print on a location or a printer, with conditions (sc
 | `preset` | `text` | yes |  | manual, day, night or rest for a queue the farm made by itself; null for a queue a person added. A manual queue is always first, has no conditions and cannot be renamed, moved or deleted. |
 | `name` | `text` | yes |  | The name a person gave; null shows the preset’s name in the reader’s language. |
 | `position` | `integer` | no |  | The order among the queues of the same location or printer: 0 for Manual, then 1 to n with no gaps. |
-| `ends` | `text` | no | `'any'::text` | When a plate of the queue may end: any, here (while someone is at the location, before today’s presence ends) or away (after it ends). |
-| `spool_lasts` | `boolean` | no | `false` | Whether a plate passes only when none of its spools runs out while nobody is at the location; a spool of unknown weight passes. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
 | `colour` | `text` | no |  | The queue’s colour on the time bars: a palette name, series-1 to series-8, which follows the web app’s tokens, or any colour as #rrggbb in lower case. |
 | `scheduler_id` | `text` | no | `'player'::text` | The scheduler that picks the queue’s plates: player, or the id of a registered outside scheduler. No reference: the player is not a row. |
-| `days` | `smallint[]` | yes |  | The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location’s zone; a print passes when every day it runs on is one of them. Null: any day. |
-| `window_from` | `timestamp with time zone` | yes |  | Its prints start at this moment or later; null: no limit. |
-| `window_to` | `timestamp with time zone` | yes |  | Its prints end at this moment or earlier; null: no limit. |
+| `conditions` | `jsonb` | no | `'{"op": "and", "not": false, "type": "group", "children": []}'::jsonb` | The queue's conditions as a tree (queue condition groups spec): a root group `{"type":"group","op":"and"\|"or","not":bool,"children":[...]}` of groups and conditions `{"type":"here"\|"away"\|"spoolLasts"\|"days"\|"window"\|"only"\|"notOnly"\|"someOf"\|"noneOf","not":bool,...}` with their values (`days`, `from` and `to` as ISO time or null, `userIds`). An empty root passes every plate. User ids have no reference: a removed account stays and is never there. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
 - Check: `CHECK ((colour ~ '^(series-[1-8]\|#[0-9a-f]{6})$'::text))`
-- Check: `CHECK (((days IS NULL) OR (days <@ ARRAY[(1)::smallint, (2)::smallint, (3)::smallint, (4)::smallint, (5)::smallint, (6)::smallint, (7)::smallint])))`
-- Check: `CHECK ((ends = ANY (ARRAY['any'::text, 'here'::text, 'away'::text])))`
 - Check: `CHECK (((location_id IS NULL) <> (printer_id IS NULL)))`
 - Check: `CHECK (("position" >= 0))`
 - Check: `CHECK ((preset = ANY (ARRAY['manual'::text, 'day'::text, 'night'::text, 'rest'::text])))`
-- Check: `CHECK (((preset IS DISTINCT FROM 'manual'::text) OR (("position" = 0) AND (ends = 'any'::text) AND (NOT spool_lasts))))`
+- Check: `CHECK (((preset IS DISTINCT FROM 'manual'::text) OR (("position" = 0) AND (conditions = '{"op": "and", "not": false, "type": "group", "children": []}'::jsonb))))`
 - Check: `CHECK (((preset IS NOT NULL) OR (name IS NOT NULL)))`
-- Check: `CHECK (((window_from IS NULL) OR (window_to IS NULL) OR (window_from < window_to)))`
-- Referenced by: [`queue_rows`](#queue_rows)`.queue_id`, [`queue_shift_people`](#queue_shift_people)`.queue_id`
+- Referenced by: [`queue_rows`](#queue_rows)`.queue_id`
 
 ## quiet_hours
 

@@ -155,7 +155,8 @@ export class QueueRuleError extends Error {
     | 'bad_colour'
     | 'plate_archived'
     | 'too_many'
-    | 'bad_window';
+    | 'bad_window'
+    | 'bad_condition';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

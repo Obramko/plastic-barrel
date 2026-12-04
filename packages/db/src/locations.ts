@@ -1,4 +1,4 @@
-import { type Location, PRESET_COLOURS } from '@plastic-barrel/core';
+import { conditionsToJson, fromLegacy, type Location, PRESET_COLOURS } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, LocationsTable } from './database.ts';
 import { checkSourceIn } from './power-sources.ts';
@@ -108,15 +108,18 @@ export class LocationRepository {
             location_id: added.id,
             preset: 'day',
             position: 1,
-            ends: 'here',
+            conditions: JSON.stringify(
+              conditionsToJson(fromLegacy({ ends: 'here', spoolLasts: false })),
+            ),
             colour: PRESET_COLOURS.day,
           },
           {
             location_id: added.id,
             preset: 'night',
             position: 2,
-            ends: 'away',
-            spool_lasts: true,
+            conditions: JSON.stringify(
+              conditionsToJson(fromLegacy({ ends: 'away', spoolLasts: true })),
+            ),
             colour: PRESET_COLOURS.night,
           },
           { location_id: added.id, preset: 'rest', position: 3, colour: PRESET_COLOURS.rest },

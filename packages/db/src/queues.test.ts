@@ -1,4 +1,9 @@
-import { type GroupChoice, QueueRuleError } from '@plastic-barrel/core';
+import {
+  type ConditionGroup,
+  type GroupChoice,
+  type Queue,
+  QueueRuleError,
+} from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LocationRepository } from './locations.ts';
@@ -107,14 +112,14 @@ describe('queues', () => {
   it('a new location gets Manual, Day, Night and The rest', async () => {
     const garage = await new LocationRepository(test.db).create({ name: 'Garage', timeZone: null });
     const list = await queues.list({ kind: 'location', id: garage.id });
-    expect(list.map((queue) => [queue.preset, queue.ends, queue.spoolLasts, queue.colour])).toEqual(
-      [
-        ['manual', 'any', false, 'series-3'],
-        ['day', 'here', false, 'series-1'],
-        ['night', 'away', true, 'series-4'],
-        ['rest', 'any', false, 'series-5'],
-      ],
-    );
+    const kinds = (queue: Queue) =>
+      queue.conditions.children.map((child) => child.type).join(' and ');
+    expect(list.map((queue) => [queue.preset, kinds(queue), queue.colour])).toEqual([
+      ['manual', '', 'series-3'],
+      ['day', 'here', 'series-1'],
+      ['night', 'away and spoolLasts', 'series-4'],
+      ['rest', '', 'series-5'],
+    ]);
   });
 
   it('a new queue takes a colour its neighbours lack, and a person changes it', async () => {
@@ -147,39 +152,82 @@ describe('queues', () => {
     expect((await queues.get(night.id)).schedulerId).toBe('player');
   });
 
-  it('keeps the days of the week and the window of a queue (spec 6.6)', async () => {
+  it('keeps a tree of conditions whole and refuses one it cannot save (queue condition groups spec)', async () => {
     const owner = { kind: 'location' as const, id: await catRoom() };
-    const weekend = await queues.create(owner, { name: 'Weekend' });
-    const from = new Date('2026-12-01T08:00:00Z');
-    const to = new Date('2026-12-05T20:00:00Z');
-    const changed = await queues.update(weekend.id, { days: [7, 6, 6], from, to });
-    expect(changed).toMatchObject({ days: [6, 7], from, to });
-    expect((await queues.update(weekend.id, { days: [] })).days).toBeNull();
-    expect(await codeOf(queues.update(weekend.id, { from: to, to: from }))).toBe('bad_window');
-  });
-
-  it('keeps who is on shift and drops it with its queue (queue who is on shift spec)', async () => {
-    const owner = { kind: 'location' as const, id: await catRoom() };
-    const evening = await queues.create(owner, { name: 'Barsik’s evening' });
-    expect(evening.shift).toEqual({ only: [], notOnly: [], someOf: [], noneOf: [] });
     const barsik = '00000000-0000-4000-8000-0000000000b1';
     const murka = '00000000-0000-4000-8000-0000000000b2';
-    const changed = await queues.update(evening.id, {
-      shift: { only: [barsik, barsik], noneOf: [murka] },
+    const from = new Date('2026-12-01T08:00:00Z');
+    const to = new Date('2026-12-05T20:00:00Z');
+    const weekend: ConditionGroup = {
+      type: 'group',
+      op: 'or',
+      not: false,
+      children: [
+        {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [
+            { type: 'days', not: false, days: [6, 7] },
+            { type: 'here', not: false },
+          ],
+        },
+        {
+          type: 'group',
+          op: 'and',
+          not: true,
+          children: [
+            { type: 'window', not: false, from, to },
+            { type: 'only', not: true, userIds: [murka, barsik] },
+          ],
+        },
+      ],
+    };
+    const created = await queues.create(owner, { name: 'Weekend', conditions: weekend });
+    expect(created.conditions).toEqual(weekend);
+    expect((await queues.create(owner, { name: 'Laser mice' })).conditions).toEqual({
+      type: 'group',
+      op: 'and',
+      not: false,
+      children: [],
     });
-    expect(changed.shift).toEqual({ only: [barsik], notOnly: [], someOf: [], noneOf: [murka] });
-    const kept = await queues.update(evening.id, { name: 'Evening', shift: { noneOf: [] } });
-    expect(kept.shift).toEqual({ only: [barsik], notOnly: [], someOf: [], noneOf: [] });
-    await queues.remove(evening.id);
-    const left = await test.db.selectFrom('queue_shift_people').selectAll().execute();
-    expect(left.filter((row) => row.queue_id === evening.id)).toEqual([]);
+    const plain: ConditionGroup = { ...weekend, op: 'and', children: [] };
+    expect((await queues.update(created.id, { conditions: plain })).conditions).toEqual(plain);
+    const window = (a: Date, b: Date): ConditionGroup => ({
+      ...plain,
+      children: [{ type: 'window', not: false, from: a, to: b }],
+    });
+    expect(await codeOf(queues.update(created.id, { conditions: window(to, from) }))).toBe(
+      'bad_window',
+    );
+    const nobody: ConditionGroup = {
+      ...plain,
+      children: [{ type: 'someOf', not: false, userIds: [] }],
+    };
+    expect(await codeOf(queues.update(created.id, { conditions: nobody }))).toBe('bad_condition');
+    const many: ConditionGroup = {
+      ...plain,
+      children: Array.from({ length: 50 }, () => ({ type: 'here' as const, not: false })),
+    };
+    expect(await codeOf(queues.create(owner, { name: 'Huge', conditions: many }))).toBe('too_many');
   });
 
   it('Manual cannot be renamed, given conditions, moved or deleted', async () => {
     const [manual, ...others] = await queues.list({ kind: 'location', id: await catRoom() });
     if (manual === undefined) throw new Error('no Manual');
     expect(await codeOf(queues.update(manual.id, { name: 'Mine' }))).toBe('manual_fixed');
-    expect(await codeOf(queues.update(manual.id, { ends: 'away' }))).toBe('manual_fixed');
+    expect(
+      await codeOf(
+        queues.update(manual.id, {
+          conditions: {
+            type: 'group',
+            op: 'and',
+            not: false,
+            children: [{ type: 'away', not: false }],
+          },
+        }),
+      ),
+    ).toBe('manual_fixed');
     expect(await codeOf(queues.remove(manual.id))).toBe('manual_fixed');
     const ids = others.map((queue) => queue.id);
     expect(
@@ -199,7 +247,12 @@ describe('queues', () => {
       { kind: 'printer', id: mittens },
       {
         name: 'Long prints',
-        ends: 'away',
+        conditions: {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [{ type: 'away', not: false }],
+        },
       },
     );
     expect(long.position).toBe(1);
