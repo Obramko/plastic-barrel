@@ -34,6 +34,7 @@ import {
   type PrinterSnapshot,
   type PrinterTrail,
   PrinterUploadError,
+  type PrintObjects,
   type ResolvedLight,
   RUNOUT_MACRO,
   type ScrewResult,
@@ -74,6 +75,7 @@ import {
   mergeStatus,
   type ObjectState,
   type ProcStats,
+  printObjectsFrom,
   procStatsFrom,
   ranOutSensors,
   type SystemFacts,
@@ -924,6 +926,17 @@ class MoonrakerAdapter implements PrinterAdapter {
     const origin = record(status.gcode_move).homing_origin;
     const z = Array.isArray(origin) ? origin[2] : undefined;
     return typeof z === 'number' ? z : 0;
+  }
+
+  async printObjects(): Promise<PrintObjects | null> {
+    const objects = { exclude_object: ['objects', 'excluded_objects', 'current_object'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    if (status.exclude_object === undefined) return null;
+    return printObjectsFrom(record(status.exclude_object));
+  }
+
+  async excludeObject(name: string): Promise<void> {
+    await this.#runSteps([{ kind: 'exclude_object', name }]);
   }
 
   async motorsOff(): Promise<void> {

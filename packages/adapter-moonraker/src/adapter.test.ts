@@ -2084,6 +2084,47 @@ describe('printer control', () => {
     expect(await adapter?.zOffset?.()).toBeCloseTo(-0.075);
   });
 
+  it('reads the objects of the print and excludes one by its name', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.files.put(
+      'wand.gcode',
+      new TextEncoder().encode(
+        [
+          'EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=70,80 POLYGON=[[60,70],[80,70],[80,90],[60,90]]',
+          "EXCLUDE_OBJECT_DEFINE NAME='feather clip 2' CENTER=100,80",
+        ].join('\n'),
+      ),
+    );
+    sim.startPrint('wand.gcode');
+    sim.setCurrentObject('handle_1');
+    await adapter?.excludeObject?.('FEATHER CLIP 2');
+    expect(sim.sentScripts.at(-1)).toBe('EXCLUDE_OBJECT NAME="FEATHER CLIP 2"');
+    expect(await adapter?.printObjects?.()).toEqual({
+      objects: [
+        {
+          name: 'HANDLE_1',
+          center: [70, 80],
+          polygon: [
+            [60, 70],
+            [80, 70],
+            [80, 90],
+            [60, 90],
+          ],
+        },
+        { name: 'FEATHER CLIP 2', center: [100, 80], polygon: null },
+      ],
+      excluded: ['FEATHER CLIP 2'],
+      current: 'HANDLE_1',
+    });
+  });
+
+  it('reads no objects from a printer without exclude_object', async () => {
+    const { waitFor } = await connect('cat-key', (s) => s.withoutExcludeObject());
+    await waitFor(ready, 'ready');
+    expect(await adapter?.printObjects?.()).toBeNull();
+  });
+
   it('applies the offset and saves the config, which restarts Klipper', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');
