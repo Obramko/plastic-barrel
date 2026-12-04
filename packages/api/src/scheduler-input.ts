@@ -33,7 +33,7 @@ import type {
   ScheduleRepository,
 } from '@plastic-barrel/db';
 import type { CatalogInputSource } from './catalog-input.ts';
-import { screenPreparationHeat } from './preparation-heat.ts';
+import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import {
   MAX_AGE_MS,
   PresenceInputs,
@@ -341,6 +341,8 @@ export interface SchedulerInputsDeps {
   runs: Pick<PrintRunRepository, 'openRuns'>;
   /** The one-off files that open runs print, for the slicer's time (plain printing 5.5). */
   uploads: Pick<PlateUploadRepository, 'get'>;
+  /** The bed targets the farm holds on a printer, for the heat of a wait (spec 7.3a). */
+  bedTargets?: (printerId: string) => ReadonlyMap<string, number> | null;
 }
 
 /**
@@ -531,7 +533,9 @@ export class SchedulerInputs {
                 run.uploadId === undefined ? null : (oneOffTimes.get(run.uploadId) ?? null),
             };
       if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
-      const preparing = screenPreparationHeat(this.#deps, view, open !== null);
+      const preparing =
+        screenPreparationHeat(this.#deps, view, open !== null) ||
+        waitHeat(this.#deps, view, open !== null);
       return printerOf(view, { values, open, preparing }, now);
     });
     const whole: SchedulerInput = {

@@ -257,6 +257,7 @@ import { VERSION } from './version.ts';
 import { VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
+import { WaitHeat } from './wait-heat.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -872,10 +873,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
   const catalogInput = new CatalogInputSource({ repository: deps.catalogInputs, spoolman });
+  // The dispatcher comes after the scheduler's inputs; they ask it for the farm's bed targets late,
+  // for the heat of a printer that waits for its visit (spec 7.3a).
+  let dispatcherRef: MoonrakerDispatcher | null = null;
+  const bedTargets = (printerId: string) => dispatcherRef?.ourBedTargets(printerId) ?? null;
   const schedulerInputs = new SchedulerInputs({
     ...deps,
     settings,
     catalog: catalogInput,
+    bedTargets,
   });
   const presenceInputs = schedulerInputs.presence;
   // Built after the print starts, which it needs; the player input asks for it late.
@@ -1364,6 +1370,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     heat,
     onHookError,
   });
+  dispatcherRef = dispatcher;
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
   preparation = await startVisitPreparation(app, {
     ...deps,
@@ -1428,16 +1435,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...deps,
       spoolman,
       blocks,
+      bedTargets,
       holds: (printerId) => printStarts.holds(printerId),
     }),
     starts: printStarts,
+    waitHeat: new WaitHeat({
+      dispatcher,
+      power,
+      farm: deps.farm,
+      clock: deps.clock,
+      onError: (error) => app.log.error({ err: error }, 'A printer could not heat while it waits'),
+    }),
     details: confirmDetails(deps),
     log: deps.playerDecisions,
     clock: deps.clock,
     timers: deps.lightSchedule ?? timerScheduler,
     onError: (error) => app.log.error({ err: error }, 'The scheduler failed'),
   });
-  followPlayerTriggers(playerRuntime, { ...deps, schedulerInputs, blocks, schedulerMode });
+  followPlayerTriggers(playerRuntime, {
+    ...deps,
+    schedulerInputs,
+    blocks,
+    schedulerMode,
+    bedTargets,
+  });
   schedulerImagineRoutes(app, { outsideSchedulers: deps.outsideSchedulers, imagined, seen });
   const versionChecks = startChecks({ ...deps, spoolman });
   schedulerRequestRoutes(app, {

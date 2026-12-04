@@ -151,6 +151,24 @@ describe('MoonrakerDispatcher', () => {
     expect((await farm.t.runs.open(luna))?.state).toBe('printing');
   });
 
+  it('warm heats the bed of a printer with no run as the farm’s own, which a start then heats on from', async () => {
+    await dispatcher.warm(luna, 55);
+    expect(sim.sentScripts.at(-1)).toBe('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=55');
+    expect(dispatcher.ourBedTargets(luna)).toEqual(new Map([['heater_bed', 55]]));
+    expect(await farm.t.runs.open(luna)).toBeNull();
+    await until('Luna heats', () => farm.t.farm.view(luna)?.state === 'heating');
+    // A start of the farm's goes on over that heat with no person's word.
+    await dispatcher.openRun(luna, plate, opening());
+    await dispatcher.preheat(luna, 60, NEVER);
+    expect(sim.sentScripts.at(-1)).toBe('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60');
+  });
+
+  it('warm refuses a printer a person heats', async () => {
+    sim.setStatus({ heater_bed: { target: 45 } });
+    await until('Luna heats', () => farm.t.farm.view(luna)?.state === 'heating');
+    await expect(dispatcher.warm(luna, 55)).rejects.toBeInstanceOf(StartRefused);
+  });
+
   it('heatersOff switches off the farm’s targets', async () => {
     await dispatcher.openRun(luna, plate, opening());
     await dispatcher.preheat(luna, 60, NEVER);

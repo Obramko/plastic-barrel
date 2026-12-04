@@ -7,6 +7,7 @@ import {
   clearPlate,
   decidesSight,
   emergencyStopRefusal,
+  farmWaitHeat,
   filamentLoaded,
   heatersOffRefusal,
   initialRuntime,
@@ -866,6 +867,23 @@ describe("the printer's own print preparation (F139)", () => {
   it("heat with nothing behind it, right after the preparation, is the preparation's", () => {
     expect(preparationHeat(warm(), false, prepared, after(5_000))).toBe(true);
     expect(preparationHeat(warm(), false, prepared, after(PREPARATION_HEAT_MS))).toBe(true);
+  });
+
+  it('heat the farm set for a wait is its own, while only the farm’s beds heat to its targets (rethink spec 7.3a)', () => {
+    const ours = new Map([['heater_bed', 50]]);
+    const bedOnly = (target: number) =>
+      warm({
+        heaters: [
+          { ...nozzle, target: 0 },
+          { ...bed, target },
+        ],
+      });
+    expect(farmWaitHeat(bedOnly(50), false, ours)).toBe(true);
+    expect(farmWaitHeat(bedOnly(50), false, null)).toBe(false);
+    expect(farmWaitHeat(bedOnly(55), false, ours)).toBe(false);
+    // A nozzle a person heats, or a run of the farm's, is not a wait's heat.
+    expect(farmWaitHeat(warm(), false, ours)).toBe(false);
+    expect(farmWaitHeat(bedOnly(50), true, ours)).toBe(false);
   });
 
   it('holds as long as Klipper keeps the preparation for the next print', () => {

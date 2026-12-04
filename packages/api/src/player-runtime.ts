@@ -22,12 +22,13 @@ import { BedMeasurementRefused } from './bed-measure.ts';
 import type { AskedPrinter, OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
-import { type PreparationHeatDeps, screenPreparationHeat } from './preparation-heat.ts';
+import { type PreparationHeatDeps, screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { StartConflict, type StartRequest } from './print-start.ts';
 import { decisionOut } from './scheduler-decisions.ts';
 import { type SchedulerInputs, stateOf } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
+import type { WaitHeat } from './wait-heat.ts';
 
 /** How often the player looks again: time alone moves plates in and out of the conditions (7.1). */
 export const PLAYER_TICK_MS = 60_000;
@@ -75,6 +76,8 @@ export interface PlayerRuntimeDeps {
   inputs: { snapshot(options?: SnapshotOptions): Promise<PlayerSnapshot> };
   check(decision: StartDecision): Promise<CheckResult>;
   starts: { start(request: StartRequest): Promise<string> };
+  /** The heat of a printer that waits for the rest of its visit (spec 7.3a); none when left out. */
+  waitHeat?: Pick<WaitHeat, 'warming' | 'start' | 'handOver' | 'stop'>;
   /**
    * Runs a controlled bed measurement the player placed (spec 10.6, bed level 6.2): in front of the
    * chosen plate, or on a printer with nothing to print. None run when left out.
@@ -356,6 +359,9 @@ export class PlayerRuntime {
     const mode = await this.#deps.mode();
     const at = clock.now();
     if (mode === 'off') {
+      for (const printerId of this.#deps.waitHeat?.warming() ?? []) {
+        await this.#deps.waitHeat?.stop(printerId);
+      }
       this.#waits.clear();
       this.#idle.clear();
       this.#deps.outside?.closeAll();
@@ -415,6 +421,7 @@ export class PlayerRuntime {
     for (const decision of together) {
       acted.push(await this.#wait(decision, snapshot.input, at, player.id));
     }
+    await this.#heatWaits(together, acted);
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
     const asked = new Set(
@@ -534,6 +541,29 @@ export class PlayerRuntime {
       });
     } catch (error) {
       this.#deps.onError(error);
+    }
+  }
+
+  /**
+   * The heat of the printers that wait for their visit (spec 7.3a): each heats its bed to the lowest
+   * temperature its plates could need. A printer whose wait ended hands the heat to what it started,
+   * or switches it off when it started nothing.
+   */
+  async #heatWaits(together: NothingDecision[], acted: ActedDecision[]): Promise<void> {
+    const heat = this.#deps.waitHeat;
+    if (heat === undefined) return;
+    const waiting = new Set(together.map((decision) => decision.printerId));
+    for (const decision of together) {
+      const bedTempC = decision.together?.bedTempC ?? null;
+      if (bedTempC !== null) await heat.start(decision.printerId, bedTempC);
+    }
+    for (const printerId of heat.warming()) {
+      if (waiting.has(printerId)) continue;
+      const started = acted.some(
+        (one) => one.printerId === printerId && one.kind === 'start' && one.outcome === 'started',
+      );
+      if (started) heat.handOver(printerId);
+      else await heat.stop(printerId);
     }
   }
 
@@ -794,7 +824,7 @@ export function followPlayerTriggers(
 ): void {
   const ready = new Set<string>();
   deps.hooks.printerUpdated.tapPromise('player', async (view) => {
-    const preparing = screenPreparationHeat(deps, view, false);
+    const preparing = screenPreparationHeat(deps, view, false) || waitHeat(deps, view, false);
     const now =
       view.mode === 'auto' && stateOf(view, deps.clock.now(), null, preparing).kind === 'ready';
     if (now && !ready.has(view.id)) {
