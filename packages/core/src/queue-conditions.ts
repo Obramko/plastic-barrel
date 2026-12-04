@@ -275,3 +275,66 @@ export function conditionsFromJson(node: ConditionNodeJson): ConditionNode {
   }
   return { ...node };
 }
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isTime = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && !Number.isNaN(Date.parse(value)));
+
+/**
+ * A tree from JSON a client sent, or null when it is not one: every node a group or a condition of
+ * a known kind with its value of the right type, nothing else in it. The limits and empty values
+ * are `validateConditions`'s.
+ */
+export function parseConditions(value: unknown): ConditionGroup | null {
+  const node = parseNode(value, 0);
+  return node !== null && node.type === 'group' ? node : null;
+}
+
+function parseNode(value: unknown, depth: number): ConditionNode | null {
+  if (!isObject(value) || typeof value.not !== 'boolean' || depth > MAX_CONDITION_DEPTH)
+    return null;
+  const keys = Object.keys(value).sort().join(',');
+  const not = value.not;
+  switch (value.type) {
+    case 'group': {
+      if (keys !== 'children,not,op,type' || (value.op !== 'and' && value.op !== 'or')) return null;
+      if (!Array.isArray(value.children) || value.children.length > MAX_CONDITION_NODES)
+        return null;
+      const children = value.children.map((child) => parseNode(child, depth + 1));
+      if (children.some((child) => child === null)) return null;
+      return { type: 'group', op: value.op, not, children: children as ConditionNode[] };
+    }
+    case 'here':
+    case 'away':
+    case 'spoolLasts':
+      return keys === 'not,type' ? { type: value.type, not } : null;
+    case 'days':
+      return keys === 'days,not,type' &&
+        Array.isArray(value.days) &&
+        value.days.every((day) => typeof day === 'number')
+        ? { type: 'days', not, days: [...new Set(value.days as number[])].sort((a, b) => a - b) }
+        : null;
+    case 'window':
+      return keys === 'from,not,to,type' && isTime(value.from) && isTime(value.to)
+        ? {
+            type: 'window',
+            not,
+            from: value.from === null ? null : new Date(value.from),
+            to: value.to === null ? null : new Date(value.to),
+          }
+        : null;
+    case 'only':
+    case 'notOnly':
+    case 'someOf':
+    case 'noneOf':
+      return keys === 'not,type,userIds' &&
+        Array.isArray(value.userIds) &&
+        value.userIds.every((id) => typeof id === 'string')
+        ? { type: value.type, not, userIds: [...new Set(value.userIds as string[])] }
+        : null;
+    default:
+      return null;
+  }
+}

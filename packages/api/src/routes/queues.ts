@@ -1,10 +1,14 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type ConditionGroup,
+  type ConditionsError,
   callSafely,
   type FarmHooks,
+  parseConditions,
   type Queue,
   type QueueOwner,
   QueueRuleError,
+  validateConditions,
 } from '@plastic-barrel/core';
 import type { QueueRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -13,14 +17,23 @@ import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
+import { CONDITIONS_SHAPE, DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
 
-const Ends = Type.Union([Type.Literal('any'), Type.Literal('here'), Type.Literal('away')], {
-  description:
-    'When a plate of the queue may end (scheduler rethink spec 6.3): `any`, `here` (while someone is at the location) or `away` (after today’s presence ends).',
+/** The tree, written as JSON; dates in a window as ISO times. */
+const Conditions = Type.Unsafe<ConditionGroup>({
+  type: 'object',
+  additionalProperties: true,
+  description: CONDITIONS_SHAPE,
+});
+
+/** A tree a client sends: checked by `parseConditions`, so the schema only asks for an object. */
+const ConditionsIn = Type.Unsafe<unknown>({
+  type: 'object',
+  additionalProperties: true,
+  description: CONDITIONS_SHAPE,
 });
 
 const Owner = Type.Object({
@@ -105,23 +118,6 @@ const Colour = Type.String({
     'The colour on the time bars: a palette name, series-1 to series-8, or any colour as #rrggbb in lower case.',
 });
 
-const ShiftPeople = (description: string) =>
-  Type.Array(Type.String({ format: 'uuid' }), { maxItems: 100, description });
-
-/** The queue condition "who is on shift" (queue who is on shift spec). */
-const ShiftSchema = Type.Object(
-  {
-    only: ShiftPeople('Only these people are at the location, and nobody else.'),
-    notOnly: ShiftPeople('Someone who is not one of these people is there too.'),
-    someOf: ShiftPeople('At least one of these people is there; others do not matter.'),
-    noneOf: ShiftPeople('None of these people is there.'),
-  },
-  {
-    description:
-      'Who may be at the location when a plate can be taken off: user ids per line, an empty line off. A plate passes when every line with people holds. A removed account stays in a line and is never there.',
-  },
-);
-
 export const QueueSchema = Type.Object({
   id: Id,
   owner: Owner,
@@ -136,30 +132,12 @@ export const QueueSchema = Type.Object({
     description: 'The name a person gave; null shows the preset’s name in the reader’s language.',
   }),
   position: Type.Integer({ description: '0 for Manual, then 1 to n.' }),
-  ends: Ends,
-  spoolLasts: Type.Boolean(),
+  conditions: Conditions,
   colour: Colour,
   schedulerId: Type.String({
     description:
       'The scheduler that picks its plates: `player`, or the id of a registered outside scheduler (rethink spec 11.6b).',
   }),
-  days: Type.Optional(
-    Type.Union([Type.Array(Type.Integer({ minimum: 1, maximum: 7 })), Type.Null()], {
-      description:
-        'The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location’s zone; every day a print runs on must be one of them (rethink spec 6.6). Null or left out: any day.',
-    }),
-  ),
-  from: Type.Optional(
-    Type.Union([DateTime, Type.Null()], {
-      description: 'Its prints start at this moment or later; null or left out: no limit.',
-    }),
-  ),
-  to: Type.Optional(
-    Type.Union([DateTime, Type.Null()], {
-      description: 'Its prints end at this moment or earlier; null or left out: no limit.',
-    }),
-  ),
-  shift: Type.Optional(ShiftSchema),
   rows: Type.Array(QueueRowSchema, { description: 'Active rows by group, then done rows.' }),
   end: Type.Optional(
     Type.Union(
@@ -350,11 +328,34 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   plate_archived: 400,
   too_many: 409,
   bad_window: 400,
+  bad_condition: 400,
 };
 
 export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
   const code = error.code === 'not_found' ? 'queue_not_found' : error.code;
   return reply.code(RULE_STATUS[error.code]).send(fail(code, error.message));
+}
+
+const CONDITION_ERRORS: Record<ConditionsError, string> = {
+  too_many: 'A queue holds at most 50 conditions and groups, 8 levels deep',
+  bad_window: 'The window ends before it starts',
+  bad_condition: 'A condition has no value, or the conditions are not a tree of known kinds',
+};
+
+/**
+ * The tree a client sent, or why it is refused: `bad_condition` for the wrong shape or an empty
+ * value, `too_many` past the limits, `bad_window` for a window that ends before it starts.
+ */
+function treeOf(sent: unknown): { tree?: ConditionGroup } | { error: ConditionsError } {
+  if (sent === undefined) return {};
+  const tree = parseConditions(sent);
+  if (tree === null) return { error: 'bad_condition' };
+  const error = validateConditions(tree);
+  return error === null ? { tree } : { error };
+}
+
+function refuseTree(reply: FastifyReply, error: ConditionsError): FastifyReply {
+  return reply.code(400).send(fail(error, CONDITION_ERRORS[error]));
 }
 
 /**
@@ -654,17 +655,24 @@ export function queueRoutes(
         body: Type.Object({
           owner: Owner,
           name: Type.String({ minLength: 1, maxLength: 80 }),
-          ends: Type.Optional(Ends),
-          spoolLasts: Type.Optional(Type.Boolean()),
+          conditions: Type.Optional(ConditionsIn),
           colour: Type.Optional(Colour),
         }),
         response: { 201: QueueSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const { owner, ...input } = request.body;
+      const { owner, conditions, ...input } = request.body;
       if (!may(request, owner, 'structure')) return forbidden(reply);
-      const created = await guarded(reply, () => deps.queues.create(owner, input));
+      const parsed = treeOf(conditions);
+      if ('error' in parsed) return refuseTree(reply, parsed.error);
+      const tree = parsed.tree;
+      const created = await guarded(reply, () =>
+        deps.queues.create(owner, {
+          ...input,
+          ...(tree === undefined ? {} : { conditions: tree }),
+        }),
+      );
       if (!('id' in created)) return created;
       await announce([created.id]);
       return reply.code(201).send(created);
@@ -678,22 +686,12 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'Renames a queue, changes its conditions, its days of the week and window (rethink spec 6.6), who is on shift (a line left out keeps its people) or its colour. 400 `bad_window` for a window that ends before it starts; 409 `manual_fixed` for the Manual queue.',
+          'Renames a queue, puts a whole tree of conditions in place of its old one, or changes its colour. 400 `too_many` for more than 50 nodes or 8 levels, `bad_window` for a window that ends before it starts, `bad_condition` for a condition without a value or a tree of the wrong shape; 409 `manual_fixed` for the Manual queue.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(Type.Union([Type.String({ maxLength: 80 }), Type.Null()])),
-          ends: Type.Optional(Ends),
-          spoolLasts: Type.Optional(Type.Boolean()),
           colour: Type.Optional(Colour),
-          days: Type.Optional(
-            Type.Union([
-              Type.Array(Type.Integer({ minimum: 1, maximum: 7 }), { maxItems: 7 }),
-              Type.Null(),
-            ]),
-          ),
-          from: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
-          to: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
-          shift: Type.Optional(Type.Partial(ShiftSchema)),
+          conditions: Type.Optional(ConditionsIn),
         }),
         response: {
           200: QueueSchema,
@@ -708,12 +706,14 @@ export function queueRoutes(
       const queue = await queueOf(request.params.id);
       if (queue === null) return reply.code(404).send(fail('queue_not_found', 'No such queue'));
       if (!may(request, queue.owner, 'structure')) return forbidden(reply);
-      const { from, to, ...rest } = request.body;
+      const { conditions, ...rest } = request.body;
+      const parsed = treeOf(conditions);
+      if ('error' in parsed) return refuseTree(reply, parsed.error);
+      const tree = parsed.tree;
       const changed = await guarded(reply, () =>
         deps.queues.update(queue.id, {
           ...rest,
-          ...(from === undefined ? {} : { from: from === null ? null : new Date(from) }),
-          ...(to === undefined ? {} : { to: to === null ? null : new Date(to) }),
+          ...(tree === undefined ? {} : { conditions: tree }),
         }),
       );
       if (!('id' in changed)) return changed;

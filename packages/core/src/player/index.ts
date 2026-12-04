@@ -43,6 +43,7 @@ export type {
   PlannedVisitTime,
   Scheduler as FarmScheduler,
   StartDecision,
+  TriedConditions,
 } from './model.ts';
 export { pausedAt } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';

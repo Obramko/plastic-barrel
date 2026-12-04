@@ -320,6 +320,7 @@ export class PlayerInputs {
         orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),
         locations,
         printerNames,
+        personNames: new Map(Object.entries(whole.people).map(([id, person]) => [id, person.name])),
         paused: pausedOf(pauses),
       },
       auto,

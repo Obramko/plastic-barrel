@@ -4,8 +4,12 @@ import {
   type ConditionContext,
   type ConditionGroup,
   type ConditionNode,
+  conditionsFromJson,
+  conditionsToJson,
+  emptyConditions,
   evaluateConditions,
   fromLegacy,
+  parseConditions,
   validateConditions,
 } from './queue-conditions.ts';
 
@@ -219,5 +223,45 @@ describe('validateConditions', () => {
         }),
       ),
     ).toBe('bad_window');
+  });
+});
+
+describe('a tree from JSON a client sent', () => {
+  it('reads groups and conditions of known kinds and refuses anything else', () => {
+    const sent = {
+      type: 'group',
+      op: 'or',
+      not: false,
+      children: [
+        { type: 'days', not: false, days: [7, 6, 6] },
+        { type: 'window', not: true, from: '2026-12-01T08:00:00Z', to: null },
+        { type: 'only', not: false, userIds: ['murka', 'murka'] },
+      ],
+    };
+    expect(parseConditions(sent)).toEqual({
+      type: 'group',
+      op: 'or',
+      not: false,
+      children: [
+        { type: 'days', not: false, days: [6, 7] },
+        { type: 'window', not: true, from: new Date('2026-12-01T08:00:00Z'), to: null },
+        { type: 'only', not: false, userIds: ['murka'] },
+      ],
+    });
+    expect(
+      conditionsFromJson(conditionsToJson(parseConditions(sent) ?? emptyConditions())),
+    ).toEqual(parseConditions(sent));
+    expect(parseConditions({ type: 'here', not: false })).toBeNull();
+    expect(parseConditions({ ...sent, op: 'xor' })).toBeNull();
+    expect(parseConditions({ ...sent, children: [{ type: 'purrs', not: false }] })).toBeNull();
+    expect(
+      parseConditions({ ...sent, children: [{ type: 'here', not: false, days: [1] }] }),
+    ).toBeNull();
+    expect(
+      parseConditions({
+        ...sent,
+        children: [{ type: 'window', not: false, from: 'soon', to: null }],
+      }),
+    ).toBeNull();
   });
 });
