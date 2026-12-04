@@ -257,6 +257,22 @@ describe('the service worker', () => {
     );
   });
 
+  it('leaves the docs site to the browser, so a help page never becomes the app', async () => {
+    for (const url of [
+      'https://farm.cats/docs',
+      'https://farm.cats/docs/',
+      'https://farm.cats/docs/uk/daily-work/clear-plates',
+    ]) {
+      expect(await worker.fetch(url, { mode: 'navigate' }), url).toBeNull();
+    }
+    expect(await worker.fetch('https://farm.cats/docs/assets/app.Whiskers1.js')).toBeNull();
+    expect(worker.cached().some((path) => path.startsWith('/docs'))).toBe(false);
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/notifications', { mode: 'navigate' })).toBe(
+      'fresh /',
+    );
+  });
+
   it('keeps only an HTML page as the shell', async () => {
     worker.answers.set('/printers/1', () => Response.json({ error: 'Not found' }));
     expect(await worker.fetch('https://farm.cats/printers/1', { mode: 'navigate' })).toBe(

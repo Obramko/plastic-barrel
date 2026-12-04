@@ -89,6 +89,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (isApiPath(url.pathname)) return;
+  // The docs site is pages of its own, not the app: none of them may become the kept shell.
+  if (url.pathname === '/docs' || url.pathname.startsWith('/docs/')) return;
   if (request.mode === 'navigate') event.respondWith(page(request));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
   else if (SHELL_FILES.includes(url.pathname))
