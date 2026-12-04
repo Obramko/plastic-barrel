@@ -235,7 +235,26 @@ export const DecisionSchema = Type.Object({
           Type.Literal('colour'),
           Type.Literal('taken'),
           Type.Literal('paused'),
+          Type.Literal('together'),
         ]),
+        together: Type.Optional(
+          Type.Object(
+            {
+              until: DateTime,
+              withPrinters: Type.Array(Type.Object({ id: Type.String(), name: Type.String() }), {
+                description: 'The printers whose plates the visit still has to clear.',
+              }),
+              bedTempC: Type.Union([Type.Number(), Type.Null()], {
+                description:
+                  'The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known.',
+              }),
+            },
+            {
+              description:
+                'For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a).',
+            },
+          ),
+        ),
         spool: Type.Union([
           Type.Object({
             material: Type.String(),
@@ -329,6 +348,18 @@ export function decisionOut(
         ? null
         : {
             why: decision.why,
+            ...(decision.together === undefined
+              ? {}
+              : {
+                  together: {
+                    until: decision.together.until,
+                    withPrinters: decision.together.withPrinterIds.map((id) => ({
+                      id,
+                      name: name(id),
+                    })),
+                    bedTempC: decision.together.bedTempC,
+                  },
+                }),
             spool:
               input.printers.find((printer) => printer.id === decision.printerId)?.spool ?? null,
           },

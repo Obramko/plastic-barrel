@@ -521,3 +521,65 @@ describe('an outside scheduler at work (rethink spec 11.6d, 11.6f, 11.6g)', () =
     });
   });
 });
+
+describe('a cleared printer waits for its visit before it chooses (rethink spec 7.3a)', () => {
+  /** Whiskers cleared at 10:00 with the farm's ten minutes; Murka's plate still waits for a person. */
+  const waiting = (clearing: string[]): DecideInput => {
+    const base = cats.input(
+      NOW,
+      [cats.printer('Whiskers', { queueIds: ['day'], clearedAt: NOW })],
+      [cats.queue('day', [cats.row('day', ['Wand handles x10'], 10)])],
+      { location: { togetherS: 600, clearing } },
+    );
+    return { ...base, printerNames: new Map([...base.printerNames, ['murka', 'Murka']]) };
+  };
+
+  it('starts nothing, measures nothing and logs the wait once while the visit has plates to clear', async () => {
+    const due = { due: true, forced: false, expectedS: 1500, heatUpS: 600 };
+    const input = waiting(['murka']);
+    const measuring: DecideInput = {
+      ...input,
+      printers: input.printers.map((one) => ({ ...one, measurement: due })),
+    };
+    const { runtime, starts, measured, logged, decides } = farm({
+      measures: true,
+      input: measuring,
+    });
+    await runtime.run();
+    await runtime.run();
+    expect(starts).toEqual([]);
+    expect(measured).toEqual([]);
+    expect(decides()).toBe(0);
+    expect(logged).toMatchObject([
+      {
+        printerId: 'whiskers',
+        kind: 'nothing',
+        outcome: 'none',
+        sentence: 'Whiskers chooses its plate together with Murka, by 10:10.',
+        reasons: {
+          nothing: {
+            why: 'together',
+            together: {
+              until: new Date('2026-11-24T10:10:00Z'),
+              withPrinters: [{ id: 'murka', name: 'Murka' }],
+              bedTempC: null,
+            },
+          },
+        },
+      },
+    ]);
+    expect(runtime.last()?.decisions).toMatchObject([
+      {
+        kind: 'nothing',
+        why: 'together',
+        together: { until: new Date('2026-11-24T10:10:00Z'), withPrinterIds: ['murka'] },
+      },
+    ]);
+  });
+
+  it('chooses once the visit has nothing left to clear', async () => {
+    const { runtime, starts } = farm({ input: waiting([]) });
+    await runtime.run();
+    expect(starts).toHaveLength(1);
+  });
+});

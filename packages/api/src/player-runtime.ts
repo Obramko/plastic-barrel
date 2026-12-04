@@ -8,12 +8,14 @@ import {
   type FarmScheduler,
   farmDecide,
   listOrderFor,
+  type NothingDecision,
   type OutsideAnswer,
   type SchedulerModeSetting,
   type Situation,
   type StartDecision,
   situationKey,
   takeFromRow,
+  waitsTogether,
 } from '@plastic-barrel/core';
 import type { PlayerDecisionOutcome, PlayerDecisionRepository } from '@plastic-barrel/db';
 import { BedMeasurementRefused } from './bed-measure.ts';
@@ -363,10 +365,21 @@ export class PlayerRuntime {
     }
     const snapshot = await this.#deps.inputs.snapshot();
     const player = this.#deps.scheduler;
+    // A cleared printer waits for the rest of its visit, so the printers of one visit choose
+    // together (spec 7.3a); the others are decided now.
+    const together = waitsTogether(snapshot.input);
+    const waitingIds = new Set(together.map((decision) => decision.printerId));
+    const deciding: DecideInput =
+      waitingIds.size === 0
+        ? snapshot.input
+        : {
+            ...snapshot.input,
+            printers: snapshot.input.printers.filter((printer) => !waitingIds.has(printer.id)),
+          };
     // Printers handed to outside schedulers, by scheduler, with the input they were handed.
     const handed = new Map<string, { printers: AskedPrinter[]; input: DecideInput }>();
     const { decisions } = farmDecide(
-      snapshot.input,
+      deciding,
       (schedulerId, narrowed) => {
         if (schedulerId === player.id) return { kind: 'now', decisions: player.decide(narrowed) };
         const known = handed.get(schedulerId);
@@ -398,6 +411,9 @@ export class PlayerRuntime {
     const acted: ActedDecision[] = [];
     for (const decision of decisions) {
       acted.push(await this.#act(decision, snapshot.input, at, player.id));
+    }
+    for (const decision of together) {
+      acted.push(await this.#wait(decision, snapshot.input, at, player.id));
     }
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
@@ -519,6 +535,30 @@ export class PlayerRuntime {
     } catch (error) {
       this.#deps.onError(error);
     }
+  }
+
+  /**
+   * A printer that waits for the rest of its visit (spec 7.3a): it starts nothing and measures
+   * nothing meanwhile, and logs its wait once, as an idle printer does.
+   */
+  async #wait(
+    decision: NothingDecision,
+    input: DecideInput,
+    at: Date,
+    schedulerId: string,
+  ): Promise<ActedDecision> {
+    const acted: ActedDecision = {
+      ...decision,
+      outcome: 'none',
+      outcomeReason: null,
+      confirmation: null,
+      details: null,
+    };
+    if (this.#idle.get(decision.printerId) !== decision.sentence) {
+      this.#idle.set(decision.printerId, decision.sentence);
+      await this.#write(acted, input, at, schedulerId);
+    }
+    return acted;
   }
 
   async #act(

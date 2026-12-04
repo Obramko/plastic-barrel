@@ -8,6 +8,7 @@ import {
   type DecidePlate,
   type DecidePrinter,
   effectiveSettings,
+  type FarmAction,
   type FarmRuntime,
   type HeldPrinter,
   type LotFilament,
@@ -27,6 +28,7 @@ import {
   type SchedulerInput,
   type SchedulerPlate,
   type SchedulerPrinter,
+  SETTINGS,
   type Spool,
   stretchAt,
   valuesInForce,
@@ -51,6 +53,14 @@ import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
 /** How far ahead the block chains are read for a printer's kind (spec 7.6a). */
 const BLOCK_LOOK_MS = 8 * 86_400_000;
 
+/** The longest wait of `chooseTogetherMin`: the farm's actions read back for clears. */
+const CHOOSE_TOGETHER_MAX_MS =
+  (SETTINGS.chooseTogetherMin.type.kind === 'integer'
+    ? SETTINGS.chooseTogetherMin.type.maximum
+    : 60) *
+  60 *
+  1000;
+
 /** A block that a person has to lift ends, for the player, never. */
 const NEVER = new Date(8.64e15);
 
@@ -61,7 +71,12 @@ export interface PlayerInputsDeps {
   spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
   blocks: Pick<PrintBlocks, 'schedule' | 'inForce' | 'featureOn'>;
   settings: Pick<SettingsService, 'farm'>;
-  farm: Pick<FarmRuntime, 'view' | 'hold'>;
+  farm: Pick<FarmRuntime, 'view' | 'hold'> & Partial<Pick<FarmRuntime, 'printerSettings'>>;
+  /**
+   * The farm's actions at a location since a moment, for when each ready printer was cleared
+   * (spec 7.3a); no printer waits for its visit when left out.
+   */
+  farmActions?: { since(locationId: string, from: Date): Promise<FarmAction[]> };
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
@@ -230,6 +245,8 @@ export class PlayerInputs {
     const forecast = visitForecast(whole, { ...visitOptions, clearingHold });
     const busy = new Map<string, Date>();
     const waiting = new Map<string, Date>();
+    // The printers whose finished plate waits for a person now, by location (spec 7.3a).
+    const clearing = new Map<string, string[]>();
     const visits = new Map<string, PlannedVisitTime[]>();
     for (const { locationId, visits: planned } of forecast.locations) {
       visits.set(
@@ -245,6 +262,9 @@ export class PlayerInputs {
         for (const printer of visit.printers) {
           busy.set(printer.printerId, printer.doneAt);
           if (printer.action === 'clear') waiting.set(printer.printerId, printer.readyAt);
+          if (printer.action === 'clear' && printer.readyAt.getTime() <= now.getTime()) {
+            clearing.set(locationId, [...(clearing.get(locationId) ?? []), printer.printerId]);
+          }
         }
       }
     }
@@ -305,10 +325,23 @@ export class PlayerInputs {
         });
       }),
     );
-    const decided = auto.filter((printer) => chosen.some((one) => one.id === printer.id));
+    const cleared = await this.#clearedAt(chosen, now);
+    const decided = auto
+      .filter((printer) => chosen.some((one) => one.id === printer.id))
+      .map((printer) => ({ ...printer, clearedAt: cleared.get(printer.id) ?? null }));
     const locations = new Map<string, DecideLocation>();
     for (const locationId of new Set(auto.map((printer) => printer.locationId))) {
-      locations.set(locationId, this.#location(whole, locationId, visits.get(locationId) ?? []));
+      const here = whole.printers.find((printer) => printer.locationId === locationId);
+      const togetherMin =
+        here === undefined
+          ? 0
+          : (this.#deps.farm.printerSettings?.(here.id)?.chooseTogetherMin.value ??
+            SETTINGS.chooseTogetherMin.default);
+      locations.set(locationId, {
+        ...this.#location(whole, locationId, visits.get(locationId) ?? []),
+        clearing: [...new Set(clearing.get(locationId) ?? [])],
+        togetherS: togetherMin * 60,
+      });
     }
     const printerNames = new Map(whole.printers.map((printer) => [printer.id, printer.name]));
     return {
@@ -350,6 +383,25 @@ export class PlayerInputs {
       state.kind === 'unavailable' &&
       (state.reason === 'offline' || state.reason === 'error' || state.reason === 'out_of_service')
     );
+  }
+
+  /**
+   * When each printer's plate was last cleared, from the farm's actions of the longest wait the
+   * setting allows (spec 7.3a); a printer cleared before that, or never, is left out.
+   */
+  async #clearedAt(printers: readonly SchedulerPrinter[], now: Date): Promise<Map<string, Date>> {
+    const actions = this.#deps.farmActions;
+    const cleared = new Map<string, Date>();
+    if (actions === undefined || printers.length === 0) return cleared;
+    const from = new Date(now.getTime() - CHOOSE_TOGETHER_MAX_MS);
+    const ids = new Set(printers.map((printer) => printer.id));
+    for (const locationId of new Set(printers.map((printer) => printer.locationId))) {
+      for (const action of await actions.since(locationId, from)) {
+        if (action.kind !== 'plate_cleared' || action.printerId === null) continue;
+        if (ids.has(action.printerId)) cleared.set(action.printerId, action.at);
+      }
+    }
+    return cleared;
   }
 
   #location(
