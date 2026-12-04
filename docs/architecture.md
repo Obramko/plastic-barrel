@@ -105,7 +105,9 @@ capped.
 
 Plate versions, photos, service files and configuration backups go through one file storage layer
 (ADR 0014): each file is stored once by hash, on disk under `PB_FILES_DIR` or in the database, with a
-table of who uses it. Gcode is stored compressed and unpacked on the way to the printer. In the
+table of who uses it. Gcode is stored compressed and unpacked on the way to the printer. A plate
+version's marked copy keeps no bytes: it is built from the original with the version marker when it
+is read. In the
 deployment image nginx serves stored files to clients. The slicer endpoint speaks enough of
 Moonraker's upload API that OrcaSlicer can send to the farm as if it were a printer; uploads come in
 parts and wait for a person to link them to a plate.
