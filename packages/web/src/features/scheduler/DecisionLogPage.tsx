@@ -11,13 +11,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { useQueueName } from '../queues/queueText.ts';
 import type { DecisionLogSearch } from './decisionLogSearch.ts';
-import {
-  useConfirmationShort,
-  useNothingWhy,
-  usePassedOverText,
-  usePlateName,
-  useStartWhy,
-} from './decisionText.tsx';
+import { useConfirmationShort, useNothingWhy, usePlateName, useStartWhy } from './decisionText.tsx';
+import { PassedOverLine } from './PassedOverLine.tsx';
 import { type DecisionLogEntry, SCHEDULER_DECISIONS_KEY, useSchedulerName } from './queries.ts';
 
 const PAGE = 100;
@@ -106,7 +101,6 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
   const queueName = useQueueName();
   const startWhy = useStartWhy();
   const nothingWhy = useNothingWhy();
-  const passedOver = usePassedOverText();
   const [open, setOpen] = useState(false);
   const at = new Date(entry.at);
   const decision = entry.decision;
@@ -128,8 +122,8 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
     not_in_common_end: t`not in the common end`,
     later_in_order: t`later in the row order`,
   };
+  const passed = decision?.passedOver ?? [];
   const details = [
-    ...(decision?.passedOver ?? []).map(passedOver),
     ...(start?.others ?? []).map((other) => {
       const plate = plateName(other.plateName);
       const why = lost[other.why] ?? other.why;
@@ -149,7 +143,7 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
         </span>
         <Outcome entry={entry} />
       </div>
-      {details.length > 0 && (
+      {details.length + passed.length > 0 && (
         <div className="desk:pl-[10.75rem]">
           <Button
             variant="quiet"
@@ -166,6 +160,9 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
           </Button>
           {open && (
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
+              {passed.map((one) => (
+                <PassedOverLine key={one.queue.id} passed={one} />
+              ))}
               {details.map((line) => (
                 <li key={line}>{line}</li>
               ))}

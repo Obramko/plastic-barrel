@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeFetch, me, schedulerDecision, schedulerStart, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { DecisionLogPage } from './DecisionLogPage.tsx';
+import type { Tried } from './decisionText.tsx';
 
 const entry = (overrides: Record<string, unknown>) => ({
   id: 'log-1',
@@ -83,27 +84,61 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(items[0]).toHaveTextContent('Lost: Laser mouse x2, ends farther from a visit');
   });
 
-  it('a queue passed over for who is on shift names the line and who is there', async () => {
+  it('a queue its conditions held back says why and opens to ticks and crosses', async () => {
     const barsik = '00000000-0000-4000-8000-0000000000b1';
     const murka = '00000000-0000-4000-8000-0000000000b2';
-    const evening = { id: 'queue-evening', name: 'Barsik’s evening', preset: null };
-    const miss = (line: 'only' | 'noneOf', listed: string[]) => ({
-      queue: evening,
+    const here = { at: '2026-11-24T20:30:00.000Z', userIds: [barsik, murka], unnamed: false };
+    const times = {
+      printAt: '2026-11-24T16:30:00.000Z',
+      endsAt: '2026-11-24T20:30:00.000Z',
+      readyAt: '2026-11-24T20:30:00.000Z',
+    };
+    const group = (
+      op: 'and' | 'or',
+      children: Tried['conditions']['children'],
+    ): Tried['conditions'] => ({ type: 'group', op, not: false, children });
+    const evening = {
+      queue: { id: 'queue-evening', name: 'Barsik’s evening', preset: null },
       why: 'conditions' as const,
-      shift: {
-        line,
-        listed,
-        readyAt: '2026-11-24T20:30:00.000Z',
-        at: '2026-11-24T20:30:00.000Z',
-        userIds: [barsik, murka],
-        unnamed: false,
+      tried: {
+        ...times,
+        conditions: group('and', [{ type: 'only', not: false, userIds: [barsik] }]),
+        result: { pass: false, children: [{ pass: false, here }] },
       },
-    });
+    };
+    // (Sat, Sun and while someone is here) or none of Murka, on a Tuesday with Murka there.
+    const weekend = {
+      queue: { id: 'queue-weekend', name: 'Weekend', preset: null },
+      why: 'conditions' as const,
+      tried: {
+        ...times,
+        conditions: group('or', [
+          group('and', [
+            { type: 'days', not: false, days: [6, 7] },
+            { type: 'here', not: false },
+          ]),
+          { type: 'noneOf', not: false, userIds: [murka] },
+        ]),
+        result: {
+          pass: false,
+          children: [
+            { pass: false, children: [{ pass: false }, { pass: true, here }] },
+            { pass: false, here },
+          ],
+        },
+      },
+    };
+    // A decision stored before the tree has no `tried`: it says so in general words.
+    const older = {
+      queue: { id: 'queue-older', name: 'Older', preset: null },
+      why: 'conditions' as const,
+      shift: { line: 'only', listed: [barsik], readyAt: times.readyAt, at: null, userIds: [] },
+    } as unknown as typeof evening;
     const entries = [
       entry({
         decision: schedulerDecision({
           printerId: 'luna',
-          passedOver: [miss('only', [barsik]), miss('noneOf', [murka])],
+          passedOver: [evening, weekend, older],
           start: schedulerStart({}),
         }),
       }),
@@ -133,15 +168,29 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     });
     renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
     const [item] = await screen.findAllByRole('listitem');
-    await userEvent.setup().click(within(item as HTMLElement).getByRole('button', { name: 'Why' }));
+    const user = userEvent.setup();
+    await user.click(within(item as HTMLElement).getByRole('button', { name: 'Why' }));
     await waitFor(() =>
       expect(item).toHaveTextContent(
         'Barsik’s evening: no plate is ready while only Barsik is here; Murka is here at 20:30',
       ),
     );
     expect(item).toHaveTextContent(
-      'Barsik’s evening: Murka is here when a plate is ready at 20:30',
+      'Weekend: Sat, Sun and while someone is here — it is Tuesday; ' +
+        'none of Murka — Murka is here when a plate is ready at 20:30',
     );
+    expect(item).toHaveTextContent('Older: no plate passes its conditions now');
+    const line = within(item as HTMLElement)
+      .getByText(/^Weekend:/)
+      .closest('li') as HTMLElement;
+    const open = within(line).getByRole('button', { name: 'Conditions' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    await user.click(open);
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(within(line).getAllByLabelText('fails')).toHaveLength(4);
+    expect(within(line).getAllByLabelText('passes')).toHaveLength(1);
+    expect(within(line).getByText('Any (OR)')).toBeInTheDocument();
+    expect(within(line).getByText('none of Murka')).toBeInTheDocument();
   });
 
   it('shows an outside scheduler’s own sentence and its name (rethink spec 11.6j)', async () => {

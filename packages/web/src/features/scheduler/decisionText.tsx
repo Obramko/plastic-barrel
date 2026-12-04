@@ -4,7 +4,7 @@ import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useCalendar } from '../calendar/data.ts';
 import { useTimeText } from '../farm/time.ts';
-import { useQueueName } from '../queues/queueText.ts';
+import { useConditionWords, useDayList, useQueueName } from '../queues/queueText.ts';
 import type { Decision, PassedOver, StartDecision } from './queries.ts';
 
 /** "Wand handles x10", or "a plate that left the catalog" when the plate is gone. */
@@ -81,61 +81,192 @@ export function useNothingWhy(): (decision: Decision) => string {
   };
 }
 
+/** The plate a queue's conditions held back, with the tree and every node's result. */
+export type Tried = NonNullable<PassedOver['tried']>;
+type TreeNode = Tried['conditions']['children'][number];
+type TreeLeaf = Exclude<TreeNode, { type: 'group' }>;
+export type NodeResult = { pass: boolean; children?: NodeResult[]; here?: Here };
+type Here = { at: string | null; userIds: string[]; unnamed: boolean };
+
+/** At most this many branches of an OR say why, then "+N" (queue condition groups spec). */
+const MAX_BRANCHES = 3;
+
 /**
- * Why a queue was passed over for who is on shift (queue who is on shift spec): "Barsik's evening:
- * no plate is ready while only Barsik is here; Murka is here at 20:30".
+ * Why a queue's tree held a plate back, the clause after the queue's name (queue condition groups
+ * spec): a failed condition gives its clause, a failed AND the clause of its first failed child, a
+ * failed OR a clause per child after the child's short form, a failed NOT what held.
  */
-function useShiftText(): (name: string, shift: NonNullable<PassedOver['shift']>) => string {
+export function useConditionsWhy(): (tried: Tried) => string {
   const { t } = useLingui();
   const dates = useDates();
+  const words = useConditionWords();
+  const days = useDayList();
   const today = dates.day(useClock().now());
   const operators = useCalendar(today, today).data?.operators ?? [];
   const nameOf = new Map(operators.map((one) => [one.userId, one.username]));
-  const names = (ids: string[]) => ids.map((id) => nameOf.get(id) ?? t`someone`).join(', ');
-  return (name, shift) => {
-    const ready = dates.time(new Date(shift.readyAt));
-    const listed = names(shift.listed);
-    const count = shift.listed.length;
-    switch (shift.line) {
+  const names = (ids: string[], unnamed = false) => {
+    const list = ids.map((id) => nameOf.get(id) ?? t`someone`);
+    if (unnamed) list.push(t`someone else`);
+    return list.join(', ');
+  };
+  const when = (at: string) =>
+    dates.format(new Date(at), {
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  const weekday = (day: string) => dates.calendarDay(day, { weekday: 'long' });
+  /** The first day the print runs on that is not ticked, as `YYYY-MM-DD`; null when all are. */
+  const offDay = (ticked: number[], tried: Tried): string | null => {
+    const from = new Date(tried.printAt).getTime();
+    const to = new Date(tried.endsAt).getTime();
+    for (let at = from; ; at = Math.min(to, at + 3_600_000)) {
+      const day = dates.day(new Date(at));
+      const iso = new Date(`${day}T12:00:00Z`).getUTCDay() || 7;
+      if (!ticked.includes(iso)) return day;
+      if (at >= to) return null;
+    }
+  };
+  const failedLeaf = (leaf: TreeLeaf, result: NodeResult, tried: Tried, inBranch: boolean) => {
+    const ready = dates.time(new Date(tried.readyAt));
+    const here = result.here ?? { at: null, userIds: [], unnamed: false };
+    switch (leaf.type) {
+      case 'here':
+        return t`it would be ready at ${ready}, after people leave`;
+      case 'away':
+        return t`it would be ready at ${ready}, while someone is here`;
+      case 'spoolLasts':
+        return t`the spool would run out before people come`;
+      case 'days': {
+        const off = offDay(leaf.days, tried);
+        if (off === null) return t`it does not print on ${days(leaf.days)} only`;
+        const day = weekday(off);
+        return off === dates.day(new Date(tried.printAt))
+          ? t`it is ${day}`
+          : t`it runs into ${day}`;
+      }
+      case 'window': {
+        if (leaf.from !== null && new Date(tried.printAt) < new Date(leaf.from)) {
+          const from = when(leaf.from);
+          return t`it would start before ${from}`;
+        }
+        const to = when(leaf.to ?? tried.endsAt);
+        return t`it would end after ${to}`;
+      }
       case 'only': {
-        if (shift.at === null)
-          return t`${name}: nobody is known to be here when a plate is ready at ${ready}`;
-        const others = shift.userIds.filter((id) => !shift.listed.includes(id));
-        const who = others.length === 0 ? t`someone else` : names(others);
-        const at = dates.time(new Date(shift.at));
-        return plural(Math.max(1, others.length), {
-          one: `${name}: no plate is ready while only ${listed} is here; ${who} is here at ${at}`,
-          other: `${name}: no plate is ready while only ${listed} is here; ${who} are here at ${at}`,
+        const others = here.userIds.filter((id) => !leaf.userIds.includes(id));
+        if (here.at === null || (others.length === 0 && !here.unnamed)) {
+          return t`nobody is known to be here when a plate is ready at ${ready}`;
+        }
+        const who = names(others, here.unnamed);
+        const count = others.length + (here.unnamed ? 1 : 0);
+        const at = dates.time(new Date(here.at));
+        const listed = names(leaf.userIds);
+        if (inBranch) {
+          return plural(count, {
+            one: `${who} is here too at ${at}`,
+            other: `${who} are here too at ${at}`,
+          });
+        }
+        return plural(count, {
+          one: `no plate is ready while only ${listed} is here; ${who} is here at ${at}`,
+          other: `no plate is ready while only ${listed} is here; ${who} are here at ${at}`,
         });
       }
-      case 'notOnly':
-        return t`${name}: nobody but ${listed} is here when a plate is ready at ${ready}`;
-      case 'someOf':
-        return plural(count, {
-          one: `${name}: ${listed} is not here when a plate is ready at ${ready}`,
-          other: `${name}: none of ${listed} is here when a plate is ready at ${ready}`,
+      case 'notOnly': {
+        const listed = names(leaf.userIds);
+        return t`nobody but ${listed} is here when a plate is ready at ${ready}`;
+      }
+      case 'someOf': {
+        const listed = names(leaf.userIds);
+        return plural(leaf.userIds.length, {
+          one: `${listed} is not here when a plate is ready at ${ready}`,
+          other: `none of ${listed} is here when a plate is ready at ${ready}`,
         });
+      }
       case 'noneOf': {
-        const there = shift.userIds.filter((id) => shift.listed.includes(id));
+        const there = here.userIds.filter((id) => leaf.userIds.includes(id));
         const who = names(there);
         return plural(there.length, {
-          one: `${name}: ${who} is here when a plate is ready at ${ready}`,
-          other: `${name}: ${who} are here when a plate is ready at ${ready}`,
+          one: `${who} is here when a plate is ready at ${ready}`,
+          other: `${who} are here when a plate is ready at ${ready}`,
         });
       }
     }
   };
+  const heldLeaf = (leaf: TreeLeaf, result: NodeResult, tried: Tried) => {
+    const ready = dates.time(new Date(tried.readyAt));
+    switch (leaf.type) {
+      case 'here':
+        return t`it would be ready at ${ready}, while someone is here`;
+      case 'away':
+        return t`it would be ready at ${ready}, after people leave`;
+      case 'spoolLasts':
+        return t`the spool lasts until people come`;
+      case 'days': {
+        const list = days(leaf.days);
+        return t`it prints only on ${list}`;
+      }
+      case 'window': {
+        const window = words.leaf(leaf, 'tree');
+        return t`it would print ${window}`;
+      }
+      default: {
+        const here = result.here ?? { at: null, userIds: [], unnamed: false };
+        if (here.at === null || (here.userIds.length === 0 && !here.unnamed)) {
+          return t`nobody is known to be here when a plate is ready at ${ready}`;
+        }
+        const who = names(here.userIds, here.unnamed);
+        const count = here.userIds.length + (here.unnamed ? 1 : 0);
+        const at = dates.time(new Date(here.at));
+        if (leaf.type === 'only') {
+          return plural(count, {
+            one: `only ${who} is here at ${at}`,
+            other: `only ${who} are here at ${at}`,
+          });
+        }
+        return plural(count, { one: `${who} is here at ${at}`, other: `${who} are here at ${at}` });
+      }
+    }
+  };
+  const failed = (node: TreeNode, result: NodeResult, tried: Tried, inBranch: boolean): string => {
+    if (node.type !== 'group') {
+      return node.not ? heldLeaf(node, result, tried) : failedLeaf(node, result, tried, inBranch);
+    }
+    if (node.not) {
+      const short = words.node({ ...node, not: false }, true);
+      return t`${short} holds`;
+    }
+    const childResult = (index: number): NodeResult => result.children?.[index] ?? { pass: false };
+    if (node.op === 'and') {
+      const index = node.children.findIndex((_, i) => !childResult(i).pass);
+      const child = node.children[index];
+      return child === undefined
+        ? t`no plate passes its conditions now`
+        : failed(child, childResult(index), tried, inBranch);
+    }
+    const branches = node.children.map(
+      (child, i) => `${words.node(child, true)} — ${failed(child, childResult(i), tried, true)}`,
+    );
+    const shown = branches.slice(0, MAX_BRANCHES);
+    if (branches.length > MAX_BRANCHES) shown.push(`+${branches.length - MAX_BRANCHES}`);
+    return shown.join('; ');
+  };
+  return (tried) => failed(tried.conditions, tried.result as NodeResult, tried, false);
 }
 
 /** A queue passed over, with why: "Night: no plate passes its conditions now". */
 export function usePassedOverText(): (passed: PassedOver) => string {
   const { t } = useLingui();
   const queueName = useQueueName();
-  const shiftText = useShiftText();
+  const conditionsWhy = useConditionsWhy();
   return (passed) => {
     const name = queueName(passed.queue);
-    if (passed.why === 'conditions' && passed.shift !== undefined) {
-      return shiftText(name, passed.shift);
+    if (passed.why === 'conditions' && passed.tried !== undefined) {
+      const why = conditionsWhy(passed.tried);
+      return t`${name}: ${why}`;
     }
     switch (passed.why) {
       case 'empty':
