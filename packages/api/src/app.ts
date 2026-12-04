@@ -62,6 +62,7 @@ import {
   type PlayerDecisionRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
+  type PrinterDowntimeRepository,
   type PrinterFileRepository,
   type PrinterHistoryRepository,
   type PrinterLogRepository,
@@ -100,6 +101,7 @@ import { PlateClearing } from './clearing.ts';
 import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
+import { DowntimeRecorder } from './downtime-recorder.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
 import { type EventsPace, registerEvents } from './events.ts';
@@ -350,6 +352,7 @@ export interface AppDeps {
   printerStats: PrinterStatsRepository;
   /** Each printer's own job history, read once into the farm. */
   printerHistory: PrinterHistoryRepository;
+  printerDowntime: PrinterDowntimeRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   /** Facts about the manager itself, such as which printers' print times were read back. */
@@ -1328,11 +1331,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     read: (printerId) => spoolHistoryFill.fill(printerId),
   });
   historyImport.start();
+  const downtimeRecorder = new DowntimeRecorder({ ...deps, onHookError });
+  await downtimeRecorder.start();
   // Printers whose history was read before the farm built the past from it.
   const filling = spoolHistoryFill.fillAll();
   app.addHook('onClose', async () => {
     await historyImport.stop();
     await filling;
+    await downtimeRecorder.whenIdle();
   });
   await tracker.start();
   const spoolRunouts = new SpoolRunouts({

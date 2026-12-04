@@ -365,6 +365,65 @@ describe('ConfigBackups', () => {
     expect(store.saved).toHaveLength(2);
   });
 
+  it('tries a file that did not arrive once more an hour later, then waits for the interval', async () => {
+    const { printers, store, clock, hooks, backups } = setup();
+    printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n' });
+    printers.slow.add('macros.cfg');
+    await hooks.printerUpdated.promise(view(MITTENS, 'online'));
+    await backups.whenIdle();
+    expect(store.unread).toHaveLength(1);
+
+    clock.advance(HOUR_MS - 1);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.saved).toHaveLength(1);
+
+    clock.advance(1);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.saved).toHaveLength(2);
+    expect(store.unread).toHaveLength(2);
+
+    clock.advance(HOUR_MS);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.saved).toHaveLength(2);
+
+    clock.advance(23 * HOUR_MS);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.saved).toHaveLength(3);
+  });
+
+  it('copies the file an hour later once the printer sends it', async () => {
+    const { printers, store, clock, hooks, backups } = setup();
+    printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n' });
+    printers.slow.add('macros.cfg');
+    await hooks.printerUpdated.promise(view(MITTENS, 'online'));
+    await backups.whenIdle();
+    printers.slow.clear();
+    clock.advance(HOUR_MS);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.lastVersions()).toEqual({ 'macros.cfg': 'b\n' });
+    expect(backups.lastRun(MITTENS)?.skipped).toEqual([]);
+  });
+
+  it('tries a backup that failed once more an hour later while the printer stays online', async () => {
+    const { printers, store, clock, hooks, backups, errors } = setup();
+    printers.set(MITTENS, { 'printer.cfg': 'a\n' });
+    printers.reachable = false;
+    await hooks.printerUpdated.promise(view(MITTENS, 'online'));
+    await backups.whenIdle();
+    expect(errors).toHaveLength(1);
+
+    printers.reachable = true;
+    clock.advance(HOUR_MS);
+    backups.tick();
+    await backups.whenIdle();
+    expect(store.saved).toHaveLength(1);
+  });
+
   it('backs up again on every new connection and not while the printer is away', async () => {
     const { printers, store, clock, hooks, backups } = setup();
     printers.set(MITTENS, { 'printer.cfg': 'a\n' });

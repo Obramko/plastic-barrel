@@ -155,6 +155,9 @@ describe('route table', () => {
         'POST /api/printers/:id/pause',
         'POST /api/printers/:id/resume',
         'POST /api/printers/:id/cancel-print',
+        // Excluding one object of a print on a picture of the bed, beside cancelling the whole print.
+        'GET /api/printers/:id/print-objects',
+        'POST /api/printers/:id/exclude-object',
         'PUT /api/printers/:id/heaters/:heater',
         'PUT /api/printers/:id/fans/:fan',
         'POST /api/printers/:id/cool-down',
