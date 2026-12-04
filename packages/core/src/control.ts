@@ -59,11 +59,17 @@ export const CONTROL_ACTIONS = [
   'screws_tilt',
   'save_config',
   'macro',
+  'exclude_object',
 ] as const;
 export type ControlAction = (typeof CONTROL_ACTIONS)[number];
 
 /** The actions on a print; they leave the printer's mode as it is (spec 3.1). */
-const PRINT_ACTIONS: ReadonlySet<ControlAction> = new Set(['pause', 'resume', 'cancel']);
+const PRINT_ACTIONS: ReadonlySet<ControlAction> = new Set([
+  'pause',
+  'resume',
+  'cancel',
+  'exclude_object',
+]);
 
 export function isPrintAction(action: ControlAction): boolean {
   return PRINT_ACTIONS.has(action);
@@ -113,6 +119,7 @@ const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
   screws_tilt: ['idle'],
   save_config: ['idle'],
   macro: ['idle'],
+  exclude_object: ['printing', 'paused'],
 };
 
 /**

@@ -741,6 +741,42 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Luna prints four wand handles; the third is already skipped, the second printing now, and the
+    // operator has picked the fourth to exclude (12.4bo).
+    name: 'printer-exclude-object',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    height: 1300,
+    setUp: async (farm) => {
+      const handle = (index: number) => {
+        const y = 50 + index * 35;
+        return {
+          name: `HANDLE_${index + 1}`,
+          center: [110, y + 8],
+          polygon: [
+            [50, y],
+            [170, y],
+            [170, y + 16],
+            [50, y + 16],
+          ],
+        };
+      };
+      farm.sims.Luna.setStatus({
+        exclude_object: {
+          objects: [0, 1, 2, 3].map(handle),
+          excluded_objects: ['HANDLE_3'],
+          current_object: 'HANDLE_2',
+        },
+      });
+    },
+    prepare: async (farm, page) => {
+      await press(/^(Exclude an object…|Виключити об’єкт…)$/)(farm, page);
+      await page.getByRole('option', { name: /HANDLE_4/ }).click();
+      await page.getByRole('button', { name: /^(Exclude object 4|Виключити об’єкт 4)$/ }).waitFor();
+    },
+  },
+  {
     name: 'kiosk-control',
     route: '/printers/{Ginger}',
     viewport: 'tablet',

@@ -45,6 +45,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   screws_tilt: [false, false, true],
   save_config: [false, false, true],
   macro: [false, false, true],
+  exclude_object: [true, true, false],
 };
 
 describe('the actions a printer takes now', () => {
@@ -91,7 +92,17 @@ describe('the actions a printer takes now', () => {
     const waiting = view('standby', { needsCheck: { reason: 'print_failed' } });
     const refused = CONTROL_ACTIONS.filter((action) => controlRefusal(waiting, action) !== null);
     expect(refused.sort()).toEqual(
-      ['bed_mesh', 'cancel', 'level', 'macro', 'pause', 'resume', 'babystep', 'save_config'].sort(),
+      [
+        'bed_mesh',
+        'cancel',
+        'level',
+        'macro',
+        'pause',
+        'resume',
+        'babystep',
+        'save_config',
+        'exclude_object',
+      ].sort(),
     );
     expect(controlRefusal(waiting, 'macro')).toBe('needs_check');
     expect(controlRefusal(waiting, 'home')).toBeNull();
@@ -106,8 +117,13 @@ describe('the actions a printer takes now', () => {
     expect(state.home).toBe('printing');
   });
 
-  it('only pause, resume and cancel are print actions', () => {
-    expect(CONTROL_ACTIONS.filter(isPrintAction).sort()).toEqual(['cancel', 'pause', 'resume']);
+  it('only pause, resume, cancel and excluding an object are print actions', () => {
+    expect(CONTROL_ACTIONS.filter(isPrintAction).sort()).toEqual([
+      'cancel',
+      'exclude_object',
+      'pause',
+      'resume',
+    ]);
   });
 });
 
