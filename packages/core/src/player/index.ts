@@ -43,6 +43,7 @@ export type {
   PlannedVisitTime,
   Scheduler as FarmScheduler,
   StartDecision,
+  TogetherWait,
 } from './model.ts';
 export { pausedAt } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';
@@ -57,6 +58,7 @@ export {
   shiftFailure,
   shiftOn,
 } from './shift.ts';
+export { waitsTogether } from './together.ts';
 export {
   eligible,
   type PlateRefusal,

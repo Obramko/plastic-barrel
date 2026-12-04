@@ -54,6 +54,16 @@ export interface DecideLocation {
   visits: PlannedVisitTime[];
   /** The visit tolerance in force, in seconds. */
   toleranceS: number;
+  /**
+   * The printers whose plate waits for a person in the visit under way (spec 7.3a); none when
+   * left out.
+   */
+  clearing?: string[];
+  /**
+   * How long a cleared printer waits for the rest of its visit before it chooses, in seconds
+   * (`chooseTogetherMin`, spec 7.3a); no wait when 0 or left out.
+   */
+  togetherS?: number;
 }
 
 /** A print block a printer is under now (spec 7.7). */
@@ -106,6 +116,8 @@ export interface DecidePrinter {
    * blocks. The snapshot builds it; a printer with a kind of its own is never grouped.
    */
   kind: string;
+  /** When its plate was last cleared, for the wait of spec 7.3a; unknown when left out. */
+  clearedAt?: Date | null;
 }
 
 /**
@@ -223,7 +235,9 @@ export type NothingWhy =
   /** Printers decided before it in this run took what was left. */
   | 'taken'
   /** Its queues, or what they hold for it, are paused (spec 11.7). */
-  | 'paused';
+  | 'paused'
+  /** It waits for the rest of its visit to be cleared, to choose with them (spec 7.3a). */
+  | 'together';
 
 /** A ready printer that starts nothing. */
 export interface NothingDecision {
@@ -231,7 +245,19 @@ export interface NothingDecision {
   printerId: string;
   why: NothingWhy;
   passedOver: PassedQueue[];
+  /** For `together`: until when it waits at most, for whom, and the bed heat it may take meanwhile. */
+  together?: TogetherWait;
   sentence: string;
+}
+
+/** A cleared printer's wait for the rest of its visit (spec 7.3a). */
+export interface TogetherWait {
+  /** When it chooses even if the visit still has plates to clear. */
+  until: Date;
+  /** The printers whose plates the visit still has to clear. */
+  withPrinterIds: string[];
+  /** The lowest bed temperature among the plates it could take; null when none is known. */
+  bedTempC: number | null;
 }
 
 export type Decision = StartDecision | NothingDecision;

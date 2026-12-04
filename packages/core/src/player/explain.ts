@@ -6,6 +6,7 @@ import type {
   NothingDecision,
   PassedQueue,
   StartDecision,
+  TogetherWait,
 } from './model.ts';
 import type { ShiftMiss } from './shift.ts';
 
@@ -102,6 +103,8 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
       return `Nothing in ${name}'s queues fits it.`;
     case 'conditions':
       return `Nothing in ${name}'s queues passes their conditions now.`;
+    case 'together':
+      return `${name} chooses its plate together with the rest of its visit.`;
     case 'colour': {
       const spool = printer.spool;
       const loaded =
@@ -111,6 +114,17 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
       return `Nothing in ${name}'s queues fits its ${loaded}.`;
     }
   }
+}
+
+/** "Whiskers chooses its plate together with Murka and Barsik, by 12:07." (spec 7.3a) */
+export function togetherSentence(
+  printer: DecidePrinter,
+  wait: TogetherWait,
+  input: DecideInput,
+  zone: string,
+): string {
+  const others = names(wait.withPrinterIds.map((id) => input.printerNames.get(id) ?? id));
+  return `${printer.name} chooses its plate together with ${others}, by ${clockTime(wait.until, zone)}.`;
 }
 
 /** "Barsik and Murka is", "Barsik and Murka are". */
