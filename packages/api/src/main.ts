@@ -40,6 +40,7 @@ import {
   OutsideSchedulerRepository,
   PartRepository,
   PauseRepository,
+  PLATE_FILE_RECIPES,
   PlaceRepository,
   PlateFileRepository,
   PlateRepository,
@@ -147,6 +148,7 @@ const files = new FileStore({
   backends: [disk, new DatabaseBackend(db)],
   clock: systemClock,
   policy: filePolicy(settings),
+  recipes: PLATE_FILE_RECIPES,
   // Purges run once the server is up, after the app below exists.
   onPurgeError: (error, sha256) =>
     app.log.warn({ err: error, sha256 }, 'Could not delete the bytes of a released file'),
@@ -356,6 +358,17 @@ const settingsPass = new SlicerSettingsBackfill({
     app.log.warn({ err: error, versionId }, 'The slicer settings of a version were not read'),
 });
 settingsPass.start();
+// Marked copies stored before 12.4bm become made from their originals, once, in the background.
+void plateFiles
+  .shareMarkedCopies((error, versionId) =>
+    app.log.warn({ err: error, versionId }, 'The marked copy of a version was not merged'),
+  )
+  .then((shared) => {
+    if (shared.built + shared.kept + shared.failed > 0) {
+      app.log.info(shared, 'Marked copies are now made from their originals');
+    }
+  })
+  .catch((error: unknown) => app.log.warn({ err: error }, 'Merging marked copies failed'));
 
 let stopping = false;
 async function shutdown(signal: string): Promise<void> {

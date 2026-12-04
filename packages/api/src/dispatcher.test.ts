@@ -1,8 +1,16 @@
-import { type RunOpening, type SchedulerPlate, StartRefused } from '@plastic-barrel/core';
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import {
+  markerLine,
+  type RunOpening,
+  type SchedulerPlate,
+  StartRefused,
+} from '@plastic-barrel/core';
+import { GCODE_KIND, MARKED_COPY_RECIPE } from '@plastic-barrel/db';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { type MoonrakerDispatcher, PrinterAwayError } from './dispatcher.ts';
-import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+import { fixture, type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
 let luna: string;
@@ -74,6 +82,30 @@ describe('MoonrakerDispatcher', () => {
     expect(sim.files.get('Wand handles x4.gcode')).not.toBeNull();
     const paths = await farm.t.printerFiles.paths(luna);
     expect(paths.has('Wand handles x4.gcode')).toBe(true);
+  });
+
+  it('uploadPlate sends a marked copy made from the original, byte for byte (12.4bm)', async () => {
+    const whiskers = await farm.plateOf('Whisker wand');
+    const original = await farm.t.files.put(
+      Readable.from([fixture('orca-wand-handles-one-slot.gcode')]),
+      GCODE_KIND,
+    );
+    const built = await farm.t.files.build(
+      original,
+      { recipe: MARKED_COPY_RECIPE, argument: whiskers.versionId },
+      GCODE_KIND,
+    );
+    expect(built.backend).toBe('built');
+    await farm.t.database.db.transaction().execute(async (trx) => {
+      await farm.t.plateFiles.attach(trx, whiskers.versionId, 'original', original.sha256);
+      await farm.t.plateFiles.attach(trx, whiskers.versionId, 'marked', built.sha256);
+    });
+    await dispatcher.openRun(luna, whiskers, opening());
+    await dispatcher.uploadPlate(luna, whiskers, NEVER);
+    const sent = sim.files.get('Whisker wand.gcode');
+    if (sent === null) throw new Error('nothing reached the printer');
+    expect(createHash('sha256').update(sent).digest('hex')).toBe(built.sha256);
+    expect(Buffer.from(sent).toString('utf8')).toContain(markerLine(whiskers.versionId));
   });
 
   it('an upload reports the bytes sent at most once a second, then the total', async () => {

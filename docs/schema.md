@@ -43,6 +43,12 @@ erDiagram
     text margin_kind
     integer margin_value
   }
+  built_files {
+    text sha256 PK,FK
+    text source_sha256 FK
+    text recipe
+    text argument
+  }
   channel_bots {
     text channel PK
     text username
@@ -991,6 +997,8 @@ erDiagram
   printers ||--o{ bed_measurements : "printer_id"
   parts ||--o{ bom_lines : "part_id"
   products ||--o{ bom_lines : "product_id"
+  stored_files ||--o{ built_files : "sha256"
+  stored_files ||--o{ built_files : "source_sha256"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   locations |o--o{ channel_messages : "location_id"
@@ -1216,6 +1224,22 @@ A line of a product: a part, how many go in one kit and the margin printed on to
 - Check: `CHECK (((margin_kind IS NULL) = (margin_value IS NULL)))`
 - Check: `CHECK ((margin_value >= 0))`
 - Check: `CHECK ((quantity > 0))`
+
+## built_files
+
+How the bytes of a stored file with backend `built` are made when it is read (12.4bm): another stored file run through a recipe. The source cannot go while a built file needs it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `sha256` | `text` | no |  | The built file, a row of `stored_files`; its hash and size are those of the built bytes. |
+| `source_sha256` | `text` | no |  | The stored file whose plain bytes the recipe reads. |
+| `recipe` | `text` | no |  | The name of the code that makes the bytes, such as `version-marker-1` (the plate version marker). A recipe never changes its output; a changed one takes a new name. |
+| `argument` | `text` | no |  | What the recipe needs besides the source, such as the plate version id. |
+
+- Primary key: `sha256`
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete cascade)
+- `source_sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+- Check: `CHECK ((sha256 <> source_sha256))`
 
 ## channel_bots
 
@@ -3087,7 +3111,7 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `sha256` | `text` | no |  | Primary key. SHA-256 of the plain bytes, 64 lowercase hex characters. |
-| `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume) or `database` (`stored_file_bytes`). |
+| `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume), `database` (`stored_file_bytes`) or `built` (none: `built_files` says how they are made from another file). |
 | `size_bytes` | `bigint` | no |  | Size of the plain file in bytes. |
 | `media_type` | `text` | no |  | Detected from the bytes, never taken from the client. |
 | `created_at` | `timestamp with time zone` | no |  | When the content was first stored. |
@@ -3096,9 +3120,9 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 | `zstd_level` | `smallint` | yes |  | The zstd level the bytes were compressed at; null for a plain file. |
 
 - Primary key: `sha256`
-- Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`
+- Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text, 'built'::text])))`
 - Check: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
-- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`plate_version_files`](#plate_version_files)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
+- Referenced by: [`built_files`](#built_files)`.sha256`, [`built_files`](#built_files)`.source_sha256`, [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`plate_version_files`](#plate_version_files)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
 
 ## system_state
 

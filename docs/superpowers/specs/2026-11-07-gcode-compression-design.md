@@ -34,7 +34,8 @@ On one 8.8 MB file, gzip level 6 gave 27 % in 0.38 s, xz level 6 gave 10 % in 3.
 5. Files already stored change only when a person presses "Repack" in the same place. An upgrade touches
    none of them.
 6. Original and marked copies are both compressed. Dropping the marked copy would halve what is left, and it
-   is backlog item {12.4bm}.
+   is backlog item {12.4bm}. That was built in December 2026: the marked copy keeps no bytes and is made
+   from the compressed original when it is read (file storage design, section 2, backend `built`).
 
 ## 1. Settings
 

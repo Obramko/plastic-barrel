@@ -164,13 +164,31 @@ progress and the time left on the same page. Starting and cancelling it needs `s
 
 A flipped byte spoils the rest of a compressed file, and zstd's checksum notices when the file is read. The
 read fails with `file_damaged` (410), or a download breaks off when the damage lies further in, and an upload
-to a printer stops. Uploading the same file again repairs it, and the marked copy that printers receive.
+to a printer stops. Uploading the same file again repairs it, and with it the marked copy that printers
+receive, which is made from it.
 
 ### Going back to an older version
 
 An older version of the server cannot read compressed files. Before you downgrade, turn Compress sliced
 files off, press Repack and wait for it to finish. The migration refuses to go back while any file is
 compressed.
+
+## One copy of a version's file
+
+Printers get a marked copy of each plate version's file: the file with one extra line that tells the manager
+which version is printing. The manager keeps only the file as it was uploaded and adds that line whenever it
+sends the copy to a printer or someone downloads it. The copy keeps its own hash, so a printer that already
+has it does not get it again.
+
+A farm upgraded from an earlier release has both copies of every version stored. After the first start the
+server merges them in the background, one version at a time, and deletes each copy once it has checked that
+adding the line to the original gives exactly the same bytes. A copy that fails this check stays as it is.
+The log says how many copies were merged, kept or could not be read. A copy that could not be read is
+tried again at the next start; once a run has gone through without such a copy, the merge does not run
+again.
+
+An older version of the server cannot add the line itself. To go back to one, restore a backup taken before
+the upgrade. The migration refuses to go back while any copy is made this way.
 
 ## Upgrading
 
