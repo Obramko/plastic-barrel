@@ -80,6 +80,7 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   pause: 'print_paused',
   resume: 'print_resumed',
   cancel: 'print_cancelled',
+  exclude_object: 'object_excluded',
   home: 'homed',
   move: 'moved',
   motors_off: 'motors_off',
