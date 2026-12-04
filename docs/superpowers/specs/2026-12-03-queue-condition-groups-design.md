@@ -1,6 +1,6 @@
 # Queue conditions as a tree of AND, OR and NOT
 
-Date: 2026-12-03. Status: designed with the owner on 2026-12-03, every call confirmed in a second round; waiting for approval. No plan and no code yet.
+Date: 2026-12-03. Status: designed with the owner on 2026-12-03, every call confirmed in a second round; approved by the owner on 2026-12-04. No plan and no code yet.
 
 ## Why
 
