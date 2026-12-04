@@ -1041,7 +1041,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   conditionColumns: {
     type: { kind: 'text', maxLength: 300, check: isConditionColumns },
-    default: 'state,warnings,bed,nozzle,spool,rejects,failed,time',
+    default: 'state,warnings,bed,spool,rejects,failed,time',
     scopes: PERSONAL,
   },
   conditionSort: {

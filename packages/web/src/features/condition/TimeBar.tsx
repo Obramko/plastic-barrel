@@ -63,7 +63,7 @@ export function TimeBar({ time, size = 'small' }: { time: Time; size?: 'small' |
       role="img"
       aria-label={label}
       className={`inline-flex overflow-hidden rounded-full bg-field ${
-        size === 'small' ? 'h-2.5 w-28 desk:w-36' : 'h-3.5 w-full'
+        size === 'small' ? 'h-2.5 w-12' : 'h-3.5 w-full'
       }`}
     >
       {TIME_PARTS.map(({ part, className, style }) =>

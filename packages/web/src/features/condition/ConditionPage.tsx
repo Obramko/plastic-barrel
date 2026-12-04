@@ -247,11 +247,11 @@ function PanelTime({ stats, days }: { stats: PrinterStats; days: number }) {
         {t({ message: plural(days, { one: 'Time in # day', other: 'Time in # days' }) })}
       </span>
       <TimeBar time={stats.time} size="large" />
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1.5 text-meta">
+      <dl className="m-0 flex flex-col gap-1">
         {TIME_PARTS.map(({ part }) => (
           <div key={part} className="flex items-center gap-1.5">
             <TimeSwatch part={part} />
-            <dt>{words[part]}</dt>
+            <dt className="min-w-0 flex-1">{words[part]}</dt>
             <dd className="m-0 mono text-muted">{hours(stats.time[part])}</dd>
           </div>
         ))}

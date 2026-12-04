@@ -6,7 +6,15 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
-import { type Account, DOCS_ADMIN, DOCS_OPERATOR, type DocsFarm, until } from './farm.ts';
+import {
+  type Account,
+  DOCS_ADMIN,
+  DOCS_OPERATOR,
+  type DocsFarm,
+  PRINTER_NAMES,
+  type PrinterName,
+  until,
+} from './farm.ts';
 
 export type Shot = {
   /** The file name without `.png`, in kebab case. */
@@ -597,6 +605,90 @@ async function gingerInRepair(farm: DocsFarm): Promise<void> {
 }
 
 /** Opens "Repair, all rejected…" and ticks a clogged nozzle and "Other" with a note. */
+/**
+ * A month of work on every printer, for the time and bed columns of Printer condition: each prints
+ * in a rhythm of its own, waits to be cleared and stands idle; Ginger was out of reach for two days
+ * and Smudge out of service for one; Luna and Smudge measured their beds every few days, Smudge's
+ * bed drifting up.
+ */
+async function monthOfWork(farm: DocsFarm): Promise<void> {
+  const db = farm.t.database.db;
+  const HOUR = 3600_000;
+  const now = farm.now().getTime();
+  const start = now - 31 * 24 * HOUR;
+  await db
+    .updateTable('printers')
+    .set({ created_at: new Date(start - 30 * 24 * HOUR) })
+    .execute();
+  // Hours of printing, waiting to be cleared and idle, over and over.
+  const rhythm: Record<PrinterName, readonly [number, number, number]> = {
+    Luna: [6, 0.5, 1],
+    Tom: [4, 2, 2],
+    Ginger: [8, 1, 3],
+    Smudge: [3, 3, 4],
+  };
+  for (const name of PRINTER_NAMES) {
+    const [printing, waiting, idle] = rhythm[name];
+    const rows = [];
+    // Up to a day ago, so nothing seeded overlaps what the printers do on screen.
+    for (let at = start; at + (printing + waiting) * HOUR < now - 24 * HOUR; ) {
+      const ended = at + printing * HOUR;
+      rows.push({
+        printer_id: farm.printerIds[name],
+        printer_name: name,
+        source: 'manager' as const,
+        state: 'ended',
+        outcome: 'complete',
+        yields: JSON.stringify({}),
+        reached_at: JSON.stringify({ ended: new Date(ended).toISOString() }),
+        printed_s: printing * 3600,
+        created_at: new Date(at),
+        settled_at: new Date(ended + waiting * HOUR),
+      });
+      at = ended + (waiting + idle) * HOUR;
+    }
+    await db.insertInto('print_runs').values(rows).execute();
+  }
+  await db
+    .insertInto('printer_downtime')
+    .values([
+      {
+        printer_id: farm.printerIds.Ginger,
+        kind: 'offline',
+        started_at: new Date(now - 12 * 24 * HOUR),
+        ended_at: new Date(now - 10 * 24 * HOUR),
+      },
+      {
+        printer_id: farm.printerIds.Smudge,
+        kind: 'out_of_service',
+        started_at: new Date(now - 6 * 24 * HOUR),
+        ended_at: new Date(now - 5 * 24 * HOUR),
+      },
+    ])
+    .execute();
+  const measurements = [];
+  for (let day = 28; day > 1; day -= 4) {
+    for (const [name, base, rise, durationS] of [
+      ['Luna', 0.11, 0, 235],
+      ['Smudge', 0.12, 0.004, 250],
+    ] as const) {
+      measurements.push({
+        printer_id: farm.printerIds[name],
+        kind: 'controlled',
+        outcome: 'done',
+        trigger: 'automatic',
+        started_at: new Date(now - day * 24 * HOUR),
+        duration_s: durationS + (day % 3) * 5,
+        deviation_mm: Math.round((base + rise * (28 - day) + (day % 2) * 0.01) * 100) / 100,
+        limit_mm: 0.3,
+      });
+    }
+  }
+  await db.insertInto('bed_measurements').values(measurements).execute();
+  // The farm reads each printer's newest bed when it loads the printer.
+  for (const name of PRINTER_NAMES) await farm.t.farm.reload(farm.printerIds[name]);
+}
+
 async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await openMenu(/^(More ways to clear|Інші способи зняти плиту)/)(farm, page);
   await page
@@ -1081,7 +1173,20 @@ export const shots: readonly Shot[] = [
       });
     },
   },
-  { name: 'printer-condition', route: '/condition', viewport: 'phone', as: 'operator' },
+  {
+    name: 'printer-condition',
+    route: '/condition',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: monthOfWork,
+  },
+  {
+    name: 'printer-condition-time',
+    route: '/condition?printer={Smudge}',
+    viewport: 'desktop',
+    as: 'operator',
+    setUp: monthOfWork,
+  },
 
   // Queues and the scheduler.
   {

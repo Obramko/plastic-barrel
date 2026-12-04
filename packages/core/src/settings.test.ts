@@ -188,7 +188,7 @@ describe('settings registry', () => {
       tabBadge: 'on',
       bedMeshView: '2d',
       wakeOnFailure: 'off',
-      conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed,time',
+      conditionColumns: 'state,warnings,bed,spool,rejects,failed,time',
       conditionSort: 'state:asc',
       walkButtonsComputer: 'beside',
       walkButtonsPhone: 'below',
@@ -705,9 +705,7 @@ describe('settings registry', () => {
   it('keeps a person’s columns and sort of the printer condition table, with no farm value', () => {
     expect(SETTINGS.conditionColumns.scopes).toEqual(['user']);
     expect(SETTINGS.conditionSort.scopes).toEqual(['user']);
-    expect(DEFAULT_SETTINGS.conditionColumns).toBe(
-      'state,warnings,bed,nozzle,spool,rejects,failed,time',
-    );
+    expect(DEFAULT_SETTINGS.conditionColumns).toBe('state,warnings,bed,spool,rejects,failed,time');
     expect(DEFAULT_SETTINGS.conditionSort).toBe('state:asc');
     expect(isValidSetting('conditionColumns', 'state,cpu,uptime')).toBe(true);
     expect(isValidSetting('conditionColumns', 'state,bedTime,bedDrift')).toBe(true);

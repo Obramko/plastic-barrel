@@ -71,6 +71,11 @@ export function useConditionColumns(
     const value = n(share * 100, 1);
     return t`${value} %`;
   };
+  /** A share in whole percent, where the column has no room for more. */
+  const wholePercent = (share: number) => {
+    const value = n(share * 100);
+    return t`${value} %`;
+  };
   const mm = (value: number) => {
     const shown = n(value, 2);
     return t`${shown} mm`;
@@ -332,9 +337,9 @@ export function useConditionColumns(
         const share = idleShare(stats);
         if (share === null) return <None />;
         return (
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-col items-end gap-1">
+            <span className="mono">{wholePercent(share)}</span>
             <TimeBar time={stats.time} />
-            <span className="mono">{percent(share)}</span>
           </span>
         );
       },

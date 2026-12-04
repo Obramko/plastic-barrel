@@ -214,7 +214,6 @@ describe('printer condition page', () => {
       'State: worst first',
       'Warnings',
       'Bed level',
-      'Nozzle',
       'Spool',
       'Rejects',
       'Failed prints',
@@ -226,7 +225,7 @@ describe('printer condition page', () => {
     expect(tigerRow).toHaveTextContent('6.9 %');
     expect(tigerRow).toHaveTextContent('4 of 41');
     // Idle with the waits for a person: 244 hours of 720.
-    expect(tigerRow).toHaveTextContent('33.9 %');
+    expect(tigerRow).toHaveTextContent('34 %');
     expect(
       within(tigerRow).getByRole('img', {
         name: 'Printing 58.1 %, waiting for a person 11.9 %, idle 21.9 %, unavailable 8.1 %',
@@ -234,10 +233,12 @@ describe('printer condition page', () => {
     ).toBeInTheDocument();
     // A printer with no time counted has no bar.
     expect(within(table).getByRole('row', { name: /^Ginger/ })).not.toHaveTextContent('%');
-    expect(within(table).getByRole('row', { name: /Luna/ })).toHaveTextContent(
+    expect(screen.getByText('3 printers, 2 need attention')).toBeInTheDocument();
+    // A column left out of the table still shows in the printer's panel.
+    await userEvent.setup().click(within(table).getByRole('button', { name: 'Luna' }));
+    expect(await screen.findByRole('complementary', { name: 'Luna' })).toHaveTextContent(
       '0.4 mm, hardened steel',
     );
-    expect(screen.getByText('3 printers, 2 need attention')).toBeInTheDocument();
   });
 
   it('shows only the printers that need attention on request', async () => {
@@ -284,14 +285,14 @@ describe('printer condition page', () => {
     renderInApp(<ConditionPage />, { clock, fetch });
     await screen.findByRole('table', { name: 'Printer condition' });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Columns (8)' }));
+    await user.click(screen.getByRole('button', { name: 'Columns (7)' }));
     const menu = await screen.findByRole('dialog', { name: 'Table columns' });
     expect(within(menu).getByRole('checkbox', { name: /^State/ })).toBeDisabled();
     await user.click(within(menu).getByRole('checkbox', { name: /^Print hours/ }));
     expect(fetch.calls).toContainEqual({
       method: 'PUT',
       path: '/api/settings/mine',
-      body: { conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed,time,hours' },
+      body: { conditionColumns: 'state,warnings,bed,spool,rejects,failed,time,hours' },
     });
     await user.keyboard('{Escape}');
     expect(await screen.findByRole('columnheader', { name: 'Print hours' })).toBeInTheDocument();
@@ -471,7 +472,7 @@ describe('printer condition page', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('textbox', { name: 'Cat’s name' }));
     await user.keyboard('{ArrowDown}');
-    await user.click(screen.getByRole('button', { name: 'Columns (8)' }));
+    await user.click(screen.getByRole('button', { name: 'Columns (7)' }));
     const menu = await screen.findByRole('dialog', { name: 'Table columns' });
     within(menu)
       .getByRole('checkbox', { name: /^Print hours/ })
