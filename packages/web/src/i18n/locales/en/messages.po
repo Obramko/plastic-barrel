@@ -8555,6 +8555,10 @@ msgstr "Heats the bed and probes it under fixed conditions, about half an hour."
 msgid "Height, mm"
 msgstr "Height, mm"
 
+#: src/app/HelpLink.tsx
+msgid "Help <0>(opens in a new tab)</0>"
+msgstr "Help <0>(opens in a new tab)</0>"
+
 #. placeholder {0}: clock(change.from ?? '')
 #. placeholder {1}: clock(change.to ?? '')
 #: src/features/calendar/DayList.tsx
