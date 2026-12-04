@@ -73,6 +73,34 @@ export function useConditionColumns(
     const shown = n(value, 2);
     return t`${shown} mm`;
   };
+  /** A change in millimetres with its sign, so "+0.09 mm" reads as a bed that got worse. */
+  const drift = (value: number) => {
+    const shown = i18n.number(Math.abs(value), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return t`${sign}${shown} mm`;
+  };
+  /** A short span to the second: "4 min 10 s", "1 hr 2 min 5 s". */
+  const span = (seconds: number) => {
+    const unit = (value: number, name: 'hour' | 'minute' | 'second') =>
+      i18n.number(value, { style: 'unit', unit: name, unitDisplay: 'short' });
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return [
+      h > 0 ? unit(h, 'hour') : null,
+      h > 0 || m > 0 ? unit(m, 'minute') : null,
+      unit(s, 'second'),
+    ]
+      .filter((part) => part !== null)
+      .join(' ');
+  };
+  const bedDrift = ({ stats }: ConditionRow) =>
+    stats.bed.firstMm === null || stats.bed.lastMm === null
+      ? null
+      : stats.bed.lastMm - stats.bed.firstMm;
   const days = (at: Date) => Math.max(0, Math.floor((now.getTime() - at.getTime()) / 86_400_000));
   const ago = (iso: string | null) => {
     if (iso === null) return null;
@@ -177,6 +205,29 @@ export function useConditionColumns(
       },
       short: () => null,
       sortKey: ({ printer }) => Date.parse(latestBed(printer)?.at ?? '1970-01-01'),
+    },
+    {
+      id: 'bedTime',
+      group: G.bed,
+      label: t`Bed measurement`,
+      hint: t`How long the farm’s own measurement takes: the middle of the last five`,
+      numeric: true,
+      cell: ({ stats }) => (stats.bed.measureS === null ? <None /> : span(stats.bed.measureS)),
+      short: () => null,
+      sortKey: ({ stats }) => -(stats.bed.measureS ?? -1),
+    },
+    {
+      id: 'bedDrift',
+      group: G.bed,
+      label: t`Bed drift`,
+      hint: t`How far the bed level moved in the period: the newest measurement minus the oldest`,
+      numeric: true,
+      cell: (row) => {
+        const value = bedDrift(row);
+        return value === null ? <None /> : drift(value);
+      },
+      short: () => null,
+      sortKey: (row) => -(bedDrift(row) ?? Number.NEGATIVE_INFINITY),
     },
     {
       id: 'nozzle',

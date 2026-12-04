@@ -710,6 +710,8 @@ describe('settings registry', () => {
     );
     expect(DEFAULT_SETTINGS.conditionSort).toBe('state:asc');
     expect(isValidSetting('conditionColumns', 'state,cpu,uptime')).toBe(true);
+    expect(isValidSetting('conditionColumns', 'state,bedTime,bedDrift')).toBe(true);
+    expect(isValidSetting('conditionSort', 'bedDrift:desc')).toBe(true);
     // State always shows; a column twice or one the table lacks is refused.
     expect(isValidSetting('conditionColumns', 'cpu,uptime')).toBe(false);
     expect(isValidSetting('conditionColumns', 'state,cpu,cpu')).toBe(false);

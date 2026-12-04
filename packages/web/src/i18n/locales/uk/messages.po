@@ -1814,6 +1814,10 @@ msgstr "{shown} мм"
 msgid "{shownCount} of {0} plates"
 msgstr "Плит: {shownCount} із {0}"
 
+#: src/features/condition/columns.tsx
+msgid "{sign}{shown} mm"
+msgstr "{sign}{shown} мм"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} МБ"
@@ -4124,6 +4128,10 @@ msgstr "Відхилення столу {deviation} мм, межа {limit} (шв
 msgid "Bed deviation measurements, newest first"
 msgstr "Відхилення столу, від нових до старих"
 
+#: src/features/condition/columns.tsx
+msgid "Bed drift"
+msgstr "Дрейф столу"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/condition/columns.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -4148,6 +4156,10 @@ msgstr "Стіл міряли"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "bed measurement"
 msgstr "вимірювання столу"
+
+#: src/features/condition/columns.tsx
+msgid "Bed measurement"
+msgstr "Вимірювання столу"
 
 #: src/features/farm/states.tsx
 msgid "Bed measurement failed"
@@ -8672,6 +8684,10 @@ msgstr "Наскільки колір філаменту може відрізн
 msgid "How far a spool’s colour may be from the colour an order asks for and still count as close, as a CIEDE2000 difference. About 2 is hard to tell apart, 10 is clearly another shade. An order can set its own."
 msgstr "Наскільки колір котушки може відрізнятися від кольору, який просить замовлення, і досі вважатися близьким, як різниця CIEDE2000. Близько 2 важко розрізнити, 10 — вже явно інший відтінок. Замовлення може задати свій."
 
+#: src/features/condition/columns.tsx
+msgid "How far the bed level moved in the period: the newest measurement minus the oldest"
+msgstr "Наскільки змінився рівень столу за період: останнє вимірювання мінус перше"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "How it is fed"
 msgstr "Як подається"
@@ -8712,6 +8728,10 @@ msgstr "Як довго стіл тримається за своєї темпе
 #: src/features/settings/texts.ts
 msgid "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
 msgstr "Скільки ферма зберігає, що отримав кожен чат і які кнопки натискали люди, щоб бачити, наскільки добре працюють сповіщення. Самі сповіщення залишаються."
+
+#: src/features/condition/columns.tsx
+msgid "How long the farm’s own measurement takes: the middle of the last five"
+msgstr "Скільки триває вимірювання, яке ферма запускає сама: типовий час з п’яти останніх"
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."

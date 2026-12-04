@@ -86,6 +86,8 @@ export const CONDITION_COLUMNS = [
   'checked',
   'bed',
   'bedAt',
+  'bedTime',
+  'bedDrift',
   'nozzle',
   'spool',
   'rejects',
