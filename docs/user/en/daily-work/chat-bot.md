@@ -101,6 +101,12 @@ time with the nozzle still hot:
 Tiger: paused for a long time, nozzle still at 220 °C
 ```
 
+**Only for the people who may control printers.** A pause, a filament change, heaters or motors left on
+without a print and a long pause with a hot nozzle reach only the people whose role has the **Control
+printers** permission, in the app and in their own chat. They can cool the printer, move it or switch its
+motors off from the printer's **Control** tab. A person who may only clear plates and start prints does not
+get them, even on shift. Group chats still get them.
+
 **For the dispatcher.** A start or a repeat that did not begin goes at once, with a sound, to the person
 who started it and to the dispatchers. A printer that goes offline with no print running, a bed out of
 level and a light that stays on go to the dispatchers without a sound; the last two only once they have

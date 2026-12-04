@@ -87,7 +87,13 @@ import {
   settleFarm,
   settlePrinter,
 } from './notification-closing.ts';
-import { groupChatsGet, type Route, routeOf, type Shelf } from './notification-route.ts';
+import {
+  forControllers,
+  groupChatsGet,
+  type Route,
+  routeOf,
+  type Shelf,
+} from './notification-route.ts';
 import {
   type OnMyWay,
   type OnMyWayEnd,
@@ -399,6 +405,11 @@ export interface NotificationAudiences {
   wakeOnFailure: () => Promise<string[]>;
   /** The people with `printers.manage`, who hear that a printer went to repair. */
   managers: () => Promise<string[]>;
+  /**
+   * The people with `printers.control`, the only ones who hear of a pause and of heat left on
+   * ({12.4bg}).
+   */
+  controllers: () => Promise<string[]>;
 }
 
 /** Whom the private chats of a routed notification reach, and whether it waits for a shift. */
@@ -3881,7 +3892,13 @@ export class FarmRuntime {
     const reason = this.#notificationReason(entry, kind, condition);
     const job = entry.runtime.lastJobState;
     const route = routeOf(kind, reason, { printing: job === 'printing' || job === 'paused' });
-    const chats = await this.#chatsFor(route, entry.printer.location.id, null);
+    const people = await this.#forControllers(
+      kind,
+      reason,
+      null,
+      await this.#chatsFor(route, entry.printer.location.id, null),
+    );
+    const { chats } = people;
     const now = this.#deps.clock.now();
     const notification = await this.#deps.store.addNotification({
       kind,
@@ -3892,7 +3909,7 @@ export class FarmRuntime {
       hold: null,
       bed,
       blockId: null,
-      recipientIds: null,
+      recipientIds: people.recipientIds,
       toGroupChats: groupChatsGet(route.shelf),
       toPrivateChats: route.shelf !== 'log',
       privateChatIds: chats.privateChatIds,
@@ -3969,6 +3986,36 @@ export class FarmRuntime {
       return { privateChatIds: null, held: false };
     }
     return { privateChatIds: [...people], held: false };
+  }
+
+  /**
+   * Cuts the people of a pause or of heat left on to those who may control printers ({12.4bg}), in
+   * the app and in private chats; every other notification keeps its people. Without a way to tell
+   * who may, it keeps them too, so a pause is never told to nobody.
+   */
+  async #forControllers(
+    kind: NotificationKind,
+    reason: string | null,
+    recipientIds: string[] | null,
+    chats: RoutedChats,
+  ): Promise<{ recipientIds: string[] | null; chats: RoutedChats }> {
+    const resolve = this.#audiences?.controllers;
+    if (!forControllers(kind, reason) || resolve === undefined) return { recipientIds, chats };
+    let controllers: string[];
+    try {
+      controllers = await resolve();
+    } catch (error) {
+      this.#hookError(error, 'controllers');
+      return { recipientIds, chats };
+    }
+    const may = (ids: string[]) => ids.filter((id) => controllers.includes(id));
+    return {
+      recipientIds: recipientIds === null ? controllers : may(recipientIds),
+      chats: {
+        ...chats,
+        privateChatIds: chats.privateChatIds === null ? null : may(chats.privateChatIds),
+      },
+    };
   }
 
   async #peopleOf(which: keyof NotificationAudiences): Promise<string[]> {
@@ -4075,6 +4122,7 @@ export class FarmRuntime {
       if (recipientIds !== null && route.dispatchers) {
         recipientIds = [...new Set([...recipientIds, ...(await this.#peopleOf('dispatchers'))])];
       }
+      ({ recipientIds, chats } = await this.#forControllers(kind, reason, recipientIds, chats));
     }
     const notification = await this.#deps.store.addNotification({
       kind,
