@@ -1,6 +1,50 @@
+import { Transform } from 'node:stream';
+import { createMarker } from '@plastic-barrel/core';
 import type { Kysely, Transaction } from 'kysely';
 import type { Database } from './database.ts';
-import type { FileStore } from './files/store.ts';
+import type { FileRecipe, FileStore } from './files/store.ts';
+
+/**
+ * The recipe that makes a version's marked copy from its original (12.4bm): the original with the
+ * version marker (R4), the version id as its argument. A marked copy is stored as its hash alone
+ * and made again whenever a printer gets it, so what this recipe gives must never change: a printer
+ * checks the file against that hash. A changed marker takes a new recipe name and keeps this one.
+ */
+export const MARKED_COPY_RECIPE = 'version-marker-1';
+
+/** A byte stream that puts the version marker into a gcode file once (R4), around `createMarker`. */
+export function markerTransform(versionId: string): Transform {
+  const marker = createMarker(versionId);
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      for (const part of marker.push(chunk)) this.push(part);
+      done();
+    },
+    flush(done) {
+      for (const part of marker.end()) this.push(part);
+      done();
+    },
+  });
+}
+
+/** The recipes of plate version files, for the file store. */
+export const PLATE_FILE_RECIPES: Readonly<Record<string, FileRecipe>> = {
+  [MARKED_COPY_RECIPE]: markerTransform,
+};
+
+/** What `shareMarkedCopies` did. */
+export interface SharedCopies {
+  /** Marked copies now made from their original, their own bytes deleted. */
+  built: number;
+  /** Marked copies the recipe does not give, such as ones an older marker made; they stay. */
+  kept: number;
+  /** Pairs that could not be read, each told to `onError`; they stay. */
+  failed: number;
+}
+
+const SHARE_PAGE = 100;
+/** The `system_state` key set once every marked copy was looked at without a failure. */
+const SHARED_KEY = 'marked_copies_shared';
 
 /** The files a plate version keeps (M2b spec 2.5). */
 export type VersionFileRole = 'original' | 'marked' | 'thumbnail' | 'project';
@@ -98,6 +142,71 @@ export class PlateFileRepository {
       thumbnail: byRole.get('thumbnail') ?? null,
       project: byRole.get('project') ?? null,
     };
+  }
+
+  /**
+   * Turns every marked copy that keeps its own bytes into one made from its version's original
+   * (12.4bm), one version at a time: a copy whose bytes the recipe gives exactly is built, any other
+   * stays as it is. Runs at start once the server is up. A run without a failure is the last: the
+   * kept copies are not read again, and new copies are built from the start.
+   */
+  async shareMarkedCopies(
+    onError: (error: unknown, versionId: string) => void = () => {},
+  ): Promise<SharedCopies> {
+    const result: SharedCopies = { built: 0, kept: 0, failed: 0 };
+    const done = await this.#db
+      .selectFrom('system_state')
+      .select('key')
+      .where('key', '=', SHARED_KEY)
+      .executeTakeFirst();
+    if (done !== undefined) return result;
+    let after: string | null = null;
+    for (;;) {
+      let query = this.#db
+        .selectFrom('plate_version_files as marked')
+        .innerJoin('plate_version_files as original', (join) =>
+          join
+            .onRef('original.version_id', '=', 'marked.version_id')
+            .on('original.role', '=', 'original'),
+        )
+        .innerJoin('stored_files', 'stored_files.sha256', 'marked.sha256')
+        .select([
+          'marked.version_id as versionId',
+          'marked.sha256 as marked',
+          'original.sha256 as original',
+        ])
+        .where('marked.role', '=', 'marked')
+        .where('stored_files.backend', '<>', 'built');
+      if (after !== null) query = query.where('marked.version_id', '>', after);
+      const page = await query.orderBy('marked.version_id').limit(SHARE_PAGE).execute();
+      if (page.length === 0) break;
+      for (const pair of page) {
+        try {
+          const original = await this.#files.stat(pair.original);
+          const outcome =
+            original === null
+              ? 'gone'
+              : await this.#files.share(pair.marked, original, {
+                  recipe: MARKED_COPY_RECIPE,
+                  argument: pair.versionId,
+                });
+          if (outcome === 'built') result.built += 1;
+          else result.kept += 1;
+        } catch (error) {
+          result.failed += 1;
+          onError(error, pair.versionId);
+        }
+      }
+      after = page.at(-1)?.versionId ?? null;
+    }
+    if (result.failed === 0) {
+      await this.#db
+        .insertInto('system_state')
+        .values({ key: SHARED_KEY, value: JSON.stringify(true) })
+        .onConflict((oc) => oc.column('key').doNothing())
+        .execute();
+    }
+    return result;
   }
 
   /** Stores a version's objects in file order, replacing any it had. */

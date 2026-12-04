@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto';
-import { addAbortSignal, type Readable } from 'node:stream';
+import {
+  addAbortSignal,
+  type Readable,
+  Transform,
+  type TransformCallback,
+  Writable,
+} from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { Clock } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from '../database.ts';
@@ -23,10 +30,27 @@ import { FileMeter, type Metered } from './meter.ts';
  */
 export const FILE_GRACE_MS = 3_600_000;
 
+/** The backend of a stored file whose bytes are made from another file when it is read. */
+export const BUILT = 'built';
+
+/**
+ * Makes the bytes of a file from another file's plain bytes (12.4bm). A recipe must give the same
+ * bytes for good: a built file is checked against the hash it was stored with, so a recipe whose
+ * output changes takes a new name and the old one stays.
+ */
+export type FileRecipe = (argument: string) => Transform;
+
+/** How a built file is made: a recipe by name and what it needs besides the source. */
+export interface Recipe {
+  recipe: string;
+  argument: string;
+}
+
 /** A stored content as the database knows it. */
 export interface StoredFile {
   sha256: string;
-  backend: BackendName;
+  /** `built` keeps no bytes: they are made from another stored file when the file is read. */
+  backend: BackendName | typeof BUILT;
   /** The size of the plain file; `sha256` is its hash too. */
   sizeBytes: number;
   /** The size of the bytes the backend holds. */
@@ -82,7 +106,7 @@ export interface FileStats {
 
 type FileRow = {
   sha256: string;
-  backend: BackendName;
+  backend: BackendName | typeof BUILT;
   size_bytes: string;
   stored_bytes: string;
   zstd_level: number | null;
@@ -124,6 +148,7 @@ export class FileStore {
   readonly #clock: Clock;
   readonly #policy: FilePolicy;
   readonly #onPurgeError: ((error: unknown, sha256: string) => void) | null;
+  readonly #recipes: ReadonlyMap<string, FileRecipe>;
   readonly #lock = new KeyedLock();
 
   constructor(deps: {
@@ -137,12 +162,15 @@ export class FileStore {
      * until the same content is stored again. Without it the purge throws.
      */
     onPurgeError?: (error: unknown, sha256: string) => void;
+    /** The recipes built files may name (12.4bm), by name. */
+    recipes?: Readonly<Record<string, FileRecipe>>;
   }) {
     this.#db = deps.db;
     this.#backends = new Map(deps.backends.map((backend) => [backend.name, backend]));
     this.#clock = deps.clock;
     this.#policy = deps.policy;
     this.#onPurgeError = deps.onPurgeError ?? null;
+    this.#recipes = new Map(Object.entries(deps.recipes ?? {}));
   }
 
   /**
@@ -190,7 +218,7 @@ export class FileStore {
   ): Promise<StoredFile> {
     const now = this.#clock.now();
     const existing = await this.stat(file.sha256);
-    const present = existing !== null && (await this.#backend(existing.backend).has(file.sha256));
+    const present = existing !== null && (await this.#present(existing));
     // Stored bytes are checked only when read, so bytes that passed the meter may repair a
     // compressed file that went bad; that takes its own backend, as a file does not move.
     const replacing = present && existing.zstdLevel !== null && existing.backend === target.name;
@@ -218,6 +246,8 @@ export class FileStore {
         .values({ sha256: file.sha256, created_at: now, ...values })
         .onConflict((oc) => oc.column('sha256').doUpdateSet(values))
         .execute();
+      // A built file whose source went holds the bytes themselves from now on.
+      await trx.deleteFrom('built_files').where('sha256', '=', file.sha256).execute();
       await staged.commit(file.sha256, trx);
     });
     return {
@@ -230,6 +260,144 @@ export class FileStore {
       createdAt: existing?.createdAt ?? now,
       touchedAt: now,
     };
+  }
+
+  /**
+   * Stores a file whose bytes are made from `source` by a recipe and not kept (12.4bm): the row has
+   * the hash, size and type of the made bytes, checked against `kind` as `put` checks them, and
+   * `open` makes them again each time. The source stays while the built file exists. The same
+   * bytes stored before stay as they are, kept or built.
+   */
+  async build(
+    source: StoredFile,
+    how: Recipe,
+    kind: FileKind,
+    options: { maxBytes?: number } = {},
+  ): Promise<StoredFile> {
+    const meter = new FileMeter(kind, options.maxBytes ?? kind.maxBytes);
+    await pipeline(await this.#make(source, how), meter, sink());
+    const file = meter.result;
+    return this.#lock.run(file.sha256, async () => {
+      const now = this.#clock.now();
+      const existing = await this.stat(file.sha256);
+      if (existing !== null && (await this.#present(existing))) {
+        await this.#db
+          .updateTable('stored_files')
+          .set({ touched_at: now })
+          .where('sha256', '=', file.sha256)
+          .execute();
+        return { ...existing, touchedAt: now };
+      }
+      const values = {
+        backend: BUILT,
+        size_bytes: file.size,
+        stored_bytes: 0,
+        zstd_level: null,
+        media_type: file.mediaType,
+        touched_at: now,
+      } as const;
+      await this.#db.transaction().execute(async (trx) => {
+        await trx
+          .insertInto('stored_files')
+          .values({ sha256: file.sha256, created_at: now, ...values })
+          .onConflict((oc) => oc.column('sha256').doUpdateSet(values))
+          .execute();
+        await this.#recordRecipe(trx, file.sha256, source.sha256, how);
+      });
+      return {
+        sha256: file.sha256,
+        backend: BUILT,
+        sizeBytes: file.size,
+        storedBytes: 0,
+        zstdLevel: null,
+        mediaType: file.mediaType,
+        createdAt: existing?.createdAt ?? now,
+        touchedAt: now,
+      };
+    });
+  }
+
+  /**
+   * Turns a stored file into one built from `source` when the recipe gives exactly its bytes, and
+   * deletes the bytes it kept (12.4bm). Answers `built` when the file is built now, `differs` when
+   * the recipe gives other bytes (the file stays as it was) and `gone` when there is no such file.
+   * Throws as `open` does when the source cannot be read.
+   */
+  share(sha256: string, source: StoredFile, how: Recipe): Promise<'built' | 'differs' | 'gone'> {
+    return this.#lock.run(sha256, async () => {
+      const file = await this.stat(sha256);
+      if (file === null) return 'gone';
+      if (file.backend === BUILT) return 'built';
+      const hash = createHash('sha256');
+      const counter = new ByteCounter();
+      await pipeline(await this.#make(source, how), counter, sink(hash));
+      if (counter.bytes !== file.sizeBytes || hash.digest('hex') !== sha256) return 'differs';
+      await this.#db.transaction().execute(async (trx) => {
+        await this.#recordRecipe(trx, sha256, source.sha256, how);
+        await trx
+          .updateTable('stored_files')
+          .set({ backend: BUILT, stored_bytes: 0, zstd_level: null })
+          .where('sha256', '=', sha256)
+          .execute();
+      });
+      // As in a purge: the row says built already, so bytes left by a failure here are harmless.
+      try {
+        await this.#backend(file.backend).delete(sha256);
+      } catch (error) {
+        if (this.#onPurgeError === null) throw error;
+        this.#onPurgeError(error, sha256);
+      }
+      return 'built';
+    });
+  }
+
+  async #recordRecipe(
+    trx: Kysely<Database>,
+    sha256: string,
+    source: string,
+    how: Recipe,
+  ): Promise<void> {
+    const values = { source_sha256: source, recipe: how.recipe, argument: how.argument };
+    await trx
+      .insertInto('built_files')
+      .values({ sha256, ...values })
+      .onConflict((oc) => oc.column('sha256').doUpdateSet(values))
+      .execute();
+  }
+
+  /** The plain bytes of `source` through the recipe. */
+  async #make(source: StoredFile, how: Recipe): Promise<Readable> {
+    const recipe = this.#recipes.get(how.recipe);
+    if (recipe === undefined) throw new Error(`No file recipe named ${how.recipe}`);
+    return chained(await this.open(source), recipe(how.argument));
+  }
+
+  /** How the built file of `sha256` is made, and its source; null when either is gone. */
+  async #howBuilt(sha256: string): Promise<{ source: StoredFile; how: Recipe } | null> {
+    const row = await this.#db
+      .selectFrom('built_files')
+      .select(['source_sha256', 'recipe', 'argument'])
+      .where('sha256', '=', sha256)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    const source = await this.stat(row.source_sha256);
+    return source === null ? null : { source, how: { recipe: row.recipe, argument: row.argument } };
+  }
+
+  /** Whether the bytes of the file can be read: kept by its backend, or its source's are. */
+  async #present(file: StoredFile): Promise<boolean> {
+    if (file.backend !== BUILT) return this.#backend(file.backend).has(file.sha256);
+    const built = await this.#howBuilt(file.sha256);
+    return built !== null && (await this.#present(built.source));
+  }
+
+  async #openBuilt(sha256: string, range: ByteRange | undefined): Promise<Readable> {
+    const built = await this.#howBuilt(sha256);
+    if (built === null) {
+      throw new FileStorageError('file_missing', 'The file it is built from is gone', { sha256 });
+    }
+    const made = chained(await this.#make(built.source, built.how), new HashCheck(sha256));
+    return range === undefined ? made : chained(made, sliceStream(range));
   }
 
   /**
@@ -290,10 +458,19 @@ export class FileStore {
    * are gone; the stream fails with `file_damaged` when a compressed file went bad.
    */
   async open(file: StoredFile, range?: ByteRange): Promise<Readable> {
-    const backend = this.#backend(file.backend);
-    if (!this.#compressible(file)) return backend.open(file.sha256, range);
-    const plain = await plainStream(await backend.open(file.sha256), file.sha256);
-    return range === undefined ? plain : chained(plain, sliceStream(range));
+    if (file.backend === BUILT) return this.#openBuilt(file.sha256, range);
+    try {
+      const backend = this.#backend(file.backend);
+      if (!this.#compressible(file)) return await backend.open(file.sha256, range);
+      const plain = await plainStream(await backend.open(file.sha256), file.sha256);
+      return range === undefined ? plain : chained(plain, sliceStream(range));
+    } catch (error) {
+      // The caller's row may be older than `share`, which deleted the bytes it kept.
+      if (!(error instanceof FileStorageError && error.code === 'file_missing')) throw error;
+      const now = await this.stat(file.sha256);
+      if (now?.backend !== BUILT) throw error;
+      return this.#openBuilt(file.sha256, range);
+    }
   }
 
   #compressible(file: StoredFile): boolean {
@@ -306,6 +483,14 @@ export class FileStore {
    * its own 404 page. A compressed file is sent by the server, since a proxy cannot unpack it.
    */
   async delivery(file: StoredFile): Promise<Delivery> {
+    if (file.backend === BUILT) {
+      if (!(await this.#present(file))) {
+        throw new FileStorageError('file_missing', 'The file it is built from is gone', {
+          sha256: file.sha256,
+        });
+      }
+      return { kind: 'stream' };
+    }
     const backend = this.#backend(file.backend);
     const delivery = backend.delivery(file.sha256);
     if (delivery.kind !== 'accel') return delivery;
@@ -353,6 +538,7 @@ export class FileStore {
     return this.#db
       .selectFrom('stored_files')
       .where('media_type', 'in', [...target.mediaTypes])
+      .where('backend', '<>', BUILT)
       .where(sql<boolean>`zstd_level is distinct from ${target.level}`);
   }
 
@@ -374,7 +560,7 @@ export class FileStore {
   ): Promise<'done' | 'gone'> {
     const file = await this.stat(sha256);
     if (file === null) return 'gone';
-    if (file.zstdLevel === level) return 'done';
+    if (file.zstdLevel === level || file.backend === BUILT) return 'done';
     const backend = this.#backend(file.backend);
     // Only unpacking takes much more room; compressing must work on a disk short of space.
     if (level === null) await this.#checkSpace(backend, file.sizeBytes - file.storedBytes);
@@ -443,14 +629,25 @@ export class FileStore {
    */
   async purge(hashes: readonly string[]): Promise<number> {
     let deleted = 0;
-    for (const sha256 of new Set(hashes)) {
-      if (await this.#lock.run(sha256, () => this.#purgeOne(sha256))) deleted += 1;
+    const queue = [...new Set(hashes)];
+    for (const sha256 of queue) {
+      const purged = await this.#lock.run(sha256, () => this.#purgeOne(sha256));
+      if (purged === false) continue;
+      deleted += 1;
+      // A built file kept its source, which may have been tried already; it may go now.
+      if (purged.source !== null) queue.push(purged.source);
     }
     return deleted;
   }
 
-  async #purgeOne(sha256: string): Promise<boolean> {
-    let row: { backend: BackendName } | undefined;
+  /** Deletes one unused file; answers false when it stays, else the file it was built from. */
+  async #purgeOne(sha256: string): Promise<false | { source: string | null }> {
+    const built = await this.#db
+      .selectFrom('built_files')
+      .select('source_sha256')
+      .where('sha256', '=', sha256)
+      .executeTakeFirst();
+    let row: { backend: BackendName | typeof BUILT } | undefined;
     try {
       row = await this.#db
         .deleteFrom('stored_files')
@@ -472,13 +669,15 @@ export class FileStore {
       throw error;
     }
     if (row === undefined) return false;
+    const source = built?.source_sha256 ?? null;
+    if (row.backend === BUILT) return { source };
     try {
       await this.#backend(row.backend).delete(sha256);
     } catch (error) {
       if (this.#onPurgeError === null) throw error;
       this.#onPurgeError(error, sha256);
     }
-    return true;
+    return { source };
   }
 
   #graceStart(): Date {
@@ -536,6 +735,8 @@ export class FileStore {
         sql<string>`count(*)`.as('files'),
         sql<string>`sum(stored_bytes)`.as('bytes'),
       ])
+      // Built files keep no bytes anywhere.
+      .where('backend', '<>', BUILT)
       .groupBy('backend')
       .orderBy('backend')
       .execute();
@@ -550,7 +751,7 @@ export class FileStore {
     return {
       disk: disk === undefined ? null : await disk.space(),
       backends: backends.map((row) => ({
-        backend: row.backend,
+        backend: row.backend as BackendName,
         files: Number(row.files),
         bytes: Number(row.bytes),
       })),
@@ -561,5 +762,46 @@ export class FileStore {
       })),
       unused: Number(unused.rows[0]?.n ?? 0),
     };
+  }
+}
+
+/** Takes bytes and drops them, feeding `hash` when one is given. */
+function sink(hash?: ReturnType<typeof createHash>): Writable {
+  return new Writable({
+    write(chunk: Buffer, _encoding, callback) {
+      hash?.update(chunk);
+      callback();
+    },
+  });
+}
+
+/**
+ * Passes built bytes through and fails with `file_damaged` at the end when they do not match the
+ * hash the file was stored with: its source or its recipe changed. The reader has the bytes by then,
+ * but a printer upload or a download still ends in an error instead of passing as whole.
+ */
+class HashCheck extends Transform {
+  readonly #sha256: string;
+  readonly #hash = createHash('sha256');
+
+  constructor(sha256: string) {
+    super();
+    this.#sha256 = sha256;
+  }
+
+  override _transform(chunk: Buffer, _encoding: BufferEncoding, callback: TransformCallback): void {
+    this.#hash.update(chunk);
+    callback(null, chunk);
+  }
+
+  override _flush(callback: TransformCallback): void {
+    if (this.#hash.digest('hex') === this.#sha256) callback();
+    else {
+      callback(
+        new FileStorageError('file_damaged', 'The built file does not match its hash', {
+          sha256: this.#sha256,
+        }),
+      );
+    }
   }
 }

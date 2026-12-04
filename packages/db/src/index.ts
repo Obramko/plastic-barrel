@@ -173,7 +173,11 @@ export {
   PlaceRuleError,
 } from './places.ts';
 export {
+  MARKED_COPY_RECIPE,
+  markerTransform,
+  PLATE_FILE_RECIPES,
   PlateFileRepository,
+  type SharedCopies,
   VERSION_FILE_ROLES,
   type VersionFileRole,
   type VersionObject,
