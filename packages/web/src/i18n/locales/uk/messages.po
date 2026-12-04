@@ -11332,10 +11332,14 @@ msgstr "ще не був на зв’язку"
 msgid "Never used"
 msgstr "Ще не використовувався"
 
-#: src/features/files/ProductCards.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "new"
 msgstr "нове"
+
+#: src/features/files/ProductCards.tsx
+msgctxt "product"
+msgid "new"
+msgstr "новий"
 
 #: src/features/spools/SpoolPicker.tsx
 msgctxt "spool"
