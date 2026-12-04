@@ -1,0 +1,15 @@
+{
+  "name": "@plastic-barrel/docs-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build --base /docs/",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "3.5.47"
+  }
+}

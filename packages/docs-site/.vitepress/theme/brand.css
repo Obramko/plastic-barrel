@@ -1,0 +1,14 @@
+/* The app's brass (packages/web/src/styles/tokens.css) as the site's accent. */
+:root {
+  --vp-c-brand-1: #8a6420;
+  --vp-c-brand-2: #a07628;
+  --vp-c-brand-3: #c99d50;
+  --vp-c-brand-soft: rgb(217 176 100 / 0.16);
+}
+
+.dark {
+  --vp-c-brand-1: #e6c381;
+  --vp-c-brand-2: #d9b064;
+  --vp-c-brand-3: #c99d50;
+  --vp-c-brand-soft: rgb(217 176 100 / 0.16);
+}

@@ -11,3 +11,5 @@ allowBuilds:
   # Carbon's postinstall only sends IBM telemetry
   "@carbon/icon-helpers": false
   "@carbon/icons-react": false
+  # esbuild's postinstall only checks its platform binary, which comes as an optional dependency
+  esbuild: false

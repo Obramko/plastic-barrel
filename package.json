@@ -30,6 +30,7 @@
     "dev:fake-chat": "node packages/ext-google-chat/src/fake-chat-cli.ts",
     "dev:web": "pnpm --filter @plastic-barrel/web dev",
     "build:web": "pnpm --filter @plastic-barrel/web build",
+    "build:docs": "pnpm --filter @plastic-barrel/docs-site build",
     "size:web": "node tools/bundle-size/check.ts",
     "docs:schema": "node tools/schema-docs/generate.ts",
     "docs:user": "node tools/user-docs/main.ts",
