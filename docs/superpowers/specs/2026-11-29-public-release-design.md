@@ -102,13 +102,15 @@ From the audits and the backlog:
 | 12.4bj | Picking objects on a picture of the bed in "Link the file" | M |
 | 12.4ap | Review whether "a price for a person's trip" is a leftover of the old scheduler; drop it if so | S |
 
-### 4.2 Later (27 items from the table, three added after it)
+### 4.2 Later (27 items from the table, four added after it)
 
 First after the release (owner, 2026-12-04):
 
 - force move: move an axis of a printer that is not homed, as Klipper's `FORCE_MOVE` does, from the
   printer page;
 - the printer's console: read its output and send G-code commands from the web app;
+- choosing how far a move goes: the person picks the step (for example 0.1, 1, 10 or 50 mm) before
+  moving an axis, and the farm sets which steps are offered;
 - one command to several printers at once. It belongs with the console; where it starts from and how a
   person picks the printers is still to be designed.
 
