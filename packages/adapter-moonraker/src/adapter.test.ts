@@ -1438,6 +1438,35 @@ describe('the gcode files of a printer', () => {
     expect(source.destroyed).toBe(true);
   });
 
+  it('an upload stopped halfway leaves no file on the printer', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const chunk = new Uint8Array(256 * 1024).fill(0x3b);
+    const stop = new AbortController();
+    let sent = 0;
+    const source = (async function* () {
+      for (let i = 0; i < 16; i++) {
+        if (i === 8) stop.abort(new Error('The cat stopped the upload'));
+        yield chunk;
+        sent += 1;
+      }
+    })();
+    await expect(
+      adapter?.uploadGcode?.({
+        path: 'farm/half wand.gcode' as CheckedUploadPath,
+        open: () => source,
+        sizeBytes: 16 * chunk.byteLength,
+        sha256: 'a'.repeat(64),
+        signal: stop.signal,
+      }),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toBeGreaterThan(0);
+    expect(h.sim.files.uploads).toEqual([]);
+    expect(h.sim.files.get('farm/half wand.gcode')).toBeNull();
+    expect(await adapter?.gcodeDirectory?.('farm')).toEqual([]);
+  });
+
   it('a 403 from the printer is in_use', async () => {
     const h = await connect('cat-key', (s) => {
       s.files.put('wand.gcode', WAND);
