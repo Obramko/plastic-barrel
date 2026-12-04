@@ -11418,8 +11418,12 @@ msgstr "never seen"
 msgid "Never used"
 msgstr "Never used"
 
-#: src/features/files/ProductCards.tsx
 #: src/features/notifications/NotificationsView.tsx
+msgid "new"
+msgstr "new"
+
+#: src/features/files/ProductCards.tsx
+msgctxt "product"
 msgid "new"
 msgstr "new"
 

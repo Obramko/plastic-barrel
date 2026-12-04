@@ -189,7 +189,7 @@ export function ProductCards({
               </div>
               {fresh && (
                 <span className="pb-2.5">
-                  <Chip tone="brass">{t`new`}</Chip>
+                  <Chip tone="brass">{t({ message: 'new', context: 'product' })}</Chip>
                 </span>
               )}
             </div>
