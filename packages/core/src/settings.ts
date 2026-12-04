@@ -92,6 +92,7 @@ export const CONDITION_COLUMNS = [
   'spool',
   'rejects',
   'failed',
+  'time',
   'hours',
   'prints',
   'filament',
@@ -1040,7 +1041,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   conditionColumns: {
     type: { kind: 'text', maxLength: 300, check: isConditionColumns },
-    default: 'state,warnings,bed,nozzle,spool,rejects,failed',
+    default: 'state,warnings,bed,nozzle,spool,rejects,failed,time',
     scopes: PERSONAL,
   },
   conditionSort: {

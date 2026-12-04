@@ -817,6 +817,10 @@ msgstr "{days, plural, one {in # day} other {in # days}}"
 msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
 msgstr "{days, plural, one {Removed in # day} other {Removed in # days}}"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "{days, plural, one {Time in # day} other {Time in # days}}"
+msgstr "{days, plural, one {Time in # day} other {Time in # days}}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation} over the {limit} limit"
@@ -1129,6 +1133,11 @@ msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "{name} {value} %"
+msgstr "{name} {value} %"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
@@ -2004,6 +2013,10 @@ msgstr "{value} °C"
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
 msgstr "{value} applies to you, to fit your own clearing time."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "{value} h"
+msgstr "{value} h"
 
 #: src/features/printing/Recount.tsx
 msgid "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
@@ -8866,6 +8879,20 @@ msgstr "Icons"
 msgid "Idle"
 msgstr "Idle"
 
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Idle"
+msgstr "Idle"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Idle {idle} % of the period, waits for a person included."
+msgstr "Idle {idle} % of the period, waits for a person included."
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "idle {value}"
+msgstr "idle {value}"
+
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Idle limit"
@@ -14754,6 +14781,11 @@ msgstr "Printers’ own queues"
 msgid "Printing"
 msgstr "Printing"
 
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Printing"
+msgstr "Printing"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "printing now"
@@ -14777,6 +14809,10 @@ msgstr "Printing, idle, needs a check; it always shows"
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Printing, no file of this plate"
+
+#: src/features/condition/columns.tsx
+msgid "Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included"
+msgstr "Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Printing: {label}"
@@ -20804,6 +20840,15 @@ msgstr "Time from finished prints"
 msgid "Time from the slicer"
 msgstr "Time from the slicer"
 
+#: src/features/condition/columns.tsx
+msgid "Time in the period"
+msgstr "Time in the period"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Time in the period"
+msgstr "Time in the period"
+
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
 msgstr "Time to arrive after “I’m going” (minutes)"
@@ -21055,6 +21100,11 @@ msgstr "Type it"
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
 msgstr "Type this code on the kiosk. It works once, for 10 minutes."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Unavailable"
+msgstr "Unavailable"
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -21658,6 +21708,11 @@ msgstr "waiting {minutes} min"
 #: src/features/printing/RunStatus.tsx
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Waiting for a person"
+msgstr "Waiting for a person"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Waiting for a role"

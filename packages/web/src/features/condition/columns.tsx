@@ -15,10 +15,12 @@ import {
   concern,
   FAILED_SHARE_MARK,
   failedShare,
+  idleShare,
   latestBed,
   REJECT_SHARE_MARK,
   rejectShare,
 } from './condition.ts';
+import { TimeBar } from './TimeBar.tsx';
 
 export interface ConditionColumnText {
   id: ConditionColumn;
@@ -113,6 +115,7 @@ export function useConditionColumns(
     state: t({ context: 'condition columns', message: 'State' }),
     bed: t({ context: 'condition columns', message: 'Bed' }),
     quality: t({ context: 'condition columns', message: 'Quality in the period' }),
+    time: t({ context: 'condition columns', message: 'Time in the period' }),
     mileage: t({ context: 'condition columns', message: 'Mileage' }),
     material: t({ context: 'condition columns', message: 'Nozzle and filament' }),
     host: t({ context: 'condition columns', message: 'Host and hardware' }),
@@ -318,6 +321,31 @@ export function useConditionColumns(
           ? null
           : t({ context: 'condition card', message: `failed ${stats.failed} of ${stats.ended}` }),
       sortKey: ({ stats }) => -(failedShare(stats) ?? -1),
+    },
+    {
+      id: 'time',
+      group: G.time,
+      label: t`Time in the period`,
+      hint: t`Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included`,
+      numeric: true,
+      cell: ({ stats }) => {
+        const share = idleShare(stats);
+        if (share === null) return <None />;
+        return (
+          <span className="inline-flex items-center gap-2">
+            <TimeBar time={stats.time} />
+            <span className="mono">{percent(share)}</span>
+          </span>
+        );
+      },
+      short: ({ stats }) => {
+        const share = idleShare(stats);
+        if (share === null) return null;
+        const value = percent(share);
+        return t({ context: 'condition card', message: `idle ${value}` });
+      },
+      // Ascending puts the most idle first.
+      sortKey: ({ stats }) => -(idleShare(stats) ?? -1),
     },
     {
       id: 'hours',
