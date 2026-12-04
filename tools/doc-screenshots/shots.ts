@@ -685,8 +685,9 @@ async function monthOfWork(farm: DocsFarm): Promise<void> {
     }
   }
   await db.insertInto('bed_measurements').values(measurements).execute();
-  // The farm reads each printer's newest bed when it loads the printer.
-  for (const name of PRINTER_NAMES) await farm.t.farm.reload(farm.printerIds[name]);
+  // The farm reads a printer's newest bed when it loads the printer. Luna prints and Smudge waits
+  // for a check already, so loading them again latches nothing new.
+  for (const name of ['Luna', 'Smudge'] as const) await farm.t.farm.reload(farm.printerIds[name]);
 }
 
 async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
@@ -1184,7 +1185,6 @@ export const shots: readonly Shot[] = [
     name: 'printer-condition-time',
     route: '/condition?printer={Smudge}',
     viewport: 'desktop',
-    as: 'operator',
     setUp: monthOfWork,
   },
 
