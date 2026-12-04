@@ -128,7 +128,7 @@ export function ConditionsField({
         <GroupView group={value} depth={1} />
       </TreeContext.Provider>
       <span className="text-meta text-muted">
-        <Trans>Empty: every plate passes. Drag ⋮⋮ to move a condition or a group.</Trans>
+        <Trans>A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line.</Trans>
       </span>
     </fieldset>
   );
@@ -185,7 +185,7 @@ function NotToggle({ node, label }: { node: EditNode; label: string }) {
       isSelected={node.not}
       onChange={(not) => tree.change(update(tree.root, node.key, (one) => ({ ...one, not })))}
       aria-label={t`NOT: turn ${label} over`}
-      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-control border border-control-edge px-3 font-semibold text-meta outline-brass-hi hover:bg-surface-hover data-[selected]:border-brass data-[selected]:bg-brass-tint data-[selected]:text-brass-hi data-[focus-visible]:outline-2 desk:min-h-8"
+      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control border border-control-edge px-3 font-semibold text-meta outline-brass-hi hover:bg-surface-hover data-[selected]:border-brass data-[selected]:bg-brass-tint data-[selected]:text-brass-hi data-[focus-visible]:outline-2 desk:min-h-8"
     >
       {t({ message: 'NOT', context: 'turns a condition or a group over' })}
     </ToggleButton>

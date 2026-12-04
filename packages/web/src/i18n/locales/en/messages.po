@@ -2356,6 +2356,10 @@ msgstr "A gram more"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "A green dot. You can go to the printers now, but nobody is calling you yet."
 
+#: src/features/queues/ConditionTree.tsx
+msgid "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
+msgstr "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
+
 #: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "A hardware warning"
@@ -6919,10 +6923,6 @@ msgstr "Empty uses the profile’s value: {there}."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
-
-#: src/features/queues/ConditionTree.tsx
-msgid "Empty: every plate passes. Drag ⋮⋮ to move a condition or a group."
-msgstr "Empty: every plate passes. Drag ⋮⋮ to move a condition or a group."
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Empty: from the start of the day."

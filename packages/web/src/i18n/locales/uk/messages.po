@@ -2356,6 +2356,10 @@ msgstr "На грам більше"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "Зелена крапка. Можна йти до принтерів, але вас ще не кличуть."
 
+#: src/features/queues/ConditionTree.tsx
+msgid "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
+msgstr "Порожня група пропускає будь-яку плиту. Перетягніть ⋮⋮, щоб перемістити рядок."
+
 #: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
@@ -6919,10 +6923,6 @@ msgstr "Порожнє поле бере значення профілю: {there
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Порожнє поле бере значення профілю: {value}."
-
-#: src/features/queues/ConditionTree.tsx
-msgid "Empty: every plate passes. Drag ⋮⋮ to move a condition or a group."
-msgstr "Порожньо: проходить будь-яка плита. Перетягніть ⋮⋮, щоб перемістити умову чи групу."
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Empty: from the start of the day."

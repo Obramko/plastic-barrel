@@ -1,7 +1,7 @@
 import { Checkmark, ChevronDown, ChevronRight, Close } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
-import { Button } from '../../ui/Button.tsx';
+import { Button as AriaButton } from 'react-aria-components';
 import { useConditionWords } from '../queues/queueText.ts';
 import { type NodeResult, type Tried, usePassedOverText } from './decisionText.tsx';
 import type { PassedOver } from './queries.ts';
@@ -19,23 +19,20 @@ export function PassedOverLine({ passed }: { passed: PassedOver }) {
   const tried = passed.tried;
   if (tried === undefined) return <li>{text}</li>;
   return (
-    <li className="flex flex-col">
-      <span>
-        {text}{' '}
-        <Button
-          variant="quiet"
-          className="-mx-4"
-          aria-expanded={open}
-          onPress={() => setOpen(!open)}
-        >
-          {open ? (
-            <ChevronDown size={16} aria-hidden="true" />
-          ) : (
-            <ChevronRight size={16} aria-hidden="true" />
-          )}
-          {t({ context: 'a queue passed over', message: 'Conditions' })}
-        </Button>
-      </span>
+    <li className="flex flex-col items-start">
+      <span>{text}</span>
+      <AriaButton
+        aria-expanded={open}
+        onPress={() => setOpen(!open)}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-control font-semibold text-text outline-brass-hi hover:text-brass-hi data-[focus-visible]:outline-2 desk:min-h-8"
+      >
+        {open ? (
+          <ChevronDown size={16} aria-hidden="true" />
+        ) : (
+          <ChevronRight size={16} aria-hidden="true" />
+        )}
+        {t({ context: 'a queue passed over', message: 'Conditions' })}
+      </AriaButton>
       {open && <ConditionTicks node={tried.conditions} result={tried.result as NodeResult} top />}
     </li>
   );
@@ -71,7 +68,7 @@ function ConditionTicks({
   const joined = node.op === 'and' ? t`All (AND)` : t`Any (OR)`;
   const label = node.not ? t`NOT ${joined}` : joined;
   return (
-    <div className={top ? 'mt-1 flex flex-col gap-1' : 'flex flex-col gap-1'}>
+    <div className={top ? 'mb-2 flex flex-col gap-1' : 'flex flex-col gap-1'}>
       <span className="flex items-start gap-1.5">
         {mark}
         <span className="font-semibold">{label}</span>

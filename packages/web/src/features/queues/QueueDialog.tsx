@@ -116,6 +116,7 @@ export function QueueDialog({
       title={queue === null ? t`New queue` : t`Queue ${queueName(queue)}`}
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
+      wide
     >
       <TextField label={t`Name`} labelSize="small" value={name} onChange={setName} isRequired />
       {colour !== undefined && <QueueColourField value={colour} onChange={setChosen} />}
