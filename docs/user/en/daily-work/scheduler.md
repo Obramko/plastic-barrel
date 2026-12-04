@@ -66,6 +66,11 @@ in the scheduler settings. A location can have its own value: edit the location 
 field; left empty, it follows the farm. 0 lets each printer
 choose the moment it is cleared. A printer with nothing left to clear around it chooses at once.
 
+The wait is not lost time. A waiting printer heats its bed to the lowest temperature among the plates
+it could take, and homes if **Home while the bed heats** is on, so the print it gets starts sooner. If
+the farm's power limit has no room, it waits cold. If it ends up with nothing to print, its bed turns
+off again.
+
 For example, you clear Whiskers at 11:57, Murka at 11:58 and Barsik a few seconds later. Whiskers and
 Murka wait; once Barsik is cleared, all three take the same wand handles, even if another printer
 started a long plate in between.
