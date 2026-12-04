@@ -114,8 +114,9 @@ First after the release (owner, 2026-12-04):
 - one command to several printers at once. It belongs with the console; where it starts from and how a
   person picks the printers is still to be designed.
 - counting parts right in a G-code file that repeats itself with `M808` loops: one file prints the same
-  plate several times, on a belt printer or a home-made self-ejecting setup, and the farm should count the
-  parts of every pass, not of one. This is not F214, the self-ejecting printer that the manager would drive.
+  plate several times, on a belt printer or a home-made self-ejecting setup. The farm should count the
+  plate's parts as printed at the end of each pass of the loop, not once for the whole file. This is not
+  F214, the self-ejecting printer that the manager would drive.
 
 Then the next releases, in no fixed order:
 
