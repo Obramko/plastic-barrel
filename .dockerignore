@@ -7,9 +7,12 @@
 !tsconfig.base.json
 !packages
 !tools/package.json
+# The user docs, which the image serves at /docs as a site.
+!docs/user
 
 **/node_modules
 **/dist
+**/.vitepress/cache
 **/coverage
 **/.env
 **/.env.*

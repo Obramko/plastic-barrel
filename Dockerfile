@@ -13,7 +13,7 @@ COPY . .
 # --ignore-scripts: the root "prepare" script installs git hooks, and no dependency needs a build.
 RUN --mount=type=cache,id=plastic-barrel-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm-store
-RUN pnpm build:web
+RUN pnpm build:web && pnpm build:docs
 
 # Not `pnpm deploy`: it copies workspace packages into node_modules, where Node.js refuses to strip
 # types. The workspace layout stays, and pnpm's symlinks resolve outside node_modules.
@@ -23,7 +23,7 @@ RUN --mount=type=cache,id=plastic-barrel-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts --prod --store-dir /pnpm-store \
       --filter-prod "@plastic-barrel/api..." --filter-prod "@plastic-barrel/ext-telegram..." \
       --filter-prod "@plastic-barrel/ext-google-chat..."
-RUN rm -rf tools packages/web packages/moonraker-sim packages/orca-plugin/tests
+RUN rm -rf tools docs packages/web packages/docs-site packages/moonraker-sim packages/orca-plugin/tests
 
 FROM node:24-bookworm-slim AS runtime
 LABEL org.opencontainers.image.title="plastic-barrel" \
@@ -55,6 +55,7 @@ ENV PB_COMMIT=${PB_COMMIT}
 WORKDIR /app
 COPY --from=prod-deps /app ./
 COPY --from=build /app/packages/web/dist packages/web/dist
+COPY --from=build /app/packages/docs-site/dist packages/docs-site/dist
 # A new named volume copies this owner, so the server can write to it on the first start.
 RUN mkdir -p /data/files && chown node:node /data/files
 USER node
