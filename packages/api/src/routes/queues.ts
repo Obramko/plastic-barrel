@@ -17,7 +17,7 @@ import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { CONDITIONS_SHAPE, DateTime, ErrorBody, IdParams } from '../schemas.ts';
+import { CONDITIONS_SHAPE, ErrorBody, IdParams } from '../schemas.ts';
 import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
