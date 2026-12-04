@@ -532,7 +532,7 @@ const CONNECT = {
       printers.length === 0
         ? 'Done. Notifications will come here.'
         : `Done. Notifications for ${namedPrinters('en', printers)} will come here.`,
-    help: 'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
+    help: 'I send notifications from your Plastic Barrel farm to this chat. Type / to see my commands. To stop the notifications, send /unlink.',
     connectSpace: 'Connect this space to the farm.',
     connectSpaceButton: 'Connect',
     connectPresser: 'Connect your Google Chat to the farm, so the buttons here act for you.',
@@ -553,7 +553,7 @@ const CONNECT = {
       printers.length === 0
         ? 'Готово. Сповіщення приходитимуть сюди.'
         : `Готово. Сповіщення щодо ${namedPrinters('uk', printers)} приходитимуть сюди.`,
-    help: 'Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Щоб вони більше не приходили, надішліть /unlink.',
+    help: 'Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Наберіть /, щоб побачити мої команди. Щоб сповіщення більше не приходили, надішліть /unlink.',
     connectSpace: 'Під’єднайте цей простір до ферми.',
     connectSpaceButton: 'Під’єднати',
     connectPresser: 'Під’єднайте свій Google Chat до ферми, щоб кнопки тут діяли від вашого імені.',

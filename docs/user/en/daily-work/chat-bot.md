@@ -39,7 +39,7 @@ the day thread do the same as those commands.
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
-| `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there |
+| `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there; in a linked Google Chat, that typing `/` lists them |
 
 A command sent without its time asks for it with buttons, such as **Now**, **In 30 minutes** and **Other
 time…**. A time can be typed the way a phone keyboard allows: `18`, `18:30`, `18.30`, `18 30`, `18-30` or
