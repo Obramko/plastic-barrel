@@ -1018,8 +1018,8 @@ for still sees it in the app, its centre and its badge, and the group chats get 
 to anyone's own chat. The left-on warning (4.13.6) and the paused print (4.8.7) go this way. They
 matter to the people who look after the printers, not to an operator who now and then clears a plate
 and starts a print; whoever wants every event on their phone turns on the group chat's
-notifications. Once a permission to control printers online exists, these go to the people who hold
-it instead ({12.4bg}). Planned in `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`.
+notifications. The notifications design (`2026-11-13-notifications-design.md`, 7.1) ended this rule;
+since {12.4bg} these go only to the people who hold `printers.control`. Planned in `docs/superpowers/plans/done/2026-11-03-group-chat-only-notifications.md`.
 
 {4.8.9} Private chats follow shifts. A notification about a printer that names no one, such as "print
 finished", "needs check", "offline", "online", a warning, a filament change or a printer database
@@ -1924,11 +1924,12 @@ screen. Only the cameras inside the browser's viewport open their streams.
 {12.4bf} Filters on the dashboard page beyond the tag (by state, by model and the like, and by place). A
 walk-through or a printer page opened from a filtered page inherits the filter.
 
-{12.4bg} Printer notifications for the people who control printers. Once a permission to control
-printers online exists (start, stop, pause, temperatures, moves and the like), the left-on warning
-(4.13.6) and the paused print (4.8.7) go to the people who hold it, in the app and in their private
-chats. Until then the app shows them to everyone and the bots send them only to the group chats
-(4.8.8).
+{12.4bg} Printer notifications for the people who control printers. The paused print (4.8.7), the
+filament change, the left-on warning (4.13.6) and the long pause with a hot nozzle go only to the people
+who hold `printers.control` (and `notifications.view`), in the app and in their private chats. Their
+private chats still follow the route of the notifications design (on shift, the dispatchers, waking at
+night), cut to those people; group chats get them as before. Without a way to read who holds the
+permission, they reach everyone they would have reached before. Built in the public release (P15).
 
 {12.4bh} An agent on the printer's side: a small process of its own on the printer's host, like the
 companion of Mobileraker, that keeps a log of what happened to the printer and its prints while the
