@@ -1,6 +1,6 @@
 ---
 title: Set up Google
-description: How to let people sign in with their Google accounts and get the farm's notifications in Google Chat: the farm's public address, a Google Cloud project with an OAuth client and a Chat app, the farm's Google settings, linking accounts and new users.
+description: "How to let people sign in with their Google accounts and get the farm's notifications in Google Chat: the farm's public address, a Google Cloud project with an OAuth client and a Chat app, the farm's Google settings, linking accounts and new users."
 ---
 
 # Set up Google

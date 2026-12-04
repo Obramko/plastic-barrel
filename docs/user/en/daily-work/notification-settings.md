@@ -1,6 +1,6 @@
 ---
 title: Choose what reaches your chats
-description: The notification settings page: your chats, what reaches them and with what sound, single kinds, quiet hours with the evening and morning reports, and for an admin the group chats, the defaults for people and the farm's timings.
+description: "The notification settings page: your chats, what reaches them and with what sound, single kinds, quiet hours with the evening and morning reports, and for an admin the group chats, the defaults for people and the farm's timings."
 ---
 
 # Choose what reaches your chats
