@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import {
+  type AxisLimits,
   babystepRefusal,
   type Clock,
   type ControlAction,
@@ -21,6 +22,7 @@ import {
   type PrinterFan,
   type PrinterLogEvent,
   type PrinterView,
+  type PrintObjects,
   type ResolvedBinding,
   resolveBinding,
   type Scheduler,
@@ -55,7 +57,9 @@ export type ControlRefusalCode =
   | 'unknown_tool'
   | 'nothing_to_save'
   | 'unknown_fan'
-  | 'no_result';
+  | 'no_result'
+  | 'unknown_object'
+  | 'last_object';
 
 /** The action is refused now; nothing reached the printer. */
 export class ControlRefused extends Error {
@@ -541,6 +545,56 @@ export class PrinterControl {
   async macroCandidates(printerId: string): Promise<ReturnType<typeof macroCandidates>> {
     this.#view(printerId);
     return macroCandidates((await this.#deps.farm.adapter(printerId)?.macros?.()) ?? []);
+  }
+
+  /**
+   * The objects of the print on the bed, the ones skipped and the one printing now, with the bed's
+   * limits to draw them on. Refused `not_supported` on a printer without `[exclude_object]`.
+   */
+  async printObjects(printerId: string): Promise<PrintObjects & { bed: AxisLimits | null }> {
+    const view = this.#view(printerId);
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter === null) throw new ControlRefused('printer_not_found');
+    const { connection, klippy } = view.snapshot;
+    if (connection !== 'online' || klippy === null || klippy === 'disconnected') {
+      throw new ControlRefused('offline');
+    }
+    if (klippy !== 'ready') throw new ControlRefused('not_ready');
+    const objects = await this.#need(adapter.printObjects?.bind(adapter))().catch(
+      (error: unknown) => {
+        if (error instanceof ControlRefused) throw error;
+        throw new ControlFailed(messageOf(error));
+      },
+    );
+    if (objects === null) throw new ControlRefused('not_supported');
+    return { bed: view.snapshot.axisLimits ?? null, ...objects };
+  }
+
+  /**
+   * Skips an object of the print for the rest of it (Klipper's `EXCLUDE_OBJECT`), by its name in any
+   * case. An object already skipped is done and sends nothing; an object the print does not define
+   * is refused `unknown_object`, and the last object still printing `last_object`: a print with
+   * nothing left would only move, and cancelling says what is meant.
+   */
+  excludeObject(printerId: string, name: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'exclude_object', actor, async (adapter) => {
+      const objects = await this.#need(adapter.printObjects?.bind(adapter))();
+      if (objects === null) throw new ControlRefused('not_supported');
+      const wanted = name.toUpperCase();
+      const object = objects.objects.find((candidate) => candidate.name.toUpperCase() === wanted);
+      if (object === undefined) throw new ControlRefused('unknown_object', `No object ${name}`);
+      const skipped = new Set(objects.excluded.map((excluded) => excluded.toUpperCase()));
+      if (skipped.has(wanted)) return;
+      const left = objects.objects.filter(
+        (candidate) => !skipped.has(candidate.name.toUpperCase()),
+      );
+      if (left.length <= 1) {
+        throw new ControlRefused('last_object', `${object.name} is the last object of the print`);
+      }
+      await this.#send(printerId, 'exclude_object', actor, object.name, () =>
+        this.#need(adapter.excludeObject?.bind(adapter))(object.name),
+      );
+    });
   }
 
   /**

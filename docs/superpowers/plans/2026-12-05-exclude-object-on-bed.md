@@ -39,8 +39,8 @@ Nothing in the manager sends `EXCLUDE_OBJECT`.
    in this piece.
 5. **The dialog polls every five seconds** while it is open, so the object printing now and what others
    excluded stay current.
-6. **Part names** come from the run's plate version where its objects map to parts, so the list reads
-   "3 · HANDLE_3 · Handle" instead of the slicer's name alone.
+6. **The list shows Klipper's names, not part names.** A person picks the object by where it lies on
+   the bed; the names a file gives its objects are P28's subject.
 
 ## Tasks
 
