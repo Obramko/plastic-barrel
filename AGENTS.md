@@ -149,8 +149,8 @@ attribution needs it.
 ### Keep the private denylist up to date
 
 `.private-terms` in the repository root is a local, gitignored denylist: one term per line, matched as a
-case-insensitive substring against staged changes and commit messages; lines starting with `#` are
-comments. Whenever you learn a private term (the owner's products, customers, people's names, handles,
+case-insensitive substring against staged changes and commit messages (generated lockfiles such as
+`pnpm-lock.yaml` are left out); lines starting with `#` are comments. Whenever you learn a private term (the owner's products, customers, people's names, handles,
 domains, hostnames, IP addresses, emails), append it to `.private-terms` right away, creating the file if
 it is missing. Never commit this file and never quote its contents in the repository. The pre-commit and
 commit-msg hooks run the check automatically; to run it by hand on staged changes:
