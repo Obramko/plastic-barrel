@@ -269,7 +269,7 @@ follows (rejects, another time).
 
 {7.6} **Commands.** The bot reads the same commands as the Telegram bot in a direct message: `/status`,
 `/help`, `/link`, `/unlink`, `/confirm`, `/quiet`, `/leaving`, `/break`, `/staying`, `/coming`, `/dropby`,
-`/free`, `/busy`, `/skip`. The guide lists them with fixed command ids to enter in the console, which gives
+`/skip` (`/free` and `/busy` went with free hours in the scheduler rethink of November 2026). The guide lists them with fixed command ids to enter in the console, which gives
 people autocomplete; the bot also reads a typed command that the console does not list, as plain text.
 
 {7.7} **Quiet hours [owner].** Google cannot send a silent direct message ({1.6}), so the bot holds what
@@ -312,8 +312,8 @@ top to bottom **[owner]**:
 The mockup the owner accepted as the base is in section 14; details are tuned once it runs **[owner]**.
 
 {8.3} **Presence buttons [owner].** Under "Who will be there": **Staying until…**, **Coming…**, **Break…**,
-**Leaving now**, **Not coming today** and **More…**, which holds **Dropping by…**, **Have time until…** and
-**Busy**. Each acts for the person who pressed it ({6.3}). A button that needs a time opens a dialog with a
+**Leaving now**, **Not coming today** and **More…**, which holds **Dropping by…** (**Have time until…** and
+**Busy** went with free hours in the scheduler rethink of November 2026). Each acts for the person who pressed it ({6.3}). A button that needs a time opens a dialog with a
 few times and a field for another; after the choice the head message changes. Someone without a linked
 direct message gets, visible only to them ({1.6}), "Connect your Google Chat to the farm" with **Connect**.
 

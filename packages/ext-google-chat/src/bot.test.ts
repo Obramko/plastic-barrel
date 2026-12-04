@@ -236,7 +236,7 @@ describe('linking a direct message', () => {
     await bot.handle(dm(ginger, say(`/link ${await code(ginger.cookie)}`)));
     const answer = await bot.handle(dm(ginger, say('hello')));
     expect(answer?.text).toBe(
-      'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
+      'I send notifications from your Plastic Barrel farm to this chat. Type / to see my commands. To stop the notifications, send /unlink.',
     );
   });
 });
