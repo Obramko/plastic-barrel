@@ -4825,7 +4825,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage overall, when a person last confirmed a check and when its configuration last changed. Runs, failures and mileage also count the jobs of the printer's own history from before the farm followed it, read once from the printer; rejected parts are the farm’s own. Archived printers are left out. */
+        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage overall, when a person last confirmed a check and when its configuration last changed, how it spent the period (printing, waiting for a person, unavailable, idle) and how its bed measurement and deviation went. Runs, failures and mileage also count the jobs of the printer's own history from before the farm followed it, read once from the printer; rejected parts are the farm’s own. Archived printers are left out. */
         get: {
             parameters: {
                 query?: {
@@ -4865,6 +4865,25 @@ export interface paths {
                                 filamentMm: number;
                                 lastCheckedAt: string | null;
                                 configChangedAt: string | null;
+                                /** @description How the printer spent the period, in seconds. */
+                                time: {
+                                    /** @description The period in seconds, from no earlier than the printer was added; the four parts add up to it. */
+                                    periodS: number;
+                                    /** @description From each run's start, upload and heating included, to its end, its pauses left out. */
+                                    printingS: number;
+                                    /** @description Waiting for a person: the runs' pauses, and the time from a run's end until its plate was cleared or the next run began. */
+                                    waitingS: number;
+                                    /** @description Out of reach, Klipper in error, or out of service, outside printing and waiting. Kept only since the farm began to record it; earlier time counts as idle. */
+                                    unavailableS: number;
+                                    /** @description The rest: the printer could print and did not. */
+                                    idleS: number;
+                                };
+                                /** @description The printer's bed: how long a measurement takes and where it drifted. */
+                                bed: {
+                                    measureS: number | null;
+                                    firstMm: number | null;
+                                    lastMm: number | null;
+                                };
                             }[];
                         };
                     };
