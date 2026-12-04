@@ -1948,7 +1948,8 @@ file that is already on a printer once (M2b design 5.1). Raised by the owner on 
 16 November 2026 as one-off files, together with service plates that yield no parts (F175,
 `2026-11-16-plain-printing-design.md`): the OrcaSlicer plugin's window starts a one-off file on a chosen
 printer or leaves it on the farm, the Plates page lists one-off files, and a one-off file can become a
-plate later.
+plate later. Built on 16 November 2026 (F175, plan `plans/done/2026-11-16-plain-printing.md`); on
+5 December 2026 a file dropped in the browser again stays the one-off file the farm keeps (P26).
 
 {12.4bj} Picking objects on a picture of the bed in "Link the file", numbered on the bed and with the file's
 thumbnail beside it, for plates whose object names do not say what they are. M2b groups objects by name
