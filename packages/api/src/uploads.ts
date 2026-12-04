@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
-import { Readable, Transform } from 'node:stream';
+import { Readable } from 'node:stream';
 import {
   autoVersionFits,
   type Clock,
   callSafely,
   createGcodeReader,
-  createMarker,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -36,6 +35,7 @@ import {
   fillOverrides,
   GCODE_KIND,
   IMAGE_KIND,
+  MARKED_COPY_RECIPE,
   type PartRepository,
   type PlateFileRepository,
   type PlateRepository,
@@ -248,24 +248,6 @@ export async function readStoredGcode(
   }
   signal?.throwIfAborted();
   return reader.finish();
-}
-
-/**
- * A byte stream that puts the version marker into a gcode file once (R4), around the core's
- * `createMarker`.
- */
-export function markerTransform(versionId: string): Transform {
-  const marker = createMarker(versionId);
-  return new Transform({
-    transform(chunk: Buffer, _encoding, done) {
-      for (const part of marker.push(chunk)) this.push(part);
-      done();
-    },
-    flush(done) {
-      for (const part of marker.end()) this.push(part);
-      done();
-    },
-  });
 }
 
 /**
@@ -1038,14 +1020,17 @@ export class UploadService {
     }
   }
 
-  /** Writes the marked copy of the original: the original's bytes with the marker, as a stream. */
+  /**
+   * Records the marked copy of the original (12.4bm): its hash, with the bytes made from the
+   * original by the marker whenever a printer gets them.
+   */
   async #mark(original: StoredFile, versionId: string): Promise<StoredFile> {
-    const source = await this.#deps.files.open(original);
-    const marking = markerTransform(versionId);
-    source.on('error', (error) => marking.destroy(error));
-    return this.#deps.files.put(source.pipe(marking), GCODE_KIND, {
-      maxBytes: original.sizeBytes + 4096,
-    });
+    return this.#deps.files.build(
+      original,
+      { recipe: MARKED_COPY_RECIPE, argument: versionId },
+      GCODE_KIND,
+      { maxBytes: original.sizeBytes + 4096 },
+    );
   }
 
   #notice(upload: PlateUpload, plateName: string | null): UploadNotice {

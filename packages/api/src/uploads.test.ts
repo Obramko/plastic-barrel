@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { setFlagsFromString } from 'node:v8';
@@ -31,6 +32,8 @@ async function store(bytes: Buffer) {
 }
 
 /** The same file sliced again: other bytes, the same objects and slots. */
+const sha256Of = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
 function resliced(bytes: Buffer, note: string): Buffer {
   return Buffer.concat([bytes, Buffer.from(`; re-sliced: ${note}\n`)]);
 }
@@ -321,6 +324,11 @@ describe('UploadService', () => {
     const marked = await read(files.marked);
     expect(marked.replace(`${markerLine(version.id)}\n`, '')).toBe(original);
     expect(marked.split('\n').length).toBe(original.split('\n').length + 1);
+    // One copy of the gcode (12.4bm): the marked file is made from the original when it is read.
+    expect(await t.files.stat(files.marked ?? '')).toMatchObject({
+      backend: 'built',
+      storedBytes: 0,
+    });
   });
 
   it('confirming twice is refused', async () => {
@@ -650,7 +658,7 @@ describe('UploadService', () => {
     });
   });
 
-  describe('a version’s file sent again repairs its marked copy', () => {
+  describe('a version’s file sent again repairs it and its marked copy', () => {
     async function marked(plateName: string, bytes: Buffer) {
       const first = await uploads.receive(await store(bytes), {
         name: `${plateName}.gcode`,
@@ -683,7 +691,8 @@ describe('UploadService', () => {
     it('when its bytes went bad', async () => {
       const bytes = resliced(WAND, 'chewed copy');
       const { sha256, plain } = await marked('Chewed copy', bytes);
-      const path = t.disk.blobPath(sha256);
+      // The marked copy keeps no bytes of its own: it is made from the original.
+      const path = t.disk.blobPath(sha256Of(bytes));
       const onDisk = readFileSync(path);
       onDisk[onDisk.length >> 1] = (onDisk[onDisk.length >> 1] ?? 0) ^ 0xff;
       writeFileSync(path, onDisk);
@@ -698,7 +707,8 @@ describe('UploadService', () => {
     it('when its bytes went missing', async () => {
       const bytes = resliced(WAND, 'lost copy');
       const { sha256, plain } = await marked('Lost copy', bytes);
-      rmSync(t.disk.blobPath(sha256));
+      rmSync(t.disk.blobPath(sha256Of(bytes)));
+      await expect(plainOf(sha256)).rejects.toMatchObject({ code: 'file_missing' });
 
       const again = await sendAgain('Lost copy', bytes);
 
