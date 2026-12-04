@@ -1348,6 +1348,47 @@ export const shots: readonly Shot[] = [
     prepare: press(/^(Link…|Прив’язати…)$/),
   },
 
+  {
+    // A file whose slicer named its objects by a number only: three wand handles and three feather
+    // clips. The person picked the clips on the bed and gave them a row of their own (12.4bj).
+    name: 'link-file-pick-on-bed',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 2200,
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      const handles = [0, 1, 2].map((index) => {
+        const x = 40 + index * 30;
+        return `EXCLUDE_OBJECT_DEFINE NAME=object_${index + 1} CENTER=${x + 10},110 POLYGON=[[${x},50],[${x + 20},50],[${x + 20},170],[${x},170]]`;
+      });
+      const clips = [0, 1, 2].map((index) => {
+        const y = 60 + index * 40;
+        return `EXCLUDE_OBJECT_DEFINE NAME=object_${index + 4} CENTER=160,${y + 10} POLYGON=[[150,${y}],[170,${y}],[170,${y + 20}],[150,${y + 20}]]`;
+      });
+      const text = Buffer.from(
+        fixtureGcode('orca-wand-handles-one-slot.gcode', 'named by numbers for the docs'),
+      )
+        .toString('latin1')
+        .split('\n')
+        .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
+        .flatMap((line, index, lines) =>
+          index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
+            ? [...handles, ...clips, line]
+            : [line],
+        )
+        .join('\n');
+      await uploadFromBrowser(farm, 'Wand and clips.gcode', new TextEncoder().encode(text));
+    },
+    prepare: async (farm, page) => {
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      for (const number of [4, 5, 6]) {
+        await page.getByRole('button', { name: new RegExp(`^(Object|Об’єкт) ${number}$`) }).click();
+      }
+      await page.getByRole('button', { name: /^(Give them a row|Окремим рядком)$/ }).click();
+      await page.getByText(/^(Picked on the bed|Вибрано на столі): 4–6$/).waitFor();
+    },
+  },
+
   // Plain printing: one-off files and service plates.
   {
     name: 'one-off-files',
