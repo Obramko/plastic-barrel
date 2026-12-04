@@ -102,7 +102,7 @@ From the audits and the backlog:
 | 12.4bj | Picking objects on a picture of the bed in "Link the file" | M |
 | 12.4ap | Review whether "a price for a person's trip" is a leftover of the old scheduler; drop it if so | S |
 
-### 4.2 Later (27 items from the table, four added after it)
+### 4.2 Later (27 items from the table, five added after it)
 
 First after the release (owner, 2026-12-04):
 
@@ -113,6 +113,10 @@ First after the release (owner, 2026-12-04):
   moving an axis, and the farm sets which steps are offered;
 - one command to several printers at once. It belongs with the console; where it starts from and how a
   person picks the printers is still to be designed.
+- counting parts right in a G-code file that repeats itself with `M808` loops: one file prints the same
+  plate several times, on a belt printer or a home-made self-ejecting setup. The farm should count the
+  plate's parts as printed at the end of each pass of the loop, not once for the whole file. This is not
+  F214, the self-ejecting printer that the manager would drive.
 
 Then the next releases, in no fixed order:
 
