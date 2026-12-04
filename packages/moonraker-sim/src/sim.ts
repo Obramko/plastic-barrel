@@ -138,15 +138,38 @@ function pauseStops(bytes: Uint8Array | null): Array<{ time: number; file: numbe
   return stops;
 }
 
-/** The names a file defines with `EXCLUDE_OBJECT_DEFINE NAME=…`, in order, upper case as Klipper keeps them. */
-function definedObjects(bytes: Uint8Array | null): string[] {
+/** An object a file defines, as Klipper lists it: `center` and `polygon` only when the line gives them. */
+interface DefinedObject {
+  name: string;
+  center?: [number, number];
+  polygon?: Array<[number, number]>;
+}
+
+/**
+ * The objects a file defines with `EXCLUDE_OBJECT_DEFINE NAME=… CENTER=x,y POLYGON=[[x,y],…]`, in
+ * order, upper case as Klipper keeps them.
+ */
+function definedObjects(bytes: Uint8Array | null): DefinedObject[] {
   if (bytes === null) return [];
-  const names: string[] = [];
-  for (const line of Buffer.from(bytes).toString('latin1').split('\n')) {
-    const name = objectNameOf(line.trim(), 'EXCLUDE_OBJECT_DEFINE');
-    if (name !== null) names.push(name.toUpperCase());
+  const objects: DefinedObject[] = [];
+  for (const raw of Buffer.from(bytes).toString('latin1').split('\n')) {
+    const line = raw.trim();
+    const name = objectNameOf(line, 'EXCLUDE_OBJECT_DEFINE');
+    if (name === null) continue;
+    const object: DefinedObject = { name: name.toUpperCase() };
+    const center = /\bCENTER=(-?[\d.]+),(-?[\d.]+)/.exec(line);
+    if (center !== null) object.center = [Number(center[1]), Number(center[2])];
+    const polygon = /\bPOLYGON=(\[.*\])/.exec(line);
+    if (polygon?.[1] !== undefined) {
+      try {
+        object.polygon = JSON.parse(polygon[1]) as Array<[number, number]>;
+      } catch {
+        // Klipper refuses such a line; the simulator keeps the object without its outline.
+      }
+    }
+    objects.push(object);
   }
-  return names;
+  return objects;
 }
 
 /** The `NAME=` of a command line such as `EXCLUDE_OBJECT NAME="feather clip A"`; null for another command. */
@@ -156,9 +179,9 @@ function objectNameOf(line: string, command: string): string | null {
 }
 
 /** The `exclude_object` status object of a printer with no print: nothing defined, nothing skipped. */
-function excludeObjectState(names: string[] = []): ObjectState[string] {
+function excludeObjectState(objects: DefinedObject[] = []): ObjectState[string] {
   return {
-    objects: names.map((name) => ({ name })),
+    objects,
     excluded_objects: [],
     current_object: null,
   };
@@ -2154,6 +2177,14 @@ export class MoonrakerSim {
     if (state.excluded_objects.includes(skipped)) return;
     this.#applyStatus({
       exclude_object: { excluded_objects: [...state.excluded_objects, skipped] },
+    });
+  }
+
+  /** Sets the object the print is on now, as Klipper's `current_object`; null between objects. */
+  setCurrentObject(name: string | null): void {
+    if (this.#objects.exclude_object === undefined) return;
+    this.#applyStatus({
+      exclude_object: { current_object: name === null ? null : name.toUpperCase() },
     });
   }
 

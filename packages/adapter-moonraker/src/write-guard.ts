@@ -57,6 +57,11 @@ export type GcodeStep =
   | { kind: 'move'; axis: MoveAxis; distanceMm: number; feedMmMin: number }
   /** Shifts the Z offset by one babystep and moves the nozzle with it. */
   | { kind: 'babystep'; adjustMm: number }
+  /**
+   * Skips an object of the print by its name (Klipper's `EXCLUDE_OBJECT`). The name goes in double
+   * quotes: Klipper splits extended parameters as a shell does, so a name with spaces stays whole.
+   */
+  | { kind: 'exclude_object'; name: string }
   /** Writes the Z offset into the probe's or the endstop's position, for a later `save_config`. */
   | { kind: 'apply_z_offset'; source: 'probe' | 'endstop' }
   /** Saves what Klipper holds for the configuration and restarts it; only while the job is idle. */
@@ -134,6 +139,8 @@ export function stepLine(step: GcodeStep): string {
       ].join('\n');
     case 'babystep':
       return `SET_GCODE_OFFSET Z_ADJUST=${lightNumber(step.adjustMm)} MOVE=1`;
+    case 'exclude_object':
+      return `EXCLUDE_OBJECT NAME="${step.name}"`;
     case 'apply_z_offset':
       return step.source === 'probe' ? 'Z_OFFSET_APPLY_PROBE' : 'Z_OFFSET_APPLY_ENDSTOP';
     case 'save_config':
@@ -343,6 +350,8 @@ const PARK_BLOCK = new RegExp(
 const MESH_LOAD_LINE = new RegExp(`^BED_MESH_PROFILE LOAD=${NAME}$`);
 const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
 const PART_FAN_LINE = /^M106 S(\d{1,3})$/;
+/** One object by a quoted name with nothing that could end the quotes, the line or start a comment. */
+const EXCLUDE_LINE = /^EXCLUDE_OBJECT NAME="[^"'\\;\n\r]+"$/;
 const GENERIC_FAN_LINE = new RegExp(`^SET_FAN_SPEED FAN=${NAME} SPEED=${NUMBER}$`);
 const PARAM = /^([A-Za-z0-9_]+)=(.*)$/;
 const SWITCH_ACTIONS: ReadonlySet<unknown> = new Set(['on', 'off']);
@@ -451,6 +460,10 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
     const [, name = '', speed = ''] = generic;
     if (!listed(printer.fans?.generic ?? [], name)) refuse(`The printer has no fan ${name}`);
     if (!unit(speed)) refuse(`${speed} is outside 0 to 1 for ${name}`);
+    return true;
+  }
+  if (line.startsWith('EXCLUDE_OBJECT')) {
+    if (!EXCLUDE_LINE.test(line)) refuse(`Not the exclusion of one object: ${line}`);
     return true;
   }
   const babystep = BABYSTEP_LINE.exec(line);
