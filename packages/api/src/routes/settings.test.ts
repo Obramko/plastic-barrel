@@ -151,7 +151,7 @@ const EFFECTIVE_DEFAULTS = {
   displaySortPhone: 'name:asc',
   bedMeshView: '2d',
   wakeOnFailure: 'off',
-  conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
+  conditionColumns: 'state,warnings,bed,spool,rejects,failed,time',
   conditionSort: 'state:asc',
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',

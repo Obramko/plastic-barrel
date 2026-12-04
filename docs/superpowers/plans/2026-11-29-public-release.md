@@ -227,7 +227,7 @@ Pieces in this wave are independent of each other unless noted; run them in any 
 | P23 | B10: renaming a part on the preview | S | Try to reproduce on the simulator; close with a note if it does not |
 | P24 | 12.4be: a display style of very large tiles with cameras | M | Mockup first; only streams in the viewport play |
 | P25 | 12.4bm: one copy of a plate version's gcode | S | A migration that merges existing pairs |
-| P26 | 12.4bi: "Upload and print once" | M | |
+| P26 | 12.4bi: "Upload and print once" | S | Built as one-off files (F175) on 16.11; P26 checked it against the spec and fixed a second one-off row for a file dropped in the browser again |
 | P27 | 12.4bo: exclude an object on a picture of the bed | M | Builds the bed picture P28 reuses |
 | P28 | 12.4bj: pick objects on a picture of the bed in "Link the file" | M | After P27 |
 | P29 | 12.4ap: is "a price for a person's trip" left over from the old scheduler | S | Drop it if so, with a `docs/history/dropped/` entry |

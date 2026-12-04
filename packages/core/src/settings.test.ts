@@ -188,7 +188,7 @@ describe('settings registry', () => {
       tabBadge: 'on',
       bedMeshView: '2d',
       wakeOnFailure: 'off',
-      conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
+      conditionColumns: 'state,warnings,bed,spool,rejects,failed,time',
       conditionSort: 'state:asc',
       walkButtonsComputer: 'beside',
       walkButtonsPhone: 'below',
@@ -705,11 +705,12 @@ describe('settings registry', () => {
   it('keeps a person’s columns and sort of the printer condition table, with no farm value', () => {
     expect(SETTINGS.conditionColumns.scopes).toEqual(['user']);
     expect(SETTINGS.conditionSort.scopes).toEqual(['user']);
-    expect(DEFAULT_SETTINGS.conditionColumns).toBe(
-      'state,warnings,bed,nozzle,spool,rejects,failed',
-    );
+    expect(DEFAULT_SETTINGS.conditionColumns).toBe('state,warnings,bed,spool,rejects,failed,time');
     expect(DEFAULT_SETTINGS.conditionSort).toBe('state:asc');
     expect(isValidSetting('conditionColumns', 'state,cpu,uptime')).toBe(true);
+    expect(isValidSetting('conditionColumns', 'state,bedTime,bedDrift')).toBe(true);
+    expect(isValidSetting('conditionSort', 'bedDrift:desc')).toBe(true);
+    expect(isValidSetting('conditionSort', 'time:asc')).toBe(true);
     // State always shows; a column twice or one the table lacks is refused.
     expect(isValidSetting('conditionColumns', 'cpu,uptime')).toBe(false);
     expect(isValidSetting('conditionColumns', 'state,cpu,cpu')).toBe(false);

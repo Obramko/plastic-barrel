@@ -206,6 +206,97 @@ describe('printer control from the API', () => {
     });
   });
 
+  it('shows the objects of a print on the bed and excludes one', async () => {
+    const wand = [
+      'EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=70,80 POLYGON=[[60,70],[80,70],[80,90],[60,90]]',
+      'EXCLUDE_OBJECT_DEFINE NAME=handle_2 CENTER=100,80 POLYGON=[[90,70],[110,70],[110,90],[90,90]]',
+      'EXCLUDE_OBJECT_DEFINE NAME=handle_3 CENTER=130,80',
+    ].join('\n');
+    tiger.sim.files.put('wand.gcode', new TextEncoder().encode(wand));
+    tiger.sim.startPrint('wand.gcode');
+    await until('printing', () => view()?.snapshot.job.state === 'printing');
+    tiger.sim.setCurrentObject('handle_1');
+
+    const objects = await send(operator, 'GET', `/api/printers/${tiger.id}/print-objects`);
+    expect(objects.statusCode).toBe(200);
+    expect(objects.json()).toEqual({
+      bed: view()?.snapshot.axisLimits,
+      objects: [
+        {
+          name: 'HANDLE_1',
+          center: [70, 80],
+          polygon: [
+            [60, 70],
+            [80, 70],
+            [80, 90],
+            [60, 90],
+          ],
+        },
+        {
+          name: 'HANDLE_2',
+          center: [100, 80],
+          polygon: [
+            [90, 70],
+            [110, 70],
+            [110, 90],
+            [90, 90],
+          ],
+        },
+        { name: 'HANDLE_3', center: [130, 80], polygon: null },
+      ],
+      excluded: [],
+      current: 'HANDLE_1',
+    });
+
+    const unknown = await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, {
+      name: 'laser_mouse',
+    });
+    expect(unknown.statusCode).toBe(409);
+    expect(unknown.json()).toMatchObject({ code: 'unknown_object' });
+
+    const excluded = await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, {
+      name: 'handle_2',
+    });
+    expect(excluded.statusCode).toBe(204);
+    expect(tiger.sim.sentScripts.at(-1)).toBe('EXCLUDE_OBJECT NAME="HANDLE_2"');
+    expect(view()?.mode).toBe('auto');
+    expect((await log()).find((entry) => entry.condition === 'object_excluded')).toMatchObject({
+      subject: 'bob',
+      message: 'HANDLE_2',
+      failed: false,
+    });
+
+    // Pressed twice, or by two people at once: done, and nothing more reaches the printer.
+    const sent = tiger.sim.sentScripts.length;
+    const again = await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, {
+      name: 'HANDLE_2',
+    });
+    expect(again.statusCode).toBe(204);
+    expect(tiger.sim.sentScripts).toHaveLength(sent);
+
+    await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, { name: 'HANDLE_1' });
+    const last = await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, {
+      name: 'HANDLE_3',
+    });
+    expect(last.statusCode).toBe(409);
+    expect(last.json()).toMatchObject({ code: 'last_object' });
+    expect(
+      (
+        (await send(operator, 'GET', `/api/printers/${tiger.id}/print-objects`)).json() as {
+          excluded: string[];
+        }
+      ).excluded,
+    ).toEqual(['HANDLE_2', 'HANDLE_1']);
+  });
+
+  it('excludes nothing on a printer with no print', async () => {
+    const refused = await send(operator, 'POST', `/api/printers/${tiger.id}/exclude-object`, {
+      name: 'HANDLE_1',
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: 'no_print' });
+  });
+
   it('babysteps a print, then saves the offset and Klipper restarts without a check', async () => {
     await startPrint();
     for (const adjustMm of [-0.025, -0.025]) {

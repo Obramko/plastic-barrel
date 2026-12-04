@@ -73,9 +73,10 @@ export async function adminIds(deps: Pick<RecipientDeps, 'accounts'>): Promise<s
 
 /**
  * Who hears of notifications whatever their shift (notifications plan R6, R7): the dispatchers, who
- * hold `prints.dispatch`, and the people who switched `wakeOnFailure` on; and the managers, who hold
- * `printers.manage` and hear that a printer went to repair. All need `notifications.view`, without
- * which no chat gets anything.
+ * hold `prints.dispatch`, and the people who switched `wakeOnFailure` on; the managers, who hold
+ * `printers.manage` and hear that a printer went to repair; and the people who hold
+ * `printers.control`, the only ones who hear of a pause and of heat left on ({12.4bg}). All need
+ * `notifications.view`, without which no chat gets anything.
  */
 export function notificationAudiences(deps: {
   accounts: Pick<AccountRepository, 'listUsers'>;
@@ -93,6 +94,10 @@ export function notificationAudiences(deps: {
     managers: async () =>
       (await viewers())
         .filter((user) => user.permissions.includes('printers.manage'))
+        .map((user) => user.id),
+    controllers: async () =>
+      (await viewers())
+        .filter((user) => user.permissions.includes('printers.control'))
         .map((user) => user.id),
     wakeOnFailure: async () => {
       const woken: string[] = [];

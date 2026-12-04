@@ -24,6 +24,15 @@ export function failedShare(stats: PrinterStats): number | null {
   return stats.ended === 0 ? null : stats.failed / stats.ended;
 }
 
+/**
+ * The share of the period the printer could have printed and did not, its waits for a person
+ * included; null when no time was counted.
+ */
+export function idleShare(stats: PrinterStats): number | null {
+  const { periodS, waitingS, idleS } = stats.time;
+  return periodS === 0 ? null : (waitingS + idleS) / periodS;
+}
+
 /** The newest bed value: the controlled measurement, else the quick mesh. */
 export function latestBed(printer: PrinterView) {
   return printer.bedLevel.latest.controlled ?? printer.bedLevel.latest.quick;

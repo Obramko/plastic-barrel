@@ -39,6 +39,7 @@ import {
   type ConditionRow,
   columnsFrom,
   columnsText,
+  idleShare,
   needsAttention,
   sortRows,
   worstFirst,
@@ -49,6 +50,7 @@ import {
   STATS_PERIODS,
   type StatsPeriod,
 } from './queries.ts';
+import { TIME_PARTS, TimeBar, TimeSwatch, useTimeWords } from './TimeBar.tsx';
 
 const NO_STATS: Omit<PrinterStats, 'printerId'> = {
   ended: 0,
@@ -60,6 +62,8 @@ const NO_STATS: Omit<PrinterStats, 'printerId'> = {
   filamentMm: 0,
   lastCheckedAt: null,
   configChangedAt: null,
+  time: { periodS: 0, printingS: 0, waitingS: 0, unavailableS: 0, idleS: 0 },
+  bed: { measureS: null, firstMm: null, lastMm: null },
 };
 
 function parseSort(sort: ConditionSort): { column: ConditionColumn; direction: SortDirection } {
@@ -226,24 +230,60 @@ function PanelMesh({ printerId }: { printerId: string }) {
   );
 }
 
+/** How the printer spent the period: the bar, and each part in hours beside its mark. */
+function PanelTime({ stats, days }: { stats: PrinterStats; days: number }) {
+  const { t, i18n } = useLingui();
+  const words = useTimeWords();
+  const share = idleShare(stats);
+  if (share === null) return null;
+  const hours = (seconds: number) => {
+    const value = i18n.number(seconds / 3600, { maximumFractionDigits: 0 });
+    return t`${value} h`;
+  };
+  const idle = i18n.number(share * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <div className="flex flex-col gap-2 border-rule border-b pb-4">
+      <span className="font-medium">
+        {t({ message: plural(days, { one: 'Time in # day', other: 'Time in # days' }) })}
+      </span>
+      <TimeBar time={stats.time} size="large" />
+      <dl className="m-0 flex flex-col gap-1">
+        {TIME_PARTS.map(({ part }) => (
+          <div key={part} className="flex items-center gap-1.5">
+            <TimeSwatch part={part} />
+            <dt className="min-w-0 flex-1">{words[part]}</dt>
+            <dd className="m-0 mono text-muted">{hours(stats.time[part])}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="m-0 text-meta text-muted">
+        <Trans>Idle {idle} % of the period, waits for a person included.</Trans>
+      </p>
+    </div>
+  );
+}
+
 /** One printer's condition beside the list: the mesh and every column, and the way to its page. */
 function ConditionPanel({
   row,
   columns,
   now,
+  days,
 }: {
   row: ConditionRow;
   columns: ConditionColumnText[];
   now: Date;
+  days: number;
 }) {
   const look = usePrinterStatus()(row.printer, now).look;
   return (
     <div className="flex flex-col gap-4">
       <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />
       <PanelMesh printerId={row.printer.id} />
+      <PanelTime stats={row.stats} days={days} />
       <dl className="m-0 flex flex-col">
         {columns
-          .filter((column) => column.id !== 'state')
+          .filter((column) => column.id !== 'state' && column.id !== 'time')
           .map((column) => (
             <div
               key={column.id}
@@ -585,7 +625,7 @@ export function ConditionPage({ printerId }: { printerId?: string | undefined } 
                     <Close size={20} aria-hidden="true" />
                   </Button>
                 </div>
-                <ConditionPanel row={selected} columns={all} now={now} />
+                <ConditionPanel row={selected} columns={all} now={now} days={period} />
               </aside>
             </div>
           )
@@ -601,7 +641,7 @@ export function ConditionPage({ printerId }: { printerId?: string | undefined } 
             if (!open) setChosen(null);
           }}
         >
-          <ConditionPanel row={selected} columns={all} now={now} />
+          <ConditionPanel row={selected} columns={all} now={now} days={period} />
         </Modal>
       )}
     </>

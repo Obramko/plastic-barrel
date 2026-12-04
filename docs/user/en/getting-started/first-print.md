@@ -87,6 +87,10 @@ A file becomes one-off in two ways:
   picker. Without the `prints.start` permission it says **Keep as a one-off file**, and the file waits
   among the one-off files. This choice needs `files.confirm` (operators and admins have it).
 
+The same file printed once again stays one one-off file. Drop "Keychain cat.gcode" in the browser a week
+later and choose **Print once**, and the farm prints the row it already keeps, with its count of prints,
+instead of adding a second one.
+
 ![One-off files on the Plates page: Keychain cat printing on Ginger, a laser mouse that needs a plate for its filament changes at a pause, a whisker comb not printed yet and a cat bookmark printed 3 times](../../screenshots/en/one-off-files.png)
 
 One-off files have their own section, **One-off files**, on the Plates page, below **Files that need

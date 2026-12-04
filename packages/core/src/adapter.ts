@@ -1,3 +1,4 @@
+import type { BedPoint } from './bed.ts';
 import type { BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import type { MoveAxis } from './control.ts';
@@ -203,6 +204,25 @@ export type BedStep =
   /** Sets each heater the run turned on to 0, then switches the motors off. */
   | { kind: 'off'; heaterIds: readonly string[] };
 
+/** An object of a print as the printer defines it, in G-code coordinates and millimetres. */
+export interface PrintObject {
+  /** Its name, upper case as Klipper keeps it. */
+  name: string;
+  /** Its centre; null when the file gives none. */
+  center: BedPoint | null;
+  /** Its outline on the bed; null when the file gives none. */
+  polygon: BedPoint[] | null;
+}
+
+/** The objects of the print on a printer now (Klipper's `exclude_object`). */
+export interface PrintObjects {
+  objects: PrintObject[];
+  /** The names of the objects skipped so far. */
+  excluded: string[];
+  /** The name of the object it prints now; null between objects or with no print. */
+  current: string | null;
+}
+
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
   start(): void;
@@ -350,6 +370,13 @@ export interface PrinterAdapter {
   babystep?(adjustMm: number): Promise<void>;
   /** The Z offset the G-code runs with now, in millimetres; babysteps add up here. */
   zOffset?(): Promise<number>;
+  /**
+   * The objects the print defines, the ones skipped and the one printing now (Klipper's
+   * `exclude_object`); null when the printer has no `[exclude_object]`.
+   */
+  printObjects?(): Promise<PrintObjects | null>;
+  /** Skips an object of the print for the rest of it, by its name (`EXCLUDE_OBJECT`). */
+  excludeObject?(name: string): Promise<void>;
   /** Switches the stepper motors off. */
   motorsOff?(): Promise<void>;
   /** Levels the gantry by the printer's own command. */

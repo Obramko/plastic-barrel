@@ -817,6 +817,10 @@ msgstr "{days, plural, one {in # day} other {in # days}}"
 msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
 msgstr "{days, plural, one {Removed in # day} other {Removed in # days}}"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "{days, plural, one {Time in # day} other {Time in # days}}"
+msgstr "{days, plural, one {Time in # day} other {Time in # days}}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation} over the {limit} limit"
@@ -1129,6 +1133,11 @@ msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "{name} {value} %"
+msgstr "{name} {value} %"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
@@ -1814,6 +1823,10 @@ msgstr "{shown} mm"
 msgid "{shownCount} of {0} plates"
 msgstr "{shownCount} of {0} plates"
 
+#: src/features/condition/columns.tsx
+msgid "{sign}{shown} mm"
+msgstr "{sign}{shown} mm"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} MB"
@@ -2000,6 +2013,10 @@ msgstr "{value} °C"
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
 msgstr "{value} applies to you, to fit your own clearing time."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "{value} h"
+msgstr "{value} h"
 
 #: src/features/printing/Recount.tsx
 msgid "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
@@ -3953,6 +3970,7 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Back"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgctxt "the far side of a printer's bed"
 msgid "Back"
@@ -4124,6 +4142,10 @@ msgstr "Bed deviation {deviation} mm, limit {limit} (quick mesh)"
 msgid "Bed deviation measurements, newest first"
 msgstr "Bed deviation measurements, newest first"
 
+#: src/features/condition/columns.tsx
+msgid "Bed drift"
+msgstr "Bed drift"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/condition/columns.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -4148,6 +4170,10 @@ msgstr "Bed measured"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "bed measurement"
 msgstr "bed measurement"
+
+#: src/features/condition/columns.tsx
+msgid "Bed measurement"
+msgstr "Bed measurement"
 
 #: src/features/farm/states.tsx
 msgid "Bed measurement failed"
@@ -5717,6 +5743,10 @@ msgstr "Could not load the next visit."
 msgid "Could not load the notifications."
 msgstr "Could not load the notifications."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Could not load the objects of the print."
+msgstr "Could not load the objects of the print."
+
 #: src/features/printing/BindRun.tsx
 msgid "Could not load the plates."
 msgstr "Could not load the plates."
@@ -7224,9 +7254,27 @@ msgstr "Example order"
 msgid "Exceptions"
 msgstr "Exceptions"
 
+#. placeholder {0}: printer.name
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude an object on {0}"
+msgstr "Exclude an object on {0}"
+
+#: src/features/printer/panels.tsx
+msgid "Exclude an object…"
+msgstr "Exclude an object…"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Exclude object"
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude object {0}"
+msgstr "Exclude object {0}"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Excluded"
+msgstr "Excluded"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Existing colour"
@@ -8137,6 +8185,7 @@ msgctxt "a bed screw"
 msgid "Front right"
 msgstr "Front right"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgid "Front, where you stand"
 msgstr "Front, where you stand"
@@ -8672,6 +8721,10 @@ msgstr "How far a filament’s colour may be from a hex value in a colour rule o
 msgid "How far a spool’s colour may be from the colour an order asks for and still count as close, as a CIEDE2000 difference. About 2 is hard to tell apart, 10 is clearly another shade. An order can set its own."
 msgstr "How far a spool’s colour may be from the colour an order asks for and still count as close, as a CIEDE2000 difference. About 2 is hard to tell apart, 10 is clearly another shade. An order can set its own."
 
+#: src/features/condition/columns.tsx
+msgid "How far the bed level moved in the period: the newest measurement minus the oldest"
+msgstr "How far the bed level moved in the period: the newest measurement minus the oldest"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "How it is fed"
 msgstr "How it is fed"
@@ -8712,6 +8765,10 @@ msgstr "How long the bed stays at its temperature before it is probed. 0 probes 
 #: src/features/settings/texts.ts
 msgid "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
 msgstr "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
+
+#: src/features/condition/columns.tsx
+msgid "How long the farm’s own measurement takes: the middle of the last five"
+msgstr "How long the farm’s own measurement takes: the middle of the last five"
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
@@ -8845,6 +8902,20 @@ msgstr "Icons"
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Idle"
 msgstr "Idle"
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Idle"
+msgstr "Idle"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Idle {idle} % of the period, waits for a person included."
+msgstr "Idle {idle} % of the period, waits for a person included."
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "idle {value}"
+msgstr "idle {value}"
 
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -10127,6 +10198,10 @@ msgstr "Loading the next visit…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Loading the objects of the print…"
+msgstr "Loading the objects of the print…"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Loading the one-off files…"
@@ -12805,6 +12880,10 @@ msgstr "Number for {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} mm"
 
+#: src/features/printer/warningText.ts
+msgid "Object excluded by {subject}"
+msgstr "Object excluded by {subject}"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Objects"
@@ -12812,6 +12891,10 @@ msgstr "Objects"
 #: src/features/files/describe.tsx
 msgid "objects changed"
 msgstr "objects changed"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Objects of the print"
+msgstr "Objects of the print"
 
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
@@ -13980,6 +14063,10 @@ msgstr "Pick the date."
 msgid "Pick the day the hold ends."
 msgstr "Pick the day the hold ends."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Pick the object to exclude on the bed or in the list."
+msgstr "Pick the object to exclude on the bed or in the list."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Pick the spool"
@@ -14738,9 +14825,18 @@ msgstr "Printers’ own queues"
 msgid "Printing"
 msgstr "Printing"
 
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Printing"
+msgstr "Printing"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "printing now"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Printing now"
+msgstr "Printing now"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
@@ -14761,6 +14857,10 @@ msgstr "Printing, idle, needs a check; it always shows"
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Printing, no file of this plate"
+
+#: src/features/condition/columns.tsx
+msgid "Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included"
+msgstr "Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Printing: {label}"
@@ -19010,6 +19110,10 @@ msgstr "The print did not start"
 msgid "the print ended"
 msgstr "the print ended"
 
+#: src/app/api.ts
+msgid "The print has no such object. Reload the picture."
+msgstr "The print has no such object. Reload the picture."
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
@@ -19303,6 +19407,11 @@ msgstr "The printer runs {command} at {temp} °C; the macro heats the nozzle its
 #: src/features/printing/RejectsDialog.tsx
 msgid "The printer skipped {skipped} during the print: the count cannot go below that."
 msgstr "The printer skipped {skipped} during the print: the count cannot go below that."
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
+msgstr "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/warningText.ts
@@ -19643,6 +19752,7 @@ msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "The server did not answer. Switch the printer off at the machine."
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/ExcludeObjectDialog.tsx
 #: src/features/control/PrintActions.tsx
 #: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
@@ -20486,6 +20596,10 @@ msgstr "This is set for the farm and for each kiosk, not for a person."
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 
+#: src/app/api.ts
+msgid "This is the last object still printing. Cancel the print instead."
+msgstr "This is the last object still printing. Cancel the print instead."
+
 #: src/features/files/UploadButton.tsx
 msgid "This is version {number} already"
 msgstr "This is version {number} already"
@@ -20574,6 +20688,10 @@ msgstr "This plate cannot print on {printerName} now."
 #: src/app/api.ts
 msgid "This plate has versions. Archive it instead."
 msgstr "This plate has versions. Archive it instead."
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
+msgstr "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."
@@ -20787,6 +20905,15 @@ msgstr "Time from finished prints"
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Time from the slicer"
 msgstr "Time from the slicer"
+
+#: src/features/condition/columns.tsx
+msgid "Time in the period"
+msgstr "Time in the period"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Time in the period"
+msgstr "Time in the period"
 
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
@@ -21039,6 +21166,11 @@ msgstr "Type it"
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
 msgstr "Type this code on the kiosk. It works once, for 10 minutes."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Unavailable"
+msgstr "Unavailable"
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -21642,6 +21774,11 @@ msgstr "waiting {minutes} min"
 #: src/features/printing/RunStatus.tsx
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Waiting for a person"
+msgstr "Waiting for a person"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Waiting for a role"

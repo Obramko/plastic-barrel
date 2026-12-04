@@ -457,6 +457,86 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
     },
   );
 
+  const Point = Type.Tuple([Type.Number(), Type.Number()]);
+  api.get(
+    '/api/printers/:id/print-objects',
+    {
+      config: { permission: 'printers.view', kiosk: true },
+      schema: {
+        tags,
+        description:
+          'The objects of the print as the printer defines them (Klipper’s `exclude_object`), in the file’s order, with the names skipped so far and the one printing now, and the bed’s limits to draw them on. The printer is asked each time; nothing is kept. 409 `not_supported` on a printer without `[exclude_object]`, `offline` or `not_ready` while it cannot be asked; 502 `command_failed` when it does not answer.',
+        params: IdParams,
+        response: {
+          200: Type.Object({
+            bed: Type.Union(
+              [
+                Type.Object({
+                  minX: Type.Number(),
+                  minY: Type.Number(),
+                  maxX: Type.Number(),
+                  maxY: Type.Number(),
+                }),
+                Type.Null(),
+              ],
+              { description: 'The bed from the X and Y axis limits, in mm; null when unknown.' },
+            ),
+            objects: Type.Array(
+              Type.Object({
+                name: Type.String({ description: 'Upper case, as Klipper keeps it.' }),
+                center: Type.Union([Point, Type.Null()], {
+                  description: 'Its centre as `[x, y]` in mm; null when the file gives none.',
+                }),
+                polygon: Type.Union([Type.Array(Point), Type.Null()], {
+                  description: 'Its outline on the bed in mm; null when the file gives none.',
+                }),
+              }),
+              { description: 'Empty with no print, or for a file that defines no objects.' },
+            ),
+            excluded: Type.Array(Type.String(), {
+              description: 'The objects skipped so far; Klipper keeps them until the next print.',
+            }),
+            current: Type.Union([Type.String(), Type.Null()], {
+              description: 'The object it prints now; null between objects.',
+            }),
+          }),
+          404: ErrorBody,
+          409: ErrorBody,
+          502: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await control.printObjects(request.params.id);
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/exclude-object',
+    {
+      config: { permission: 'prints.cancel', kiosk: true },
+      schema: {
+        tags,
+        description: `Skips an object of the running or paused print for the rest of it (Klipper’s \`EXCLUDE_OBJECT\`), by its name in any case, as \`GET …/print-objects\` lists it. Its parts count as rejects once the run settles. An object already skipped answers 204 and sends nothing. 409 \`unknown_object\` for a name the print does not define, \`last_object\` for the last object still printing (cancel the print instead), \`not_supported\` on a printer without \`[exclude_object]\`. The printer log records it with the object’s name; the printer’s mode stays as it is. ${RefusalText}`,
+        params: IdParams,
+        body: Type.Object({ name: Type.String({ minLength: 1, maxLength: 256 }) }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.excludeObject(request.params.id, request.body.name, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
   api.post(
     '/api/printers/:id/cool-down',
     {
