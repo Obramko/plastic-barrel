@@ -24,6 +24,29 @@ itself. A file uploaded on the **Plates** screen always waits.
 The **Plate** field in **Link the file** has two more choices below the plates: **A new plate**, and
 **Print once** for a file you do not want as a plate (see [One-off files](#one-off-files)).
 
+### Parts and products of a new plate
+
+For a new plate, **Which part is each object** maps the file's objects to parts. An object the catalog
+does not know becomes **New part…** with a name taken from the object; you can change the name. An object
+named only by a number takes the part of the row above.
+
+Below the parts, **Products** puts them into products. A file with parts that are already in a product
+shows that product, and those parts cannot move. For new parts, press **New product from these parts**
+and type the product's name in **Product**. A name that is not on the list makes a new product, marked
+**new**. The quantities of one product come from the file's counts: a file with 8 handles and 16 clips
+makes a product of 1 handle and 2 clips. You can change them.
+
+![Products in Link the file for "Twin wand.gcode": a new product Twin cat wand with a left and a right wand handle, one of each](../../screenshots/en/link-file-new-product.png)
+
+**Move** next to a part puts it into another product, a new one, or **No product**. **Each part its own
+product** and **All in one product** do that for every part at once. A part goes into one product here;
+add it to a second product on that product's page. The products are made when you confirm, together with
+the plate. Making or changing a product needs the `catalog.manage` permission; without it you can only
+pick a product that exists.
+
+**Name of the plate** then offers names built from the product and its parts, such as "Twin cat wand – kit
+x1".
+
 With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md), you link the file in OrcaSlicer as you send it:
 a plate you picked there gets the new version at once when the objects and slots match its newest version
 and **New version right away** is ticked, as it is by default.

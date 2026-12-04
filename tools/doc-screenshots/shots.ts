@@ -416,6 +416,15 @@ async function oneOffFiles(farm: DocsFarm): Promise<void> {
 }
 
 /** A file dropped in the browser that waits to be linked: a pass that cleans the bed. */
+/** "Twin wand.gcode" waits: a left and a right wand handle, two parts the catalog does not have. */
+async function twinWandWaits(farm: DocsFarm): Promise<void> {
+  await uploadFromBrowser(
+    farm,
+    'Twin wand.gcode',
+    fixtureGcode('superslicer-twins-two-tools.gcode', 'a twin wand'),
+  );
+}
+
 async function bedSweepWaits(farm: DocsFarm): Promise<void> {
   await uploadFromBrowser(
     farm,
@@ -1227,6 +1236,32 @@ export const shots: readonly Shot[] = [
       await page.getByText(/^(Service plate, no parts|Сервісна плита, без деталей)$/).click();
       await showPlates.click();
       await page.getByRole('option', { name: /^(Print once|Надрукувати один раз)/ }).waitFor();
+    },
+  },
+
+  {
+    // Two new parts of the file go into a new product named in the dialog.
+    name: 'link-file-new-product',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 1600,
+    crop: '[role="dialog"] section:has(> h3:text-matches("^(Products|Вироби)$"))',
+    setUp: twinWandWaits,
+    prepare: async (farm, page) => {
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      const dialog = page.getByRole('dialog');
+      await dialog
+        .getByRole('button', {
+          name: /^(New product from these parts|Новий виріб із цих деталей)$/,
+        })
+        .click();
+      const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+      await dialog
+        .getByRole('combobox', { name: /^(Product|Виріб)$/ })
+        .fill(uk ? 'Подвійна вудка' : 'Twin cat wand');
+      // A click on the heading closes the list; Escape on a closed list would close the dialog.
+      await dialog.getByRole('heading', { name: /^(Products|Вироби)$/ }).click();
+      await dialog.getByText(/^(new|новий)$/).waitFor();
     },
   },
 
