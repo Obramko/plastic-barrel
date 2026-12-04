@@ -62,7 +62,8 @@ once. A printer you clear while another printer here still has a finished plate 
 have cleared that one too, and then all of them choose together, so identical printers take the same
 plate. Its tile says so meanwhile, such as "Chooses its plate together with Murka and Barsik, by
 12:07". It waits at most **Wait for the rest of the visit (minutes)**, 10 minutes unless you change it
-in the scheduler settings; a location can have its own value through the API. 0 lets each printer
+in the scheduler settings. A location can have its own value: edit the location and fill in the same
+field; left empty, it follows the farm. 0 lets each printer
 choose the moment it is cleared. A printer with nothing left to clear around it chooses at once.
 
 For example, you clear Whiskers at 11:57, Murka at 11:58 and Barsik a few seconds later. Whiskers and

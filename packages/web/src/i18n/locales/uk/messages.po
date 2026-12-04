@@ -2465,6 +2465,7 @@ msgstr "На міліметр ширше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -2478,6 +2479,7 @@ msgstr "На хвилину менше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -6836,6 +6838,7 @@ msgstr "Порожнє поле бере команду ферми."
 msgid "Empty uses the farm value: {there}."
 msgstr "Порожнє поле бере значення ферми: {there}."
 
+#: src/features/locations/LocationDialog.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx

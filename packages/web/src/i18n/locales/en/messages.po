@@ -2465,6 +2465,7 @@ msgstr "A millimetre wider"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -2478,6 +2479,7 @@ msgstr "A minute less"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -6836,6 +6838,7 @@ msgstr "Empty uses the farm command."
 msgid "Empty uses the farm value: {there}."
 msgstr "Empty uses the farm value: {there}."
 
+#: src/features/locations/LocationDialog.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
