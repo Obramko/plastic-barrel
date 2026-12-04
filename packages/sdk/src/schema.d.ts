@@ -4825,7 +4825,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage overall, when a person last confirmed a check and when its configuration last changed. Runs, failures and mileage also count the jobs of the printer's own history from before the farm followed it, read once from the printer; rejected parts are the farm’s own. Archived printers are left out. */
+        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage overall, when a person last confirmed a check and when its configuration last changed, how it spent the period (printing, waiting for a person, unavailable, idle) and how its bed measurement and deviation went. Runs, failures and mileage also count the jobs of the printer's own history from before the farm followed it, read once from the printer; rejected parts are the farm’s own. Archived printers are left out. */
         get: {
             parameters: {
                 query?: {
@@ -4865,6 +4865,25 @@ export interface paths {
                                 filamentMm: number;
                                 lastCheckedAt: string | null;
                                 configChangedAt: string | null;
+                                /** @description How the printer spent the period, in seconds. */
+                                time: {
+                                    /** @description The period in seconds, from no earlier than the printer was added; the four parts add up to it. */
+                                    periodS: number;
+                                    /** @description From each run's start, upload and heating included, to its end, its pauses left out. */
+                                    printingS: number;
+                                    /** @description Waiting for a person: the runs' pauses, and the time from a run's end until its plate was cleared or the next run began. */
+                                    waitingS: number;
+                                    /** @description Out of reach, Klipper in error, or out of service, outside printing and waiting. Kept only since the farm began to record it; earlier time counts as idle. */
+                                    unavailableS: number;
+                                    /** @description The rest: the printer could print and did not. */
+                                    idleS: number;
+                                };
+                                /** @description The printer's bed: how long a measurement takes and where it drifted. */
+                                bed: {
+                                    measureS: number | null;
+                                    firstMm: number | null;
+                                    lastMm: number | null;
+                                };
                             }[];
                         };
                     };
@@ -29934,7 +29953,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -30233,7 +30252,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -31620,7 +31639,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -31919,7 +31938,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -32360,7 +32379,7 @@ export interface paths {
                          * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                          * @enum {string|null}
                          */
-                        conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc" | null;
+                        conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc" | null;
                         /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                         attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[] | null;
                         /**
@@ -33005,7 +33024,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -33304,7 +33323,7 @@ export interface paths {
                                  * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
                                  * @enum {string}
                                  */
-                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "bedTime:asc" | "bedTime:desc" | "bedDrift:asc" | "bedDrift:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "time:asc" | "time:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**

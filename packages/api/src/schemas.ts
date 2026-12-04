@@ -1579,6 +1579,52 @@ export const PrinterStatsList = Type.Object({
       lastCheckedAt: Nullable(DateTime),
       /** When a configuration file last changed, by the printer's time of it; a first copy is no change. */
       configChangedAt: Nullable(DateTime),
+      time: Type.Object(
+        {
+          periodS: Type.Integer({
+            description:
+              'The period in seconds, from no earlier than the printer was added; the four parts add up to it.',
+          }),
+          printingS: Type.Integer({
+            description:
+              "From each run's start, upload and heating included, to its end, its pauses left out.",
+          }),
+          waitingS: Type.Integer({
+            description:
+              "Waiting for a person: the runs' pauses, and the time from a run's end until its plate was cleared or the next run began.",
+          }),
+          unavailableS: Type.Integer({
+            description:
+              'Out of reach, Klipper in error, or out of service, outside printing and waiting. Kept only since the farm began to record it; earlier time counts as idle.',
+          }),
+          idleS: Type.Integer({
+            description: 'The rest: the printer could print and did not.',
+          }),
+        },
+        { description: 'How the printer spent the period, in seconds.' },
+      ),
+      bed: Type.Object(
+        {
+          measureS: Nullable(
+            Type.Integer({
+              description:
+                'The median duration of its last five controlled bed measurements that ended done, in seconds, whatever the period.',
+            }),
+          ),
+          firstMm: Nullable(
+            Type.Number({
+              description:
+                'The oldest deviation of the period in millimetres: of the controlled measurements when the period has any, else of the quick meshes. Null with fewer than two in the period.',
+            }),
+          ),
+          lastMm: Nullable(
+            Type.Number({
+              description: 'The newest deviation of the same kind; null when firstMm is.',
+            }),
+          ),
+        },
+        { description: "The printer's bed: how long a measurement takes and where it drifted." },
+      ),
     }),
   ),
 });
