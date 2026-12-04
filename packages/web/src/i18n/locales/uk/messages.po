@@ -5017,6 +5017,10 @@ msgstr "Забути бота"
 msgid "Clear the filter {0}"
 msgstr "Прибрати фільтр {0}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Clear the picks"
+msgstr "Зняти вибір"
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/NextVisit.tsx
 msgid "Clear the plate"
@@ -8389,6 +8393,10 @@ msgstr "Вкажіть час годинами й хвилинами, напри
 #: src/features/account/TokensPanel.tsx
 msgid "Give the token a name."
 msgstr "Дайте токену назву."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Give them a row"
+msgstr "Окремим рядком"
 
 #: src/features/printing/Recount.tsx
 msgid "Gives"
@@ -12891,6 +12899,11 @@ msgstr "Число для {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} мм"
 
+#. placeholder {0}: index + 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "Object {0}"
+msgstr "Об’єкт {0}"
+
 #: src/features/printer/warningText.ts
 msgid "Object excluded by {subject}"
 msgstr "{subject} виключає об’єкт"
@@ -13102,6 +13115,11 @@ msgstr "На принтерах:"
 #: src/features/farm/NextVisit.tsx
 msgid "On shift: <0>{names}</0>"
 msgstr "На зміні: <0>{names}</0>"
+
+#. placeholder {0}: numbersText(group.numbers)
+#: src/features/files/LinkFileDialog.tsx
+msgid "On the bed: {0}"
+msgstr "На столі: {0}"
 
 #: src/features/settings/texts.ts
 msgid "On the disk"
@@ -14062,6 +14080,10 @@ msgstr "Виберіть хоча б один день."
 msgid "Pick at least one printer."
 msgstr "Оберіть хоча б один принтер."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Pick objects on the bed to give them a row and a part of their own."
+msgstr "Виберіть об’єкти на столі, щоб дати їм окремий рядок і власну деталь."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Pick one so the visit has time to clear every plate."
 msgstr "Оберіть, щоб обхід устиг зняти всі плити."
@@ -14106,6 +14128,11 @@ msgstr "Плити вибирає: {0}"
 #: src/features/printer/SpoolHistory.tsx
 msgid "Picked in the manager"
 msgstr "Вибрано в менеджері"
+
+#. placeholder {0}: numbersText(group.numbers)
+#: src/features/files/LinkFileDialog.tsx
+msgid "Picked on the bed: {0}"
+msgstr "Вибрано на столі: {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
@@ -15053,6 +15080,10 @@ msgstr "Протягнути"
 #: src/features/settings/ColdPullFields.tsx
 msgid "Push through at, °C"
 msgstr "Проштовхувати при, °C"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Put back"
+msgstr "Повернути"
 
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"

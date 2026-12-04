@@ -109,3 +109,47 @@ export function numbersText(numbers: readonly number[]): string {
   close();
   return runs.join(', ');
 }
+
+/**
+ * The part choices for rows after picks changed. A row that had a choice keeps it. A new row takes the
+ * choice of the row its first object came from: a new part of a row that stays becomes "the new part
+ * of that row" (`asPrefix` and its key), anything else is copied. A row that went away hands its
+ * choice to the row that took its first object, and rows that named it as their new part follow.
+ */
+export function carryChoices<C extends { value: string }>(
+  before: readonly ObjectRow[],
+  after: readonly ObjectRow[],
+  choices: Readonly<Record<string, C>>,
+  fallback: C,
+  { newValue, asPrefix }: { newValue: string; asPrefix: string },
+): Record<string, C> {
+  const kept = new Set(after.map((row) => row.key));
+  const heirs = new Map<string, string>();
+  const result: Record<string, C> = {};
+  for (const row of after) {
+    const own = choices[row.key];
+    if (own !== undefined) {
+      result[row.key] = own;
+      continue;
+    }
+    const from = before.find((old) => old.names.includes(row.names[0] ?? ''));
+    const choice = from === undefined ? undefined : choices[from.key];
+    if (from === undefined || choice === undefined) {
+      result[row.key] = fallback;
+    } else if (kept.has(from.key)) {
+      result[row.key] =
+        choice.value === newValue ? { ...choice, value: `${asPrefix}${from.key}` } : choice;
+    } else {
+      result[row.key] = choice;
+      if (!heirs.has(from.key)) heirs.set(from.key, row.key);
+    }
+  }
+  for (const [key, choice] of Object.entries(result)) {
+    if (!choice.value.startsWith(asPrefix)) continue;
+    const target = choice.value.slice(asPrefix.length);
+    if (kept.has(target)) continue;
+    const heir = heirs.get(target);
+    result[key] = heir === undefined ? fallback : { ...choice, value: `${asPrefix}${heir}` };
+  }
+  return result;
+}

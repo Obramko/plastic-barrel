@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addPick, applyPicks, numbersText, proposalPicks, removePick } from './objectGroups.ts';
+import {
+  addPick,
+  applyPicks,
+  carryChoices,
+  numbersText,
+  proposalPicks,
+  removePick,
+} from './objectGroups.ts';
 
 /** Six objects the slicer named by a number only: three wand handles, then three feather clips. */
 const SIX = ['object_1', 'object_2', 'object_3', 'object_4', 'object_5', 'object_6'].map(
@@ -100,5 +107,44 @@ describe('numbers as text', () => {
   it('joins runs into ranges', () => {
     expect(numbersText([1, 2, 3, 5, 7, 8])).toBe('1–3, 5, 7–8');
     expect(numbersText([4])).toBe('4');
+  });
+});
+
+describe('choices carried to new rows', () => {
+  const NEW = 'new';
+  const AS = 'as:';
+  const none = { value: 'none', newName: '' };
+
+  it('a pick out of a row with a new part becomes that new part', () => {
+    const before = applyPicks(SIX, []);
+    const after = applyPicks(SIX, addPick([], ['object_4', 'object_5']));
+    const choices = { object: { value: NEW, newName: 'Wand handle' } };
+    expect(carryChoices(before, after, choices, none, { newValue: NEW, asPrefix: AS })).toEqual({
+      object: { value: NEW, newName: 'Wand handle' },
+      'pick:object_4': { value: 'as:object', newName: 'Wand handle' },
+    });
+  });
+
+  it('a pick of a whole row takes its choice, and rows that were its new part follow it', () => {
+    const objects = [{ name: 'handle_1' }, { name: 'clip_1' }, { name: 'clip_2' }];
+    const before = applyPicks(objects, []);
+    const after = applyPicks(objects, addPick([], ['handle_1']));
+    const choices = {
+      handle: { value: NEW, newName: 'Wand handle' },
+      clip: { value: 'as:handle', newName: '' },
+    };
+    expect(carryChoices(before, after, choices, none, { newValue: NEW, asPrefix: AS })).toEqual({
+      'pick:handle_1': { value: NEW, newName: 'Wand handle' },
+      clip: { value: 'as:pick:handle_1', newName: '' },
+    });
+  });
+
+  it('a part that exists is copied as it is', () => {
+    const before = applyPicks(SIX, []);
+    const after = applyPicks(SIX, addPick([], ['object_6']));
+    const choices = { object: { value: 'part-1', newName: '' } };
+    expect(
+      carryChoices(before, after, choices, none, { newValue: NEW, asPrefix: AS })['pick:object_6'],
+    ).toEqual({ value: 'part-1', newName: '' });
   });
 });
