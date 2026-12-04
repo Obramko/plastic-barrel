@@ -338,6 +338,12 @@ const FARM_FIELDS = {
     description:
       "How long the first people a visit calls have to answer before everyone else on site is called, in minutes. The farm's only.",
   },
+  chooseTogetherMin: {
+    type: 'integer',
+    ...bounds('chooseTogetherMin'),
+    description:
+      'How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location.',
+  },
   freePrintersNoticeMin: {
     type: 'integer',
     ...bounds('freePrintersNoticeMin'),
@@ -1027,6 +1033,7 @@ const AllSettings = Type.Object({
   visitIntervalMin: field('visitIntervalMin'),
   visitIdleAllowance: field('visitIdleAllowance'),
   clearMinS: field('clearMinS'),
+  chooseTogetherMin: field('chooseTogetherMin'),
   clearMaxS: field('clearMaxS'),
   spoolChangeMaxS: field('spoolChangeMaxS'),
   notificationGroupS: field('notificationGroupS'),
@@ -1176,6 +1183,7 @@ const AllSettings = Type.Object({
  * scheduler's settings that belong to the farm, the equipment or an order.
  */
 const FARM_ONLY = [
+  'chooseTogetherMin',
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
@@ -1317,6 +1325,7 @@ const AllChanges = Type.Object({
   visitIntervalMin: nullable('visitIntervalMin'),
   visitIdleAllowance: nullable('visitIdleAllowance'),
   clearMinS: nullable('clearMinS'),
+  chooseTogetherMin: nullable('chooseTogetherMin'),
   clearMaxS: nullable('clearMaxS'),
   spoolChangeMaxS: nullable('spoolChangeMaxS'),
   notificationGroupS: nullable('notificationGroupS'),

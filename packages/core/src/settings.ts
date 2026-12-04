@@ -164,6 +164,11 @@ export interface Settings {
    */
   clearMinS: number;
   /**
+   * How long a cleared printer waits for the rest of its visit to be cleared before it chooses a
+   * plate, in minutes; 0 lets it choose at once (scheduler rethink spec 7.3a).
+   */
+  chooseTogetherMin: number;
+  /**
    * The longest time a person takes to clear one printer, in seconds. The scheduler will use it to
    * plan starts within a visit (spec 4.3.4); nothing reads it yet.
    */
@@ -685,6 +690,7 @@ export type KioskOwnSettingKey = KioskSettingKey | 'language' | 'timeZone' | 'an
 export type KioskOwnSettings = Pick<Settings, KioskOwnSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
 export type PrinterSettingKey =
+  | 'chooseTogetherMin'
   | 'hostTemperatureLimitC'
   | 'mcuTemperatureLimitC'
   | 'coolingMin'
@@ -848,6 +854,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 600 },
     default: 15,
     scopes: BOTH,
+  },
+  chooseTogetherMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 60 },
+    default: 10,
+    scopes: ['farm', 'location'],
   },
   clearMaxS: {
     type: { kind: 'integer', minimum: 0, maximum: 1800 },
@@ -1472,8 +1483,13 @@ export const KIOSK_SETTING_KEYS = SETTING_KEYS.filter(
 export const KIOSK_OWN_SETTING_KEYS = SETTING_KEYS.filter((key) =>
   SETTINGS[key].scopes.includes('kiosk'),
 ) as KioskOwnSettingKey[];
+/**
+ * The settings resolved for a printer: those of a model, a profile or a printer, and those a
+ * location holds for the printers that stand there.
+ */
 export const PRINTER_SETTING_KEYS = SETTING_KEYS.filter(
   (key) =>
+    SETTINGS[key].scopes.includes('location') ||
     SETTINGS[key].scopes.includes('model') ||
     SETTINGS[key].scopes.includes('profile') ||
     SETTINGS[key].scopes.includes('printer'),
