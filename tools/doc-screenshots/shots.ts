@@ -6,7 +6,7 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
-import { type Account, DOCS_ADMIN, DOCS_OPERATOR, type DocsFarm, until } from './farm.ts';
+import { type Account, DOCS_ADMIN, type DocsFarm, until } from './farm.ts';
 
 export type Shot = {
   /** The file name without `.png`, in kebab case. */
@@ -105,6 +105,46 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
       return entries.length > 0;
     });
   }
+}
+
+/**
+ * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
+ * here, or any other day without people while the spool lasts.
+ */
+async function weekendNight(farm: DocsFarm): Promise<void> {
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ id: string; preset: string | null }>;
+  const night = queues.find((one) => one.preset === 'night');
+  if (night === undefined) throw new Error('The docs farm has no night queue');
+  const weekend = { type: 'days', not: false, days: [6, 7] };
+  await farm.send('admin', 'PATCH', `/api/queues/${night.id}`, {
+    conditions: {
+      type: 'group',
+      op: 'or',
+      not: false,
+      children: [
+        {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [weekend, { type: 'here', not: false }],
+        },
+        {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [
+            { ...weekend, not: true },
+            { type: 'away', not: false },
+            { type: 'spoolLasts', not: false },
+          ],
+        },
+      ],
+    },
+  });
 }
 
 /**
@@ -1095,39 +1135,29 @@ export const shots: readonly Shot[] = [
       await wandsOrderInQueues(farm);
     },
   },
-  {
-    name: 'queue-dialog-shift',
-    route: '/queues',
-    viewport: 'desktop',
-    crop: 'fieldset:has(legend:text-matches("^(Who is on shift|Хто на зміні)$"))',
-    setUp: async (farm) => {
-      await catQueues(farm);
-      const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{
-        id: string;
-        username: string;
-      }>;
-      const id = (username: string) => users.find((one) => one.username === username)?.id ?? '';
-      const queues = (await farm.send(
-        'admin',
-        'GET',
-        `/api/locations/${farm.locationId}/queues`,
-      )) as Array<{ id: string; preset: string | null }>;
-      const night = queues.find((one) => one.preset === 'night')?.id ?? '';
-      await farm.send('admin', 'PATCH', `/api/queues/${night}`, {
-        shift: { only: [id(DOCS_OPERATOR.username)], noneOf: [id(DOCS_ADMIN.username)] },
-      });
-    },
-    prepare: async (_farm, page) => {
-      const night = page.getByRole('region', { name: /^(Night|Ніч)$/ });
-      await night.getByRole('button', { name: /^(Queue actions|Дії з чергою)$/ }).click();
-      await page
-        .getByRole('menuitem', { name: /^(Name, colour and conditions|Назва, колір і умови)$/ })
-        .click();
-      const section = page.getByRole('group', { name: /^(Who is on shift|Хто на зміні)$/ });
-      await section.waitFor();
-      await section.scrollIntoViewIfNeeded();
-    },
-  },
+  ...(['desktop', 'phone'] as const).map(
+    (viewport): Shot => ({
+      name: viewport === 'phone' ? 'queue-dialog-conditions-phone' : 'queue-dialog-conditions',
+      route: '/queues',
+      viewport,
+      ...(viewport === 'desktop' ? { height: 1500 } : {}),
+      crop: 'fieldset:has(> legend:text-matches("^(Conditions|Умови)$"))',
+      setUp: async (farm) => {
+        await catQueues(farm);
+        await weekendNight(farm);
+      },
+      prepare: async (_farm, page) => {
+        const night = page.getByRole('region', { name: /^(Night|Ніч)$/ });
+        await night.getByRole('button', { name: /^(Queue actions|Дії з чергою)$/ }).click();
+        await page
+          .getByRole('menuitem', { name: /^(Name, colour and conditions|Назва, колір і умови)$/ })
+          .click();
+        const section = page.locator('fieldset:has(> legend:text-matches("^(Conditions|Умови)$"))');
+        await section.waitFor();
+        await section.scrollIntoViewIfNeeded();
+      },
+    }),
+  ),
   {
     name: 'print-schedule',
     route: '/print-schedule',
