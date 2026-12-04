@@ -1289,7 +1289,11 @@ export const shots: readonly Shot[] = [
     route: '/notification-settings?section=what-and-when',
     viewport: 'phone',
     prepare: async (_farm, page) => {
-      await page.getByText(/^(Waits for the next visit|Чекає наступного обходу)/).waitFor();
+      // The kind shows in the list of kinds and again under quiet hours.
+      await page
+        .getByText(/^(Waits for the next visit|Чекає наступного обходу)/)
+        .first()
+        .waitFor();
     },
   },
   {
