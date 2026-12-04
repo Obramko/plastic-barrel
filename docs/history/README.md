@@ -23,6 +23,7 @@ wrong, what we do now. Decisions that undid something are also recorded as ADRs 
 | [SQLite instead of PostgreSQL](dropped/sqlite.md) | a database without a server; closed, the code relies on PostgreSQL |
 | [A customer portal](dropped/customer-portal.md) | customers following their orders; closed, not what the manager is for |
 | [Two printers needing a check at once](dropped/unexplained-needs-check.md) | an investigation of a one-off latch; closed |
+| [Renaming a part that failed once](dropped/part-rename-on-preview.md) | a one-off failure on the preview; not reproduced, closed |
 
 ## Lessons
 
