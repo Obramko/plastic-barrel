@@ -1,6 +1,7 @@
 import type {
   AxisLimits,
   BedMeshReading,
+  BedPoint,
   Camera,
   Capability,
   ConnectionState,
@@ -18,6 +19,8 @@ import type {
   PauseCause,
   PrinterFile,
   PrinterSnapshot,
+  PrintObject,
+  PrintObjects,
   ScrewResult,
   ScrewsTiltConfig,
   ScrewThread,
@@ -1029,4 +1032,33 @@ export function spoolsFrom(answer: unknown): SpoolmanSpool[] | null {
     const usedG = num(raw.used_weight) ?? 0;
     return [{ ...spool, unused: (raw.first_used ?? null) === null && usedG === 0 }];
   });
+}
+
+/** A point of Klipper's `[x, y]`; null when it is no pair of numbers. */
+function pointOf(value: unknown): BedPoint | null {
+  if (!Array.isArray(value) || value.length < 2) return null;
+  const [x, y] = value as unknown[];
+  return typeof x === 'number' && typeof y === 'number' ? [x, y] : null;
+}
+
+/**
+ * The objects of Klipper's `exclude_object` status: each with its centre and outline where the file
+ * gave them, the names skipped so far and the one printing now.
+ */
+export function printObjectsFrom(status: Record<string, unknown>): PrintObjects {
+  const listed = Array.isArray(status.objects) ? status.objects : [];
+  const objects = listed.flatMap((entry): PrintObject[] => {
+    if (typeof entry !== 'object' || entry === null) return [];
+    const { name, center, polygon } = entry as Record<string, unknown>;
+    if (typeof name !== 'string') return [];
+    const points = Array.isArray(polygon) ? polygon.map(pointOf) : [];
+    const outline = points.every((point) => point !== null) ? (points as BedPoint[]) : [];
+    return [{ name, center: pointOf(center), polygon: outline.length >= 3 ? outline : null }];
+  });
+  const current = status.current_object;
+  return {
+    objects,
+    excluded: namesIn(status.excluded_objects) ?? [],
+    current: typeof current === 'string' && current !== '' ? current : null,
+  };
 }

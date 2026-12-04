@@ -31,6 +31,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'file_deleted',
   'print_paused',
   'print_cancelled',
+  'object_excluded',
   'homed',
   'moved',
   'motors_off',

@@ -296,6 +296,42 @@ describe('PrinterFileService', () => {
     expect(sim.files.get(placed.path)).toEqual(new Uint8Array(WAND));
   });
 
+  it('a stopped upload leaves nothing, and the next start sends the whole file to the same path', async () => {
+    const { versionId } = await versionOf('Stopped wand', WAND);
+    const adapter = t.farm.adapter(luna) as PrinterAdapter;
+    const upload = adapter.uploadGcode;
+    if (upload === undefined) throw new Error('The simulator takes files');
+    const stop = new AbortController();
+    let wanted: string | null = null;
+    const stopping = createService({
+      adapters: () => ({
+        ...adapter,
+        gcodeDirectory: (dir: string) => adapter.gcodeDirectory?.(dir) ?? Promise.resolve([]),
+        uploadGcode: (input) => {
+          wanted = input.path;
+          const open = async function* () {
+            for await (const chunk of input.open()) {
+              stop.abort(new Error('The cat stopped the upload'));
+              yield chunk;
+            }
+          };
+          return upload.call(adapter, { ...input, open });
+        },
+      }),
+    });
+    await expect(stopping.ensure(luna, versionId, stop.signal)).rejects.toThrow();
+    const recorded = async () =>
+      (await t.printerFiles.forPrinter(luna)).filter((record) => record.versionId === versionId);
+    expect(wanted).not.toBeNull();
+    expect(sim.files.get(wanted as unknown as string)).toBeNull();
+    expect(await recorded()).toEqual([]);
+
+    const placed = await service.ensure(luna, versionId, NEVER);
+    expect(placed).toEqual({ path: wanted, uploaded: true });
+    expect(sim.files.get(placed.path)).toEqual(new Uint8Array(WAND));
+    expect((await recorded()).map((record) => record.path)).toEqual([placed.path]);
+  });
+
   it('a second checksum failure gives up', async () => {
     const { versionId } = await versionOf('Broken wand', WAND);
     const adapter = t.farm.adapter(luna) as PrinterAdapter;

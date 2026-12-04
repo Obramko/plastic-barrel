@@ -8,6 +8,8 @@ import { PrinterStatsList } from '../schemas.ts';
 const DAY_MS = 24 * 3600 * 1000;
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 365;
+const NO_TIME = { periodS: 0, printingS: 0, waitingS: 0, unavailableS: 0, idleS: 0 };
+const NO_BED = { measureS: null, firstMm: null, lastMm: null };
 
 export function printerStatsRoutes(
   app: FastifyInstance,
@@ -28,7 +30,9 @@ export function printerStatsRoutes(
         description:
           'What each printer of the farm did, for a page about its condition: its runs, failures and ' +
           'rejected parts in the last `days` days, its mileage overall, when a person last ' +
-          'confirmed a check and when its configuration last changed. Runs, failures and mileage ' +
+          'confirmed a check and when its configuration last changed, how it spent the period ' +
+          '(printing, waiting for a person, unavailable, idle) and how its bed measurement and ' +
+          'deviation went. Runs, failures and mileage ' +
           "also count the jobs of the printer's own history from before the farm followed it, " +
           'read once from the printer; rejected parts are the farm’s own. Archived printers are ' +
           'left out.',
@@ -42,8 +46,13 @@ export function printerStatsRoutes(
     },
     async (request) => {
       const days = request.query.days ?? DEFAULT_DAYS;
-      const since = new Date(deps.clock.now().getTime() - days * DAY_MS);
-      const stats = await deps.printerStats.stats(since);
+      const now = deps.clock.now();
+      const since = new Date(now.getTime() - days * DAY_MS);
+      const [stats, time, beds] = await Promise.all([
+        deps.printerStats.stats(since),
+        deps.printerStats.time(since, now),
+        deps.printerStats.bed(since),
+      ]);
       return {
         days,
         items: deps.farm.views().map((view) => {
@@ -59,6 +68,8 @@ export function printerStatsRoutes(
             filamentMm: one?.filamentMm ?? 0,
             lastCheckedAt: one?.lastCheckedAt ?? null,
             configChangedAt: one?.configChangedAt ?? null,
+            time: time.get(view.id) ?? NO_TIME,
+            bed: beds.get(view.id) ?? NO_BED,
           };
         }),
       };

@@ -22,6 +22,8 @@ const none = {
   filamentMm: 0,
   lastCheckedAt: null,
   configChangedAt: null,
+  time: { periodS: 0, printingS: 0, waitingS: 0, unavailableS: 0, idleS: 0 },
+  bed: { measureS: null, firstMm: null, lastMm: null },
 };
 
 function row(name: string, view: Partial<ConditionRow['printer']> = {}, stats = {}): ConditionRow {

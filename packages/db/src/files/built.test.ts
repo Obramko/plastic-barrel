@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
 import { FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDatabase, createTestFiles, type TestDatabase } from '../test-db.ts';
 import { DatabaseBackend } from './database-backend.ts';
+import { DiskBackend } from './disk.ts';
 import type { FileKind } from './kind.ts';
-import { FILE_GRACE_MS, type FileRecipe, FileStore } from './store.ts';
+import { ACCEL_OPEN_MS, FILE_GRACE_MS, type FileRecipe, FileStore } from './store.ts';
 
 const TOY_TYPE = 'application/x-cat-toy';
 
@@ -343,5 +344,43 @@ describe('FileStore.share', () => {
     expect(await files.share(built.sha256, wand, how)).toBe('built');
     expect(await files.share('a'.repeat(64), wand, how)).toBe('gone');
     await remove();
+  });
+});
+
+describe('FileStore.share behind a proxy', () => {
+  it('waits for the proxy to open a copy it was just handed before deleting its bytes', async () => {
+    const test = await createTestFiles(database.db, { clock });
+    const disk = new DiskBackend({ dir: test.dir, accelPrefix: '/_files/' });
+    let handed: string | null = null;
+    let read: Buffer | null = null;
+    let waited = 0;
+    const files = new FileStore({
+      db: database.db,
+      backends: [disk],
+      clock,
+      recipes: { 'bell-1': bell },
+      policy: {
+        backendFor: async () => null,
+        reserveBytes: async () => 0,
+        compressionLevel: async () => null,
+        compressibleMediaTypes: [TOY_TYPE],
+      },
+      sleep: async (ms) => {
+        if (handed !== null) read ??= await readFile(disk.blobPath(handed));
+        waited += ms;
+        clock.advance(ms);
+      },
+    });
+    const wand = await files.put(from(toy('feather wand')), catToy);
+    const copy = await files.put(from(belled('feather wand', 'mittens')), catToy);
+    expect((await files.delivery(copy)).kind).toBe('accel');
+    handed = copy.sha256;
+    clock.advance(1_000);
+    expect(await files.share(copy.sha256, wand, { recipe: 'bell-1', argument: 'mittens' })).toBe(
+      'built',
+    );
+    expect(read).toEqual(belled('feather wand', 'mittens'));
+    expect(waited).toBe(ACCEL_OPEN_MS - 1_000);
+    await test.remove();
   });
 });

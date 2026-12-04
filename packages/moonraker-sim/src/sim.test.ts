@@ -156,6 +156,44 @@ describe('MoonrakerSim', () => {
       expect((await excludeStatus(client)).excluded_objects).toEqual([]);
     });
 
+    it('lists the centre and the outline of each object, and the one printing now', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.files.put(
+        'wand.gcode',
+        new TextEncoder().encode(
+          [
+            'EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=70,80 POLYGON=[[60,70],[80,70],[80,90],[60,90]]',
+            'EXCLUDE_OBJECT_DEFINE NAME=handle_2 CENTER=100.5,80',
+            'G1 X10 Y10',
+          ].join('\n'),
+        ),
+      );
+      sim.startPrint('wand.gcode');
+      sim.setCurrentObject('handle_2');
+      const reply = await client.call('printer.objects.query', {
+        objects: { exclude_object: ['objects', 'current_object'] },
+      });
+      expect(
+        (reply.result as { status: { exclude_object: unknown } }).status.exclude_object,
+      ).toEqual({
+        objects: [
+          {
+            name: 'HANDLE_1',
+            center: [70, 80],
+            polygon: [
+              [60, 70],
+              [80, 70],
+              [80, 90],
+              [60, 90],
+            ],
+          },
+          { name: 'HANDLE_2', center: [100.5, 80] },
+        ],
+        current_object: 'HANDLE_2',
+      });
+    });
+
     it('forgets the skipped objects on RESET=1', async () => {
       const { sim, client } = await setup();
       await client.call('server.connection.identify', { api_key: 'cat-key' });

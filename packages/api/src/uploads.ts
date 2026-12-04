@@ -841,11 +841,21 @@ export class UploadService {
 
   /**
    * Makes a waiting upload one-off (plain printing 2.1): it keeps its file and reading, no plate
-   * version comes of it, and its waiting notice closes. One that is decided already throws
-   * `UploadStateError`.
+   * version comes of it, and its waiting notice closes. The same bytes kept as a one-off file for
+   * its profile already stay that one file, with its runs: the new upload is discarded and the kept
+   * one answered. One that is decided already throws `UploadStateError`.
    */
   async makeOneOff(uploadId: string, by: string | null): Promise<PlateUpload> {
-    const upload = await this.#deps.uploads.makeOneOff(uploadId, by);
+    const { uploads } = this.#deps;
+    const waiting = await uploads.get(uploadId);
+    if (waiting?.state === 'waiting') {
+      const kept = await uploads.findOneOffBySha(waiting.sha256, waiting.proposal.profileId);
+      if (kept !== null) {
+        await this.discard(uploadId, by);
+        return kept;
+      }
+    }
+    const upload = await uploads.makeOneOff(uploadId, by);
     await this.#decided(uploadId);
     return upload;
   }

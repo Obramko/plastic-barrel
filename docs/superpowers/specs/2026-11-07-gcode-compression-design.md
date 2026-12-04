@@ -99,6 +99,12 @@ nginx cannot unpack zstd, so a compressed file is always sent by the server, wha
 says. `sendStored` keeps `Content-Length`, `ETag` and `Range` based on the plain file. Downloads of gcode are
 rare, and pictures still go through nginx.
 
+nginx opens a file only after the server's answer reaches it, so a repack that packed a plain file right after
+it was handed to nginx would leave nginx compressed bytes on that path (F116). The store notes when it hands a
+plain file to nginx; a repack that packs the file waits until nginx had ten seconds to open it, and handing a
+file out and replacing its bytes take turns. A download asked for during that wait waits too, at most once per
+file and run.
+
 ## 5. Repack
 
 Repack brings the stored gcode files in line with the settings: compressed at the set level when the switch

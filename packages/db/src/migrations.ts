@@ -151,7 +151,8 @@ import * as m0145 from './migrations/0145-queue-shift-people.ts';
 import * as m0146 from './migrations/0146-shared-order-counter.ts';
 import * as m0147 from './migrations/0147-printer-repair.ts';
 import * as m0148 from './migrations/0148-service-file-repair-all-rejected.ts';
-import * as m0149 from './migrations/0149-built-files.ts';
+import * as m0149 from './migrations/0149-printer-downtime.ts';
+import * as m0150 from './migrations/0150-built-files.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -351,7 +352,8 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0146-shared-order-counter': m0146,
   '0147-printer-repair': m0147,
   '0148-service-file-repair-all-rejected': m0148,
-  '0149-built-files': m0149,
+  '0149-printer-downtime': m0149,
+  '0150-built-files': m0150,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

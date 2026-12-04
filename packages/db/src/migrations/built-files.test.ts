@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { migrateTo } from '../migrations.ts';
 import { createTestDatabase, type TestDatabase } from '../test-db.ts';
 
-const BEFORE = '0148-service-file-repair-all-rejected';
-const AFTER = '0149-built-files';
+const BEFORE = '0149-printer-downtime';
+const AFTER = '0150-built-files';
 const WAND = 'a'.repeat(64);
 const MARKED = 'b'.repeat(64);
 
@@ -34,7 +34,7 @@ async function withFiles(built: boolean): Promise<TestDatabase> {
   return test;
 }
 
-describe('0149-built-files', () => {
+describe('0150-built-files', () => {
   it('a source cannot go while a file is built from it', async () => {
     const { db } = await withFiles(true);
     await expect(sql`delete from stored_files where sha256 = ${WAND}`.execute(db)).rejects.toThrow(
