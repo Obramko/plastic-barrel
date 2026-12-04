@@ -1,10 +1,15 @@
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import type {
+  ConditionGroupJson,
+  ConditionLeafJson,
+  ConditionNodeJson,
+} from '@plastic-barrel/core';
 import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useDuration } from '../../app/units.ts';
 import { useCalendar } from '../calendar/data.ts';
-import type { Queue, QueueEnds } from './queries.ts';
+import type { Queue } from './queries.ts';
 
 /** A queue's name: the one a person gave, or its preset's in the reader's language. */
 export function useQueueName(): (queue: Pick<Queue, 'name' | 'preset'>) => string {
@@ -27,14 +32,64 @@ export function useQueueName(): (queue: Pick<Queue, 'name' | 'preset'>) => strin
 }
 
 /**
- * The conditions of a queue as one line: "Ends while someone is here · spool lasts until people
- * come · only Barsik". The lines of who is on shift come last, two names each and "+2" past them.
+ * The conditions of a queue as one line (queue condition groups spec): a tree with no OR and no NOT
+ * as before, its conditions joined by " · " ("Ends while someone is here · Sat, Sun · only Barsik");
+ * any other tree in brackets with "and" and "or", NOT as "not (…)", the root without brackets. People
+ * go by two names and "+2" past them.
  */
-export function useConditionsLine(): (
-  queue: Pick<Queue, 'ends' | 'spoolLasts' | 'days' | 'from' | 'to' | 'shift'>,
-) => string | null {
+export function useConditionsLine(): (queue: Pick<Queue, 'conditions'>) => string | null {
+  const words = useConditionWords();
+  return (queue) => {
+    const root = queue.conditions;
+    if (root.children.length === 0 && !root.not) return null;
+    if (plainAnd(root)) {
+      return root.children
+        .map((child, index) =>
+          words.leaf(child as ConditionLeafJson, index === 0 ? 'first' : 'list'),
+        )
+        .join(' · ');
+    }
+    return words.node(root, true);
+  };
+}
+
+/** Whether a tree is one AND of conditions without NOT: it reads as a list. */
+function plainAnd(root: ConditionGroupJson): boolean {
+  return (
+    root.op === 'and' &&
+    !root.not &&
+    root.children.every((child) => child.type !== 'group' && !child.not)
+  );
+}
+
+/** "Sat, Sun", "Mon–Fri": three days in a row or more as a range. */
+export function useDayList(): (days: readonly number[]) => string {
+  const dates = useDates();
+  const name = (day: number) =>
+    dates.calendarDay(`2026-11-${String(22 + day).padStart(2, '0')}`, { weekday: 'short' });
+  return (days) => {
+    const sorted = [...new Set(days)].sort((a, b) => a - b);
+    const parts: string[] = [];
+    for (let i = 0; i < sorted.length; ) {
+      let j = i;
+      while (j + 1 < sorted.length && sorted[j + 1] === (sorted[j] ?? 0) + 1) j += 1;
+      if (j - i >= 2) parts.push(`${name(sorted[i] ?? 1)}–${name(sorted[j] ?? 1)}`);
+      else for (let k = i; k <= j; k += 1) parts.push(name(sorted[k] ?? 1));
+      i = j + 1;
+    }
+    return parts.join(', ');
+  };
+}
+
+/**
+ * The words of a tree: `leaf` for one condition, as the first of a list ("Ends while someone is
+ * here"), further in a list or inside a tree ("while someone is here"); `node` for a node in the
+ * short form, `top` without its brackets.
+ */
+export function useConditionWords() {
   const { t } = useLingui();
   const dates = useDates();
+  const days = useDayList();
   const today = dates.day(useClock().now());
   const operators = useCalendar(today, today).data?.operators ?? [];
   const nameOf = new Map(operators.map((one) => [one.userId, one.username]));
@@ -50,41 +105,46 @@ export function useConditionsLine(): (
       minute: '2-digit',
       hourCycle: 'h23',
     });
-  const ends: Record<QueueEnds, string | null> = {
-    any: null,
-    here: t`Ends while someone is here`,
-    away: t`Ends without people`,
+  const leaf = (one: ConditionLeafJson, place: 'first' | 'list' | 'tree'): string => {
+    switch (one.type) {
+      case 'here':
+        return place === 'tree' ? t`while someone is here` : t`Ends while someone is here`;
+      case 'away':
+        return place === 'tree' ? t`without people` : t`Ends without people`;
+      case 'spoolLasts':
+        return place === 'first'
+          ? t`Spool lasts until people come`
+          : t`spool lasts until people come`;
+      case 'days':
+        return days(one.days);
+      case 'window':
+        if (one.from !== null && one.to !== null) return `${when(one.from)} – ${when(one.to)}`;
+        if (one.from !== null) return t`from ${when(one.from)}`;
+        return t`until ${when(one.to ?? '')}`;
+      case 'only':
+        return t`only ${people(one.userIds)}`;
+      case 'notOnly':
+        return t`not only ${people(one.userIds)}`;
+      case 'someOf':
+        return t`someone of ${people(one.userIds)}`;
+      case 'noneOf':
+        return t`none of ${people(one.userIds)}`;
+    }
   };
-  return (queue) => {
-    const parts = [ends[queue.ends]];
-    if (queue.spoolLasts) {
-      parts.push(
-        parts[0] === null ? t`Spool lasts until people come` : t`spool lasts until people come`,
-      );
+  const node = (one: ConditionNodeJson, top = false): string => {
+    if (one.type !== 'group') {
+      const text = leaf(one, 'tree');
+      return one.not ? t`not ${text}` : text;
     }
-    if (queue.days != null && queue.days.length > 0) {
-      parts.push(
-        queue.days
-          .map((day) =>
-            dates.calendarDay(`2026-11-${String(22 + day).padStart(2, '0')}`, { weekday: 'short' }),
-          )
-          .join(', '),
-      );
-    }
-    if (queue.from != null && queue.to != null)
-      parts.push(`${when(queue.from)} – ${when(queue.to)}`);
-    else if (queue.from != null) parts.push(t`from ${when(queue.from)}`);
-    else if (queue.to != null) parts.push(t`until ${when(queue.to)}`);
-    const shift = queue.shift;
-    if (shift !== undefined) {
-      if (shift.only.length > 0) parts.push(t`only ${people(shift.only)}`);
-      if (shift.notOnly.length > 0) parts.push(t`not only ${people(shift.notOnly)}`);
-      if (shift.someOf.length > 0) parts.push(t`someone of ${people(shift.someOf)}`);
-      if (shift.noneOf.length > 0) parts.push(t`none of ${people(shift.noneOf)}`);
-    }
-    const line = parts.filter((part) => part !== null).join(' · ');
-    return line === '' ? null : line;
+    const parts = one.children.map((child) => node(child));
+    const inner =
+      parts.length === 0
+        ? t`any plate`
+        : parts.join(one.op === 'and' ? ` ${t`and`} ` : ` ${t`or`} `);
+    if (one.not) return t`not (${inner})`;
+    return top || parts.length <= 1 ? inner : `(${inner})`;
   };
+  return { leaf, node, people };
 }
 
 /** A queue's rough end as one line: "Ends ≈ Thu 26 Nov, in 3 days · 61 h of printing". */

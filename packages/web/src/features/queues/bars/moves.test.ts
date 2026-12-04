@@ -11,8 +11,7 @@ function queue(id: string, rows: Array<[string, number]>): Queue {
     preset: null,
     name: id,
     position: 1,
-    ends: 'any',
-    spoolLasts: false,
+    conditions: { type: 'group', op: 'and', not: false, children: [] },
     colour: 'series-2',
     schedulerId: 'player',
     rows: rows.map(([rowId, group]) => {
