@@ -215525,7 +215525,8 @@
                               "spool_replaced",
                               "spool_kept",
                               "mode_changed",
-                              "mode_switched"
+                              "mode_switched",
+                              "out_of_service"
                             ],
                             "description": "Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a newer core that this server does not know."
                           },

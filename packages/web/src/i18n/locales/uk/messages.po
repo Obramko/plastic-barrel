@@ -19326,6 +19326,7 @@ msgstr "Принтер не на зв’язку, тож звідси він н�
 msgid "The printer is offline."
 msgstr "Принтер не на звʼязку."
 
+#: src/features/notifications/kinds.tsx
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
 msgstr "принтер не працює"

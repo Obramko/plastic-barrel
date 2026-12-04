@@ -123,6 +123,23 @@ describe('the print blocks page', () => {
     expect(within(weekly).getByText('pre-heat 10 min before the end')).toBeInTheDocument();
   });
 
+  it('lifting a block tells the people its set was announced to', async () => {
+    const user = userEvent.setup();
+    const told = { ...OUTAGE, announce: { recipients: 'location' as const, groupChats: true } };
+    const fetch = blocksFetch([told], 'on', (method, path) =>
+      method === 'DELETE' && path === `/api/print-blocks/${OUTAGE.id}` ? { status: 204 } : null,
+    );
+    renderInApp(<BlocksPage />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Lift Power outage' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'DELETE',
+        path: `/api/print-blocks/${OUTAGE.id}`,
+        body: { announce: { recipients: 'location', groupChats: true } },
+      }),
+    );
+  });
+
   it('the margin field saves both settings', async () => {
     const user = userEvent.setup();
     const fetch = blocksFetch([], 'on', (method, path, body) =>

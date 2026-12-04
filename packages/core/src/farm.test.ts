@@ -6522,7 +6522,7 @@ describe('closing notifications', () => {
     await farm.reload('b');
     // What tells of the repair stays open while the printer is out of service.
     expect(closings(store)).toEqual([
-      ['cat-a', 'print_finished', 'printer_removed'],
+      ['cat-a', 'print_finished', 'out_of_service'],
       ['cat-b', 'needs_check', 'printer_removed'],
       ['cat-a', 'sent_to_repair', null],
     ]);
@@ -6613,7 +6613,7 @@ describe('closing notifications', () => {
     await farm.notifyOffline();
     expect(closings(store)).toEqual([
       ['cat-a', 'sent_to_repair', null],
-      ['cat-a', 'printer_offline', 'printer_removed'],
+      ['cat-a', 'printer_offline', 'out_of_service'],
     ]);
     expect(heard).toBe(1);
   });

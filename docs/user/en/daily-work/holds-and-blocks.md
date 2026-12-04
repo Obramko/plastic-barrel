@@ -62,6 +62,9 @@ To see every block, open **More**, then **Print blocks** under **Scheduler**. **
 the blocks that hold now, **Weekly** the ones that repeat, and **Coming up** the ones ahead. Each says what happens around it, such as **prints must end before it** or
 **pre-heat 10 min before the end**.
 
+When an admin lifts a block with **Lift**, the bot tells the people who heard of the block that prints
+may start again.
+
 ## Next
 
 [Watch the printers' condition](printer-condition.md).

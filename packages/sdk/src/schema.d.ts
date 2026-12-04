@@ -27367,7 +27367,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched" | "out_of_service") | null;
                         }[];
                     };
                 };

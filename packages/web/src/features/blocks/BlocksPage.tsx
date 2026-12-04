@@ -264,7 +264,11 @@ export function BlocksPage() {
   const coming = blocks.filter((block) => !inForce.includes(block) && !weekly.includes(block));
 
   async function lift(block: PrintBlockView) {
-    await api.DELETE('/api/print-blocks/{id}', { params: { path: { id: block.id } }, body: {} });
+    // The people told of the block hear that it is lifted, as with a clearing hold that ends.
+    await api.DELETE('/api/print-blocks/{id}', {
+      params: { path: { id: block.id } },
+      body: { announce: block.announce },
+    });
     await queryClient.invalidateQueries({ queryKey: BLOCKS_KEY });
     void queryClient.invalidateQueries({ queryKey: BLOCK_WARNINGS_KEY });
   }
