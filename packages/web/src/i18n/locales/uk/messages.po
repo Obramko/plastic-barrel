@@ -3953,6 +3953,7 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Зад"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgctxt "the far side of a printer's bed"
 msgid "Back"
@@ -5717,6 +5718,10 @@ msgstr "Не вдалося завантажити наступний обхід
 msgid "Could not load the notifications."
 msgstr "Не вдалося завантажити сповіщення."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Could not load the objects of the print."
+msgstr "Не вдалося завантажити об’єкти друку."
+
 #: src/features/printing/BindRun.tsx
 msgid "Could not load the plates."
 msgstr "Не вдалося завантажити плити."
@@ -7224,9 +7229,27 @@ msgstr "Приклад замовлення"
 msgid "Exceptions"
 msgstr "Винятки"
 
+#. placeholder {0}: printer.name
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude an object on {0}"
+msgstr "Виключити об’єкт на {0}"
+
+#: src/features/printer/panels.tsx
+msgid "Exclude an object…"
+msgstr "Виключити об’єкт…"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude object {0}"
+msgstr "Виключити об’єкт {0}"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Excluded"
+msgstr "Виключено"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Existing colour"
@@ -8137,6 +8160,7 @@ msgctxt "a bed screw"
 msgid "Front right"
 msgstr "Передній правий"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgid "Front, where you stand"
 msgstr "Перед, де ви стоїте"
@@ -10127,6 +10151,10 @@ msgstr "Завантаження наступного обходу…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Loading the objects of the print…"
+msgstr "Завантажуємо об’єкти друку…"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Loading the one-off files…"
@@ -12801,6 +12829,10 @@ msgstr "Число для {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} мм"
 
+#: src/features/printer/warningText.ts
+msgid "Object excluded by {subject}"
+msgstr "{subject} виключає об’єкт"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Об’єкти"
@@ -12808,6 +12840,10 @@ msgstr "Об’єкти"
 #: src/features/files/describe.tsx
 msgid "objects changed"
 msgstr "змінилися об’єкти"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Objects of the print"
+msgstr "Об’єкти друку"
 
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
@@ -13976,6 +14012,10 @@ msgstr "Виберіть дату."
 msgid "Pick the day the hold ends."
 msgstr "Виберіть день, коли закінчиться заборона зняття."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Pick the object to exclude on the bed or in the list."
+msgstr "Виберіть об’єкт, який треба виключити, на столі або в списку."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Вибрати котушку"
@@ -14737,6 +14777,10 @@ msgstr "Друкує"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "друкується зараз"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Printing now"
+msgstr "Друкується зараз"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
@@ -19006,6 +19050,10 @@ msgstr "Друк не почався"
 msgid "the print ended"
 msgstr "друк закінчився"
 
+#: src/app/api.ts
+msgid "The print has no such object. Reload the picture."
+msgstr "У друку немає такого об’єкта. Оновіть картинку."
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
@@ -19299,6 +19347,11 @@ msgstr "Принтер запустить {command} при {temp} °C; макр�
 #: src/features/printing/RejectsDialog.tsx
 msgid "The printer skipped {skipped} during the print: the count cannot go below that."
 msgstr "Під час друку принтер виключив {skipped}: менше вказати не можна."
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
+msgstr "Принтер пропускатиме об’єкт {0} до кінця друку. Цього не скасувати, а його деталі підуть у брак."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/warningText.ts
@@ -19639,6 +19692,7 @@ msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "Сервер не відповів. Вимкніть принтер вручну."
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/ExcludeObjectDialog.tsx
 #: src/features/control/PrintActions.tsx
 #: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
@@ -20482,6 +20536,10 @@ msgstr "Це задають для ферми та для кожного кіо�
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "Це задається для моделі принтера, профілю принтера або принтера; для ферми значення немає."
 
+#: src/app/api.ts
+msgid "This is the last object still printing. Cancel the print instead."
+msgstr "Це останній об’єкт, що ще друкується. Краще скасуйте друк."
+
 #: src/features/files/UploadButton.tsx
 msgid "This is version {number} already"
 msgstr "Це вже версія {number}"
@@ -20570,6 +20628,10 @@ msgstr "Ця плита зараз не може друкуватися на {pr
 #: src/app/api.ts
 msgid "This plate has versions. Archive it instead."
 msgstr "Ця плита має версії. Натомість заархівуйте її."
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
+msgstr "Цей друк не описує об’єктів, тож принтер не може пропустити жоден. Увімкніть позначення об’єктів у слайсері для наступних друків."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."

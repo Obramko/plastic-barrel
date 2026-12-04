@@ -3953,6 +3953,7 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Back"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgctxt "the far side of a printer's bed"
 msgid "Back"
@@ -5717,6 +5718,10 @@ msgstr "Could not load the next visit."
 msgid "Could not load the notifications."
 msgstr "Could not load the notifications."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Could not load the objects of the print."
+msgstr "Could not load the objects of the print."
+
 #: src/features/printing/BindRun.tsx
 msgid "Could not load the plates."
 msgstr "Could not load the plates."
@@ -7224,9 +7229,27 @@ msgstr "Example order"
 msgid "Exceptions"
 msgstr "Exceptions"
 
+#. placeholder {0}: printer.name
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude an object on {0}"
+msgstr "Exclude an object on {0}"
+
+#: src/features/printer/panels.tsx
+msgid "Exclude an object…"
+msgstr "Exclude an object…"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Exclude object"
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude object {0}"
+msgstr "Exclude object {0}"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Excluded"
+msgstr "Excluded"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Existing colour"
@@ -8137,6 +8160,7 @@ msgctxt "a bed screw"
 msgid "Front right"
 msgstr "Front right"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgid "Front, where you stand"
 msgstr "Front, where you stand"
@@ -10127,6 +10151,10 @@ msgstr "Loading the next visit…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Loading the objects of the print…"
+msgstr "Loading the objects of the print…"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Loading the one-off files…"
@@ -12801,6 +12829,10 @@ msgstr "Number for {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} mm"
 
+#: src/features/printer/warningText.ts
+msgid "Object excluded by {subject}"
+msgstr "Object excluded by {subject}"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Objects"
@@ -12808,6 +12840,10 @@ msgstr "Objects"
 #: src/features/files/describe.tsx
 msgid "objects changed"
 msgstr "objects changed"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Objects of the print"
+msgstr "Objects of the print"
 
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
@@ -13976,6 +14012,10 @@ msgstr "Pick the date."
 msgid "Pick the day the hold ends."
 msgstr "Pick the day the hold ends."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Pick the object to exclude on the bed or in the list."
+msgstr "Pick the object to exclude on the bed or in the list."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Pick the spool"
@@ -14737,6 +14777,10 @@ msgstr "Printing"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "printing now"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Printing now"
+msgstr "Printing now"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
@@ -19006,6 +19050,10 @@ msgstr "The print did not start"
 msgid "the print ended"
 msgstr "the print ended"
 
+#: src/app/api.ts
+msgid "The print has no such object. Reload the picture."
+msgstr "The print has no such object. Reload the picture."
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
@@ -19299,6 +19347,11 @@ msgstr "The printer runs {command} at {temp} °C; the macro heats the nozzle its
 #: src/features/printing/RejectsDialog.tsx
 msgid "The printer skipped {skipped} during the print: the count cannot go below that."
 msgstr "The printer skipped {skipped} during the print: the count cannot go below that."
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
+msgstr "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/warningText.ts
@@ -19639,6 +19692,7 @@ msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "The server did not answer. Switch the printer off at the machine."
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/ExcludeObjectDialog.tsx
 #: src/features/control/PrintActions.tsx
 #: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
@@ -20482,6 +20536,10 @@ msgstr "This is set for the farm and for each kiosk, not for a person."
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 
+#: src/app/api.ts
+msgid "This is the last object still printing. Cancel the print instead."
+msgstr "This is the last object still printing. Cancel the print instead."
+
 #: src/features/files/UploadButton.tsx
 msgid "This is version {number} already"
 msgstr "This is version {number} already"
@@ -20570,6 +20628,10 @@ msgstr "This plate cannot print on {printerName} now."
 #: src/app/api.ts
 msgid "This plate has versions. Archive it instead."
 msgstr "This plate has versions. Archive it instead."
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
+msgstr "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."
