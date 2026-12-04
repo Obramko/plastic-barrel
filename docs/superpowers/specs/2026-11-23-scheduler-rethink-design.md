@@ -191,13 +191,21 @@ The player never takes a plate from a lower group or a later queue while an earl
 
 The owner's words: if the first printer takes a longer print, the others adapt to it.
 
-{7.3a} Printers are cleared one after another, minutes apart, so the player usually decides for one
-printer at a time and never waits for the others. The first printer cleared in a visit picks by rules
-1, 3 and 4. Its end is now a planned visit, so the next printer, cleared a few minutes later, lands in
-it by rule 1 when one of its candidates allows. Rule 2 applies only when several printers are ready at
-the same moment: the switch was just turned on, a print block ended, or the player was restarted.
-There, each printer that has a candidate landing in a planned visit takes it first, and the rest are
-assigned together. **[my call, from the owner's words above]**
+{7.3a} Printers are cleared one after another, a minute or so apart. A printer cleared while another
+printer at its location still has a plate waiting for a person in the visit under way waits before it
+chooses, so that the printers of one visit choose together. The wait ends when that visit has nothing
+left to clear, or `chooseTogetherMin` minutes after the printer's clear (a setting on the farm and on a
+location, default 10; 0 turns the wait off), whichever comes first. A printer alone in its visit, and a
+printer with nothing it could print, chooses at once. While it waits, the printer heats its bed to the
+lowest bed temperature among the plates it could take, and homes when `homeWhileHeating` is on.
+**[owner, 5 December]** Before this, the player decided for each printer the moment it was cleared and
+never waited: identical printers cleared a minute apart took different variants of one plate, because a
+start between their clears planned a new visit that only the later printers saw.
+
+When the printers of a visit choose in one run, each printer that has a candidate landing in a planned
+visit takes it first, and the rest are assigned together by rule 2. Rule 2 also covers printers ready
+at the same moment for other reasons: the switch was just turned on, a print block ended, or the
+player was restarted. **[my call, from the owner's words above]**
 
 {7.3b} A candidate that ends while someone is there, with no planned visit after its end, counts in
 rule 3 as near as the nearest of the other candidates, so rule 4 decides between them. Nothing that is
