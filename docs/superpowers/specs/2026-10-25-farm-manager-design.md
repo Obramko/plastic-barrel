@@ -1875,12 +1875,8 @@ of what it moved (12.4aj). A migration in a later release drops them after check
 something shows is on the volume with its size and every configuration content is in the database, and
 stops with both tables in place if one is not.
 
-{12.4ap} A price for a person's trip in the scheduler. The scheduler's rule of 6.3 in the scheduler
-design counts only printer idle hours, so it happily picks a shorter plate that lands before a shift
-ends. In the simulation's two-shift farm, averaged over ten seeds, that costs one extra trip to the
-printers in two days and 10 to 15% more clears than plain priority, for about the same printing hours.
-A setting would give a trip its price in idle hours: a candidate that adds a visit must save more
-than that. The simulation would then hold that the idle rule needs no more visits than priority alone.
+{12.4ap} Removed: a price for a person's trip, an idea for the first scheduler
+(`docs/history/dropped/trip-price.md`).
 
 {12.4aq} Resolving several settings at once. `resolveSetting` takes one key; a caller that needs
 several walks the levels once per key. It could take a list of keys and walk the levels once. Look
