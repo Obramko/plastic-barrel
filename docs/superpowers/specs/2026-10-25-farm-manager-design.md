@@ -351,6 +351,10 @@ also works from the keyboard, and each group has up and down buttons that move i
 - One table: every printer in one table with its place instead of the cell. Every column header
   sorts it; it starts by name, and each person's last sort is kept. On a phone it is one list with a
   "Sort by" select. It has no places, so nothing folds.
+- Cameras (12.4be): each place as a heading over very large tiles in the order of its cells, at most
+  two side by side, so that one or two printers fill a screen. A tile is the picture of the printer's
+  first shown camera with the large card's lines under it; a printer without one says so in its place.
+  Only the cameras inside the browser's viewport open their streams.
 
 A computer and a phone keep their own style, split at the `desk` breakpoint (a tablet counts as a
 computer). Each place, "Unplaced" included, folds from its heading on a computer as well as on a
