@@ -224,6 +224,8 @@ export interface TestAppOptions {
   reconnect?: { initialMs: number; maxMs: number };
   /** A built web app directory to serve, as `PB_WEB_DIST` does for the server. */
   webDist?: string;
+  /** A built docs site directory to serve at `/docs/`. */
+  docsDist?: string;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
   /**
@@ -487,6 +489,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     eventsPace: options.eventsPace ?? { liveMs: 50, shownMs: 50, forecastMs: 500 },
     webDist: options.webDist ?? null,
+    docsDist: options.docsDist ?? null,
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined

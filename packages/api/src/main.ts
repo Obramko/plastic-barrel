@@ -188,6 +188,9 @@ const webBuilt = existsSync(join(webDist, 'index.html'));
 if (config.webDist !== null && !webBuilt) {
   throw new Error(`PB_WEB_DIST is set to ${config.webDist}, but it has no index.html`);
 }
+// The docs site (`pnpm build:docs`), served at /docs/ when it is built, as it is in the image.
+const docsDist = fileURLToPath(new URL('../../docs-site/dist', import.meta.url));
+const docsBuilt = existsSync(join(docsDist, 'index.html'));
 
 const hooks = createFarmHooks();
 const spoolHistory = new SpoolHistoryRepository(db);
@@ -308,6 +311,7 @@ const app = await buildApp({
   publicUrl: config.publicUrl,
   trustedProxies,
   webDist: webBuilt ? webDist : null,
+  docsDist: docsBuilt ? docsDist : null,
 });
 warnLostConnection = (error) =>
   app.log.warn({ err: error }, 'Lost a database connection, connecting again');

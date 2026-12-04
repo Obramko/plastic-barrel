@@ -100,6 +100,7 @@ import { PlateClearing } from './clearing.ts';
 import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
+import { docsInlineScriptHashes, registerDocsSite } from './docs-site.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
 import { type EventsPace, registerEvents } from './events.ts';
@@ -389,6 +390,8 @@ export interface AppDeps {
   eventsPace?: EventsPace;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
+  /** The built docs site to serve at `/docs/`, or null to serve none. */
+  docsDist?: string | null;
   /**
    * The OrcaSlicer plugin the farm serves; read from `packages/orca-plugin` by default, null to serve
    * none.
@@ -813,7 +816,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await app.register(cookie);
   registerErrorHandler(app);
-  registerSecurityHeaders(app);
+  registerSecurityHeaders(app, {
+    docsScripts: deps.docsDist == null ? [] : docsInlineScriptHashes(deps.docsDist),
+  });
   refuseReadsWithoutJson(app);
   registerAuth(app, deps.accounts, deps.clock, {
     cookieSecure: deps.cookieSecure,
@@ -1708,5 +1713,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       }),
   });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
+  if (deps.docsDist != null) await registerDocsSite(app, deps.docsDist);
   return app;
 }
