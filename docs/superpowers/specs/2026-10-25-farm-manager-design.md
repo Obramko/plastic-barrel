@@ -1345,8 +1345,10 @@ backup writes none. A change raises no notification: the person who edits a prin
 almost always does it on purpose and knows, and telling every chat about it would be noise. The log
 and the history are there for whoever wonders later what changed. A file a connected printer did not
 send gets its own `info` entry, "The printer did not send these configuration files: macros.cfg", and
-the printer page names it next to the last backup. This raises no notification either: the next backup
-tries again.
+the printer page names it next to the last backup. This raises no notification either: the farm tries
+again an hour later, once, and after that at the next interval, so a file that never arrives writes one
+entry per interval and one more. A backup that failed while the printer stays connected is tried again
+an hour later in the same way.
 
 {4.15.5} The printer page shows each text file's history: its versions with times and sizes, and the
 difference between any two, the last two by default. The server computes the difference as a unified
