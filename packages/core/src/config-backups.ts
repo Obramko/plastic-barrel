@@ -85,6 +85,8 @@ const SKIP_REASON: Record<PrinterFileProblem, ConfigFileSkip> = {
 };
 
 const DEFAULT_CHECK_MS = 60_000;
+/** How soon a backup that left a file unread, or failed, is tried once more. */
+const RETRY_MS = 3600_000;
 const TAP = 'config-backups';
 
 /** SHA-256 of the text as UTF-8, in lowercase hex. */
@@ -107,6 +109,8 @@ export class ConfigBackups {
   readonly #startedAt = new Map<string, Date>();
   readonly #lastRun = new Map<string, ConfigBackupRun>();
   readonly #running = new Map<string, Promise<ConfigBackupRun | null>>();
+  /** Printers whose last backup left a file unread or failed, and that wait for their one retry. */
+  readonly #retry = new Set<string>();
   /** Backups nobody waits for, until their errors have been reported. */
   readonly #background = new Set<Promise<void>>();
   #timer: ReturnType<typeof setInterval> | null = null;
@@ -126,6 +130,7 @@ export class ConfigBackups {
       this.#online.delete(id);
       this.#startedAt.delete(id);
       this.#lastRun.delete(id);
+      this.#retry.delete(id);
     });
     this.#timer = setInterval(() => this.tick(), this.#deps.checkMs ?? DEFAULT_CHECK_MS);
   }
@@ -155,14 +160,18 @@ export class ConfigBackups {
     return this.#lastRun.get(printerId) ?? null;
   }
 
-  /** Starts a backup of every online printer whose interval has passed since its last one. */
+  /**
+   * Starts a backup of every online printer whose interval has passed since its last one, or an hour
+   * when that backup left a file unread or failed and has not been tried again yet.
+   */
   tick(): void {
     if (this.#stopped) return;
     const now = this.#deps.clock.now().getTime();
     const intervalMs = this.#schedule.intervalH * 3600_000;
     for (const id of this.#online) {
       const started = this.#startedAt.get(id);
-      if (started === undefined || now - started.getTime() >= intervalMs) this.#runUnwatched(id);
+      const waitMs = this.#retry.has(id) ? Math.min(intervalMs, RETRY_MS) : intervalMs;
+      if (started === undefined || now - started.getTime() >= waitMs) this.#runUnwatched(id);
     }
   }
 
@@ -174,7 +183,23 @@ export class ConfigBackups {
     const running = this.#running.get(printerId);
     if (running !== undefined) return running;
     this.#startedAt.set(printerId, this.#deps.clock.now());
-    const run = this.#take(printerId).finally(() => this.#running.delete(printerId));
+    // One retry only: a file that never arrives then waits for the interval, as do its log entries.
+    const retrying = this.#retry.delete(printerId);
+    const incomplete = () => {
+      if (!retrying) this.#retry.add(printerId);
+    };
+    const run = this.#take(printerId)
+      .then(
+        (result) => {
+          if (result?.skipped.some((file) => file.reason === 'no_answer')) incomplete();
+          return result;
+        },
+        (error: unknown) => {
+          incomplete();
+          throw error;
+        },
+      )
+      .finally(() => this.#running.delete(printerId));
     this.#running.set(printerId, run);
     return run;
   }
