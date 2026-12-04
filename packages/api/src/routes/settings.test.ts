@@ -12,6 +12,7 @@ const DEFAULTS = {
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
   clearMinS: 15,
+  chooseTogetherMin: 10,
   clearMaxS: 90,
   notificationGroupS: 30,
   closedMessages: 'leave',

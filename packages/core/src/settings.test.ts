@@ -138,6 +138,7 @@ describe('settings registry', () => {
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
       clearMinS: 15,
+      chooseTogetherMin: 10,
       clearMaxS: 90,
       notificationGroupS: 30,
       closedMessages: 'leave',
@@ -766,6 +767,7 @@ describe('settings registry', () => {
 
   it('lets a printer model, a profile and a printer override the temperature limits, cooling, offline and bed level settings', () => {
     expect(PRINTER_SETTING_KEYS).toEqual([
+      'chooseTogetherMin',
       'hostTemperatureLimitC',
       'mcuTemperatureLimitC',
       'coolingMin',
@@ -1261,6 +1263,23 @@ describe('resolveSettings', () => {
 });
 
 describe('resolvePrinterSettings', () => {
+  it('takes how long a cleared printer waits for its visit from its location (rethink spec 7.3a)', () => {
+    expect(SETTINGS.chooseTogetherMin.scopes).toEqual(['farm', 'location']);
+    expect(SETTINGS.chooseTogetherMin.default).toBe(10);
+    expect(isValidSetting('chooseTogetherMin', 0)).toBe(true);
+    expect(isValidSetting('chooseTogetherMin', 60)).toBe(true);
+    expect(isValidSetting('chooseTogetherMin', 61)).toBe(false);
+    expect(resolvePrinterSettings({}, NO_OVERRIDES)).toMatchObject({
+      chooseTogetherMin: { value: 10, from: 'farm' },
+    });
+    expect(
+      resolvePrinterSettings(
+        { chooseTogetherMin: 5 },
+        { ...NO_OVERRIDES, location: { chooseTogetherMin: 2 } },
+      ),
+    ).toMatchObject({ chooseTogetherMin: { value: 2, from: 'location' } });
+  });
+
   it('takes the camera access of the printer’s location, under the model, profile and printer', () => {
     const location = { cameraAccess: 'direct' as const };
     expect(resolvePrinterSettings({}, { ...NO_OVERRIDES, location })).toMatchObject({

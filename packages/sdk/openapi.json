@@ -130603,8 +130603,59 @@
                                           "enum": [
                                             "paused"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "together"
+                                          ]
                                         }
                                       ]
+                                    },
+                                    "together": {
+                                      "type": "object",
+                                      "required": [
+                                        "until",
+                                        "withPrinters",
+                                        "bedTempC"
+                                      ],
+                                      "properties": {
+                                        "until": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "withPrinters": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "required": [
+                                              "id",
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "description": "The printers whose plates the visit still has to clear."
+                                        },
+                                        "bedTempC": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                        }
+                                      },
+                                      "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                     },
                                     "spool": {
                                       "anyOf": [
@@ -228366,6 +228417,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -228535,6 +228587,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -230025,6 +230083,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -230206,6 +230265,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -231503,6 +231568,15 @@
                     "minimum": 0,
                     "maximum": 600,
                     "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                  },
+                  "chooseTogetherMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 60,
+                    "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                   },
                   "clearMaxS": {
                     "type": [
@@ -232976,6 +233050,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -233145,6 +233220,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -234635,6 +234716,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -234816,6 +234898,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -236990,6 +237078,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -237159,6 +237248,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -238649,6 +238744,7 @@
                         "visitIntervalMin",
                         "visitIdleAllowance",
                         "clearMinS",
+                        "chooseTogetherMin",
                         "clearMaxS",
                         "spoolChangeMaxS",
                         "notificationGroupS",
@@ -238830,6 +238926,12 @@
                           "minimum": 0,
                           "maximum": 600,
                           "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "chooseTogetherMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60,
+                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -278176,9 +278278,58 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "chooseTogetherMin",
                     "cameraAccess"
                   ],
                   "properties": {
+                    "chooseTogetherMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the location."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The location’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                    },
                     "cameraAccess": {
                       "type": "object",
                       "required": [
@@ -278586,6 +278737,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "chooseTogetherMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 60,
+                    "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. Null clears the override, so the next level up applies."
+                  },
                   "cameraAccess": {
                     "type": [
                       "string",
@@ -278622,9 +278782,58 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "chooseTogetherMin",
                     "cameraAccess"
                   ],
                   "properties": {
+                    "chooseTogetherMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "location"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the location."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "location": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The location’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                    },
                     "cameraAccess": {
                       "type": "object",
                       "required": [
@@ -293911,8 +294120,59 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "together"
+                                        ]
                                       }
                                     ]
+                                  },
+                                  "together": {
+                                    "type": "object",
+                                    "required": [
+                                      "until",
+                                      "withPrinters",
+                                      "bedTempC"
+                                    ],
+                                    "properties": {
+                                      "until": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "withPrinters": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "id",
+                                            "name"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "description": "The printers whose plates the visit still has to clear."
+                                      },
+                                      "bedTempC": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                      }
+                                    },
+                                    "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                   },
                                   "spool": {
                                     "anyOf": [
@@ -327192,8 +327452,59 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "together"
+                                        ]
                                       }
                                     ]
+                                  },
+                                  "together": {
+                                    "type": "object",
+                                    "required": [
+                                      "until",
+                                      "withPrinters",
+                                      "bedTempC"
+                                    ],
+                                    "properties": {
+                                      "until": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "withPrinters": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "id",
+                                            "name"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "description": "The printers whose plates the visit still has to clear."
+                                      },
+                                      "bedTempC": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                      }
+                                    },
+                                    "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                   },
                                   "spool": {
                                     "anyOf": [
@@ -397139,8 +397450,59 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "together"
+                                        ]
                                       }
                                     ]
+                                  },
+                                  "together": {
+                                    "type": "object",
+                                    "required": [
+                                      "until",
+                                      "withPrinters",
+                                      "bedTempC"
+                                    ],
+                                    "properties": {
+                                      "until": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "withPrinters": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "id",
+                                            "name"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "description": "The printers whose plates the visit still has to clear."
+                                      },
+                                      "bedTempC": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                      }
+                                    },
+                                    "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                   },
                                   "spool": {
                                     "anyOf": [
@@ -398159,8 +398521,59 @@
                                                 "enum": [
                                                   "paused"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "together"
+                                                ]
                                               }
                                             ]
+                                          },
+                                          "together": {
+                                            "type": "object",
+                                            "required": [
+                                              "until",
+                                              "withPrinters",
+                                              "bedTempC"
+                                            ],
+                                            "properties": {
+                                              "until": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                              },
+                                              "withPrinters": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "id",
+                                                    "name"
+                                                  ],
+                                                  "properties": {
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "name": {
+                                                      "type": "string"
+                                                    }
+                                                  }
+                                                },
+                                                "description": "The printers whose plates the visit still has to clear."
+                                              },
+                                              "bedTempC": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                              }
+                                            },
+                                            "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                           },
                                           "spool": {
                                             "anyOf": [
@@ -399040,8 +399453,59 @@
                                           "enum": [
                                             "paused"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "together"
+                                          ]
                                         }
                                       ]
+                                    },
+                                    "together": {
+                                      "type": "object",
+                                      "required": [
+                                        "until",
+                                        "withPrinters",
+                                        "bedTempC"
+                                      ],
+                                      "properties": {
+                                        "until": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "withPrinters": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "required": [
+                                              "id",
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "description": "The printers whose plates the visit still has to clear."
+                                        },
+                                        "bedTempC": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                        }
+                                      },
+                                      "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                     },
                                     "spool": {
                                       "anyOf": [
@@ -400953,8 +401417,59 @@
                                           "enum": [
                                             "paused"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "together"
+                                          ]
                                         }
                                       ]
+                                    },
+                                    "together": {
+                                      "type": "object",
+                                      "required": [
+                                        "until",
+                                        "withPrinters",
+                                        "bedTempC"
+                                      ],
+                                      "properties": {
+                                        "until": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "withPrinters": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "required": [
+                                              "id",
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "description": "The printers whose plates the visit still has to clear."
+                                        },
+                                        "bedTempC": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known."
+                                        }
+                                      },
+                                      "description": "For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a)."
                                     },
                                     "spool": {
                                       "anyOf": [

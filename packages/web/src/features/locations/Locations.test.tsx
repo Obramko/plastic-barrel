@@ -255,6 +255,50 @@ describe('the camera access of a location', () => {
   });
 });
 
+describe('how long a cleared printer of a location waits for its visit (rethink spec 7.3a)', () => {
+  it('follows the farm while empty and saves the location’s own minutes', async () => {
+    const user = userEvent.setup();
+    const url = `/api/settings/location/${CAT_ROOM.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`) {
+        return { status: 200, body: CAT_ROOM };
+      }
+      if (path !== url) return null;
+      const saved = method === 'PUT';
+      return {
+        status: 200,
+        body: {
+          chooseTogetherMin: {
+            value: saved ? 3 : 10,
+            from: saved ? 'location' : 'farm',
+            farm: 10,
+            location: saved ? 3 : null,
+          },
+          cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
+        },
+      };
+    });
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    const field = await within(dialog).findByRole('textbox', {
+      name: /Wait for the rest of the visit/,
+    });
+    expect(field).toHaveValue('');
+    expect(field).toHaveAccessibleDescription(/Empty uses the farm value: 10 minutes\./);
+    await user.type(field, '3');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { chooseTogetherMin: 3 },
+      }),
+    );
+  });
+});
+
 describe('the place dialog', () => {
   it('offers every location and defaults to the default one', async () => {
     const user = userEvent.setup();

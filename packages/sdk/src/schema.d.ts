@@ -16701,7 +16701,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -29392,6 +29404,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -30032,6 +30046,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -30614,6 +30630,8 @@ export interface paths {
                         visitIdleAllowance?: number | null;
                         /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                         clearMinS?: number | null;
+                        /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                        chooseTogetherMin?: number | null;
                         /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                         clearMaxS?: number | null;
                         /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -31078,6 +31096,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -31718,6 +31738,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -32463,6 +32485,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -33103,6 +33127,8 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
+                                /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                                chooseTogetherMin: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. A visit plans a spool change for this long. */
@@ -40512,6 +40538,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                            chooseTogetherMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
                             /** @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. */
                             cameraAccess: {
                                 /**
@@ -40563,6 +40599,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. Null clears the override, so the next level up applies. */
+                        chooseTogetherMin?: number | null;
                         /**
                          * @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -40579,6 +40617,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. */
+                            chooseTogetherMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
                             /** @description How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer. */
                             cameraAccess: {
                                 /**
@@ -42607,7 +42655,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -47163,7 +47223,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -55215,7 +55287,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -55409,7 +55493,19 @@ export interface paths {
                                     } | null;
                                     /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                     nothing: {
-                                        why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                        why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                        /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                        together?: {
+                                            /** Format: date-time */
+                                            until: string;
+                                            /** @description The printers whose plates the visit still has to clear. */
+                                            withPrinters: {
+                                                id: string;
+                                                name: string;
+                                            }[];
+                                            /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                            bedTempC: number | null;
+                                        };
                                         spool: {
                                             material: string;
                                             /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -55594,7 +55690,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
@@ -55836,7 +55944,19 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
+                                    together?: {
+                                        /** Format: date-time */
+                                        until: string;
+                                        /** @description The printers whose plates the visit still has to clear. */
+                                        withPrinters: {
+                                            id: string;
+                                            name: string;
+                                        }[];
+                                        /** @description The lowest bed temperature among the plates it could take, which its bed heats to while it waits; null when none is known. */
+                                        bedTempC: number | null;
+                                    };
                                     spool: {
                                         material: string;
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
