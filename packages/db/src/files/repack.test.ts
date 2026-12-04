@@ -4,8 +4,9 @@ import { FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDatabase, createTestFiles, type TestDatabase } from '../test-db.ts';
+import { DiskBackend } from './disk.ts';
 import type { BackendName, FileKind } from './kind.ts';
-import type { RepackTarget } from './store.ts';
+import { ACCEL_OPEN_MS, FileStore, type RepackTarget } from './store.ts';
 
 const TOY_TYPE = 'application/x-cat-toy';
 
@@ -258,6 +259,78 @@ describe('FileStore.repack', () => {
     const file = await files.put(from(big), catToy);
     state.reserve = 2 ** 50;
     expect(await files.repack(file.sha256, target(3))).toBe('done');
+    await remove();
+  });
+});
+
+describe('FileStore.repack behind a proxy', () => {
+  /**
+   * A store whose disk hands plain files to a proxy. While a repack waits, the proxy opens the file
+   * it was handed last, as a proxy does right after the server's answer.
+   */
+  async function proxied() {
+    const test = await createTestFiles(database.db, { clock });
+    const disk = new DiskBackend({ dir: test.dir, accelPrefix: '/_files/' });
+    const proxy = { handed: null as string | null, read: null as Buffer | null, waited: 0 };
+    const files = new FileStore({
+      db: database.db,
+      backends: [disk],
+      clock,
+      policy: {
+        backendFor: async () => null,
+        reserveBytes: async () => 0,
+        compressionLevel: async () => null,
+        compressibleMediaTypes: [TOY_TYPE],
+      },
+      sleep: async (ms) => {
+        if (proxy.handed !== null) proxy.read ??= await readFile(disk.blobPath(proxy.handed));
+        proxy.waited += ms;
+        clock.advance(ms);
+      },
+    });
+    /** The proxy opens the file now, unless it did while the repack waited. */
+    const opened = async () => {
+      if (proxy.handed !== null) proxy.read ??= await readFile(disk.blobPath(proxy.handed));
+      return proxy.read;
+    };
+    return { files, proxy, opened, remove: test.remove };
+  }
+
+  it('waits for the proxy to open a plain file it was just handed before packing it', async () => {
+    const { files, proxy, opened, remove } = await proxied();
+    const file = await files.put(from(big), catToy);
+    expect((await files.delivery(file)).kind).toBe('accel');
+    proxy.handed = file.sha256;
+    clock.advance(1_000);
+    expect(await files.repack(file.sha256, target(3))).toBe('done');
+    expect((await opened())?.subarray(0, 4).toString('latin1')).toBe('MEOW');
+    expect(proxy.waited).toBe(ACCEL_OPEN_MS - 1_000);
+    expect((await files.stat(file.sha256))?.zstdLevel).toBe(3);
+    await remove();
+  });
+
+  it('packs at once a file the proxy was not handed lately', async () => {
+    const { files, proxy, remove } = await proxied();
+    const file = await files.put(from(big), catToy);
+    expect((await files.delivery(file)).kind).toBe('accel');
+    clock.advance(ACCEL_OPEN_MS);
+    expect(await files.repack(file.sha256, target(3))).toBe('done');
+    expect(proxy.waited).toBe(0);
+    await remove();
+  });
+
+  it('hands the proxy a plain file it still finds plain while a repack packs it', async () => {
+    const { files, proxy, opened, remove } = await proxied();
+    const file = await files.put(from(big), catToy);
+    proxy.handed = file.sha256;
+    const repack = files.repack(file.sha256, target(3));
+    // Asked while the repack runs: the proxy must find the bytes the answer promised.
+    const delivery = await files.delivery(file);
+    await repack;
+    if (delivery.kind === 'accel') {
+      expect((await opened())?.subarray(0, 4).toString('latin1')).toBe('MEOW');
+    }
+    expect((await files.stat(file.sha256))?.zstdLevel).toBe(3);
     await remove();
   });
 });
