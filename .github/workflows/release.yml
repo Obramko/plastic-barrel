@@ -3,7 +3,8 @@ name: Release
 # release-please keeps a release pull request open: it collects the Conventional Commit messages merged
 # since the last release into CHANGELOG.md and picks the next version. Merging that pull request tags
 # the release (v0.1.0), creates the GitHub release with the same notes, builds and pushes the images
-# (images.yml) and attaches a docker-compose.yml and env.example pinned to that version.
+# (images.yml), publishes the docs site of that version on GitHub Pages (docs.yml) and attaches a
+# docker-compose.yml and env.example pinned to that version.
 # Configuration: release-please-config.json and .release-please-manifest.json. CONTRIBUTING.md,
 # "Releases", has the rest.
 
@@ -43,6 +44,17 @@ jobs:
     permissions:
       contents: read
       packages: write
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+
+  docs:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.created == 'true' }}
+    uses: ./.github/workflows/docs.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     with:
       tag: ${{ needs.release-please.outputs.tag }}
 
