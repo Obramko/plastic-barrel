@@ -272,6 +272,34 @@ Optional footers
 - History stays linear: rebase the branch on `main` before merging, no merge commits.
 - Signed commits are welcome but not required.
 
+## Releases
+
+Versions follow [Semantic Versioning](https://semver.org/) from `0.1.0`. `.github/workflows/release.yml`
+runs [release-please](https://github.com/googleapis/release-please) on every push to `main` once the
+repository is public. It keeps one pull request open, `chore(main): release 0.2.0`, that adds what was
+merged since the last release to `CHANGELOG.md` and sets the version in `package.json` and
+`.release-please-manifest.json`. The changelog lists `feat`, `fix`, `perf` and `revert` commits, with a
+pull request's title as its line; other types stay out. Before `1.0.0` a `feat` or a breaking change raises
+the minor version and a `fix` the patch.
+
+Merging that pull request makes the release:
+
+1. release-please tags the merge commit `v0.2.0` and creates the GitHub release with the same notes.
+2. `images.yml` builds `plastic-barrel` and `plastic-barrel-nginx` for `linux/amd64` and `linux/arm64`,
+   each on a runner of its own architecture, and pushes them to `ghcr.io/<owner>/` with the tags `0.2.0`,
+   `0.2` and `latest`.
+3. The release gets two files for people who install without the code: `docker-compose.yml` with the
+   images pinned to `0.2.0` and its `build:` lines removed (`tools/release/compose-asset.ts`), and
+   `env.example`.
+
+The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it: close
+and reopen it to run the checks. A tag pushed by hand, such as `v0.3.0-rc.1`, runs `images.yml` alone: a
+pre-release gets only its own image tag, and no GitHub release is made.
+
+What the repository needs once, in its settings: Actions may create pull requests (Settings, Actions,
+General), and both container packages give this repository's Actions write access (the package's
+settings, Manage Actions access).
+
 ## AI disclosure
 
 AI-assisted work is welcome. Hiding it is not. Every contribution made with an AI tool says so explicitly:
