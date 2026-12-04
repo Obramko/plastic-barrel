@@ -1438,6 +1438,35 @@ describe('the gcode files of a printer', () => {
     expect(source.destroyed).toBe(true);
   });
 
+  it('an upload stopped halfway leaves no file on the printer', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const chunk = new Uint8Array(256 * 1024).fill(0x3b);
+    const stop = new AbortController();
+    let sent = 0;
+    const source = (async function* () {
+      for (let i = 0; i < 16; i++) {
+        if (i === 8) stop.abort(new Error('The cat stopped the upload'));
+        yield chunk;
+        sent += 1;
+      }
+    })();
+    await expect(
+      adapter?.uploadGcode?.({
+        path: 'farm/half wand.gcode' as CheckedUploadPath,
+        open: () => source,
+        sizeBytes: 16 * chunk.byteLength,
+        sha256: 'a'.repeat(64),
+        signal: stop.signal,
+      }),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toBeGreaterThan(0);
+    expect(h.sim.files.uploads).toEqual([]);
+    expect(h.sim.files.get('farm/half wand.gcode')).toBeNull();
+    expect(await adapter?.gcodeDirectory?.('farm')).toEqual([]);
+  });
+
   it('a 403 from the printer is in_use', async () => {
     const h = await connect('cat-key', (s) => {
       s.files.put('wand.gcode', WAND);
@@ -2082,6 +2111,47 @@ describe('printer control', () => {
     await adapter?.babystep?.(-0.05);
     await adapter?.babystep?.(-0.025);
     expect(await adapter?.zOffset?.()).toBeCloseTo(-0.075);
+  });
+
+  it('reads the objects of the print and excludes one by its name', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.files.put(
+      'wand.gcode',
+      new TextEncoder().encode(
+        [
+          'EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=70,80 POLYGON=[[60,70],[80,70],[80,90],[60,90]]',
+          "EXCLUDE_OBJECT_DEFINE NAME='feather clip 2' CENTER=100,80",
+        ].join('\n'),
+      ),
+    );
+    sim.startPrint('wand.gcode');
+    sim.setCurrentObject('handle_1');
+    await adapter?.excludeObject?.('FEATHER CLIP 2');
+    expect(sim.sentScripts.at(-1)).toBe('EXCLUDE_OBJECT NAME="FEATHER CLIP 2"');
+    expect(await adapter?.printObjects?.()).toEqual({
+      objects: [
+        {
+          name: 'HANDLE_1',
+          center: [70, 80],
+          polygon: [
+            [60, 70],
+            [80, 70],
+            [80, 90],
+            [60, 90],
+          ],
+        },
+        { name: 'FEATHER CLIP 2', center: [100, 80], polygon: null },
+      ],
+      excluded: ['FEATHER CLIP 2'],
+      current: 'HANDLE_1',
+    });
+  });
+
+  it('reads no objects from a printer without exclude_object', async () => {
+    const { waitFor } = await connect('cat-key', (s) => s.withoutExcludeObject());
+    await waitFor(ready, 'ready');
+    expect(await adapter?.printObjects?.()).toBeNull();
   });
 
   it('applies the offset and saves the config, which restarts Klipper', async () => {

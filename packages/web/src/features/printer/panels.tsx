@@ -13,13 +13,14 @@ import {
 import { Trans, useLingui } from '@lingui/react/macro';
 import { endSentence } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useId, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useId, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
@@ -278,6 +279,37 @@ function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) 
  * estimate, the file and the print time against the estimate. Without one, the last print and its
  * result.
  */
+const ExcludeObjectDialog = lazy(() =>
+  import('../control/ExcludeObjectDialog.tsx').then((module) => ({
+    default: module.ExcludeObjectDialog,
+  })),
+);
+
+/**
+ * Opens the picture of the bed to exclude an object of the running print (12.4bo), for a printer
+ * whose Klipper has `[exclude_object]` and a person who may cancel prints.
+ */
+function ExcludeObjectButton({ printer }: { printer: PrinterView }) {
+  const me = useMe().data;
+  const [open, setOpen] = useState(false);
+  const state = printer.snapshot.job.state;
+  if (state !== 'printing' && state !== 'paused') return null;
+  if (!printer.capabilities.includes('exclude_object')) return null;
+  if (me == null || !can(me, 'prints.cancel')) return null;
+  return (
+    <>
+      <Button className="self-start" onPress={() => setOpen(true)}>
+        <Trans>Exclude an object…</Trans>
+      </Button>
+      {open && (
+        <Suspense fallback={null}>
+          <ExcludeObjectDialog printer={printer} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }) {
   const { t } = useLingui();
   const api = useApi();
@@ -366,6 +398,7 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
                 </span>
               </Fact>
             </div>
+            {current && <ExcludeObjectButton printer={printer} />}
           </div>
         </div>
       )}

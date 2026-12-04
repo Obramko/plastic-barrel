@@ -43,6 +43,12 @@ erDiagram
     text margin_kind
     integer margin_value
   }
+  built_files {
+    text sha256 PK,FK
+    text source_sha256 FK
+    text recipe
+    text argument
+  }
   channel_bots {
     text channel PK
     text username
@@ -642,6 +648,13 @@ erDiagram
     uuid row_id FK
     boolean credits_orders
   }
+  printer_downtime {
+    uuid id PK
+    uuid printer_id FK
+    text kind
+    timestamptz started_at
+    timestamptz ended_at
+  }
   printer_files {
     uuid printer_id PK,FK
     text path PK
@@ -975,6 +988,8 @@ erDiagram
   printers ||--o{ bed_measurements : "printer_id"
   parts ||--o{ bom_lines : "part_id"
   products ||--o{ bom_lines : "product_id"
+  stored_files ||--o{ built_files : "sha256"
+  stored_files ||--o{ built_files : "source_sha256"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   locations |o--o{ channel_messages : "location_id"
@@ -1079,6 +1094,7 @@ erDiagram
   users |o--o{ print_runs : "started_by"
   plate_uploads |o--o{ print_runs : "upload_id"
   plate_versions |o--o{ print_runs : "version_id"
+  printers ||--o{ printer_downtime : "printer_id"
   printers ||--o{ printer_files : "printer_id"
   plate_uploads |o--o{ printer_files : "upload_id"
   plate_versions |o--o{ printer_files : "version_id"
@@ -1198,6 +1214,22 @@ A line of a product: a part, how many go in one kit and the margin printed on to
 - Check: `CHECK (((margin_kind IS NULL) = (margin_value IS NULL)))`
 - Check: `CHECK ((margin_value >= 0))`
 - Check: `CHECK ((quantity > 0))`
+
+## built_files
+
+How the bytes of a stored file with backend `built` are made when it is read (12.4bm): another stored file run through a recipe. The source cannot go while a built file needs it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `sha256` | `text` | no |  | The built file, a row of `stored_files`; its hash and size are those of the built bytes. |
+| `source_sha256` | `text` | no |  | The stored file whose plain bytes the recipe reads. |
+| `recipe` | `text` | no |  | The name of the code that makes the bytes, such as `version-marker-1` (the plate version marker). A recipe never changes its output; a changed one takes a new name. |
+| `argument` | `text` | no |  | What the recipe needs besides the source, such as the plate version id. |
+
+- Primary key: `sha256`
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete cascade)
+- `source_sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+- Check: `CHECK ((sha256 <> source_sha256))`
 
 ## channel_bots
 
@@ -2442,6 +2474,23 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
 - Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`notifications`](#notifications)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`
 
+## printer_downtime
+
+When a printer could not print, one row per span: the farm could not reach it, Klipper was in error, or a person set it out of service. Recorded from the farm’s side as it saw the printer change; the statistics per printer split a period into printing, waiting for a person, these spans and idle time.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The span. |
+| `printer_id` | `uuid` | no |  | The printer. Deleting it deletes its spans. |
+| `kind` | `text` | no |  | `offline` while the farm could not reach the printer or Klipper did not run, `error` while Klipper was in shutdown or error, `out_of_service` while its mode was out of service. Spans of different kinds may overlap. |
+| `started_at` | `timestamp with time zone` | no |  | When the farm first saw it. |
+| `ended_at` | `timestamp with time zone` | yes |  | When the farm saw it end; null while it lasts. One open span per printer and kind. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK (((ended_at IS NULL) OR (ended_at >= started_at)))`
+- Check: `CHECK ((kind = ANY (ARRAY['offline'::text, 'error'::text, 'out_of_service'::text])))`
+
 ## printer_files
 
 A file the manager put on a printer or took over from it (M2b spec 3.2): how it recognises its own files and knows what it may overwrite.
@@ -2678,7 +2727,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -3031,7 +3080,7 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `sha256` | `text` | no |  | Primary key. SHA-256 of the plain bytes, 64 lowercase hex characters. |
-| `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume) or `database` (`stored_file_bytes`). |
+| `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume), `database` (`stored_file_bytes`) or `built` (none: `built_files` says how they are made from another file). |
 | `size_bytes` | `bigint` | no |  | Size of the plain file in bytes. |
 | `media_type` | `text` | no |  | Detected from the bytes, never taken from the client. |
 | `created_at` | `timestamp with time zone` | no |  | When the content was first stored. |
@@ -3040,9 +3089,9 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 | `zstd_level` | `smallint` | yes |  | The zstd level the bytes were compressed at; null for a plain file. |
 
 - Primary key: `sha256`
-- Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`
+- Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text, 'built'::text])))`
 - Check: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
-- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`plate_version_files`](#plate_version_files)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
+- Referenced by: [`built_files`](#built_files)`.sha256`, [`built_files`](#built_files)`.source_sha256`, [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`plate_version_files`](#plate_version_files)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
 
 ## system_state
 

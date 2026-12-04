@@ -208,15 +208,17 @@ describe('settlePrinter', () => {
     ).toEqual([]);
   });
 
-  it('closes everything about a printer out of service or gone', () => {
+  it('closes everything about a printer out of service or gone, saying which', () => {
     const finished = notification('print_finished');
     const online = notification('printer_online');
-    const removed = [
+    expect(settlePrinter([finished, online], { ...waiting, outOfService: true })).toEqual([
+      { id: finished.id, reason: 'out_of_service' },
+      { id: online.id, reason: 'out_of_service' },
+    ]);
+    expect(settlePrinter([finished, online], null)).toEqual([
       { id: finished.id, reason: 'printer_removed' },
       { id: online.id, reason: 'printer_removed' },
-    ];
-    expect(settlePrinter([finished, online], { ...waiting, outOfService: true })).toEqual(removed);
-    expect(settlePrinter([finished, online], null)).toEqual(removed);
+    ]);
   });
 
   it('keeps run_needs_details open on a printer out of service, and closes it when the printer is gone', () => {
@@ -256,8 +258,8 @@ describe('settlePrinter', () => {
           warningConditions: ['left_on', 'driver_overheating'],
         }),
       ).toEqual([
-        { id: hot.id, reason: 'printer_removed' },
-        { id: unnamed.id, reason: 'printer_removed' },
+        { id: hot.id, reason: 'out_of_service' },
+        { id: unnamed.id, reason: 'out_of_service' },
       ]);
     });
   });

@@ -18,10 +18,13 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from '../settings/CameraAccessField.tsx';
+import { SettingLevels } from '../settings/SettingLevels.tsx';
+import { bounds, useSettingTexts } from '../settings/texts.ts';
 
 /** The id the power source select uses for "no source". */
 export const NO_SOURCE = 'none';
@@ -61,6 +64,11 @@ function LocationForm({
   }).data;
   const own = levels?.cameraAccess;
   const [access, setAccess] = useState<CameraAccess | null | undefined>(undefined);
+  // How long a cleared printer here waits for its visit (spec 7.3a); empty follows the farm.
+  const together = levels?.chooseTogetherMin;
+  const [togetherMin, setTogetherMin] = useState<number | null | undefined>(undefined);
+  const texts = useSettingTexts();
+  const value = together === undefined ? '' : texts.minutes(together.farm);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,10 +101,14 @@ function LocationForm({
         setError(errorMessage(refused) ?? t`The server did not take the location.`);
         return;
       }
-      const settings =
-        own !== undefined && access !== undefined && access !== own.location
+      const settings = {
+        ...(own !== undefined && access !== undefined && access !== own.location
           ? { cameraAccess: access }
-          : {};
+          : {}),
+        ...(together !== undefined && togetherMin !== undefined && togetherMin !== together.location
+          ? { chooseTogetherMin: togetherMin }
+          : {}),
+      };
       if (editing !== null && Object.keys(settings).length > 0) {
         const { data: taken, error: settingRefused } = await api.PUT(
           '/api/settings/location/{id}',
@@ -185,6 +197,19 @@ function LocationForm({
               ? t`This location has no power sources yet; add them on the Power tab.`
               : t`Used by every place and printer here that has no source of its own.`
           }
+        />
+      )}
+      {editing !== null && together !== undefined && (
+        <NumberField
+          label={texts.chooseTogetherLabel}
+          labelAside={<SettingLevels setting="chooseTogetherMin" editing="location" />}
+          value={togetherMin === undefined ? together.location : togetherMin}
+          onChange={(value: number | null) => setTogetherMin(value)}
+          placeholder={String(together.farm)}
+          {...bounds('chooseTogetherMin')}
+          incrementLabel={t`A minute more`}
+          decrementLabel={t`A minute less`}
+          description={`${t`Empty uses the farm value: ${value}.`} ${texts.chooseTogetherHelp}`}
         />
       )}
       {editing !== null && own !== undefined && (

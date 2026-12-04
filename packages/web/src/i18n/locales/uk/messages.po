@@ -829,6 +829,10 @@ msgstr "{days, plural, one {за # день} few {за # дні} many {за # д
 msgid "{days, plural, one {Removed in # day} other {Removed in # days}}"
 msgstr "{days, plural, one {Видалиться через # день} few {Видалиться через # дні} many {Видалиться через # днів} other {Видалиться через # дня}}"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "{days, plural, one {Time in # day} other {Time in # days}}"
+msgstr "{days, plural, one {Час за # день} few {Час за # дні} many {Час за # днів} other {Час за # дня}}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
@@ -1141,6 +1145,11 @@ msgstr "{more, plural, one {{shown} і ще #} few {{shown} і ще #} many {{sh
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Показати ще #}}"
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "{name} {value} %"
+msgstr "{name} {value} %"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} acted on the printer"
@@ -1823,6 +1832,10 @@ msgstr "{shown} мм"
 msgid "{shownCount} of {0} plates"
 msgstr "Плит: {shownCount} із {0}"
 
+#: src/features/condition/columns.tsx
+msgid "{sign}{shown} mm"
+msgstr "{sign}{shown} мм"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} МБ"
@@ -2009,6 +2022,10 @@ msgstr "{value} °C"
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
 msgstr "Для вас діє {value}, щоб узгодити з вашим власним часом зняття."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "{value} h"
+msgstr "{value} год"
 
 #: src/features/printing/Recount.tsx
 msgid "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
@@ -2252,6 +2269,10 @@ msgstr "Вибраний принтер має інший профіль, ніж
 msgid "A chosen printer has too little free space for this file."
 msgstr "На вибраному принтері замало вільного місця для цього файлу."
 
+#: src/features/settings/texts.ts
+msgid "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+msgstr "Очищений принтер чекає щонайбільше стільки, доки очистять інші принтери обходу, а тоді вони разом вибирають плити, тож однакові принтери беруть однакову плиту. 0 — кожен принтер вибирає одразу."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "A client ID has only letters, digits, dots, dashes and underscores."
 msgstr "Ідентифікатор клієнта містить лише літери, цифри, крапки, дефіси й підкреслення."
@@ -2479,6 +2500,7 @@ msgstr "На міліметр ширше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -2492,6 +2514,7 @@ msgstr "На хвилину менше"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/locations/LocationDialog.tsx
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/queues/bars/TolerancePreview.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -3975,6 +3998,7 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Зад"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgctxt "the far side of a printer's bed"
 msgid "Back"
@@ -4146,6 +4170,10 @@ msgstr "Відхилення столу {deviation} мм, межа {limit} (шв
 msgid "Bed deviation measurements, newest first"
 msgstr "Відхилення столу, від нових до старих"
 
+#: src/features/condition/columns.tsx
+msgid "Bed drift"
+msgstr "Дрейф столу"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/condition/columns.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -4170,6 +4198,10 @@ msgstr "Стіл міряли"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "bed measurement"
 msgstr "вимірювання столу"
+
+#: src/features/condition/columns.tsx
+msgid "Bed measurement"
+msgstr "Вимірювання столу"
 
 #: src/features/farm/states.tsx
 msgid "Bed measurement failed"
@@ -4981,6 +5013,10 @@ msgstr "Виберіть колір черги ще раз."
 msgid "Choose…"
 msgstr "Оберіть…"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "Chooses its plate together with {others}, by {by}"
+msgstr "Вибере плиту разом з {others}, не пізніше {by}"
+
 #: src/features/queues/RowLine.tsx
 msgid "chosen filaments"
 msgstr "вибрані філаменти"
@@ -5761,6 +5797,10 @@ msgstr "Не вдалося завантажити наступний обхід
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Не вдалося завантажити сповіщення."
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Could not load the objects of the print."
+msgstr "Не вдалося завантажити об’єкти друку."
 
 #: src/features/printing/BindRun.tsx
 msgid "Could not load the plates."
@@ -6877,6 +6917,7 @@ msgstr "Порожнє поле бере команду ферми."
 msgid "Empty uses the farm value: {there}."
 msgstr "Порожнє поле бере значення ферми: {there}."
 
+#: src/features/locations/LocationDialog.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -7281,9 +7322,27 @@ msgstr "Приклад замовлення"
 msgid "Exceptions"
 msgstr "Винятки"
 
+#. placeholder {0}: printer.name
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude an object on {0}"
+msgstr "Виключити об’єкт на {0}"
+
+#: src/features/printer/panels.tsx
+msgid "Exclude an object…"
+msgstr "Виключити об’єкт…"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Exclude object {0}"
+msgstr "Виключити об’єкт {0}"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Excluded"
+msgstr "Виключено"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Existing colour"
@@ -8198,6 +8257,7 @@ msgctxt "a bed screw"
 msgid "Front right"
 msgstr "Передній правий"
 
+#: src/features/bed/BedPicture.tsx
 #: src/features/printer/BedScrews.tsx
 msgid "Front, where you stand"
 msgstr "Перед, де ви стоїте"
@@ -8738,6 +8798,10 @@ msgstr "Наскільки колір філаменту може відрізн
 msgid "How far a spool’s colour may be from the colour an order asks for and still count as close, as a CIEDE2000 difference. About 2 is hard to tell apart, 10 is clearly another shade. An order can set its own."
 msgstr "Наскільки колір котушки може відрізнятися від кольору, який просить замовлення, і досі вважатися близьким, як різниця CIEDE2000. Близько 2 важко розрізнити, 10 — вже явно інший відтінок. Замовлення може задати свій."
 
+#: src/features/condition/columns.tsx
+msgid "How far the bed level moved in the period: the newest measurement minus the oldest"
+msgstr "Наскільки змінився рівень столу за період: останнє вимірювання мінус перше"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "How it is fed"
 msgstr "Як подається"
@@ -8778,6 +8842,10 @@ msgstr "Як довго стіл тримається за своєї темпе
 #: src/features/settings/texts.ts
 msgid "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
 msgstr "Скільки ферма зберігає, що отримав кожен чат і які кнопки натискали люди, щоб бачити, наскільки добре працюють сповіщення. Самі сповіщення залишаються."
+
+#: src/features/condition/columns.tsx
+msgid "How long the farm’s own measurement takes: the middle of the last five"
+msgstr "Скільки триває вимірювання, яке ферма запускає сама: типовий час з п’яти останніх"
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
@@ -8911,6 +8979,20 @@ msgstr "Позначки"
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Idle"
 msgstr "Простоює"
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Idle"
+msgstr "Без роботи"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Idle {idle} % of the period, waits for a person included."
+msgstr "Простій {idle} % періоду, разом з очікуванням людини."
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "idle {value}"
+msgstr "простій {value}"
 
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -10235,6 +10317,10 @@ msgstr "Завантаження наступного обходу…"
 msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Loading the objects of the print…"
+msgstr "Завантажуємо об’єкти друку…"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Loading the one-off files…"
 msgstr "Завантажуємо разові файли…"
@@ -11441,10 +11527,14 @@ msgstr "ще не був на зв’язку"
 msgid "Never used"
 msgstr "Ще не використовувався"
 
-#: src/features/files/ProductCards.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "new"
 msgstr "нове"
+
+#: src/features/files/ProductCards.tsx
+msgctxt "product"
+msgid "new"
+msgstr "новий"
 
 #: src/features/spools/SpoolPicker.tsx
 msgctxt "spool"
@@ -12943,6 +13033,10 @@ msgstr "Число для {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} мм"
 
+#: src/features/printer/warningText.ts
+msgid "Object excluded by {subject}"
+msgstr "{subject} виключає об’єкт"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Об’єкти"
@@ -12950,6 +13044,10 @@ msgstr "Об’єкти"
 #: src/features/files/describe.tsx
 msgid "objects changed"
 msgstr "змінилися об’єкти"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Objects of the print"
+msgstr "Об’єкти друку"
 
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
@@ -14123,6 +14221,10 @@ msgstr "Виберіть дату."
 msgid "Pick the day the hold ends."
 msgstr "Виберіть день, коли закінчиться заборона зняття."
 
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Pick the object to exclude on the bed or in the list."
+msgstr "Виберіть об’єкт, який треба виключити, на столі або в списку."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Pick the spool"
 msgstr "Вибрати котушку"
@@ -14881,9 +14983,18 @@ msgstr "Власні черги принтерів"
 msgid "Printing"
 msgstr "Друкує"
 
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Printing"
+msgstr "Друк"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "printing now"
 msgstr "друкується зараз"
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "Printing now"
+msgstr "Друкується зараз"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Printing on {printerName}"
@@ -14904,6 +15015,10 @@ msgstr "Друкує, простоює, потребує перевірки; п�
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Друкує, файлу цієї плити нема"
+
+#: src/features/condition/columns.tsx
+msgid "Printing, waiting for a person, idle and unavailable; the number is the idle share, waits included"
+msgstr "Друк, очікування людини, без роботи й недоступний; число — частка простою разом з очікуванням"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Printing: {label}"
@@ -19168,6 +19283,10 @@ msgstr "Друк не почався"
 msgid "the print ended"
 msgstr "друк закінчився"
 
+#: src/app/api.ts
+msgid "The print has no such object. Reload the picture."
+msgstr "У друку немає такого об’єкта. Оновіть картинку."
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
@@ -19369,6 +19488,7 @@ msgstr "Принтер не на зв’язку, тож звідси він н�
 msgid "The printer is offline."
 msgstr "Принтер не на звʼязку."
 
+#: src/features/notifications/kinds.tsx
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
 msgstr "принтер не працює"
@@ -19461,6 +19581,11 @@ msgstr "Принтер запустить {command} при {temp} °C; макр�
 #: src/features/printing/RejectsDialog.tsx
 msgid "The printer skipped {skipped} during the print: the count cannot go below that."
 msgstr "Під час друку принтер виключив {skipped}: менше вказати не можна."
+
+#. placeholder {0}: pick.number
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "The printer skips object {0} for the rest of the print. This cannot be undone, and its parts count as rejects."
+msgstr "Принтер пропускатиме об’єкт {0} до кінця друку. Цього не скасувати, а його деталі підуть у брак."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/warningText.ts
@@ -19801,6 +19926,7 @@ msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "Сервер не відповів. Вимкніть принтер вручну."
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/ExcludeObjectDialog.tsx
 #: src/features/control/PrintActions.tsx
 #: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
@@ -20652,6 +20778,10 @@ msgstr "Це задають для ферми та для кожного кіо�
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "Це задається для моделі принтера, профілю принтера або принтера; для ферми значення немає."
 
+#: src/app/api.ts
+msgid "This is the last object still printing. Cancel the print instead."
+msgstr "Це останній об’єкт, що ще друкується. Краще скасуйте друк."
+
 #: src/features/files/UploadButton.tsx
 msgid "This is version {number} already"
 msgstr "Це вже версія {number}"
@@ -20740,6 +20870,10 @@ msgstr "Ця плита зараз не може друкуватися на {pr
 #: src/app/api.ts
 msgid "This plate has versions. Archive it instead."
 msgstr "Ця плита має версії. Натомість заархівуйте її."
+
+#: src/features/control/ExcludeObjectDialog.tsx
+msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
+msgstr "Цей друк не описує об’єктів, тож принтер не може пропустити жоден. Увімкніть позначення об’єктів у слайсері для наступних друків."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."
@@ -20953,6 +21087,15 @@ msgstr "Час за завершеними друками"
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Time from the slicer"
 msgstr "Час слайсера"
+
+#: src/features/condition/columns.tsx
+msgid "Time in the period"
+msgstr "Час за період"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Time in the period"
+msgstr "Час за період"
 
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
@@ -21209,6 +21352,11 @@ msgstr "Введіть"
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
 msgstr "Наберіть цей код на кіоску. Він спрацює один раз і діє 10 хвилин."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Unavailable"
+msgstr "Недоступний"
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -21801,6 +21949,10 @@ msgstr "Допуск обходу (хвилини)"
 msgid "Visits"
 msgstr "Обходи"
 
+#: src/features/settings/texts.ts
+msgid "Wait for the rest of the visit (minutes)"
+msgstr "Чекати на решту обходу (хвилини)"
+
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"
 msgstr "чекає {hours} год {padded} хв"
@@ -21812,6 +21964,11 @@ msgstr "чекає {minutes} хв"
 #: src/features/printing/RunStatus.tsx
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Чекаємо, поки {printerName} повідомить про друк. Тепер друк належить принтеру; за потреби зупиніть його на принтері."
+
+#: src/features/condition/TimeBar.tsx
+msgctxt "printer time"
+msgid "Waiting for a person"
+msgstr "Очікування людини"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Waiting for a role"

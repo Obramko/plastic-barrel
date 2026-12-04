@@ -98,6 +98,8 @@ export type PrinterLogEvent =
    */
   | 'print_paused'
   | 'print_cancelled'
+  /** A person excluded an object of the print (`EXCLUDE_OBJECT`); the message is its name. */
+  | 'object_excluded'
   | 'homed'
   | 'moved'
   | 'motors_off'

@@ -56,9 +56,9 @@ and only Murka — Barsik is here too at 20:30"), at most three branches then "+
 and Window clauses ("it runs into Monday", "it would start before …"), a tree with no OR reads as today; a
 start names the first passing child of the topmost OR.
 
-### 5. Database: migration 0149
+### 5. Database: migration 0151
 
-Files: `packages/db/src/migrations/0149-queue-conditions.ts`, `packages/db/src/queues.ts`, `docs/schema.md`.
+Files: `packages/db/src/migrations/0151-queue-conditions.ts`, `packages/db/src/queues.ts`, `docs/schema.md`.
 Test first: migration test on three real-looking queues (days and a window; the four on-shift lines;
 "Spool lasts") gives the expected trees and the old columns and the shift table are gone; preset queues of a
 new location get trees.

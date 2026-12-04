@@ -653,6 +653,7 @@ describe('FarmRuntime', () => {
       dispatchers: async () => ['u-boss'],
       wakeOnFailure: async () => [],
       managers: async () => ['barsik'],
+      controllers: async () => [],
     });
     adapters.get('a')?.push(online('complete'));
     await farm.whenIdle();
@@ -695,6 +696,7 @@ describe('FarmRuntime', () => {
       dispatchers: async () => [],
       wakeOnFailure: async () => [],
       managers: async () => ['barsik'],
+      controllers: async () => [],
     });
     await farm.setMode('a', 'out_of_service', { userId: 'murka', name: 'Murka', via: 'web' });
     await farm.setMode('a', 'out_of_service', { userId: 'murka', name: 'Murka', via: 'web' });
@@ -1489,14 +1491,22 @@ describe('FarmRuntime', () => {
   });
 
   describe('routes of notifications (notifications plan R5 to R7)', () => {
-    /** A farm with `onSite` on shift at its one location, dispatchers and people who wake. */
-    async function routed(onSite: string[], wake: string[] = []) {
+    /**
+     * A farm with `onSite` on shift at its one location, dispatchers, people who wake and the people
+     * who may control printers.
+     */
+    async function routed(
+      onSite: string[],
+      wake: string[] = [],
+      control: string[] = ['u-ann', 'u-bob', 'u-boss'],
+    ) {
       const setup_ = await setup([printer('a', { everConnected: true })]);
       setup_.farm.setShiftResolver(async () => onSite);
       setup_.farm.setAudiences({
         dispatchers: async () => ['u-boss'],
         wakeOnFailure: async () => wake,
         managers: async () => [],
+        controllers: async () => control,
       });
       return setup_;
     }
@@ -1517,6 +1527,72 @@ describe('FarmRuntime', () => {
           privateChatIds: ['u-ann', 'u-boss'],
         },
       ]);
+    });
+
+    it('a pause is only for the people who may control printers ({12.4bg})', async () => {
+      // Ann may control printers; Cat, on shift with her, only clears plates; the dispatcher may not.
+      const { store, adapters, farm } = await routed(['u-ann', 'u-cat'], [], ['u-ann', 'u-bob']);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('paused'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([
+        {
+          kind: 'print_paused',
+          recipientIds: ['u-ann', 'u-bob'],
+          privateChatIds: ['u-ann'],
+          toGroupChats: true,
+        },
+      ]);
+    });
+
+    it('heat left on is only for the people who may control printers', async () => {
+      const { store, farm } = await routed([], [], ['u-boss', 'u-bob']);
+      await farm.announce('printer_warning', 'left_on', undefined, { printer: cat });
+      expect(store.notifications).toMatchObject([
+        { recipientIds: ['u-boss', 'u-bob'], privateChatIds: ['u-boss'], toGroupChats: true },
+      ]);
+    });
+
+    it('a pause held at night wakes only a person who may control printers', async () => {
+      const { store, adapters, farm } = await routed([], ['u-bob', 'u-cat'], ['u-bob']);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('paused'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([
+        { kind: 'print_paused', held: true, recipientIds: ['u-bob'], privateChatIds: ['u-bob'] },
+      ]);
+    });
+
+    it('a failed print keeps everyone it was for', async () => {
+      const { store, adapters, farm } = await routed(['u-ann', 'u-cat'], [], ['u-ann']);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('cancelled'));
+      await farm.whenIdle();
+      expect(store.notifications.find((n) => n.kind === 'print_cancelled')).toMatchObject({
+        recipientIds: null,
+        privateChatIds: ['u-ann', 'u-cat', 'u-boss'],
+      });
+    });
+
+    it('a pause goes to everyone it was for when the people who control cannot be read', async () => {
+      const { store, adapters, farm } = await routed(['u-ann', 'u-cat']);
+      const errors: string[] = [];
+      farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+      farm.setAudiences({
+        dispatchers: async () => ['u-boss'],
+        wakeOnFailure: async () => [],
+        managers: async () => [],
+        controllers: async () => {
+          throw new Error('accounts are down');
+        },
+      });
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('paused'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([
+        { kind: 'print_paused', recipientIds: null, privateChatIds: ['u-ann', 'u-cat', 'u-boss'] },
+      ]);
+      expect(errors).toEqual(['controllers']);
     });
 
     it('print_finished is for everyone on site; each chat’s Visit row decides', async () => {
@@ -1972,6 +2048,7 @@ describe('FarmRuntime', () => {
         dispatchers: async () => ['u-boss'],
         wakeOnFailure: async () => [],
         managers: async () => [],
+        controllers: async () => [],
       });
       await setup_.farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       for (const id of [...ids, ...extra.map((p) => p.id)])
@@ -3101,6 +3178,7 @@ describe('FarmRuntime', () => {
           dispatchers: async () => ['u-boss'],
           wakeOnFailure: async () => [],
           managers: async () => [],
+          controllers: async () => ['u-boss'],
         });
         adapter.push(online('printing'));
         adapter.push(pausedHot());
@@ -3117,6 +3195,7 @@ describe('FarmRuntime', () => {
             detail: '220',
             shelf: 'now',
             held: false,
+            recipientIds: ['u-boss'],
             privateChatIds: ['u-boss'],
           }),
         ]);
@@ -6443,7 +6522,7 @@ describe('closing notifications', () => {
     await farm.reload('b');
     // What tells of the repair stays open while the printer is out of service.
     expect(closings(store)).toEqual([
-      ['cat-a', 'print_finished', 'printer_removed'],
+      ['cat-a', 'print_finished', 'out_of_service'],
       ['cat-b', 'needs_check', 'printer_removed'],
       ['cat-a', 'sent_to_repair', null],
     ]);
@@ -6534,7 +6613,7 @@ describe('closing notifications', () => {
     await farm.notifyOffline();
     expect(closings(store)).toEqual([
       ['cat-a', 'sent_to_repair', null],
-      ['cat-a', 'printer_offline', 'printer_removed'],
+      ['cat-a', 'printer_offline', 'out_of_service'],
     ]);
     expect(heard).toBe(1);
   });

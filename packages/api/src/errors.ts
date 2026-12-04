@@ -341,6 +341,9 @@ export const ERROR_CODES = [
   'unknown_fan',
   // Bed screws (bed screws spec 2.4)
   'no_result',
+  // Excluding an object of a print
+  'unknown_object',
+  'last_object',
   // A farm setting the server's environment sets (PB_WEB_URL)
   'set_by_environment',
 ] as const;

@@ -7,11 +7,14 @@ export type { BackendName, FileKind } from './kind.ts';
 export { refillFromOldPictures } from './old-pictures.ts';
 export { PROJECT_KIND, PROJECT_MEDIA_TYPE } from './project-kind.ts';
 export {
+  BUILT,
   FILE_GRACE_MS,
   type FilePolicy,
+  type FileRecipe,
   type FileStats,
   FileStore,
   type FileUse,
+  type Recipe,
   type RepackTarget,
   type StoredFile,
   type UseFilter,

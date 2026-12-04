@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { groupChatsGet, NOW_JOIN_S, NOW_REPEAT_S, routeOf } from './notification-route.ts';
+import {
+  forControllers,
+  groupChatsGet,
+  NOW_JOIN_S,
+  NOW_REPEAT_S,
+  routeOf,
+} from './notification-route.ts';
 
 const idle = { printing: false };
 const printing = { printing: true };
@@ -229,5 +235,24 @@ describe('routeOf', () => {
   it('joins within a minute and repeats after 15 minutes', () => {
     expect(NOW_JOIN_S).toBe(60);
     expect(NOW_REPEAT_S).toBe(900);
+  });
+});
+
+describe('forControllers', () => {
+  it('a pause, a filament change and heat left on are for the people who may control printers', () => {
+    expect(forControllers('print_paused', 'runout')).toBe(true);
+    expect(forControllers('print_paused', null)).toBe(true);
+    expect(forControllers('filament_change_needed', 'Cat PLA Pink')).toBe(true);
+    expect(forControllers('printer_warning', 'left_on')).toBe(true);
+    expect(forControllers('printer_warning', 'paused_hot_nozzle')).toBe(true);
+  });
+
+  it('every other notification keeps its people', () => {
+    expect(forControllers('print_failed', null)).toBe(false);
+    expect(forControllers('print_finished', null)).toBe(false);
+    expect(forControllers('needs_check', 'emergency_stop')).toBe(false);
+    expect(forControllers('printer_warning', 'host_under_voltage')).toBe(false);
+    expect(forControllers('printer_warning', null)).toBe(false);
+    expect(forControllers('sent_to_repair', null)).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { migrateTo, migrateToLatest } from '../migrations.ts';
 import { createTestDatabase, type TestDatabase } from '../test-db.ts';
 
-const BEFORE = '0148-service-file-repair-all-rejected';
+const BEFORE = '0150-built-files';
 const BARSIK = '00000000-0000-4000-8000-00000000000b';
 const MURKA = '00000000-0000-4000-8000-00000000000d';
 
@@ -38,7 +38,7 @@ afterEach(async () => {
   await test.drop();
 });
 
-describe('migration 0149: queue conditions as a tree', () => {
+describe('migration 0151: queue conditions as a tree', () => {
   it('turns every queue into one AND group of the conditions it had, in the dialog’s order', async () => {
     // Weekend: Sat and Sun, while someone is here, in a window of December.
     const weekend = await queue('Weekend', {

@@ -10,7 +10,7 @@ import {
 import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import type { ConfirmDetails } from './player-runtime.ts';
-import { screenPreparationHeat } from './preparation-heat.ts';
+import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { stateOf } from './scheduler-input.ts';
 import { type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
@@ -36,6 +36,8 @@ export interface PlayerCheckDeps extends StartCheckDeps {
   clock: Clock;
   /** Whether a start or another holder has the printer's lock now. */
   holds(printerId: string): boolean;
+  /** The bed targets the farm holds on a printer, for the heat of a wait (spec 7.3a). */
+  bedTargets?: (printerId: string) => ReadonlyMap<string, number> | null;
 }
 
 /**
@@ -66,8 +68,11 @@ export function playerCheck(deps: PlayerCheckDeps) {
     const hurdle = startHurdles(view)[0];
     if (hurdle !== undefined) return { ok: false, reason: hurdle };
     if (deps.holds(view.id)) return { ok: false, reason: 'start_in_progress' };
-    const preparing = screenPreparationHeat(deps, view, (await deps.runs.open(view.id)) !== null);
-    if (stateOf(view, now, null, preparing).kind !== 'ready') {
+    const openRun = (await deps.runs.open(view.id)) !== null;
+    const preparing = screenPreparationHeat(deps, view, openRun);
+    // The farm's own heat for a wait (spec 7.3a) is no one else's: the start heats on from it.
+    const ownHeat = preparing || waitHeat(deps, view, openRun);
+    if (stateOf(view, now, null, ownHeat).kind !== 'ready') {
       return { ok: false, reason: 'not_ready' };
     }
     let row: Awaited<ReturnType<QueueRepository['row']>>;
@@ -86,7 +91,7 @@ export function playerCheck(deps: PlayerCheckDeps) {
     if (version === null || version.plateId !== decision.plateId) {
       return { ok: false, reason: 'version_gone' };
     }
-    const refusal = (await versionRefusals(view, version.id, preparing)).refusals[0];
+    const refusal = (await versionRefusals(view, version.id, ownHeat)).refusals[0];
     if (refusal !== undefined) return { ok: false, reason: refusal };
     if (deps.blocks.featureOn()) {
       const waitsForBlock = decision.printAt.getTime() > now.getTime();

@@ -262,11 +262,11 @@ const TEXT = {
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми Plastic Barrel. Створіть у Plastic Barrel код для Telegram і надішліть його сюди: /link КОД',
-    linked: (username: string) => `Прив'язано до ${username}. Сповіщення приходитимуть у цей чат.`,
+    linked: (username: string) => `Прив’язано до ${username}. Сповіщення приходитимуть у цей чат.`,
     badCode: 'Код невідомий, уже використаний або прострочений. Створіть новий у Plastic Barrel.',
     helpLinked: (commands: string[]) =>
       ['Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Команди:', ...commands].join('\n'),
-    unlinked: "Відв'язано. Сповіщення сюди більше не приходитимуть.",
+    unlinked: 'Відв’язано. Сповіщення сюди більше не приходитимуть.',
     noPrinters: 'Вашому акаунту не можна дивитися принтери.',
     apiDown: 'Plastic Barrel не відповідає. Спробуйте пізніше.',
     status: (parts: string[]) => `Принтери: ${parts.length === 0 ? 'жодного' : parts.join(', ')}`,
@@ -352,8 +352,8 @@ const TEXT = {
     spoolmanDown: 'Spoolman недоступний.',
     printerGone: 'Цього принтера вже немає.',
     linkYourOwnChat:
-      "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
-    notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в Plastic Barrel.",
+      'Спершу прив’яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.',
+    notLinked: 'Цей чат більше не прив’язано. Прив’яжіть його знову в Plastic Barrel.',
     presenceGroup:
       'Напишіть це в особистому чаті з ботом: зміна присутності стосується однієї людини.',
     presenceUsage: (command: PresenceCommand, withLocation: boolean) =>
@@ -408,7 +408,7 @@ const TEXT = {
               ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
               : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
-    linkPrompt: "Надішліть код прив'язки з Plastic Barrel.",
+    linkPrompt: 'Надішліть код прив’язки з Plastic Barrel.',
     confirmNone: 'Жоден старт не чекає підтвердження.',
     confirmHeader: 'Чекають підтвердження старту:',
     confirmLine: (printer: string, plate: string, heat: string) =>
@@ -532,7 +532,7 @@ const CONNECT = {
       printers.length === 0
         ? 'Done. Notifications will come here.'
         : `Done. Notifications for ${namedPrinters('en', printers)} will come here.`,
-    help: 'I send notifications from your Plastic Barrel farm to this chat. To stop them, send /unlink.',
+    help: 'I send notifications from your Plastic Barrel farm to this chat. Type / to see my commands. To stop the notifications, send /unlink.',
     connectSpace: 'Connect this space to the farm.',
     connectSpaceButton: 'Connect',
     connectPresser: 'Connect your Google Chat to the farm, so the buttons here act for you.',
@@ -553,7 +553,7 @@ const CONNECT = {
       printers.length === 0
         ? 'Готово. Сповіщення приходитимуть сюди.'
         : `Готово. Сповіщення щодо ${namedPrinters('uk', printers)} приходитимуть сюди.`,
-    help: 'Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Щоб вони більше не приходили, надішліть /unlink.',
+    help: 'Я надсилаю сюди сповіщення з вашої ферми Plastic Barrel. Наберіть /, щоб побачити мої команди. Щоб сповіщення більше не приходили, надішліть /unlink.',
     connectSpace: 'Під’єднайте цей простір до ферми.',
     connectSpaceButton: 'Під’єднати',
     connectPresser: 'Під’єднайте свій Google Chat до ферми, щоб кнопки тут діяли від вашого імені.',
@@ -975,8 +975,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_paused: (printer) => `${printer}: друк на паузі`,
     filament_change_needed: (printer) => `${printer}: вставте наступний філамент`,
     needs_check: (printer) => `${printer}: потрібна перевірка`,
-    printer_offline: (printer) => `${printer}: зник зі зв'язку`,
-    printer_online: (printer) => `${printer}: знову на зв'язку`,
+    printer_offline: (printer) => `${printer}: зник зі зв’язку`,
+    printer_online: (printer) => `${printer}: знову на зв’язку`,
     run_needs_details: (printer) => `${printer}: вкажіть, скільки деталей у браку`,
     repeat_not_started: (printer) => `${printer}: повтор друку не почався`,
     print_start_failed: (printer) => `${printer}: друк не почався`,
@@ -1516,12 +1516,13 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_kept: 'same spool',
     mode_changed: 'mode changed',
     mode_switched: 'switched again',
+    out_of_service: 'printer out of service',
   },
   uk: {
     plate_cleared: 'друк знято',
     print_started: 'почався новий друк',
     checked: 'перевірено',
-    online: "знову на зв'язку",
+    online: 'знову на зв’язку',
     warning_cleared: 'попередження зникло',
     hold_ended: 'заборона зняття закінчилася',
     block_ended: 'блокування друку закінчилося',
@@ -1537,6 +1538,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_kept: 'котушка та сама',
     mode_changed: 'режим змінено',
     mode_switched: 'перемкнуто знову',
+    out_of_service: 'принтер не працює',
   },
 };
 

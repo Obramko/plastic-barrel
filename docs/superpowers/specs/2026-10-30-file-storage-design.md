@@ -86,6 +86,15 @@ objects above 16 MiB **[default]** with `file_too_large`, because a whole value 
 meant for small things. Reading very large objects without holding them in memory (PostgreSQL large
 objects) is in the backlog.
 
+`built` (added for {12.4bm}, December 2026): no bytes at all. A row of `built_files` names the source
+file, a recipe and its argument, and `open` runs the source's plain bytes through the recipe, checking the
+result against the file's hash at the end (`file_damaged` when they differ). The source cannot be deleted
+while a built file needs it and goes with the last one when nothing else uses it. A recipe must give the
+same bytes for good, so a recipe that changes takes a new name. The only recipe is `version-marker-1`, which
+makes a plate version's marked copy from its original. `FileStore.build` records a built file,
+`FileStore.share` turns a stored copy into one after checking the bytes, and repack, the health page's
+backend totals and proxy delivery leave built files out.
+
 One content lives in one backend. Which backend takes a new file is decided when the file is stored, by
 the setting of its kind (section 3). If the same bytes are already stored, they stay where they are, even
 when the setting of the kind now points elsewhere. This keeps one row per content, which keeps

@@ -247,8 +247,9 @@ export class MoonrakerDispatcher implements Dispatcher {
     const adapter = await this.#writer(printerId);
     const run = await this.#openRun(printerId);
     const view = this.#view(printerId);
-    // Upload and power can take hours; the printer may have begun something of its own since.
-    if (!readyForCommand(view, null, ignoreStrayHeat)) {
+    // Upload and power can take hours; the printer may have begun something of its own since. Heat
+    // the farm set itself, as for a wait (`warm`), is no one else's.
+    if (!readyForCommand(view, this.#targets.get(printerId) ?? null, ignoreStrayHeat)) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const limits = adapter.heaterLimits?.() ?? [];
@@ -267,6 +268,33 @@ export class MoonrakerDispatcher implements Dispatcher {
     if (ignoreStrayHeat) this.#overStrayHeat.add(printerId);
     await adapter.setBedTargets(targets);
     // The record never holds up a start.
+    void this.#recordHeat(view, targets, 'preheat', null);
+  }
+
+  /**
+   * Heats the beds of a printer with no run to `bedTempC`, clamped to their limits, as the farm's
+   * own heat: a cleared printer that waits for the rest of its visit (rethink spec 7.3a). The start
+   * that follows heats on from it; `heatersOff` switches it off. Refused for a printer that is not
+   * idle or heats to targets other than the farm's.
+   */
+  async warm(printerId: string, bedTempC: number): Promise<void> {
+    const adapter = await this.#writer(printerId);
+    const view = this.#view(printerId);
+    if (!readyForCommand(view, this.#targets.get(printerId) ?? null)) {
+      throw new StartRefused(`${view.name} is not ready`);
+    }
+    const limits = adapter.heaterLimits?.() ?? [];
+    const targets = view.snapshot.heaters
+      .filter((heater) => heater.kind === 'bed')
+      .map(({ id }) => {
+        const limit = limits.find((candidate) => candidate.id === id)?.maxTempC ?? bedTempC;
+        return { heater: id, targetC: Math.min(bedTempC, limit) };
+      });
+    if (targets.length === 0 || adapter.setBedTargets === undefined) {
+      throw new StartRefused('The printer has no bed to heat');
+    }
+    this.#targets.set(printerId, new Map(targets.map((t) => [t.heater, t.targetC])));
+    await adapter.setBedTargets(targets);
     void this.#recordHeat(view, targets, 'preheat', null);
   }
 

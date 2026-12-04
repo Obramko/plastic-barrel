@@ -107,6 +107,7 @@ const app = await buildApp({
   bedMeasurements: unused,
   printerStats: unused,
   printerHistory: unused,
+  printerDowntime: { open: async () => [] } as never,
   configBackups: unused,
   // The farm's health limits are read from the settings while the app is built.
   settings: { farm: async () => ({}) } as never,

@@ -39,7 +39,7 @@ the day thread do the same as those commands.
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
-| `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there |
+| `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there; in a linked Google Chat, that typing `/` lists them |
 
 A command sent without its time asks for it with buttons, such as **Now**, **In 30 minutes** and **Other
 time…**. A time can be typed the way a phone keyboard allows: `18`, `18:30`, `18.30`, `18 30`, `18-30` or
@@ -100,6 +100,12 @@ time with the nozzle still hot:
 ```
 Tiger: paused for a long time, nozzle still at 220 °C
 ```
+
+**Only for the people who may control printers.** A pause, a filament change, heaters or motors left on
+without a print and a long pause with a hot nozzle reach only the people whose role has the **Control
+printers** permission, in the app and in their own chat. They can cool the printer, move it or switch its
+motors off from the printer's **Control** tab. A person who may only clear plates and start prints does not
+get them, even on shift. Group chats still get them.
 
 **For the dispatcher.** A start or a repeat that did not begin goes at once, with a sound, to the person
 who started it and to the dispatchers. A printer that goes offline with no print running, a bed out of

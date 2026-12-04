@@ -25,6 +25,24 @@ function useNames(): (names: string[]) => string {
 }
 
 /**
+ * A cleared printer that waits for the rest of its visit (rethink spec 7.3a): "Chooses its plate
+ * together with Murka and Barsik, by 12:07". Null for any other decision.
+ */
+function useTogether(): (decision: Decision) => string | null {
+  const { t } = useLingui();
+  const time = useTimeText();
+  const names = useNames();
+  return (decision) => {
+    const wait = decision.nothing?.why === 'together' ? decision.nothing.together : undefined;
+    if (wait === undefined) return null;
+    const until = new Date(wait.until);
+    const by = time.clock(until, until);
+    const others = names(wait.withPrinters.map((printer) => printer.name));
+    return t`Chooses its plate together with ${others}, by ${by}`;
+  };
+}
+
+/**
  * Why the scheduler chose the plate, the half of its sentence after the plate (rethink spec 12.1):
  * "ends at 16:40 with Mittens, in the visit at 16:45".
  */
@@ -57,8 +75,11 @@ export function useStartWhy(): (start: StartDecision, now: Date) => string {
 /** Why a printer starts nothing (rethink spec 7.5): "Nothing in its queues fits its white PLA". */
 export function useNothingWhy(): (decision: Decision) => string {
   const { t } = useLingui();
+  const together = useTogether();
   return (decision) => {
     const spool = decision.nothing?.spool ?? null;
+    const waits = together(decision);
+    if (waits !== null) return waits;
     switch (decision.nothing?.why) {
       case 'no_queues':
         return t`It looks in no queue.`;
@@ -326,8 +347,11 @@ export function useNextLine(): (decision: Decision | undefined) => string | null
   const { t } = useLingui();
   const plateName = usePlateName();
   const queueName = useQueueName();
+  const together = useTogether();
   return (decision) => {
     if (decision === undefined) return null;
+    const waits = together(decision);
+    if (waits !== null) return waits;
     const start = decision.start;
     if (start !== null) {
       const plate = plateName(start.plateName);

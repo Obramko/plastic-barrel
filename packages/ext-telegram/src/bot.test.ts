@@ -185,7 +185,7 @@ describe('bot commands', () => {
     await reply(508, `/link ${code}`, 'en');
     expect(await reply(508, '/status', 'en')).toMatch(/^Автозапуск: вимкнено\nПринтери: /);
     expect(await reply(508, '/link CATNIP', 'en')).toMatch(/^Код невідомий/);
-    expect(await reply(508, '/link', 'en')).toBe("Надішліть код прив'язки з Plastic Barrel.");
+    expect(await reply(508, '/link', 'en')).toBe('Надішліть код прив’язки з Plastic Barrel.');
   });
 
   it('confirms a link and gives help in the language of its user, not of the sender’s app', async () => {
@@ -198,7 +198,7 @@ describe('bot commands', () => {
       payload: { language: 'uk' },
     });
     const code = await codeFor(cookie);
-    expect(await reply(520, `/link ${code}`, 'en')).toMatch(/^Прив'язано до biscuit/);
+    expect(await reply(520, `/link ${code}`, 'en')).toMatch(/^Прив’язано до biscuit/);
     expect(await reply(520, '/help', 'en')).toMatch(/^Я надсилаю/);
   });
 

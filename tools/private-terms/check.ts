@@ -37,15 +37,28 @@ export function findPrivateTerms(text: string, terms: string[]): PrivateTermMatc
   return matches;
 }
 
+/**
+ * Generated lockfiles list public package names only, and some of them contain a short term by chance (a CPU
+ * architecture in a package name); their lines are not checked. Their file names still are.
+ */
+const GENERATED_LOCKFILES = new Set(['pnpm-lock.yaml']);
+
+function isGeneratedLockfile(diffHeader: string): boolean {
+  const path = diffHeader.split(' b/').at(-1) ?? '';
+  return GENERATED_LOCKFILES.has(path.split('/').at(-1) ?? '');
+}
+
 export function addedLines(diff: string): string {
   const added: string[] = [];
   let inHeader = true;
+  let skipped = false;
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
       inHeader = true;
+      skipped = isGeneratedLockfile(line);
     } else if (line.startsWith('@@')) {
       inHeader = false;
-    } else if (!inHeader && line.startsWith('+')) {
+    } else if (!inHeader && !skipped && line.startsWith('+')) {
       added.push(line.slice(1));
     }
   }

@@ -44,6 +44,22 @@ describe('addedLines', () => {
     expect(addedLines(diff)).toBe('printed for a customer');
     expect(findPrivateTerms(addedLines(diff), ['whiskers'])).toEqual([]);
   });
+
+  it('skips generated lockfiles, whose public package names can contain a short term', () => {
+    const diff = [
+      'diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml',
+      '--- a/pnpm-lock.yaml',
+      '+++ b/pnpm-lock.yaml',
+      '@@ -1 +1 @@',
+      "+  '@esbuild/whiskers64@0.25.0':",
+      'diff --git a/docs/notes.md b/docs/notes.md',
+      '--- a/docs/notes.md',
+      '+++ b/docs/notes.md',
+      '@@ -1 +1 @@',
+      '+printed for whiskers',
+    ].join('\n');
+    expect(addedLines(diff)).toBe('printed for whiskers');
+  });
 });
 
 describe('commitMessageText', () => {

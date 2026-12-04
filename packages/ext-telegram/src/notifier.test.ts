@@ -227,7 +227,7 @@ describe('Notifier', () => {
     const n = notifier();
     await n.push(event('Mittens', 'printer_offline'));
     await n.stop();
-    expect(sentTo(chatId).map((m) => m.text)).toEqual(["Mittens: зник зі зв'язку"]);
+    expect(sentTo(chatId).map((m) => m.text)).toEqual(['Mittens: зник зі зв’язку']);
     expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: went offline']);
   });
 

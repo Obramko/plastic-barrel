@@ -826,6 +826,25 @@ export function preparationHeat(
 }
 
 /**
+ * Whether the heat on a printer is the farm's own, set while the printer waits for the rest of its
+ * visit (rethink spec 7.3a): no job and no run behind it, and every heater at the target the farm
+ * holds for it (`ours`, by heater id; 0 for one it holds none for). The start that follows heats on
+ * from it.
+ */
+export function farmWaitHeat(
+  view: {
+    snapshot: Omit<HeatView['snapshot'], 'heaters'> & {
+      heaters: Array<{ id: string; target: number }>;
+    };
+  },
+  openRun: boolean,
+  ours: ReadonlyMap<string, number> | null,
+): boolean {
+  if (ours === null || !strayHeat(view, openRun)) return false;
+  return view.snapshot.heaters.every((heater) => heater.target === (ours.get(heater.id) ?? 0));
+}
+
+/**
  * Whether a print may start on this printer now, in any mode but `out_of_service`: it is idle, or it
  * heats only the beds the farm set, to exactly the farm's targets, during the farm's own pre-heat (M2b
  * plan R15). `ourBedTargets` are those targets by heater id; null when the farm set none.

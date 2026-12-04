@@ -10,6 +10,7 @@ let mittens: string;
 let socks: string;
 
 const DAY_MS = 24 * 3600 * 1000;
+const HOUR_S = 3600;
 
 beforeAll(async () => {
   t = await createTestApp();
@@ -30,20 +31,31 @@ beforeAll(async () => {
   mittens = await create('Mittens');
   socks = await create('Socks');
   const now = t.clock.now().getTime();
+  // Both were on the farm long before the period.
+  await sql`update printers set created_at = ${new Date(now - 100 * DAY_MS)}`.execute(
+    t.database.db,
+  );
   const run = (
     printerId: string,
     daysAgo: number,
     outcome: string,
     rejects: Record<string, number>,
   ) =>
+    // An hour of printing, then half an hour until the plate was cleared.
     sql`insert into print_runs
-      (printer_id, printer_name, source, state, outcome, yields, rejects, printed_s, created_at, settled_at)
+      (printer_id, printer_name, source, state, outcome, yields, rejects, printed_s, reached_at, created_at, settled_at)
       values (${printerId}, 'cat', 'manager', 'ended', ${outcome}, '{"mouse": 8}'::jsonb,
-        ${JSON.stringify(rejects)}::jsonb, 3600, ${new Date(now - daysAgo * DAY_MS)},
-        ${new Date(now - daysAgo * DAY_MS)})`.execute(t.database.db);
+        ${JSON.stringify(rejects)}::jsonb, 3600,
+        ${JSON.stringify({ ended: new Date(now - daysAgo * DAY_MS + HOUR_S * 1000).toISOString() })}::jsonb,
+        ${new Date(now - daysAgo * DAY_MS)},
+        ${new Date(now - daysAgo * DAY_MS + 1.5 * HOUR_S * 1000)})`.execute(t.database.db);
   await run(mittens, 2, 'complete', { mouse: 2 });
   await run(mittens, 3, 'error', {});
   await run(mittens, 50, 'complete', { mouse: 8 });
+  await sql`insert into bed_measurements (printer_id, kind, outcome, trigger, started_at, duration_s, deviation_mm)
+    values (${mittens}, 'controlled', 'done', 'automatic', ${new Date(now - DAY_MS)}, 240, 0.12)`.execute(
+    t.database.db,
+  );
 });
 
 afterAll(async () => {
@@ -77,8 +89,22 @@ describe('printer statistics', () => {
           filamentMm: 0,
           lastCheckedAt: null,
           configChangedAt: null,
+          time: {
+            periodS: 30 * 24 * HOUR_S,
+            printingS: 2 * HOUR_S,
+            waitingS: HOUR_S,
+            unavailableS: 0,
+            idleS: 30 * 24 * HOUR_S - 3 * HOUR_S,
+          },
+          bed: { measureS: 240, firstMm: null, lastMm: null },
         },
-        expect.objectContaining({ printerId: socks, ended: 0, prints: 0 }),
+        expect.objectContaining({
+          printerId: socks,
+          ended: 0,
+          prints: 0,
+          time: expect.objectContaining({ printingS: 0, idleS: 30 * 24 * HOUR_S }),
+          bed: { measureS: null, firstMm: null, lastMm: null },
+        }),
       ]),
     );
   });

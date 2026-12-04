@@ -138,6 +138,7 @@ describe('settings registry', () => {
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
       clearMinS: 15,
+      chooseTogetherMin: 10,
       clearMaxS: 90,
       notificationGroupS: 30,
       closedMessages: 'leave',
@@ -188,7 +189,7 @@ describe('settings registry', () => {
       tabBadge: 'on',
       bedMeshView: '2d',
       wakeOnFailure: 'off',
-      conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
+      conditionColumns: 'state,warnings,bed,spool,rejects,failed,time',
       conditionSort: 'state:asc',
       walkButtonsComputer: 'beside',
       walkButtonsPhone: 'below',
@@ -705,11 +706,12 @@ describe('settings registry', () => {
   it('keeps a person’s columns and sort of the printer condition table, with no farm value', () => {
     expect(SETTINGS.conditionColumns.scopes).toEqual(['user']);
     expect(SETTINGS.conditionSort.scopes).toEqual(['user']);
-    expect(DEFAULT_SETTINGS.conditionColumns).toBe(
-      'state,warnings,bed,nozzle,spool,rejects,failed',
-    );
+    expect(DEFAULT_SETTINGS.conditionColumns).toBe('state,warnings,bed,spool,rejects,failed,time');
     expect(DEFAULT_SETTINGS.conditionSort).toBe('state:asc');
     expect(isValidSetting('conditionColumns', 'state,cpu,uptime')).toBe(true);
+    expect(isValidSetting('conditionColumns', 'state,bedTime,bedDrift')).toBe(true);
+    expect(isValidSetting('conditionSort', 'bedDrift:desc')).toBe(true);
+    expect(isValidSetting('conditionSort', 'time:asc')).toBe(true);
     // State always shows; a column twice or one the table lacks is refused.
     expect(isValidSetting('conditionColumns', 'cpu,uptime')).toBe(false);
     expect(isValidSetting('conditionColumns', 'state,cpu,cpu')).toBe(false);
@@ -765,6 +767,7 @@ describe('settings registry', () => {
 
   it('lets a printer model, a profile and a printer override the temperature limits, cooling, offline and bed level settings', () => {
     expect(PRINTER_SETTING_KEYS).toEqual([
+      'chooseTogetherMin',
       'hostTemperatureLimitC',
       'mcuTemperatureLimitC',
       'coolingMin',
@@ -1260,6 +1263,23 @@ describe('resolveSettings', () => {
 });
 
 describe('resolvePrinterSettings', () => {
+  it('takes how long a cleared printer waits for its visit from its location (rethink spec 7.3a)', () => {
+    expect(SETTINGS.chooseTogetherMin.scopes).toEqual(['farm', 'location']);
+    expect(SETTINGS.chooseTogetherMin.default).toBe(10);
+    expect(isValidSetting('chooseTogetherMin', 0)).toBe(true);
+    expect(isValidSetting('chooseTogetherMin', 60)).toBe(true);
+    expect(isValidSetting('chooseTogetherMin', 61)).toBe(false);
+    expect(resolvePrinterSettings({}, NO_OVERRIDES)).toMatchObject({
+      chooseTogetherMin: { value: 10, from: 'farm' },
+    });
+    expect(
+      resolvePrinterSettings(
+        { chooseTogetherMin: 5 },
+        { ...NO_OVERRIDES, location: { chooseTogetherMin: 2 } },
+      ),
+    ).toMatchObject({ chooseTogetherMin: { value: 2, from: 'location' } });
+  });
+
   it('takes the camera access of the printer’s location, under the model, profile and printer', () => {
     const location = { cameraAccess: 'direct' as const };
     expect(resolvePrinterSettings({}, { ...NO_OVERRIDES, location })).toMatchObject({

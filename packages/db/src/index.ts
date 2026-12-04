@@ -173,7 +173,11 @@ export {
   PlaceRuleError,
 } from './places.ts';
 export {
+  MARKED_COPY_RECIPE,
+  markerTransform,
+  PLATE_FILE_RECIPES,
   PlateFileRepository,
+  type SharedCopies,
   VERSION_FILE_ROLES,
   type VersionFileRole,
   type VersionObject,
@@ -227,6 +231,11 @@ export {
   OpenRunError,
   PrintRunRepository,
 } from './print-runs.ts';
+export {
+  type DowntimeKind,
+  type OpenDowntime,
+  PrinterDowntimeRepository,
+} from './printer-downtime.ts';
 export { PrinterFileRepository } from './printer-files.ts';
 export { PrinterHistoryRepository } from './printer-history.ts';
 export {
@@ -250,7 +259,12 @@ export {
   type PrinterProfileChanges,
   type PrinterProfileRecord,
 } from './printer-models.ts';
-export { type PrinterStats, PrinterStatsRepository } from './printer-stats.ts';
+export {
+  type PrinterBed,
+  type PrinterStats,
+  PrinterStatsRepository,
+  type PrinterTime,
+} from './printer-stats.ts';
 export {
   type ArchivedFrom,
   type ArchivedPrinter,

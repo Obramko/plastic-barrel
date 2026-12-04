@@ -1,4 +1,4 @@
-import { PRINTER_SETTING_KEYS, rectangleBed } from '@plastic-barrel/core';
+import { PRINTER_SETTING_KEYS, rectangleBed, SETTINGS } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -376,7 +376,10 @@ describe('model, profile and printer setting overrides', () => {
 
   it('carries every catalog setting at each level', async () => {
     const answer = (await request(viewer, 'GET', printerUrl())).json();
-    expect(Object.keys(answer).sort()).toEqual([...PRINTER_SETTING_KEYS].sort());
+    const printerKeys = PRINTER_SETTING_KEYS.filter((key) =>
+      SETTINGS[key].scopes.includes('printer'),
+    );
+    expect(Object.keys(answer).sort()).toEqual([...printerKeys].sort());
   });
 
   it('holds a decimal setting at the model and the printer, and clears it', async () => {
@@ -684,11 +687,25 @@ describe('location and place values', () => {
     const location = await request(viewer, 'GET', `/api/settings/location/${locationId}`);
     expect(location.statusCode).toBe(200);
     expect(location.json()).toEqual({
+      chooseTogetherMin: { value: 10, from: 'farm', farm: 10, location: null },
       cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
     });
     const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
     expect(place.statusCode).toBe(200);
     expect(place.json()).toEqual({});
+  });
+
+  it('holds how long a cleared printer of a location waits for its visit', async () => {
+    const url = `/api/settings/location/${locationId}`;
+    const set = await request(admin, 'PUT', url, { chooseTogetherMin: 3 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().chooseTogetherMin).toEqual({
+      value: 3,
+      from: 'location',
+      farm: 10,
+      location: 3,
+    });
+    expect((await request(admin, 'PUT', url, { chooseTogetherMin: null })).statusCode).toBe(200);
   });
 
   it('gives the printers of a location its camera access, under the printer’s own', async () => {

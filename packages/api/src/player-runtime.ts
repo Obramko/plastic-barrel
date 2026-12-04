@@ -8,24 +8,27 @@ import {
   type FarmScheduler,
   farmDecide,
   listOrderFor,
+  type NothingDecision,
   type OutsideAnswer,
   type SchedulerModeSetting,
   type Situation,
   type StartDecision,
   situationKey,
   takeFromRow,
+  waitsTogether,
 } from '@plastic-barrel/core';
 import type { PlayerDecisionOutcome, PlayerDecisionRepository } from '@plastic-barrel/db';
 import { BedMeasurementRefused } from './bed-measure.ts';
 import type { AskedPrinter, OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
-import { type PreparationHeatDeps, screenPreparationHeat } from './preparation-heat.ts';
+import { type PreparationHeatDeps, screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { StartConflict, type StartRequest } from './print-start.ts';
 import { decisionOut } from './scheduler-decisions.ts';
 import { type SchedulerInputs, stateOf } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
+import type { WaitHeat } from './wait-heat.ts';
 
 /** How often the player looks again: time alone moves plates in and out of the conditions (7.1). */
 export const PLAYER_TICK_MS = 60_000;
@@ -73,6 +76,8 @@ export interface PlayerRuntimeDeps {
   inputs: { snapshot(options?: SnapshotOptions): Promise<PlayerSnapshot> };
   check(decision: StartDecision): Promise<CheckResult>;
   starts: { start(request: StartRequest): Promise<string> };
+  /** The heat of a printer that waits for the rest of its visit (spec 7.3a); none when left out. */
+  waitHeat?: Pick<WaitHeat, 'warming' | 'start' | 'handOver' | 'stop'>;
   /**
    * Runs a controlled bed measurement the player placed (spec 10.6, bed level 6.2): in front of the
    * chosen plate, or on a printer with nothing to print. None run when left out.
@@ -354,6 +359,9 @@ export class PlayerRuntime {
     const mode = await this.#deps.mode();
     const at = clock.now();
     if (mode === 'off') {
+      for (const printerId of this.#deps.waitHeat?.warming() ?? []) {
+        await this.#deps.waitHeat?.stop(printerId);
+      }
       this.#waits.clear();
       this.#idle.clear();
       this.#deps.outside?.closeAll();
@@ -363,10 +371,21 @@ export class PlayerRuntime {
     }
     const snapshot = await this.#deps.inputs.snapshot();
     const player = this.#deps.scheduler;
+    // A cleared printer waits for the rest of its visit, so the printers of one visit choose
+    // together (spec 7.3a); the others are decided now.
+    const together = waitsTogether(snapshot.input);
+    const waitingIds = new Set(together.map((decision) => decision.printerId));
+    const deciding: DecideInput =
+      waitingIds.size === 0
+        ? snapshot.input
+        : {
+            ...snapshot.input,
+            printers: snapshot.input.printers.filter((printer) => !waitingIds.has(printer.id)),
+          };
     // Printers handed to outside schedulers, by scheduler, with the input they were handed.
     const handed = new Map<string, { printers: AskedPrinter[]; input: DecideInput }>();
     const { decisions } = farmDecide(
-      snapshot.input,
+      deciding,
       (schedulerId, narrowed) => {
         if (schedulerId === player.id) return { kind: 'now', decisions: player.decide(narrowed) };
         const known = handed.get(schedulerId);
@@ -399,6 +418,10 @@ export class PlayerRuntime {
     for (const decision of decisions) {
       acted.push(await this.#act(decision, snapshot.input, at, player.id));
     }
+    for (const decision of together) {
+      acted.push(await this.#wait(decision, snapshot.input, at, player.id));
+    }
+    await this.#heatWaits(together, acted);
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
     const asked = new Set(
@@ -519,6 +542,53 @@ export class PlayerRuntime {
     } catch (error) {
       this.#deps.onError(error);
     }
+  }
+
+  /**
+   * The heat of the printers that wait for their visit (spec 7.3a): each heats its bed to the lowest
+   * temperature its plates could need. A printer whose wait ended hands the heat to what it started,
+   * or switches it off when it started nothing.
+   */
+  async #heatWaits(together: NothingDecision[], acted: ActedDecision[]): Promise<void> {
+    const heat = this.#deps.waitHeat;
+    if (heat === undefined) return;
+    const waiting = new Set(together.map((decision) => decision.printerId));
+    for (const decision of together) {
+      const bedTempC = decision.together?.bedTempC ?? null;
+      if (bedTempC !== null) await heat.start(decision.printerId, bedTempC);
+    }
+    for (const printerId of heat.warming()) {
+      if (waiting.has(printerId)) continue;
+      const started = acted.some(
+        (one) => one.printerId === printerId && one.kind === 'start' && one.outcome === 'started',
+      );
+      if (started) heat.handOver(printerId);
+      else await heat.stop(printerId);
+    }
+  }
+
+  /**
+   * A printer that waits for the rest of its visit (spec 7.3a): it starts nothing and measures
+   * nothing meanwhile, and logs its wait once, as an idle printer does.
+   */
+  async #wait(
+    decision: NothingDecision,
+    input: DecideInput,
+    at: Date,
+    schedulerId: string,
+  ): Promise<ActedDecision> {
+    const acted: ActedDecision = {
+      ...decision,
+      outcome: 'none',
+      outcomeReason: null,
+      confirmation: null,
+      details: null,
+    };
+    if (this.#idle.get(decision.printerId) !== decision.sentence) {
+      this.#idle.set(decision.printerId, decision.sentence);
+      await this.#write(acted, input, at, schedulerId);
+    }
+    return acted;
   }
 
   async #act(
@@ -754,7 +824,7 @@ export function followPlayerTriggers(
 ): void {
   const ready = new Set<string>();
   deps.hooks.printerUpdated.tapPromise('player', async (view) => {
-    const preparing = screenPreparationHeat(deps, view, false);
+    const preparing = screenPreparationHeat(deps, view, false) || waitHeat(deps, view, false);
     const now =
       view.mode === 'auto' && stateOf(view, deps.clock.now(), null, preparing).kind === 'ready';
     if (now && !ready.has(view.id)) {

@@ -543,6 +543,30 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
   });
 
+  it('excluding an object quotes its name, so a name with spaces stays whole', () => {
+    expect(stepLine({ kind: 'exclude_object', name: 'HANDLE_1' })).toBe(
+      'EXCLUDE_OBJECT NAME="HANDLE_1"',
+    );
+    expect(stepLine({ kind: 'exclude_object', name: 'FEATHER CLIP 2' })).toBe(
+      'EXCLUDE_OBJECT NAME="FEATHER CLIP 2"',
+    );
+    for (const name of ['HANDLE_1', 'FEATHER CLIP 2', 'laser-mouse.stl_id_0_copy_1']) {
+      expect(() => guard.gcode([stepLine({ kind: 'exclude_object', name })], simba)).not.toThrow();
+    }
+  });
+
+  it.each([
+    ['EXCLUDE_OBJECT NAME="A" RESET=1'],
+    ['EXCLUDE_OBJECT RESET=1'],
+    ['EXCLUDE_OBJECT NAME="A"B"'],
+    ['EXCLUDE_OBJECT NAME="A;SAVE_CONFIG"'],
+    ['EXCLUDE_OBJECT NAME="A\\"'],
+    ['EXCLUDE_OBJECT NAME=""'],
+    ['EXCLUDE_OBJECT NAME="A"\nSAVE_CONFIG'],
+  ])('an exclusion other than of one plain name is refused: %j', (line) => {
+    expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
+  });
+
   it('a babystep passes only by the steps of the list', () => {
     expect(stepLine({ kind: 'babystep', adjustMm: -0.025 })).toBe(
       'SET_GCODE_OFFSET Z_ADJUST=-0.025 MOVE=1',

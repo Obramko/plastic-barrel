@@ -26,6 +26,8 @@ function useControlText(): (entry: LogItem) => string | null {
         return t`Print paused by ${subject}`;
       case 'print_cancelled':
         return t`Print cancelled by ${subject}`;
+      case 'object_excluded':
+        return t`Object excluded by ${subject}`;
       case 'homed':
         return t`Axes homed by ${subject}`;
       case 'moved':

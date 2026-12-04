@@ -8,8 +8,9 @@ import pg from 'pg';
 import { createDatabase, type Database } from './database.ts';
 import { DatabaseBackend } from './files/database-backend.ts';
 import { DiskBackend } from './files/disk.ts';
-import { type FilePolicy, FileStore } from './files/store.ts';
+import { type FilePolicy, type FileRecipe, FileStore } from './files/store.ts';
 import { MIGRATIONS, migrateTo, migrateToLatest } from './migrations.ts';
+import { PLATE_FILE_RECIPES } from './plate-files.ts';
 
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
 
@@ -377,7 +378,12 @@ export interface TestFiles {
  */
 export async function createTestFiles(
   db: Kysely<Database>,
-  options: { clock?: Clock; policy?: Partial<FilePolicy>; freeBytes?: number } = {},
+  options: {
+    clock?: Clock;
+    policy?: Partial<FilePolicy>;
+    freeBytes?: number;
+    recipes?: Record<string, FileRecipe>;
+  } = {},
 ): Promise<TestFiles> {
   const dir = await mkdtemp(join(tmpdir(), 'pb-files-'));
   const bsize = 4096;
@@ -391,6 +397,7 @@ export async function createTestFiles(
     db,
     backends: [disk, new DatabaseBackend(db)],
     clock: options.clock ?? systemClock,
+    recipes: options.recipes ?? PLATE_FILE_RECIPES,
     policy: {
       backendFor: async () => null,
       reserveBytes: async () => 0,

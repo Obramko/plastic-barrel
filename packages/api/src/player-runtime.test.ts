@@ -76,8 +76,12 @@ function farm(options: {
   input?: DecideInput;
   outside?: OutsideRequests;
   imagine?: ConstructorParameters<typeof PlayerRuntime>[0]['imagine'];
+  /** A snapshot input that may change between runs; `input` when left out. */
+  inputs?: () => DecideInput;
   /** Whether the farm can measure now; without it the runtime has no measurements. */
   measures?: boolean;
+  /** Records what the heat of a wait does (spec 7.3a); none when left out. */
+  heat?: string[];
 }) {
   const measured: Array<{ printerId: string; forced: boolean; plateBedC: number | null }> = [];
   let mode: SchedulerModeSetting = options.mode ?? 'on';
@@ -97,7 +101,7 @@ function farm(options: {
     },
     inputs: {
       snapshot: async () => ({
-        input: options.input ?? READY_INPUT,
+        input: options.inputs?.() ?? options.input ?? READY_INPUT,
         auto: [],
         busy: new Map(),
         ...NO_VISITS,
@@ -114,6 +118,30 @@ function farm(options: {
               measured.push({ printerId, ...request });
             },
           },
+        }),
+    ...(options.heat === undefined
+      ? {}
+      : {
+          waitHeat: (() => {
+            const heat = options.heat;
+            const warming = new Set<string>();
+            return {
+              warming: () => [...warming],
+              start: async (printerId: string, bedTempC: number) => {
+                if (warming.has(printerId)) return;
+                warming.add(printerId);
+                heat.push(`warm ${printerId} ${bedTempC}`);
+              },
+              handOver: (printerId: string) => {
+                warming.delete(printerId);
+                heat.push(`hand over ${printerId}`);
+              },
+              stop: async (printerId: string) => {
+                warming.delete(printerId);
+                heat.push(`off ${printerId}`);
+              },
+            };
+          })(),
         }),
     check: async (decision) =>
       options.check?.(decision) ?? {
@@ -519,5 +547,119 @@ describe('an outside scheduler at work (rethink spec 11.6d, 11.6f, 11.6g)', () =
       rowId: mice.id,
       sentence: 'whiskers takes Laser mouse x4 from night in list order.',
     });
+  });
+});
+
+describe('a cleared printer waits for its visit before it chooses (rethink spec 7.3a)', () => {
+  /** Whiskers cleared at 10:00 with the farm's ten minutes; Murka's plate still waits for a person. */
+  const waiting = (clearing: string[]): DecideInput => {
+    const base = cats.input(
+      NOW,
+      [cats.printer('Whiskers', { queueIds: ['day'], clearedAt: NOW })],
+      [cats.queue('day', [cats.row('day', ['Wand handles x10'], 10)])],
+      { location: { togetherS: 600, clearing } },
+    );
+    return { ...base, printerNames: new Map([...base.printerNames, ['murka', 'Murka']]) };
+  };
+
+  it('starts nothing, measures nothing and logs the wait once while the visit has plates to clear', async () => {
+    const due = { due: true, forced: false, expectedS: 1500, heatUpS: 600 };
+    const input = waiting(['murka']);
+    const measuring: DecideInput = {
+      ...input,
+      printers: input.printers.map((one) => ({ ...one, measurement: due })),
+    };
+    const { runtime, starts, measured, logged, decides } = farm({
+      measures: true,
+      input: measuring,
+    });
+    await runtime.run();
+    await runtime.run();
+    expect(starts).toEqual([]);
+    expect(measured).toEqual([]);
+    expect(decides()).toBe(0);
+    expect(logged).toMatchObject([
+      {
+        printerId: 'whiskers',
+        kind: 'nothing',
+        outcome: 'none',
+        sentence: 'Whiskers chooses its plate together with Murka, by 10:10.',
+        reasons: {
+          nothing: {
+            why: 'together',
+            together: {
+              until: new Date('2026-11-24T10:10:00Z'),
+              withPrinters: [{ id: 'murka', name: 'Murka' }],
+              bedTempC: null,
+            },
+          },
+        },
+      },
+    ]);
+    expect(runtime.last()?.decisions).toMatchObject([
+      {
+        kind: 'nothing',
+        why: 'together',
+        together: { until: new Date('2026-11-24T10:10:00Z'), withPrinterIds: ['murka'] },
+      },
+    ]);
+  });
+
+  it('heats the bed to the lowest temperature it could need, then hands the heat to its start', async () => {
+    const heat: string[] = [];
+    let input = waiting(['murka']);
+    input = {
+      ...input,
+      plates: new Map([...input.plates].map(([id, plate]) => [id, { ...plate, bedTempC: 60 }])),
+    };
+    let clearing = ['murka'];
+    const visit = () => ({
+      ...input,
+      locations: new Map(
+        [...input.locations].map(([id, location]) => [id, { ...location, clearing }]),
+      ),
+    });
+    const { runtime, starts } = farm({ heat, inputs: visit });
+    await runtime.run();
+    await runtime.run();
+    expect(heat).toEqual(['warm whiskers 60']);
+    clearing = [];
+    await runtime.run();
+    expect(starts).toHaveLength(1);
+    expect(heat).toEqual(['warm whiskers 60', 'hand over whiskers']);
+  });
+
+  it('switches the heat off when the wait ends with nothing to start', async () => {
+    const heat: string[] = [];
+    let clearing = ['murka'];
+    const base = waiting(['murka']);
+    const plates = new Map([...base.plates].map(([id, plate]) => [id, { ...plate, bedTempC: 60 }]));
+    const visit = () => ({
+      ...base,
+      plates,
+      locations: new Map(
+        [...base.locations].map(([id, location]) => [id, { ...location, clearing }]),
+      ),
+    });
+    const nothing = (): Decision[] => [
+      {
+        kind: 'nothing',
+        printerId: 'whiskers',
+        why: 'taken',
+        passedOver: [],
+        sentence: 'Printers decided before Whiskers took what its queues still needed.',
+      },
+    ];
+    const { runtime } = farm({ heat, inputs: visit, decisions: nothing });
+    await runtime.run();
+    clearing = [];
+    await runtime.run();
+    expect(heat).toEqual(['warm whiskers 60', 'off whiskers']);
+  });
+
+  it('chooses once the visit has nothing left to clear', async () => {
+    const { runtime, starts } = farm({ input: waiting([]) });
+    await runtime.run();
+    expect(starts).toHaveLength(1);
   });
 });
