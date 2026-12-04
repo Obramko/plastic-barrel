@@ -27,7 +27,14 @@ import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { type FarmDisplay, startsOpen, useColumnTexts } from './display.ts';
 import { inCellOrder, placeGrids } from './farmOrder.ts';
-import { LARGE_HEIGHT, LargeCard, Legend, SMALL_HEIGHT, SmallCard } from './PrinterCards.tsx';
+import {
+  CameraCard,
+  LARGE_HEIGHT,
+  LargeCard,
+  Legend,
+  SMALL_HEIGHT,
+  SmallCard,
+} from './PrinterCards.tsx';
 import { PrinterRows, PrinterTable, type SortControl } from './PrinterTables.tsx';
 import { PrinterTile, TILE_HEIGHT } from './PrinterTile.tsx';
 import { placeText, rowLabel, shortCell } from './position.ts';
@@ -318,6 +325,15 @@ function PlaceBlock(props: BlockProps) {
       ) : (
         <PrinterRows label={title} printers={rows} now={now} where={where} />
       );
+  } else if (style === 'cameras') {
+    // Too large for a rack's shape: the cells' order, at most two tiles side by side (12.4be).
+    body = (
+      <div className="grid grid-cols-1 gap-4 desk:grid-cols-[repeat(auto-fill,minmax(min(100%,max(34rem,40%)),1fr))]">
+        {inCellOrder(printers).map((printer) => (
+          <CameraCard key={printer.id} printer={printer} now={now} />
+        ))}
+      </div>
+    );
   } else {
     body = (
       <PlaceCells
@@ -348,7 +364,7 @@ function PlaceBlock(props: BlockProps) {
   return (
     <section
       aria-label={title}
-      className={`flex min-w-0 max-w-full flex-col ${device === 'computer' ? 'gap-2' : 'gap-3'} ${style === 'tablePlaces' ? 'w-full' : ''}`}
+      className={`flex min-w-0 max-w-full flex-col ${device === 'computer' ? 'gap-2' : 'gap-3'} ${style === 'tablePlaces' || style === 'cameras' ? 'w-full' : ''}`}
     >
       {device === 'computer' ? (
         <Heading level={props.nested ? 4 : 3} className="m-0 font-semibold text-label">
@@ -535,7 +551,7 @@ export function Places({
         : []),
     ];
     const layout =
-      style === 'tablePlaces'
+      style === 'tablePlaces' || style === 'cameras'
         ? 'flex flex-col gap-4 desk:gap-6'
         : style === 'small'
           ? 'flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-8 desk:gap-y-6'

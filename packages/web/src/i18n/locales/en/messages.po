@@ -4398,6 +4398,7 @@ msgid "Camera pictures"
 msgstr "Camera pictures"
 
 #: src/features/condition/columns.tsx
+#: src/features/farm/display.ts
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
@@ -14075,6 +14076,10 @@ msgstr "Places as furniture, a photo and two lines per printer"
 msgid "Places as furniture, a photo, the full state and the file"
 msgstr "Places as furniture, a photo, the full state and the file"
 
+#: src/features/farm/display.ts
+msgid "Places as headings, a large camera picture per printer"
+msgstr "Places as headings, a large camera picture per printer"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Planned power cut"
@@ -18017,6 +18022,7 @@ msgstr "The bot reported a new username."
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "The camera light lost track of this page. It starts again by itself."
 
+#: src/features/farm/PrinterCards.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "The cameras are hidden in the printer settings."
@@ -19243,6 +19249,7 @@ msgstr "The printer leaves the farm. Its history stays, and you can restore it f
 msgid "the printer left auto"
 msgstr "the printer left auto"
 
+#: src/features/farm/PrinterCards.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer lists no camera."

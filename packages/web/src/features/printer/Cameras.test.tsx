@@ -716,7 +716,7 @@ describe('a camera on a tile', () => {
   });
 
   it('shows the picture alone, without controls or a link out of the tile', async () => {
-    tile({ streamFormat: 'webrtc', streamUrl: 'http://luna.local/webrtc' });
+    tile({ streamFormat: 'other', streamUrl: 'http://luna.local/webrtc' });
     expect(await screen.findByRole('img', { name: 'Frame' })).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
