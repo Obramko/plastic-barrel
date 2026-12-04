@@ -102,9 +102,17 @@ From the audits and the backlog:
 | 12.4bj | Picking objects on a picture of the bed in "Link the file" | M |
 | 12.4ap | Review whether "a price for a person's trip" is a leftover of the old scheduler; drop it if so | S |
 
-### 4.2 Later (27 items)
+### 4.2 Later (27 items from the table, three added after it)
 
-Next releases, in no fixed order:
+First after the release (owner, 2026-12-04):
+
+- force move: move an axis of a printer that is not homed, as Klipper's `FORCE_MOVE` does, from the
+  printer page;
+- the printer's console: read its output and send G-code commands from the web app;
+- one command to several printers at once. It belongs with the console; where it starts from and how a
+  person picks the printers is still to be designed.
+
+Then the next releases, in no fixed order:
 
 - printers and hardware: F183 second phase (copy and mirror printing on two-head printers), F205 (the farm
   edits gcode before upload), B18 (show the printer's message after a failed measurement), F58.5;
