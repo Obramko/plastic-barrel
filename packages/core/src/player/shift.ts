@@ -65,7 +65,7 @@ export function hereAt(people: readonly PersonStretch[], moment: Date): Here {
 }
 
 /** Whether a filled line holds for the people `here`. */
-function holds(line: ShiftLine, listed: readonly string[], here: Here): boolean {
+export function lineHolds(line: ShiftLine, listed: readonly string[], here: Here): boolean {
   const named = (userId: string) => listed.includes(userId);
   switch (line) {
     case 'only':
@@ -83,7 +83,7 @@ function holds(line: ShiftLine, listed: readonly string[], here: Here): boolean 
 export function shiftFailure(shift: QueueShift, here: Here): ShiftLine | null {
   for (const line of SHIFT_LINES) {
     const listed = shift[line];
-    if (listed.length > 0 && !holds(line, listed, here)) return line;
+    if (listed.length > 0 && !lineHolds(line, listed, here)) return line;
   }
   return null;
 }
