@@ -5,6 +5,7 @@ import { type Api, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
 import { lightReasonText, lightsOfCamera, lightsQuery } from './lights.ts';
+import { useInView } from './useInView.ts';
 
 /** How often a lease is renewed; the server ends one that went 45 seconds without (spec 4). */
 export const RENEW_EVERY_MS = 15_000;
@@ -96,20 +97,9 @@ async function giveBack(api: Api, id: string): Promise<void> {
  * a box.
  */
 function useLooking(ref: RefObject<Element | null> | null): boolean {
-  const [inView, setInView] = useState(ref === null || typeof IntersectionObserver === 'undefined');
+  const inView = useInView(ref);
   const [shown, setShown] = useState(() => document.visibilityState === 'visible');
   const [away, setAway] = useState(false);
-
-  useEffect(() => {
-    const element = ref?.current ?? null;
-    if (element === null || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      const last = entries.at(-1);
-      if (last !== undefined) setInView(last.isIntersecting);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
 
   useEffect(() => {
     const onVisibility = () => setShown(document.visibilityState === 'visible');
@@ -138,21 +128,24 @@ function useLooking(ref: RefObject<Element | null> | null): boolean {
  * The lease is renewed every 15 seconds with the seconds since the last pointer, touch, key or
  * scroll event. At the idle limit the lease says the person has gone, the hook gives it back itself
  * and reports `idle`; the next event opens a new one. The lease is given back on unmount, on
- * `pagehide`, when the tab is hidden and when the box leaves the viewport.
+ * `pagehide`, when the tab is hidden and when the box leaves the viewport. A `lazy` camera, one of
+ * many on a page, loads its printer's lights only once someone looks at it.
  */
 export function useCameraLight(
   printerId: string,
   camera: string,
   ref: RefObject<Element | null> | null,
+  { lazy = false }: { lazy?: boolean } = {},
 ): CameraLight {
   const { t, i18n } = useLingui();
   const api = useApi();
   const clock = useClock();
   const me = useMe().data;
-  const lights = useQuery(lightsQuery(api, printerId)).data;
+  const looking = useLooking(ref);
+  // A page of many cameras asks for the lights of those someone looks at, not all of them at once.
+  const lights = useQuery({ ...lightsQuery(api, printerId), enabled: !lazy || looking }).data;
   const mayUse = me != null && can(me, 'lights.use');
   const own = lights === undefined ? [] : lightsOfCamera(lights, camera);
-  const looking = useLooking(ref);
   const shared = useContext(PersonWatchContext);
   const ownWatch = useRef<PersonWatch>({ lastActivity: clock.now().getTime(), idleLimitS: null });
   const watch = shared ?? ownWatch;

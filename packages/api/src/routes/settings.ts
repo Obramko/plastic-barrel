@@ -55,8 +55,8 @@ function choices(key: SettingKey): readonly string[] {
 const STYLE_TEXT =
   '`cards` (today’s tiles), `large` (large cards with the full state and the file), `small` ' +
   '(small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table ' +
-  'without places) or `tallTable` (one table with a large picture per printer: what is on the bed, ' +
-  'else its photo).';
+  'without places), `tallTable` (one table with a large picture per printer: what is on the bed, ' +
+  'else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).';
 const PLACES_TEXT =
   'Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table ' +
   'has no places and ignores it.';

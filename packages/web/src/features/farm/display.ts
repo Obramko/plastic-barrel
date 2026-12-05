@@ -6,6 +6,7 @@ import {
   Image,
   TableSplit,
   Thumbnail_2,
+  Video,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import {
@@ -105,6 +106,7 @@ export const STYLE_ICONS: Record<DisplayStyle, CarbonIconType> = {
   tablePlaces: TableSplit,
   table: DataTable,
   tallTable: Image,
+  cameras: Video,
 };
 
 /** Each style's name, a one-line hint and its icon, for the menu and the settings. */
@@ -140,6 +142,11 @@ export function useStyleTexts(): Record<DisplayStyle, StyleText> {
       name: t`Tall table`,
       hint: t`One table, a large picture of the plate or the printer in each row`,
       icon: STYLE_ICONS.tallTable,
+    },
+    cameras: {
+      name: t`Cameras`,
+      hint: t`Places as headings, a large camera picture per printer`,
+      icon: STYLE_ICONS.cameras,
     },
   };
 }

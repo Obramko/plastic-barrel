@@ -16,7 +16,10 @@ import { checkThumbnailList } from './printing/service-files.ts';
 export const LANGUAGES = ['en', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** How the farm page shows its printers (spec 4.1.10): from today's cards to one table. */
+/**
+ * How the farm page shows its printers (spec 4.1.10): from today's cards to one table, and a large
+ * camera picture per printer (12.4be).
+ */
 export const DISPLAY_STYLES = [
   'cards',
   'large',
@@ -24,6 +27,7 @@ export const DISPLAY_STYLES = [
   'tablePlaces',
   'table',
   'tallTable',
+  'cameras',
 ] as const;
 export type DisplayStyle = (typeof DISPLAY_STYLES)[number];
 

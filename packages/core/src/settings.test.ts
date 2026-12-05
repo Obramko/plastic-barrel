@@ -859,6 +859,7 @@ describe('settings registry', () => {
       'tablePlaces',
       'table',
       'tallTable',
+      'cameras',
     ]);
     expect(isValidSetting('displayStylePhone', 'tiles')).toBe(false);
     expect(isValidSetting('displayPlacesPhone', 'first')).toBe(true);
