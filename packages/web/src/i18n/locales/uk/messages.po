@@ -4413,6 +4413,10 @@ msgstr "до {day}"
 msgid "by hand"
 msgstr "вручну"
 
+#: src/features/farm/AddPrinterDialog.tsx
+msgid "By IP address, such as http://192.168.1.20:7125. A name that ends in .local does not work here."
+msgstr "За IP-адресою, наприклад http://192.168.1.20:7125. Ім’я, що закінчується на .local, тут не працює."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "By minutes"
 msgstr "Хвилинами"
@@ -17775,10 +17779,6 @@ msgstr "Проміжок {number}, до"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Вигляд"
-
-#: src/features/farm/AddPrinterDialog.tsx
-msgid "Such as http://mittens.local:7125."
-msgstr "Наприклад, http://mittens.local:7125."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"

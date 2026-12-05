@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: 390ade77f83c58e58015c226b6f079e158413f17
+translates: 926125bd6fb09dc4730e35a8c03ca4e713f2e444
 ---
 
 # Ферма в Docker Compose
@@ -60,7 +60,8 @@ Compose v2.
 ## Профілі
 
 Необов'язкові служби запускаються лише зі своїми профілями. Увімкніть їх у `.env` списком через кому,
-наприклад `COMPOSE_PROFILES=telegram,google-chat,cloudflared`.
+наприклад `COMPOSE_PROFILES=telegram,google-chat,cloudflared`. У `.env.example` цей рядок закоментовано:
+приберіть `#` і залиште служби, які запускаєте.
 
 ## Перший запуск
 
