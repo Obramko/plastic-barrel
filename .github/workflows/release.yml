@@ -4,7 +4,8 @@ name: Release
 # since the last release into CHANGELOG.md and picks the next version. Merging that pull request tags
 # the release (v0.1.0), creates the GitHub release with the same notes, builds and pushes the images
 # (images.yml), publishes the docs site of that version on GitHub Pages (docs.yml) and attaches a
-# docker-compose.yml and env.example pinned to that version.
+# docker-compose.yml and env.example pinned to that version, and appends the database migrations the
+# release adds to its notes (tools/release/migrations.ts).
 # Configuration: release-please-config.json and .release-please-manifest.json. CONTRIBUTING.md,
 # "Releases", has the rest.
 
@@ -57,6 +58,37 @@ jobs:
       id-token: write
     with:
       tag: ${{ needs.release-please.outputs.tag }}
+
+  migration-notes:
+    name: List the migrations in the notes
+    needs: release-please
+    if: ${{ needs.release-please.outputs.created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          # Every tag, to find the previous release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Add the migrations since the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || echo -)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          printf '\n' >> "$RUNNER_TEMP/notes.md"
+          node tools/release/migrations.ts "$previous" "$TAG" >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
 
   compose-files:
     name: Attach the compose files
