@@ -31,7 +31,8 @@ From top to bottom the page shows:
    a printer in **Auto** says what it takes next, such as **Next: Wand handles x4 · Day**. On a phone the
    places start closed; tap one to open it. The button beside **Places** chooses how printers look on
    your phone, from **Cards** to **One table**. The choice is yours alone, and your computer keeps its
-   own.
+   own. **Cameras** shows a large live picture from each printer's camera, with its state under it;
+   only the cameras on the screen play, so scroll to see the others.
 
 ### Filter the places
 

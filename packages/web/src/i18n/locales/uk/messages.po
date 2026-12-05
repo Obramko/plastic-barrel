@@ -4457,6 +4457,7 @@ msgid "Camera pictures"
 msgstr "Зображення з камер"
 
 #: src/features/condition/columns.tsx
+#: src/features/farm/display.ts
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
@@ -14359,6 +14360,10 @@ msgstr "Місця як меблі, фото і два рядки на прин�
 msgid "Places as furniture, a photo, the full state and the file"
 msgstr "Місця як меблі, фото, стан повністю і файл"
 
+#: src/features/farm/display.ts
+msgid "Places as headings, a large camera picture per printer"
+msgstr "Місця заголовками, велика картинка з камери для кожного принтера"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Планове відключення світла"
@@ -18321,6 +18326,7 @@ msgstr "Бот повідомив нове ім’я."
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "Світло камери втратило зв’язок із цією сторінкою. Воно під’єднається знову саме."
 
+#: src/features/farm/PrinterCards.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "The cameras are hidden in the printer settings."
@@ -19560,6 +19566,7 @@ msgstr "Принтер зникне з ферми. Його історія за�
 msgid "the printer left auto"
 msgstr "принтер вийшов з авто"
 
+#: src/features/farm/PrinterCards.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer lists no camera."

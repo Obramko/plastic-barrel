@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me, printer } from '../../test/fixtures.ts';
+import { FakeObserver } from '../../test/intersection.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { Cameras, CameraView } from './Cameras.tsx';
 import type { CameraLight } from './useCameraLight.ts';
@@ -655,5 +656,70 @@ describe('a camera on a slide', () => {
     const image = await screen.findByRole('img', { name: 'Frame' });
     unmount();
     expect(image.getAttribute('src')).toBeNull();
+  });
+});
+
+describe('a camera on a tile', () => {
+  const PRINTER = '00000000-0000-4000-8000-000000000001';
+
+  function tile(overrides: Partial<Camera> = {}, access: PrinterView['cameraAccess'] = 'direct') {
+    return renderInApp(
+      <CameraView
+        camera={camera({ name: 'Frame', ...overrides })}
+        printerId={PRINTER}
+        access={access}
+        refreshMs={5000}
+        layout="tile"
+      />,
+      { clock },
+    );
+  }
+
+  afterEach(() => {
+    FakeObserver.all = [];
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the stream only while the picture is in the viewport', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    tile();
+    await screen.findByRole('figure');
+    expect(screen.queryByRole('img', { name: 'Frame' })).toBeNull();
+    FakeObserver.show(true);
+    const image = await screen.findByRole('img', { name: 'Frame' });
+    expect(image).toHaveAttribute('src', 'http://luna.local/webcam/?action=stream');
+    FakeObserver.show(false);
+    expect(screen.queryByRole('img', { name: 'Frame' })).toBeNull();
+    expect(image.getAttribute('src')).toBeNull();
+  });
+
+  it('reads no stream through the server while the picture is out of view', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const fetch = vi.fn((_: RequestInfo | URL) => new Promise<Response>(() => {}));
+    renderInApp(
+      <CameraView
+        camera={camera({ name: 'Frame' })}
+        printerId={PRINTER}
+        access="server"
+        layout="tile"
+      />,
+      { clock, fetch },
+    );
+    await screen.findByRole('figure');
+    const streams = () =>
+      fetch.mock.calls.filter(([input]) =>
+        (input instanceof Request ? input.url : String(input)).endsWith('/stream'),
+      ).length;
+    expect(streams()).toBe(0);
+    FakeObserver.show(true);
+    await waitFor(() => expect(streams()).toBe(1));
+  });
+
+  it('shows the picture alone, without controls or a link out of the tile', async () => {
+    tile({ streamFormat: 'other', streamUrl: 'http://luna.local/webrtc' });
+    expect(await screen.findByRole('img', { name: 'Frame' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText('Frame')).toBeNull();
   });
 });

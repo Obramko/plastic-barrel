@@ -230,6 +230,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       'Table by place',
       'One table',
       'Tall table',
+      'Cameras',
     ]);
     expect(items[0]).toHaveAttribute('aria-checked', 'true');
     await user.click(within(menu).getByRole('menuitemradio', { name: /^Small cards/ }));
@@ -275,6 +276,57 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     expect(paused).toHaveTextContent('64%');
     expect(paused).toHaveTextContent('feather-clip.gcode');
     expect(within(section).getByRole('link', { name: 'Mochi' })).toHaveTextContent('Print failed');
+  });
+
+  it('shows a camera tile per printer, place by place, in the order of the cells', async () => {
+    const cam = {
+      name: 'Whisker cam',
+      enabled: true,
+      service: 'mjpegstreamer',
+      streamFormat: 'mjpeg' as const,
+      streamUrl: 'http://patches.local/webcam/?action=stream',
+      snapshotUrl: null,
+      rotation: 0 as const,
+      flipHorizontal: false,
+      flipVertical: false,
+      aspectRatio: null,
+    };
+    const withCamera = { ...patches, cameras: [cam], cameraAccess: 'direct' as const };
+    const hidden = {
+      ...biscuit,
+      cameras: [{ ...cam, name: 'Tail cam' }],
+      hiddenCameras: ['Tail cam'],
+    };
+    renderFarm(
+      serve({
+        printers: [mochi, hidden, withCamera, ginger, loki],
+        settings: { displayStyleComputer: 'cameras' },
+      }),
+    );
+    const section = await places();
+    const tower = await within(section).findByRole('region', { name: 'Cat tower' });
+    expect(section.querySelector('[data-style="cameras"]')).not.toBeNull();
+    const tiles = within(tower).getAllByRole('link');
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      expect.stringContaining('Patches'),
+      expect.stringContaining('Biscuit'),
+      expect.stringContaining('Mochi'),
+    ]);
+    const card = within(tower).getByRole('link', { name: 'Patches' });
+    expect(within(card).getByRole('img', { name: 'Whisker cam' })).toHaveAttribute(
+      'src',
+      'http://patches.local/webcam/?action=stream',
+    );
+    expect(card).toHaveTextContent('Printing');
+    expect(card).toHaveTextContent('62% · 23:52');
+    expect(card).toHaveTextContent('laser-mouse_x6.gcode');
+    expect(within(tower).getByRole('link', { name: 'Biscuit' })).toHaveTextContent(
+      'The cameras are hidden in the printer settings.',
+    );
+    expect(within(tower).getByRole('link', { name: 'Mochi' })).toHaveTextContent(
+      'The printer lists no camera.',
+    );
+    expect(within(section).getByRole('region', { name: 'Unplaced' })).toHaveTextContent('Loki');
   });
 
   it('names the plate instead of the file on large cards and in the table, a start included', async () => {
@@ -644,6 +696,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     await user.click(await within(section).findByRole('button', { name: /^Картки/ }));
     expect(await screen.findByText('Ваш вигляд на комп’ютері')).toBeInTheDocument();
     expect(screen.getByRole('menuitemradio', { name: /^Таблиця за місцями/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: /^Камери/ })).toBeInTheDocument();
   });
 
   it('keeps the tower and the shelf in the order of the places', async () => {

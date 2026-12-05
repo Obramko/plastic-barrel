@@ -8080,14 +8080,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -8167,14 +8168,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -8612,7 +8614,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
                     "enum": [
                       "cards",
                       "large",
@@ -8620,6 +8622,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -8732,14 +8735,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -8819,14 +8823,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -9562,7 +9567,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
                     "enum": [
                       "cards",
                       "large",
@@ -9570,6 +9575,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -9653,14 +9659,15 @@
                     },
                     "kioskDisplayStyle": {
                       "type": "string",
-                      "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                      "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                       "enum": [
                         "cards",
                         "large",
                         "small",
                         "tablePlaces",
                         "table",
-                        "tallTable"
+                        "tallTable",
+                        "cameras"
                       ]
                     },
                     "kioskDisplayPlaces": {
@@ -228932,14 +228939,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -228953,14 +228961,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -229535,14 +229544,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -229758,14 +229768,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -229797,14 +229808,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -230008,14 +230020,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -230645,14 +230658,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -230684,14 +230698,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -231364,14 +231379,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -232099,7 +232115,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                     "enum": [
                       "cards",
                       "large",
@@ -232107,6 +232123,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -232128,7 +232145,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                     "enum": [
                       "cards",
                       "large",
@@ -232136,6 +232153,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -232907,7 +232925,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                     "enum": [
                       "cards",
                       "large",
@@ -232915,6 +232933,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -233565,14 +233584,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -233586,14 +233606,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -234168,14 +234189,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -234391,14 +234413,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -234430,14 +234453,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -234641,14 +234665,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -235278,14 +235303,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -235317,14 +235343,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -235997,14 +236024,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -236652,7 +236680,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                     "enum": [
                       "cards",
                       "large",
@@ -236660,6 +236688,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -236703,7 +236732,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                     "enum": [
                       "cards",
                       "large",
@@ -236711,6 +236740,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -236972,7 +237002,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                    "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                     "enum": [
                       "cards",
                       "large",
@@ -236980,6 +237010,7 @@
                       "tablePlaces",
                       "table",
                       "tallTable",
+                      "cameras",
                       null
                     ]
                   },
@@ -237594,14 +237625,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -237615,14 +237647,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -238197,14 +238230,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -238420,14 +238454,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -238459,14 +238494,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -238670,14 +238706,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {
@@ -239307,14 +239344,15 @@
                         },
                         "displayStyleComputer": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesComputer": {
@@ -239346,14 +239384,15 @@
                         },
                         "displayStylePhone": {
                           "type": "string",
-                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings).",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "displayPlacesPhone": {
@@ -240026,14 +240065,15 @@
                         },
                         "kioskDisplayStyle": {
                           "type": "string",
-                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.",
+                          "description": "How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places), `tallTable` (one table with a large picture per printer: what is on the bed, else its photo) or `cameras` (a very large tile per printer with its camera, under place headings). Set for the farm and for each kiosk.",
                           "enum": [
                             "cards",
                             "large",
                             "small",
                             "tablePlaces",
                             "table",
-                            "tallTable"
+                            "tallTable",
+                            "cameras"
                           ]
                         },
                         "kioskDisplayPlaces": {

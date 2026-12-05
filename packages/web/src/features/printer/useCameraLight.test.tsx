@@ -6,39 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiContext, createApi, type LightView } from '../../app/api.ts';
 import { i18n } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
+import { FakeObserver } from '../../test/intersection.ts';
 import { type PersonWatch, PersonWatchContext, useCameraLight } from './useCameraLight.ts';
 
 const PRINTER = '00000000-0000-4000-8000-000000000001';
 const CAMERA = 'Frame camera';
-
-/** An observer the test drives by hand, as the browser would when the box scrolls in or out. */
-class FakeObserver {
-  static all: FakeObserver[] = [];
-  callback: IntersectionObserverCallback;
-  constructor(callback: IntersectionObserverCallback) {
-    this.callback = callback;
-    FakeObserver.all.push(this);
-  }
-  observe() {}
-  unobserve() {}
-  disconnect() {
-    FakeObserver.all = FakeObserver.all.filter((observer) => observer !== this);
-  }
-  takeRecords() {
-    return [];
-  }
-  /** Reports whether the box is in the viewport now. */
-  static show(isIntersecting: boolean) {
-    act(() => {
-      for (const observer of FakeObserver.all) {
-        observer.callback(
-          [{ isIntersecting } as IntersectionObserverEntry],
-          observer as unknown as IntersectionObserver,
-        );
-      }
-    });
-  }
-}
 
 function light(overrides: Partial<LightView> = {}): LightView {
   return {
@@ -71,6 +43,8 @@ interface Setup {
   noBox?: boolean;
   /** What the cameras of one screen know together of the person; each camera on its own without it. */
   watch?: RefObject<PersonWatch>;
+  /** Load the printer's lights only once the camera is in view, as a tile among many does. */
+  lazy?: boolean;
 }
 
 function setup(options: Setup = {}) {
@@ -124,13 +98,18 @@ function setup(options: Setup = {}) {
   );
   const ref: RefObject<Element | null> | null =
     options.noBox === true ? null : { current: document.createElement('div') };
-  const view = renderHook(() => useCameraLight(PRINTER, CAMERA, ref), { wrapper });
+  const view = renderHook(
+    () => useCameraLight(PRINTER, CAMERA, ref, { lazy: options.lazy === true }),
+    { wrapper },
+  );
   /** The requests about leases, as `METHOD path` with the body. */
   const leaseCalls = () =>
     answer.calls
       .filter((call) => call.path.startsWith('/api/camera-leases'))
       .map((call) => ({ method: call.method, path: call.path, body: call.body }));
-  return { ...view, leaseCalls, keepalive };
+  const lightLoads = () =>
+    answer.calls.filter((call) => call.path === `/api/printers/${PRINTER}/lights`).length;
+  return { ...view, leaseCalls, keepalive, lightLoads };
 }
 
 /** Lets timers run for `ms`, with the promises they start. */
@@ -173,6 +152,17 @@ describe('useCameraLight', () => {
         body: { printerId: PRINTER, camera: CAMERA },
       },
     ]);
+  });
+
+  it('loads the lights of a lazy camera only once it enters the viewport', async () => {
+    const { leaseCalls, lightLoads } = setup({ lazy: true });
+    await pass(0);
+    expect(lightLoads()).toBe(0);
+
+    FakeObserver.show(true);
+    await pass(0);
+    expect(lightLoads()).toBe(1);
+    expect(leaseCalls()).toHaveLength(1);
   });
 
   it('opens no lease for a light that shines for other cameras only', async () => {
