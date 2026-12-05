@@ -6,6 +6,7 @@ import { createTestApp, type TestApp } from './test-app.ts';
 
 let t: TestApp;
 let dist: string;
+let docs: string;
 
 const INDEX = '<!doctype html><title>plastic-barrel</title><div id="root"></div>';
 
@@ -17,12 +18,16 @@ beforeAll(async () => {
   await writeFile(join(dist, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   await writeFile(join(dist, 'manifest.webmanifest'), '{"name":"plastic-barrel"}');
   await writeFile(join(dist, 'sw.js'), 'self.addEventListener("fetch", () => {});');
-  t = await createTestApp({ webDist: dist });
+  docs = await mkdtemp(join(tmpdir(), 'pb-docs-'));
+  await writeFile(join(docs, 'index.html'), '<!doctype html><title>Caring for the cats</title>');
+  await writeFile(join(docs, '404.html'), '<!doctype html><title>No such page</title>');
+  t = await createTestApp({ webDist: dist, docsDist: docs });
 });
 
 afterAll(async () => {
   await t?.close();
   await rm(dist, { recursive: true, force: true });
+  await rm(docs, { recursive: true, force: true });
 });
 
 describe('web app serving', () => {
@@ -62,6 +67,16 @@ describe('web app serving', () => {
       expect(response.headers['cache-control'], url).toBe('no-cache');
       expect(response.body, url).toBe(INDEX);
     }
+  });
+
+  it('serves the docs site beside the app, each from its own folder', async () => {
+    const site = await t.app.inject({ method: 'GET', url: '/docs/' });
+    expect(site.body).toContain('Caring for the cats');
+    const missing = await t.app.inject({ method: 'GET', url: '/docs/feed-the-cat' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).toContain('No such page');
+    const app = await t.app.inject({ method: 'GET', url: '/' });
+    expect(app.body).toBe(INDEX);
   });
 
   it('keeps unknown API paths a JSON 404', async () => {

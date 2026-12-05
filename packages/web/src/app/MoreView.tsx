@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Me } from './api.ts';
+import { HelpLink } from './HelpLink.tsx';
 import { hasProduction, type NavFold, type NavItem, onPhoneBar, useNavItems } from './navItems.tsx';
 import { PageHeader } from './PageHeader.tsx';
 import { useMe } from './session.ts';
@@ -102,6 +103,11 @@ function MoreList({ me }: { me: Me }) {
           </ul>
         </nav>
       )}
+      <ul className="m-0 max-w-[40rem] list-none p-0">
+        <li>
+          <HelpLink placement="row" />
+        </li>
+      </ul>
     </>
   );
 }

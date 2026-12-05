@@ -1,6 +1,6 @@
 ---
 title: Watch the printers' condition
-description: The Printer condition page: which printers need attention, their rejects, failed prints and idle time over a period, their beds, and the columns you can add.
+description: "The Printer condition page: which printers need attention, their rejects, failed prints and idle time over a period, their beds, and the columns you can add."
 ---
 
 # Watch the printers' condition

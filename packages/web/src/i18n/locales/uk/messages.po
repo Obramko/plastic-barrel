@@ -8689,6 +8689,10 @@ msgstr "Гріє стіл і промацує його за сталих умо�
 msgid "Height, mm"
 msgstr "Висота, мм"
 
+#: src/app/HelpLink.tsx
+msgid "Help <0>(opens in a new tab)</0>"
+msgstr "Довідка <0>(відкриється в новій вкладці)</0>"
+
 #. placeholder {0}: clock(change.from ?? '')
 #. placeholder {1}: clock(change.to ?? '')
 #: src/features/calendar/DayList.tsx

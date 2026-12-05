@@ -10,6 +10,7 @@ import { Brand } from './Brand.tsx';
 import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
+import { HelpLink } from './HelpLink.tsx';
 import { HoldBanner } from './HoldBanner.tsx';
 import {
   type AlsoOn,
@@ -219,6 +220,7 @@ export function Shell({ me }: { me: Me }) {
               </nav>
             )}
             <div className="grow" />
+            <HelpLink placement="side" />
             <div className="flex flex-col gap-3 px-1">
               <Link
                 to="/account"

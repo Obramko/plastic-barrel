@@ -105,3 +105,24 @@ describe('pages under other pages in the menu', () => {
     );
   });
 });
+
+describe('help in the menu', () => {
+  beforeEach(() => vi.stubGlobal('WebSocket', SilentSocket));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens the docs site in a new tab from the sidebar', async () => {
+    renderAt('/', ['printers.view']);
+    await screen.findByRole('heading', { name: 'Farm' });
+    const help = within(menu()).getByRole('link', { name: /^Help/ });
+    expect(help).toHaveAttribute('href', '/docs/');
+    expect(help).toHaveAttribute('target', '_blank');
+    expect(help).toHaveAccessibleName('Help (opens in a new tab)');
+  });
+
+  it('lists help on the phone’s More page too', async () => {
+    renderAt('/more', ADMIN);
+    await screen.findByRole('heading', { level: 1, name: 'Menu' });
+    const help = within(screen.getByRole('main')).getByRole('link', { name: /^Help/ });
+    expect(help).toHaveAttribute('href', '/docs/');
+  });
+});

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { isApiPath } from './api-path.ts';
+import { isDocsPath } from './docs-site.ts';
 
 /** API answers are data: nothing in them may load, run or be framed. */
 const API_POLICY = "default-src 'none'; frame-ancestors 'none'";
@@ -45,18 +46,45 @@ function appPolicy(host: string | undefined): string {
 }
 
 /**
+ * The policy for the docs site: its own files, its own inline scripts by their hashes, and inline
+ * styles, which the generator writes into pages for code colours. Nothing from other sites.
+ */
+function docsPolicy(scripts: readonly string[]): string {
+  return [
+    "default-src 'self'",
+    ['script-src', "'self'", ...scripts].join(' '),
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+/**
  * Security headers on every answer, errors and 404s included: no MIME sniffing, no referrer to other
  * sites, no framing, and a Content-Security-Policy that is strict for the API and allows the web
- * app only its own origin.
+ * app only its own origin. `docsScripts` are the hashes of the docs site's inline scripts.
  */
-export function registerSecurityHeaders(app: FastifyInstance): void {
+export function registerSecurityHeaders(
+  app: FastifyInstance,
+  { docsScripts = [] }: { docsScripts?: readonly string[] } = {},
+): void {
+  const docs = docsPolicy(docsScripts);
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'same-origin');
     reply.header('x-frame-options', 'DENY');
     reply.header(
       'content-security-policy',
-      isApiPath(request.url) ? API_POLICY : appPolicy(request.headers.host),
+      isApiPath(request.url)
+        ? API_POLICY
+        : isDocsPath(request.url)
+          ? docs
+          : appPolicy(request.headers.host),
     );
     return payload;
   });
