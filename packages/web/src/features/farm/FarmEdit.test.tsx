@@ -516,6 +516,17 @@ describe('edit farm: printers', () => {
     expect(within(screen.getByRole('main')).queryByRole('button', { expanded: false })).toBeNull();
   });
 
+  it('asks for the printer by an address the server container can reach', async () => {
+    renderEdit(serve(manager));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add printer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add printer' });
+    // Names that only mDNS resolves, such as mittens.local, do not resolve inside Docker.
+    expect(within(dialog).getByLabelText('Moonraker URL')).toHaveAccessibleDescription(
+      /IP address, such as http:\/\/192\.168\.1\.20:7125/,
+    );
+  });
+
   it('adds a printer through the dialog', async () => {
     const fetch = serve(manager);
     renderEdit(fetch);

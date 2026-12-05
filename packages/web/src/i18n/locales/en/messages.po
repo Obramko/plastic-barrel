@@ -4413,6 +4413,10 @@ msgstr "by {day}"
 msgid "by hand"
 msgstr "by hand"
 
+#: src/features/farm/AddPrinterDialog.tsx
+msgid "By IP address, such as http://192.168.1.20:7125. A name that ends in .local does not work here."
+msgstr "By IP address, such as http://192.168.1.20:7125. A name that ends in .local does not work here."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "By minutes"
 msgstr "By minutes"
@@ -17775,10 +17779,6 @@ msgstr "Stretch {number}, to"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Style"
-
-#: src/features/farm/AddPrinterDialog.tsx
-msgid "Such as http://mittens.local:7125."
-msgstr "Such as http://mittens.local:7125."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"

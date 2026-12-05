@@ -57,7 +57,8 @@ when the registry has no such tag. A private registry needs `docker login` on th
 ## Profiles
 
 The optional services wait for their profiles. Turn them on in `.env` with a comma-separated list, such as
-`COMPOSE_PROFILES=telegram,google-chat,cloudflared`.
+`COMPOSE_PROFILES=telegram,google-chat,cloudflared`. `.env.example` has that line commented out: remove
+the `#` and keep the services you run.
 
 ## First start
 

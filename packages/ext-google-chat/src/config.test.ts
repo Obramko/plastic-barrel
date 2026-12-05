@@ -48,6 +48,7 @@ describe('loadConfig', () => {
       /PB_API_URL is not set[\s\S]*PB_API_TOKEN is not set[\s\S]*PB_GOOGLE_CHAT_PORT[\s\S]*GOOGLE_CHAT_API_ROOT/,
     );
     expect(run).toThrow(/channels\.link, channels\.credentials/);
+    expect(run).toThrow(/"Set up Google" at \/docs\/getting-started\/google/);
     expect(run).toThrow(/CONTRIBUTING\.md/);
   });
 

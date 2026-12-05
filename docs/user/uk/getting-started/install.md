@@ -1,7 +1,7 @@
 ---
 title: Встановлення менеджера
 description: Як запустити менеджер у Docker Compose на одній машині і зайти першим адміністратором.
-translates: 286137064592e35611bd0708d722bcfc6be84417
+translates: 59adbadbee8abec0276f606252f19ca5bcb5ce84
 ---
 
 # Встановлення менеджера
@@ -10,9 +10,13 @@ translates: 286137064592e35611bd0708d722bcfc6be84417
 
 ## Що потрібно
 
-- Машина, яка не вимикається, з Docker і Docker Compose v2. Вистачить невеликого сервера або Raspberry Pi
-  з 64-бітною системою; поради для нього є на сторінці
-  [Ферма на Raspberry Pi](../running-the-server/raspberry-pi.md).
+- Машина, яка не вимикається, з Linux, Docker Engine і його плагіном Compose. Вистачить невеликого сервера
+  або Raspberry Pi з 64-бітною системою; поради для нього є на сторінці
+  [Ферма на Raspberry Pi](../running-the-server/raspberry-pi.md). Як встановити Docker на вашу систему,
+  описано в [інструкції Docker](https://docs.docker.com/engine/install/). Після встановлення
+  `docker compose version` показує версію 2 або новішу.
+- Користувач, якому можна запускати Docker: учасник групи `docker`. Інакше пишіть `sudo` перед кожною
+  командою `docker` на цій сторінці.
 - Принтери з Klipper і Moonraker, до яких ця машина дістає мережею: за IP-адресою або за ім'ям, яке знає
   ваш DNS-сервер. Імена, що працюють лише через mDNS, як-от `scratching-post.local`, усередині Docker не
   працюють.
@@ -42,10 +46,12 @@ curl -fL -o .env.example https://github.com/Obramko/plastic-barrel/releases/late
 cp .env.example .env
 sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^PB_SECRET_KEY=.*|PB_SECRET_KEY=$(openssl rand -base64 32)|" .env
+chmod 600 .env
 ```
 
-Збережіть копію `PB_SECRET_KEY` у надійному місці, не на цій машині. Менеджер шифрує ним API-ключі
-принтерів та інші секрети, тому резервна копія бази без нього марна.
+Остання команда дозволяє читати файл лише вам, бо в ньому секрети ферми. Збережіть копію
+`PB_SECRET_KEY` у надійному місці, не на цій машині. Менеджер шифрує ним API-ключі принтерів та інші
+секрети, тому резервна копія бази без нього марна.
 
 ## 3. Задайте першого адміністратора
 

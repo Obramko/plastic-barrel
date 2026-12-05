@@ -62,7 +62,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): GoogleChatConfig {
   if (problems.length > 0) {
     throw new Error(
       `Invalid configuration:\n- ${problems.join('\n- ')}\n` +
-        'See "Running the Google Chat bot locally" in CONTRIBUTING.md.',
+        'See "Set up Google" at /docs/getting-started/google on the farm, or ' +
+        '"Running the Google Chat bot locally" in CONTRIBUTING.md for development.',
     );
   }
   return { apiUrl, apiToken, port, chatApiRoot, certsUrl, fakeToken };

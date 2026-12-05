@@ -41,6 +41,11 @@ on **Printer models**: press **Add model** for your own model, or **Update the p
 Orca Slicer** to import the models Orca Slicer knows. Each model has one or more profiles, usually one
 per nozzle size, such as "Cat Tower 0.4".
 
+A model you add by hand has no profile yet: press **Add profile** under it, once for each nozzle. Use the
+names your slicer gives the printer, such as "Cat Tower" for the model and "Cat Tower 0.4" for the
+profile. A file you upload then finds its profile by itself; with other names you pick the profile when
+you link the file.
+
 A printer with two independent heads (IDEX) prints in several modes: one head at a time, both heads
 printing the same parts side by side (copy), or the second head printing them mirrored (mirror). Such a
 printer is one model whose profiles are its modes. The import from Orca Slicer turns its "COPY MODE" and

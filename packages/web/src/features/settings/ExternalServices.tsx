@@ -381,7 +381,7 @@ function ServiceFields({
         }}
         onBlur={() => takeCredentials(draft.url)}
         isRequired
-        placeholder="http://spoolman.local:7912"
+        placeholder="http://192.168.1.30:7912"
         description={t`Spoolman's http or https address.`}
       />
       {taken !== null && (

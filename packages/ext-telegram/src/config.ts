@@ -36,7 +36,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
   if (problems.length > 0) {
     throw new Error(
       `Invalid configuration:\n- ${problems.join('\n- ')}\n` +
-        'See "Running the Telegram bot locally" in CONTRIBUTING.md.',
+        'See "Set up the Telegram bot" at /docs/getting-started/telegram-bot on the farm, or ' +
+        '"Running the Telegram bot locally" in CONTRIBUTING.md for development.',
     );
   }
   return {

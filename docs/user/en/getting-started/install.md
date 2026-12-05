@@ -10,9 +10,12 @@ first admin.
 
 ## What you need
 
-- A machine that stays on, with Docker and Docker Compose v2. A small server or a Raspberry Pi with a
-  64-bit system is enough; [Running a farm on a Raspberry Pi](../running-the-server/raspberry-pi.md) has
-  advice for one.
+- A machine that stays on, running Linux with Docker Engine and its Compose plugin. A small server or a
+  Raspberry Pi with a 64-bit system is enough; [Running a farm on a Raspberry Pi](../running-the-server/raspberry-pi.md)
+  has advice for one. Docker's [install guide](https://docs.docker.com/engine/install/) has the steps for
+  each system. Once it is installed, `docker compose version` prints version 2 or later.
+- A user who may run Docker: a member of the `docker` group, or put `sudo` in front of each `docker`
+  command on this page.
 - Printers running Klipper and Moonraker that this machine can reach over the network, by IP address or by
   a name your DNS server knows. Names that only work through mDNS, such as `scratching-post.local`, do not
   work from inside Docker.
@@ -42,10 +45,12 @@ The manager reads its settings from a file called `.env`. Copy the example and f
 cp .env.example .env
 sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^PB_SECRET_KEY=.*|PB_SECRET_KEY=$(openssl rand -base64 32)|" .env
+chmod 600 .env
 ```
 
-Keep a copy of `PB_SECRET_KEY` somewhere safe, away from the machine. The manager encrypts printer API keys
-and other secrets with it, so a backup of the database is no use without it.
+The last command lets only you read the file, because it holds the farm's secrets. Keep a copy of
+`PB_SECRET_KEY` somewhere safe, away from the machine. The manager encrypts printer API keys and other
+secrets with it, so a backup of the database is no use without it.
 
 ## 3. Name the first admin
 

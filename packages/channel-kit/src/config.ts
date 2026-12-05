@@ -25,8 +25,8 @@ export function readApiConfig(
   const apiToken = env.PB_API_TOKEN ?? '';
   if (apiToken === '')
     problems.push(
-      `PB_API_TOKEN is not set: an API token (pb_…) with ${permissions}, created under Access ` +
-        'tokens on an admin account page',
+      `PB_API_TOKEN is not set: an API token (pb_…) with ${permissions}, created by an admin on ` +
+        'the Tokens tab of Your account',
     );
   else if (!apiToken.startsWith('pb_')) problems.push('PB_API_TOKEN must be a pb_… API token');
 
