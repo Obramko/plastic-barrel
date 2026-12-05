@@ -1,6 +1,5 @@
-import { addDays, localDate } from '../local-time.ts';
+import { conditionsHold } from '../queue-conditions.ts';
 import type { PartProgress, Queue, QueueRow } from '../queues.ts';
-import type { Span } from '../visit.ts';
 import type {
   DecideInput,
   DecideLocation,
@@ -8,7 +7,6 @@ import type {
   NothingWhy,
   PassedQueue,
 } from './model.ts';
-import { hereAt, type ShiftMiss, shiftFailure, shiftOn } from './shift.ts';
 import { nothingWhy, walkFrom } from './walk.ts';
 
 /**
@@ -108,34 +106,7 @@ export function takeLeft(left: RowLeft, row: QueueRow, yields: Record<string, nu
   if (key !== null && Object.keys(order).length > 0) left.set(key, order);
 }
 
-/** The ISO weekday, 1 Monday to 7 Sunday, of a calendar day such as `2026-11-28`. */
-function weekday(day: string): number {
-  const sunday0 = new Date(`${day}T12:00:00Z`).getUTCDay();
-  return sunday0 === 0 ? 7 : sunday0;
-}
-
-/**
- * Whether a print from `printAt` to `endsAt` lies on the queue's days and inside its window (spec
- * 6.6): every day it runs on in `zone` is ticked, and it starts and ends inside the window.
- */
-export function onCalendar(
-  queue: Pick<Queue, 'days' | 'from' | 'to'>,
-  printAt: Date,
-  endsAt: Date,
-  zone: string,
-): boolean {
-  if (queue.from != null && printAt.getTime() < queue.from.getTime()) return false;
-  if (queue.to != null && endsAt.getTime() > queue.to.getTime()) return false;
-  const days = queue.days;
-  if (days == null || days.length === 0) return true;
-  const last = localDate(endsAt, zone);
-  for (let day = localDate(printAt, zone); day <= last; day = addDays(day, 1)) {
-    if (!days.includes(weekday(day))) return false;
-  }
-  return true;
-}
-
-/** Whether a plate printing from `printAt` and ready at `readyAt` meets every condition of the queue (spec 6.1 to 6.6, and who is on shift). */
+/** Whether a plate printing from `printAt` and ready at `readyAt` passes the queue's conditions. */
 export function passes(
   queue: Queue,
   plateId: string,
@@ -145,61 +116,7 @@ export function passes(
   location: DecideLocation | undefined,
   printer: DecidePrinter,
 ): boolean {
-  return (
-    passesTimes(queue, plateId, printAt, endsAt, readyAt, location, printer) &&
-    shiftMiss(queue, readyAt, location) === null
-  );
-}
-
-/**
- * The line of who is on shift that a plate ready at `readyAt` fails, with who is there; null when
- * the queue has no such condition or every line holds.
- */
-export function shiftMiss(
-  queue: Pick<Queue, 'shift'>,
-  readyAt: Date,
-  location: Pick<DecideLocation, 'people'> | undefined,
-): ShiftMiss | null {
-  if (!shiftOn(queue.shift)) return null;
-  const here = hereAt(location?.people ?? [], readyAt);
-  const line = shiftFailure(queue.shift, here);
-  return line === null ? null : { line, readyAt, ...here };
-}
-
-/** Whether a plate meets the queue's conditions other than who is on shift (spec 6.1 to 6.6). */
-export function passesTimes(
-  queue: Queue,
-  plateId: string,
-  printAt: Date,
-  endsAt: Date,
-  readyAt: Date,
-  location: DecideLocation | undefined,
-  printer: DecidePrinter,
-): boolean {
-  if (!onCalendar(queue, printAt, endsAt, location?.zone ?? 'UTC')) return false;
-  const presenceEnd = location?.presenceEnd ?? null;
-  if (queue.ends === 'here' && (presenceEnd === null || readyAt > presenceEnd)) return false;
-  if (queue.ends === 'away' && presenceEnd !== null && readyAt <= presenceEnd) return false;
-  if (queue.spoolLasts && !meetsPeople(printer.runout(plateId, printAt, endsAt), location)) {
-    return false;
-  }
-  return true;
-}
-
-/**
- * Whether a spool that may run out in `runout` runs out while someone is at the location, so it
- * lasts until people come (spec 6.1): the whole period lies inside one window of presence. A spool
- * that lasts the print meets nobody and passes.
- */
-export function meetsPeople(
-  runout: Span | null,
-  location: Pick<DecideLocation, 'presence'> | undefined,
-): boolean {
-  if (runout === null) return true;
-  return (location?.presence ?? []).some(
-    (window) =>
-      window.from.getTime() <= runout.from.getTime() && runout.to.getTime() <= window.to.getTime(),
-  );
+  return conditionsHold(queue.conditions, { plateId, printAt, endsAt, readyAt, location, printer });
 }
 
 /** When a print started by this decision would begin: after heating, never before a block ends. */

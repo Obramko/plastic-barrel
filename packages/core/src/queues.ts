@@ -1,6 +1,6 @@
-import type { QueueShift } from './player/shift.ts';
 import type { RunOutcome, RunState } from './printing/run.ts';
 import type { ColourRule } from './production/colour-rules.ts';
+import type { ConditionGroup } from './queue-conditions.ts';
 
 /**
  * When a plate of a queue may end (scheduler rethink spec 6.3): `any` without a condition, `here`
@@ -123,26 +123,15 @@ export interface Queue {
   name: string | null;
   /** 0 for Manual, then 1 to n. */
   position: number;
-  ends: QueueEnds;
-  spoolLasts: boolean;
   /** Its colour on the time bars: a palette name such as `series-2`, or `#rrggbb`. */
   colour: string;
   /** The scheduler that picks its plates: `player`, or an outside scheduler's id (spec 11.6b). */
   schedulerId: string;
   /**
-   * The days of the week its prints may run on, 1 Monday to 7 Sunday, in the location's zone: a
-   * print passes when every day it runs on is one of them (spec 6.6). Null or left out: any day.
+   * Its conditions (queue condition groups spec): one root group of a tree of AND, OR and NOT; an
+   * empty root passes every plate.
    */
-  days?: number[] | null;
-  /** Its prints start at this moment or later (spec 6.6); null or left out: no limit. */
-  from?: Date | null;
-  /** Its prints end at this moment or earlier (spec 6.6); null or left out: no limit. */
-  to?: Date | null;
-  /**
-   * Who may be on shift when its plates can be taken off (queue who is on shift spec): four lists
-   * of user ids, an empty list off. Left out: no such condition.
-   */
-  shift?: QueueShift;
+  conditions: ConditionGroup;
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }
@@ -166,7 +155,8 @@ export class QueueRuleError extends Error {
     | 'bad_colour'
     | 'plate_archived'
     | 'too_many'
-    | 'bad_window';
+    | 'bad_window'
+    | 'bad_condition';
 
   constructor(code: QueueRuleError['code'], message: string) {
     super(message);

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { fromLegacy } from './queue-conditions.ts';
 import { presenceEndOf, walkOrder } from './queue-walk.ts';
-import type { Queue, QueueRow } from './queues.ts';
+import type { Queue, QueueEnds, QueueRow } from './queues.ts';
 
 const at = (time: string) => new Date(`2026-11-24T${time}:00Z`);
 
 function queue(
   id: string,
   preset: Queue['preset'],
-  ends: Queue['ends'],
+  ends: QueueEnds,
   rows: QueueRow[],
   owner: Queue['owner'] = { kind: 'location', id: 'cat-room' },
   position = 0,
@@ -18,8 +19,7 @@ function queue(
     preset,
     name: null,
     position,
-    ends,
-    spoolLasts: false,
+    conditions: fromLegacy({ ends, spoolLasts: false }),
     colour: 'series-2',
     schedulerId: 'player',
     rows: rows.map((r) => ({ ...r, queueId: id })),

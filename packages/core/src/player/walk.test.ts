@@ -78,3 +78,89 @@ describe('the farm walks a printer’s queues (rethink spec 11.6b)', () => {
     ]);
   });
 });
+
+describe('a queue whose conditions are a tree of AND, OR and NOT (queue condition groups spec)', () => {
+  // (Sat, Sun and while someone is here) or (Mon–Fri and only Murka). 24 November 2026 is a Tuesday.
+  const weekend = () =>
+    queue('Weekend', [row('Weekend', ['Feather clips x24'], 24)], {
+      conditions: {
+        type: 'group',
+        op: 'or',
+        not: false,
+        children: [
+          {
+            type: 'group',
+            op: 'and',
+            not: false,
+            children: [
+              { type: 'days', not: false, days: [6, 7] },
+              { type: 'here', not: false },
+            ],
+          },
+          {
+            type: 'group',
+            op: 'and',
+            not: false,
+            children: [
+              { type: 'days', not: false, days: [1, 2, 3, 4, 5] },
+              { type: 'only', not: false, userIds: ['murka'] },
+            ],
+          },
+        ],
+      },
+    });
+  const tom = printer('Tom', { queueIds: ['Weekend', 'Day'] });
+  const queues = () => [weekend(), queue('Day', [row('Day', ['Feather clips x24'], 24)])];
+
+  it('passes Weekend over on a Tuesday evening with Barsik there, with the result of every node', () => {
+    const people = [
+      { userId: 'barsik', from: at('16:00'), to: at('22:00') },
+      { userId: 'murka', from: at('08:00'), to: at('21:00') },
+    ];
+    const walk = walkFrom(tom, input(at('18:45'), [tom], queues(), { location: { people } }), none);
+    expect(walk.queueId).toBe('Day');
+    expect(walk.passedOver).toEqual([
+      {
+        queueId: 'Weekend',
+        why: 'conditions',
+        tried: {
+          printAt: at('18:45'),
+          endsAt: at('20:30'),
+          readyAt: at('20:30'),
+          result: {
+            pass: false,
+            children: [
+              { pass: false, children: [{ pass: false }, { pass: false }] },
+              {
+                pass: false,
+                children: [
+                  { pass: true },
+                  {
+                    pass: false,
+                    here: { at: at('20:30'), userIds: ['barsik', 'murka'], unnamed: false },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    ]);
+  });
+
+  it('takes Weekend on a Tuesday evening with only Murka there', () => {
+    const people = [{ userId: 'murka', from: at('16:00'), to: at('22:00') }];
+    const walk = walkFrom(tom, input(at('18:45'), [tom], queues(), { location: { people } }), none);
+    expect(walk.queueId).toBe('Weekend');
+  });
+
+  it('takes Weekend on a Saturday morning while someone is here', () => {
+    const location = {
+      presence: [{ from: at('08:00', 4), to: at('18:00', 4) }],
+      presenceEnd: at('18:00', 4),
+      people: [{ userId: 'barsik', from: at('08:00', 4), to: at('18:00', 4) }],
+    };
+    const walk = walkFrom(tom, input(at('10:00', 4), [tom], queues(), { location }), none);
+    expect(walk.queueId).toBe('Weekend');
+  });
+});

@@ -15,7 +15,6 @@ type Ok<P extends keyof paths, M extends 'get' | 'post'> = paths[P][M] extends {
 export type Queue = Ok<'/api/locations/{id}/queues', 'get'>[number];
 export type QueueRow = Queue['rows'][number];
 export type QueuePreset = NonNullable<Queue['preset']>;
-export type QueueEnds = Queue['ends'];
 export type PrinterQueues = Ok<'/api/printers/{id}/queues', 'get'>;
 export type NextRow = Ok<'/api/printers/{id}/next-row', 'get'>;
 export type GroupChoice = { join: number } | { newAt: number };

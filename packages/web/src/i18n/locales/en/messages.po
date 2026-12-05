@@ -55,20 +55,20 @@ msgstr "«{title}» goes in front of «{target}» in {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» moved in {name}."
 
-#. placeholder {0}: there.length
+#. placeholder {0}: leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
-msgid "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
-msgstr "{0, plural, one {{name}: {who} is here when a plate is ready at {ready}} other {{name}: {who} are here when a plate is ready at {ready}}}"
-
-#. placeholder {0}: Math.max(1, others.length)
-#: src/features/scheduler/decisionText.tsx
-msgid "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
-msgstr "{0, plural, one {{name}: no plate is ready while only {listed} is here; {who} is here at {at}} other {{name}: no plate is ready while only {listed} is here; {who} are here at {at}}}"
+msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
+msgstr "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 
 #. placeholder {0}: entry.spools
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
 msgstr "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
+
+#. placeholder {0}: there.length
+#: src/features/scheduler/decisionText.tsx
+msgid "{0, plural, one {{who} is here when a plate is ready at {ready}} other {{who} are here when a plate is ready at {ready}}}"
+msgstr "{0, plural, one {{who} is here when a plate is ready at {ready}} other {{who} are here when a plate is ready at {ready}}}"
 
 #. placeholder {0}: eventStreams.clients
 #: src/features/settings/system/HealthSection.tsx
@@ -556,10 +556,6 @@ msgstr "{copies, plural, one {{name}, # copy} other {{name}, # copies}}"
 msgid "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
 msgstr "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
 
-#: src/features/scheduler/decisionText.tsx
-msgid "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
-msgstr "{count, plural, one {{name}: {listed} is not here when a plate is ready at {ready}} other {{name}: none of {listed} is here when a plate is ready at {ready}}}"
-
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -567,6 +563,14 @@ msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it fi
 #: src/features/printing/PlatePicker.tsx
 msgid "{count, plural, one {{profileName} has # plate with this name. A file prints only on printers of its profile.} other {{profileName} has # plates with this name. A file prints only on printers of its profile.}}"
 msgstr "{count, plural, one {{profileName} has # plate with this name. A file prints only on printers of its profile.} other {{profileName} has # plates with this name. A file prints only on printers of its profile.}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {{who} is here at {at}} other {{who} are here at {at}}}"
+msgstr "{count, plural, one {{who} is here at {at}} other {{who} are here at {at}}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {{who} is here too at {at}} other {{who} are here too at {at}}}"
+msgstr "{count, plural, one {{who} is here too at {at}} other {{who} are here too at {at}}}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{count, plural, one {# day} other {# days}}"
@@ -703,9 +707,17 @@ msgstr "{count, plural, one {Mark # printer as checked?} other {Mark # printers 
 msgid "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
 msgstr "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {no plate is ready while only {listed} is here; {who} is here at {at}} other {no plate is ready while only {listed} is here; {who} are here at {at}}}"
+msgstr "{count, plural, one {no plate is ready while only {listed} is here; {who} is here at {at}} other {no plate is ready while only {listed} is here; {who} are here at {at}}}"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "{count, plural, one {Not deleted: # printer uses this source. Give it another source first, on its place or on the printer.} other {Not deleted: # printers use this source. Give them another source first, on their place or on the printers.}}"
 msgstr "{count, plural, one {Not deleted: # printer uses this source. Give it another source first, on its place or on the printer.} other {Not deleted: # printers use this source. Give them another source first, on their place or on the printers.}}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{count, plural, one {only {who} is here at {at}} other {only {who} are here at {at}}}"
+msgstr "{count, plural, one {only {who} is here at {at}} other {only {who} are here at {at}}}"
 
 #: src/features/printing/Recount.tsx
 msgid "{count, plural, one {Save rejects for # print} other {Save rejects for # prints}}"
@@ -1397,6 +1409,7 @@ msgid "{name}: {target} °C"
 msgstr "{name}: {target} °C"
 
 #: src/features/files/UploadButton.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "{name}: {why}"
 msgstr "{name}: {why}"
 
@@ -1423,14 +1436,6 @@ msgstr "{name}: no plate passes its conditions now"
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: no row takes the loaded spool"
 msgstr "{name}: no row takes the loaded spool"
-
-#: src/features/scheduler/decisionText.tsx
-msgid "{name}: nobody but {listed} is here when a plate is ready at {ready}"
-msgstr "{name}: nobody but {listed} is here when a plate is ready at {ready}"
-
-#: src/features/scheduler/decisionText.tsx
-msgid "{name}: nobody is known to be here when a plate is ready at {ready}"
-msgstr "{name}: nobody is known to be here when a plate is ready at {ready}"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}: nothing to print"
@@ -1809,6 +1814,10 @@ msgstr "{sent} / {total} MB"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{short} holds"
+msgstr "{short} holds"
 
 #: src/features/farm/FarmFilters.tsx
 msgid "{shown, plural, one {Show #} other {Show #}}"
@@ -2280,6 +2289,11 @@ msgstr "A colour of a part points to a slot the version does not have."
 msgid "A colour rule names a part or a colour this order does not have."
 msgstr "A colour rule names a part or a colour this order does not have."
 
+#: src/app/api.ts
+#: src/features/queues/QueueDialog.tsx
+msgid "A condition has no value yet: fill it in or remove it."
+msgstr "A condition has no value yet: fill it in or remove it."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
@@ -2362,6 +2376,10 @@ msgstr "A gram more"
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "A green dot. You can go to the printers now, but nobody is calling you yet."
+
+#: src/features/queues/ConditionTree.tsx
+msgid "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
+msgstr "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
 
 #: src/features/printer/warningText.ts
 msgid "A hardware warning"
@@ -2652,18 +2670,6 @@ msgstr "A plate fits only printers of this profile."
 msgid "A plate got a new version"
 msgstr "A plate got a new version"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "A plate passes when it ends after today’s presence, at night or on a day off."
-msgstr "A plate passes when it ends after today’s presence, at night or on a day off."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "A plate passes when it ends before today’s presence ends, so someone clears it."
-msgstr "A plate passes when it ends before today’s presence ends, so someone clears it."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "A plate passes when no spool runs out while nobody is there. A spool of unknown weight passes."
-msgstr "A plate passes when no spool runs out while nobody is there. A spool of unknown weight passes."
-
 #: src/features/scheduler/decisionText.tsx
 msgid "a plate that left the catalog"
 msgstr "a plate that left the catalog"
@@ -2715,14 +2721,6 @@ msgstr "A print is still on the plate. Wait until it ends."
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
-
-#: src/features/queues/QueueDialog.tsx
-msgid "A print passes when every day it runs on is ticked. None ticked: any day."
-msgstr "A print passes when every day it runs on is ticked. None ticked: any day."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "A print passes when it starts and ends inside the window. Leave a side empty for no limit."
-msgstr "A print passes when it starts and ends inside the window. Leave a side empty for no limit."
 
 #: src/features/settings/texts.ts
 msgid "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
@@ -3059,6 +3057,7 @@ msgid "Actions"
 msgstr "Actions"
 
 #: src/features/access/RoleMenu.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Actions for {label}"
 msgstr "Actions for {label}"
 
@@ -3091,6 +3090,10 @@ msgstr "Add a break"
 msgid "Add a colour"
 msgstr "Add a colour"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Add a condition"
+msgstr "Add a condition"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Add a filament"
 msgstr "Add a filament"
@@ -3122,7 +3125,7 @@ msgstr "Add a named colour first."
 msgid "Add a part"
 msgstr "Add a part"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Add a person"
 msgstr "Add a person"
 
@@ -3134,7 +3137,7 @@ msgstr "Add a person on this day"
 msgid "Add a person on this day…"
 msgstr "Add a person on this day…"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Add a person to {name}"
 msgstr "Add a person to {name}"
 
@@ -3395,6 +3398,11 @@ msgstr "All"
 msgid "All ({total})"
 msgstr "All ({total})"
 
+#: src/features/queues/ConditionTree.tsx
+#: src/features/scheduler/PassedOverLine.tsx
+msgid "All (AND)"
+msgstr "All (AND)"
+
 #: src/features/farm/display.ts
 msgid "All closed"
 msgstr "All closed"
@@ -3599,9 +3607,18 @@ msgstr "an outside scheduler: register, read its requests and answer them"
 msgid "An unknown slicer"
 msgstr "An unknown slicer"
 
-#: src/features/queues/ShiftField.tsx
-msgid "and nobody else"
-msgstr "and nobody else"
+#: src/features/queues/queueText.ts
+msgid "and"
+msgstr "and"
+
+#: src/features/queues/ConditionTree.tsx
+msgctxt "between two conditions of a group"
+msgid "and"
+msgstr "and"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "AND"
+msgstr "AND"
 
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
@@ -3669,6 +3686,11 @@ msgstr "Another stretch"
 msgid "any"
 msgstr "any"
 
+#: src/features/queues/ConditionTree.tsx
+#: src/features/scheduler/PassedOverLine.tsx
+msgid "Any (OR)"
+msgstr "Any (OR)"
+
 #: src/ui/ColourChooser.tsx
 msgid "Any colour"
 msgstr "Any colour"
@@ -3685,9 +3707,9 @@ msgstr "Any filament"
 msgid "Any material"
 msgstr "Any material"
 
-#: src/features/queues/QueueDialog.tsx
-msgid "Any time"
-msgstr "Any time"
+#: src/features/queues/queueText.ts
+msgid "any plate"
+msgstr "any plate"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
@@ -4405,6 +4427,7 @@ msgstr "By the rack"
 
 #: src/app/navItems.tsx
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Calendar"
 msgstr "Calendar"
 
@@ -4962,6 +4985,10 @@ msgstr "Choose for how long you drop by."
 msgid "Choose the colour"
 msgstr "Choose the colour"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Choose the days"
+msgstr "Choose the days"
+
 #: src/features/notification-settings/FarmSections.tsx
 msgid "Choose the group’s location under “Day thread and replies” first."
 msgstr "Choose the group’s location under “Day thread and replies” first."
@@ -4969,6 +4996,10 @@ msgstr "Choose the group’s location under “Day thread and replies” first."
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Choose the key file"
 msgstr "Choose the key file"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Choose the people"
+msgstr "Choose the people"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose the printer profile the file was sliced for."
@@ -5313,6 +5344,20 @@ msgstr "Compression level, 1 to 19"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
 msgstr "Computer (host) limit (°C)"
+
+#: src/features/queues/ConditionTree.tsx
+msgctxt "adds a condition to a group"
+msgid "Condition"
+msgstr "Condition"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Conditions"
+msgstr "Conditions"
+
+#: src/features/scheduler/PassedOverLine.tsx
+msgctxt "a queue passed over"
+msgid "Conditions"
+msgstr "Conditions"
 
 #: src/features/condition/columns.tsx
 msgid "Config changed"
@@ -6284,7 +6329,7 @@ msgstr "Days of break {number}"
 msgid "Days of stretch {number}"
 msgstr "Days of stretch {number}"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Days of the week"
 msgstr "Days of the week"
 
@@ -6711,6 +6756,10 @@ msgstr "Dropping by…"
 msgid "due {0}"
 msgstr "due {0}"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Duplicate"
+msgstr "Duplicate"
+
 #: src/features/control/ControlTab.tsx
 msgid "During a print the file sets this fan and overrides your speed at the next layer."
 msgstr "During a print the file sets this fan and overrides your speed at the next layer."
@@ -6920,7 +6969,7 @@ msgstr "Empty uses the profile’s value: {there}."
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Empty: from the start of the day."
 msgstr "Empty: from the start of the day."
 
@@ -6932,7 +6981,7 @@ msgstr "Empty: nothing of your own"
 msgid "Empty: now."
 msgstr "Empty: now."
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Empty: to the end of the day."
 msgstr "Empty: to the end of the day."
 
@@ -7008,6 +7057,10 @@ msgstr "Ends ≈ {end}"
 msgid "Ends ≈ today at {0} · {work}"
 msgstr "Ends ≈ today at {0} · {work}"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "ends after today’s presence"
+msgstr "ends after today’s presence"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "ends at {ends} with {others}, in the visit at {visit}"
@@ -7035,6 +7088,10 @@ msgstr "ends at {ends}, nearest the visit at {visit}"
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
 msgstr "ends at {ends}, the only plate that fits"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "ends before today’s presence ends"
+msgstr "ends before today’s presence ends"
 
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -7345,6 +7402,10 @@ msgstr "failed {0} of {1}"
 #: src/features/condition/columns.tsx
 msgid "Failed prints"
 msgstr "Failed prints"
+
+#: src/features/scheduler/PassedOverLine.tsx
+msgid "fails"
+msgstr "fails"
 
 #: src/features/printer/warningText.ts
 msgid "Fan speed set by {subject}"
@@ -7953,7 +8014,7 @@ msgstr "Free space to keep (MiB)"
 msgid "From"
 msgstr "From"
 
-#. placeholder {0}: when(queue.from)
+#. placeholder {0}: when(one.from)
 #: src/features/queues/queueText.ts
 msgid "from {0}"
 msgstr "from {0}"
@@ -8166,12 +8227,12 @@ msgstr "From this queue: <0>{made}</0> made, <1>{printing}</1> printing"
 msgid "From, date"
 msgstr "From, date"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "From, day"
 msgstr "From, day"
 
 #: src/features/blocks/BlockDialog.tsx
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "From, time"
 msgstr "From, time"
 
@@ -8468,6 +8529,11 @@ msgstr "Green"
 #: src/ui/ColourChooser.tsx
 msgid "grey"
 msgstr "grey"
+
+#: src/features/queues/ConditionTree.tsx
+msgctxt "adds a group to a group"
+msgid "Group"
+msgstr "Group"
 
 #: src/features/queues/QueueSection.tsx
 msgid "Group {n}"
@@ -9161,6 +9227,11 @@ msgstr "it did not start"
 msgid "It did not start"
 msgstr "It did not start"
 
+#. placeholder {0}: days(leaf.days)
+#: src/features/scheduler/decisionText.tsx
+msgid "it does not print on {0} only"
+msgstr "it does not print on {0} only"
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "It ends at {ends}; it must end by {limit}."
 msgstr "It ends at {ends}; it must end by {limit}."
@@ -9181,6 +9252,10 @@ msgstr "It follows the profile’s list."
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "it is {day}"
+msgstr "it is {day}"
+
 #: src/app/api.ts
 msgid "It is not paused any more. Reload the page."
 msgstr "It is not paused any more. Reload the page."
@@ -9197,9 +9272,17 @@ msgstr "It lifts by itself then."
 msgid "It looks in no queue."
 msgstr "It looks in no queue."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "it prints only on {list}"
+msgstr "it prints only on {list}"
+
 #: src/features/access/RolesPanel.tsx
 msgid "It replaces its permissions with the defaults and clears its labels."
 msgstr "It replaces its permissions with the defaults and clears its labels."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it runs into {day}"
+msgstr "it runs into {day}"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "It runs out around {at}, while someone is there."
@@ -9232,6 +9315,26 @@ msgstr "It was not paused."
 #: src/features/queues/QueueSection.tsx
 msgid "It was not resumed."
 msgstr "It was not resumed."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it would be ready at {ready}, after people leave"
+msgstr "it would be ready at {ready}, after people leave"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it would be ready at {ready}, while someone is here"
+msgstr "it would be ready at {ready}, while someone is here"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it would end after {to}"
+msgstr "it would end after {to}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it would print {window}"
+msgstr "it would print {window}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "it would start before {from}"
+msgstr "it would start before {from}"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
@@ -9278,6 +9381,10 @@ msgstr "Its spool counts as an unknown filament until this is fixed."
 #: src/features/settings/ExternalServices.tsx
 msgid "Its spools are known by filament."
 msgstr "Its spools are known by filament."
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Joined by"
+msgstr "Joined by"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Keep {stored}"
@@ -10458,10 +10565,6 @@ msgstr "looking at a camera switches its light"
 msgid "Looking up the filaments…"
 msgstr "Looking up the filaments…"
 
-#: src/features/queues/ShiftField.tsx
-msgid "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
-msgstr "Looks at who will be here when the plate can be taken off. A plate passes when every filled line holds."
-
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
 msgstr "Looks here at place {place}"
@@ -11111,6 +11214,10 @@ msgstr "Move {0} up"
 msgid "Move {axis} by {distance} mm"
 msgstr "Move {axis} by {distance} mm"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Move {label}"
+msgstr "Move {label}"
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/MoveDialog.tsx
 msgid "Move {name}"
@@ -11128,6 +11235,7 @@ msgstr "Move {name} up"
 msgid "Move {part}"
 msgstr "Move {part}"
 
+#: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
@@ -11158,6 +11266,7 @@ msgstr "Move the mouse or touch the screen to turn it on again."
 msgid "Move them to"
 msgstr "Move them to"
 
+#: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
@@ -11637,8 +11746,8 @@ msgstr "Night at home"
 msgid "No"
 msgstr "No"
 
+#: src/features/queues/ConditionTree.tsx
 #: src/features/queues/queueText.ts
-#: src/features/queues/ShiftField.tsx
 msgid "no account"
 msgstr "no account"
 
@@ -11690,10 +11799,6 @@ msgstr "no colour name"
 #: src/features/production/OrderDetail.tsx
 msgid "No colour rules: every colour accepts any filament."
 msgstr "No colour rules: every colour accepts any filament."
-
-#: src/features/queues/QueueDialog.tsx
-msgid "No condition on the end."
-msgstr "No condition on the end."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueueSection.tsx
@@ -12003,6 +12108,10 @@ msgstr "No plate of this order prints on {printerName}."
 msgid "No plate of this queue starts; its printers walk on to their next queue."
 msgstr "No plate of this queue starts; its printers walk on to their next queue."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "no plate passes its conditions now"
+msgstr "no plate passes its conditions now"
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
@@ -12187,6 +12296,10 @@ msgstr "No space is linked yet."
 msgid "No spool matches the filters."
 msgstr "No spool matches the filters."
 
+#: src/features/queues/ConditionTree.tsx
+msgid "no spool runs out while nobody is there"
+msgstr "no spool runs out while nobody is there"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "No Spoolman"
 msgstr "No Spoolman"
@@ -12259,6 +12372,10 @@ msgstr "Nobody"
 msgid "Nobody asks about this spool any more."
 msgstr "Nobody asks about this spool any more."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "nobody but {listed} is here when a plate is ready at {ready}"
+msgstr "nobody but {listed} is here when a plate is ready at {ready}"
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
 msgstr "Nobody comes until {swap}: a pause of about {idle}."
@@ -12282,6 +12399,10 @@ msgstr "Nobody is called, within the idle allowance"
 #: src/features/notifications/kinds.tsx
 msgid "Nobody is going to the visit"
 msgstr "Nobody is going to the visit"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "nobody is known to be here when a plate is ready at {ready}"
+msgstr "nobody is known to be here when a plate is ready at {ready}"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow"
@@ -12323,7 +12444,7 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
-#. placeholder {0}: people(shift.noneOf)
+#. placeholder {0}: people(one.userIds)
 #: src/features/queues/queueText.ts
 msgid "none of {0}"
 msgstr "none of {0}"
@@ -12340,7 +12461,7 @@ msgstr "None of the project’s plates has the objects of version {version}."
 msgid "None of them"
 msgstr "None of them"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "None of these people"
 msgstr "None of these people"
 
@@ -12371,6 +12492,23 @@ msgstr "none: the app heats first"
 #: src/features/settings/QuirksSettings.tsx
 msgid "None."
 msgstr "None."
+
+#: src/features/queues/ConditionTree.tsx
+msgctxt "turns a condition or a group over"
+msgid "NOT"
+msgstr "NOT"
+
+#: src/features/queues/queueText.ts
+msgid "not ({inner})"
+msgstr "not ({inner})"
+
+#: src/features/scheduler/PassedOverLine.tsx
+msgid "NOT {joined}"
+msgstr "NOT {joined}"
+
+#: src/features/queues/queueText.ts
+msgid "not {text}"
+msgstr "not {text}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
@@ -12527,12 +12665,12 @@ msgstr "Not on the printer; stays listed until unticked"
 msgid "Not on this screen"
 msgstr "Not on this screen"
 
-#. placeholder {0}: people(shift.notOnly)
+#. placeholder {0}: people(one.userIds)
 #: src/features/queues/queueText.ts
 msgid "not only {0}"
 msgstr "not only {0}"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Not only these people"
 msgstr "Not only these people"
 
@@ -12584,6 +12722,10 @@ msgstr "Not where the manager would put it:"
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Not written"
 msgstr "Not written"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "NOT: turn {label} over"
+msgstr "NOT: turn {label} over"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
@@ -12958,11 +13100,6 @@ msgstr "off"
 msgid "Off"
 msgstr "Off"
 
-#: src/features/queues/ShiftField.tsx
-msgctxt "a line of who is on shift that names nobody"
-msgid "Off"
-msgstr "Off"
-
 #: src/features/notification-settings/RoutingTable.tsx
 msgctxt "delivery"
 msgid "Off"
@@ -13323,7 +13460,7 @@ msgstr "Online"
 msgid "online now"
 msgstr "online now"
 
-#. placeholder {0}: people(shift.only)
+#. placeholder {0}: people(one.userIds)
 #: src/features/queues/queueText.ts
 msgid "only {0}"
 msgstr "only {0}"
@@ -13396,7 +13533,7 @@ msgstr "Only prints of the same file on the same printer can be bound together."
 msgid "Only the Spoolman filaments you tick."
 msgstr "Only the Spoolman filaments you tick."
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Only these people"
 msgstr "Only these people"
 
@@ -13494,8 +13631,18 @@ msgstr "Optional. The project 3MF keeps the models and the settings changed on s
 
 #: src/app/SignIn.tsx
 #: src/features/kiosk/ConnectScreen.tsx
+#: src/features/queues/queueText.ts
 msgid "or"
 msgstr "or"
+
+#: src/features/queues/ConditionTree.tsx
+msgctxt "between two conditions of a group"
+msgid "or"
+msgstr "or"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "OR"
+msgstr "OR"
 
 #: src/features/production/PlatesView.tsx
 msgid "Or drop gcode files anywhere on this page"
@@ -13627,10 +13774,6 @@ msgstr "Other spools: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Other time…"
-
-#: src/features/queues/ShiftField.tsx
-msgid "others do not matter"
-msgstr "others do not matter"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -13787,6 +13930,10 @@ msgstr "Parts per kit"
 #: src/features/access/permissions.ts
 msgid "parts, products, plates, customers, named colours, filament profiles"
 msgstr "parts, products, plates, customers, named colours, filament profiles"
+
+#: src/features/scheduler/PassedOverLine.tsx
+msgid "passes"
+msgstr "passes"
 
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
@@ -15413,6 +15560,7 @@ msgid "Remind about a printer left in manual after (minutes)"
 msgstr "Remind about a printer left in manual after (minutes)"
 
 #: src/features/production/PartDetail.tsx
+#: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
@@ -15425,6 +15573,7 @@ msgid "Remove {dayName} stretch {number}"
 msgstr "Remove {dayName} stretch {number}"
 
 #: src/features/production/ColourRuleEditor.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Remove {label}"
 msgstr "Remove {label}"
 
@@ -16566,6 +16715,10 @@ msgstr "Set a password before you unlink Google, or you will have no way to sign
 msgid "Set a password first, or you will have no way to sign in."
 msgstr "Set a password first, or you will have no way to sign in."
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Set a start or an end"
+msgstr "Set a start or an end"
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "set and lift print blocks"
@@ -17047,10 +17200,6 @@ msgstr "someone else"
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 msgstr "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
 
-#: src/features/queues/ShiftField.tsx
-msgid "someone else is here too"
-msgstr "someone else is here too"
-
 #: src/features/settings/GoogleSettings.tsx
 msgid "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
 msgstr "Someone from a listed Google Workspace domain who signs in for the first time gets an account without roles. An admin gives roles on the Access tab."
@@ -17092,12 +17241,12 @@ msgstr "someone may be there: {0}"
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
 
-#. placeholder {0}: people(shift.someOf)
+#. placeholder {0}: people(one.userIds)
 #: src/features/queues/queueText.ts
 msgid "someone of {0}"
 msgstr "someone of {0}"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Someone of these people"
 msgstr "Someone of these people"
 
@@ -17162,6 +17311,7 @@ msgstr "spool"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
+#: src/features/queues/ConditionTree.tsx
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Spool"
@@ -17190,7 +17340,7 @@ msgstr "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgid "spool lasts until people come"
 msgstr "spool lasts until people come"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 #: src/features/queues/queueText.ts
 msgid "Spool lasts until people come"
 msgstr "Spool lasts until people come"
@@ -17715,11 +17865,11 @@ msgstr "Tags"
 msgid "Tags a printer must have"
 msgstr "Tags a printer must have"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Take {who} out of {name}"
 msgstr "Take {who} out of {name}"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Take a removed account out of {name}"
 msgstr "Take a removed account out of {name}"
 
@@ -17727,6 +17877,10 @@ msgstr "Take a removed account out of {name}"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Take it off {0} and use it"
 msgstr "Take it off {0} and use it"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Take NOT off"
+msgstr "Take NOT off"
 
 #: src/features/printer/SpoolHistory.tsx
 msgid "Taken from another printer"
@@ -18224,6 +18378,10 @@ msgstr "The colours of the part changed meanwhile. Reload the page."
 msgid "The colours together take at most {MAX_TEXT} characters."
 msgstr "The colours together take at most {MAX_TEXT} characters."
 
+#: src/features/queues/ConditionTree.tsx
+msgid "the conditions"
+msgstr "the conditions"
+
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
 msgstr "The counted parts do not fit what the ticked prints made. Check the counts."
@@ -18556,6 +18714,10 @@ msgstr "The Google account <0>{email}</0> is not linked to any farm account. Sig
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The Google Chat bot stops sending messages until a new key is saved."
 msgstr "The Google Chat bot stops sending messages until a new key is saved."
+
+#: src/features/queues/ConditionTree.tsx
+msgid "the group {joined}"
+msgstr "the group {joined}"
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The group gets every notification as it comes."
@@ -20167,6 +20329,10 @@ msgstr "The space gets notifications as they come, as a Telegram group does."
 msgid "The spool inventory the farm reads."
 msgstr "The spool inventory the farm reads."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "the spool lasts until people come"
+msgstr "the spool lasts until people come"
+
 #: src/features/farm/spoolRunout.tsx
 #: src/features/printing/SpoolWarnings.tsx
 msgid "The spool may run out after {from}, or last to the end."
@@ -20195,6 +20361,10 @@ msgstr "The spool was not taken."
 #: src/features/notifications/kinds.tsx
 msgid "the spool was replaced"
 msgstr "the spool was replaced"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "the spool would run out before people come"
+msgstr "the spool would run out before people come"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The staffed hours do not count that day."
@@ -21033,11 +21203,11 @@ msgstr "To stop the printer now, use the emergency stop or restart its firmware.
 msgid "To the printer"
 msgstr "To the printer"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "To, day"
 msgstr "To, day"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "To, time"
 msgstr "To, time"
 
@@ -21180,6 +21350,10 @@ msgstr "Turn off what this farm does not use. A switched-off feature leaves the 
 msgid "Turn on"
 msgstr "Turn on"
 
+#: src/features/queues/ConditionTree.tsx
+msgid "Turn over with NOT"
+msgstr "Turn over with NOT"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn the heaters off"
 msgstr "Turn the heaters off"
@@ -21293,7 +21467,7 @@ msgid "Until"
 msgstr "Until"
 
 #. placeholder {0}: clock(change.at ?? '')
-#. placeholder {0}: when(queue.to)
+#. placeholder {0}: when(one.to ?? '')
 #: src/features/calendar/DayList.tsx
 #: src/features/queues/queueText.ts
 msgid "until {0}"
@@ -22154,7 +22328,7 @@ msgstr "When the location works. Under each day, choose whether someone is alway
 msgid "When the newest bed measurement ran"
 msgstr "When the newest bed measurement ran"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "When the print ends"
 msgstr "When the print ends"
 
@@ -22244,7 +22418,11 @@ msgstr "Which slot prints which colour of the part"
 msgid "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."
 msgstr "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/queueText.ts
+msgid "while someone is here"
+msgstr "while someone is here"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "While someone is here"
 msgstr "While someone is here"
 
@@ -22268,7 +22446,7 @@ msgstr "Who controls"
 msgid "Who controls the light"
 msgstr "Who controls the light"
 
-#: src/features/queues/ShiftField.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Who is on shift"
 msgstr "Who is on shift"
 
@@ -22323,7 +22501,7 @@ msgstr "Width x height and format, as Orca writes them. A format the manager can
 msgid "Width, mm"
 msgstr "Width, mm"
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "Window"
 msgstr "Window"
 
@@ -22363,7 +22541,11 @@ msgstr "Without a token GitHub answers a server 60 times an hour, and an import 
 msgid "Without it the scheduler cannot plan this plate."
 msgstr "Without it the scheduler cannot plan this plate."
 
-#: src/features/queues/QueueDialog.tsx
+#: src/features/queues/queueText.ts
+msgid "without people"
+msgstr "without people"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "Without people"
 msgstr "Without people"
 

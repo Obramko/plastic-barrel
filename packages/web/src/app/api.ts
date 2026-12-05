@@ -275,6 +275,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   scheduler_not_registered: msg`This API token has registered no scheduler yet.`,
   batch_not_found: msg`That forecast question has ended.`,
   bad_window: msg`The window has to end after it starts.`,
+  bad_condition: msg`A condition has no value yet: fill it in or remove it.`,
   too_many: msg`That is more than the row has left to make.`,
   pause_not_found: msg`It is not paused any more. Reload the page.`,
   scheduler_taken: msg`Another API token already answers for this scheduler.`,

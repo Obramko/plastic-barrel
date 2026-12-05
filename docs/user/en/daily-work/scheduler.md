@@ -146,7 +146,10 @@ Give the queue back to the simple player under **Scheduler** if it does not come
 **Decision log** is under **Scheduler** in the menu. It lists every start of the schedulers, the starts
 that wait for a person, the starts that were dropped, and the changes in why a printer stood idle, newest
 first, by day. An outside scheduler's entry carries its own sentence and its name. It keeps 30 days. Filter by printer at the top. **Why** folds out the queues passed over
-and the plates that lost, with the reason for each.
+and the plates that lost, with the reason for each. A queue its conditions held back has **Conditions**
+beside it, which opens its conditions with a tick or a cross on each (see
+[Conditions](queues.md#and-or-and-not)). An entry written before conditions became a tree says only
+that no plate passed them.
 
 ![The decision log on a phone: at 09:30 Ginger took Wand handles x4 from Day and waits for a person, with Why folded](../../screenshots/en/decision-log.png)
 

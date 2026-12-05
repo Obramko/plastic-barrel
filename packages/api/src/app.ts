@@ -119,6 +119,7 @@ import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
+import { withConditionSchemas } from './openapi-conditions.ts';
 import { OutsideRequests } from './outside-requests.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { confirmDetails, playerCheck } from './player-check.ts';
@@ -814,6 +815,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       },
       security: [{ session: [] }, { token: [] }],
     },
+    transformObject: (document) =>
+      'openapiObject' in document
+        ? withConditionSchemas(document.openapiObject)
+        : document.swaggerObject,
   });
   await app.register(cookie);
   registerErrorHandler(app);

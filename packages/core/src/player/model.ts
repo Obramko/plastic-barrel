@@ -4,11 +4,12 @@
  * with one sentence for people and the reasons as data.
  */
 import type { OrderState } from '../production/model.ts';
+import type { ConditionResult } from '../queue-conditions.ts';
 import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
 import type { Queue, QueueRow } from '../queues.ts';
 import type { MeasurementNeed } from '../scheduler/model.ts';
 import type { Span } from '../visit.ts';
-import type { PersonStretch, ShiftMiss } from './shift.ts';
+import type { PersonStretch } from './shift.ts';
 
 /** Why a start needs a person to confirm it (spec 10.4). */
 export type ConfirmReason = 'block' | 'pause_change' | 'filament_unmapped';
@@ -151,6 +152,8 @@ export interface DecideInput {
   locations: ReadonlyMap<string, DecideLocation>;
   /** The name of every printer of the farm, by id, for the sentences ("with Mittens"). */
   printerNames: ReadonlyMap<string, string>;
+  /** People's names by user id, for the conditions a start's sentence names; left out: "someone". */
+  personNames?: ReadonlyMap<string, string>;
   /** What is paused (spec 11.7); nothing when left out. */
   paused?: Paused;
 }
@@ -166,10 +169,19 @@ export interface PassedQueue {
    */
   why: PassedOverWhy | 'colour' | 'taken' | 'declined' | 'paused';
   /**
-   * For `conditions` when the first plate that met the other conditions failed a line of who is on
-   * shift: the line and who is there; left out otherwise.
+   * For `conditions`: the first plate that fitted the printer, when it would print and be ready,
+   * and the result of every node of the queue's tree for it. Left out otherwise, and for a queue an
+   * outside scheduler walked.
    */
-  shift?: ShiftMiss;
+  tried?: TriedConditions;
+}
+
+/** The plate a walk tried first in a queue whose conditions held none (queue condition groups spec). */
+export interface TriedConditions {
+  printAt: Date;
+  endsAt: Date;
+  readyAt: Date;
+  result: ConditionResult;
 }
 
 /** Which rule of spec 7.3 chose the variant. */

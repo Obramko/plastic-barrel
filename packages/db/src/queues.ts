@@ -1,24 +1,25 @@
 import {
   type ColourRule,
+  type ConditionGroup,
+  type ConditionGroupJson,
   type CountedRun,
+  conditionsFromJson,
+  conditionsToJson,
   type GroupChoice,
   isQueueColour,
   nextQueueColour,
   orderRowProgress,
   type Queue,
-  type QueueEnds,
   type QueueOwner,
   type QueueRow,
   QueueRuleError,
-  type QueueShift,
   rowDone,
   rowProgress,
   runCounts,
-  SHIFT_LINES,
-  type ShiftLine,
+  validateConditions,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
-import type { Database, QueueShiftPeopleTable, QueuesTable } from './database.ts';
+import type { Database, QueuesTable } from './database.ts';
 import { readOrders } from './orders.ts';
 import { runPartCounts } from './run-counts.ts';
 
@@ -42,8 +43,8 @@ export interface RowInput {
 /** A new queue a person adds; it goes last among the queues of its owner. */
 export interface NewQueue {
   name: string;
-  ends?: QueueEnds;
-  spoolLasts?: boolean;
+  /** The tree of conditions; an empty root AND when left out. */
+  conditions?: ConditionGroup;
   /** A palette name or `#rrggbb`; the first colour the owner's other queues lack when left out. */
   colour?: string;
 }
@@ -51,16 +52,9 @@ export interface NewQueue {
 export interface QueueChanges {
   /** A new name; null puts back the preset's name of a queue the farm made. */
   name?: string | null;
-  ends?: QueueEnds;
-  spoolLasts?: boolean;
   colour?: string;
-  /** The days of the week, 1 Monday to 7 Sunday; null or empty for any day (spec 6.6). */
-  days?: number[] | null;
-  /** The window its prints start and end inside; null for no limit on that side (spec 6.6). */
-  from?: Date | null;
-  to?: Date | null;
-  /** The people of the lines of who is on shift; a line left out keeps its people, an empty list turns it off. */
-  shift?: Partial<QueueShift>;
+  /** The whole tree of conditions in place of the old one (queue condition groups spec). */
+  conditions?: ConditionGroup;
 }
 
 /** Where a row goes: a queue (its own when left out), a group, and a place in the group. */
@@ -122,77 +116,31 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     .orderBy('position')
     .execute();
   const rowsByQueue = await readRows(db, rows);
-  const shifts = await readShifts(db, ids);
   return queues.map((queue) => ({
     id: queue.id,
     owner: ownerOf(queue),
     preset: queue.preset,
     name: queue.name,
     position: queue.position,
-    ends: queue.ends,
-    spoolLasts: queue.spool_lasts,
+    conditions: conditionsFromJson(queue.conditions),
     colour: queue.colour,
     schedulerId: queue.scheduler_id,
-    days: queue.days,
-    from: queue.window_from,
-    to: queue.window_to,
-    shift: shifts.get(queue.id) ?? noShift(),
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
   }));
 }
 
-const SHIFT_KINDS: Record<ShiftLine, QueueShiftPeopleTable['kind']> = {
-  only: 'only',
-  notOnly: 'not_only',
-  someOf: 'some_of',
-  noneOf: 'none_of',
-};
-
-function noShift(): QueueShift {
-  return { only: [], notOnly: [], someOf: [], noneOf: [] };
+/** The tree as the `conditions` column takes it, once it passes the rules. */
+function storedConditions(conditions: ConditionGroup): string {
+  const error = validateConditions(conditions);
+  if (error !== null) throw new QueueRuleError(error, CONDITION_ERRORS[error]);
+  return JSON.stringify(conditionsToJson(conditions));
 }
 
-/** The people of each line of who is on shift, by queue id, sorted by user id. */
-async function readShifts(db: Db, ids: string[]): Promise<Map<string, QueueShift>> {
-  const rows = await db
-    .selectFrom('queue_shift_people')
-    .selectAll()
-    .where('queue_id', 'in', ids)
-    .orderBy('user_id')
-    .execute();
-  const shifts = new Map<string, QueueShift>();
-  for (const row of rows) {
-    const shift = shifts.get(row.queue_id) ?? noShift();
-    const line = SHIFT_LINES.find((each) => SHIFT_KINDS[each] === row.kind);
-    if (line !== undefined) shift[line].push(row.user_id);
-    shifts.set(row.queue_id, shift);
-  }
-  return shifts;
-}
-
-/** Puts the people of the lines given in `shift` in place of the ones the queue had. */
-async function writeShift(
-  trx: Transaction<Database>,
-  queueId: string,
-  shift: Partial<QueueShift>,
-): Promise<void> {
-  for (const line of SHIFT_LINES) {
-    const people = shift[line];
-    if (people === undefined) continue;
-    const kind = SHIFT_KINDS[line];
-    await trx
-      .deleteFrom('queue_shift_people')
-      .where('queue_id', '=', queueId)
-      .where('kind', '=', kind)
-      .execute();
-    const unique = [...new Set(people)];
-    if (unique.length === 0) continue;
-    await trx
-      .insertInto('queue_shift_people')
-      .values(unique.map((userId) => ({ queue_id: queueId, kind, user_id: userId })))
-      .execute();
-  }
-}
+const CONDITION_ERRORS = {
+  too_many: 'A queue holds at most 50 conditions and groups, 8 levels deep',
+  bad_window: 'The window ends before it starts',
+  bad_condition: 'A condition has no value',
+} as const;
 
 function activeFirst(rows: QueueRow[]): QueueRow[] {
   return [...rows.filter((row) => !row.done), ...rows.filter((row) => row.done)];
@@ -522,8 +470,9 @@ export class QueueRepository {
             [FIRST[owner.kind]]: owner.id,
             name: input.name.trim(),
             position: last + 1,
-            ends: input.ends ?? 'any',
-            spool_lasts: input.spoolLasts ?? false,
+            ...(input.conditions === undefined
+              ? {}
+              : { conditions: storedConditions(input.conditions) }),
             colour: input.colour ?? nextQueueColour(others.map((other) => other.colour)),
           })
           .returning('id')
@@ -540,11 +489,6 @@ export class QueueRepository {
     await this.#db.transaction().execute(async (trx) => {
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
-      const from = changes.from === undefined ? queue.window_from : changes.from;
-      const to = changes.to === undefined ? queue.window_to : changes.to;
-      if (from !== null && to !== null && from.getTime() >= to.getTime()) {
-        throw new QueueRuleError('bad_window', 'The window ends before it starts');
-      }
       const name = changes.name === undefined ? queue.name : changes.name?.trim() || null;
       if (name === null && queue.preset === null) {
         throw new QueueRuleError('no_name', 'A queue needs a name');
@@ -553,21 +497,13 @@ export class QueueRepository {
         .updateTable('queues')
         .set({
           name,
-          ends: changes.ends ?? queue.ends,
-          spool_lasts: changes.spoolLasts ?? queue.spool_lasts,
           colour: changes.colour ?? queue.colour,
-          days:
-            changes.days === undefined
-              ? queue.days
-              : changes.days === null || changes.days.length === 0
-                ? null
-                : [...new Set(changes.days)].sort(),
-          window_from: changes.from === undefined ? queue.window_from : changes.from,
-          window_to: changes.to === undefined ? queue.window_to : changes.to,
+          ...(changes.conditions === undefined
+            ? {}
+            : { conditions: storedConditions(changes.conditions) }),
         })
         .where('id', '=', id)
         .execute();
-      if (changes.shift !== undefined) await writeShift(trx, id, changes.shift);
     });
     return this.get(id);
   }

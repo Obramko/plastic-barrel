@@ -17,6 +17,7 @@ import {
   decide,
   type ForecastInput,
   forecastSteps,
+  fromLegacy,
   playForward,
   presenceEndOf,
   type Queue,
@@ -102,8 +103,7 @@ function farm(
       schedulerId: 'player',
       name,
       position: QUEUES.indexOf(name),
-      ends: ENDS[name],
-      spoolLasts: false,
+      conditions: fromLegacy({ ends: ENDS[name], spoolLasts: false }),
       colour: 'series-2',
       rows,
     });

@@ -106,15 +106,14 @@ describe('queue routes', () => {
     const response = await send('GET', `/api/locations/${catRoom}/queues`, viewer);
     expect(response.statusCode).toBe(200);
     expect(
-      (response.json() as Array<{ preset: string; ends: string }>).map((queue) => [
-        queue.preset,
-        queue.ends,
-      ]),
+      (
+        response.json() as Array<{ preset: string; conditions: { children: { type: string }[] } }>
+      ).map((queue) => [queue.preset, queue.conditions.children.map((child) => child.type)]),
     ).toEqual([
-      ['manual', 'any'],
-      ['day', 'here'],
-      ['night', 'away'],
-      ['rest', 'any'],
+      ['manual', []],
+      ['day', ['here']],
+      ['night', ['away', 'spoolLasts']],
+      ['rest', []],
     ]);
   });
 
@@ -219,24 +218,81 @@ describe('queue routes', () => {
     await send('DELETE', `/api/queues/${id}`, admin);
   });
 
-  it('a queue keeps who is on shift, set by those who change its conditions', async () => {
+  it('a queue keeps its tree of conditions whole, set by those who change its conditions', async () => {
     const created = await send('POST', '/api/queues', admin, {
       owner: { kind: 'location', id: catRoom },
-      name: 'Barsik’s evening',
+      name: 'Weekend',
     });
     const id = (created.json() as { id: string }).id;
     expect(created.json()).toMatchObject({
-      shift: { only: [], notOnly: [], someOf: [], noneOf: [] },
+      conditions: { type: 'group', op: 'and', not: false, children: [] },
     });
     const barsik = '00000000-0000-4000-8000-0000000000b1';
-    const shift = { only: [barsik] };
-    expect((await send('PATCH', `/api/queues/${id}`, operator, { shift })).statusCode).toBe(403);
-    const changed = await send('PATCH', `/api/queues/${id}`, admin, { shift });
-    expect(changed.json()).toMatchObject({
-      shift: { only: [barsik], notOnly: [], someOf: [], noneOf: [] },
-    });
-    const wrong = await send('PATCH', `/api/queues/${id}`, admin, { shift: { only: ['tom'] } });
-    expect(wrong.statusCode).toBe(400);
+    // (Sat, Sun and while someone is here) or (Mon–Fri and only Barsik), not in December's window.
+    const conditions = {
+      type: 'group',
+      op: 'or',
+      not: false,
+      children: [
+        {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [
+            { type: 'days', not: false, days: [6, 7] },
+            { type: 'here', not: false },
+          ],
+        },
+        {
+          type: 'group',
+          op: 'and',
+          not: false,
+          children: [
+            { type: 'days', not: false, days: [1, 2, 3, 4, 5] },
+            { type: 'only', not: false, userIds: [barsik] },
+            {
+              type: 'window',
+              not: true,
+              from: '2026-12-01T08:00:00.000Z',
+              to: '2026-12-05T20:00:00.000Z',
+            },
+          ],
+        },
+      ],
+    };
+    expect((await send('PATCH', `/api/queues/${id}`, operator, { conditions })).statusCode).toBe(
+      403,
+    );
+    const changed = await send('PATCH', `/api/queues/${id}`, admin, { conditions });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json()).toMatchObject({ conditions });
+    const listed = (await send('GET', `/api/locations/${catRoom}/queues`, viewer)).json() as Array<{
+      id: string;
+      conditions: unknown;
+    }>;
+    expect(listed.find((queue) => queue.id === id)?.conditions).toEqual(conditions);
+    const refused = async (tree: unknown) => {
+      const answer = await send('PATCH', `/api/queues/${id}`, admin, { conditions: tree });
+      return [answer.statusCode, (answer.json() as { code: string }).code];
+    };
+    const root = (...children: unknown[]) => ({ type: 'group', op: 'and', not: false, children });
+    expect(await refused(root({ type: 'someOf', not: false, userIds: [] }))).toEqual([
+      400,
+      'bad_condition',
+    ]);
+    expect(await refused(root({ type: 'purrs', not: false }))).toEqual([400, 'bad_condition']);
+    expect(
+      await refused(
+        root({
+          type: 'window',
+          not: false,
+          from: '2026-12-05T20:00:00Z',
+          to: '2026-12-01T08:00:00Z',
+        }),
+      ),
+    ).toEqual([400, 'bad_window']);
+    const many = root(...Array.from({ length: 50 }, () => ({ type: 'here', not: false })));
+    expect(await refused(many)).toEqual([400, 'too_many']);
     await send('DELETE', `/api/queues/${id}`, admin);
   });
 
@@ -245,7 +301,12 @@ describe('queue routes', () => {
     const created = await send('POST', '/api/queues', starter, {
       owner: { kind: 'printer', id: printer },
       name: 'Long prints',
-      ends: 'away',
+      conditions: {
+        type: 'group',
+        op: 'and',
+        not: false,
+        children: [{ type: 'away', not: false }],
+      },
     });
     expect(created.statusCode).toBe(201);
     const queueId = (created.json() as { id: string }).id;
@@ -328,10 +389,21 @@ describe('queue routes', () => {
       await send('GET', `/api/printers/${printer}/next-row?asIfOn=true`, viewer)
     ).json();
     expect(nobody.decision).toMatchObject({ kind: 'nothing', outcome: 'suggested' });
-    expect(nobody.decision.passedOver).toContainEqual({
-      queue: { id: day, name: null, preset: 'day' },
-      why: 'conditions',
-    });
+    expect(nobody.decision.passedOver).toContainEqual(
+      expect.objectContaining({
+        queue: { id: day, name: null, preset: 'day' },
+        why: 'conditions',
+        tried: expect.objectContaining({
+          conditions: {
+            type: 'group',
+            op: 'and',
+            not: false,
+            children: [{ type: 'here', not: false }],
+          },
+          result: { pass: false, children: [{ pass: false }] },
+        }),
+      }),
+    );
 
     const manual = await queueOf('manual');
     const caps = (

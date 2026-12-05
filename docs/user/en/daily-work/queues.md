@@ -53,7 +53,7 @@ lines then say **Skipped: only its own queues**.
 
 ## Conditions
 
-A condition says which plates of a queue may start now. The first three look at when the print would end,
+A condition says which plates of a queue may start now, and a queue without conditions takes any plate. The first three look at when the print would end,
 not at who is here now: someone is almost always at a printer when it starts, because they have just cleared it.
 
 | Condition | A plate passes when |
@@ -82,8 +82,7 @@ window from 1 December 08:00 to 5 December 20:00 takes only prints that start an
 two moments.
 
 **Who is on shift** looks at who will be at the location when the plate can be taken off: its end plus
-the printer's cooling. Each of its four lines is a list of people, and an empty list is off. A plate
-passes when every filled line holds, together with the other conditions. Barsik finds scratching posts
+the printer's cooling. Each of its four conditions takes a list of people. Barsik finds scratching posts
 awkward to clear on his evenings alone, so the owner puts them in a queue "Not Barsik alone" with
 **Not only these people**: Barsik, and a queue "Barsik's evening" above **Day** with **Only these
 people**: Barsik gets the wand handles. A plate of feather clips ready at 20:30 passes "Barsik's
@@ -93,20 +92,62 @@ plate ready at 03:00 is cleared by whoever comes first in the morning. The locat
 stand for nobody in particular, so while they cover the moment **Only these people** fails and **Not
 only these people** passes. A person whose account was removed stays in the list, greyed, and is never
 there, so a queue for that person alone closes instead of opening to everyone. The decision log says
-which line held a queue back and who is there, such as "Barsik's evening: no plate is ready while only
+which condition held a queue back and who is there, such as "Barsik's evening: no plate is ready while only
 Barsik is here; Murka is here at 20:30".
 
 A lunch break does not end the day: a print that ends over lunch still ends while someone is here. The
 presence comes from people's weeks and the question about when they leave (see
 [Tell the farm when you are there](presence.md)).
 
-To change a queue's conditions, open the menu beside it and choose **Name, colour and conditions**.
-**When the print ends** offers **Any time**, **While someone is here** and **Without people**;
-**Spool lasts until people come** is a tick of its own; **Days of the week** has a tick per day, and
-**Window** a day and a time on each side. **Who is on shift** has its four lines, each with **Add a
-person** and the chosen people, or **Off** while it names nobody.
+### AND, OR and NOT
 
-![The queue dialog of Night: Who is on shift with Socks under Only these people and Whiskers under None of these people](../../screenshots/en/queue-dialog-shift.png)
+A queue's conditions sit in a group. **All (AND)** passes a plate when every condition in it holds;
+**Any (OR)** needs one of them. A group can hold groups of its own, up to eight levels and 50 lines in
+all. **NOT** on a condition or a group turns it over: it holds when what it says does not.
+
+A queue "Weekend" prints on Saturday and Sunday while someone is here, and on the other days only at
+night, with a spool that lasts:
+
+- **Any (OR)**
+  - **All (AND)**: **Days of the week** Sat, Sun; **While someone is here**
+  - **All (AND)**: **NOT** **Days of the week** Sat, Sun; **Without people**; **Spool lasts until
+    people come**
+
+The **Queues** page writes it as one line: "(Sat, Sun and while someone is here) or (not Sat, Sun and
+without people and spool lasts until people come)". A queue of conditions joined by AND, with no NOT,
+keeps the short line it always had, such as "Ends while someone is here · Sat, Sun".
+
+The decision log says why each queue was passed over. For **All (AND)** that is the first condition
+that failed; for **Any (OR)**, each branch with its own reason, such as "Weekend: Sat, Sun and while
+someone is here — it is Tuesday; not Sat, Sun and without people and spool lasts until people come — it
+would be ready at 14:00, while someone is here". **Conditions** beside that line opens the queue's tree
+for the plate it tried, with a tick on what passed and a cross on what failed. A queue that started a
+plate through **Any (OR)** names the branch that let it through.
+
+### Change the conditions
+
+Open the menu beside a queue and choose **Name, colour and conditions**. Under **Conditions**:
+
+- **Condition** adds a condition at the end of a group. Its menu sorts them under **When the print
+  ends**, **Spool**, **Calendar** and **Who is on shift**. **Group** adds an empty group.
+- The switch at the top of a group sets **All (AND)** or **Any (OR)**.
+- **NOT** on a line turns it over.
+- Drag a line by ⋮⋮ to move it, into another group too. Without a mouse, press ⋮⋮ with Enter, go to
+  the place with Tab and press Enter there.
+- **⋯** on a line holds **Move up**, **Move down** and **Duplicate**. Up and down step into and out of
+  groups: the first line of a group goes up out of it, and a line right under a group goes up to the end
+  of that group.
+- × removes the line.
+
+On a phone the value goes under the condition's name, the switch reads **AND** and **OR**, and **NOT**
+and **Remove** move into **⋯**.
+
+A condition with nothing chosen yet, such as **Days of the week** with no day ticked, says what it
+needs, and **Save** waits until you fill it in or remove it.
+
+![The queue dialog of Night: Any (OR) of two groups, Sat and Sun while someone is here, or NOT Sat and Sun without people while the spool lasts](../../screenshots/en/queue-dialog-conditions.png)
+
+![The same conditions on a phone, each value under its condition's name](../../screenshots/en/queue-dialog-conditions-phone.png)
 
 The same dialog renames the queue and gives it a
 colour for the time bars. The **Manual** queue has no conditions and cannot be renamed, moved or

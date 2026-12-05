@@ -44,6 +44,7 @@ export type {
   Scheduler as FarmScheduler,
   StartDecision,
   TogetherWait,
+  TriedConditions,
 } from './model.ts';
 export { pausedAt } from './model.ts';
 export { type DecideOptions, decide, player } from './player.ts';

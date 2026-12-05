@@ -1,3 +1,4 @@
+import type { ConditionGroupJson } from '@plastic-barrel/core';
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 
@@ -467,21 +468,11 @@ export interface QueuesTable {
   preset: 'manual' | 'day' | 'night' | 'rest' | null;
   name: string | null;
   position: number;
-  ends: Generated<'any' | 'here' | 'away'>;
-  spool_lasts: Generated<boolean>;
   colour: string;
   scheduler_id: Generated<string>;
-  days: number[] | null;
-  window_from: Date | null;
-  window_to: Date | null;
+  /** The tree of conditions as JSON (queue condition groups spec); written as a JSON string. */
+  conditions: ColumnType<ConditionGroupJson, string | undefined, string>;
   created_at: Generated<Date>;
-}
-
-/** The people of a line of the queue condition "who is on shift". */
-export interface QueueShiftPeopleTable {
-  queue_id: string;
-  kind: 'only' | 'not_only' | 'some_of' | 'none_of';
-  user_id: string;
 }
 
 export interface QueueRowsTable {
@@ -1138,7 +1129,6 @@ export interface Database {
   print_run_spool_changes: PrintRunSpoolChangesTable;
   queues: QueuesTable;
   queue_rows: QueueRowsTable;
-  queue_shift_people: QueueShiftPeopleTable;
   queue_row_variants: QueueRowVariantsTable;
   queue_row_targets: QueueRowTargetsTable;
   queue_row_colour_rules: QueueRowColourRulesTable;

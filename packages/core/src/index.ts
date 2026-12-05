@@ -61,6 +61,8 @@ export * from './printer-config/sync.ts';
 export * from './printer-config/text.ts';
 export * from './printing/index.ts';
 export * from './production/index.ts';
+export * from './queue-conditions.ts';
+export * from './queue-conditions-text.ts';
 export * from './queue-walk.ts';
 export * from './queues.ts';
 export * from './quiet-hours.ts';

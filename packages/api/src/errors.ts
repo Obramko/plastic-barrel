@@ -233,6 +233,7 @@ export const ERROR_CODES = [
   'batch_not_found',
   'too_many',
   'bad_window',
+  'bad_condition',
   'pause_not_found',
   // Queues (M2c spec 3.4)
   'queue_not_found',

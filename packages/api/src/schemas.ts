@@ -1,6 +1,7 @@
 import {
   CLOSE_REASONS,
   type CloseReason,
+  type ConditionGroupJson,
   LANGUAGES,
   type Language,
   type PrinterLogCondition,
@@ -1658,3 +1659,20 @@ export const RepeatResult = Type.Union(
   ],
   { description: 'Repeat of a plate: `started` with the new run, or not started with reasons.' },
 );
+
+/** How a queue's tree of conditions is written (queue condition groups spec). */
+export const CONDITIONS_SHAPE =
+  'A queue’s conditions as a tree (queue condition groups spec): a root group ' +
+  '`{"type":"group","op":"and"|"or","not":bool,"children":[...]}` whose children are groups and ' +
+  'conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while ' +
+  'someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: ' +
+  '`days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; ' +
+  '`only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR ' +
+  'when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels.';
+
+/** A tree of conditions as JSON. */
+export const ConditionsJson = Type.Unsafe<ConditionGroupJson>({
+  type: 'object',
+  additionalProperties: true,
+  description: CONDITIONS_SHAPE,
+});

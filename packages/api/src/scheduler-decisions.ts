@@ -3,10 +3,18 @@
  * ready printer starts or why it starts nothing, the sentence for people, and the reasons as data
  * from which the web and the bots build their own words.
  */
-import type { DecideInput, Decision, Queue } from '@plastic-barrel/core';
+import {
+  type ConditionResult,
+  conditionsToJson,
+  type DecideInput,
+  type Decision,
+  emptyConditions,
+  type Queue,
+  type TriedConditions,
+} from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
 import type { ActedDecision } from './player-runtime.ts';
-import { DateTime } from './schemas.ts';
+import { ConditionsJson, DateTime } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 
@@ -58,32 +66,26 @@ export const PassedOverSchema = Type.Object(
           '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7).',
       },
     ),
-    shift: Type.Optional(
+    tried: Type.Optional(
       Type.Object(
         {
-          line: Type.Union([
-            Type.Literal('only'),
-            Type.Literal('notOnly'),
-            Type.Literal('someOf'),
-            Type.Literal('noneOf'),
-          ]),
-          listed: Type.Array(Type.String(), { description: 'The people of the line, by user id.' }),
+          printAt: Type.String({ format: 'date-time' }),
+          endsAt: Type.String({ format: 'date-time' }),
           readyAt: Type.String({
             format: 'date-time',
-            description: 'When the first plate that met the other conditions can be taken off.',
+            description: 'When the plate can be taken off: its end plus cooling.',
           }),
-          at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+          conditions: ConditionsJson,
+          result: Type.Unsafe<ConditionResultJson>({
+            type: 'object',
+            additionalProperties: true,
             description:
-              'When the people below are there: `readyAt`, or the start of the next presence when nobody is there then; null when no presence is known ahead.',
-          }),
-          userIds: Type.Array(Type.String(), { description: 'Who is there then, by user id.' }),
-          unnamed: Type.Boolean({
-            description: 'Whether the location’s working hours, nobody in particular, cover it.',
+              'The result of every node of `conditions` for the plate, after its NOT: `{"pass":bool,"children":[...]}` in the order of the tree. A who-is-on-shift condition adds `here`: `{"at":ISO time or null,"userIds":[...],"unnamed":bool}`, who is at the location when the plate can be taken off.',
           }),
         },
         {
           description:
-            'For `conditions` when that plate failed a line of who is on shift: the first line that failed and who is there (queue who is on shift spec).',
+            'For `conditions`: the first plate that fitted the printer, when it would print, and the queue’s tree with a tick or a cross on every node (queue condition groups spec).',
         },
       ),
     ),
@@ -281,6 +283,39 @@ function queueRef(
   return { id, name: queue?.name ?? null, preset: queue?.preset ?? null };
 }
 
+/** A node's result as JSON. */
+export interface ConditionResultJson {
+  pass: boolean;
+  children?: ConditionResultJson[];
+  here?: { at: string | null; userIds: string[]; unnamed: boolean };
+}
+
+function resultOut(result: ConditionResult): ConditionResultJson {
+  return {
+    pass: result.pass,
+    ...(result.children === undefined ? {} : { children: result.children.map(resultOut) }),
+    ...(result.here === undefined
+      ? {}
+      : {
+          here: {
+            at: result.here.at?.toISOString() ?? null,
+            userIds: result.here.userIds,
+            unnamed: result.here.unnamed,
+          },
+        }),
+  };
+}
+
+function triedOut(tried: TriedConditions, queue: Queue | undefined) {
+  return {
+    printAt: tried.printAt.toISOString(),
+    endsAt: tried.endsAt.toISOString(),
+    readyAt: tried.readyAt.toISOString(),
+    conditions: conditionsToJson(queue?.conditions ?? emptyConditions()),
+    result: resultOut(tried.result),
+  };
+}
+
 /** A decision as the API answers it, with the names a screen needs. */
 export function decisionOut(
   decision: Decision | ActedDecision,
@@ -299,18 +334,9 @@ export function decisionOut(
     passedOver: decision.passedOver.map((passed) => ({
       queue: queueRef(input.queues, passed.queueId),
       why: passed.why,
-      ...(passed.shift === undefined
+      ...(passed.tried === undefined
         ? {}
-        : {
-            shift: {
-              line: passed.shift.line,
-              listed: input.queues.get(passed.queueId)?.shift?.[passed.shift.line] ?? [],
-              readyAt: passed.shift.readyAt.toISOString(),
-              at: passed.shift.at?.toISOString() ?? null,
-              userIds: passed.shift.userIds,
-              unnamed: passed.shift.unnamed,
-            },
-          }),
+        : { tried: triedOut(passed.tried, input.queues.get(passed.queueId)) }),
     })),
     start:
       decision.kind !== 'start'

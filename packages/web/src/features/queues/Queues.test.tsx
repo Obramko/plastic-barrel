@@ -72,21 +72,28 @@ function row(
 const BARSIK = '00000000-0000-4000-8000-0000000000b1';
 const MURKA = '00000000-0000-4000-8000-0000000000b2';
 
+type Condition = Queue['conditions']['children'][number];
+
+function tree(children: Condition[], op: 'and' | 'or' = 'and'): Queue['conditions'] {
+  return { type: 'group', op, not: false, children };
+}
+
 function queue(
   id: string,
   preset: Queue['preset'],
-  ends: Queue['ends'],
+  ends: 'any' | 'here' | 'away',
   rows: QueueRow[],
   position: number,
 ): Queue {
+  const conditions: Condition[] = ends === 'any' ? [] : [{ type: ends, not: false }];
+  if (preset === 'night') conditions.push({ type: 'spoolLasts', not: false });
   return {
     id,
     owner: { kind: 'location', id: CAT_ROOM },
     preset,
     name: null,
     position,
-    ends,
-    spoolLasts: preset === 'night',
+    conditions: tree(conditions),
     colour: 'series-2',
     schedulerId: 'player',
     rows,
@@ -110,14 +117,23 @@ const QUEUES: Queue[] = [
   queue('night', 'night', 'away', [], 2),
   {
     ...queue('rest', 'rest', 'any', [], 3),
-    shift: {
-      only: [],
-      notOnly: [BARSIK],
-      someOf: [BARSIK, MURKA, `${BARSIK.slice(0, -2)}c1`, `${BARSIK.slice(0, -2)}c2`],
-      noneOf: [MURKA],
-    },
+    conditions: tree([
+      { type: 'notOnly', not: false, userIds: [BARSIK] },
+      {
+        type: 'someOf',
+        not: false,
+        userIds: [BARSIK, MURKA, `${BARSIK.slice(0, -2)}c1`, `${BARSIK.slice(0, -2)}c2`],
+      },
+      { type: 'noneOf', not: false, userIds: [MURKA] },
+    ]),
   },
 ];
+
+/** Night's conditions as the fixture has them: ends without people, the spool lasts. */
+const NIGHT_CONDITIONS = tree([
+  { type: 'away', not: false },
+  { type: 'spoolLasts', not: false },
+]);
 
 const LONGEST = {
   id: 'longest-plate-first',
@@ -130,7 +146,12 @@ const LONGEST = {
 };
 const PLAYER = { ...LONGEST, id: 'player', name: 'Simple player', builtIn: true, lastSeenAt: null };
 
-function serve(permissions: string[], schedulers: object[] = [PLAYER], pauses: object[] = []) {
+function serve(
+  permissions: string[],
+  schedulers: object[] = [PLAYER],
+  pauses: object[] = [],
+  queues: Queue[] = QUEUES,
+) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
     if (path === '/api/schedulers') return { status: 200, body: { schedulers } };
@@ -155,7 +176,7 @@ function serve(permissions: string[], schedulers: object[] = [PLAYER], pauses: o
         ],
       };
     }
-    if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
+    if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: queues };
     if (path === '/api/presence/calendar') {
       return {
         status: 200,
@@ -234,73 +255,167 @@ describe('the scheduler of a queue (rethink spec 11.6b)', () => {
   });
 });
 
-describe('the days of the week and the window of a queue (rethink spec 6.6)', () => {
-  it('ticks Saturday and Sunday and sets a window', async () => {
+/** Opens Night's dialog and gives the PATCH it sends on Save. */
+async function editNight(user: ReturnType<typeof userEvent.setup>, extra: string[] = []) {
+  const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage', ...extra]);
+  renderInApp(<QueuesView />, { clock, fetch });
+  const night = await screen.findByRole('region', { name: 'Night' });
+  await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
+  const dialog = await screen.findByRole('dialog');
+  const patched = () =>
+    fetch.calls.find((call) => call.method === 'PATCH' && call.path === '/api/queues/night')?.body;
+  return { dialog, patched };
+}
+
+async function addCondition(
+  user: ReturnType<typeof userEvent.setup>,
+  place: HTMLElement,
+  name: string,
+) {
+  const adds = within(place).getAllByRole('button', { name: 'Condition' });
+  await user.click(adds[adds.length - 1] as HTMLElement);
+  await user.click(await screen.findByRole('menuitem', { name }));
+}
+
+describe('the conditions of a queue as a tree (queue condition groups spec)', () => {
+  it('adds the days of the week and a window to the conditions it has', async () => {
     const user = userEvent.setup();
-    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage']);
-    renderInApp(<QueuesView />, { clock, fetch });
-    const night = await screen.findByRole('region', { name: 'Night' });
-    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Sat' }));
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Sun' }));
+    const { dialog, patched } = await editNight(user);
+    await addCondition(user, dialog, 'Days of the week');
+    await user.click(within(dialog).getByRole('button', { name: 'Sat' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Sun' }));
+    await addCondition(user, dialog, 'Window');
     await user.type(within(dialog).getByLabelText('From, day'), '2026-12-01');
     await user.type(within(dialog).getByLabelText('To, day'), '2026-12-05');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(
-        fetch.calls.find((call) => call.method === 'PATCH' && call.path === '/api/queues/night')
-          ?.body,
-      ).toMatchObject({
-        days: [6, 7],
-        from: '2026-12-01T00:00:00.000Z',
-        to: '2026-12-06T00:00:00.000Z',
+      expect(patched()).toMatchObject({
+        conditions: tree([
+          { type: 'away', not: false },
+          { type: 'spoolLasts', not: false },
+          { type: 'days', not: false, days: [6, 7] },
+          {
+            type: 'window',
+            not: false,
+            from: '2026-12-01T00:00:00.000Z',
+            to: '2026-12-06T00:00:00.000Z',
+          },
+        ]),
+      }),
+    );
+  });
+
+  it('refuses to save a condition without people, then sends Barsik and Murka', async () => {
+    const user = userEvent.setup();
+    const { dialog, patched } = await editNight(user, ['presence.view']);
+    await addCondition(user, dialog, 'Only these people');
+    expect(within(dialog).getByText('Choose the people')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(
+      await within(dialog).findByRole('button', { name: /Add a person to Only these people/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: 'Barsik' }));
+    await addCondition(user, dialog, 'None of these people');
+    await user.click(
+      within(dialog).getByRole('button', { name: /Add a person to None of these people/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: 'Murka' }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Take Barsik out of Only these people' }),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched()).toMatchObject({
+        conditions: tree([
+          { type: 'away', not: false },
+          { type: 'spoolLasts', not: false },
+          { type: 'only', not: false, userIds: [BARSIK] },
+          { type: 'noneOf', not: false, userIds: [MURKA] },
+        ]),
+      }),
+    );
+  });
+
+  it('builds an OR of a group and a condition turned over, with duplicate, up and remove', async () => {
+    const user = userEvent.setup();
+    const { dialog, patched } = await editNight(user);
+    // Any (OR) at the root, a group in it with Days of the week, Sat ticked.
+    await user.click(within(dialog).getAllByRole('radio', { name: 'Any (OR)' })[0] as HTMLElement);
+    await user.click(within(dialog).getByRole('button', { name: 'Group' }));
+    const group = within(dialog).getByRole('button', { name: 'Move the group All (AND)' })
+      .parentElement?.parentElement?.parentElement as HTMLElement;
+    await addCondition(user, group, 'Days of the week');
+    await user.click(within(group).getByRole('button', { name: 'Sat' }));
+    // NOT on Without people; the spool duplicated, the copy removed, then moved above it.
+    await user.click(within(dialog).getByRole('button', { name: 'NOT: turn Without people over' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Actions for Spool lasts until people come' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
+    const spools = within(dialog).getAllByRole('button', {
+      name: 'Remove Spool lasts until people come',
+    });
+    expect(spools).toHaveLength(2);
+    await user.click(spools[1] as HTMLElement);
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Actions for Spool lasts until people come' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Move up' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched()).toMatchObject({
+        conditions: tree(
+          [
+            { type: 'spoolLasts', not: false },
+            { type: 'away', not: true },
+            tree([{ type: 'days', not: false, days: [6] }]),
+          ],
+          'or',
+        ),
       }),
     );
   });
 });
 
-describe('who is on shift (queue who is on shift spec)', () => {
-  it('puts Barsik under Only these people and Murka under None of these people', async () => {
-    const user = userEvent.setup();
-    const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage', 'presence.view']);
-    renderInApp(<QueuesView />, { clock, fetch });
-    const night = await screen.findByRole('region', { name: 'Night' });
-    await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
-    const dialog = await screen.findByRole('dialog');
-    const section = within(dialog).getByRole('group', { name: 'Who is on shift' });
-    expect(within(section).getAllByText('Off')).toHaveLength(4);
-    await user.click(
-      await within(section).findByRole('button', { name: /Add a person to Only these people/ }),
-    );
-    await user.click(await screen.findByRole('option', { name: 'Barsik' }));
-    await user.click(
-      within(section).getByRole('button', { name: /Add a person to None of these people/ }),
-    );
-    await user.click(await screen.findByRole('option', { name: 'Murka' }));
-    expect(
-      within(section).getByRole('button', { name: 'Take Barsik out of Only these people' }),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(
-        fetch.calls.find((call) => call.method === 'PATCH' && call.path === '/api/queues/night')
-          ?.body,
-      ).toMatchObject({ shift: { only: [BARSIK], notOnly: [], someOf: [], noneOf: [MURKA] } }),
-    );
-  });
-});
-
-describe('the conditions line names who is on shift', () => {
-  it('after the other conditions, two names a line and “+2” past them', async () => {
+describe('the conditions line of a queue', () => {
+  it('a plain AND reads as a list: two names a line and “+2” past them', async () => {
     const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'presence.view']);
     renderInApp(<QueuesView />, { clock, fetch });
     const rest = await screen.findByRole('region', { name: 'The rest' });
     expect(
       await within(rest).findByText(
         'not only Barsik · someone of Barsik, Murka +2 · none of Murka',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('a tree with OR reads with brackets, and, or and not', async () => {
+    const weekend = tree(
+      [
+        tree([
+          { type: 'days', not: false, days: [6, 7] },
+          { type: 'here', not: false },
+        ]),
+        tree([
+          { type: 'days', not: false, days: [1, 2, 3, 4, 5] },
+          { type: 'noneOf', not: true, userIds: [MURKA] },
+        ]),
+      ],
+      'or',
+    );
+    const queues = QUEUES.map((one) => (one.id === 'rest' ? { ...one, conditions: weekend } : one));
+    const fetch = serve(
+      ['printers.view', ...PRODUCTION_VIEWS, 'presence.view'],
+      [PLAYER],
+      [],
+      queues,
+    );
+    renderInApp(<QueuesView />, { clock, fetch });
+    const rest = await screen.findByRole('region', { name: 'The rest' });
+    expect(
+      await within(rest).findByText(
+        '(Sat, Sun and while someone is here) or (Mon–Fri and not none of Murka)',
       ),
     ).toBeInTheDocument();
   });
@@ -649,15 +764,7 @@ describe('the queues of a location', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PATCH',
         path: '/api/queues/night',
-        body: {
-          name: null,
-          ends: 'away',
-          spoolLasts: true,
-          days: [],
-          from: null,
-          to: null,
-          colour: 'series-7',
-        },
+        body: { name: null, conditions: NIGHT_CONDITIONS, colour: 'series-7' },
       }),
     );
 
@@ -677,15 +784,7 @@ describe('the queues of a location', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PATCH',
         path: '/api/queues/night',
-        body: {
-          name: null,
-          ends: 'away',
-          spoolLasts: true,
-          days: [],
-          from: null,
-          to: null,
-          colour: '#1a2b3c',
-        },
+        body: { name: null, conditions: NIGHT_CONDITIONS, colour: '#1a2b3c' },
       }),
     );
   });

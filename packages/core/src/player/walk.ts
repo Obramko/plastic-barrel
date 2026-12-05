@@ -1,13 +1,6 @@
+import { conditionsHold, evaluateConditions } from '../queue-conditions.ts';
 import { type Queue, type QueueRow, rowNeedsPlate } from '../queues.ts';
-import {
-  type Candidate,
-  leftOf,
-  passes,
-  passesTimes,
-  printStart,
-  type RowLeft,
-  shiftMiss,
-} from './candidates.ts';
+import { type Candidate, leftOf, passes, printStart, type RowLeft } from './candidates.ts';
 import {
   type DecideInput,
   type DecidePlate,
@@ -15,8 +8,8 @@ import {
   type NothingWhy,
   type PassedQueue,
   pausedAt,
+  type TriedConditions,
 } from './model.ts';
-import type { ShiftMiss } from './shift.ts';
 
 /** The printers a scheduler decides for now: ready, or under a block whose pre-heat lead began (7.7). */
 export function eligible(input: DecideInput): DecidePrinter[] {
@@ -67,7 +60,7 @@ function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): pl
 type QueueVerdict =
   | { kind: 'found'; group: number; candidates: Candidate[] }
   | { kind: Exclude<PassedQueue['why'], 'declined' | 'conditions'> }
-  | { kind: 'conditions'; shift: ShiftMiss | null };
+  | { kind: 'conditions'; tried: TriedConditions };
 
 /**
  * What a queue holds for a printer now: the candidates of its first group with any, or why it has
@@ -91,9 +84,8 @@ function judge(
   }
   const location = input.locations.get(printer.locationId);
   const printAt = printStart(printer, input.now);
-  let fitted = false;
   let colour = false;
-  let shift: ShiftMiss | null | undefined;
+  let tried: TriedConditions | undefined;
   const all: Candidate[] = [];
   const groups = [...new Set(needing.map((row) => row.group))].sort((a, b) => a - b);
   for (const group of groups) {
@@ -112,15 +104,10 @@ function judge(
         }
         const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
         if (!printer.fits(printAt, endsAt)) return;
-        fitted = true;
         const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
-        if (!passesTimes(queue, plateId, printAt, endsAt, readyAt, location, printer)) {
-          shift ??= null;
-          return;
-        }
-        const miss = shiftMiss(queue, readyAt, location);
-        if (miss !== null) {
-          shift ??= miss;
+        const ctx = { plateId, printAt, endsAt, readyAt, location, printer };
+        if (!conditionsHold(queue.conditions, ctx)) {
+          tried ??= { printAt, endsAt, readyAt, result: evaluateConditions(queue.conditions, ctx) };
           return;
         }
         candidates.push({
@@ -143,7 +130,7 @@ function judge(
   }
   const first = all[0];
   if (first !== undefined) return { kind: 'found', group: first.group, candidates: all };
-  if (fitted) return { kind: 'conditions', shift: shift ?? null };
+  if (tried !== undefined) return { kind: 'conditions', tried };
   if (colour) return { kind: 'colour' };
   return { kind: 'no_fit' };
 }
@@ -191,8 +178,8 @@ export function walkFrom(
     if (verdict.kind === 'found') {
       return { queueId, group: verdict.group, candidates: verdict.candidates, passedOver };
     }
-    if (verdict.kind === 'conditions' && verdict.shift !== null) {
-      passedOver.push({ queueId, why: 'conditions', shift: verdict.shift });
+    if (verdict.kind === 'conditions') {
+      passedOver.push({ queueId, why: 'conditions', tried: verdict.tried });
     } else {
       passedOver.push({ queueId, why: verdict.kind });
     }

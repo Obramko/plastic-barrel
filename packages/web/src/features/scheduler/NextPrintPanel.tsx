@@ -11,7 +11,8 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useTimeText } from '../farm/time.ts';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { useQueueName } from '../queues/queueText.ts';
-import { useNothingWhy, usePassedOverText, usePlateName, useStartWhy } from './decisionText.tsx';
+import { useNothingWhy, usePlateName, useStartWhy } from './decisionText.tsx';
+import { PassedOverLine } from './PassedOverLine.tsx';
 import {
   type Decision,
   type DecisionLogEntry,
@@ -71,7 +72,6 @@ export function NextPrintPanel({
   const queueName = useQueueName();
   const startWhy = useStartWhy();
   const nothingWhy = useNothingWhy();
-  const passedOver = usePassedOverText();
   const dates = useDates();
   const time = useTimeText();
   // A printer that prints gets no decision at a run; "next" is its first start in the forecast,
@@ -127,7 +127,7 @@ export function NextPrintPanel({
     );
   } else if (decision !== undefined) {
     const start = decision.start;
-    const passed = decision.passedOver.map(passedOver);
+    const passed = decision.passedOver;
     body = (
       <div className="flex flex-col gap-2">
         {decision.outcome === 'waiting' && (
@@ -161,8 +161,8 @@ export function NextPrintPanel({
         )}
         {passed.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted">
-            {passed.map((line) => (
-              <li key={line}>{line}</li>
+            {passed.map((one) => (
+              <PassedOverLine key={one.queue.id} passed={one} />
             ))}
           </ul>
         )}

@@ -5,6 +5,7 @@
  * scheduler outside the server can decide on it and read more through the API.
  */
 import {
+  conditionsToJson,
   type DecideInput,
   type DecidePrinter,
   plateRefusal,
@@ -13,6 +14,7 @@ import {
 import Type, { type Static } from 'typebox';
 import type { PlayerSnapshot } from './player-input.ts';
 import { PassedOverSchema } from './scheduler-decisions.ts';
+import { ConditionsJson } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 const Time = Type.String({ format: 'date-time' });
@@ -118,8 +120,7 @@ const QueueSchema = Type.Object({
     kind: Type.Union([Type.Literal('location'), Type.Literal('printer')]),
     id: Id,
   }),
-  ends: Type.Union([Type.Literal('any'), Type.Literal('here'), Type.Literal('away')]),
-  spoolLasts: Type.Boolean(),
+  conditions: ConditionsJson,
   schedulerId: Type.String(),
   rows: Type.Array(
     Type.Object({
@@ -293,8 +294,7 @@ export async function requestInputOut(
       name: queue.name,
       preset: queue.preset,
       owner: queue.owner,
-      ends: queue.ends,
-      spoolLasts: queue.spoolLasts,
+      conditions: conditionsToJson(queue.conditions),
       schedulerId: queue.schedulerId,
       rows: queue.rows.map((row) => ({
         id: row.id,

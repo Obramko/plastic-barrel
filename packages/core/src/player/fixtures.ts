@@ -3,7 +3,8 @@
  * presence from 08:00 to 18:00 UTC on 24 November 2026, and queues as a location gets them.
  */
 import type { OrderState } from '../production/model.ts';
-import type { Queue, QueueEnds, QueueRow } from '../queues.ts';
+import { fromLegacy, type LegacyConditions } from '../queue-conditions.ts';
+import type { Queue, QueueRow } from '../queues.ts';
 import type { DecideInput, DecideLocation, DecidePlate, DecidePrinter } from './model.ts';
 
 export const TABBY = 'tabby-250';
@@ -106,20 +107,20 @@ export function orderRow(
 export function queue(
   id: string,
   rows: QueueRow[],
-  change: Partial<Queue> & { ends?: QueueEnds } = {},
+  change: Partial<Queue> & Partial<LegacyConditions> = {},
 ): Queue {
+  const { ends = 'any', spoolLasts = false, days, from, to, shift, ...rest } = change;
   return {
     id,
     owner: { kind: 'location', id: LOCATION },
     preset: null,
     name: id,
     position: 1,
-    ends: 'any',
-    spoolLasts: false,
+    conditions: fromLegacy({ ends, spoolLasts, days, from, to, shift }),
     colour: 'series-2',
     schedulerId: 'player',
     rows: rows.map((r) => ({ ...r, queueId: id })),
-    ...change,
+    ...rest,
   };
 }
 

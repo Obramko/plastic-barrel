@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ConditionGroup, ConditionNode } from '../queue-conditions.ts';
 import { passedOverText } from './explain.ts';
 import { at, input, MIN, printer, queue, row } from './fixtures.ts';
 import type { Decision, PlannedVisitTime } from './model.ts';
@@ -89,15 +90,21 @@ describe('one sentence for every decision (rethink spec 12.1)', () => {
     const location = { presenceEnd: at('18:00'), zone: 'UTC' };
     const day = queue('Day', [], { ends: 'here' });
     const night = queue('Night', [], { ends: 'away' });
-    expect(passedOverText({ queueId: 'Day', why: 'conditions' }, day, location)).toBe(
+    const tried = {
+      printAt: at('17:00'),
+      endsAt: at('19:00'),
+      readyAt: at('19:00'),
+      result: { pass: false, children: [{ pass: false }] },
+    };
+    expect(passedOverText({ queueId: 'Day', why: 'conditions', tried }, day, location)).toBe(
       'Day: no plate ends before people leave at 18:00.',
     );
-    expect(passedOverText({ queueId: 'Night', why: 'conditions' }, night, location)).toBe(
+    expect(passedOverText({ queueId: 'Night', why: 'conditions', tried }, night, location)).toBe(
       'Night: every plate ends before people leave at 18:00.',
     );
     expect(passedOverText({ queueId: 'Day', why: 'empty' }, day, location)).toBe('Day: empty.');
     expect(
-      passedOverText({ queueId: 'Day', why: 'conditions' }, day, {
+      passedOverText({ queueId: 'Day', why: 'conditions', tried }, day, {
         ...location,
         presenceEnd: null,
       }),
@@ -142,6 +149,123 @@ describe('one sentence for every decision (rethink spec 12.1)', () => {
     );
     expect(say({ notOnly: ['barsik', 'murka'] })).toBe(
       'Barsik’s evening: nobody but Barsik and Murka is here when a plate is ready at 20:30.',
+    );
+  });
+});
+
+describe('sentences for a tree of AND, OR and NOT (queue condition groups spec)', () => {
+  const and = (...children: ConditionNode[]): ConditionGroup => ({
+    type: 'group',
+    op: 'and',
+    not: false,
+    children,
+  });
+  const or = (...children: ConditionNode[]): ConditionGroup => ({
+    type: 'group',
+    op: 'or',
+    not: false,
+    children,
+  });
+  // (Sat, Sun and while someone is here) or (Mon–Fri and only Murka). 24 November 2026 is a Tuesday.
+  const weekendTree = or(
+    and({ type: 'days', not: false, days: [6, 7] }, { type: 'here', not: false }),
+    and(
+      { type: 'days', not: false, days: [1, 2, 3, 4, 5] },
+      { type: 'only', not: false, userIds: ['murka'] },
+    ),
+  );
+  const names = new Map([
+    ['barsik', 'Barsik'],
+    ['murka', 'Murka'],
+  ]);
+  const tom = printer('Tom', { queueIds: ['Weekend', 'Day'] });
+  const say = (conditions: ConditionGroup, people: { userId: string; from: Date; to: Date }[]) => {
+    const weekend = queue('Weekend', [row('Weekend', ['Feather clips x24'], 24)], { conditions });
+    const snapshot = input(at('18:45'), [tom], [weekend, queue('Day', [])], {
+      location: { people },
+    });
+    const [decision] = decide({ ...snapshot, personNames: names });
+    if (decision === undefined) throw new Error('no decision');
+    const passed = decision.passedOver[0];
+    return {
+      decision,
+      passed:
+        passed === undefined
+          ? null
+          : passedOverText(passed, weekend, { presenceEnd: at('18:00'), zone: 'UTC' }, names),
+    };
+  };
+  const barsikAndMurka = [
+    { userId: 'barsik', from: at('16:00'), to: at('22:00') },
+    { userId: 'murka', from: at('08:00'), to: at('21:00') },
+  ];
+
+  it('the owner’s example: a clause per branch of the OR', () => {
+    expect(say(weekendTree, barsikAndMurka).passed).toBe(
+      'Weekend: Sat, Sun and while someone is here — it is Tuesday; Mon–Fri and only Murka — Barsik is here too at 20:30.',
+    );
+  });
+
+  it('at most three branches, then +N', () => {
+    const day = (d: number): ConditionNode => ({ type: 'days', not: false, days: [d] });
+    expect(say(or(day(1), day(3), day(4), day(5), day(6)), barsikAndMurka).passed).toBe(
+      'Weekend: Mon — it is Tuesday; Wed — it is Tuesday; Thu — it is Tuesday; +2.',
+    );
+  });
+
+  it('a failed NOT says what held', () => {
+    const murka = [{ userId: 'murka', from: at('16:00'), to: at('22:00') }];
+    expect(say(and({ type: 'only', not: true, userIds: ['murka'] }), murka).passed).toBe(
+      'Weekend: only Murka is here at 20:30.',
+    );
+    expect(say(and({ type: 'days', not: true, days: [2] }), murka).passed).toBe(
+      'Weekend: it prints only on Tue.',
+    );
+  });
+
+  it('Days of the week and Window have clauses of their own', () => {
+    const location = { presenceEnd: null, zone: 'UTC' };
+    const sunday = queue('Weekend', [], { days: [6, 7] });
+    // A 14-hour scratching post from Sunday 22:00.
+    const tried = (printAt: Date, endsAt: Date) => ({
+      printAt,
+      endsAt,
+      readyAt: endsAt,
+      result: { pass: false, children: [{ pass: false }] },
+    });
+    expect(
+      passedOverText(
+        { queueId: 'Weekend', why: 'conditions', tried: tried(at('22:00', 5), at('12:00', 6)) },
+        sunday,
+        location,
+      ),
+    ).toBe('Weekend: it runs into Monday.');
+    const december = new Date('2026-12-01T08:00:00Z');
+    const later = queue('Later', [], { from: december });
+    expect(
+      passedOverText(
+        { queueId: 'Later', why: 'conditions', tried: tried(at('18:45'), at('20:30')) },
+        later,
+        location,
+      ),
+    ).toBe('Later: it would start before 1 December 08:00.');
+    const early = queue('Early', [], { to: at('20:00') });
+    expect(
+      passedOverText(
+        { queueId: 'Early', why: 'conditions', tried: tried(at('18:45'), at('20:30')) },
+        early,
+        location,
+      ),
+    ).toBe('Early: it would end after 24 November 20:00.');
+  });
+
+  it('a start through an OR names the branch it passed through', () => {
+    const murka = [{ userId: 'murka', from: at('16:00'), to: at('22:00') }];
+    expect(say(weekendTree, murka).decision.sentence).toMatch(
+      /^Tom takes Feather clips x24 from Weekend \(Mon–Fri and only Murka\): /,
+    );
+    expect(say(and(), murka).decision.sentence).toMatch(
+      /^Tom takes Feather clips x24 from Weekend: /,
     );
   });
 });
