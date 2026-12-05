@@ -347,6 +347,8 @@ describe('catalog screens', () => {
       // Printer condition sits under Printers and places, which this person may not open.
       '/condition',
       '/settings',
+      // The user documentation, the last item of the side menu.
+      '/docs/',
     ]);
     const bottom = screen.getAllByRole('navigation', { name: 'Sections' }).at(-1) as HTMLElement;
     expect(
