@@ -3,6 +3,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ToggleButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
@@ -14,6 +15,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { BedPicture } from '../bed/BedPicture.tsx';
 import { type OneOffChoice, PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { LoadState } from '../production/bits.tsx';
 import {
@@ -36,6 +38,16 @@ import {
   type Product,
   type ProductDraft,
 } from './linkProducts.ts';
+import {
+  addPick,
+  applyPicks,
+  carryChoices,
+  numbersText,
+  type ObjectPick,
+  type ObjectRow,
+  proposalPicks,
+  removePick,
+} from './objectGroups.ts';
 import { PlateCombo, type PlateSection } from './PlateCombo.tsx';
 import { PlateNameChoice, usePlateName } from './PlateNameChoice.tsx';
 import { ProductCards } from './ProductCards.tsx';
@@ -133,7 +145,7 @@ function slotsFor(
   }));
 }
 
-function initialDraft(detail: UploadDetail, groups: ObjectGroup[]): Draft {
+function initialDraft(detail: UploadDetail, groups: readonly ObjectGroup[]): Draft {
   const { proposal, candidates } = detail;
   const fromFile =
     proposal.mismatch === null
@@ -271,7 +283,13 @@ function LinkForm({
   const canManage = me != null && can(me, 'catalog.manage');
   const canStart = me != null && can(me, 'prints.start');
   const { analysis, proposal, candidates } = detail;
-  const groups = useMemo(() => groupObjects(analysis.objects), [analysis.objects]);
+  // Objects picked on the bed get rows of their own; the proposal's split of a name opens as picks.
+  const [picks, setPicks] = useState<ObjectPick[]>(() =>
+    proposalPicks(analysis.objects, proposal.objectMap),
+  );
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const groups = useMemo(() => applyPicks(analysis.objects, picks), [analysis.objects, picks]);
+  const onTheBed = analysis.objects.some((object) => object.outline !== null);
   const [draft, setDraft] = useState<Draft>(() => initialDraft(detail, groups));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -305,6 +323,34 @@ function LinkForm({
       slots: slotsFor(detail, profileId, d.slots),
     }));
   }
+  /** Changes the picks and carries each row's part over to the rows that follow from them. */
+  const changePicks = (next: ObjectPick[]) => {
+    const after = applyPicks(analysis.objects, next);
+    setDraft((d) => {
+      const carried = carryChoices(
+        groups,
+        after,
+        d.groups,
+        { value: NONE, newName: '', count: 1 },
+        { newValue: NEW, asPrefix: AS },
+      );
+      // A row that is another row's new part names nothing itself; "New part…" then starts empty.
+      for (const [key, choice] of Object.entries(carried)) {
+        if (choice.value.startsWith(AS)) carried[key] = { ...choice, newName: '' };
+      }
+      return { ...d, groups: carried };
+    });
+    setPicks(next);
+    setPicked(new Set());
+  };
+  const togglePicked = (name: string) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  const pickedNames = analysis.objects.map(({ name }) => name).filter((name) => picked.has(name));
+
   const setGroup = (key: string, change: Partial<GroupChoice>) =>
     setDraft((d) => {
       const before = d.groups[key] ?? { value: NONE, newName: '', count: 1 };
@@ -810,91 +856,172 @@ function LinkForm({
                 <Heading>
                   <Trans>Which part is each object</Trans>
                 </Heading>
-                {(groups.length === 0
-                  ? [{ key: '', label: t`The whole plate`, names: [] as string[] }]
-                  : groups
-                ).map((group) => {
-                  const choice = draft.groups[group.key] ?? { value: NONE, newName: '', count: 1 };
-                  const count = group.names.length;
-                  const before =
-                    previous?.objects.filter((o) => groupObjects([o])[0]?.key === group.key) ?? [];
-                  const version = previous?.number ?? 0;
-                  const hint = choice.value.startsWith(AS)
-                    ? /^\d+$/.test(group.key)
-                      ? t`As the row above: the object’s name is only a number.`
-                      : t`The new part of another row.`
-                    : choice.value === NEW
-                      ? t`Made when you link the file.`
-                      : previous !== null && before.length > 0 && before.length !== count
-                        ? t`Version ${version} had ${before.length} of them. This file has ${count}.`
-                        : previous !== null &&
-                            before.length > 0 &&
-                            before[0]?.partId === (choice.value === NONE ? null : choice.value)
-                          ? t`As in version ${version}.`
-                          : undefined;
-                  const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
-                    key === group.key || other.value !== NEW || other.newName.trim() === ''
-                      ? []
-                      : [{ id: `${AS}${key}`, label: other.newName.trim() }],
-                  );
-                  const options = [
-                    ...fresh,
-                    ...candidates.parts.map((p) => ({
-                      id: p.id,
-                      label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
-                    })),
-                    { id: NEW, label: t`New part…` },
-                    { id: NONE, label: t`Not a part` },
-                  ];
-                  return (
-                    <div
-                      key={group.key}
-                      className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-start"
-                    >
-                      <div className="flex flex-col pt-2">
-                        <span className="mono break-all">{group.label}</span>
-                        {count > 1 && (
-                          <span className="text-meta text-muted">{t`${count} objects with the same name`}</span>
-                        )}
-                      </div>
-                      <ArrowRight
-                        size={16}
-                        aria-hidden="true"
-                        className="mt-3.5 hidden text-muted desk:block"
+                <div className="flex flex-col gap-4 desk:flex-row desk:items-start desk:gap-6">
+                  {onTheBed && groups.length > 0 && (
+                    <div className="flex w-full max-w-72 flex-col gap-3 self-center desk:self-start desk:shrink-0">
+                      <BedPicture
+                        bed={null}
+                        objects={analysis.objects.map((object, index) => ({
+                          id: object.name,
+                          number: index + 1,
+                          polygon: object.outline as Array<[number, number]> | null,
+                          center: null,
+                          look: 'plain' as const,
+                        }))}
+                        selected={picked}
+                        onPick={togglePicked}
                       />
-                      <div className="flex flex-col gap-2">
-                        <Select
-                          layout="stacked"
-                          label={t`Part for ${group.label}`}
-                          labelHidden
-                          options={options}
-                          value={choice.value}
-                          onChange={(value) => setGroup(group.key, { value })}
-                          {...(hint === undefined ? {} : { description: hint })}
-                        />
-                        {choice.value === NEW && (
-                          <TextField
-                            label={t`Name of the new part`}
-                            value={choice.newName}
-                            onChange={(newName) => setGroup(group.key, { newName })}
-                            isRequired
-                          />
-                        )}
-                        {groups.length === 0 && choice.value !== NONE && (
-                          <NumberField
-                            label={t`How many one print gives`}
-                            minValue={1}
-                            maxValue={1000}
-                            incrementLabel={t`One more`}
-                            decrementLabel={t`One fewer`}
-                            value={choice.count}
-                            onChange={(value) => setGroup(group.key, { count: value })}
-                          />
-                        )}
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.objects.map((object, index) => (
+                          <ToggleButton
+                            key={object.name}
+                            aria-label={t`Object ${index + 1}`}
+                            isSelected={picked.has(object.name)}
+                            onChange={() => togglePicked(object.name)}
+                            className="mono flex size-11 cursor-pointer items-center justify-center rounded-control border border-control-edge text-meta text-text outline-none hover:bg-surface-hover data-[focus-visible]:outline-2 data-[focus-visible]:outline-brass-hi data-[focus-visible]:outline-offset-2 data-[selected]:border-brass-hi data-[selected]:bg-brass-tint"
+                          >
+                            {index + 1}
+                          </ToggleButton>
+                        ))}
                       </div>
+                      {pickedNames.length === 0 ? (
+                        <p className="m-0 text-meta text-muted">
+                          <Trans>
+                            Pick objects on the bed to give them a row and a part of their own.
+                          </Trans>
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button onPress={() => changePicks(addPick(picks, pickedNames))}>
+                            <Trans>Give them a row</Trans>
+                          </Button>
+                          <Button variant="quiet" onPress={() => setPicked(new Set())}>
+                            <Trans>Clear the picks</Trans>
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  );
-                })}
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    {(groups.length === 0
+                      ? [
+                          {
+                            key: '',
+                            label: t`The whole plate`,
+                            names: [] as string[],
+                            numbers: [] as number[],
+                            picked: false,
+                          } satisfies ObjectRow,
+                        ]
+                      : groups
+                    ).map((group) => {
+                      const choice = draft.groups[group.key] ?? {
+                        value: NONE,
+                        newName: '',
+                        count: 1,
+                      };
+                      const count = group.names.length;
+                      const before =
+                        previous?.objects.filter((o) =>
+                          group.picked
+                            ? group.names.includes(o.name)
+                            : groupObjects([o])[0]?.key === group.key,
+                        ) ?? [];
+                      const version = previous?.number ?? 0;
+                      const hint = choice.value.startsWith(AS)
+                        ? /^\d+$/.test(group.key)
+                          ? t`As the row above: the object’s name is only a number.`
+                          : t`The new part of another row.`
+                        : choice.value === NEW
+                          ? t`Made when you link the file.`
+                          : previous !== null && before.length > 0 && before.length !== count
+                            ? t`Version ${version} had ${before.length} of them. This file has ${count}.`
+                            : previous !== null &&
+                                before.length > 0 &&
+                                before[0]?.partId === (choice.value === NONE ? null : choice.value)
+                              ? t`As in version ${version}.`
+                              : undefined;
+                      const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
+                        key === group.key || other.value !== NEW || other.newName.trim() === ''
+                          ? []
+                          : [{ id: `${AS}${key}`, label: other.newName.trim() }],
+                      );
+                      const options = [
+                        ...fresh,
+                        ...candidates.parts.map((p) => ({
+                          id: p.id,
+                          label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
+                        })),
+                        { id: NEW, label: t`New part…` },
+                        { id: NONE, label: t`Not a part` },
+                      ];
+                      return (
+                        <div
+                          key={group.key}
+                          className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-start"
+                        >
+                          <div className="flex flex-col pt-2">
+                            <span className="mono break-all">{group.label}</span>
+                            {count > 1 && !group.picked && (
+                              <span className="text-meta text-muted">{t`${count} objects with the same name`}</span>
+                            )}
+                            {onTheBed && group.numbers.length > 0 && (
+                              <span className="text-meta text-muted">
+                                {group.picked
+                                  ? t`Picked on the bed: ${numbersText(group.numbers)}`
+                                  : t`On the bed: ${numbersText(group.numbers)}`}
+                              </span>
+                            )}
+                            {group.picked && (
+                              <Button
+                                variant="quiet"
+                                className="self-start"
+                                onPress={() => changePicks(removePick(picks, group.key))}
+                              >
+                                <Trans>Put back</Trans>
+                              </Button>
+                            )}
+                          </div>
+                          <ArrowRight
+                            size={16}
+                            aria-hidden="true"
+                            className="mt-3.5 hidden text-muted desk:block"
+                          />
+                          <div className="flex flex-col gap-2">
+                            <Select
+                              layout="stacked"
+                              label={t`Part for ${group.label}`}
+                              labelHidden
+                              options={options}
+                              value={choice.value}
+                              onChange={(value) => setGroup(group.key, { value })}
+                              {...(hint === undefined ? {} : { description: hint })}
+                            />
+                            {choice.value === NEW && (
+                              <TextField
+                                label={t`Name of the new part`}
+                                value={choice.newName}
+                                onChange={(newName) => setGroup(group.key, { newName })}
+                                isRequired
+                              />
+                            )}
+                            {groups.length === 0 && choice.value !== NONE && (
+                              <NumberField
+                                label={t`How many one print gives`}
+                                minValue={1}
+                                maxValue={1000}
+                                incrementLabel={t`One more`}
+                                decrementLabel={t`One fewer`}
+                                value={choice.count}
+                                onChange={(value) => setGroup(group.key, { count: value })}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </section>
             )}
 

@@ -5017,6 +5017,10 @@ msgstr "Clear the bot"
 msgid "Clear the filter {0}"
 msgstr "Clear the filter {0}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Clear the picks"
+msgstr "Clear the picks"
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/NextVisit.tsx
 msgid "Clear the plate"
@@ -8389,6 +8393,10 @@ msgstr "Give the times as hours and minutes, such as 9 or 18.30."
 #: src/features/account/TokensPanel.tsx
 msgid "Give the token a name."
 msgstr "Give the token a name."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Give them a row"
+msgstr "Give them a row"
 
 #: src/features/printing/Recount.tsx
 msgid "Gives"
@@ -12891,6 +12899,11 @@ msgstr "Number for {label}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} mm"
 
+#. placeholder {0}: index + 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "Object {0}"
+msgstr "Object {0}"
+
 #: src/features/printer/warningText.ts
 msgid "Object excluded by {subject}"
 msgstr "Object excluded by {subject}"
@@ -13102,6 +13115,11 @@ msgstr "On printers:"
 #: src/features/farm/NextVisit.tsx
 msgid "On shift: <0>{names}</0>"
 msgstr "On shift: <0>{names}</0>"
+
+#. placeholder {0}: numbersText(group.numbers)
+#: src/features/files/LinkFileDialog.tsx
+msgid "On the bed: {0}"
+msgstr "On the bed: {0}"
 
 #: src/features/settings/texts.ts
 msgid "On the disk"
@@ -14062,6 +14080,10 @@ msgstr "Pick at least one day."
 msgid "Pick at least one printer."
 msgstr "Pick at least one printer."
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Pick objects on the bed to give them a row and a part of their own."
+msgstr "Pick objects on the bed to give them a row and a part of their own."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Pick one so the visit has time to clear every plate."
 msgstr "Pick one so the visit has time to clear every plate."
@@ -14106,6 +14128,11 @@ msgstr "Picked by {0}"
 #: src/features/printer/SpoolHistory.tsx
 msgid "Picked in the manager"
 msgstr "Picked in the manager"
+
+#. placeholder {0}: numbersText(group.numbers)
+#: src/features/files/LinkFileDialog.tsx
+msgid "Picked on the bed: {0}"
+msgstr "Picked on the bed: {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
@@ -15053,6 +15080,10 @@ msgstr "Push"
 #: src/features/settings/ColdPullFields.tsx
 msgid "Push through at, °C"
 msgstr "Push through at, °C"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Put back"
+msgstr "Put back"
 
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"

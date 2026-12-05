@@ -30,6 +30,17 @@ For a new plate, **Which part is each object** maps the file's objects to parts.
 does not know becomes **New part…** with a name taken from the object; you can change the name. An object
 named only by a number takes the part of the row above.
 
+Objects that share a name but for their number make one row, so `handle_1` to `handle_4` is one row
+and gets one part. When the slicer named the objects so that the names
+say nothing, say `object_1` to `object_6` for three wand handles and three feather clips, the picture of the
+bed beside the rows helps: it draws every object where it lies, numbered, and each row says which numbers it
+holds ("On the bed: 1–6"). Pick objects on the picture, or with the number buttons under it, and press
+**Give them a row**: they move to a row of their own, "Picked on the bed: 4–6", which starts with the part
+they had and takes any other. **Put back** returns them to their row. The next version of the plate opens
+with the same rows when the objects keep their names.
+
+![Link the file for a file whose objects are named by numbers: the bed with six objects, the three clips picked, and the rows On the bed: 1–3 and Picked on the bed: 4–6](../../screenshots/en/link-file-pick-on-bed.png)
+
 Below the parts, **Products** puts them into products. A file with parts that are already in a product
 shows that product, and those parts cannot move. For new parts, press **New product from these parts**
 and type the product's name in **Product**. A name that is not on the list makes a new product, marked

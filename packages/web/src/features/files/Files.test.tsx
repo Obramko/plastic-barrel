@@ -401,6 +401,74 @@ describe('files that need attention and linking a file', () => {
     });
   });
 
+  /** Six objects named by a number only, in a row on the bed: three handles, then three clips. */
+  function sixOnTheBed(partOf: (index: number) => string) {
+    const names = ['object_1', 'object_2', 'object_3', 'object_4', 'object_5', 'object_6'];
+    const base = freshUpload(names, (name) => partOf(names.indexOf(name)));
+    return {
+      ...base,
+      analysis: {
+        ...base.analysis,
+        objects: names.map((name, index) => ({
+          name,
+          outline: [
+            [20 + index * 30, 20],
+            [40 + index * 30, 20],
+            [40 + index * 30, 60],
+            [20 + index * 30, 60],
+          ],
+        })),
+      },
+    } as unknown as ReturnType<typeof upload>;
+  }
+
+  it('objects picked on the bed get a row and a part of their own', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ waiting: [sixOnTheBed(() => 'Wand handle')] });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(await within(dialog).findByText('On the bed: 1–6')).toBeTruthy();
+    for (const number of [4, 5, 6]) {
+      await user.click(within(dialog).getByRole('button', { name: `Object ${number}` }));
+    }
+    await user.click(within(dialog).getByRole('button', { name: 'Give them a row' }));
+    expect(within(dialog).getByText('On the bed: 1–3')).toBeTruthy();
+    expect(within(dialog).getByText('Picked on the bed: 4–6')).toBeTruthy();
+    const names = within(dialog).getAllByRole('textbox', { name: 'Name of the new part' });
+    expect(names).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: /Part for object_4 … object_6/ }));
+    await user.click(screen.getByRole('option', { name: 'New part…' }));
+    const second = within(dialog).getAllByRole('textbox', { name: 'Name of the new part' })[1];
+    if (second === undefined) throw new Error('No name field for the picked row');
+    await user.type(second, 'Feather clip');
+    await user.click(within(dialog).getByRole('button', { name: 'Create the plate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({
+      objects: [
+        { object: 'object_1', newPart: { name: 'Wand handle' } },
+        { object: 'object_2', newPart: { name: 'Wand handle' } },
+        { object: 'object_3', newPart: { name: 'Wand handle' } },
+        { object: 'object_4', newPart: { name: 'Feather clip' } },
+        { object: 'object_5', newPart: { name: 'Feather clip' } },
+        { object: 'object_6', newPart: { name: 'Feather clip' } },
+      ],
+    });
+  });
+
+  it('opens with the rows a version linked on the bed had, and puts them back', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({
+      waiting: [sixOnTheBed((index) => (index < 3 ? 'Wand handle' : 'Feather clip'))],
+    });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(await within(dialog).findByText('Picked on the bed: 4–6')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Put back' }));
+    expect(within(dialog).getByText('On the bed: 1–6')).toBeTruthy();
+    expect(within(dialog).queryByText(/Picked on the bed/)).toBeNull();
+  });
+
   it('a new product takes the file’s parts with their ratio', async () => {
     const user = userEvent.setup();
     const names = ['mouse_1', 'mouse_2', 'ear_1', 'ear_2', 'ear_3', 'ear_4'];
