@@ -41,3 +41,24 @@ request (feature, what I did, what I saw, fixed / hidden / left).
 The tests of the touched files, the typecheck of the touched packages and `pnpm typecheck` at the root
 once; `pnpm i18n:extract` and `pnpm i18n:check` if messages change; `pnpm api:generate` if the API
 changes; `pnpm docs:user --check` if `docs/user/` changes. The coordinator runs the full check.
+
+## Outcome
+
+Every row of the walk was done; nothing went behind "Experimental". Six faults were fixed, each with
+a failing test first:
+
+- a print block that asks for a person after it started the next print by itself;
+- a pause right after a print began froze the printer's view and the server's shutdown;
+- an outside scheduler's request answered 500 when a plate's print time had a fraction of a second;
+- the dispatchers' feed of free printers answered 500 while a printer waited for its visit;
+- after a restart, a bot gave a free-printer message to an older group of the same printers;
+- the start dialog counted a print by hand for a row whose colour rule refused the loaded spool.
+
+The pull request holds the walk table, the rows not walked and the small things left as they are.
+
+## Departures
+
+- The backup needs PostgreSQL 18's `pg_dump`, which the development machine lacks; the walk used the
+  `postgres:18` image behind scripts on `PATH`, as the tests do, rather than the Docker stack.
+- The kiosk was paired through the API, and the QR approval page in the browser; a screen showing the QR
+  code itself was not walked.
