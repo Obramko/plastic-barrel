@@ -125,7 +125,7 @@ import { OutsideRequests } from './outside-requests.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { confirmDetails, playerCheck } from './player-check.ts';
 import type { ImagineDeps } from './player-forecast.ts';
-import { PlayerInputs } from './player-input.ts';
+import { PlayerInputs, rowsRefusingSpool } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
 import { announcePresence, presenceStretches } from './presence.ts';
@@ -1185,6 +1185,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
+    rowsRefusingSpool: (printerId) => rowsRefusingSpool(playerInputs, printerId),
     timeBars: async (locationId, options) =>
       timeBars(
         {

@@ -180,6 +180,24 @@ export interface SnapshotOptions {
   asIfReady?: readonly string[];
 }
 
+/**
+ * The rows of a printer's queues whose colour rules its loaded spool does not meet, read with the
+ * player's own test on the printer as if it were ready now (spec 6.5): a start by hand counts for
+ * none of them, as the player starts none of them. Null for a printer the player does not know.
+ */
+export async function rowsRefusingSpool(
+  inputs: { snapshot(options: SnapshotOptions): Promise<Pick<PlayerSnapshot, 'input'>> },
+  printerId: string,
+): Promise<string[] | null> {
+  const { input } = await inputs.snapshot({ asIfReady: [printerId] });
+  const printer = input.printers.find((one) => one.id === printerId);
+  if (printer === undefined) return null;
+  return printer.queueIds
+    .flatMap((queueId) => input.queues.get(queueId)?.rows ?? [])
+    .filter((row) => !printer.takes(row))
+    .map((row) => row.id);
+}
+
 /** A plate as the player sees it, from the catalog's input. */
 export function decidePlate(plate: SchedulerPlate): DecidePlate {
   const confirm: ConfirmReason[] = [];

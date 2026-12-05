@@ -312,7 +312,9 @@ With auto starts off, the panel says **Auto starts are off, so no scheduler sugg
 suggests nothing. The plates below it still start by hand.
 
 A plate you pick from the list that is a variant of an active row counts for that row. The start window
-then has **Count it for the row «Handle»** ticked. Untick it to print the plate for no row.
+then has **Count it for the row «Handle»** ticked. Untick it to print the plate for no row. A row whose
+colour rule the loaded spool does not meet is passed over, as the scheduler passes it over: black PLA
+does not count for a row of pink handles.
 
 ## Next
 

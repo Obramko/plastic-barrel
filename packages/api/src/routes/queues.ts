@@ -393,6 +393,11 @@ export function queueRoutes(
     schedulerKnown?: (schedulerId: string) => Promise<boolean>;
     /** Whether auto starts are on; while off, nothing suggests (spec 11.6c). On when left out. */
     autoStarts?: () => Promise<boolean>;
+    /**
+     * The rows of a printer's queues whose colour rules its loaded spool does not meet, as the
+     * player reads them; null for a printer it does not know. None when left out.
+     */
+    rowsRefusingSpool?: (printerId: string) => Promise<string[] | null>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -572,6 +577,31 @@ export function queueRoutes(
         }
         throw error;
       }
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/row-colour-refusals',
+    {
+      config: { permission: 'queues.view' },
+      schema: {
+        tags,
+        description:
+          'The rows of the printer’s queues whose colour rules its loaded spool does not meet, read as the scheduler reads them (spec 6.5): the scheduler starts none of them on it, and the start dialog counts a print by hand for none of them unless a person names the row. A filament typed by hand meets every rule. 404 `printer_not_found`.',
+        params: IdParams,
+        response: {
+          200: Type.Object({ rowIds: Type.Array(Id) }),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const rowIds =
+        deps.rowsRefusingSpool === undefined ? [] : await deps.rowsRefusingSpool(request.params.id);
+      if (rowIds === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      return { rowIds };
     },
   );
 
