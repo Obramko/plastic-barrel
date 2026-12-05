@@ -135,7 +135,7 @@ function AddPrinterForm({
           name="baseUrl"
           type="url"
           isRequired
-          description={t`Such as http://mittens.local:7125.`}
+          description={t`By IP address, such as http://192.168.1.20:7125. A name that ends in .local does not work here.`}
           value={baseUrl}
           onChange={setBaseUrl}
           validate={baseUrlRule}
